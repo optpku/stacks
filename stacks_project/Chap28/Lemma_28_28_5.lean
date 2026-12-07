@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.TwistedGlobalSections.QuasiCompact
@@ -18,11 +12,22 @@ universe u
 canonical counit from the sheaf associated to
 `⨁ n : ℤ, Γ(F ⊗ Proj.AssociatedModule.twistingSheaf 𝒜 n, ⊤)` to `F` is an isomorphism. -/
 @[stacks 0AG5] #check
-  (AlgebraicGeometry.ProjTwistedGlobalSections.counit_isIso :
+  (AlgebraicGeometry.ProjTwistedGlobalSections.canonicalCounit_isIso :
     ∀ {A : Type u} [CommRing A] (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
       (F : (AlgebraicGeometry.Proj 𝒜).Modules) [CompactSpace (AlgebraicGeometry.Proj 𝒜)]
-      [F.IsQuasicoherent] (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F),
-      IsIso C.counit)
+      [F.IsQuasicoherent],
+      IsIso (AlgebraicGeometry.ProjTwistedGlobalSections.canonicalCounit 𝒜 F))
+
+/- The canonical map is also the explicit witness of the uniquely specified comparison. -/
+@[stacks 0AG5] #check
+  (AlgebraicGeometry.ProjTwistedGlobalSections.existsUnique_counit_isIso :
+    ∀ {A : Type u} [CommRing A] (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
+      (F : (AlgebraicGeometry.Proj 𝒜).Modules) [CompactSpace (AlgebraicGeometry.Proj 𝒜)]
+      [F.IsQuasicoherent],
+      ∃ ε : AlgebraicGeometry.ProjTwistedGlobalSections.canonicalAssociatedSheaf 𝒜 F ⟶ F,
+        AlgebraicGeometry.ProjTwistedGlobalSections.IsCanonicalCounit 𝒜 F ε ∧ IsIso ε ∧
+          ∀ ε' : AlgebraicGeometry.ProjTwistedGlobalSections.canonicalAssociatedSheaf 𝒜 F ⟶ F,
+            AlgebraicGeometry.ProjTwistedGlobalSections.IsCanonicalCounit 𝒜 F ε' → ε' = ε)
 
 /- Lemma 28.28.5 (2): if the degree-one projective standard opens cover `Proj 𝒜`, the
 map induced by the canonical counit on every degree-`n` twisted-global-sections component is

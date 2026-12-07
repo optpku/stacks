@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Cofibered.ULiftHom
 public import ReasLib.CategoryTheory.Cofibered.Grothendieck
 public import ReasLib.CategoryTheory.Groupoid.KernelPair
 public import ReasLib.AlgebraicGeometry.FormalDeformation.RestrictedHom
+public import ReasLib.AlgebraicGeometry.FormalDeformation.RestrictedHom.Inverse
 public import ReasLib.AlgebraicGeometry.FormalDeformation.FormalObject.Versal
 
 /-!
@@ -53,16 +48,28 @@ end CategoryTheory.CofiberedCategoryOver.Groupoids
 
 namespace FormalObject
 
-/-- The associated morphism is the restricted-Yoneda inverse image of a formal object. -/
+/-- The associated morphism sends an Artinian test map to the pushforward of the
+formal object's nilpotency stage along its quotient factor. -/
 def associatedMorphism
     (ξ : FormalObject
       (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k)) :
     RestrictedHom
       (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k) ξ.base :=
-  (fromRestrictedHom
-        (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k)
-        ξ.base).inv.obj
+  (toRestrictedHom (p :=
+      (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k))
+      ξ.base).obj
     ⟨ξ, rfl⟩
+
+/-- At each Artinian test map, the associated morphism is the nilpotency-stage
+pushforward construction. -/
+theorem associatedMorphism_obj
+    (ξ : FormalObject
+      (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k))
+    (x : (restrictedCoyoneda ξ.base).Elements) :
+    (associatedMorphism ξ).obj x =
+      toRestrictedHomObj
+        (p := (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k))
+        ⟨ξ, rfl⟩ x := rfl
 
 /-- Evaluating `associatedMorphism ξ` on identity truncations recovers `ξ` in the
 completion fibre. -/
@@ -73,9 +80,9 @@ def associatedMorphism_spec
           (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k)
           ξ.base).obj
         (associatedMorphism ξ) ≅ ⟨ξ, rfl⟩ :=
-  (fromRestrictedHom
-        (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k)
-        ξ.base).objObjPreimageIso ⟨ξ, rfl⟩
+  fromRestrictedHom_toRestrictedHom
+    (p := (ULiftHom.down ⋙ G.p : ULiftHom.{u + 1} G.total ⥤ ArtinianLocalAlgCat Λ k))
+    ξ.base ⟨ξ, rfl⟩
 
 /-- The associated morphism as a morphism of categories cofibered in groupoids from
 `ofTypeValued (restrictedCoyoneda ξ.base)` to `G`, obtained by composing with

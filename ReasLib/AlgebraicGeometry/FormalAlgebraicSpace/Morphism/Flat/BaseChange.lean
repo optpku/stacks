@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Morphism.Flat
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Reduction
+public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Pullback
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Morphism.FiniteType.BaseChange
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -55,6 +50,24 @@ theorem pullback_snd {S : Scheme.{u}} {X Y Z : (Over S)ᵒᵖ ⥤ Type u}
     [IsLocallyNoetherian (pullback f g)] :
     Flat (pullback.snd f g) := by
   exact of_isPullback RY RZ (IsPullback.of_hasPullback f g)
+
+/-- Stacks Project, Tag 0GCE (1), with the local Noetherianity of the
+fibre product supplied by Tag 0GBB (5). The `letI` in the conclusion supplies
+the proof indexing `Flat`; it is not an additional hypothesis. -/
+theorem pullback_snd_of_reduction
+    {S : Scheme.{u}} {X Y Z : (Over S)ᵒᵖ ⥤ Type u}
+    [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
+    [IsFormalAlgebraicSpace Z]
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [IsLocallyNoetherian Z]
+    (RY : ReductionData Y) (RZ : ReductionData Z)
+    (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g] [Flat f]
+    [AlgebraicSpace.LocallyOfFiniteType (RZ.map RY g)] :
+    letI := IsLocallyNoetherian.of_isPullback_of_reduction RY RZ
+      (IsPullback.of_hasPullback f g).flip
+    Flat (pullback.snd f g) := by
+  letI := IsLocallyNoetherian.of_isPullback_of_reduction RY RZ
+    (IsPullback.of_hasPullback f g).flip
+  exact pullback_snd RY RZ f g
 
 /-- In a cartesian square of locally Noetherian formal algebraic spaces,
 the base change of a flat, locally of finite type morphism is flat. -/

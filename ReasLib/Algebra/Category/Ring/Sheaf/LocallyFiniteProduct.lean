@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Constructions
@@ -39,21 +33,50 @@ def IsTrivialRing (F : Sheaf J CommRingCat.{w}) : Prop :=
 /-- A commutative-ring-valued sheaf is trivial exactly when every ring of sections is
 subsingleton. -/
 theorem isTrivialRing_iff_obj_subsingleton (F : Sheaf J CommRingCat.{w}) :
-    IsTrivialRing F ↔ ∀ U : C, Subsingleton (F.obj.obj (op U)) := sorry
+    IsTrivialRing F ↔ ∀ U : C, Subsingleton (F.obj.obj (op U)) := by
+  constructor
+  · rintro ⟨hF⟩ U
+    have hF' : IsTerminal F.obj := hF.isTerminalObj (sheafToPresheaf J CommRingCat)
+    exact CommRingCat.subsingleton_of_isTerminal
+      (hF'.isTerminalObj ((evaluation Cᵒᵖ CommRingCat).obj (op U)))
+  · intro hF
+    refine ⟨IsTerminal.isTerminalOfObj (sheafToPresheaf J CommRingCat) F ?_⟩
+    apply Functor.isTerminal
+    intro U
+    letI : Subsingleton (F.obj.obj U) := hF U.unop
+    refine IsTerminal.ofUniqueHom (fun X ↦ CommRingCat.ofHom ?_) (fun X f ↦ ?_)
+    · exact
+        { toFun := fun _ ↦ 0
+          map_one' := by
+            change (0 : F.obj.obj U) = 1
+            exact Subsingleton.elim _ _
+          map_mul' := by intros; exact (hF U.unop).allEq _ _
+          map_zero' := by simp
+          map_add' := by intros; exact (hF U.unop).allEq _ _ }
+    · apply CommRingCat.hom_ext
+      apply RingHom.ext
+      intro x
+      exact (hF U.unop).allEq _ _
 
 /-- Every ring of sections of a trivial commutative-ring-valued sheaf is subsingleton. -/
 theorem IsTrivialRing.obj_subsingleton {F : Sheaf J CommRingCat.{w}}
     (hF : IsTrivialRing F) (U : C) :
-    Subsingleton (F.obj.obj (op U)) := sorry
+    Subsingleton (F.obj.obj (op U)) :=
+  (isTrivialRing_iff_obj_subsingleton F).mp hF U
 
 /-- Triviality of commutative-ring-valued sheaves is invariant under isomorphism. -/
 theorem isTrivialRing_iff_of_iso {F G : Sheaf J CommRingCat.{w}} (e : F ≅ G) :
-    IsTrivialRing F ↔ IsTrivialRing G := sorry
+    IsTrivialRing F ↔ IsTrivialRing G := by
+  constructor
+  · rintro ⟨hF⟩
+    exact ⟨hF.ofIso e⟩
+  · rintro ⟨hG⟩
+    exact ⟨hG.ofIso e.symm⟩
 
 /-- Transport triviality of a commutative-ring-valued sheaf across an isomorphism. -/
 theorem IsTrivialRing.of_iso {F G : Sheaf J CommRingCat.{w}}
     (hF : IsTrivialRing F) (e : F ≅ G) :
-    IsTrivialRing G := sorry
+    IsTrivialRing G := (isTrivialRing_iff_of_iso e).mp hF
 
 namespace RingFamily
 
@@ -68,7 +91,7 @@ def supportOver (F : ι → Sheaf J CommRingCat.{w}) (U : C) : Set ι :=
 the slice site over `U`. -/
 @[simp]
 theorem mem_supportOver_iff (F : ι → Sheaf J CommRingCat.{w}) (U : C) (i : ι) :
-    i ∈ supportOver F U ↔ ¬ IsTrivialRing ((F i).over U) := sorry
+    i ∈ supportOver F U ↔ ¬ IsTrivialRing ((F i).over U) := Iff.rfl
 
 /-- A family of commutative-ring-valued sheaves is locally finite when every object of the site
 has a covering on whose members only finitely many restricted factors are nontrivial. -/
@@ -81,28 +104,68 @@ def IsLocallyFinite (F : ι → Sheaf J CommRingCat.{w}) : Prop :=
 commutative-ring-valued sheaves. -/
 theorem isLocallyFinite_iff (F : ι → Sheaf J CommRingCat.{w}) :
     IsLocallyFinite F ↔
-      ∀ U : C, ∃ T : J.Cover U, ∀ a : T.Arrow, (supportOver F a.Y).Finite := sorry
+      ∀ U : C, ∃ T : J.Cover U, ∀ a : T.Arrow, (supportOver F a.Y).Finite := Iff.rfl
 
 /-- Extract a cover on which the support of a locally finite family is finite. -/
 theorem IsLocallyFinite.exists_cover {F : ι → Sheaf J CommRingCat.{w}}
     (hF : IsLocallyFinite F) (U : C) :
-    ∃ T : J.Cover U, ∀ a : T.Arrow, (supportOver F a.Y).Finite := sorry
+    ∃ T : J.Cover U, ∀ a : T.Arrow, (supportOver F a.Y).Finite := hF U
 
 /-- Reindexing a restricted support along an equivalence takes its inverse image. -/
 @[simp]
 theorem supportOver_reindex {κ : Type uκ} (F : ι → Sheaf J CommRingCat.{w})
     (e : κ ≃ ι) (U : C) :
-    supportOver (F ∘ e) U = e ⁻¹' supportOver F U := sorry
+    supportOver (F ∘ e) U = e ⁻¹' supportOver F U := by
+  ext k
+  rfl
 
 /-- A locally finite family remains locally finite after reindexing by an equivalence. -/
 theorem IsLocallyFinite.reindex {κ : Type uκ} {F : ι → Sheaf J CommRingCat.{w}}
     (hF : IsLocallyFinite F) (e : κ ≃ ι) :
-    IsLocallyFinite (F ∘ e) := sorry
+    IsLocallyFinite (F ∘ e) := by
+  intro U
+  obtain ⟨T, hT⟩ := hF U
+  refine ⟨T, fun a ↦ ?_⟩
+  rw [supportOver_reindex]
+  exact (hT a).preimage (fun x _ y _ hxy ↦ e.injective hxy)
 
 /-- Restricting a locally finite family to a slice site preserves local finiteness. -/
 theorem IsLocallyFinite.over {F : ι → Sheaf J CommRingCat.{w}}
     (hF : IsLocallyFinite F) (U : C) :
-    IsLocallyFinite (J := J.over U) (fun i ↦ (F i).over U) := sorry
+    IsLocallyFinite (J := J.over U) (fun i ↦ (F i).over U) := by
+  intro V
+  obtain ⟨T, hT⟩ := hF V.left
+  let T' : (J.over U).Cover V :=
+    ⟨(Sieve.overEquiv V).symm T, J.overEquiv_symm_mem_over V T T.condition⟩
+  refine ⟨T', ?_⟩
+  intro a
+  have ha : T a.f.left := by
+    simpa [T'] using a.hf
+  have htriv (i : ι) (Y : Over U) :
+      IsTrivialRing (((F i).over U).over Y) ↔ IsTrivialRing ((F i).over Y.left) := by
+    rw [isTrivialRing_iff_obj_subsingleton, isTrivialRing_iff_obj_subsingleton]
+    constructor
+    · intro h Z
+      let Z' : Over U := Over.mk (Z.hom ≫ Y.hom)
+      let g : Z' ⟶ Y := Over.homMk Z.hom (by
+        dsimp [Z']
+        rfl)
+      let W : Over Y := Over.mk g
+      have hW := h W
+      change Subsingleton ((F i).obj.obj (op Z.left)) at hW
+      exact hW
+    · intro h W
+      let Z : Over Y.left := Over.mk W.hom.left
+      have hZ := h Z
+      change Subsingleton ((F i).obj.obj (op W.left.left)) at hZ
+      exact hZ
+  have hsupp :
+      supportOver (fun i ↦ (F i).over U) a.Y = supportOver F a.Y.left := by
+    ext i
+    rw [mem_supportOver_iff, mem_supportOver_iff]
+    exact not_congr (htriv i a.Y)
+  rw [hsupp]
+  exact hT ⟨a.Y.left, a.f.left, ha⟩
 
 end RingFamily
 
@@ -133,13 +196,13 @@ def π (D : LocallyFiniteProduct O ι) (i : ι) : O ⟶ D.factor i :=
 categorical product projection. -/
 @[simp]
 theorem π_eq (D : LocallyFiniteProduct O ι) (i : ι) :
-    D.π i = D.productIso.hom ≫ Limits.Pi.π D.factor i := sorry
+    D.π i = D.productIso.hom ≫ Limits.Pi.π D.factor i := rfl
 
 /-- Extract a cover on whose members only finitely many factors of a locally finite product are
 nontrivial. -/
 theorem exists_cover (D : LocallyFiniteProduct O ι) (U : C) :
     ∃ T : J.Cover U, ∀ a : T.Arrow,
-      (RingFamily.supportOver D.factor a.Y).Finite := sorry
+      (RingFamily.supportOver D.factor a.Y).Finite := D.localFinite U
 
 /-- Reindex a locally finite product decomposition by an equivalence of index types. -/
 def reindex {κ : Type uκ} [Small.{w} κ]
@@ -154,7 +217,9 @@ projection. -/
 @[simp]
 theorem reindex_π {κ : Type uκ} [Small.{w} κ]
     (D : LocallyFiniteProduct O ι) (e : κ ≃ ι) (k : κ) :
-    (D.reindex e).π k = D.π (e k) := sorry
+    (D.reindex e).π k = D.π (e k) := by
+  simpa [π, reindex, Category.assoc] using
+    congrArg (fun f ↦ D.productIso.hom ≫ f) (Limits.Pi.reindex_inv_π e D.factor k)
 
 end LocallyFiniteProduct
 

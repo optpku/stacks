@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.RationalCohomology
@@ -23,12 +17,19 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.DeRham.Rational
 
-/-- The rational relative de Rham first Chern class of a Picard class is the class of its
-canonical logarithmic representative. -/
+/-- The rational first Chern class specializes the canonical Picard homomorphism.
+The target restricts scalars from relative de Rham cohomology to `ℚ`. -/
 def firstChernClass (X : SchemeOverField (ULift.{u} ℚ)) (L : X.left.PicardGroup) :
     evenCohomology X 1 :=
-  ClassRepresentative.inverse X.hom 2
-    (FirstChern.logarithmicRepresentative X.hom (LogarithmicForms.firstChernHom X.hom L))
+  Scheme.DeRham.firstChernClassOfPicard X.hom L
+
+/-- On the Picard class of an invertible module, the rational class is its relative
+de Rham first Chern class, viewed in the restricted-scalars target. -/
+@[simp]
+theorem firstChernClass_picardClass (X : SchemeOverField (ULift.{u} ℚ))
+    (ℒ : X.left.Modules) [Scheme.Modules.Invertible ℒ] :
+    firstChernClass X (Scheme.Modules.picardClass ℒ) =
+      Scheme.DeRham.firstChernClass X.hom ℒ := rfl
 
 /-- The exponential of a rational first Chern class has inverse-factorial-normalized
 canonical cup powers as its completed even cohomology components. -/

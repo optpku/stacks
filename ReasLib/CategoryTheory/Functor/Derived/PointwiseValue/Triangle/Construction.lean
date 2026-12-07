@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.PointwiseValue.Shift
@@ -52,7 +46,7 @@ theorem Functor.RightDerived.Value.triangle.obj₁
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    (Functor.RightDerived.Value.triangle F S T).obj₁ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₁ := sorry
+    (Functor.RightDerived.Value.triangle F S T).obj₁ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₁ := rfl
 
 /-- The second object of `Functor.RightDerived.Value.triangle` is the second pointwise right-derived value. -/
 @[simp]
@@ -61,7 +55,7 @@ theorem Functor.RightDerived.Value.triangle.obj₂
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    (Functor.RightDerived.Value.triangle F S T).obj₂ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₂ := sorry
+    (Functor.RightDerived.Value.triangle F S T).obj₂ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₂ := rfl
 
 /-- The third object of `Functor.RightDerived.Value.triangle` is the third pointwise right-derived value. -/
 @[simp]
@@ -70,7 +64,7 @@ theorem Functor.RightDerived.Value.triangle.obj₃
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    (Functor.RightDerived.Value.triangle F S T).obj₃ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₃ := sorry
+    (Functor.RightDerived.Value.triangle F S T).obj₃ = CategoryTheory.Functor.RightDerived.Value.obj F S T.obj₃ := rfl
 
 /-- The first morphism of `Functor.RightDerived.Value.triangle` is the map induced by `T.mor₁`. -/
 @[simp]
@@ -79,7 +73,7 @@ theorem Functor.RightDerived.Value.triangle.mor₁
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    (Functor.RightDerived.Value.triangle F S T).mor₁ = CategoryTheory.Functor.RightDerived.Value.map F S T.mor₁ := sorry
+    (Functor.RightDerived.Value.triangle F S T).mor₁ = CategoryTheory.Functor.RightDerived.Value.map F S T.mor₁ := rfl
 
 /-- The second morphism of `Functor.RightDerived.Value.triangle` is the map induced by `T.mor₂`. -/
 @[simp]
@@ -88,7 +82,7 @@ theorem Functor.RightDerived.Value.triangle.mor₂
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    (Functor.RightDerived.Value.triangle F S T).mor₂ = CategoryTheory.Functor.RightDerived.Value.map F S T.mor₂ := sorry
+    (Functor.RightDerived.Value.triangle F S T).mor₂ = CategoryTheory.Functor.RightDerived.Value.map F S T.mor₂ := rfl
 
 /-- The third morphism of `Functor.RightDerived.Value.triangle` is the pointwise map induced by `T.mor₃`,
 followed by the canonical shift comparison. -/
@@ -100,7 +94,7 @@ theorem Functor.RightDerived.Value.triangle.mor₃
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
     (Functor.RightDerived.Value.triangle F S T).mor₃ =
       CategoryTheory.Functor.RightDerived.Value.map F S T.mor₃ ≫
-        (Functor.RightDerived.Value.Shift.valueIso F S T.obj₁ (1 : ℤ)).hom := sorry
+        (Functor.RightDerived.Value.Shift.valueIso F S T.obj₁ (1 : ℤ)).hom := rfl
 
 /-- The canonical triangle on the pointwise left-derived values of the vertices and morphisms of
 `T`.  All three pointwise values are explicit prerequisites of this data owner. -/
@@ -121,7 +115,7 @@ theorem Functor.LeftDerived.Value.triangle.obj₁
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
-    (Functor.LeftDerived.Value.triangle F S T).obj₁ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₁ := sorry
+    (Functor.LeftDerived.Value.triangle F S T).obj₁ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₁ := rfl
 
 /-- The second object of `Functor.LeftDerived.Value.triangle` is the second pointwise left-derived value. -/
 @[simp]
@@ -130,7 +124,7 @@ theorem Functor.LeftDerived.Value.triangle.obj₂
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
-    (Functor.LeftDerived.Value.triangle F S T).obj₂ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₂ := sorry
+    (Functor.LeftDerived.Value.triangle F S T).obj₂ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₂ := rfl
 
 /-- The third object of `Functor.LeftDerived.Value.triangle` is the third pointwise left-derived value. -/
 @[simp]
@@ -139,7 +133,7 @@ theorem Functor.LeftDerived.Value.triangle.obj₃
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
-    (Functor.LeftDerived.Value.triangle F S T).obj₃ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₃ := sorry
+    (Functor.LeftDerived.Value.triangle F S T).obj₃ = CategoryTheory.Functor.LeftDerived.Value.obj F S T.obj₃ := rfl
 
 /-- The first morphism of `Functor.LeftDerived.Value.triangle` is the map induced by `T.mor₁`. -/
 @[simp]
@@ -148,7 +142,7 @@ theorem Functor.LeftDerived.Value.triangle.mor₁
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
-    (Functor.LeftDerived.Value.triangle F S T).mor₁ = CategoryTheory.Functor.LeftDerived.Value.map F S T.mor₁ := sorry
+    (Functor.LeftDerived.Value.triangle F S T).mor₁ = CategoryTheory.Functor.LeftDerived.Value.map F S T.mor₁ := rfl
 
 /-- The second morphism of `Functor.LeftDerived.Value.triangle` is the map induced by `T.mor₂`. -/
 @[simp]
@@ -157,7 +151,7 @@ theorem Functor.LeftDerived.Value.triangle.mor₂
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
-    (Functor.LeftDerived.Value.triangle F S T).mor₂ = CategoryTheory.Functor.LeftDerived.Value.map F S T.mor₂ := sorry
+    (Functor.LeftDerived.Value.triangle F S T).mor₂ = CategoryTheory.Functor.LeftDerived.Value.map F S T.mor₂ := rfl
 
 /-- The third morphism of `Functor.LeftDerived.Value.triangle` is the pointwise map induced by `T.mor₃`,
 followed by the canonical shift comparison. -/
@@ -169,7 +163,7 @@ theorem Functor.LeftDerived.Value.triangle.mor₃
     [F.HasPointwiseLeftDerivedFunctorAt S T.obj₃] :
     (Functor.LeftDerived.Value.triangle F S T).mor₃ =
       CategoryTheory.Functor.LeftDerived.Value.map F S T.mor₃ ≫
-        (Functor.LeftDerived.Value.Shift.valueIso F S T.obj₁ (1 : ℤ)).hom := sorry
+        (Functor.LeftDerived.Value.Shift.valueIso F S T.obj₁ (1 : ℤ)).hom := rfl
 
 
 

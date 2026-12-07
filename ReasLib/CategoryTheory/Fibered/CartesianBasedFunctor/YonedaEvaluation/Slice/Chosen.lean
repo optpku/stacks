@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -53,7 +47,8 @@ theorem hom.comp_cartesian {U : C}
     (evaluationIso p F a).hom.1 ≫
         Functor.Chosen.cartesianHom p a.hom
           ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F) =
-      evaluationHom p F a := sorry
+      evaluationHom p F a := by
+  exact Explicit.evaluationIso.hom.comp_cartesian p (Functor.Cleavage.ofIsFibered p) F a
 
 /-- Expanded factorization of the chosen comparison before codomain normalization. -/
 theorem hom.comp_cartesian_transport {U : C}
@@ -62,7 +57,8 @@ theorem hom.comp_cartesian_transport {U : C}
         Functor.Chosen.cartesianHom p a.hom
           ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F) ≫
         eqToHom (CartesianBasedFunctor.Yoneda.evaluation.obj p U F) =
-      F.toFunctor.map (Over.mkIdTerminal.from a) := sorry
+      F.toFunctor.map (Over.mkIdTerminal.from a) := by
+  exact Explicit.evaluationIso.hom.comp_cartesian_transport p (Functor.Cleavage.ofIsFibered p) F a
 
 /-- The chosen arbitrary-slice comparison is natural in the cartesian based functor. -/
 @[reassoc]
@@ -73,7 +69,8 @@ theorem hom.naturality {U : C}
         (evaluationIso p G a).hom =
       (evaluationIso p F a).hom ≫
         (Functor.Chosen.reindex p a.hom).map
-          ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) := sorry
+          ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) := by
+  exact Explicit.evaluationIso.hom.naturality p (Functor.Cleavage.ofIsFibered p) eta a
 
 /-- Inverse form of naturality of the chosen arbitrary-slice comparison. -/
 @[reassoc]
@@ -84,7 +81,8 @@ theorem inv.naturality {U : C}
         BasedNatTrans.fiberApp eta.hom a.left (fiberObj a) =
       (Functor.Chosen.reindex p a.hom).map
           ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) ≫
-        (evaluationIso p G a).inv := sorry
+        (evaluationIso p G a).inv := by
+  exact Explicit.evaluationIso.inv.naturality p (Functor.Cleavage.ofIsFibered p) eta a
 
 /-- Restriction of chosen arbitrary-slice evaluation agrees with iterated selected reindexing. -/
 theorem hom.restrict {U : C}
@@ -97,7 +95,8 @@ theorem hom.restrict {U : C}
           ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)).hom.1 ≫
         Functor.Chosen.cartesianHom p phi.left
           ((Functor.Chosen.reindex p b.hom).obj
-            ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)) := sorry
+            ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)) := by
+  exact Explicit.evaluationIso.hom.restrict p (Functor.Cleavage.ofIsFibered p) F phi
 
 /-- Inverse restriction of chosen arbitrary-slice evaluation agrees with iterated selected
 reindexing. -/
@@ -111,7 +110,8 @@ theorem inv.restrict {U : C}
         Functor.Chosen.cartesianHom p phi.left
             ((Functor.Chosen.reindex p b.hom).obj
               ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)) ≫
-          (evaluationIso p F b).inv.1 := sorry
+          (evaluationIso p F b).inv.1 := by
+  exact Explicit.evaluationIso.inv.restrict p (Functor.Cleavage.ofIsFibered p) F phi
 
 end evaluationIso
 
@@ -135,7 +135,8 @@ theorem hom.comp_cartesian {U : C} (x : p.Fiber U) (a : Over U) :
         (CartesianBasedFunctor.Yoneda.counitIso.app p
           (Functor.Cleavage.ofIsFibered p) x).hom.1 =
       (sectionIso p x a).hom.1 ≫
-        Functor.Chosen.cartesianHom p a.hom x := sorry
+        Functor.Chosen.cartesianHom p a.hom x := by
+  exact Explicit.sectionIso.hom.comp_cartesian p (Functor.Cleavage.ofIsFibered p) x a
 
 /-- The chosen section comparison is natural in the original fiber object. -/
 @[reassoc]
@@ -145,7 +146,8 @@ theorem hom.naturality {U : C} {x y : p.Fiber U} (f : x ⟶ y) (a : Over U) :
           a.left (fiberObj a) ≫
         (sectionIso p y a).hom =
       (sectionIso p x a).hom ≫
-        (Functor.Chosen.reindex p a.hom).map f := sorry
+        (Functor.Chosen.reindex p a.hom).map f := by
+  exact Explicit.sectionIso.hom.naturality p (Functor.Cleavage.ofIsFibered p) f a
 
 /-- The inverse chosen section comparison is natural in the original fiber object. -/
 @[reassoc]
@@ -155,7 +157,8 @@ theorem inv.naturality {U : C} {x y : p.Fiber U} (f : x ⟶ y) (a : Over U) :
           ((CartesianBasedFunctor.Yoneda.Chosen.functor p U).map f).hom
           a.left (fiberObj a) =
       (Functor.Chosen.reindex p a.hom).map f ≫
-        (sectionIso p y a).inv := sorry
+        (sectionIso p y a).inv := by
+  exact Explicit.sectionIso.inv.naturality p (Functor.Cleavage.ofIsFibered p) f a
 
 /-- Restriction of the chosen Yoneda section along a slice morphism agrees with iterated selected
 reindexing. -/
@@ -166,7 +169,8 @@ theorem hom.restrict {U : C} (x : p.Fiber U) {a b : Over U} (phi : a ⟶ b) :
         (Functor.Chosen.Reindex.specifiedCompIsoApp p b.hom phi.left a.hom
           (Over.w phi) x).hom.1 ≫
         Functor.Chosen.cartesianHom p phi.left
-          ((Functor.Chosen.reindex p b.hom).obj x) := sorry
+          ((Functor.Chosen.reindex p b.hom).obj x) := by
+  exact Explicit.sectionIso.hom.restrict p (Functor.Cleavage.ofIsFibered p) x phi
 
 /-- Inverse restriction of the chosen Yoneda section agrees with iterated selected reindexing. -/
 theorem inv.restrict {U : C} (x : p.Fiber U) {a b : Over U} (phi : a ⟶ b) :
@@ -176,7 +180,8 @@ theorem inv.restrict {U : C} (x : p.Fiber U) {a b : Over U} (phi : a ⟶ b) :
           (Over.w phi) x).hom.1 ≫
         Functor.Chosen.cartesianHom p phi.left
             ((Functor.Chosen.reindex p b.hom).obj x) ≫
-          (sectionIso p x b).inv.1 := sorry
+          (sectionIso p x b).inv.1 := by
+  exact Explicit.sectionIso.inv.restrict p (Functor.Cleavage.ofIsFibered p) x phi
 
 end sectionIso
 

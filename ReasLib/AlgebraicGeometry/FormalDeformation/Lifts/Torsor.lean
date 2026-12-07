@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Torsor.Defs
@@ -21,6 +15,8 @@ module is the residue-slice tangent space tensored with the kernel.
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 noncomputable section
 
@@ -72,7 +68,7 @@ theorem liftsSquareZeroPullbackEquiv_fst [IsDeformationCategory p]
     (a : ObjectLift p (squareZeroPullbackToBase A' (kerModule f hI) f) x) :
     (liftsSquareZeroPullbackEquiv f hf hI x φ (Quotient.mk'' a)).1 =
       Quotient.mk''
-        (ObjectLift.pushforwardAlong (squareZeroPullbackFst A' (kerModule f hI)) f a) :=
+        (ObjectLift.pushforwardAlong (Functor.Cleavage.ofIsFibered p.op) (squareZeroPullbackFst A' (kerModule f hI)) f a) :=
   liftsSquareZeroPullback_fst f hf hI x φ a
 
 /-- The second component of `liftsSquareZeroPullbackEquiv` is pushforward along the
@@ -87,7 +83,7 @@ theorem liftsSquareZeroPullbackEquiv_snd [IsDeformationCategory p]
     (a : ObjectLift p (squareZeroPullbackToBase A' (kerModule f hI) f) x) :
     (liftsSquareZeroPullbackEquiv f hf hI x φ (Quotient.mk'' a)).2 =
       Quotient.mk''
-        (ObjectLift.pushforwardAlong (squareZeroPullbackSnd A' (kerModule f hI))
+        (ObjectLift.pushforwardAlong (Functor.Cleavage.ofIsFibered p.op) (squareZeroPullbackSnd A' (kerModule f hI))
           (squareZeroToResidue Λ k (kerModule f hI))
           (ObjectLift.compSquareZeroResidue φ a)) :=
   liftsSquareZeroPullback_snd f hf hI x φ a

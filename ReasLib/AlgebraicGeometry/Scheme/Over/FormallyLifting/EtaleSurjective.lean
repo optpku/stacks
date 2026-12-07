@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
+public import Mathlib.AlgebraicGeometry.Sites.Etale
+public import Mathlib.CategoryTheory.Sites.Over
+public import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
@@ -20,7 +17,9 @@ public import ReasLib.AlgebraicGeometry.Scheme.Over.FormallyLifting
 Formal smoothness, étaleness, and unramifiedness of a transformation of functors
 on schemes over a base are stable under precomposition with a representable
 surjective étale transformation. Formal unramifiedness and étaleness also descend
-along such a precomposition; formal smoothness yields an étale affine local lift
+along such a precomposition when the intermediate presheaf is étale-separated
+(for étaleness, an étale sheaf with étale-separated target); formal smoothness
+yields an étale affine local lift
 against an affine first-order thickening.
 -/
 
@@ -149,21 +148,17 @@ instance instRespectsLeft_etaleSurjective {S : Scheme.{u}} :
   sorry
 
 /-- If `a ≫ b` is formally étale and `a` is representable, surjective, and
-étale, then `b` is formally étale. Here `a ≫ b` is the source composition
-`b ∘ a`. -/
+étale, then `b` is formally étale provided `G` is an étale sheaf and `H` is
+étale-separated. Here `a ≫ b` is the source composition `b ∘ a`. -/
 theorem of_precomp {S : Scheme.{u}} {F G H : (Over S)ᵒᵖ ⥤ Type u}
     (a : F ⟶ G) (b : G ⟶ H)
-    (ha : (over (@Etale ⊓ @Surjective)).presheaf a) [FormallyEtale (a ≫ b)] :
+    (ha : (over (@Etale ⊓ @Surjective)).presheaf a)
+    (hG : Presieve.IsSheaf (etaleTopology.over S) G)
+    (hH : Presieve.IsSeparated (etaleTopology.over S) H)
+    [FormallyEtale (a ≫ b)] :
     FormallyEtale b :=
   sorry
 
-/-- Formal étaleness of functor transformations is cancellable on the right
-against a representable surjective étale precomposition. -/
-instance instHasOfPrecompProperty_etaleSurjective {S : Scheme.{u}} :
-    HasOfPrecompProperty
-      (@FormallyEtale S : MorphismProperty ((Over S)ᵒᵖ ⥤ Type u))
-      (over (@Etale ⊓ @Surjective)).presheaf :=
-  sorry
 
 end FormallyEtale
 
@@ -187,22 +182,16 @@ instance instRespectsLeft_etaleSurjective {S : Scheme.{u}} :
   sorry
 
 /-- If `a ≫ b` is formally unramified and `a` is representable, surjective, and
-étale, then `b` is formally unramified. Here `a ≫ b` is the source composition
-`b ∘ a`. -/
+étale, then `b` is formally unramified provided `G` is étale-separated.
+Here `a ≫ b` is the source composition `b ∘ a`. -/
 theorem of_precomp {S : Scheme.{u}} {F G H : (Over S)ᵒᵖ ⥤ Type u}
     (a : F ⟶ G) (b : G ⟶ H)
     (ha : (over (@Etale ⊓ @Surjective)).presheaf a)
+    (hG : Presieve.IsSeparated (etaleTopology.over S) G)
     [FormallyUnramified (a ≫ b)] :
     FormallyUnramified b :=
   sorry
 
-/-- Formal unramifiedness of functor transformations is cancellable on the
-right against a representable surjective étale precomposition. -/
-instance instHasOfPrecompProperty_etaleSurjective {S : Scheme.{u}} :
-    HasOfPrecompProperty
-      (@FormallyUnramified S : MorphismProperty ((Over S)ᵒᵖ ⥤ Type u))
-      (over (@Etale ⊓ @Surjective)).presheaf :=
-  sorry
 
 end FormallyUnramified
 

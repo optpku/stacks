@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.FullSubbicategory.Lift.Computations
@@ -35,7 +29,10 @@ namespace BasedCategory
 object properties on `BasedCategory C`. -/
 theorem isFiberedInSets.le_isFiberedInSetoids :
     (isFiberedInSets C : ObjectProperty (BasedCategory.{vS, w} C)) ≤
-      (isFiberedInSetoids C : ObjectProperty (BasedCategory.{vS, w} C)) := sorry
+      (isFiberedInSetoids C : ObjectProperty (BasedCategory.{vS, w} C)) := by
+  intro X hX
+  letI : Functor.IsDiscreteFibration X.p := hX
+  infer_instance
 /- Proof strategy: apply the canonical `Functor.IsDiscreteFibration.inSetoids` instance to each
 projection. -/
 
@@ -53,14 +50,14 @@ def toSetoids : StrictPseudofunctor
 /-- Forgetting the set-valued owner property leaves the underlying based category unchanged. -/
 @[simp]
 theorem toSetoids.obj.toBasedCategory (X : FiberedCategoryOver.Sets C) :
-    ((toSetoids C).obj X).toBasedCategory = X.toBasedCategory := sorry
+    ((toSetoids C).obj X).toBasedCategory = X.toBasedCategory := rfl
 /- Proof strategy: use the object computation for `ObjectProperty.FullSubbicategory.ιOfLE`. -/
 
 /-- The ambient based-functor representative of a morphism mapped by `toSetoids` is unchanged. -/
 @[simp]
 theorem toSetoids.map.hom
     {X Y : FiberedCategoryOver.Sets C} (F : X ⟶ Y) :
-    ((toSetoids C).map F).hom = F.hom := sorry
+    ((toSetoids C).map F).hom = F.hom := rfl
 /- Proof strategy: specialize `ObjectProperty.FullSubbicategory.ιOfLE.map`. -/
 
 /-- The based-functor view of a morphism mapped by `toSetoids` is the original based functor. -/
@@ -68,7 +65,7 @@ theorem toSetoids.map.hom
 theorem toSetoids.map.toBasedFunctor
     {X Y : FiberedCategoryOver.Sets C} (F : X ⟶ Y) :
     FiberedCategoryOver.Setoids.toBasedFunctor ((toSetoids C).map F) =
-      FiberedCategoryOver.Sets.toBasedFunctor F := sorry
+      FiberedCategoryOver.Sets.toBasedFunctor F := rfl
 /- Proof strategy: unfold the two owner projections and apply `toSetoids.map.hom`. -/
 
 /-- The total-category functor of a morphism mapped by `toSetoids` is the original total functor. -/
@@ -76,7 +73,7 @@ theorem toSetoids.map.toBasedFunctor
 theorem toSetoids.map.toFunctor
     {X Y : FiberedCategoryOver.Sets C} (F : X ⟶ Y) :
     FiberedCategoryOver.Setoids.toFunctor ((toSetoids C).map F) =
-      FiberedCategoryOver.Sets.toFunctor F := sorry
+      FiberedCategoryOver.Sets.toFunctor F := rfl
 /- Proof strategy: apply `congrArg BasedFunctor.toFunctor` to `toSetoids.map.toBasedFunctor F`. -/
 
 /-- The ambient based natural transformation representative of a `2`-morphism mapped by
@@ -84,7 +81,7 @@ theorem toSetoids.map.toFunctor
 @[simp]
 theorem toSetoids.map₂.hom
     {X Y : FiberedCategoryOver.Sets C} {F G : X ⟶ Y} (τ : F ⟶ G) :
-    ((toSetoids C).map₂ τ).hom = τ.hom := sorry
+    ((toSetoids C).map₂ τ).hom = τ.hom := rfl
 /- Proof strategy: specialize `ObjectProperty.FullSubbicategory.ιOfLE.map₂`. -/
 
 /-- The standard fibers of an object and of its image under `toSetoids` are canonically
@@ -95,8 +92,8 @@ noncomputable def toSetoids.fiberEquiv
   Equiv.cast <|
     congrArg (fun Y : BasedCategory.{vS, w} C => Y.p.Fiber U)
       (toSetoids.obj.toBasedCategory X)
-/- Axiom audit: `Equiv.cast` has no choice-dependent data. The only deferred dependency is the
-Prop-valued equality used for transport. -/
+/- The equality used by `Equiv.cast` is reflexivity: forgetting the discrete-fibration property
+retains the underlying based category definitionally. -/
 
 /-- The forward map of `toSetoids.fiberEquiv` is exactly transport along the unchanged based
 category. -/
@@ -107,7 +104,7 @@ theorem toSetoids.fiberEquiv.apply
     toSetoids.fiberEquiv X U x =
       Equiv.cast
         (congrArg (fun Y : BasedCategory.{vS, w} C => Y.p.Fiber U)
-          (toSetoids.obj.toBasedCategory X)) x := sorry
+          (toSetoids.obj.toBasedCategory X)) x := rfl
 
 /-- The inverse map of `toSetoids.fiberEquiv` is inverse transport along the unchanged based
 category. -/
@@ -117,7 +114,7 @@ theorem toSetoids.fiberEquiv.symm_apply
     (toSetoids.fiberEquiv X U).symm x =
       (Equiv.cast
         (congrArg (fun Y : BasedCategory.{vS, w} C => Y.p.Fiber U)
-          (toSetoids.obj.toBasedCategory X))).symm x := sorry
+          (toSetoids.obj.toBasedCategory X))).symm x := rfl
 
 /-- The image of a category fibred in sets under `toSetoids` retains its discrete-fibration
 property. This specific-image instance keeps the original fibre API available after forgetting

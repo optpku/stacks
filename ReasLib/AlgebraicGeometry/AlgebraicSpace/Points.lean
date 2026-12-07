@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Yoneda
@@ -121,13 +115,13 @@ def of (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
 @[simp]
 theorem of_structureHom (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
     (hom : ofOver (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).structureHom = structureHom := sorry
+    (of K structureHom hom).structureHom = structureHom := rfl
 
 /-- The morphism into `X` of `FieldValuedPoint.of` is the given morphism. -/
 @[simp]
 theorem of_hom (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
     (hom : ofOver (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).hom = hom := sorry
+    (of K structureHom hom).hom = hom := rfl
 
 /-- The scheme over `S` given by the structure morphism of a field-valued point. -/
 abbrev overObj (p : FieldValuedPoint X) : Over S :=
@@ -148,12 +142,12 @@ def map {Y : AlgebraicSpace S} (p : FieldValuedPoint X) (f : X ⟶ Y) : FieldVal
 /-- Postcomposition leaves the structure morphism unchanged. -/
 @[simp]
 theorem map_structureHom {Y : AlgebraicSpace S} (p : FieldValuedPoint X) (f : X ⟶ Y) :
-    (p.map f).structureHom = p.structureHom := sorry
+    (p.map f).structureHom = p.structureHom := rfl
 
 /-- The morphism of a postcomposed field-valued point is the evident composite. -/
 @[simp]
 theorem map_hom {Y : AlgebraicSpace S} (p : FieldValuedPoint X) (f : X ⟶ Y) :
-    (p.map f).hom = p.hom ≫ f := sorry
+    (p.map f).hom = p.hom ≫ f := rfl
 
 /-- The Yoneda element `p ∈ X(Spec(K))` determined by a field-valued point. -/
 def elem (p : FieldValuedPoint X) : X.functorOfPoints.obj (op p.overObj) :=
@@ -161,7 +155,7 @@ def elem (p : FieldValuedPoint X) : X.functorOfPoints.obj (op p.overObj) :=
 
 /-- The Yoneda element of a field-valued point recovers its morphism into `X`. -/
 theorem elem_spec (p : FieldValuedPoint X) :
-    yonedaEquiv.symm p.elem = p.hom := sorry
+    yonedaEquiv.symm p.elem = p.hom := yonedaEquiv.symm_apply_apply p.hom
 
 /-- A factorization from `p` to `q` is a morphism of source field spectra over `S` compatible with
 the morphisms into `X`. Existence of such a factorization says that `p` dominates `q`. -/
@@ -208,12 +202,15 @@ def refl (p : FieldValuedPoint X) : Factorization p p where
 /-- Postcomposition preserves the structure-morphism triangle of a factorization. -/
 theorem map_fac_structure {Y : AlgebraicSpace S} {p q : FieldValuedPoint X}
     (φ : Factorization p q) (f : X ⟶ Y) :
-    φ.schemeHom ≫ (q.map f).structureHom = (p.map f).structureHom := sorry
+    φ.schemeHom ≫ (q.map f).structureHom = (p.map f).structureHom :=
+  φ.fac_structure
 
 /-- Postcomposition preserves the morphism triangle of a factorization. -/
 theorem map_fac_hom {Y : AlgebraicSpace S} {p q : FieldValuedPoint X}
     (φ : Factorization p q) (f : X ⟶ Y) :
-    ofOverHomMk φ.schemeHom (map_fac_structure φ f) ≫ (q.map f).hom = (p.map f).hom := sorry
+    ofOverHomMk φ.schemeHom (map_fac_structure φ f) ≫ (q.map f).hom = (p.map f).hom := by
+  change ofOverHomMk φ.schemeHom φ.fac_structure ≫ (q.hom ≫ f) = p.hom ≫ f
+  exact (Category.assoc _ _ _).symm.trans (congrArg (fun k ↦ k ≫ f) φ.fac_hom)
 
 /-- Postcompose a factorization with a morphism of algebraic spaces over `S`. -/
 def map {Y : AlgebraicSpace S} {p q : FieldValuedPoint X} (φ : Factorization p q) (f : X ⟶ Y) :
@@ -226,7 +223,8 @@ def map {Y : AlgebraicSpace S} {p q : FieldValuedPoint X} (φ : Factorization p 
 commute. -/
 theorem spec {p q : FieldValuedPoint X} (φ : Factorization p q) :
     φ.schemeHom ≫ q.structureHom = p.structureHom ∧
-      ofOverHomMk φ.schemeHom φ.fac_structure ≫ q.hom = p.hom := sorry
+      ofOverHomMk φ.schemeHom φ.fac_structure ≫ q.hom = p.hom :=
+  ⟨φ.fac_structure, φ.fac_hom⟩
 
 end Factorization
 
@@ -457,7 +455,9 @@ theorem Equivalent.trans {p q r : FieldValuedPoint X} :
   exact ⟨CommonExtension.of c left right⟩
 /-- Equivalence is preserved by postcomposition with a morphism of algebraic spaces over `S`. -/
 theorem Equivalent.map {Y : AlgebraicSpace S} {p q : FieldValuedPoint X} (h : Equivalent p q)
-    (f : X ⟶ Y) : Equivalent (p.map f) (q.map f) := sorry
+    (f : X ⟶ Y) : Equivalent (p.map f) (q.map f) := by
+  obtain ⟨e⟩ := h
+  exact ⟨e.map f⟩
 
 /-- Equivalence of field-valued points is the existence of a common field spectrum over `S` whose
 restrictions recover the two morphisms into `X`. -/
@@ -467,7 +467,15 @@ theorem equivalent_iff (p q : FieldValuedPoint X) :
         (j : r.overObj.left ⟶ q.overObj.left)
         (hi : i ≫ p.structureHom = r.structureHom)
         (hj : j ≫ q.structureHom = r.structureHom),
-        ofOverHomMk i hi ≫ p.hom = ofOverHomMk j hj ≫ q.hom := sorry
+        ofOverHomMk i hi ≫ p.hom = ofOverHomMk j hj ≫ q.hom := by
+  constructor
+  · rintro ⟨e⟩
+    exact ⟨e.point, e.left.schemeHom, e.right.schemeHom,
+      e.left.fac_structure, e.right.fac_structure,
+      e.left.fac_hom.trans e.right.fac_hom.symm⟩
+  · rintro ⟨r, i, j, hi, hj, hij⟩
+    let c := of r.K r.structureHom (ofOverHomMk i hi ≫ p.hom)
+    exact ⟨⟨c, ⟨i, hi, rfl⟩, ⟨j, hj, hij.symm⟩⟩⟩
 
 end FieldValuedPoint
 
@@ -485,7 +493,7 @@ def equivalentSetoid {S : Scheme.{u}} (X : AlgebraicSpace S) : Setoid (FieldValu
 @[simp]
 theorem equivalentSetoid_rel_iff {S : Scheme.{u}} {X : AlgebraicSpace S}
     (p q : FieldValuedPoint X) :
-    equivalentSetoid X p q ↔ FieldValuedPoint.Equivalent p q := sorry
+    equivalentSetoid X p q ↔ FieldValuedPoint.Equivalent p q := Iff.rfl
 
 /-- The set of points of an algebraic space, as equivalence classes of morphisms from spectra of
 fields. -/
@@ -507,7 +515,7 @@ def mk (p : FieldValuedPoint X) : Points X :=
 field-valued extension. -/
 @[simp]
 theorem mk_eq_mk_iff (p q : FieldValuedPoint X) :
-    mk p = mk q ↔ FieldValuedPoint.Equivalent p q := sorry
+    mk p = mk q ↔ FieldValuedPoint.Equivalent p q := Quotient.eq
 
 /-- The map on points induced by a morphism of algebraic spaces over `S`. -/
 def map {Y : AlgebraicSpace S} (f : X ⟶ Y) : Points X → Points Y :=
@@ -517,16 +525,23 @@ def map {Y : AlgebraicSpace S} (f : X ⟶ Y) : Points X → Points Y :=
 postcomposition. -/
 @[simp]
 theorem map_mk {Y : AlgebraicSpace S} (f : X ⟶ Y) (p : FieldValuedPoint X) :
-    map f (mk p) = mk (p.map f) := sorry
+    map f (mk p) = mk (p.map f) := rfl
 
 /-- The identity morphism of algebraic spaces induces the identity on points. -/
 @[simp]
-theorem map_id (x : Points X) : map (𝟙 X) x = x := sorry
+theorem map_id (x : Points X) : map (𝟙 X) x = x := by
+  induction x using Quotient.inductionOn with
+  | h p =>
+    change mk (p.map (𝟙 X)) = mk p
+    congr 1
 
 /-- The induced map on points preserves composition. -/
 @[simp]
 theorem map_comp {Y Z : AlgebraicSpace S} (f : X ⟶ Y) (g : Y ⟶ Z) (x : Points X) :
-    map (f ≫ g) x = map g (map f x) := sorry
+    map (f ≫ g) x = map g (map f x) := by
+  induction x using Quotient.inductionOn with
+  | h p =>
+    rfl
 
 end Points
 

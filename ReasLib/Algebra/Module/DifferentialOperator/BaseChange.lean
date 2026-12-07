@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.DifferentialOperator.Basic
+public import ReasLib.Algebra.Module.PrincipalParts.RingHom.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -132,3 +127,37 @@ end IsExtension
 end Composition
 
 end LinearMap.IsDifferentialOperatorOfOrder.BaseChange
+
+
+namespace ModuleCat.DifferentialOperators
+
+open CategoryTheory
+
+variable {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
+
+/-- Scalar extension of the specified principal-parts base-change morphism. -/
+noncomputable def principalPartsExtensionComparison (σ : R →+* A) (b : A →+* B)
+    (k : ℕ) {M : ModuleCat.{u} A} {M' : ModuleCat.{u} B}
+    (f : M ⟶ (ModuleCat.restrictScalars b).obj M') :
+    (ModuleCat.extendScalars b).obj (PrincipalParts.RingHom.module σ M k) ⟶
+      PrincipalParts.RingHom.module (b.comp σ) M' k :=
+  ((ModuleCat.extendRestrictScalarsAdj b).homEquiv _ _).symm
+    (PrincipalParts.RingHom.BaseChange.map σ (b.comp σ) (RingHom.id R) b
+      (by ext r; rfl) k f)
+
+/-- Extend an operator using the inverse of its specified principal-parts comparison.
+The target map is the scalar-extension lift of the supplied target-module map. No inverse,
+operator, or equivalence is supplied as independent data. -/
+noncomputable def extensionByPrincipalParts (σ : R →+* A) (b : A →+* B)
+    (k : ℕ) {M N : ModuleCat.{u} A} {M' N' : ModuleCat.{u} B}
+    (f : M ⟶ (ModuleCat.restrictScalars b).obj M')
+    (g : N ⟶ (ModuleCat.restrictScalars b).obj N')
+    [IsIso (principalPartsExtensionComparison σ b k f)]
+    (D : ofOrder σ M k N) : ofOrder (b.comp σ) M' k N' :=
+  PrincipalParts.RingHom.representingEquiv (b.comp σ) M' k N'
+    (inv (principalPartsExtensionComparison σ b k f) ≫
+      (ModuleCat.extendScalars b).map
+        ((PrincipalParts.RingHom.representingEquiv σ M k N).symm D) ≫
+      ((ModuleCat.extendRestrictScalarsAdj b).homEquiv _ _).symm g)
+
+end ModuleCat.DifferentialOperators

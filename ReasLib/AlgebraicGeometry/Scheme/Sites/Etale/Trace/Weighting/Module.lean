@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Trace.Weighting.Properties
@@ -79,7 +73,29 @@ theorem weightingTraceModule_natural {w : X → ℤ} (hw : f.IsWeighting w)
     {F G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)} (φ : F ⟶ G) :
     (lowerShriekModule f Λ).map
         ((Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).map φ) ≫
-      weightingTraceModuleHom f Λ hw G = weightingTraceModuleHom f Λ hw F ≫ φ := sorry
+      weightingTraceModuleHom f Λ hw G = weightingTraceModuleHom f Λ hw F ≫ φ := by
+  let τ : Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ) ⋙ lowerShriekModule f Λ ⋙
+      sheafCompose Y.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) ⟶
+      sheafCompose Y.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
+    whiskerLeft (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ))
+        (lowerShriekModule_forgetFunctorIso f Λ).hom ≫
+      whiskerRight (etaleModuleSheafPullback_compSheafComposeIso f Λ).hom
+        (lowerShriek f) ≫
+      whiskerLeft
+        (sheafCompose Y.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
+        (weightingTraceNatTrans f hw)
+  apply (sheafCompose Y.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  have h := τ.naturality φ
+  change (sheafCompose Y.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
+      ((lowerShriekModule f Λ).map ((Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).map φ)) ≫
+      weightingTraceModuleForgetHom f Λ hw G =
+    weightingTraceModuleForgetHom f Λ hw F ≫
+      (sheafCompose Y.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map φ at h
+  simpa only [Functor.map_comp, weightingTraceModuleHom,
+    sheafCompose_map_liftModuleSheafHom] using h
 
 /-- The `Λ`-linear weighting trace as a natural transformation
 `f_! ∘ f⁻¹ ⟶ 𝟭` on étale sheaves of modules. -/
@@ -93,7 +109,7 @@ def weightingTraceModuleNatTrans {w : X → ℤ} (hw : f.IsWeighting w) :
 theorem weightingTraceModuleNatTrans_app {w : X → ℤ} (hw : f.IsWeighting w)
     (F : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :
     (weightingTraceModuleNatTrans f Λ hw).app F =
-      weightingTraceModuleHom f Λ hw F := sorry
+      weightingTraceModuleHom f Λ hw F := rfl
 
 variable {X' Y' : Scheme.{u}} (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
 variable (h_cart : IsPullback g' f' f g)
@@ -172,7 +188,22 @@ theorem weightingTraceModuleLowerShriekInv_map_smul
     (((weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).inv).hom.app U).hom (r • x) =
       HSMul.hSMul (α := Λ) (β := ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj ((lowerShriekModule f Λ).obj F)).obj.obj U)
         (γ := ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj ((lowerShriekModule f Λ).obj F)).obj.obj U) r
-          ((((weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).inv).hom.app U).hom x) := sorry
+          ((((weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).inv).hom.app U).hom x) := by
+  let e := weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F
+  have hleft (z) : (e.hom.hom.app U).hom ((e.inv.hom.app U).hom z) = z := by
+    exact ConcreteCategory.congr_hom (NatTrans.congr_app
+      (congrArg (fun k ↦ k.hom) e.inv_hom_id) U) z
+  apply (ConcreteCategory.bijective_of_isIso (e.hom.hom.app U)).1
+  change (e.hom.hom.app U).hom ((e.inv.hom.app U).hom (r • x)) =
+    (e.hom.hom.app U).hom
+      (HSMul.hSMul (α := Λ)
+        (β := ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj
+          ((lowerShriekModule f Λ).obj F)).obj.obj U)
+        (γ := ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj
+          ((lowerShriekModule f Λ).obj F)).obj.obj U)
+        r ((e.inv.hom.app U).hom x))
+  rw [hleft, weightingTraceModuleLowerShriekHom_map_smul f Λ g f' g' h_cart F,
+    hleft]
 
 /-- The forward linear comparison between compact-support module sheaves. -/
 def weightingTraceModuleLowerShriekHom
@@ -195,14 +226,32 @@ theorem weightingTraceModuleLowerShriekHom_inv_id
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
     weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart F ≫
       weightingTraceModuleLowerShriekInv f Λ g f' g' h_cart F =
-        𝟙 ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj ((lowerShriekModule f Λ).obj F)) := sorry
+        𝟙 ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj ((lowerShriekModule f Λ).obj F)) := by
+  apply (sheafCompose Y'.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  simpa only [Functor.map_comp, weightingTraceModuleLowerShriekHom,
+    weightingTraceModuleLowerShriekInv, sheafCompose_map_liftModuleSheafHom] using
+    ((weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).hom_inv_id.trans
+      ((sheafCompose Y'.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_id
+          ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).obj
+            ((lowerShriekModule f Λ).obj F))).symm)
 
 /-- The inverse-forward comparison composite is the identity. -/
 theorem weightingTraceModuleLowerShriekInv_hom_id
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :
     weightingTraceModuleLowerShriekInv f Λ g f' g' h_cart F ≫
       weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart F =
-        𝟙 ((lowerShriekModule f' Λ).obj ((Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ)).obj F)) := sorry
+        𝟙 ((lowerShriekModule f' Λ).obj ((Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ)).obj F)) := by
+  apply (sheafCompose Y'.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  simpa only [Functor.map_comp, weightingTraceModuleLowerShriekHom,
+    weightingTraceModuleLowerShriekInv, sheafCompose_map_liftModuleSheafHom] using
+    ((weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).inv_hom_id.trans
+      ((sheafCompose Y'.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_id
+          ((lowerShriekModule f' Λ).obj
+            ((Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ)).obj F))).symm)
 
 /-- Module-level form of `lowerShriekBaseChangeIso_app`, obtained by lifting
 the forgotten abelian identification along `forget₂`. -/
@@ -237,8 +286,46 @@ theorem weightingTraceModuleBaseChangeIso_hom
       (weightingTraceModuleLowerShriekIso f Λ g f' g' h_cart
           ((Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj F)).hom ≫
         (lowerShriekModule f' Λ).map
-          ((etaleModuleSheafPullback_square f g f' g' h_cart Λ).inv.app F) := sorry
+          ((etaleModuleSheafPullback_square f g f' g' h_cart Λ).inv.app F) := rfl
 
+/-- The compact-support comparison commutes with morphisms of module sheaves. -/
+theorem weightingTraceModuleLowerShriekHom_naturality
+    {F G : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)} (φ : F ⟶ G) :
+    (Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).map
+        ((lowerShriekModule f Λ).map φ) ≫
+      weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart G =
+    weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart F ≫
+      (lowerShriekModule f' Λ).map
+        ((Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ)).map φ) := by
+  let e :=
+    isoWhiskerLeft (lowerShriekModule f Λ)
+        (etaleModuleSheafPullback_compSheafComposeIso g Λ) ≪≫
+      isoWhiskerRight (lowerShriekModule_forgetFunctorIso f Λ)
+        (etaleAbelianSheafPullback g) ≪≫
+      isoWhiskerLeft
+        (sheafCompose X.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
+        (lowerShriekBaseChangeIso f g f' g' h_cart) ≪≫
+      isoWhiskerRight (etaleModuleSheafPullback_compSheafComposeIso g' Λ).symm
+        (lowerShriek f') ≪≫
+      isoWhiskerLeft (Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ))
+        (lowerShriekModule_forgetFunctorIso f' Λ).symm
+  apply (sheafCompose Y'.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  have h := e.hom.naturality φ
+  change (sheafCompose Y'.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
+      ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).map
+        ((lowerShriekModule f Λ).map φ)) ≫
+      (weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart G).hom =
+    (weightingTraceModuleLowerShriekForgetIso f Λ g f' g' h_cart F).hom ≫
+      (sheafCompose Y'.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map
+        ((lowerShriekModule f' Λ).map
+          ((Sheaf.smallEtaleInverseImage g' (ModuleCat.{u} Λ)).map φ)) at h
+  simpa only [Functor.map_comp, weightingTraceModuleLowerShriekHom,
+    sheafCompose_map_liftModuleSheafHom] using h
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The module trace-domain base-change isomorphisms are natural in the sheaf. -/
 theorem weightingTraceModuleBaseChangeIso_naturality
     {F G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)} (φ : F ⟶ G) :
@@ -249,7 +336,16 @@ theorem weightingTraceModuleBaseChangeIso_naturality
     (weightingTraceModuleBaseChangeIso f Λ g f' g' h_cart F).hom ≫
       (lowerShriekModule f' Λ).map
         ((Sheaf.smallEtaleInverseImage f' (ModuleCat.{u} Λ)).map
-          ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).map φ)) := sorry
+          ((Sheaf.smallEtaleInverseImage g (ModuleCat.{u} Λ)).map φ)) := by
+  rw [weightingTraceModuleBaseChangeIso_hom, weightingTraceModuleBaseChangeIso_hom]
+  change _ ≫ (weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart _ ≫ _) =
+    (weightingTraceModuleLowerShriekHom f Λ g f' g' h_cart _ ≫ _) ≫ _
+  rw [← Category.assoc, weightingTraceModuleLowerShriekHom_naturality,
+    Category.assoc, Category.assoc]
+  congr 1
+  simpa only [Functor.map_comp, Functor.comp_map, Functor.comp_obj] using
+    congrArg ((lowerShriekModule f' Λ).map)
+      ((etaleModuleSheafPullback_square f g f' g' h_cart Λ).inv.naturality φ)
 
 /-- Natural isomorphism packaging of `weightingTraceModuleBaseChangeIso`. -/
 def weightingTraceModuleBaseChangeNatIso :

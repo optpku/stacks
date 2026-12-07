@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.Preadditive
@@ -19,7 +13,7 @@ The normalized finite-filtered homotopy object is owned by
 views are exposed there without source-local additive instances or transports.
 -/
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Locality
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Locality
 
 /- Lemma 13.26.11 (1) (`05TY`): precomposition with a filtered quasi-isomorphism is bijective
 on maps into a bounded-below complex of filtered injectives. -/
@@ -29,4 +23,4 @@ on maps into a bounded-below complex of filtered injectives. -/
 a bounded-below complex of filtered injectives. -/
 @[stacks 05TY "(2)"] #check @mapBijective
 
-end CategoryTheory.FilteredObject.FiniteDerived.Locality
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Locality

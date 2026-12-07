@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Pullback.Sections
@@ -12,7 +6,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSubobject.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Pullback.Monoidal
-public import ReasLib.CategoryTheory.Monoidal.Closed.LaxMonoidal
+public import ReasLib.CategoryTheory.Monoidal.Closed.LaxMonoidal.Dualizable
 
 /-!
 # Associated sheaves of pullback effective Cartier divisors
@@ -69,12 +63,26 @@ noncomputable def associatedSheafPullbackComparison
         (SheafOfModules.pullbackObjUnitToUnit
           (RingedSpace.Hom.toRingCatSheafHom f.toShHom))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical pullback comparison for the associated sheaf of an effective Cartier divisor
 is invertible. -/
 noncomputable instance associatedSheafPullbackComparison_isIso
     (D : S.IdealSheafData) (f : S' ⟶ S)
     [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι] :
-    IsIso (D.associatedSheafPullbackComparison f) := sorry
+    IsIso (D.associatedSheafPullbackComparison f) := by
+  letI : IsIso (@Functor.LaxMonoidal.InternalHom.comparison _ _ _ _ _ _
+      (Scheme.Modules.pullback f)
+        (AlgebraicGeometry.Scheme.Modules.pullbackMonoidal f).toLaxMonoidal
+        (Subobject.underlying.obj D.toSubobject)
+        (SheafOfModules.unit S.ringCatSheaf) _ _) :=
+    Functor.LaxMonoidal.InternalHom.isIso_of_isInvertible
+      (Scheme.Modules.pullback f)
+      (effectiveCartierIdealInvertible D inferInstance)
+      (SheafOfModules.unit S.ringCatSheaf)
+  letI : IsIso (SheafOfModules.pullbackObjUnitToUnit
+      (RingedSpace.Hom.toRingCatSheafHom f.toShHom)) := by infer_instance
+  unfold associatedSheafPullbackComparison
+  infer_instance
 
 /-- Pullback of the sheaf associated to an effective Cartier divisor is canonically isomorphic
 to the sheaf associated to its inverse-image divisor. -/

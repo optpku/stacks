@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.RegularImmersion
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.LocalAtTarget.RegularImmersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.EtaleLocal
 
 /-!
@@ -24,6 +19,17 @@ open CategoryTheory AlgebraicGeometry MorphismProperty
 universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
+
+/-- Étale covers are fppf covers, so fppf target locality suffices here. -/
+private theorem regularImmersion_etalePrecoverage_le_fppfPrecoverage :
+    Scheme.etalePrecoverage.{u} ≤ Scheme.fppfPrecoverage :=
+  Scheme.precoverage_mono fun _ _ _ _ ↦ ⟨inferInstance, inferInstance⟩
+
+local instance (P : MorphismProperty Scheme.{u})
+    [P.IsLocalAtTarget Scheme.fppfPrecoverage] :
+    P.IsLocalAtTarget Scheme.etalePrecoverage :=
+  MorphismProperty.IsLocalAtTarget.of_le
+    regularImmersion_etalePrecoverage_le_fppfPrecoverage
 
 /-- A morphism `i : X ⟶ Y` of algebraic spaces over `S` is a Koszul-regular
 immersion if it is representable and every étale scheme pullback of `i` is a
@@ -70,7 +76,12 @@ theorem isKoszulRegularImmersion_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget
           (fun _ _ f ↦ AlgebraicGeometry.IsKoszulRegularImmersion f) i :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨h.representable, h.etaleLocal⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, he⟩
 
 /-- A morphism of algebraic spaces is an `H₁`-regular immersion iff it is
 representable and every étale scheme pullback is an `H₁`-regular immersion of
@@ -81,7 +92,12 @@ theorem isH1RegularImmersion_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget
           (fun _ _ f ↦ AlgebraicGeometry.IsH1RegularImmersion f) i :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨h.representable, h.etaleLocal⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, he⟩
 
 /-- A morphism of algebraic spaces is a quasi-regular immersion iff it is
 representable and every étale scheme pullback is a quasi-regular immersion of
@@ -92,7 +108,12 @@ theorem isQuasiRegularImmersion_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget
           (fun _ _ f ↦ AlgebraicGeometry.IsQuasiRegularImmersion f) i :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨h.representable, h.etaleLocal⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, he⟩
 
 namespace IsKoszulRegularImmersion
 
@@ -103,13 +124,14 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (i : X ⟶ Y)
     yoneda.relativelyRepresentable i ∧
       etaleLocalOnTarget
         (fun _ _ f ↦ AlgebraicGeometry.IsKoszulRegularImmersion f) i :=
-  sorry
+  by exact ⟨(inferInstance : IsKoszulRegularImmersion i).representable,
+    (inferInstance : IsKoszulRegularImmersion i).etaleLocal⟩
 
 /-- A Koszul-regular immersion of algebraic spaces is representable. -/
 theorem relativelyRepresentable {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (i : X ⟶ Y) [IsKoszulRegularImmersion i] :
     yoneda.relativelyRepresentable i :=
-  sorry
+  by exact (inferInstance : IsKoszulRegularImmersion i).representable
 
 /-- The identity morphism of an algebraic space is a Koszul-regular immersion. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
@@ -135,13 +157,14 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (i : X ⟶ Y)
     yoneda.relativelyRepresentable i ∧
       etaleLocalOnTarget
         (fun _ _ f ↦ AlgebraicGeometry.IsH1RegularImmersion f) i :=
-  sorry
+  by exact ⟨(inferInstance : IsH1RegularImmersion i).representable,
+    (inferInstance : IsH1RegularImmersion i).etaleLocal⟩
 
 /-- An `H₁`-regular immersion of algebraic spaces is representable. -/
 theorem relativelyRepresentable {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (i : X ⟶ Y) [IsH1RegularImmersion i] :
     yoneda.relativelyRepresentable i :=
-  sorry
+  by exact (inferInstance : IsH1RegularImmersion i).representable
 
 /-- The identity morphism of an algebraic space is an `H₁`-regular immersion. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
@@ -167,13 +190,14 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (i : X ⟶ Y)
     yoneda.relativelyRepresentable i ∧
       etaleLocalOnTarget
         (fun _ _ f ↦ AlgebraicGeometry.IsQuasiRegularImmersion f) i :=
-  sorry
+  by exact ⟨(inferInstance : IsQuasiRegularImmersion i).representable,
+    (inferInstance : IsQuasiRegularImmersion i).etaleLocal⟩
 
 /-- A quasi-regular immersion of algebraic spaces is representable. -/
 theorem relativelyRepresentable {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (i : X ⟶ Y) [IsQuasiRegularImmersion i] :
     yoneda.relativelyRepresentable i :=
-  sorry
+  by exact (inferInstance : IsQuasiRegularImmersion i).representable
 
 /-- The identity morphism of an algebraic space is a quasi-regular immersion. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
@@ -199,7 +223,13 @@ theorem isKoszulRegularImmersion_iff_existsSurjectivePullback
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget.existsSurjectivePullback
           (fun _ _ f ↦ AlgebraicGeometry.IsKoszulRegularImmersion f) i :=
-  sorry
+  by
+    rw [isKoszulRegularImmersion_iff]
+    constructor
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mp he⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mpr he⟩
 
 /-- A morphism of algebraic spaces is an `H₁`-regular immersion iff it is
 representable and some surjective étale scheme pullback is an `H₁`-regular
@@ -210,7 +240,13 @@ theorem isH1RegularImmersion_iff_existsSurjectivePullback
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget.existsSurjectivePullback
           (fun _ _ f ↦ AlgebraicGeometry.IsH1RegularImmersion f) i :=
-  sorry
+  by
+    rw [isH1RegularImmersion_iff]
+    constructor
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mp he⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mpr he⟩
 
 /-- A morphism of algebraic spaces is a quasi-regular immersion iff it is
 representable and some surjective étale scheme pullback is a quasi-regular
@@ -221,7 +257,13 @@ theorem isQuasiRegularImmersion_iff_existsSurjectivePullback
       yoneda.relativelyRepresentable i ∧
         etaleLocalOnTarget.existsSurjectivePullback
           (fun _ _ f ↦ AlgebraicGeometry.IsQuasiRegularImmersion f) i :=
-  sorry
+  by
+    rw [isQuasiRegularImmersion_iff]
+    constructor
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mp he⟩
+    · rintro ⟨hr, he⟩
+      exact ⟨hr, (etaleLocalOnTarget_iff_existsSurjectivePullback hr).mpr he⟩
 
 /-- The morphism of algebraic spaces induced by a morphism of schemes over `S`
 is a Koszul-regular immersion iff the underlying scheme morphism is a
@@ -230,7 +272,10 @@ theorem isKoszulRegularImmersion_ofOverMap_iff {S : Scheme.{u}}
     {U V : Over S} (h : U ⟶ V) :
     IsKoszulRegularImmersion (X := ofOver U) (Y := ofOver V) (yoneda.map h) ↔
       AlgebraicGeometry.IsKoszulRegularImmersion h.left :=
-  sorry
+  by
+    rw [isKoszulRegularImmersion_iff,
+      etaleLocalOnTarget_ofOverMap_iff]
+    exact ⟨And.right, fun hh ↦ ⟨Functor.relativelyRepresentable.map yoneda h, hh⟩⟩
 
 /-- The morphism of algebraic spaces induced by a morphism of schemes over `S`
 is an `H₁`-regular immersion iff the underlying scheme morphism is an
@@ -239,7 +284,10 @@ theorem isH1RegularImmersion_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
     (h : U ⟶ V) :
     IsH1RegularImmersion (X := ofOver U) (Y := ofOver V) (yoneda.map h) ↔
       AlgebraicGeometry.IsH1RegularImmersion h.left :=
-  sorry
+  by
+    rw [isH1RegularImmersion_iff,
+      etaleLocalOnTarget_ofOverMap_iff]
+    exact ⟨And.right, fun hh ↦ ⟨Functor.relativelyRepresentable.map yoneda h, hh⟩⟩
 
 /-- The morphism of algebraic spaces induced by a morphism of schemes over `S`
 is a quasi-regular immersion iff the underlying scheme morphism is a
@@ -248,6 +296,9 @@ theorem isQuasiRegularImmersion_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
     (h : U ⟶ V) :
     IsQuasiRegularImmersion (X := ofOver U) (Y := ofOver V) (yoneda.map h) ↔
       AlgebraicGeometry.IsQuasiRegularImmersion h.left :=
-  sorry
+  by
+    rw [isQuasiRegularImmersion_iff,
+      etaleLocalOnTarget_ofOverMap_iff]
+    exact ⟨And.right, fun hh ↦ ⟨Functor.relativelyRepresentable.map yoneda h, hh⟩⟩
 
 end AlgebraicGeometry.AlgebraicSpace

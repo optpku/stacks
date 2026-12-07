@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Jacobson.Ring
@@ -21,6 +15,8 @@ is finite-dimensional over the base field. -/
 @[instance]
 theorem finiteDimensional_of_finiteType
     (k : Type u) [Field k] (A : Type v) [CommRing A] [Algebra k A] [Algebra.FiniteType k A]
-    (m : Ideal A) [m.IsMaximal] : FiniteDimensional k (A ⧸ m) := sorry
+    (m : Ideal A) [m.IsMaximal] : FiniteDimensional k (A ⧸ m) := by
+  letI : Field (A ⧸ m) := Ideal.Quotient.field m
+  exact finite_of_finite_type_of_isJacobsonRing k (A ⧸ m)
 
 end Ideal.Quotient

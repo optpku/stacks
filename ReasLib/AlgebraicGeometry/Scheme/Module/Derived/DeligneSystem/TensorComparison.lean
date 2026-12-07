@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.Restriction
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent
 public import ReasLib.AlgebraicGeometry.Scheme.Module.IdealPower.InverseSystem
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Tensor.Instances
 public import ReasLib.CategoryTheory.Homology.DoubleComplex.TotalComparison
@@ -205,6 +201,7 @@ def productToOriginal (I : X.IdealSheafData) (F : CochainComplex X.Modules ℤ)
     (HomologicalComplex.Filtered.Stage.inclusion (filtered I F)
       (((OrderDual.ofDual n : ℕ+) : ℕ) : ℤ))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- On the prescribed complement, the actual ideal-product inclusion
 restricts to an isomorphism of derived complexes. -/
 theorem productToOriginal_restriction_isIso {U : Scheme.{u}}
@@ -213,7 +210,54 @@ theorem productToOriginal_restriction_isIso {U : Scheme.{u}}
     (F : CochainComplex.BoundedTermsIn (SheafOfModules.isCoherent X.ringCatSheaf))
     (n : OrderDual ℕ+) :
     IsIso ((RingedSpace.modulePullbackDerived j.toShHom).map
-      (productToOriginal I F.obj n)) := sorry
+      (productToOriginal I F.obj n)) := by
+  let P := RingedSpace.Hom.pullback j.toShHom
+  letI : PreservesFiniteLimits P :=
+    Scheme.DerivedQCoh.OpenImmersion.exactPullback_preservesFiniteLimits j
+  letI : ∀ i, (F.obj.X i).IsQuasicoherent := fun i ↦
+    ((isCoherent_iff_isQuasicoherent_and_isFiniteType (F.obj.X i)).mp
+      (F.property.2 i)).1
+  let a := HomologicalComplex.Filtered.Stage.inclusion (filtered I F.obj)
+    (((OrderDual.ofDual n : ℕ+) : ℕ) : ℤ)
+  have hr : IsIso (((Scheme.Modules.restrictFunctor j).mapHomologicalComplex (up ℤ)).map a) :=
+    stage_inclusion_restrict_isIso j I hI F.obj _
+  haveI : IsIso ((P.mapHomologicalComplex (up ℤ)).map a) :=
+    (NatIso.isIso_map_iff
+      (NatIso.mapHomologicalComplex (restrictFunctorIsoPullback j) (up ℤ)) a).mp hr
+  haveI : IsIso (P.mapDerivedCategory.map (DerivedCategory.Q.map a)) :=
+    (NatIso.isIso_map_iff P.mapDerivedCategoryFactors a).mpr (by
+      change IsIso (DerivedCategory.Q.map ((P.mapHomologicalComplex (up ℤ)).map a))
+      infer_instance)
+  exact (NatIso.isIso_map_iff (RingedSpace.modulePullbackDerivedExactIso j.toShHom)
+    (DerivedCategory.Q.map a)).mp inferInstance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The exported stage inclusions commute with every positive transition. -/
+theorem productToOriginal_naturality (I : X.IdealSheafData)
+    (F : CochainComplex X.Modules ℤ) {m n : OrderDual ℕ+} (f : m ⟶ n) :
+    (positiveDerivedSystem I F).map f ≫ productToOriginal I F n =
+      productToOriginal I F m := by
+  rw [productToOriginal, productToOriginal]
+  change (DerivedCategory.Q (C := X.Modules)).map _ ≫ DerivedCategory.Q.map _ = DerivedCategory.Q.map _
+  rw [← Functor.map_comp, positiveCochainSystem_map_comp_inclusion]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The restricted inclusion followed by the bounded ambient comparison is natural. -/
+theorem productRestrictionIso_naturality {U : Scheme.{u}}
+    (j : U ⟶ X) [IsNoetherian X] [IsNoetherian U] [IsOpenImmersion j]
+    (I : X.IdealSheafData)
+    (F : CochainComplex.BoundedTermsIn (SheafOfModules.isCoherent X.ringCatSheaf))
+    {m n : OrderDual ℕ+} (f : m ⟶ n) :
+    (RingedSpace.modulePullbackDerived j.toShHom).map ((positiveDerivedSystem I F.obj).map f) ≫
+        ((RingedSpace.modulePullbackDerived j.toShHom).map (productToOriginal I F.obj n) ≫
+          (restrictionAmbientIso j).inv.app (boundedObject F)) =
+      ((RingedSpace.modulePullbackDerived j.toShHom).map (productToOriginal I F.obj m) ≫
+          (restrictionAmbientIso j).inv.app (boundedObject F)) ≫ 𝟙 _ := by
+  have h := congrArg
+    (fun a ↦ (RingedSpace.modulePullbackDerived j.toShHom).map a ≫
+      (restrictionAmbientIso j).inv.app (boundedObject F))
+    (productToOriginal_naturality I F.obj f)
+  simpa only [Functor.map_comp, Category.assoc, Category.comp_id] using h
 
 /-- The constant restriction of the ideal-product system is constructed by
 the actual stage inclusions and the canonical bounded-restriction comparison. -/
@@ -230,7 +274,7 @@ def productRestrictionIso {U : Scheme.{u}}
         ((RingedSpace.modulePullbackDerived j.toShHom).map (productToOriginal I F.obj n))
         (productToOriginal_restriction_isIso j I hI F n) ≪≫
       (restrictionAmbientIso j).symm.app (boundedObject F))
-    (fun _ ↦ sorry)
+    (fun f ↦ productRestrictionIso_naturality j I F f)
 
 /-- The concrete Deligne presentation determined by I and F uses the
 specified constant restriction, not an input comparison isomorphism. -/

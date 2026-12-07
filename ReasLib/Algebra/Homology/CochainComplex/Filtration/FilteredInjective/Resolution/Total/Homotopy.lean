@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.Total
@@ -33,24 +27,24 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 bounded-below homotopy category. -/
 @[stacks 05TW "homotopy source of total strict filtered-injective resolutions"]
 noncomputable abbrev source (C : Type u) [Category.{v} C] [Abelian C] :
-    Resolution.Total C ⥤ HomotopyCategory.Plus (FilteredObject.Finite.category C) :=
+    Resolution.Total C ⥤ HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C) :=
   Total.source C ⋙
-    HomotopyCategory.Plus.quotient (FilteredObject.Finite.category C)
+    HomotopyCategory.Plus.quotient (DecreasingFilteredObject.Finite.category C)
 
 /-- The target functor on total strict filtered-injective resolutions, valued in the
 bounded-below homotopy category. -/
 @[stacks 05TW "homotopy target of total strict filtered-injective resolutions"]
 noncomputable abbrev target (C : Type u) [Category.{v} C] [Abelian C] :
-    Resolution.Total C ⥤ HomotopyCategory.Plus (FilteredObject.Finite.category C) :=
+    Resolution.Total C ⥤ HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C) :=
   Total.targetComplex C ⋙
-    HomotopyCategory.Plus.quotient (FilteredObject.Finite.category C)
+    HomotopyCategory.Plus.quotient (DecreasingFilteredObject.Finite.category C)
 
 /-- The total resolution comparison after passing to the bounded-below homotopy category. -/
 @[stacks 05TW "homotopy comparison of total strict filtered-injective resolutions"]
 noncomputable abbrev comparison (C : Type u) [Category.{v} C] [Abelian C] :
     source C ⟶ target C :=
   Functor.whiskerRight (Total.comparison C)
-    (HomotopyCategory.Plus.quotient (FilteredObject.Finite.category C))
+    (HomotopyCategory.Plus.quotient (DecreasingFilteredObject.Finite.category C))
 
 /-- The homotopy source of a total resolution is the quotient image of its stored base
 complex. -/
@@ -58,7 +52,7 @@ complex. -/
 theorem source_obj (X : Resolution.Total C) :
     (source C).obj X =
       (HomotopyCategory.Plus.quotient
-        (FilteredObject.Finite.category C)).obj X.base := sorry
+        (DecreasingFilteredObject.Finite.category C)).obj X.base := sorry
 
 /-- The homotopy source functor sends a total resolution map to the quotient image of its
 stored base map. -/
@@ -66,7 +60,7 @@ stored base map. -/
 theorem source_map {X Y : Resolution.Total C} (f : X ⟶ Y) :
     (source C).map f =
       (HomotopyCategory.Plus.quotient
-        (FilteredObject.Finite.category C)).map f.base := sorry
+        (DecreasingFilteredObject.Finite.category C)).map f.base := sorry
 
 /-- The homotopy target of a total resolution is its stored resolution's pointwise homotopy
 target. -/

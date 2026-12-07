@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.AB
@@ -42,10 +36,25 @@ variable (X : Scheme.{u}) (Λ : Type (u + 1)) [Ring Λ]
 variable [HasSheafify X.smallEtaleTopology (ModuleCat.{u + 1} Λ)]
 variable [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} Λ)]
 
+local instance : HasWeakSheafify (ProEt.topology X) (ModuleCat.{u + 1} Λ) :=
+  HasSheafify.isRightAdjoint
+
+local instance : HasColimitsOfSize.{u, u + 1} (ModuleCat.{u + 1} Λ) := by
+  infer_instance
+
+local instance (Y : X.ProEtᵒᵖ) :
+    HasColimitsOfShape (CostructuredArrow (etaleToProEt X).op Y) (ModuleCat.{u + 1} Λ) :=
+  HasColimitsOfSize.has_colimits_of_shape _
+
+local instance (F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ) :
+    (etaleToProEt X).op.HasPointwiseLeftKanExtension F :=
+  fun _ => HasColimitsOfShape.has_colimit _
+
 /-- Module sheaves on the small pro-étale site form a Grothendieck abelian category. -/
 instance proEtModuleSheaf_isGrothendieckAbelian :
     IsGrothendieckAbelian.{u + 1}
       (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) := by
+  letI : EssentiallySmall.{u + 1} X.ProEt := essentiallySmallSelf.{0} X.ProEt
   have : (equivSmallModel.{u + 1} X.ProEt).symm.inverse.IsDenseSubsite
       (ProEt.topology X)
       ((equivSmallModel.{u + 1} X.ProEt).inverse.inducedTopology (ProEt.topology X)) :=
@@ -59,6 +68,9 @@ instance proEtModuleSheaf_isGrothendieckAbelian :
       (ModuleCat.{u + 1} Λ)
   exact Sheaf.isGrothendieckAbelian_of_essentiallySmall.{u + 1}
       (ProEt.topology X) (ModuleCat.{u + 1} Λ)
+
+variable [∀ F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ,
+    (etaleToProEt X).op.HasLeftKanExtension F]
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Evaluation of the left Kan extension on module presheaves is a colimit over
@@ -96,13 +108,16 @@ private def etaleToProEtModuleLanEvaluationIso (Y : X.ProEtᵒᵖ) :
     rw [Functor.ι_leftKanExtensionObjIsoColimit_hom, ι_colimMap]
     rfl)
 
-variable [∀ F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ,
-    (etaleToProEt X).op.HasLeftKanExtension F]
-
 /-- Inverse image of module sheaves from the small étale site to the small
 pro-étale site preserves finite limits. -/
 instance etaleToProEtPullback_module_preservesFiniteLimits :
     PreservesFiniteLimits (etaleToProEtPullback X (ModuleCat.{u + 1} Λ)) := by
+  letI : PreservesFiniteLimits (etaleToProEt X ⋙ ProEt.forget X) :=
+    inferInstanceAs (PreservesFiniteLimits (Etale.forget X))
+  letI : PreservesFiniteLimits (etaleToProEt X) :=
+    preservesFiniteLimits_of_reflects_of_preserves (etaleToProEt X) (ProEt.forget X)
+  letI : RepresentablyFlat (etaleToProEt X) :=
+    flat_of_preservesFiniteLimits (etaleToProEt X)
   have : PreservesFiniteLimits
       ((etaleToProEt X).op.lan :
         (X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ) ⥤ X.ProEtᵒᵖ ⥤ ModuleCat.{u + 1} Λ) := by
@@ -114,6 +129,22 @@ instance etaleToProEtPullback_module_preservesFiniteLimits :
     intro Y
     have : IsFiltered (CostructuredArrow (etaleToProEt X).op Y) :=
       IsFiltered.of_equivalence (structuredArrowOpEquivalence (etaleToProEt X) (unop Y))
+    letI : HasExactColimitsOfShape (CostructuredArrow (etaleToProEt X).op Y)
+        (ModuleCat.{u + 1} Λ) := AB5OfSize.ofShape _
+    letI : PreservesFiniteLimits
+        (colim : (CostructuredArrow (etaleToProEt X).op Y ⥤ ModuleCat.{u + 1} Λ) ⥤ _) :=
+      HasExactColimitsOfShape.preservesFiniteLimits
+    letI : PreservesLimitsOfShape J
+        ((Functor.whiskeringLeft _ _ (ModuleCat.{u + 1} Λ)).obj
+          (CostructuredArrow.proj (etaleToProEt X).op Y)) :=
+      whiskeringLeft_preservesLimitsOfShape J _
+    letI : PreservesLimitsOfShape J
+        (colim : (CostructuredArrow (etaleToProEt X).op Y ⥤ ModuleCat.{u + 1} Λ) ⥤ _) :=
+      preservesLimitsOfShapeOfPreservesFiniteLimits _ J
+    letI : PreservesLimitsOfShape J
+        ((Functor.whiskeringLeft _ _ (ModuleCat.{u + 1} Λ)).obj
+          (CostructuredArrow.proj (etaleToProEt X).op Y) ⋙ colim) :=
+      comp_preservesLimitsOfShape _ _
     exact preservesLimitsOfShape_of_natIso (etaleToProEtModuleLanEvaluationIso X Λ Y).symm
   exact Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _
 

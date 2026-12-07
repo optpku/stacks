@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.ZeroScheme
@@ -27,11 +21,9 @@ variable {X : AlgebraicGeometry.Scheme.{u}}
 section `s`, the zero scheme `Z(s)` is the closed subscheme cut out by the ideal sheaf
 defined by the image of the dual section. -/
 @[stacks 02OQ] #check
-  (@AlgebraicGeometry.Scheme.zeroScheme X
-      (AlgebraicGeometry.Scheme.Modules.instMonoidalCategory X) :
+  (@AlgebraicGeometry.Scheme.zeroScheme X :
     (ℒ : X.Modules) →
-      [CategoryTheory.Functor.IsEquivalence
-        (CategoryTheory.MonoidalCategory.tensorRight ℒ)] →
+      [AlgebraicGeometry.Scheme.Modules.Invertible ℒ] →
           (s : ℒ.sections) → AlgebraicGeometry.Scheme.{u})
 
 #check
@@ -58,17 +50,13 @@ defined by the image of the dual section. -/
             AlgebraicGeometry.Scheme.zeroIdealSubobject ℒ s)
 
 #check
-  (@AlgebraicGeometry.Scheme.zeroIdealSheaf X
-      (AlgebraicGeometry.Scheme.Modules.instMonoidalCategory X) :
+  (@AlgebraicGeometry.Scheme.zeroIdealSheaf X :
     (ℒ : X.Modules) →
-      [CategoryTheory.Functor.IsEquivalence
-        (CategoryTheory.MonoidalCategory.tensorRight ℒ)] →
+      [AlgebraicGeometry.Scheme.Modules.Invertible ℒ] →
           (s : ℒ.sections) → X.IdealSheafData)
 
 #check
-  (@AlgebraicGeometry.Scheme.zeroSchemeι X
-      (AlgebraicGeometry.Scheme.Modules.instMonoidalCategory X) :
+  (@AlgebraicGeometry.Scheme.zeroSchemeι X :
     (ℒ : X.Modules) →
-      [CategoryTheory.Functor.IsEquivalence
-        (CategoryTheory.MonoidalCategory.tensorRight ℒ)] →
+      [AlgebraicGeometry.Scheme.Modules.Invertible ℒ] →
           (s : ℒ.sections) → AlgebraicGeometry.Scheme.zeroScheme ℒ s ⟶ X)

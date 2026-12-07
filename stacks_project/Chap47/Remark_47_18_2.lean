@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap47.Lemma_47_18_1
@@ -27,9 +21,9 @@ complex is an injective hull of the residue field. -/
     ∀ (A : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
       [BraidedCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H)
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C)
       (RΓZ : DerivedCategory (ModuleCat A) ⥤
         IdealPowerTorsion (IsLocalRing.maximalIdeal A))
       (hRΓZ : IdealPowerTorsion.inclusion (IsLocalRing.maximalIdeal A) ⊣ RΓZ),
@@ -45,9 +39,9 @@ the closed point is concentrated in degree zero. -/
     ∀ (A : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
       [BraidedCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H)
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C)
       (RΓZ : DerivedCategory (ModuleCat A) ⥤
         IdealPowerTorsion (IsLocalRing.maximalIdeal A))
       (hRΓZ : IdealPowerTorsion.inclusion (IsLocalRing.maximalIdeal A) ⊣ RΓZ),
@@ -72,9 +66,9 @@ over `A` is identified by the canonical scalar action with `Aˣ`. -/
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.scalarUnitsToAut_bijective :
     ∀ (A : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H),
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
       Function.Bijective (CategoryTheory.DerivedCategory.scalarUnitsToAut A ω))
 
 /- Remark 47.18.2 (5): any two injective hulls of the residue field of a local

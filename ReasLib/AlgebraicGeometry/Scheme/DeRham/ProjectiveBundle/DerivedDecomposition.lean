@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.ProjectiveBundle
@@ -33,7 +27,8 @@ noncomputable abbrev derivedSource (f : X ⟶ S) (r : ℕ) :=
 `Ωᵈᴿ[X/S][-2t]`. -/
 theorem derivedSource_def (f : X ⟶ S) (r : ℕ) :
     derivedSource f r =
-      ⨁ fun t : Fin r ↦ (derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧ := sorry
+      ⨁ fun t : Fin r ↦ (derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧ := by
+  simp only [derivedSource, LerayHirsch.overBaseSource, Nat.cast_mul, Nat.cast_ofNat]
 
 /-- The derived direct image of the relative de Rham complex of the represented
 projective bundle. -/
@@ -58,7 +53,7 @@ theorem derivedTarget_def (f : X ⟶ S) (π : P ⟶ X)
     derivedTarget f π =
       (modulePushforwardDerived.{u}
         (Cohomology.coefficientHom (structureSquare f π))).obj
-          (derivedComplex (π ≫ f)) := sorry
+          (derivedComplex (π ≫ f)) := rfl
 
 variable {E : X.Modules} (f : X ⟶ S) (E : X.Modules) (r : ℕ)
 variable (π : P ⟶ X) (hπ : Scheme.ProjectiveBundle.Representation π E)
@@ -80,14 +75,14 @@ noncomputable def derivedMap : derivedSource f r ⟶ derivedTarget f π :=
 theorem derivedMap_def :
     derivedMap f E r π hπ =
       LerayHirsch.overBaseMap (structureSquare f π)
-        (fun t : Fin r ↦ 2 * (t : ℕ)) (fun t ↦ canonicalChernPower f π hπ t) := sorry
+        (fun t : Fin r ↦ 2 * (t : ℕ)) (fun t ↦ canonicalChernPower f π hπ t) := rfl
 
 /-- The inclusion of the `t`-th initial summand into the full `r`-summand index. -/
 def initialIndex (t : Fin (r - 1)) : Fin r :=
   Fin.castLE (Nat.sub_le r 1) t
 
 /-- The initial inclusion preserves the numerical index. -/
-theorem initialIndex_val (t : Fin (r - 1)) : (initialIndex r t : ℕ) = t := sorry
+theorem initialIndex_val (t : Fin (r - 1)) : (initialIndex r t : ℕ) = t := rfl
 
 /-- The source `K`, consisting of the summands indexed by `0, ..., r - 2`. -/
 noncomputable abbrev initialSource :=
@@ -100,29 +95,33 @@ noncomputable abbrev tailSource :=
 
 /-- The source `K` is the biproduct of the shifts indexed by `0, ..., r - 2`. -/
 theorem initialSource_def : initialSource f r =
-    ⨁ fun t : Fin (r - 1) ↦ (derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧ := sorry
+    ⨁ fun t : Fin (r - 1) ↦ (derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧ := rfl
 
 /-- The source `M` is the biproduct of the positive summands, with the shift by
 `-2(t+1)` expressed as successive shifts by `-2t` and `-2`. -/
 theorem tailSource_def : tailSource f r =
     ⨁ fun t : Fin (r - 1) ↦
-      ((derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧)⟦(-2 : ℤ)⟧ := sorry
+      ((derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧)⟦(-2 : ℤ)⟧ := rfl
 
 /-- The positive-summand index corresponding to `t` is `t + 1`. -/
-theorem tailIndex_isLt (t : Fin (r - 1)) : (t : ℕ) + 1 < r := sorry
+theorem tailIndex_isLt (t : Fin (r - 1)) : (t : ℕ) + 1 < r := by
+  have ht := t.isLt
+  omega
 
 /-- The inclusion of the positive index `t + 1` into the full `r`-summand index. -/
 def tailIndex (t : Fin (r - 1)) : Fin r :=
   ⟨(t : ℕ) + 1, tailIndex_isLt r t⟩
 
 /-- The positive inclusion has numerical value `t + 1`. -/
-theorem tailIndex_val (t : Fin (r - 1)) : (tailIndex r t : ℕ) = (t : ℕ) + 1 := sorry
+theorem tailIndex_val (t : Fin (r - 1)) : (tailIndex r t : ℕ) = (t : ℕ) + 1 := rfl
 
 /-- The two-step shift indexing a tail summand has the degree of its corresponding
 positive summand in `derivedSource`. -/
 theorem tailDegree_eq (t : Fin (r - 1)) :
     -(2 * (t : ℕ) : ℤ) + (-2 : ℤ) =
-      -(2 * (tailIndex r t : ℕ) : ℤ) := sorry
+      -(2 * (tailIndex r t : ℕ) : ℤ) := by
+  simp only [tailIndex_val, Nat.cast_add, Nat.cast_one]
+  omega
 
 /-- The restriction of `derivedMap` to `K`. -/
 noncomputable def initialMap : initialSource f r ⟶ derivedTarget f π :=
@@ -139,7 +138,8 @@ theorem initialMap_ι (t : Fin (r - 1)) :
         initialMap f E r π hπ =
       LerayHirsch.overBaseComponent (structureSquare f π)
         (fun i : Fin r ↦ 2 * (i : ℕ)) (fun i ↦ canonicalChernPower f π hπ i)
-          (initialIndex r t) := sorry
+          (initialIndex r t) := by
+  simp [initialMap]
 
 /-- The canonical identification `K ≅ M[2]`, obtained componentwise from cancellation
 of the consecutive shifts `[-2]` and `[2]` and from preservation of finite biproducts. -/
@@ -158,7 +158,11 @@ theorem tailShiftIso_hom_ι (t : Fin (r - 1)) :
       (shiftNegShift ((derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧) (2 : ℤ)).inv ≫
         (shiftFunctor _ (2 : ℤ)).map
           (biproduct.ι (fun j : Fin (r - 1) ↦
-            ((derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧)⟦(-2 : ℤ)⟧) t) := sorry
+            ((derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧)⟦(-2 : ℤ)⟧) t) := by
+  simp only [tailShiftIso, Iso.trans_hom, Iso.symm_hom,
+    biproduct.mapIso_hom, biproduct.ι_map_assoc]
+  congr 1
+  exact biproduct.ι_desc _ t
 
 /-- The restriction to the positive summands `M`, obtained from the restriction to `K`
 by the pushed first-Chern action and the canonical source-shift equivalence. -/
@@ -175,7 +179,7 @@ theorem tailMap_def :
       ((shiftFunctor _ (-2 : ℤ)).mapBiproduct (fun t : Fin (r - 1) ↦
           (derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧)).inv ≫
         ShiftedHom.sourceShiftEquiv (initialSource f r) (derivedTarget f π) (2 : ℤ)
-          (initialMap f E r π hπ ≫ canonicalPushedFirstChernMap f π hπ) := sorry
+          (initialMap f E r π hπ ≫ canonicalPushedFirstChernMap f π hπ) := rfl
 
 /-- Each component of `tailMap` is the corresponding positive component of
 `derivedMap`, transported through the canonical shift comparison. -/
@@ -190,12 +194,38 @@ theorem tailMap_ι (t : Fin (r - 1)) :
           (derivedComplex f)⟦-(2 * (i : ℕ) : ℤ)⟧) (tailIndex r t) ≫
             derivedMap f E r π hπ := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Shifting the positive-summand restriction by two gives the restriction to `K`
 followed by the pushed first-Chern action under the identification `K ≅ M[2]`. -/
 theorem tailMap_shift :
     (shiftFunctor _ (2 : ℤ)).map (tailMap f E r π hπ) =
       (tailShiftIso f r).inv ≫ initialMap f E r π hπ ≫
-        canonicalPushedFirstChernMap f π hπ := sorry
+        canonicalPushedFirstChernMap f π hπ := by
+  apply (cancel_epi (tailShiftIso f r).hom).1
+  rw [Iso.hom_inv_id_assoc]
+  apply biproduct.hom_ext'
+  intro t
+  rw [← Category.assoc, tailShiftIso_hom_ι, Category.assoc, ← Functor.map_comp]
+  simp only [tailMap, ← Category.assoc, Functor.mapBiproduct_inv, biproduct.ι_desc]
+  rw [Functor.map_comp, ← Category.assoc]
+  have hn := ((shiftEquiv _ (2 : ℤ)).counitIso.inv.naturality
+    (biproduct.ι (fun j : Fin (r - 1) ↦
+      (derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧) t)).symm
+  change (shiftNegShift ((derivedComplex f)⟦-(2 * (t : ℕ) : ℤ)⟧) (2 : ℤ)).inv ≫
+      (shiftFunctor _ (2 : ℤ)).map ((shiftFunctor _ (-2 : ℤ)).map
+        (biproduct.ι (fun j : Fin (r - 1) ↦
+          (derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧) t)) =
+      biproduct.ι (fun j : Fin (r - 1) ↦
+        (derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧) t ≫
+          (shiftNegShift (initialSource f r) (2 : ℤ)).inv at hn
+  rw [hn]
+  simp only [Category.assoc]
+  apply congrArg (fun k : initialSource f r ⟶ (derivedTarget f π)⟦(2 : ℤ)⟧ ↦
+    biproduct.ι (fun j : Fin (r - 1) ↦
+      (derivedComplex f)⟦-(2 * (j : ℕ) : ℤ)⟧) t ≫ k)
+  exact ((shiftEquiv _ (2 : ℤ)).symm.toAdjunction.homEquiv
+    (initialSource f r) (derivedTarget f π)).apply_symm_apply
+      (initialMap f E r π hπ ≫ canonicalPushedFirstChernMap f π hπ)
 
 /-- The head/tail projective-bundle map with canonical pullback on the head and
 `tailMap` on the positive summands. -/
@@ -207,12 +237,14 @@ noncomputable def headTailMap (hr : 0 < r) :
 /-- The head component of `headTailMap` is the canonical derived pullback `c_{P/X}`. -/
 theorem headTailMap_inl (hr : 0 < r) :
     biprod.inl ≫ headTailMap f E r π hπ hr =
-      Cohomology.derivedPullback (structureSquare f π) := sorry
+      Cohomology.derivedPullback (structureSquare f π) := by
+  simp [headTailMap]
 
 /-- The tail component of `headTailMap` is `tailMap`. -/
 theorem headTailMap_inr (hr : 0 < r) :
     biprod.inr ≫ headTailMap f E r π hπ hr =
-      tailMap f E r π hπ := sorry
+      tailMap f E r π hπ := by
+  simp [headTailMap]
 
 -- Local instance justification (defeq pin): the shifted pullback/action formula uses the same canonical total-derived direct-image shift as its components.
 attribute [local instance] AlgebraicGeometry.Scheme.DeRham.CanonicalTensor.pushforwardCommShift
@@ -221,6 +253,7 @@ attribute [local instance] AlgebraicGeometry.Scheme.DeRham.CanonicalTensor.pushf
 `c₁ᵈᴿ(𝒪_P(1))` is an isomorphism. -/
 instance derivedMapIsIso [Scheme.Modules.IsFiniteLocallyFreeOfRank r E] : IsIso (derivedMap f E r π hπ) := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The zeroth component of the projective-bundle map is the
 canonical derived pullback `c_{P/X}`. -/
 theorem derivedMap_ι_zero (hr : 0 < r) :
@@ -228,7 +261,26 @@ theorem derivedMap_ι_zero (hr : 0 < r) :
         ⟨0, hr⟩ ≫ derivedMap f E r π hπ =
       ShiftedHom.sourceShiftEquiv (derivedComplex f) (derivedTarget f π) 0
         (ShiftedHom.mk₀ 0 rfl
-          (Cohomology.derivedPullback (structureSquare f π))) := sorry
+          (Cohomology.derivedPullback (structureSquare f π))) := by
+  unfold derivedMap LerayHirsch.overBaseMap
+  rw [biproduct.ι_desc]
+  change ShiftedHom.sourceShiftEquiv _ _ 0
+    (Cohomology.derivedPullback (structureSquare f π) ≫
+      (modulePushforwardDerived.{u}
+        (Cohomology.coefficientHom (structureSquare f π))).shiftedHomMap
+          (Iso.refl _) (Iso.refl _) 0
+            (CanonicalAction.map (π ≫ f) 0 (canonicalChernPower f π hπ 0))) = _
+  have hz : CanonicalAction.map (π ≫ f) 0 (canonicalChernPower f π hπ 0) =
+      ShiftedHom.mk₀ 0 rfl (𝟙 _) := by
+    simpa [canonicalChernMapPower, CanonicalAction.iterateDegreeTwo,
+      chernMapDegree, CanonicalAction.evenDegree] using
+        (canonicalChernMapPower_eq_classAction f π hπ 0).symm
+  rw [hz]
+  apply congrArg (ShiftedHom.sourceShiftEquiv (derivedComplex f) (derivedTarget f π) (0 : ℤ))
+  simp only [Functor.shiftedHomMap, Iso.refl_inv, Iso.refl_hom, Functor.map_id,
+    Category.id_comp, Category.comp_id, ShiftedHom.map_mk₀]
+  simp [ShiftedHom.mk₀]
+
 
 /-- On the `t`-th summand, the derived projective-bundle map is
 shifted pullback followed by the pushed action of `c₁ᵈᴿ(𝒪_P(1)) ^ t`. -/
@@ -243,7 +295,12 @@ theorem derivedMap_ι_eq (t : Fin r) :
               (Iso.refl _) (Iso.refl _) (2 * (t : ℕ) : ℤ)
                 (cast (congrArg (fun n : ℤ ↦
                   ShiftedHom (derivedComplex (π ≫ f)) (derivedComplex (π ≫ f)) n)
-                    (chernMapDegree_eq t)) (canonicalChernMapPower f π hπ t))) := sorry
+                    (chernMapDegree_eq t)) (canonicalChernMapPower f π hπ t))) := by
+  rw [canonicalChernMapPower_eq_classAction]
+  change biproduct.ι _ t ≫
+    biproduct.desc (LerayHirsch.overBaseComponent (structureSquare f π)
+      (fun i : Fin r ↦ 2 * (i : ℕ)) (fun i ↦ canonicalChernPower f π hπ i)) = _
+  exact biproduct.ι_desc _ t
 
 /-- The canonical pullback together with the restriction to the
 positive summands is an isomorphism. -/
@@ -255,6 +312,9 @@ restrictions to `K` and `M` under the canonical identification `K ≅ M[2]`. -/
 theorem decompositionSquare (hr : 0 < r) :
     CommSq (tailShiftIso f r).hom (initialMap f E r π hπ)
       ((shiftFunctor _ (2 : ℤ)).map (tailMap f E r π hπ))
-      (canonicalPushedFirstChernMap f π hπ) := sorry
+      (canonicalPushedFirstChernMap f π hπ) := by
+  refine ⟨?_⟩
+  rw [tailMap_shift]
+  simp
 
 end AlgebraicGeometry.Scheme.DeRham.ProjectiveBundle

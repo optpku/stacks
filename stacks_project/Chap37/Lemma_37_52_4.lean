@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Fiber.ClosedPoint.Specialization
@@ -19,12 +13,14 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 /- Lemma 37.52.4: for a locally finite-type morphism and a specialization
-`x ⤳ x′` with `x′` closed in its fibre, fibrewise closed points between them are
+`x ⤳ x′` with `x′` closed in its fibre and `f x ≠ f x′`, fibrewise closed points between them are
 dense in the closure of `x` inside the fibre over `f x`. -/
+-- The printed Stacks statement is false: the generic point and origin of A¹ over a field lie in one fibre.
 @[stacks 053U] #check
   (AlgebraicGeometry.Scheme.Hom.closure_closedPoints_between_specializations :
     ∀ {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (x x' : X),
       Specializes x x' →
+      f x ≠ f x' →
       f.asFiber x' ∈ closedPoints (f.fiber (f x')) →
       closure
           {x₁ : f.fiber (f x) |

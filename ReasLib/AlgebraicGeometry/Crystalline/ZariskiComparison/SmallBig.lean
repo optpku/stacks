@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Zariski
@@ -37,10 +31,10 @@ variable (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
 both paths retain the same source scheme over the base source. -/
 @[implicit_reducible]
 def smallBigZariskiSquare :
-    CatCommSq (smallCrystallineInclusion S I γ h_compatible X x₀) (forgetfulFunctor p S I γ h_compatible s X x₀ h_p) (crystallineForgetful S I γ h_compatible s X x₀ h_p) (Zariski.SmallToBig.relocalizationFunctor (𝟙 X)) where
+    CatCommSq (smallCrystallineInclusion S I γ h_compatible X x₀) (forgetfulFunctor p S I γ h_compatible s X x₀ h_p) (crystallineForgetful S I γ h_compatible X x₀) (Zariski.SmallToBig.relocalizationFunctor (𝟙 X)) where
   iso :=
-    (Functor.rightUnitor ((smallCrystallineInclusion S I γ h_compatible X x₀) ⋙ (crystallineForgetful S I γ h_compatible s X x₀ h_p))).symm ≪≫
-      Functor.isoWhiskerLeft ((smallCrystallineInclusion S I γ h_compatible X x₀) ⋙ (crystallineForgetful S I γ h_compatible s X x₀ h_p)) (Over.mapId X).symm
+    (Functor.rightUnitor ((smallCrystallineInclusion S I γ h_compatible X x₀) ⋙ (crystallineForgetful S I γ h_compatible X x₀))).symm ≪≫
+      Functor.isoWhiskerLeft ((smallCrystallineInclusion S I γ h_compatible X x₀) ⋙ (crystallineForgetful S I γ h_compatible X x₀)) (Over.mapId X).symm
 
 variable [h_quasiCoherent : I.toModule.IsQuasicoherent]
 variable [HasWeakSheafify (smallCrystallineTopology p S I γ h_compatible s X x₀ h_p) (Type w)]
@@ -48,12 +42,12 @@ variable [HasWeakSheafify (crystallineZariskiTopology S I γ h_compatible X x₀
 variable [∀ P : (smallCrystallineSite S I γ h_compatible X x₀)ᵒᵖ ⥤ Type w,
   (forgetfulFunctor p S I γ h_compatible s X x₀ h_p).op.HasPointwiseRightKanExtension P]
 variable [∀ P : (RelativeCRIS S I γ h_compatible X x₀)ᵒᵖ ⥤ Type w,
-  (crystallineForgetful S I γ h_compatible s X x₀ h_p).op.HasPointwiseRightKanExtension P]
+  (crystallineForgetful S I γ h_compatible X x₀).op.HasPointwiseRightKanExtension P]
 
 /-- The Beck–Chevalley map compares big crystalline direct image restricted to
 small Zariski objects with direct image after restriction to small crystalline objects. -/
 def smallBigZariskiComparison :
-    (crystallineForgetful S I γ h_compatible s X x₀ h_p).sheafPushforwardCocontinuous (Type w)
+    (crystallineForgetful S I γ h_compatible X x₀).sheafPushforwardCocontinuous (Type w)
       (crystallineZariskiTopology S I γ h_compatible X x₀) X.bigZariskiTopology ⋙
     (Zariski.SmallToBig.relocalizationFunctor (𝟙 X)).sheafPushforwardContinuous (Type w)
       X.smallZariskiTopology X.bigZariskiTopology ⟶
@@ -72,7 +66,7 @@ instance smallBigZariskiComparison_isIso :
 /-- The canonical isomorphism between the big and small crystalline presentations
 of crystalline Zariski direct image. -/
 def smallBigZariskiComparisonIso :
-    (crystallineForgetful S I γ h_compatible s X x₀ h_p).sheafPushforwardCocontinuous (Type w)
+    (crystallineForgetful S I γ h_compatible X x₀).sheafPushforwardCocontinuous (Type w)
       (crystallineZariskiTopology S I γ h_compatible X x₀) X.bigZariskiTopology ⋙
     (Zariski.SmallToBig.relocalizationFunctor (𝟙 X)).sheafPushforwardContinuous (Type w)
       X.smallZariskiTopology X.bigZariskiTopology ≅

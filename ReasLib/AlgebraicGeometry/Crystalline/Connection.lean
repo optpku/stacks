@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.DividedPower.ExteriorCalculus
@@ -210,6 +204,8 @@ private def taylorCoordinateComponent (F : CrisModuleSheaf S I γ h_compatible X
     (taylorTensorCoordinate F T h U)
 
 set_option backward.privateInPublic true in
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- The Taylor differential coordinate is linear, and its tensor extension is compatible
 with every open restriction. -/
 theorem tensorKernelInv_laws (F : CrisModuleSheaf S I γ h_compatible X x₀)
@@ -224,7 +220,71 @@ theorem tensorKernelInv_laws (F : CrisModuleSheaf S I γ h_compatible X x₀)
           (taylorCoordinateComponent F T h V) =
       taylorCoordinateComponent F T h U ≫
         (moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
-          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ := sorry
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ := by
+  constructor
+  · constructor
+    · intro U r s
+      change r.2 + s.2 - (universalDerivation T).d (r.1 + s.1) =
+        (r.2 - (universalDerivation T).d r.1) + (s.2 - (universalDerivation T).d s.1)
+      exact (congrArg (fun z ↦ r.2 + s.2 - z)
+        ((universalDerivation T).d.map_add r.1 s.1)).trans
+          (sub_add_sub_comm _ _ _ _).symm
+    · intro U a r
+      change a • r.2 + r.1 • (universalDerivation T).d a -
+          (universalDerivation T).d (a * r.1) =
+        a • (r.2 - (universalDerivation T).d r.1)
+      exact (congrArg (fun z ↦ a • r.2 + r.1 • (universalDerivation T).d a - z)
+        ((universalDerivation T).d_mul a r.1)).trans
+          ((add_sub_add_right_eq_sub _ _ _).trans
+            (smul_sub a r.2 ((universalDerivation T).d r.1)).symm)
+  · intro h U V ρ
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    let lhs := (taylorTensorCoordinate F T h V).toAddMonoidHom.comp
+      ((((PresheafOfModules.restrictScalars
+        (ringSheafMap (J := Opens.grothendieckTopology T.obj.1.thickening)
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentialLift T)).hom).obj
+            (taylorRaw F T)).map ρ).hom.toAddMonoidHom)
+    let rhs := ((moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
+      (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ).hom.toAddMonoidHom.comp
+        (taylorTensorCoordinate F T h U).toAddMonoidHom
+    change lhs x = rhs x
+    induction x using TensorProduct.induction_on with
+    | zero => exact lhs.map_zero.trans rhs.map_zero.symm
+    | add x y hx hy =>
+      exact (lhs.map_add x y).trans
+        ((congrArg₂ (fun x y : (moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.obj V ↦
+            x + y) hx hy).trans (rhs.map_add x y).symm)
+    | tmul r m =>
+      change taylorTensorCoordinate F T h V
+          (PresheafOfModules.SameSiteTensorExtension.WithSectionUniverse.restriction
+            (CrystallineObject.DividedPowerFirstOrderThickening.differentialLift T).hom
+              (F.obj T).val ρ (r ⊗ₜ m)) =
+        (moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ
+            (taylorTensorCoordinate F T h U (r ⊗ₜ m))
+      refine (congrArg (taylorTensorCoordinate F T h V)
+        (PresheafOfModules.SameSiteTensorExtension.WithSectionUniverse.restriction_tmul
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentialLift T).hom
+            (F.obj T).val ρ r m)).trans ?_
+      change tensorSection T.obj.1.thickening.sheaf V ((F.obj T).val.map ρ m)
+          (taylorCoordinate T V
+            ((CrystallineObject.DividedPowerFirstOrderThickening.sheaf T).obj.map ρ r)) =
+        (moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ
+            (tensorSection T.obj.1.thickening.sheaf U m (taylorCoordinate T U r))
+      have hc : taylorCoordinate T V
+          ((CrystallineObject.DividedPowerFirstOrderThickening.sheaf T).obj.map ρ r) =
+        (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module.val.map ρ
+          (taylorCoordinate T U r) :=
+        (congrArg (fun z ↦
+          (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module.val.map ρ r.2 - z)
+            ((universalDerivation T).d_map ρ r.1)).trans
+              (((CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module.val.map ρ).hom.map_sub _ _).symm
+      exact (congrArg (tensorSection T.obj.1.thickening.sheaf V ((F.obj T).val.map ρ m)) hc).trans
+        (tensorSection_map T.obj.1.thickening.sheaf ρ m (taylorCoordinate T U r)).symm
 
 set_option backward.privateInPublic true in
 set_option backward.isDefEq.respectTransparency false in
@@ -496,7 +556,19 @@ theorem crystalTransition_diagonal (F : CrisModuleSheaf S I γ h_compatible X x�
 theorem connectionDifference_mem_ker (F : CrisModuleSheaf S I γ h_compatible X x₀) [IsCrystal F]
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (U : (Opens T.obj.1.thickening)ᵒᵖ) (m : (F.obj T).val.obj U) :
-    (firstOrderReduction F T).val.app U (connectionDifference F T U m) = 0 := sorry
+    (firstOrderReduction F T).val.app U (connectionDifference F T U m) = 0 := by
+  have hp₁ : (firstOrderReduction F T).val.app U (pullbackP1Section F T U m) = m := by
+    have h := congrArg (fun k ↦ k.val.app U m)
+      (((Scheme.Modules.pullbackPushforwardAdjunction
+        (CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T).hom.thickening).homEquiv _ _).apply_symm_apply
+          (reductionIdentity F T).hom)
+    rw [Adjunction.homEquiv_unit] at h
+    exact h
+  change ((firstOrderReduction F T).val.app U).hom
+    (pullbackP1Section F T U m - transitionP0Section F T U m) = 0
+  exact (((firstOrderReduction F T).val.app U).hom.map_sub _ _).trans
+    ((congrArg₂ (fun x y : (F.obj T).val.obj U ↦ x - y)
+      hp₁ (crystalTransition_diagonal F T U m)).trans (sub_self m))
 
 /-- The connection value is the differential coordinate of the first-order crystal difference. -/
 def canonicalConnectionValue (F : CrisModuleSheaf S I γ h_compatible X x₀) [IsCrystal F]
@@ -519,7 +591,23 @@ theorem canonicalConnectionValue_add (F : CrisModuleSheaf S I γ h_compatible X 
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (U : (Opens T.obj.1.thickening)ᵒᵖ) (m n : (F.obj T).val.obj U) :
     canonicalConnectionValue F T U (m + n) =
-      canonicalConnectionValue F T U m + canonicalConnectionValue F T U n := sorry
+      canonicalConnectionValue F T U m + canonicalConnectionValue F T U n := by
+  let p₁ : (F.obj T).val.obj U →+ (taylorPullback F T).val.obj U :=
+    (((Scheme.Modules.pullbackPushforwardAdjunction
+    (CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T).hom.thickening).unit.app
+      (F.obj T)).val.app U).hom.toAddMonoidHom
+  let p₀ : (F.obj T).val.obj U →+
+      ((Scheme.Modules.pullback
+        (CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T).hom.thickening).obj
+          (F.obj T)).val.obj U :=
+    (((Scheme.Modules.pullbackPushforwardAdjunction
+    (CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T).hom.thickening).unit.app
+      (F.obj T)).val.app U).hom.toAddMonoidHom
+  let c := ((crystalTransition F T).val.app U).hom.toAddMonoidHom
+  let π := ((tensorKernelProjection F T).val.app U).hom.toAddMonoidHom
+  change π (p₁ (m + n) - c (p₀ (m + n))) =
+    π (p₁ m - c (p₀ m)) + π (p₁ n - c (p₀ n))
+  exact (π.comp (p₁ - c.comp p₀)).map_add m n
 
 /-- The canonical connection value is linear over the inverse-image base structure sheaf. -/
 theorem canonicalConnectionValue_base_smul
@@ -531,7 +619,36 @@ theorem canonicalConnectionValue_base_smul
     canonicalConnectionValue F T U
         ((RingedSpace.DeRham.structureMap T.obj.1.thickeningToBase.toShHom).hom.app U a • m) =
       (RingedSpace.DeRham.structureMap T.obj.1.thickeningToBase.toShHom).hom.app U a •
-        canonicalConnectionValue F T U m := sorry
+        canonicalConnectionValue F T U m := by
+  letI : Module (T.obj.1.thickening.presheaf.obj U) ((taylorPullback F T).val.obj U) :=
+    ((taylorRestricted F T).val.obj U).isModule
+  let b : T.obj.1.thickening.presheaf.obj U :=
+    (RingedSpace.DeRham.structureMap T.obj.1.thickeningToBase.toShHom).hom.app U a
+  have hb : ((CrystallineObject.DividedPowerFirstOrderThickening.differentialLift T).hom.app U) b =
+      ((CrystallineObject.DividedPowerFirstOrderThickening.zeroLift T).hom.app U) b := by
+    change (b, (universalDerivation T).d b) = (b, 0)
+    exact congrArg (fun ω ↦ (b, ω)) ((universalDerivation T).d_app a)
+  have hp₁ : pullbackP1Section F T U (b • m) =
+      b • pullbackP1Section F T U m :=
+    (((Scheme.Modules.pullbackPushforwardAdjunction
+      (CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T).hom.thickening).unit.app
+        (F.obj T)).val.app U).hom.map_smul b m
+  have ht : transitionP0Section F T U (b • m) =
+      b • transitionP0Section F T U m := by
+    let u₀ := (((Scheme.Modules.pullbackPushforwardAdjunction
+      (CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T).hom.thickening).unit.app
+        (F.obj T)).val.app U).hom
+    exact (congrArg ((crystalTransition F T).val.app U) (u₀.map_smul b m)).trans
+      ((((crystalTransition F T).val.app U).hom.map_smul
+        ((CrystallineObject.DividedPowerFirstOrderThickening.zeroLift T).hom.app U b)
+          (u₀ m)).trans
+            (congrArg (fun z : (CrystallineObject.DividedPowerFirstOrderThickening.sheaf T).obj.obj U ↦
+              ((taylorPullback F T).val.obj U).isModule.smul z
+                (transitionP0Section F T U m)) hb.symm))
+  exact (congrArg ((tensorKernelProjection F T).val.app U)
+    ((congrArg₂ (fun x y : (taylorRestricted F T).val.obj U ↦ x - y) hp₁ ht).trans
+      (smul_sub b (pullbackP1Section F T U m) (transitionP0Section F T U m)).symm)).trans
+        (((tensorKernelProjection F T).val.app U).hom.map_smul b _)
 
 /-- The canonical connection value commutes with restriction to any open subset. -/
 theorem canonicalConnectionValue_restrict
@@ -541,7 +658,27 @@ theorem canonicalConnectionValue_restrict
     (moduleTensor (𝒪 := T.obj.1.thickening.sheaf) (F.obj T)
       (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module).val.map ρ
         (canonicalConnectionValue F T U m) =
-      canonicalConnectionValue F T V ((F.obj T).val.map ρ m) := sorry
+      canonicalConnectionValue F T V ((F.obj T).val.map ρ m) := by
+  have hp₁ : (taylorPullback F T).val.map ρ (pullbackP1Section F T U m) =
+      pullbackP1Section F T V ((F.obj T).val.map ρ m) :=
+    (PresheafOfModules.naturality_apply
+      ((Scheme.Modules.pullbackPushforwardAdjunction
+        (CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T).hom.thickening).unit.app
+          (F.obj T)).val ρ m).symm
+  have ht : (taylorPullback F T).val.map ρ (transitionP0Section F T U m) =
+      transitionP0Section F T V ((F.obj T).val.map ρ m) :=
+    (PresheafOfModules.naturality_apply (crystalTransition F T).val ρ _).symm.trans
+      (congrArg ((crystalTransition F T).val.app V)
+        (PresheafOfModules.naturality_apply
+          ((Scheme.Modules.pullbackPushforwardAdjunction
+            (CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T).hom.thickening).unit.app
+              (F.obj T)).val ρ m).symm)
+  have hd : (taylorRestricted F T).val.map ρ (connectionDifference F T U m) =
+      connectionDifference F T V ((F.obj T).val.map ρ m) :=
+    (((taylorRestricted F T).val.map ρ).hom.map_sub _ _).trans
+      (congrArg₂ (fun x y : (taylorPullback F T).val.obj V ↦ x - y) hp₁ ht)
+  exact (PresheafOfModules.naturality_apply (tensorKernelProjection F T).val ρ _).symm.trans
+    (congrArg ((tensorKernelProjection F T).val.app V) hd)
 
 /-- The coefficient-linear sheaf morphism underlying the canonical connection. -/
 def canonicalConnectionHom (F : CrisModuleSheaf S I γ h_compatible X x₀) [IsCrystal F]
@@ -651,6 +788,56 @@ private def pulledTransition (F : CrisModuleSheaf S I γ h_compatible X x₀) [I
       I γ h_compatible x₀ T ⟶ T ↦ f.hom.thickening) hb)
     (F.obj T) (crystalTransition F T)
 
+private theorem transition_eq_of_comparison_comp
+    {C D : Type*} [Category C] [Category D] (Q : C ⥤ D)
+    {A B K : C} {A' B' L : D} (e₀ : Q.obj A ≅ A') (e₁ : Q.obj B ≅ B')
+    (f : A ⟶ K) (g : B ⟶ K) [IsIso g] (h : Q.obj K ⟶ L)
+    (f' : A' ⟶ L) (g' : B' ⟶ L) [IsIso g']
+    (hf : f' = e₀.inv ≫ Q.map f ≫ h) (hg : g' = e₁.inv ≫ Q.map g ≫ h) :
+    e₀.inv ≫ Q.map (f ≫ inv g) ≫ e₁.hom = f' ≫ inv g' := by
+  apply (cancel_mono g').mp
+  simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  rw [hg]
+  simpa only [Functor.map_comp, Functor.map_inv, Category.assoc,
+    Iso.hom_inv_id_assoc, IsIso.inv_hom_id_assoc] using hf.symm
+
+private theorem pulledTransition_eq (F : CrisModuleSheaf S I γ h_compatible X x₀) [IsCrystal F]
+    (T : smallCrystallineSite S I γ h_compatible X x₀)
+    (q : CrystallineObject.DividedPowerSecondOrderThickening.object I γ h_compatible x₀ T ⟶
+      CrystallineObject.DividedPowerFirstOrderThickening.object I γ h_compatible x₀ T)
+    (a b : CrystallineObject.DividedPowerSecondOrderThickening.object I γ h_compatible x₀ T ⟶ T)
+    (ha : q ≫ CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T = a)
+    (hb : q ≫ CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T = b) :
+    pulledTransition F T q a b ha hb = secondOrderTransition F T a b := by
+  subst a
+  subst b
+  let p₀ := CrystallineObject.DividedPowerFirstOrderThickening.p₀ I γ h_compatible x₀ T
+  let p₁ := CrystallineObject.DividedPowerFirstOrderThickening.p₁ I γ h_compatible x₀ T
+  let Q := Scheme.Modules.pullback q.hom.thickening
+  let e₀ := Scheme.Modules.pullbackComp q.hom.thickening p₀.hom.thickening
+  let e₁ := Scheme.Modules.pullbackComp q.hom.thickening p₁.hom.thickening
+  have h₀ : F.comparison (q ≫ p₀) =
+      e₀.inv.app (F.obj T) ≫ Q.map (F.comparison p₀) ≫ F.comparison q := by
+    have h := F.comparison_comp q p₀
+    change F.comparison (q ≫ p₀) =
+      𝟙 _ ≫ e₀.inv.app (F.obj T) ≫ Q.map (F.comparison p₀) ≫ F.comparison q at h
+    simpa only [Category.id_comp] using h
+  have h₁ : F.comparison (q ≫ p₁) =
+      e₁.inv.app (F.obj T) ≫ Q.map (F.comparison p₁) ≫ F.comparison q := by
+    have h := F.comparison_comp q p₁
+    change F.comparison (q ≫ p₁) =
+      𝟙 _ ≫ e₁.inv.app (F.obj T) ≫ Q.map (F.comparison p₁) ≫ F.comparison q at h
+    simpa only [Category.id_comp] using h
+  change 𝟙 _ ≫ e₀.inv.app (F.obj T) ≫ Q.map (F.comparison p₀ ≫ inv (F.comparison p₁)) ≫
+      e₁.hom.app (F.obj T) ≫ 𝟙 _ =
+    F.comparison (q ≫ p₀) ≫ inv (F.comparison (q ≫ p₁))
+  simp only [Category.id_comp, Category.comp_id]
+  exact @transition_eq_of_comparison_comp _ _ _ _ Q _ _ _ _ _ _
+    (e₀.app (F.obj T)) (e₁.app (F.obj T))
+    (F.comparison p₀) (F.comparison p₁) ((inferInstance : IsCrystal F) p₁)
+    (F.comparison q) (F.comparison (q ≫ p₀)) (F.comparison (q ≫ p₁))
+    ((inferInstance : IsCrystal F) (q ≫ p₁)) h₀ h₁
+
 set_option backward.privateInPublic true in
 /-- The three pullbacks of the crystal transition on the second-order divided-power
 thickening satisfy the ordered cocycle identity. -/
@@ -676,7 +863,11 @@ theorem crystalTransition_cocycle
       (CrystallineObject.DividedPowerSecondOrderThickening.q2_eq_q02_comp_p1 I γ h_compatible x₀ T) =
         secondOrderTransition F T q0 q2) ∧
     secondOrderTransition F T q0 q1 ≫ secondOrderTransition F T q1 q2 =
-      secondOrderTransition F T q0 q2 := sorry
+      secondOrderTransition F T q0 q2 := by
+  refine ⟨pulledTransition_eq F T _ _ _ _ _, pulledTransition_eq F T _ _ _ _ _,
+    pulledTransition_eq F T _ _ _ _ _, ?_⟩
+  dsimp only [secondOrderTransition]
+  simp only [Category.assoc, IsIso.inv_hom_id_assoc]
 
 set_option backward.privateInPublic true in
 set_option maxHeartbeats 1000000 in
@@ -721,4 +912,6 @@ theorem canonicalConnection_isIntegrable
     (T : smallCrystallineSite S I γ h_compatible X x₀) :
     SheafOfModules.RingedSite.Connection.IsIntegrable.{u, u}
       (CrystallineModuleSheaf.CrisModuleSheaf.canonicalConnection F T)
-      (CrystallineModuleSheaf.CrisModuleSheaf.exteriorCalculus T) := sorry
+      (CrystallineModuleSheaf.CrisModuleSheaf.exteriorCalculus T) := by
+  exact (CrystallineModuleSheaf.CrisModuleSheaf.canonicalConnection_curvature F T
+    (CrystallineModuleSheaf.CrisModuleSheaf.crystalTransition_cocycle F T).2.2.2).2

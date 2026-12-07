@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Equivalence.Calculus.Equality
@@ -47,7 +41,10 @@ def adjointifyUnit {f : x ⟶ y} {g : y ⟶ x}
 theorem adjointifyUnit.left_triangle {f : x ⟶ y} {g : y ⟶ x}
     (η : 𝟙 x ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 y) :
     leftZigzagIso (adjointifyUnit η ε) ε =
-      λ_ f ≪≫ (ρ_ f).symm := sorry
+      λ_ f ≪≫ (ρ_ f).symm := by
+  simpa only [rightZigzagIso_symm, Iso.trans_symm, Iso.symm_symm_eq,
+    mkOfAdjointifyCounit, adjointifyUnit] using
+    congrArg Iso.symm (mkOfAdjointifyCounit ε.symm η.symm).right_triangle
 
 /-- Construct a bicategorical equivalence from invertible comparison cells while retaining the
 supplied counit and canonically adjusting the unit. -/
@@ -65,25 +62,25 @@ def mkOfAdjointifyUnit {f : x ⟶ y} {g : y ⟶ x}
 @[simp]
 theorem mkOfAdjointifyUnit.hom {f : x ⟶ y} {g : y ⟶ x}
     (η : 𝟙 x ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 y) :
-    (mkOfAdjointifyUnit η ε).hom = f := sorry
+    (mkOfAdjointifyUnit η ε).hom = f := rfl
 
 /-- The inverse `1`-morphism of `mkOfAdjointifyUnit` is the supplied inverse morphism. -/
 @[simp]
 theorem mkOfAdjointifyUnit.inv {f : x ⟶ y} {g : y ⟶ x}
     (η : 𝟙 x ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 y) :
-    (mkOfAdjointifyUnit η ε).inv = g := sorry
+    (mkOfAdjointifyUnit η ε).inv = g := rfl
 
 /-- The unit of `mkOfAdjointifyUnit` is the canonical adjustment of the supplied candidate. -/
 @[simp]
 theorem mkOfAdjointifyUnit.unit {f : x ⟶ y} {g : y ⟶ x}
     (η : 𝟙 x ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 y) :
-    (mkOfAdjointifyUnit η ε).unit = adjointifyUnit η ε := sorry
+    (mkOfAdjointifyUnit η ε).unit = adjointifyUnit η ε := rfl
 
 /-- The counit of `mkOfAdjointifyUnit` is the supplied counit. -/
 @[simp]
 theorem mkOfAdjointifyUnit.counit {f : x ⟶ y} {g : y ⟶ x}
     (η : 𝟙 x ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 y) :
-    (mkOfAdjointifyUnit η ε).counit = ε := sorry
+    (mkOfAdjointifyUnit η ε).counit = ε := rfl
 
 namespace Implementation
 
@@ -91,7 +88,9 @@ namespace Implementation
 identity. -/
 private theorem symm.left_triangle (e : x ≌ y) :
     leftZigzagIso e.counit.symm e.unit.symm =
-      λ_ e.inv ≪≫ (ρ_ e.inv).symm := sorry
+      λ_ e.inv ≪≫ (ρ_ e.inv).symm := by
+  simpa only [rightZigzagIso_symm, Iso.trans_symm, Iso.symm_symm_eq] using
+    congrArg Iso.symm e.right_triangle
 
 end Implementation
 
@@ -108,22 +107,22 @@ def symm (e : x ≌ y) : y ≌ x where
 /-- The forward `1`-morphism of the reversed equivalence is the original inverse. -/
 @[simp]
 theorem symm.hom (e : x ≌ y) :
-    e.symm.hom = e.inv := sorry
+    e.symm.hom = e.inv := rfl
 
 /-- The inverse `1`-morphism of the reversed equivalence is the original forward morphism. -/
 @[simp]
 theorem symm.inv (e : x ≌ y) :
-    e.symm.inv = e.hom := sorry
+    e.symm.inv = e.hom := rfl
 
 /-- The unit of the reversed equivalence is the inverse of the original counit. -/
 @[simp]
 theorem symm.unit (e : x ≌ y) :
-    e.symm.unit = e.counit.symm := sorry
+    e.symm.unit = e.counit.symm := rfl
 
 /-- The counit of the reversed equivalence is the inverse of the original unit. -/
 @[simp]
 theorem symm.counit (e : x ≌ y) :
-    e.symm.counit = e.unit.symm := sorry
+    e.symm.counit = e.unit.symm := rfl
 
 /-- The adjunction underlying a bicategorical equivalence. This forgets only that its unit and
 counit are invertible; the `1`-morphisms and coherence cells are unchanged. -/
@@ -148,47 +147,62 @@ def toAdjHom (e : x ≌ y) :
 `1`-morphism. -/
 @[simp]
 theorem toAdjHom.l (e : x ≌ y) :
-    e.toAdjHom.l = e.hom := sorry
+    e.toAdjHom.l = e.hom := rfl
 
 /-- The right adjoint underlying the `Adj`-morphism associated to an equivalence is its inverse
 `1`-morphism. -/
 @[simp]
 theorem toAdjHom.r (e : x ≌ y) :
-    e.toAdjHom.r = e.inv := sorry
+    e.toAdjHom.r = e.inv := rfl
 
 /-- The adjunction carried by the `Adj`-morphism associated to an equivalence is the canonical
 underlying adjunction. -/
 @[simp]
 theorem toAdjHom.adj (e : x ≌ y) :
-    e.toAdjHom.adj = e.toAdjunction := sorry
+    e.toAdjHom.adj = e.toAdjunction := rfl
 
 /-- The identity equivalence becomes the identity `1`-morphism of the bicategory of
 adjunctions. -/
 @[simp]
 theorem toAdjHom.id (x : B) :
     (Bicategory.Equivalence.id x).toAdjHom =
-      𝟙 (Bicategory.Adj.mk x) := sorry
+      𝟙 (Bicategory.Adj.mk x) := rfl
 
 /-- The passage from an equivalence to its `Adj`-morphism is injective: the inverse cells of
 the unit and counit are determined by their forward cells. -/
 theorem toAdjHom.injective :
-    Function.Injective (fun e : x ≌ y ↦ e.toAdjHom) := sorry
+    Function.Injective (fun e : x ≌ y ↦ e.toAdjHom) := by
+  intro e e' h
+  rcases e with ⟨f, g, η, ε, htri⟩
+  rcases e' with ⟨f', g', η', ε', htri'⟩
+  have hf : f = f' := congrArg Bicategory.Adj.Hom.l h
+  have hg : g = g' := congrArg Bicategory.Adj.Hom.r h
+  cases hf
+  cases hg
+  have ha : (toAdjunction ⟨f, g, η, ε, htri⟩) =
+      (toAdjunction ⟨f, g, η', ε', htri'⟩) := by
+    injection h
+  have hη : η = η' := Iso.ext (congrArg Bicategory.Adjunction.unit ha)
+  have hε : ε = ε' := Iso.ext (congrArg Bicategory.Adjunction.counit ha)
+  cases hη
+  cases hε
+  rfl
 
 /-- Two bicategorical equivalences are equal exactly when their associated `Adj`-morphisms
 are equal. -/
 @[simp]
 theorem toAdjHom.inj {e e' : x ≌ y} :
-    e.toAdjHom = e'.toAdjHom ↔ e = e' := sorry
+    e.toAdjHom = e'.toAdjHom ↔ e = e' := toAdjHom.injective.eq_iff
 
 /-- The unit of the adjunction underlying an equivalence is the forward unit cell. -/
 @[simp]
 theorem toAdjunction.unit (e : x ≌ y) :
-    e.toAdjunction.unit = e.unit.hom := sorry
+    e.toAdjunction.unit = e.unit.hom := rfl
 
 /-- The counit of the adjunction underlying an equivalence is the forward counit cell. -/
 @[simp]
 theorem toAdjunction.counit (e : x ≌ y) :
-    e.toAdjunction.counit = e.counit.hom := sorry
+    e.toAdjunction.counit = e.counit.hom := rfl
 
 end Bicategory.Equivalence
 

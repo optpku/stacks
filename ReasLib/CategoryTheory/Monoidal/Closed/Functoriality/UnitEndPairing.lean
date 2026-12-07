@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Closed.Functoriality.ExplicitCore
@@ -51,7 +45,7 @@ theorem tensorIhomUnitToEndOf_spec
 tensor/internal-Hom comparison followed by the right unitor in its target. -/
 @[stacks 0FNY "explicit tensor-to-endomorphism source-order formula"]
 theorem tensorIhomUnitToEndOf_eq_sourceTensor
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C]
     (H : MonoidalClosed C) (X : C) :
     tensorIhomUnitToEndOf H X =
       @Source.tensor C _ _ _ H X (𝟙_ C) X ≫

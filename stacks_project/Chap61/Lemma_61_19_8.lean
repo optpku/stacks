@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ProEtaleModuleComparison
@@ -27,6 +21,10 @@ variable [∀ F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ,
     (etaleToProEt X).op.HasLeftKanExtension F]
 variable [HasSheafify X.smallEtaleTopology (ModuleCat.{u + 1} Λ)]
 variable [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} Λ)]
+local instance : HasWeakSheafify X.smallEtaleTopology (ModuleCat.{u + 1} Λ) :=
+  HasSheafify.isRightAdjoint
+local instance : HasWeakSheafify (ProEt.topology X) (ModuleCat.{u + 1} Λ) :=
+  HasSheafify.isRightAdjoint
 variable [HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} Λ))]
 variable [HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ))]
 

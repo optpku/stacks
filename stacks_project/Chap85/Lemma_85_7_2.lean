@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap85.Lemma_85_7_2_Component
@@ -97,6 +91,7 @@ Compatibility of the square with the structure-sheaf maps. -/
         (ofStage C' n) (Iso.refl _)).hom ≫
         (topos f n).structureMap)
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
@@ -194,6 +189,7 @@ Compatibility of the square with the structure-sheaf maps. -/
         (ι F' (op n)) (Iso.refl _)).hom ≫
         (topos f n).structureMap)
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F J O n).structureMap).IsRightAdjoint]

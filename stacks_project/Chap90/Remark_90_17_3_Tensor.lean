@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Lifts.Tangent
@@ -20,6 +14,8 @@ lifts of `x0` along `k[V] ⟶ k` are canonically identified with
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 noncomputable section
 

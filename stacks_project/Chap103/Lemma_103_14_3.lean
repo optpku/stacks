@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Cohomology.Restriction
@@ -13,8 +7,9 @@ import StacksCheckRecall
 # Lemma 103.14.3
 
 Restriction preserves global and slice cohomology of abelian sheaves and
-modules. The explicit existence hypotheses stand for the Stacks bounded-site
-size convention.
+modules under the displayed endpoint existence hypotheses. The faithful
+coefficient model in `SmallCoefficients` supplies global and slice endpoints;
+a derived comparison with these original-universe endpoints is still required.
 -/
 
 @[expose] public section

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.KFlat
@@ -54,6 +48,8 @@ abbrev HasResolutions (C : Type u) [Category.{v} C] [Preadditive C]
 resolutions exist. -/
 @[stacks 0FPB "existence of K-flat resolution morphisms"]
 theorem exists_quasiIso [HasResolutions C] (K : HomotopyCategory C (up ℤ)) :
-    ∃ P : KFlat C, ∃ f : P.obj ⟶ K, HomotopyCategory.quasiIso C (up ℤ) f := sorry
+    ∃ P : KFlat C, ∃ f : P.obj ⟶ K, HomotopyCategory.quasiIso C (up ℤ) f := by
+  obtain ⟨r⟩ := (inferInstance : HasResolutions C) K
+  exact ⟨r.X₁, r.w, r.hw⟩
 
 end CategoryTheory.HomotopyCategory.KFlat

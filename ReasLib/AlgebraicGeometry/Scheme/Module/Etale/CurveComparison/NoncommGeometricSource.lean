@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.GeometricSections
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommPointwiseCompletedAction
@@ -11,7 +5,10 @@ public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteLocallyConstant
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import ReasLib.Algebra.Homology.Embedding.Functor
 public import Mathlib.FieldTheory.Galois.Profinite
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.GeometricCohomology
+public import ReasLib.CategoryTheory.Sites.ModuleSheafification
+public import Mathlib.CategoryTheory.Sites.Abelian
 
 @[expose] public section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Action.ModuleCat Opposite
@@ -22,21 +19,97 @@ universe u
 
 namespace NoncommGeometricSource
 
+/-- Restriction to the maximal separable subextension is injective: the
+remaining extension is purely inseparable, so embeddings agreeing there agree everywhere. -/
+theorem algebraicClosureGal_restrict_injective (k : Type u) [Field k] :
+    Function.Injective (AlgEquiv.restrictNormalHom (F := k)
+      (K₁ := AlgebraicClosure k) (separableClosure k (AlgebraicClosure k))) := by
+  intro σ τ h
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply IsPurelyInseparable.injective_restrictDomain
+    (separableClosure k (AlgebraicClosure k)) (AlgebraicClosure k) k (AlgebraicClosure k)
+  ext x
+  exact (AlgEquiv.restrictNormal_commutes σ _ x).symm.trans
+    ((congrArg (fun f ↦ ((f x : separableClosure k (AlgebraicClosure k)) : AlgebraicClosure k)) h).trans
+      (AlgEquiv.restrictNormal_commutes τ _ x))
+
+/-- The unique extension of separable-closure automorphisms, inverse to actual
+restriction. Bijectivity is proved, including over imperfect fields. -/
+def algebraicClosureGal_separableEquiv (k : Type u) [Field k] :
+    Gal(AlgebraicClosure k/k) ≃* Gal(separableClosure k (AlgebraicClosure k)/k) :=
+  MulEquiv.ofBijective (AlgEquiv.restrictNormalHom _)
+    ⟨algebraicClosureGal_restrict_injective k,
+      AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure k)⟩
+
+open scoped Topology in
+/-- Fixing the separable part of a finite subextension fixes all of it:
+a suitable power of each element lies in that separable part. -/
+theorem algebraicClosureGal_separableEquiv_symm_continuous (k : Type u) [Field k] :
+    Continuous (algebraicClosureGal_separableEquiv k).symm := by
+  let S := separableClosure k (AlgebraicClosure k)
+  let e := algebraicClosureGal_separableEquiv k
+  apply continuous_of_continuousAt_one e.symm (continuousAt_def.mpr _)
+  intro U hU
+  rw [map_one, krullTopology_mem_nhds_one_iff] at hU
+  obtain ⟨L, hfin, hL⟩ := hU
+  letI : FiniteDimensional k L := hfin
+  let E : IntermediateField k S := IntermediateField.restrict (show S ⊓ L ≤ S from inf_le_left)
+  let i : E →ₐ[k] L :=
+    { toFun := fun x ↦ ⟨x.val.val,
+        ((IntermediateField.mem_restrict (show S ⊓ L ≤ S from inf_le_left) x.val).1 x.property).2⟩
+      map_zero' := rfl
+      map_one' := rfl
+      map_add' := fun _ _ ↦ rfl
+      map_mul' := fun _ _ ↦ rfl
+      commutes' := fun _ ↦ rfl }
+  letI : FiniteDimensional k E := FiniteDimensional.of_injective i.toLinearMap i.injective
+  apply Filter.mem_of_superset
+    ((krullTopology_mem_nhds_one_iff k S _).2 ⟨E, inferInstance, Set.Subset.rfl⟩)
+  intro σ hσ
+  apply hL
+  change e.symm σ ∈ L.fixingSubgroup
+  rw [IntermediateField.mem_fixingSubgroup_iff]
+  intro x hx
+  let q := ringExpChar S
+  obtain ⟨m, y, hy⟩ := IsPurelyInseparable.pow_mem S q x
+  have hyE : y ∈ E :=
+    (IntermediateField.mem_restrict (show S ⊓ L ≤ S from inf_le_left) y).2
+      ⟨y.property, by
+        change algebraMap S (AlgebraicClosure k) y ∈ L
+        rw [hy]
+        exact L.toSubfield.pow_mem hx (q ^ m)⟩
+  have hσy : σ y = y := (IntermediateField.mem_fixingSubgroup_iff E σ).1 hσ y hyE
+  have hfix : e.symm σ (algebraMap S (AlgebraicClosure k) y) =
+      algebraMap S (AlgebraicClosure k) y := by
+    rw [← AlgEquiv.restrictNormal_commutes (e.symm σ) S y]
+    change ((e (e.symm σ) y : S) : AlgebraicClosure k) = _
+    rw [e.apply_symm_apply, hσy]
+    rfl
+  haveI : ExpChar (AlgebraicClosure k) q :=
+    expChar_of_injective_algebraMap (algebraMap S (AlgebraicClosure k)).injective q
+  apply iterateFrobenius_inj (AlgebraicClosure k) q m
+  change (e.symm σ x) ^ q ^ m = x ^ q ^ m
+  rw [← map_pow, ← hy, hfix]
+
 /-- The algebraic-closure automorphism group is compact even over an imperfect
-field: restriction identifies it with the separable-closure Galois group.
-This does NOT assert that the algebraic closure itself is separable over k. -/
+field, by its continuous identification with the separable-closure Galois group. -/
 instance algebraicClosureGal_compact (k : Type u) [Field k] :
-    CompactSpace Gal(AlgebraicClosure k/k) := by sorry
+    CompactSpace Gal(AlgebraicClosure k/k) :=
+  Function.Surjective.compactSpace
+    (algebraicClosureGal_separableEquiv_symm_continuous k)
+    (algebraicClosureGal_separableEquiv k).symm.surjective
 
 /-- The compactification is proper over the compact spectrum of the field. -/
 instance compactification_compact {k : Type u} [Field k] (X : SchemeOverField k)
     (P : Compactification.Of (Spec (CommRingCat.of k)) X) :
-    CompactSpace P.obj.right.left := by sorry
+    CompactSpace P.obj.right.left :=
+  QuasiCompact.compactSpace_of_compactSpace P.obj.right.hom
 
 /-- Properness over a field gives separatedness, hence quasi-separatedness. -/
 instance compactification_quasiSeparated {k : Type u} [Field k] (X : SchemeOverField k)
     (P : Compactification.Of (Spec (CommRingCat.of k)) X) :
-    QuasiSeparatedSpace P.obj.right.left := by sorry
+    QuasiSeparatedSpace P.obj.right.left :=
+  quasiSeparatedSpace_of_quasiSeparated P.obj.right.hom
 
 open AlgebraicGeometry.Scheme.AmbientAssociatedSheaf
 variable (Λ : Type (u + 1)) [Ring Λ]
@@ -44,76 +117,45 @@ variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u
 variable [∀ {Y Z : Scheme.{u}} (f : Y ⟶ Z) (F : Z.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ),
     (smallEtalePullback f).op.HasLeftKanExtension F]
 
-/-- Actual sections at the terminal etale object, valid for noncommutative coefficients. -/
-def sections {X : Scheme.{u}} :
-    Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} Λ) ⥤ ModuleCat.{u + 1} Λ where
-  obj F := F.obj.obj (op (AlgebraicGeometry.Scheme.Etale.globalEtale X))
-  map f := f.hom.app (op (AlgebraicGeometry.Scheme.Etale.globalEtale X))
-  map_id := by intros; rfl
-  map_comp := by intros; rfl
+/-- Evaluation at the identity étale object, shared with the commutative comparison. -/
+abbrev sections {X : Scheme.{u}} := AmbientGeometry.moduleSections (X := X) Λ
 
-/-- The actual inverse-image functor on module sheaves. -/
-def modulePullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :
-    Sheaf Z.smallEtaleTopology (ModuleCat.{u + 1} Λ) ⥤
-      Sheaf Y.smallEtaleTopology (ModuleCat.{u + 1} Λ) :=
-  (smallEtalePullback f).sheafPullback (ModuleCat.{u + 1} Λ) Z.smallEtaleTopology Y.smallEtaleTopology
+/-- The common inverse-image functor, for arbitrary coefficient rings. -/
+abbrev modulePullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :=
+  AmbientGeometry.modulePullback Λ f
 
-/-- Module-sheaf pullback composition is fixed by the actual adjunction and site pullback compositor. -/
-def modulePullbackComp {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B) :
-    modulePullback Λ p ⋙ modulePullback Λ q ≅ modulePullback Λ (q ≫ p) :=
-  let siteIso : smallEtalePullback p ⋙ smallEtalePullback q ≅ smallEtalePullback (q ≫ p) :=
-    (MorphismProperty.Over.pullbackComp q p).symm
-  Adjunction.leftAdjointCompIso
-    (smallEtalePullback_sheafAdjunction p (ModuleCat.{u + 1} Λ))
-    (smallEtalePullback_sheafAdjunction q (ModuleCat.{u + 1} Λ))
-    (smallEtalePullback_sheafAdjunction (q ≫ p) (ModuleCat.{u + 1} Λ))
-    (sheafPushforwardContinuousComp' siteIso (ModuleCat.{u + 1} Λ)
-      A.smallEtaleTopology B.smallEtaleTopology C.smallEtaleTopology)
+/-- The compositor from the common geometric pullback adjunctions. -/
+abbrev modulePullbackComp {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B) :=
+  AmbientGeometry.modulePullbackComp Λ p q
 
-/-- Pullback of sections uses the geometric adjunction unit and the identity-object pullback iso. -/
-def sectionsPullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :
-    sections (X := Z) Λ ⟶ modulePullback Λ f ⋙ sections (X := Y) Λ where
-  app F :=
-    ((sheafToPresheaf Z.smallEtaleTopology (ModuleCat.{u + 1} Λ)).map
-      ((smallEtalePullback_sheafAdjunction f (ModuleCat.{u + 1} Λ)).unit.app F)).app
-        (op (AlgebraicGeometry.Scheme.Etale.globalEtale Z)) ≫
-      ((modulePullback Λ f).obj F).obj.map (op (AlgebraicGeometry.Scheme.Etale.globalEtalePullbackIso f).inv)
-  naturality := sorry
+/-- The common section pullback, retaining its adjunction-unit map. -/
+abbrev sectionsPullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :=
+  AmbientGeometry.sectionsPullback Λ f
 
 variable {k : Type u} [Field k] (X : SchemeOverField k)
 
-/-- Galois descent of a geometrically pulled-back sheaf uses the actual
-pullback compositor and equality of the structural maps over X. -/
-def galoisDescentIso (σ : Gal(AlgebraicClosure k/k))
-    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
-    (modulePullback Λ (FieldExtension.Galois.map k (AlgebraicClosure k) X.hom σ)).obj
-        ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ≅
-      (modulePullback Λ (geometricToArithmeticHom X)).obj F :=
-  (modulePullbackComp Λ (geometricToArithmeticHom X)
-      (FieldExtension.Galois.map k (AlgebraicClosure k) X.hom σ)).app F ≪≫
-    (eqToIso (congrArg (fun h ↦ modulePullback Λ h)
-      (FieldExtension.Galois.map_toSource k (AlgebraicClosure k) X.hom σ))).app F
+/-- The common geometric descent isomorphism, with its specified compositor. -/
+abbrev galoisDescentIso (σ : Gal(AlgebraicClosure k/k))
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :=
+  AmbientGeometry.galoisDescentIso Λ X σ F
 
-/-- The geometric Galois action on sections is defined before any comparison with invariants. -/
-def geometricSectionsEnd (σ : Gal(AlgebraicClosure k/k))
-    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
-    (sections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ⟶
-      (sections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) :=
-  (sectionsPullback Λ (FieldExtension.Galois.map k (AlgebraicClosure k) X.hom σ)).app
-      ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ≫
-    (sections Λ).map (galoisDescentIso Λ X σ F).hom
+/-- The common geometric action on sections. -/
+abbrev geometricSectionsEnd (σ : Gal(AlgebraicClosure k/k))
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :=
+  AmbientGeometry.geometricSectionsEnd Λ X σ F
 
 /-- Identity acts identically on the actual geometric section module. -/
 theorem geometricSectionsEnd_one
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
-    geometricSectionsEnd Λ X 1 F = 𝟙 _ := sorry
+    geometricSectionsEnd Λ X 1 F = 𝟙 _ :=
+  AmbientGeometry.geometricSectionsEnd_one Λ X F
 
 /-- The geometric section endomorphisms respect Galois multiplication. -/
 theorem geometricSectionsEnd_mul (σ τ : Gal(AlgebraicClosure k/k))
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
     geometricSectionsEnd Λ X (σ * τ) F =
-      geometricSectionsEnd Λ X τ F ≫ geometricSectionsEnd Λ X σ F := sorry
-
+      geometricSectionsEnd Λ X τ F ≫ geometricSectionsEnd Λ X σ F :=
+  AmbientGeometry.geometricSectionsEnd_mul Λ X σ τ F
 
 /-- The independent geometric descent action, on arithmetic sheaves. -/
 def sectionAction :

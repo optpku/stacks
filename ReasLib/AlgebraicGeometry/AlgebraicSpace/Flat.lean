@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Flat
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.EtaleLocalAt
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Locality.Criteria
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Comparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
@@ -16,6 +11,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Flat
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.EtaleLocal.Flat
+public import ReasLib.AlgebraicGeometry.Scheme.Germ.Morphism.Flat
 
 /-!
 # Flat morphisms of algebraic spaces
@@ -33,7 +29,31 @@ open CategoryTheory AlgebraicGeometry MorphismProperty
 
 universe u v
 
+/-- Passing a global scheme morphism to the germs at a point and its image
+preserves its map on the distinguished stalks. -/
+theorem AlgebraicGeometry.Scheme.Germ.Hom.stalkMap_ofGlobal_of
+    {U V : Scheme.{u}} (h : U ⟶ V) (u : U) :
+    (Scheme.Germ.Hom.ofGlobal (X := Scheme.Germ.of U u)
+      (Y := Scheme.Germ.of V (h u)) h rfl).stalkMap = h.stalkMap u := by
+  rw [Scheme.Germ.Hom.ofGlobal_mk, Scheme.Germ.Hom.stalkMap_mk]
+  change ((⊤ : U.Opens).ι ≫ h).stalkMap ⟨u, _⟩ ≫
+    ((⊤ : U.Opens).stalkIso ⟨u, _⟩).hom = h.stalkMap u
+  rw [Scheme.Hom.stalkMap_comp, ← Scheme.Opens.stalkIso_inv]
+  simp
+
 namespace AlgebraicGeometry.AlgebraicSpace
+
+/-- The germ-flatness test on a scheme square is precisely flatness of the
+global top arrow at the distinguished source point. -/
+theorem flat_ofOverGermHom_iff {S : Scheme.{u}} {U V : Over S}
+    (h : U ⟶ V) (u : U.left) :
+    Scheme.Germ.MorphismProperty.flat (ofOverGermHom h u) ↔
+      Scheme.Hom.flatAt h.left u := by
+  change RingHom.Flat (ofOverGermHom h u).stalkMap.hom ↔
+    RingHom.Flat (h.left.stalkMap u).hom
+  unfold ofOverGermHom
+  rw [Scheme.Germ.Hom.stalkMap_ofGlobal_of]
+  rfl
 
 /-- A morphism `f : X ⟶ Y` of algebraic spaces is flat at a point `x` of `X` if
 some étale scheme square over `f` has top arrow flat at a point of `U` mapping
@@ -61,6 +81,32 @@ theorem flatAt_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
               Points.map a (ofOver.pointsEquiv U u) = x ∧
                 Scheme.Hom.flatAt h.left u :=
   Iff.rfl
+
+/-- Pointwise flatness agrees with the canonical existential germ-square
+predicate (Stacks, Tag 03ML). -/
+theorem flatAt_iff_existsEtaleSquareAt {S : Scheme.{u}}
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) (x : Points X) :
+    FlatAt f x ↔ existsEtaleSquareAt Scheme.Germ.MorphismProperty.flat f x := by
+  simp only [FlatAt, existsEtaleSquareAt, Points.mapOfOver, flat_ofOverGermHom_iff]
+
+/-- Flatness at a point can be tested on every étale scheme square through
+that point, as in the equivalent conditions used by Stacks, Tag 03ML. -/
+theorem flatAt_iff_forallEtaleSquareAt {S : Scheme.{u}}
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) (x : Points X) :
+    FlatAt f x ↔ forallEtaleSquareAt Scheme.Germ.MorphismProperty.flat f x :=
+  (flatAt_iff_existsEtaleSquareAt f x).trans
+    (forallEtaleSquareAt_iff_existsEtaleSquareAt
+      Scheme.Germ.MorphismProperty.flat_isEtaleLocal f x).symm
+
+/-- Pointwise flatness of a scheme morphism is preserved and reflected by
+viewing it as a morphism of algebraic spaces. -/
+theorem flatAt_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
+    (h : U ⟶ V) (u : U.left) :
+    FlatAt (ofOverMap h) (ofOver.pointsEquiv U u) ↔ Scheme.Hom.flatAt h.left u :=
+  (flatAt_iff_existsEtaleSquareAt _ _).trans
+    ((existsEtaleSquareAt_ofOverMap_iff
+      Scheme.Germ.MorphismProperty.flat_isEtaleLocal h u).trans
+      (flat_ofOverGermHom_iff h u))
 
 /-- A morphism of schemes over `S`, viewed as a morphism of algebraic spaces, is
 flat if and only if the underlying morphism of schemes is flat. -/

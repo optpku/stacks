@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.CotangentComplex
@@ -52,18 +46,18 @@ open scoped Simplicial ZeroObject IteratedEndofunctor RelativeDerivation
 
 noncomputable section
 
-universe u
+universe uC uD vC vD w
 
 namespace CategoryTheory.MorphismOfTopoiIn
 
-variable {C D : Type u} [Category.{u} C] [Category.{u} D]
+variable {C : Type uC} [Category.{vC} C] {D : Type uD} [Category.{vD} D]
 variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
-variable [JC.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [JD.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [JC.HasSheafCompose (CategoryTheory.forget RingCat.{u})]
-variable [JD.HasSheafCompose (CategoryTheory.forget RingCat.{u})]
-variable [JC.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
-variable [JD.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
+variable [JC.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JD.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JC.HasSheafCompose (CategoryTheory.forget RingCat.{w})]
+variable [JD.HasSheafCompose (CategoryTheory.forget RingCat.{w})]
+variable [JC.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
+variable [JD.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
 
 end CategoryTheory.MorphismOfTopoiIn
 
@@ -72,23 +66,30 @@ namespace SheafOfModules.RingedSite.CotangentComplex.InverseImage
 open CategoryTheory.MorphismOfTopoiIn
 open Sheaf.InternalModule
 
-variable {C D : Type u} [Category.{u} C] [Category.{u} D]
+variable {C : Type uC} [Category.{vC} C] {D : Type uD} [Category.{vD} D]
 variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
-variable [JC.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [JD.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [JC.HasSheafCompose (CategoryTheory.forget RingCat.{u})]
-variable [JD.HasSheafCompose (CategoryTheory.forget RingCat.{u})]
-variable [JC.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
-variable [JD.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
-variable [HasWeakSheafify JC CommRingCat.{u}]
-variable [HasWeakSheafify JD CommRingCat.{u}]
-variable [HasWeakSheafify JC AddCommGrpCat.{u}]
-variable [HasWeakSheafify JD AddCommGrpCat.{u}]
-variable [JC.WEqualsLocallyBijective AddCommGrpCat.{u}]
-variable [JD.WEqualsLocallyBijective AddCommGrpCat.{u}]
-variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-variable (f : MorphismOfTopoiIn.{u, u, u, u, u} JC JD)
-variable {A B : Sheaf JC CommRingCat.{u}}
+variable [JC.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JD.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JC.HasSheafCompose (CategoryTheory.forget RingCat.{w})]
+variable [JD.HasSheafCompose (CategoryTheory.forget RingCat.{w})]
+variable [JC.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
+variable [JD.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
+variable [HasWeakSheafify JC CommRingCat.{w}]
+variable [HasWeakSheafify JD CommRingCat.{w}]
+variable [HasWeakSheafify JC AddCommGrpCat.{w}]
+variable [HasWeakSheafify JD AddCommGrpCat.{w}]
+variable [JC.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [JD.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{w}]
+-- The owner-level cotangent construction requires the actual change-of-rings right
+-- adjoints on each site.  Keep these certificates explicit instead of imposing a
+-- false `UnivLE` relation between site and coefficient universes.
+variable [∀ {R R' : Sheaf JC RingCat.{w}} (α : R ⟶ R'),
+  (SheafOfModules.restrictScalars.{w} α).IsRightAdjoint]
+variable [∀ {R R' : Sheaf JD RingCat.{w}} (α : R ⟶ R'),
+  (SheafOfModules.restrictScalars.{w} α).IsRightAdjoint]
+variable (f : MorphismOfTopoiIn.{uC, uD, vC, vD, w} JC JD)
+variable {A B : Sheaf JC CommRingCat.{w}}
 
 /-- Coefficient transport from `f.ringInverseImage` of `ringSheaf JC B` to
 `ringSheaf JD (f.commRingInverseImage.obj B)`. -/
@@ -148,11 +149,11 @@ private theorem isZero_target_X_of_pos (φ : A ⟶ B) {n : ℤ} (hn : 0 < n) :
 
 
 /-- The forgetful functors of the free–forgetful adjunctions commute with inverse image. -/
-def forgetfulIso (X : Sheaf JC CommRingCat.{u}) :
+def forgetfulIso (X : Sheaf JC CommRingCat.{w}) :
     Under.post (X := X) f.commRingInverseImage ⋙
         Under.forget (f.commRingInverseImage.obj X) ⋙
-          sheafCompose JD (CategoryTheory.forget CommRingCat.{u}) ≅
-      Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{u}) ⋙
+          sheafCompose JD (CategoryTheory.forget CommRingCat.{w}) ≅
+      Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{w}) ⋙
         f.inverseImage :=
   Functor.isoWhiskerLeft (Under.forget X) f.commRingInverseImageForgetIso
 
@@ -163,7 +164,7 @@ def forgetfulIso (X : Sheaf JC CommRingCat.{u}) :
 
 /-- Inverse image of free algebras is canonically isomorphic to free algebras on inverse-image
 generators. -/
-def freeInverseImageIso (X : Sheaf JC CommRingCat.{u}) :
+def freeInverseImageIso (X : Sheaf JC CommRingCat.{w}) :
     f.inverseImage ⋙
         Sheaf.composeAndSheafify JD CommRingCat.free ⋙
           Under.costar (f.commRingInverseImage.obj X) ≅
@@ -178,20 +179,20 @@ def freeInverseImageIso (X : Sheaf JC CommRingCat.{u}) :
       (Under.postAdjunctionLeft (commRingInverseImageAdjunction f)))
 
 /-- The free–forgetful comonad commutes with inverse image of commutative ring sheaves. -/
-def comonadPullbackIso (X : Sheaf JC CommRingCat.{u}) :
+def comonadPullbackIso (X : Sheaf JC CommRingCat.{w}) :
     (freeForgetAdjunction X).toComonad.toFunctor ⋙
         Under.post f.commRingInverseImage ≅
       Under.post f.commRingInverseImage ⋙
         (freeForgetAdjunction (f.commRingInverseImage.obj X)).toComonad.toFunctor :=
   (Functor.associator
-      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{u}))
+      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{w}))
       (Sheaf.composeAndSheafify JC CommRingCat.free ⋙ Under.costar X)
       (Under.post f.commRingInverseImage)).symm ≪≫
     Functor.isoWhiskerLeft
-      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{u}))
+      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{w}))
       (freeInverseImageIso f X).symm ≪≫
     Functor.associator
-      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{u}))
+      (Under.forget X ⋙ sheafCompose JC (CategoryTheory.forget CommRingCat.{w}))
       f.inverseImage
       (Sheaf.composeAndSheafify JD CommRingCat.free ⋙
         Under.costar (f.commRingInverseImage.obj X)) ≪≫
@@ -201,12 +202,12 @@ def comonadPullbackIso (X : Sheaf JC CommRingCat.{u}) :
     Functor.associator
       (Under.post f.commRingInverseImage)
       (Under.forget (f.commRingInverseImage.obj X) ⋙
-        sheafCompose JD (CategoryTheory.forget CommRingCat.{u}))
+        sheafCompose JD (CategoryTheory.forget CommRingCat.{w}))
       (Sheaf.composeAndSheafify JD CommRingCat.free ⋙
         Under.costar (f.commRingInverseImage.obj X))
 
 /-- Positive iterates of the free–forgetful comonad commute with inverse image. -/
-def iteratePullbackIso (X : Sheaf JC CommRingCat.{u}) :
+def iteratePullbackIso (X : Sheaf JC CommRingCat.{w}) :
     ∀ n : ℕ,
       (freeForgetAdjunction X).toComonad.toFunctor ⁺⦋n⦌ ⋙
           Under.post f.commRingInverseImage ≅
@@ -280,22 +281,22 @@ section
 set_option backward.privateInPublic true
 
 /-- Restriction of scalars does not change the underlying type-valued sheaf. -/
-private def restrictScalarsUnderlyingHom {R R' : Sheaf JD RingCat.{u}}
-    (α : R ⟶ R') (M : SheafOfModules.{u} R') :
+private def restrictScalarsUnderlyingHom {R R' : Sheaf JD RingCat.{w}}
+    (α : R ⟶ R') (M : SheafOfModules.{w} R') :
     (ToInternal.underlying R).obj ((SheafOfModules.restrictScalars α).obj M) ⟶
       (ToInternal.underlying R').obj M where
   hom := { app := fun _ ↦ 𝟙 _, naturality := fun _ _ _ ↦ sorry }
 
 /-- The inverse of `restrictScalarsUnderlyingHom`. -/
-private def restrictScalarsUnderlyingInv {R R' : Sheaf JD RingCat.{u}}
-    (α : R ⟶ R') (M : SheafOfModules.{u} R') :
+private def restrictScalarsUnderlyingInv {R R' : Sheaf JD RingCat.{w}}
+    (α : R ⟶ R') (M : SheafOfModules.{w} R') :
     (ToInternal.underlying R').obj M ⟶
       (ToInternal.underlying R).obj ((SheafOfModules.restrictScalars α).obj M) where
   hom := { app := fun _ ↦ 𝟙 _, naturality := fun _ _ _ ↦ sorry }
 
 /-- Underlying type-valued sheaf of the universal derivation of a ring-sheaf homomorphism. -/
-private def universalDerivationCarrier {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
-    (sheafCompose JC (CategoryTheory.forget CommRingCat.{u})).obj Y ⟶
+private def universalDerivationCarrier {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
+    (sheafCompose JC (CategoryTheory.forget CommRingCat.{w})).obj Y ⟶
       (ToInternal.underlying (ringSheaf JC Y)).obj (relativeDifferentials ψ) where
   hom :=
     { app := fun U ↦
@@ -305,8 +306,8 @@ private def universalDerivationCarrier {X Y : Sheaf JC CommRingCat.{u}} (ψ : X 
       naturality := fun _ _ _ ↦ sorry }
 
 /-- Inverse image of the universal derivation, as a map of type-valued sheaves on `D`. -/
-private def differentialsInverseImageCarrier {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
-    (sheafCompose JD (CategoryTheory.forget CommRingCat.{u})).obj
+private def differentialsInverseImageCarrier {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
+    (sheafCompose JD (CategoryTheory.forget CommRingCat.{w})).obj
         (f.commRingInverseImage.obj Y) ⟶
       (ToInternal.underlying (ringSheaf JD (f.commRingInverseImage.obj Y))).obj
         ((SheafOfModules.restrictScalars
@@ -321,7 +322,7 @@ private def differentialsInverseImageCarrier {X Y : Sheaf JC CommRingCat.{u}} (�
 
 /-- The inverse image of the universal derivation preserves addition, satisfies the Leibniz
 rule, vanishes on the base, and commutes with restriction. -/
-private theorem differentialsInverseImageDerivation_laws {X Y : Sheaf JC CommRingCat.{u}}
+private theorem differentialsInverseImageDerivation_laws {X Y : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) :
     let M : SheafOfModules (ringSheaf JD (f.commRingInverseImage.obj Y)) :=
       (SheafOfModules.restrictScalars
@@ -345,7 +346,7 @@ private theorem differentialsInverseImageDerivation_laws {X Y : Sheaf JC CommRin
   sorry
 
 /-- The inverse-image module of `Ω(ψ)` as a derivation target over `f⁻¹Y`. -/
-private def differentialsInverseImageDerivation {X Y : Sheaf JC CommRingCat.{u}}
+private def differentialsInverseImageDerivation {X Y : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) :
     SheafOfModules.RelativeDerivation (f.commRingInverseImage.map ψ)
       ((SheafOfModules.restrictScalars
@@ -370,7 +371,7 @@ private def differentialsInverseImageDerivation {X Y : Sheaf JC CommRingCat.{u}}
 
 /-- The inverse comparison on relative differentials, from the universal property of
 `Ω(f⁻¹ψ)`. -/
-private def differentialsIsoInv {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private def differentialsIsoInv {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     relativeDifferentials (f.commRingInverseImage.map ψ) ⟶
       (SheafOfModules.restrictScalars
           (f.commRingInverseImageForgetRingIso.app Y).hom).obj
@@ -379,20 +380,20 @@ private def differentialsIsoInv {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) 
     (differentialsInverseImageDerivation f ψ)
 
 /-- Coefficient transport of `Ω(f⁻¹ψ)` back to a module over `f.ringInverseImage`. -/
-private abbrev differentialsPushforwardCoeff {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private abbrev differentialsPushforwardCoeff {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     SheafOfModules (f.ringInverseImage.obj (ringSheaf JC Y)) :=
   (SheafOfModules.restrictScalars
       (f.commRingInverseImageForgetRingIso.app Y).inv).obj
     (relativeDifferentials (f.commRingInverseImage.map ψ))
 
 /-- Direct image of `Ω(f⁻¹ψ)` as a module over the original ring sheaf of `Y`. -/
-private abbrev differentialsPushforwardTarget {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private abbrev differentialsPushforwardTarget {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     SheafOfModules (ringSheaf JC Y) :=
   (f.moduleRightOver (ringSheaf JC Y)).obj (differentialsPushforwardCoeff f ψ)
 
 /-- The universal derivation of `f⁻¹ψ`, transposed to a type-valued map on `C`. -/
-private def differentialsPushforwardCarrier {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
-    (sheafCompose JC (CategoryTheory.forget CommRingCat.{u})).obj Y ⟶
+private def differentialsPushforwardCarrier {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
+    (sheafCompose JC (CategoryTheory.forget CommRingCat.{w})).obj Y ⟶
       (ToInternal.underlying (ringSheaf JC Y)).obj
         (differentialsPushforwardTarget f ψ) :=
   f.adjunction.homEquiv _ _
@@ -406,7 +407,7 @@ private def differentialsPushforwardCarrier {X Y : Sheaf JC CommRingCat.{u}} (ψ
 
 /-- The adjoint of the inverse-image universal derivation preserves addition, satisfies the
 Leibniz rule, vanishes on the base, and commutes with restriction. -/
-private theorem differentialsPushforwardDerivation_laws {X Y : Sheaf JC CommRingCat.{u}}
+private theorem differentialsPushforwardDerivation_laws {X Y : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) :
     let M : SheafOfModules (ringSheaf JC (Y)) :=
       differentialsPushforwardTarget f ψ
@@ -424,7 +425,7 @@ private theorem differentialsPushforwardDerivation_laws {X Y : Sheaf JC CommRing
 
 /-- The universal derivation of `f⁻¹ψ`, viewed as a `ψ`-derivation with values in the
 pushforward module. -/
-private def differentialsPushforwardDerivation {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private def differentialsPushforwardDerivation {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     SheafOfModules.RelativeDerivation ψ (differentialsPushforwardTarget f ψ) :=
   PresheafOfModules.Derivation'.mk
     (fun U ↦
@@ -440,7 +441,7 @@ private def differentialsPushforwardDerivation {X Y : Sheaf JC CommRingCat.{u}} 
 
 /-- The forward comparison on relative differentials, obtained by transposing the
 pushforward of `Ω(f⁻¹ψ)`. -/
-private def differentialsIsoHom {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private def differentialsIsoHom {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Y).hom).obj
       ((f.moduleInverseImage (ringSheaf JC Y)).obj (relativeDifferentials ψ)) ⟶
@@ -461,13 +462,13 @@ private def differentialsIsoHom {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) 
       (relativeDifferentials (f.commRingInverseImage.map ψ))
 
 /-- The canonical forward and reverse comparisons of relative differentials are inverse. -/
-private theorem differentialsIso_laws {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private theorem differentialsIso_laws {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     differentialsIsoHom f ψ ≫ differentialsIsoInv f ψ = 𝟙 _ ∧
       differentialsIsoInv f ψ ≫ differentialsIsoHom f ψ = 𝟙 _ := by
   sorry
 
 /-- Inverse image of relative differentials along a morphism of topoi. -/
-private def differentialsIso {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
+private def differentialsIso {X Y : Sheaf JC CommRingCat.{w}} (ψ : X ⟶ Y) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Y).hom).obj
       ((f.moduleInverseImage (ringSheaf JC Y)).obj (relativeDifferentials ψ)) ≅
@@ -479,7 +480,7 @@ private def differentialsIso {X Y : Sheaf JC CommRingCat.{u}} (ψ : X ⟶ Y) :
 
 /-- Restriction of scalars after inverse image commutes with restriction along a ring-sheaf
 homomorphism, on underlying type-valued sheaves. -/
-private def tensorRestrictionCommuteUnderlying {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorRestrictionCommuteUnderlying {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (ToInternal.underlying (ringSheaf JD (f.commRingInverseImage.obj Y))).obj
       ((SheafOfModules.restrictScalars
@@ -518,7 +519,7 @@ private def tensorRestrictionCommuteUnderlying {X Y Z : Sheaf JC CommRingCat.{u}
 
 /-- The canonical comparison of underlying sheaves preserves addition and scalar
 multiplication on sections. -/
-private theorem tensorRestrictionCommute_linear {X Y Z : Sheaf JC CommRingCat.{u}}
+private theorem tensorRestrictionCommute_linear {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     let M : SheafOfModules (ringSheaf JD (f.commRingInverseImage.obj Y)) :=
       (SheafOfModules.restrictScalars
@@ -537,7 +538,7 @@ private theorem tensorRestrictionCommute_linear {X Y Z : Sheaf JC CommRingCat.{u
 
 /-- Restriction of scalars after inverse image commutes with restriction along a ring-sheaf
 homomorphism. -/
-private def tensorRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Y).hom).obj
@@ -554,7 +555,7 @@ private def tensorRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{u}}
     (tensorRestrictionCommute_linear f ψ α).1 (tensorRestrictionCommute_linear f ψ α).2
 
 /-- The extension-of-scalars unit, after inverse image and coefficient transport. -/
-private def tensorInverseImageUnit {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorInverseImageUnit {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Y).hom).obj
@@ -572,7 +573,7 @@ private def tensorInverseImageUnit {X Y Z : Sheaf JC CommRingCat.{u}}
     tensorRestrictionCommute f ψ α
 
 /-- Direct image of a restricted inverse-image module, as a type-valued sheaf on `C`. -/
-private def tensorRightOverRestrictionUnderlying {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorRightOverRestrictionUnderlying {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (ToInternal.underlying (ringSheaf JC Y)).obj
       ((f.moduleRightOver (ringSheaf JC Y)).obj
@@ -632,7 +633,7 @@ private def tensorRightOverRestrictionUnderlying {X Y Z : Sheaf JC CommRingCat.{
 
 /-- The canonical comparison of underlying sheaves preserves addition and scalar
 multiplication on sections. -/
-private theorem tensorRightOverRestrictionCommute_linear {X Y Z : Sheaf JC CommRingCat.{u}}
+private theorem tensorRightOverRestrictionCommute_linear {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     let M : SheafOfModules (ringSheaf JC Y) :=
       (f.moduleRightOver (ringSheaf JC Y)).obj
@@ -652,7 +653,7 @@ private theorem tensorRightOverRestrictionCommute_linear {X Y Z : Sheaf JC CommR
   sorry
 
 /-- Direct image commutes with restriction along a ring-sheaf homomorphism. -/
-private def tensorRightOverRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorRightOverRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (f.moduleRightOver (ringSheaf JC Y)).obj
       ((SheafOfModules.restrictScalars
@@ -673,7 +674,7 @@ private def tensorRightOverRestrictionCommute {X Y Z : Sheaf JC CommRingCat.{u}}
     (tensorRightOverRestrictionCommute_linear f ψ α).1 (tensorRightOverRestrictionCommute_linear f ψ α).2
 
 /-- The source tensor term, mapped into the direct image of the inverse-image tensor term. -/
-private def tensorPushforwardMap {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorPushforwardMap {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.ChangeOfRings.extendScalars (ringSheafMap α)).obj
       (relativeDifferentials ψ) ⟶
@@ -694,7 +695,7 @@ private def tensorPushforwardMap {X Y Z : Sheaf JC CommRingCat.{u}}
       tensorRightOverRestrictionCommute f ψ α)
 
 /-- The canonical forward comparison of inverse-image tensor terms. -/
-private def tensorInverseImageIsoHom {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorInverseImageIsoHom {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Z).hom).obj
@@ -729,7 +730,7 @@ private def tensorInverseImageIsoHom {X Y Z : Sheaf JC CommRingCat.{u}}
         (relativeDifferentials (f.commRingInverseImage.map ψ)))
 
 /-- The canonical reverse comparison of inverse-image tensor terms. -/
-private def tensorInverseImageIsoInv {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorInverseImageIsoInv {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.ChangeOfRings.extendScalars
       (ringSheafMap (f.commRingInverseImage.map α))).obj
@@ -743,14 +744,14 @@ private def tensorInverseImageIsoInv {X Y Z : Sheaf JC CommRingCat.{u}}
       ((differentialsIso f ψ).inv ≫ tensorInverseImageUnit f ψ α)
 
 /-- The canonical forward and reverse tensor comparisons are mutually inverse. -/
-private theorem tensorInverseImageIso_laws {X Y Z : Sheaf JC CommRingCat.{u}}
+private theorem tensorInverseImageIso_laws {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     tensorInverseImageIsoHom f ψ α ≫ tensorInverseImageIsoInv f ψ α = 𝟙 _ ∧
       tensorInverseImageIsoInv f ψ α ≫ tensorInverseImageIsoHom f ψ α = 𝟙 _ := by
   sorry
 
 /-- Inverse image of a conormal tensor term, after coefficient transport to `f⁻¹Z`. -/
-private def tensorInverseImageIso {X Y Z : Sheaf JC CommRingCat.{u}}
+private def tensorInverseImageIso {X Y Z : Sheaf JC CommRingCat.{w}}
     (ψ : X ⟶ Y) (α : Y ⟶ Z) :
     (SheafOfModules.restrictScalars
         (f.commRingInverseImageForgetRingIso.app Z).hom).obj

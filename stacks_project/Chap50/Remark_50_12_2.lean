@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.GaussManin.Connection
@@ -71,6 +65,13 @@ finite locally free. -/
   (AlgebraicGeometry.Scheme.DeRham.gaussManinPageOneComparison D hFlat p q :
     (D.spectralSequence.page 1 zero_le_one).X ((p : ℤ), q) ≅
       gaussManinTerm f b p q)
+
+/- The public action has the ordinary wedge formula, using only the forward
+balancing map from `b⁻¹𝒪_S` to `𝒪_Y` tensors. -/
+#check
+  (AlgebraicGeometry.Scheme.DeRham.gaussManinTermAction_eq_ordinary D hFlat q p 1 :
+    gaussManinTermAction D hFlat q p 1 =
+      CupProduct.FlatHomology.ordinaryTermAction f b q p 1)
 
 /- Remark 50.12.2 (4): the first-page differential gives
 `d₁^{p,q} : Ω^p_{Y/S} ⊗ H^q_{dR}(X/Y) ⟶ Ω^{p+1}_{Y/S} ⊗ H^q_{dR}(X/Y)`. -/

@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Kunneth
+import ReasLib.AlgebraicGeometry.Scheme.Etale.Kunneth
 import StacksCheckRecall
 
 @[expose] public section
+
+open scoped ModuleCat.MonoidalCategoryMax
 
 open CategoryTheory
 open CategoryTheory.Functor
@@ -178,3 +175,53 @@ end
 end AlgebraicGeometry.Scheme.Etale
 
 end
+
+/- Canonical sheaf-valued forms; comparison with the RΓ presentations above remains separate. -/
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.map_isIso_int_of_proper
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.map_isIso_zmod_of_proper
+
+
+/- Model comparisons are independent of the preceding existence statements. -/
+#check @AlgebraicGeometry.Scheme.Etale.etaleIntegralDerivedGammaIso
+#check @AlgebraicGeometry.Scheme.Etale.etaleIntegralDerivedGammaIso_unit
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralGammaComparison
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralGammaComparison_isIso
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralTensorComparison
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralTensorComparison_isIso
+
+section IntegralModelConsumer
+
+variable {A B : Scheme.{u}} (f : A ⟶ B)
+variable [HasSheafify A.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))]
+variable [HasSheafify B.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))]
+variable [∀ U : A.Etale,
+  HasWeakSheafify (A.smallEtaleTopology.over U) (ModuleCat.{u} (ULift.{u} ℤ))]
+variable [∀ U : B.Etale,
+  HasWeakSheafify (B.smallEtaleTopology.over U) (ModuleCat.{u} (ULift.{u} ℤ))]
+variable [HasDerivedCategory (Sheaf A.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+variable [HasDerivedCategory (Sheaf B.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+variable [HasDerivedCategory (ModuleCat.{u} (ULift.{u} ℤ))]
+
+example (I : CochainComplex (Sheaf A.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) ℤ) :
+    (RightDerived.Cochain.unit (Hom.etaleModuleGamma (ULift.{u} ℤ) A)).app I ≫
+        (Etale.Kunneth.integralGammaComparison f).app (DerivedCategory.Q.obj I) =
+      (Etale.Kunneth.integralGammaIteratedUnit f).app I :=
+  NatTrans.congr_app (Etale.Kunneth.integralGammaComparison_unit f) I
+
+example : IsIso (Etale.Kunneth.integralGammaComparison f) :=
+  Etale.Kunneth.integralGammaComparison_isIso f
+
+example (I : CochainComplex (Sheaf A.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) ℤ) :
+    (Etale.Kunneth.integralGammaIteratedUnit f).app I ≫
+        (Etale.Kunneth.integralGammaIso f).inv.app (DerivedCategory.Q.obj I) =
+      (RightDerived.Cochain.unit (Hom.etaleModuleGamma (ULift.{u} ℤ) A)).app I :=
+  NatTrans.congr_app (Etale.Kunneth.integralGammaIso_inv_unit f) I
+
+end IntegralModelConsumer
+
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralAbelianGammaComparison
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralTensorComparison_counit
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralTensorGammaComparison
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralModuleTensorComparison
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralModuleTensorComparison_counit
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.integralModuleTensorComparison_isIso

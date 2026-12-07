@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Cartesian
@@ -44,7 +38,10 @@ theorem arrow_isQuasicoherent (f : Hom G H)
     (F : AlgebraicSpace.QCoh G.R.left) :
     AlgebraicSpace.quasiCoherentModuleProperty H.R.left
       ((AlgebraicSpace.Modules.pushforward f.arrow.left).obj F.obj) :=
-  sorry
+  by
+  letI := Hom.arrow_quasiCompact f h_target
+  letI := Hom.arrow_quasiSeparated f h_target
+  exact AlgebraicSpace.QCoh.pushforward.mapsTo f.arrow.left F.obj F.property
 
 /-- Quasi-coherent packaging of module pushforward along the arrow component. -/
 def arrowPushforwardObj (f : Hom G H)
@@ -114,7 +111,8 @@ theorem targetBaseChangeIso_hom (f : Hom G H)
     (F : AlgebraicSpace.QCoh G.U.left) :
     (targetBaseChangeIso f h_target F).hom.hom =
       (targetBaseChangeNatTrans f h_target).app F.obj :=
-  sorry
+  by
+  rfl
 
 /-- The underived base-change 2-cell `(s')^* f_* ⟶ f_* s^*` along the source square. -/
 def sourceBaseChangeNatTrans (f : Hom G H) :
@@ -165,7 +163,8 @@ theorem sourceBaseChangeIso_hom (f : Hom G H)
     (h_target : IsPullback f.arrow.left G.t.left H.t.left f.obj.left)
     (F : AlgebraicSpace.QCoh G.U.left) :
     (sourceBaseChangeIso f h_target F).hom.hom = (sourceBaseChangeNatTrans f).app F.obj :=
-  sorry
+  by
+  rfl
 
 /-- The pushed-forward equivariance map `f_* α`, transported across the source and target
 base-change identifications. -/
@@ -207,6 +206,21 @@ def pushforwardObj (f : Hom G H)
   of ((AlgebraicSpace.QCoh.pushforward f.obj.left).obj A.obj) (pushforwardAction f h_target A)
     (pushforwardAction_cocycle f h_target A) (pushforwardAction_unit f h_target A)
 
+private theorem pushforwardActionCompatibility
+    {C : Type*} [Category* C]
+    {TM TN SM SN RM RN QM QN : C}
+    (t : TM ⟶ TN) (s : SM ⟶ SN) (r : RM ⟶ RN) (q : QM ⟶ QN)
+    (eM : TM ≅ RM) (eN : TN ≅ RN) (dM : SM ≅ QM) (dN : SN ≅ QN)
+    (m : RM ⟶ QM) (n : RN ⟶ QN)
+    (ht : t ≫ eN.hom = eM.hom ≫ r)
+    (hs : s ≫ dN.hom = dM.hom ≫ q) (ha : r ≫ n = m ≫ q) :
+    t ≫ (eN.hom ≫ n ≫ dN.inv) = (eM.hom ≫ m ≫ dM.inv) ≫ s := by
+  apply (cancel_mono dN.hom).1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [hs]
+  simp only [Iso.inv_hom_id_assoc]
+  rw [← Category.assoc t, ht, Category.assoc, ha]
+
 /-- Pushforward of an underlying equivariant morphism remains compatible with equivariance. -/
 theorem pushforwardMap_compatibility (f : Hom G H)
     [AlgebraicSpace.QuasiCompact f.obj.left] [AlgebraicSpace.QuasiSeparated f.obj.left]
@@ -219,7 +233,35 @@ theorem pushforwardMap_compatibility (f : Hom G H)
       (pushforwardObj f h_target M).action ≫
         (AlgebraicSpace.QCoh.pullback H.s.left).map
           ((AlgebraicSpace.QCoh.pushforward f.obj.left).map (hom a)) :=
-  sorry
+  by
+  apply ObjectProperty.hom_ext
+  apply pushforwardActionCompatibility
+    (AlgebraicSpace.Modules.pullback H.t.left |>.map
+      ((AlgebraicSpace.Modules.pushforward f.obj.left).map (hom a).hom))
+    (AlgebraicSpace.Modules.pullback H.s.left |>.map
+      ((AlgebraicSpace.Modules.pushforward f.obj.left).map (hom a).hom))
+    ((AlgebraicSpace.Modules.pushforward f.arrow.left).map
+      ((AlgebraicSpace.Modules.pullback G.t.left).map (hom a).hom))
+    ((AlgebraicSpace.Modules.pushforward f.arrow.left).map
+      ((AlgebraicSpace.Modules.pullback G.s.left).map (hom a).hom))
+    (@asIso _ _ _ _ (targetBaseChangeHom f h_target M.obj)
+      (isIso_targetBaseChangeHom f h_target M.obj))
+    (@asIso _ _ _ _ (targetBaseChangeHom f h_target N.obj)
+      (isIso_targetBaseChangeHom f h_target N.obj))
+    (@asIso _ _ _ _ (sourceBaseChangeHom f h_target M.obj)
+      (isIso_sourceBaseChangeHom f h_target M.obj))
+    (@asIso _ _ _ _ (sourceBaseChangeHom f h_target N.obj)
+      (isIso_sourceBaseChangeHom f h_target N.obj))
+    ((AlgebraicSpace.Modules.pushforward f.arrow.left).map M.action.hom)
+    ((AlgebraicSpace.Modules.pushforward f.arrow.left).map N.action.hom)
+  · exact (targetBaseChangeNatTrans f h_target).naturality (hom a).hom
+  · exact (sourceBaseChangeNatTrans f).naturality (hom a).hom
+  · have h := congrArg (fun k ↦ k.hom) a.compatibility
+    change (AlgebraicSpace.Modules.pullback G.t.left).map (hom a).hom ≫ N.action.hom =
+      M.action.hom ≫ (AlgebraicSpace.Modules.pullback G.s.left).map (hom a).hom at h
+    exact ((AlgebraicSpace.Modules.pushforward f.arrow.left).map_comp _ _).symm.trans
+      ((congrArg (AlgebraicSpace.Modules.pushforward f.arrow.left).map h).trans
+        ((AlgebraicSpace.Modules.pushforward f.arrow.left).map_comp _ _))
 
 /-- Pushforward of a morphism of equivariant quasi-coherent modules. -/
 def pushforwardMap (f : Hom G H)
@@ -236,7 +278,10 @@ theorem pushforwardMap_id (f : Hom G H)
     [AlgebraicSpace.Flat H.s.left] [AlgebraicSpace.Flat H.t.left]
     (h_target : IsPullback f.arrow.left G.t.left H.t.left f.obj.left) (A : G.QCoh) :
     pushforwardMap f h_target (𝟙 A) = 𝟙 (pushforwardObj f h_target A) :=
-  sorry
+  by
+  change System.Hom.mk _ _ = System.Hom.mk _ _
+  congr 1
+  exact (AlgebraicSpace.QCoh.pushforward f.obj.left).map_id A.obj
 
 /-- Pushforward preserves composition of equivariant morphisms. -/
 theorem pushforwardMap_comp (f : Hom G H)
@@ -246,7 +291,10 @@ theorem pushforwardMap_comp (f : Hom G H)
     {M N P : G.QCoh} (a : M ⟶ N) (b : N ⟶ P) :
     pushforwardMap f h_target (a ≫ b) =
       pushforwardMap f h_target a ≫ pushforwardMap f h_target b :=
-  sorry
+  by
+  change System.Hom.mk _ _ = System.Hom.mk _ _
+  congr 1
+  exact (AlgebraicSpace.QCoh.pushforward f.obj.left).map_comp (hom a) (hom b)
 
 /-- Pushforward along a quasi-compact quasi-separated morphism of groupoids in algebraic spaces
 with cartesian target square and flat source and target maps on the target groupoid. -/
@@ -267,7 +315,8 @@ theorem pushforward_obj (f : Hom G H)
     (h_target : IsPullback f.arrow.left G.t.left H.t.left f.obj.left) (A : G.QCoh) :
     ((pushforward f h_target).obj A).obj =
       (AlgebraicSpace.QCoh.pushforward f.obj.left).obj A.obj :=
-  sorry
+  by
+  rfl
 
 /-- The equivariance map of a pushed-forward object is the transported pushforward of the
 original action. -/
@@ -276,7 +325,8 @@ theorem pushforward_action (f : Hom G H)
     [AlgebraicSpace.Flat H.s.left] [AlgebraicSpace.Flat H.t.left]
     (h_target : IsPullback f.arrow.left G.t.left H.t.left f.obj.left) (A : G.QCoh) :
     ((pushforward f h_target).obj A).action = pushforwardAction f h_target A :=
-  sorry
+  by
+  rfl
 
 /-- The underlying map of a pushed-forward equivariant morphism is ordinary qcqs pushforward
 along the object component. -/
@@ -287,7 +337,8 @@ theorem pushforward_map (f : Hom G H)
     {M N : G.QCoh} (a : M ⟶ N) :
     hom ((pushforward f h_target).map a) =
       (AlgebraicSpace.QCoh.pushforward f.obj.left).map (hom a) :=
-  sorry
+  by
+  rfl
 
 end QCoh
 

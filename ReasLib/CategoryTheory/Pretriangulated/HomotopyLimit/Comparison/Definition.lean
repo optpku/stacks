@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Presentation.Definition
@@ -61,7 +55,8 @@ theorem ofConeHom_presentation {K : SequentialInverseSystem D} {s : Cone K} {L :
 theorem ofPresentation_comp_π {K : SequentialInverseSystem D} {s : Cone K} {L : D}
     {c : s.pt ⟶ L} (P : Presentation K L)
     (h : ∀ n : ℕ, c ≫ P.stageProjection n = s.π.app (op n)) (j : ℕᵒᵖ) :
-    c ≫ P.cone.π.app j = s.π.app j := sorry
+    c ≫ P.cone.π.app j = s.π.app j := by
+  exact h j.unop
 
 /-- Build comparison data from an explicit target presentation and pointwise stage equations.
 This is the bridge for source data initially presented as components rather than a cone
@@ -100,7 +95,68 @@ leg of the source cone. -/
 @[reassoc, stacks 08TC]
 theorem comp_stageProjection {K : SequentialInverseSystem D} {s : Cone K} {L : D}
     {c : s.pt ⟶ L} (C : Comparison s c) (n : ℕ) :
-    c ≫ C.presentation.stageProjection n = s.π.app (op n) := sorry
+    c ≫ C.presentation.stageProjection n = s.π.app (op n) := by
+  exact C.comp_π (op n)
+
+/-- Represented-Hom exactness lifts a cone to any supplied homotopy-limit
+presentation, retaining every specified stage equation. -/
+@[stacks 0H72]
+theorem exists_comp_stageProjection {K : SequentialInverseSystem D} (s : Cone K) {L : D}
+    (P : Presentation K L) :
+    ∃ c : s.pt ⟶ L, ∀ n : ℕ, c ≫ P.stageProjection n = s.π.app (op n) := by
+  let a : s.pt ⟶ P.product.cone.pt :=
+    P.product.isLimit.lift (Fan.mk s.pt fun n ↦ s.π.app (op n))
+  have ha (n : ℕ) :
+      a ≫ SequentialInverseSystem.Milnor.ProductCone.projection P.product n =
+        s.π.app (op n) :=
+    P.product.isLimit.fac _ ⟨n⟩
+  have hz : a ≫ SequentialInverseSystem.Milnor.ProductCone.difference K P.product = 0 := by
+    apply P.product.isLimit.hom_ext
+    rintro ⟨n⟩
+    change (a ≫ SequentialInverseSystem.Milnor.ProductCone.difference K P.product) ≫
+        SequentialInverseSystem.Milnor.ProductCone.projection P.product n =
+      (0 : s.pt ⟶ P.product.cone.pt) ≫
+        SequentialInverseSystem.Milnor.ProductCone.projection P.product n
+    rw [Category.assoc, SequentialInverseSystem.Milnor.ProductCone.difference_comp_projection,
+      Preadditive.comp_sub, ← Category.assoc, ha, ha, zero_comp]
+    exact sub_eq_zero.mpr (s.w ((homOfLE (Nat.le_succ n)).op)).symm
+  obtain ⟨c, hc⟩ := Triangle.coyoneda_exact₂
+    (Triangle.mk P.ι (SequentialInverseSystem.Milnor.ProductCone.difference K P.product)
+      P.connecting) P.distinguished a hz
+  change a = c ≫ P.ι at hc
+  have h (n : ℕ) : c ≫ P.stageProjection n = s.π.app (op n) := by
+    change c ≫ (P.ι ≫ SequentialInverseSystem.Milnor.ProductCone.projection P.product n) =
+      s.π.app (op n)
+    rw [← Category.assoc, ← hc]
+    exact ha n
+  exact ⟨c, h⟩
+
+/-- Every cone admits a compatible comparison with any supplied homotopy-limit
+presentation. The witness retains that presentation and all its stage equations;
+no comparison morphism is selected as public data. -/
+@[stacks 0H72]
+theorem exists_of_presentation {K : SequentialInverseSystem D} (s : Cone K) {L : D}
+    (P : Presentation K L) :
+    ∃ (c : s.pt ⟶ L) (C : Comparison s c),
+      C.presentation = P ∧
+        ∀ n : ℕ, c ≫ P.stageProjection n = s.π.app (op n) := by
+  obtain ⟨c, h⟩ := exists_comp_stageProjection s P
+  exact ⟨c, ofPresentation P h, rfl, h⟩
+
+/-- A cone over a tower whose product exists admits a compatible homotopy-limit
+comparison. Complete the Milnor difference to a distinguished triangle, then
+apply represented-Hom exactness. Existence is eliminated only in `Prop`. -/
+@[stacks 0H72]
+theorem exists_of_hasProduct {K : SequentialInverseSystem D} [HasProduct K.family]
+    (s : Cone K) :
+    ∃ (L : D) (c : s.pt ⟶ L) (C : Comparison s c),
+      ∀ n : ℕ, c ≫ C.presentation.stageProjection n = s.π.app (op n) := by
+  let product := getLimitCone (Discrete.functor K.family)
+  obtain ⟨L, ι, connecting, hT⟩ := distinguished_cocone_triangle₁
+    (SequentialInverseSystem.Milnor.ProductCone.difference K product)
+  let P : Presentation K L := ⟨product, ι, connecting, hT⟩
+  obtain ⟨c, C, hC, hc⟩ := exists_of_presentation s P
+  exact ⟨L, c, C, by simpa only [hC] using hc⟩
 
 /-- The identity of a presented homotopy limit compares its presentation cone with the
 presentation itself. -/
@@ -130,7 +186,8 @@ theorem precomp_presentation {K : SequentialInverseSystem D} {s : Cone K} {L W :
 /-- The target of comparison data satisfies the intrinsic homotopy-limit predicate. -/
 @[stacks 08TC]
 theorem isOf {K : SequentialInverseSystem D} {s : Cone K} {L : D}
-    {c : s.pt ⟶ L} (C : Comparison s c) : HomotopyLimit.IsOf K L := sorry
+    {c : s.pt ⟶ L} (C : Comparison s c) : HomotopyLimit.IsOf K L := by
+  exact C.presentation.isOf
 
 end Comparison
 

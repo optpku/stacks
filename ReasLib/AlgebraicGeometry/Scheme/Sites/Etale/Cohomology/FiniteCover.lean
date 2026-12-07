@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -23,6 +17,10 @@ open AlgebraicGeometry.Scheme
 open scoped AlgebraicGeometry
 
 universe u
+
+-- The cohomology functor uses the sheaf-to-presheaf right-adjoint instance;
+-- keep the corrected sheafification instance local to this consumer.
+attribute [local instance 3000] HasSheafify.isRightAdjoint
 
 namespace AlgebraicGeometry.Scheme.Hom
 

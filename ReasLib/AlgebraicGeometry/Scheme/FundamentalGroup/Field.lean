@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FundamentalGroup.Fiber
+public import ReasLib.AlgebraicGeometry.Scheme.Etale.FiniteGaloisFiber
+public import ReasLib.AlgebraicGeometry.Scheme.FundamentalGroup.GaloisComparison
 public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.FieldTheory.IsSepClosed
 
@@ -75,10 +71,41 @@ theorem fieldGaloisMap_apply_left (σ : Gal(SeparableClosure K/K))
 /-- The finite étale field correspondence makes this specified action map bijective. -/
 theorem fieldGaloisMap_bijective : Function.Bijective (fieldGaloisMap K) := sorry
 
-/-- The field Galois identification is the inverse of the specified fiber-action
-map, rather than an externally supplied identification of abstract groups. -/
-def fieldGaloisEquiv : Gal(SeparableClosure K/K) ≃* fundamentalGroup (separableClosurePoint K) :=
-  MulEquiv.ofBijective (fieldGaloisMap K).toMonoidHom (fieldGaloisMap_bijective K)
+/-- Scalar extension identifies the actual separable-closure lifts with the geometric fiber
+used by the finite Galois coordinate reconstruction. -/
+def fieldGaloisFiberComparison :
+    finiteEtaleFiberAt (separableClosurePoint K) ≅
+      (Etale.specFieldGeometricPoint K (AlgebraicClosure K)).finiteFiber :=
+  NatIso.ofComponents (fun V ↦
+    { hom := FintypeCat.homMk
+        (Etale.finiteEtaleSepFiber_equivGeometric K (AlgebraicClosure K) (SeparableClosure K) V)
+      inv := FintypeCat.homMk
+        (Etale.finiteEtaleSepFiber_equivGeometric K (AlgebraicClosure K) (SeparableClosure K) V).symm
+      hom_inv_id := sorry
+      inv_hom_id := sorry }) (fun _ ↦ sorry)
+
+/-- Recover a separable-closure automorphism from its action on finite Galois subextensions,
+using the existing coordinate reconstruction and the proved inverse-limit construction. -/
+def fieldGaloisInverse (τ : fundamentalGroup (separableClosurePoint K)) :
+    Gal(SeparableClosure K/K) :=
+  Etale.GaloisComparison.separableInverse ((fieldGaloisFiberComparison K).conjAut τ)
+
+/-- The field Galois identification retains the specified fiber action and reconstructs its
+inverse from finite Galois coordinates. -/
+def fieldGaloisEquiv : Gal(SeparableClosure K/K) ≃* fundamentalGroup (separableClosurePoint K) where
+  toFun := fieldGaloisMap K
+  invFun := fieldGaloisInverse K
+  left_inv := sorry
+  right_inv := sorry
+  map_mul' := (fieldGaloisMap K).map_mul
+
+/-- The field identification keeps the given Spec-sigma action as its forward map. -/
+theorem fieldGaloisEquiv_apply (σ : Gal(SeparableClosure K/K)) :
+    fieldGaloisEquiv K σ = fieldGaloisMap K σ := rfl
+
+/-- The inverse field identification is the finite Galois coordinate reconstruction. -/
+theorem fieldGaloisEquiv_symm_apply (τ : fundamentalGroup (separableClosurePoint K)) :
+    (fieldGaloisEquiv K).symm τ = fieldGaloisInverse K τ := rfl
 
 /-- The canonical field identification respects the Krull and fiber-automorphism topologies. -/
 theorem fieldGaloisMap_isHomeomorph : IsHomeomorph (fieldGaloisMap K) := sorry

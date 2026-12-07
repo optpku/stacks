@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Biproduct
@@ -30,16 +24,16 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [HasZeroObject C]
 
 /-- Isomorphisms of filtered objects carry each stage to the corresponding stage. -/
-theorem stage_map_iso {X Y : FilteredObject C} (e : X ≅ Y) (p : ℤ) :
+theorem stage_map_iso {X Y : DecreasingFilteredObject C} (e : X ≅ Y) (p : ℤ) :
     (Subobject.mapIsoToOrderIso (forget.mapIso e)) (X.filtration.stage p) =
       Y.filtration.stage p := by
   let E := forget.mapIso e
-  have hf {A B : FilteredObject C} (e : A ≅ B) :
+  have hf {A B : DecreasingFilteredObject C} (e : A ≅ B) :
       (Subobject.map (forget.mapIso e).hom).obj (A.filtration.stage p) ≤
         B.filtration.stage p := by
     letI : IsIso e.hom.hom := (forget.mapIso e).isIso_hom
@@ -59,7 +53,7 @@ namespace IsFinite
 @[stacks 05S1 "finite filtered biproducts"]
 instance closedUnderIsomorphisms :
     ObjectProperty.IsClosedUnderIsomorphisms
-      (IsFinite : ObjectProperty (FilteredObject C)) where
+      (IsFinite : ObjectProperty (DecreasingFilteredObject C)) where
   of_iso {X Y} e hX := by
     obtain ⟨a, b, ha, hb⟩ := hX
     refine ⟨a, b, ?_, ?_⟩
@@ -71,8 +65,8 @@ instance closedUnderIsomorphisms :
 /-- The stagewise biproduct has the minimum of the lower bounds and the maximum
 of the upper bounds of its two input filtrations. -/
 theorem binaryBiproduct [Preadditive C] [HasBinaryBiproducts C]
-    {X Y : FilteredObject C} (hX : IsFinite X) (hY : IsFinite Y) :
-    IsFinite (FilteredObject.binaryBiproduct X Y) := by
+    {X Y : DecreasingFilteredObject C} (hX : IsFinite X) (hY : IsFinite Y) :
+    IsFinite (DecreasingFilteredObject.binaryBiproduct X Y) := by
   obtain ⟨a, b, ha, hb⟩ := hX
   obtain ⟨c, d, hc, hd⟩ := hY
   have hXa : X.filtration.stage (min a c) = ⊤ :=
@@ -107,9 +101,9 @@ namespace Finite
 
 /-- The actual binary product cone on the existing stagewise biproduct model. -/
 def binaryBiproductFan [Preadditive C] [HasBinaryBiproducts C]
-    (X Y : FilteredObject C) : BinaryFan X Y :=
+    (X Y : DecreasingFilteredObject C) : BinaryFan X Y :=
   BinaryFan.mk
-    (Hom.mk (X := FilteredObject.binaryBiproduct X Y) (Y := X)
+    (Hom.mk (X := DecreasingFilteredObject.binaryBiproduct X Y) (Y := X)
       (biprod.fst : X.obj ⊞ Y.obj ⟶ X.obj) (fun p ↦ by
         apply (Subobject.factors_iff _ _).mpr
         refine ⟨(Subobject.underlyingIso (DecreasingFiltration.biprodMap
@@ -127,7 +121,7 @@ def binaryBiproductFan [Preadditive C] [HasBinaryBiproducts C]
           _ = (Subobject.mk (DecreasingFiltration.biprodMap X.filtration Y.filtration p)).arrow ≫
                 biprod.fst := by
                 simpa only [← Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk]))
-    (Hom.mk (X := FilteredObject.binaryBiproduct X Y) (Y := Y)
+    (Hom.mk (X := DecreasingFilteredObject.binaryBiproduct X Y) (Y := Y)
       (biprod.snd : X.obj ⊞ Y.obj ⟶ Y.obj) (fun p ↦ by
         apply (Subobject.factors_iff _ _).mpr
         refine ⟨(Subobject.underlyingIso (DecreasingFiltration.biprodMap
@@ -148,8 +142,8 @@ def binaryBiproductFan [Preadditive C] [HasBinaryBiproducts C]
 
 /-- The explicit fan satisfies the binary product universal property. -/
 def binaryBiproductFanIsLimit [Preadditive C] [HasBinaryBiproducts C]
-    (X Y : FilteredObject C) : IsLimit (binaryBiproductFan X Y) := by
-  refine BinaryFan.IsLimit.mk _ (fun f g ↦ Hom.mk (Y := FilteredObject.binaryBiproduct X Y) (biprod.lift f.hom g.hom)
+    (X Y : DecreasingFilteredObject C) : IsLimit (binaryBiproductFan X Y) := by
+  refine BinaryFan.IsLimit.mk _ (fun f g ↦ Hom.mk (Y := DecreasingFilteredObject.binaryBiproduct X Y) (biprod.lift f.hom g.hom)
     (fun p ↦ ?_)) ?_ ?_ ?_
   · change (Subobject.mk (DecreasingFiltration.biprodMap
       X.filtration Y.filtration p)).Factors _
@@ -177,16 +171,16 @@ namespace IsFinite
 instance closedUnderBinaryProducts
     [Preadditive C] [HasBinaryBiproducts C] :
     ObjectProperty.IsClosedUnderBinaryProducts
-      (IsFinite : ObjectProperty (FilteredObject C)) :=
+      (IsFinite : ObjectProperty (DecreasingFilteredObject C)) :=
   ObjectProperty.IsClosedUnderLimitsOfShape.mk' (fun Z h ↦ by
     obtain ⟨F, hF⟩ := h
     let X := F.obj ⟨WalkingPair.left⟩
     let Y := F.obj ⟨WalkingPair.right⟩
-    let e : limit F ≅ FilteredObject.binaryBiproduct X Y :=
+    let e : limit F ≅ DecreasingFilteredObject.binaryBiproduct X Y :=
       HasLimit.isoOfNatIso (diagramIsoPair F) ≪≫
         limit.isoLimitCone ⟨_, Finite.binaryBiproductFanIsLimit X Y⟩
     exact (ObjectProperty.prop_iff_of_iso
-      (IsFinite : ObjectProperty (FilteredObject C)) e).mpr
+      (IsFinite : ObjectProperty (DecreasingFilteredObject C)) e).mpr
         (binaryBiproduct (hF ⟨WalkingPair.left⟩) (hF ⟨WalkingPair.right⟩)))
 
 end IsFinite
@@ -197,7 +191,7 @@ namespace Finite
 @[stacks 05S1 "finite filtered biproducts"]
 noncomputable instance hasBinaryProducts
     [Preadditive C] [HasBinaryBiproducts C] :
-    HasBinaryProducts (FilteredObject.Finite.category C) :=
+    HasBinaryProducts (DecreasingFilteredObject.Finite.category C) :=
   inferInstance
 
 /-- Finite filtered objects inherit binary biproducts from their canonical preadditive and
@@ -205,9 +199,9 @@ binary-product structures. -/
 @[stacks 05S1 "finite filtered biproducts"]
 noncomputable instance hasBinaryBiproducts
     [Preadditive C] [HasBinaryBiproducts C] :
-    HasBinaryBiproducts (FilteredObject.Finite.category C) :=
+    HasBinaryBiproducts (DecreasingFilteredObject.Finite.category C) :=
   HasBinaryBiproducts.of_hasBinaryProducts
 
 end Finite
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

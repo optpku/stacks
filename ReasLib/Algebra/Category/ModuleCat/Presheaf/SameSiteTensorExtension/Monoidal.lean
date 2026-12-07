@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.SameSiteTensorExtension
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Tensor.Restriction
 
 /-!
 # Tensor comparison for sectionwise extension of scalars
@@ -132,5 +127,22 @@ theorem tensorInv_one_tmul (M N : PresheafOfModules.{w} (R ⋙ forget₂ CommRin
     letI := (α.app U).hom.toAlgebra
     ((tensorInv α M N).app U).hom ((1 : S.obj U) ⊗ₜ[R.obj U] (m ⊗ₜ[R.obj U] n)) =
       ((1 : S.obj U) ⊗ₜ[R.obj U] m) ⊗ₜ[S.obj U] ((1 : S.obj U) ⊗ₜ[R.obj U] n) := rfl
+
+/-- The inverse base-change comparison is the mate of the two tensor generators,
+followed by the canonical comparison for restriction of scalars. -/
+theorem tensorIso_inv_mate
+    (M N : PresheafOfModules.{w} (R ⋙ forget₂ CommRingCat RingCat)) :
+    (adjunction α).homEquiv _ _ (tensorIso α M N).inv =
+      ((adjunction α).unit.app M ⊗ₘ (adjunction α).unit.app N) ≫
+        PresheafOfModules.Restriction.tensorComparison α
+          ((functor α).obj M) ((functor α).obj N) := by
+  ext U : 1
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro m n
+  letI := (α.app U).hom.toAlgebra
+  exact (ModuleCat.restrictScalars_μ_tmul (α.app U).hom
+    ((ModuleCat.extendScalars (α.app U).hom).obj (M.obj U))
+    ((ModuleCat.extendScalars (α.app U).hom).obj (N.obj U))
+    ((1 : S.obj U) ⊗ₜ[R.obj U] m) ((1 : S.obj U) ⊗ₜ[R.obj U] n)).symm
 
 end PresheafOfModules.SameSiteTensorExtension

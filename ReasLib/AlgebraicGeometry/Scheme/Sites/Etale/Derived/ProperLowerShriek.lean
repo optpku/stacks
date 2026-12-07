@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek.ProperPushforward
@@ -69,16 +63,16 @@ variable [HasDerivedCategory (Sheaf Y'.smallEtaleTopology (ModuleCat.{u} Λ))]
 
 /-- The iterated cochain unit for `Rf'_* ⋙ g_!`, using exactness of `g_!`. -/
 def etaleDerivedLowerShriekPushforward_leftUnit
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
     RightDerived.Cochain.toDerived
         (etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ) ⟶
       DerivedCategory.Q ⋙
-        (etaleDerivedPushforward f' ⋙ lowerShriekModuleDerived g Λ) :=
+        ((RightDerived.Cochain.functor (etaleModulePushforward f' Λ)) ⋙ lowerShriekModuleDerived g Λ) :=
   (Functor.isoWhiskerRight
       (Functor.mapHomologicalComplexCompIso
         (Iso.refl (etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ))
@@ -108,19 +102,19 @@ def etaleDerivedLowerShriekPushforward_leftUnit
       (DerivedCategory.Q :
         CochainComplex (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ ⥤
           DerivedCategory (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)))
-      (etaleDerivedPushforward f')
+      ((RightDerived.Cochain.functor (etaleModulePushforward f' Λ)))
       (lowerShriekModuleDerived g Λ)).hom
 
 /-- Exactness of `g_!` makes `Rf'_* ⋙ g_!` a right-derived functor of
 `f'_* ⋙ g_!`. -/
 instance etaleDerivedLowerShriekPushforward_left_isRightDerived
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
-    (etaleDerivedPushforward f' ⋙ lowerShriekModuleDerived g Λ).IsRightDerivedFunctor
+    ((RightDerived.Cochain.functor (etaleModulePushforward f' Λ)) ⋙ lowerShriekModuleDerived g Λ).IsRightDerivedFunctor
       (etaleDerivedLowerShriekPushforward_leftUnit f' g Λ)
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ)) :=
@@ -128,9 +122,9 @@ instance etaleDerivedLowerShriekPushforward_left_isRightDerived
 
 /-- The derived identification `g_! ∘ Rf'_* ≅ R(g_! ∘ f'_*)`. -/
 def etaleDerivedLowerShriekPushforward_leftIso
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -139,7 +133,7 @@ def etaleDerivedLowerShriekPushforward_leftIso
         (etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
-    etaleDerivedPushforward f' ⋙ lowerShriekModuleDerived g Λ ≅
+    (RightDerived.Cochain.functor (etaleModulePushforward f' Λ)) ⋙ lowerShriekModuleDerived g Λ ≅
       RightDerived.Cochain.functor
         (etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ) :=
   RightDerived.natIsoOfIso
@@ -193,9 +187,9 @@ def etaleDerivedLowerShriekPushforward_middleIso
 /-- The iterated cochain unit for `R(g'_! ⋙ f_*)`, using exactness of `g'_!`
 but not injective-preservation. -/
 def etaleDerivedLowerShriekPushforward_rightUnit
-    [(etaleModulePushforward f Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
@@ -204,16 +198,16 @@ def etaleDerivedLowerShriekPushforward_rightUnit
       (DerivedCategory.Q :
           CochainComplex (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ ⥤
             DerivedCategory (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ))) ⋙
-        (lowerShriekModuleDerived g' Λ ⋙ etaleDerivedPushforward f) :=
+        (lowerShriekModuleDerived g' Λ ⋙ (RightDerived.Cochain.functor (etaleModulePushforward f Λ))) :=
   RightDerived.Cochain.ExactFirst.unit
     (ExactFunctor.of (lowerShriekModule g' Λ))
     (etaleModulePushforward f Λ)
 
 /-- The iterated unit of `R(g'_! ⋙ f_*)` is the exact-first cochain unit. -/
 theorem etaleDerivedLowerShriekPushforward_rightUnit_eq
-    [(etaleModulePushforward f Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
@@ -226,9 +220,9 @@ theorem etaleDerivedLowerShriekPushforward_rightUnit_eq
 /-- The derived comparison `R(g'_! ⋙ f_*) ⟶ g'_! ⋙ Rf_*`. It is induced by
 the exact-first cochain unit. -/
 def etaleDerivedLowerShriekPushforward_rightComparison
-    [(etaleModulePushforward f Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -239,27 +233,27 @@ def etaleDerivedLowerShriekPushforward_rightComparison
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
     RightDerived.Cochain.functor
         (lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ) ⟶
-      lowerShriekModuleDerived g' Λ ⋙ etaleDerivedPushforward f :=
+      lowerShriekModuleDerived g' Λ ⋙ (RightDerived.Cochain.functor (etaleModulePushforward f Λ)) :=
   (RightDerived.Cochain.functor
       (lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ)).rightDerivedDesc
     (RightDerived.Cochain.unit
       (lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ))
     (HomologicalComplex.quasiIso
       (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))
-    (lowerShriekModuleDerived g' Λ ⋙ etaleDerivedPushforward f)
+    (lowerShriekModuleDerived g' Λ ⋙ (RightDerived.Cochain.functor (etaleModulePushforward f Λ)))
     (etaleDerivedLowerShriekPushforward_rightUnit f g' Λ)
 
 /-- The canonical derived comparison `g_! ∘ Rf'_* ⟶ Rf_* ∘ g'_!`. -/
 def etaleDerivedLowerShriekPushforward
-    [(etaleModulePushforward f Λ).Additive]
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -273,23 +267,23 @@ def etaleDerivedLowerShriekPushforward
         (lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))] :
-    etaleDerivedPushforward f' ⋙ lowerShriekModuleDerived g Λ ⟶
-      lowerShriekModuleDerived g' Λ ⋙ etaleDerivedPushforward f :=
+    (RightDerived.Cochain.functor (etaleModulePushforward f' Λ)) ⋙ lowerShriekModuleDerived g Λ ⟶
+      lowerShriekModuleDerived g' Λ ⋙ (RightDerived.Cochain.functor (etaleModulePushforward f Λ)) :=
   (etaleDerivedLowerShriekPushforward_leftIso f' g Λ).hom ≫
     (etaleDerivedLowerShriekPushforward_middleIso f f' g g' h_sq Λ).hom ≫
     etaleDerivedLowerShriekPushforward_rightComparison f g' Λ
 
 /-- The comparison at an object of `D(X'_étale, Λ)`. -/
 def etaleDerivedLowerShriekPushforward_app
-    [(etaleModulePushforward f Λ).Additive]
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -304,22 +298,22 @@ def etaleDerivedLowerShriekPushforward_app
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
     (K : DerivedCategory (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ))) :
-    (lowerShriekModuleDerived g Λ).obj ((etaleDerivedPushforward f').obj K) ⟶
-      (etaleDerivedPushforward f).obj ((lowerShriekModuleDerived g' Λ).obj K) :=
+    (lowerShriekModuleDerived g Λ).obj (((RightDerived.Cochain.functor (etaleModulePushforward f' Λ))).obj K) ⟶
+      ((RightDerived.Cochain.functor (etaleModulePushforward f Λ))).obj ((lowerShriekModuleDerived g' Λ).obj K) :=
   (etaleDerivedLowerShriekPushforward f f' g g' h_sq Λ).app K
 
 /-- The objectwise comparison is the component of
 `etaleDerivedLowerShriekPushforward`. -/
 theorem etaleDerivedLowerShriekPushforward_app_eq
-    [(etaleModulePushforward f Λ).Additive]
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -341,15 +335,15 @@ theorem etaleDerivedLowerShriekPushforward_app_eq
 /-- The comparison `g_! Rf'_* K ⟶ Rf_* (g'_! K)` is an
 isomorphism if `K` is bounded below and has torsion cohomology sheaves. -/
 theorem etaleDerivedLowerShriekPushforward_isIso_of_isGE_isTorsion
-    [(etaleModulePushforward f Λ).Additive]
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
@@ -371,15 +365,15 @@ theorem etaleDerivedLowerShriekPushforward_isIso_of_isGE_isTorsion
 /-- The comparison `g_! Rf'_* K ⟶ Rf_* (g'_! K)` is an
 isomorphism if `Λ` is a torsion ring. -/
 theorem etaleDerivedLowerShriekPushforward_isIso_of_isTorsion
-    [(etaleModulePushforward f Λ).Additive]
-    [(etaleModulePushforward f' Λ).Additive]
+    [hAdd : (etaleModulePushforward f Λ).Additive]
+    [hAddPrime : (etaleModulePushforward f' Λ).Additive]
     [(etaleModulePushforward f' Λ ⋙ lowerShriekModule g Λ).Additive]
     [(lowerShriekModule g' Λ ⋙ etaleModulePushforward f Λ).Additive]
-    [HasRightDerivedFunctor
+    [hDerived : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
-    [HasRightDerivedFunctor
+    [hDerivedPrime : HasRightDerivedFunctor
       (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]

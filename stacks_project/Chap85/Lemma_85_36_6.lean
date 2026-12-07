@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.PhSpectralSequence
@@ -36,5 +30,12 @@ sequence converging to the étale cohomology of the augmentation target. -/
       (ha : (SimplicialObject.Augmentation.toAugmented a).IsHypercovering (phTopology S))
       (F : Sheaf (spacesEtaleTopology X) AddCommGrpCat.{u + 1}),
       ∃ E : WithAbutment (fun n ↦ plusCohomology X n) F,
-        Nonempty (∀ p q : ℤ,
-          (E.sequence.page 1).X (p, q) ≅ (pageOneFunctor a p q).obj F))
+        ∃ (e : ∀ p q : ℤ,
+            (E.sequence.page 1).X (p, q) ≅ (pageOneFunctor a p q).obj F)
+          (t : EtaleCohomologyFaces (U := U)),
+          (∀ (p : ℕ) (i : Fin (p + 2)), IsEtaleCohomologyPullback (U.δ i) (t p i)) ∧
+          (∀ p q : ℕ,
+            (e p q).hom ≫ (pageOneNonnegIso a p q).hom.app F ≫
+                (pageOneAlternatingFaces a t p q).app F =
+              (E.sequence.page 1).d (p, q) ((p + 1 : ℕ), q) ≫
+                (e (p + 1 : ℕ) q).hom ≫ (pageOneNonnegIso a (p + 1) q).hom.app F))

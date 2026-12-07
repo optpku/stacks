@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.Trace
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.NewUpperShriek.Proper
 import StacksCheckRecall
 
 @[expose] public section
@@ -25,102 +19,19 @@ noncomputable section
 universe u
 
 /- Example 48.20.11 -/
-@[stacks 0B6X] #check
-  (AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingTrace :
-    ∀ {S : Scheme.{u}} [IsNoetherian S]
-      {X Y : Scheme.FiniteTypeOver S} (f : X ⟶ Y) [IsProper f.hom.left]
-      [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [HX : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left)))]
-      [HY : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left)))]
-      (ωS : RingedSpace.ModuleDerived S.toRingedSpace)
-      (hωS : ωS.IsDualizingComplex HS)
-      (ωX : DerivedQCoh X.obj.left) (ωY : DerivedQCoh Y.obj.left)
-      (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
-      (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj),
-      (DerivedQCoh.pushforwardCohomologyIn f.hom.left).obj ωX ⟶ ωY)
+-- The source-facing facade follows the explicit comparison-hom API.  In particular,
+-- no comparison is selected from the proposition `IsIsomorphic`.
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingTrace
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingHomEquiv
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedSheafyTraceMap
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedSheafyTraceMap_isIso
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedSheafyTraceMap_eq_trace
 
-#check
-  (AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingHomEquiv :
-    ∀ {S : Scheme.{u}} [IsNoetherian S]
-      {X Y : Scheme.FiniteTypeOver S} (f : X ⟶ Y) [IsProper f.hom.left]
-      [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [HX : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left)))]
-      [HY : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left)))]
-      (ωS : RingedSpace.ModuleDerived S.toRingedSpace)
-      (hωS : ωS.IsDualizingComplex HS)
-      (ωX : DerivedQCoh X.obj.left) (ωY : DerivedQCoh Y.obj.left)
-      (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
-      (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
-      (L : DerivedQCoh X.obj.left),
-      (L ⟶ ωX) ≃
-        ((DerivedQCoh.pushforwardCohomologyIn f.hom.left).obj L ⟶ ωY))
+-- The bounded-above coherent sheafy specialization uses the canonical opens-site
+-- monoidal structure, and exposes its normalized trace and omega formulas.
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properTraceMap_omega
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedTrace_eq
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properDualizingTraceMap_eq_trace
+@[stacks 0B6X] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properDualizingTraceIso
 
-#check
-  (AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingSheafyTraceMapIsIso :
-    ∀ {S : Scheme.{u}} [IsNoetherian S]
-      {X Y : Scheme.FiniteTypeOver S} (f : X ⟶ Y) [IsProper f.hom.left]
-      [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left))]
-      [HomotopyTensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [TensorDescends
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [IsLocalization
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left))]
-      [HX : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace X.obj.left)))]
-      [HY : MonoidalClosed (RingedSpace.ModuleDerived
-        (LocallyRingedSpace.toRingedSpace (Scheme.toLocallyRingedSpace Y.obj.left)))]
-      (ωS : RingedSpace.ModuleDerived S.toRingedSpace)
-      (hωS : ωS.IsDualizingComplex HS)
-      (ωX : DerivedQCoh X.obj.left) (ωY : DerivedQCoh Y.obj.left)
-      [HasPair (RingedSpace.opensRingedSiteHom (toShHom (toLRSHom f.hom.left)))]
-      [Functor.Monoidal
-        (RingedSpace.modulePullbackDerived (toShHom (toLRSHom f.hom.left)))]
-      (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
-      (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-        (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
-      (L : DerivedQCoh X.obj.left),
-      IsIso (AlgebraicGeometry.Scheme.DerivedQCoh.normalizedDualizingSheafyTraceMap
-        f ωS hωS ωX ωY hX hY L))
+end

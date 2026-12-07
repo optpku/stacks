@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution
@@ -36,7 +30,7 @@ namespace FilteredInjectivePlus.Resolution
 complexes. -/
 @[stacks 05TU "displayed category of finite filtered-injective resolutions"]
 noncomputable def displayedCategory (C : Type u) [Category.{v} C] [Abelian C] :
-    DisplayedCategory (CochainComplex.Plus (FilteredObject.Finite.category C)) where
+    DisplayedCategory (CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)) where
   obj := Resolution
   Hom := fun f R S => Map f R S
   id := Map.id
@@ -48,26 +42,26 @@ noncomputable def displayedCategory (C : Type u) [Category.{v} C] [Abelian C] :
 /-- The displayed-object family of strict filtered-injective resolutions. -/
 @[simp]
 theorem displayedCategory_obj
-    (K : CochainComplex.Plus (FilteredObject.Finite.category C)) :
+    (K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)) :
     (displayedCategory C).obj K = Resolution K := rfl
 
 /-- The displayed hom family of strict filtered-injective resolution maps. -/
 @[simp]
 theorem displayedCategory_hom
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f : K ⟶ L}
     (R : Resolution K) (S : Resolution L) :
     (displayedCategory C).Hom f R S = Map f R S := rfl
 
 /-- The identity operation of the displayed strict-resolution category. -/
 @[simp]
 theorem displayedCategory_id
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)} (R : Resolution K) :
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} (R : Resolution K) :
     (displayedCategory C).id R = Map.id R := rfl
 
 /-- The composition operation of the displayed strict-resolution category. -/
 @[simp]
 theorem displayedCategory_comp
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     {f : K ⟶ L} {g : L ⟶ M} {R : Resolution K} {S : Resolution L} {T : Resolution M}
     (m : Map f R S) (n : Map g S T) :
     (displayedCategory C).comp m n = Map.comp m n := rfl
@@ -76,7 +70,7 @@ theorem displayedCategory_comp
 displayed hom transport. -/
 @[simp, stacks 05TU "transport of finite filtered-injective resolution maps"]
 theorem Map.reindex_eq_cast
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f g : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (h : f = g) (m : Map f R S) :
     Map.reindex h m =
       DisplayedCategory.Hom.cast (displayedCategory C) h m := sorry
@@ -85,7 +79,7 @@ theorem Map.reindex_eq_cast
 reindexing. -/
 @[stacks 05TU "owner-level transport of finite filtered-injective resolution maps"]
 theorem Map.cast_eq_reindex
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f g : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (h : f = g) (m : Map f R S) :
     DisplayedCategory.Hom.cast (displayedCategory C) h m = Map.reindex h m :=
   (Map.reindex_eq_cast h m).symm

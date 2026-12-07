@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
@@ -38,6 +32,29 @@ open scoped AlgebraicGeometry
 noncomputable section
 
 namespace AlgebraicGeometry.CubicQuartic
+
+private theorem coordinateChart_toSpec (i : Fin 2) :
+    (ProjectiveSpace.CoordinateChart.iso (R := ℂ) 1 i).hom ≫
+      (𝔸(ULift (Fin 1); Spec (CommRingCat.of ℂ)) ↘ Spec (CommRingCat.of ℂ)) =
+      (ProjectiveSpace.coordinateBasicOpen (R := ℂ) 1 i).1.ι ≫
+        ProjectiveSpace.toSpec ℂ 1 := by
+  apply (cancel_epi (Proj.basicOpenIsoSpec (ProjectiveSpace.grading ℂ 1)
+    (MvPolynomial.X i) (MvPolynomial.isHomogeneous_X ℂ i) Nat.zero_lt_one).inv).mp
+  simp only [ProjectiveSpace.CoordinateChart.iso, ProjectiveSpace.CoordinateChart.isoWith,
+    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Iso.op_inv, Scheme.Spec_map,
+    Category.assoc, Iso.inv_hom_id_assoc]
+  erw [AffineSpace.SpecIso_inv_over (n := ULift (Fin 1)) (CommRingCat.of ℂ)]
+  erw [← Category.assoc, Proj.basicOpenIsoSpec_inv_ι]
+  simp only [ProjectiveSpace.toSpec, Proj.awayι_toSpecZero_assoc]
+  simp only [ProjectiveSpace.degreeZeroSpecIso, Iso.symm_hom, Functor.mapIso_inv,
+    Iso.op_inv, Scheme.Spec_map, Quiver.Hom.unop_op, ← Spec.map_comp]
+  erw [← Spec.map_comp]
+  congr 1
+  ext r : 2
+  change ProjectiveSpace.affineChartHom (R := ℂ) 1 i Equiv.ulift.symm (MvPolynomial.C r) = _
+  simp [ProjectiveSpace.affineChartHom, ProjectiveSpace.coefficientToCoordinateAway,
+    ProjectiveSpace.degreeZeroRingEquiv, ProjectiveSpace.degreeZeroC]
+  congr 1
 
 /-- The complex projective line. -/
 abbrev line : Scheme := ProjectiveLine.scheme ℂ
@@ -152,7 +169,10 @@ def affineClosedToPlane : affineClosed ⟶ affinePlane :=
 
 /-- The affine-plane immersion lies over `Spec ℂ`. -/
 theorem affineClosedToPlane_toSpec :
-    affineClosedToPlane ≫ (affinePlane ↘ Spec (CommRingCat.of ℂ)) = affineClosedToSpec := sorry
+    affineClosedToPlane ≫ (affinePlane ↘ Spec (CommRingCat.of ℂ)) = affineClosedToSpec := by
+  simp only [affineClosedToPlane, Category.assoc, AffineSpace.SpecIso_inv_over,
+    affineClosedToPolynomialSpec, affineClosedToSpec, ← Spec.map_comp]
+  rfl
 
 /-- The closed immersion of the affine hypersurface into the first affine plane, over `Spec ℂ`. -/
 def affineClosedToPlaneOver : affineClosedOver ⟶ affinePlaneOver :=
@@ -166,7 +186,10 @@ def planeToChartX (i : Fin 2) : affinePlane ⟶ line :=
 /-- Each first-chart coordinate map from the affine plane lies over `Spec ℂ`. -/
 theorem planeToChartX_toSpec (i : Fin 2) :
     planeToChartX i ≫ ProjectiveLine.toSpec ℂ =
-      affinePlane ↘ Spec (CommRingCat.of ℂ) := sorry
+      affinePlane ↘ Spec (CommRingCat.of ℂ) := by
+  unfold planeToChartX
+  rw [Category.assoc, Category.assoc, ← coordinateChart_toSpec 0]
+  simp only [Iso.inv_hom_id_assoc, AffineSpace.reindex_over]
 
 /-- The first-chart coordinate map from the affine plane, as a morphism over `Spec ℂ`. -/
 def planeToChartXOver (i : Fin 2) : affinePlaneOver ⟶ lineOver :=
@@ -187,7 +210,10 @@ def planeToChartY (i : Fin 2) : affinePlane ⟶ line :=
 /-- Each last-chart coordinate map from the affine plane lies over `Spec ℂ`. -/
 theorem planeToChartY_toSpec (i : Fin 2) :
     planeToChartY i ≫ ProjectiveLine.toSpec ℂ =
-      affinePlane ↘ Spec (CommRingCat.of ℂ) := sorry
+      affinePlane ↘ Spec (CommRingCat.of ℂ) := by
+  unfold planeToChartY
+  rw [Category.assoc, Category.assoc, ← coordinateChart_toSpec 1]
+  simp only [Iso.inv_hom_id_assoc, AffineSpace.reindex_over]
 
 /-- The last-chart coordinate map from the affine plane, as a morphism over `Spec ℂ`. -/
 def planeToChartYOver (i : Fin 2) : affinePlaneOver ⟶ lineOver :=
@@ -235,7 +261,11 @@ theorem xProjection_comp_ι : xProjection = ι ≫ fst := rfl
 
 /-- On the first affine piece, the first-factor projection is the coordinate map `(x, y) ↦ x`. -/
 theorem xProjection_comp_toImage :
-    generatingMap.toImage ≫ xProjection = affineClosedToPlane ≫ planeToChartX 0 := sorry
+    generatingMap.toImage ≫ xProjection = affineClosedToPlane ≫ planeToChartX 0 := by
+  rw [xProjection, ← Category.assoc, Scheme.Hom.toImage_imageι]
+  change (generatingOver ≫ prod.fst).left = _
+  simp only [generatingOver, affinePlaneInclusionOver, Category.assoc, prod.lift_fst]
+  rfl
 
 /-- The scheme-theoretic closure is an integral scheme. -/
 instance instIsIntegral_scheme : IsIntegral scheme := sorry
@@ -257,7 +287,10 @@ def xChartPoint (a : ℂ) : Spec (CommRingCat.of ℂ) ⟶ line :=
 
 /-- Each `X`-chart rational point lies over `Spec ℂ`. -/
 theorem xChartPoint_toSpec (a : ℂ) :
-    xChartPoint a ≫ ProjectiveLine.toSpec ℂ = 𝟙 _ := sorry
+    xChartPoint a ≫ ProjectiveLine.toSpec ℂ = 𝟙 _ := by
+  unfold xChartPoint
+  rw [Category.assoc, Category.assoc, ← coordinateChart_toSpec 0]
+  simp only [Iso.inv_hom_id_assoc, AffineSpace.homOfVector_over]
 
 /-- The spectrum of `ℂ` as a scheme over itself. -/
 abbrev specOver : SchemeOverField ℂ := Over.mk (𝟙 (Spec (CommRingCat.of ℂ)))
@@ -286,7 +319,57 @@ def lastAmbientPoint (a : ℂ) : Spec (CommRingCat.of ℂ) ⟶ ambient :=
 
 /-- For `a⁴ = 1`, the point `(a, 0)` lies on the curve. -/
 theorem firstAmbientPoint_ker (a : ℂ) (ha : a ^ 4 = 1) :
-    ι.ker ≤ (firstAmbientPoint a).ker := sorry
+    ι.ker ≤ (firstAmbientPoint a).ker := by
+  let ev : MvPolynomial (Fin 2) ℂ →+* ℂ :=
+    MvPolynomial.eval₂Hom (RingHom.id ℂ) (fun i ↦ if i = 0 then a else 0)
+  have hev : affineIdeal ≤ RingHom.ker ev := by
+    rw [affineIdeal, Ideal.span_le, Set.singleton_subset_iff]
+    change ev equation = 0
+    simp [ev, equation, ha]
+  let q : affineCoordinateRing →+* ℂ := Ideal.Quotient.lift affineIdeal ev hev
+  let p : Spec (CommRingCat.of ℂ) ⟶ affineClosed := Spec.map (CommRingCat.ofHom q)
+  have hpoly : p ≫ affineClosedToPolynomialSpec = Spec.map (CommRingCat.ofHom ev) := by
+    rw [affineClosedToPolynomialSpec, ← Spec.map_comp]
+    rfl
+  let t : Spec (CommRingCat.of ℂ) ⟶ affinePlane :=
+    AffineSpace.homOfVector (𝟙 _) (fun i ↦ specSection (if i = 0 then a else 0))
+  have hplane : p ≫ affineClosedToPlane = t := by
+    rw [affineClosedToPlane, ← Category.assoc, hpoly]
+    apply AffineSpace.hom_ext
+    · simp only [Category.assoc, AffineSpace.SpecIso_inv_over,
+        AffineSpace.homOfVector_over, t, ← Spec.map_comp]
+      rw [Spec.map_eq_id]
+      ext r : 2
+      simp [ev]
+    · intro i
+      rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+        AffineSpace.SpecIso_inv_appTop_coord, ← CommRingCat.comp_apply,
+        ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]
+      simp [t, specSection, ev, AffineSpace.homOfVector_appTop_coord]
+  have ht : t ≫ (affinePlane ↘ Spec (CommRingCat.of ℂ)) = 𝟙 _ :=
+    AffineSpace.homOfVector_over _ _
+  have hamb : (Over.homMk t ht : specOver ⟶ affinePlaneOver) ≫
+      affinePlaneInclusionOver = firstAmbientOver a := by
+    apply prod.hom_ext
+    · simp only [affinePlaneInclusionOver, firstAmbientOver, Category.assoc, prod.lift_fst]
+      apply Over.OverMorphism.ext
+      change t ≫ planeToChartX 0 = xChartPoint a
+      simp [planeToChartX, xChartPoint, t, AffineSpace.reindex,
+        AffineSpace.comp_homOfVector_assoc, Function.comp_def, AffineSpace.homOfVector_over,
+        AffineSpace.homOfVector_appTop_coord]
+    · simp only [affinePlaneInclusionOver, firstAmbientOver, Category.assoc, prod.lift_snd]
+      apply Over.OverMorphism.ext
+      change t ≫ planeToChartX 1 = ProjectiveLine.zeroSection ℂ
+      simp [planeToChartX, ProjectiveLine.zeroSection, ProjectiveLine.affineLineZero,
+        t, AffineSpace.reindex, AffineSpace.comp_homOfVector_assoc, Function.comp_def,
+        AffineSpace.homOfVector_over, AffineSpace.homOfVector_appTop_coord,
+        specSection]
+  have hp : p ≫ generatingMap = firstAmbientPoint a := by
+    rw [generatingMap_spec, ← Category.assoc, hplane]
+    exact congrArg (fun f : specOver ⟶ ambientOver ↦ f.left) hamb
+  rw [← hp]
+  exact (by simpa only [Scheme.IdealSheafData.ker_subschemeι] using
+    (p.le_ker_comp generatingMap))
 
 /-- For `a⁴ = -1`, the point `(a, ∞)` lies on the curve. -/
 theorem lastAmbientPoint_ker (a : ℂ) (ha : a ^ 4 = -1) :

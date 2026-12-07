@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening.Solution.Presentation
@@ -25,7 +19,9 @@ and Lemma 17.31.2. The canonical comparison goes from this presentation model
 to NL_{X/S}; its inverse gives the displayed direction. The lift α' determines
 f⁻¹𝒪_S[𝓔] ⟶ 𝒪_{X'}, hence a map 𝒥/𝒥² ⟶ 𝒢. Its class in
 Ext¹_{𝒪_X}(NL(α), 𝒢) = Ext¹_{𝒪_X}(NL_{X/S}, 𝒢) is precisely the element
-corresponding to the extension under the bijection of Lemma 91.7.4.
+corresponding to the extension under the bijection of Lemma 91.7.4. With the
+back-minus-front obstruction convention used by `extensionEquiv`, this is the negative
+of the inverse chart at the split extension.
 -/
 
 @[expose] public section
@@ -52,7 +48,8 @@ namespace Solution
 variable {S X : RingedSpace.{u}} {f : X ⟶ S} {G : X.Modules}
 
 /- Remark 91.7.5 The conormal map induced by a lifted polynomial presentation
-represents the square-zero extension under the canonical Ext¹ classification. -/
+represents the square-zero extension; it is the negative of the inverse obstruction chart
+at the split extension with the back-minus-front convention. -/
 @[stacks 0GQ0] #check (AlgebraicGeometry.RingedSpace.Thickening.Solution.extClass_eq_extensionEquiv_symm :
     ∀ (sol : Solution (𝟙 S) f G (zeroKernelMap f G))
     (E : Sheaf (Opens.grothendieckTopology X) (Type u))
@@ -61,7 +58,7 @@ represents the square-zero extension under the canonical Ext¹ classification. -
     [Sheaf.IsLocallySurjective
       (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right]
     (hα : assignOf sol E α' = α),
-      extClass sol E α' α hα = (extensionEquiv f G).symm (isoClassMk sol))
+      extClass sol E α' α hα = -((extensionEquiv f G).symm (isoClassMk sol)))
 
 #check (AlgebraicGeometry.RingedSpace.Thickening.Solution.underlyingSets :
     (sol : Solution (𝟙 S) f G (zeroKernelMap f G)) →

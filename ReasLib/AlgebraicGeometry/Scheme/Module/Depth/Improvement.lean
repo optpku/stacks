@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sets.Closeds
@@ -80,7 +74,8 @@ theorem stalk_spec {X : Scheme.{u}} {Z : TopologicalSpace.Closeds X}
       ∀ x : X, x ∈ Z →
         (∃ x' : X, IsImmediateSpecialization x' x ∧ x' ∉ Z ∧
           x' ∈ F.associatedPoints) →
-        Function.Surjective (RingedSpace.moduleStalkMap x φ) := sorry
+        Function.Surjective (RingedSpace.moduleStalkMap x φ) :=
+  ⟨hφ.isIso_stalk, hφ.surjective_stalk_of_boundary⟩
 
 /-- The two depth strata supplied by a depth improvement. -/
 theorem depth_spec {X : Scheme.{u}} {Z : TopologicalSpace.Closeds X}
@@ -95,15 +90,29 @@ theorem depth_spec {X : Scheme.{u}} {Z : TopologicalSpace.Closeds X}
         (2 : ℕ∞) ≤ moduleDepth (X.presheaf.stalk x)
           (RingedSpace.stalkModuleCat G x) := sorry
 
-/-- On a Noetherian universally catenary scheme with `(S₁)` formal fibers, a coherent module
-has a coherent depth improvement along any closed subset, unique up to a unique target
-isomorphism compatible with the source map. -/
+/-- Any two coherent depth improvements have a unique compatible target isomorphism.
+This uniqueness assertion does not require an existence criterion. -/
+theorem uniqueIso {X : Scheme.{u}} [IsNoetherian X]
+    (Z : TopologicalSpace.Closeds X) (F G H : X.Modules)
+    [F.IsCoherent] [G.IsCoherent] [H.IsCoherent]
+    (φ : F ⟶ G) (ψ : F ⟶ H)
+    (hφ : IsDepthImprovement Z φ) (hψ : IsDepthImprovement Z ψ) :
+    ∃! e : G ≅ H, φ ≫ e.hom = ψ := sorry
+
+/-- If no point of `Z` is an immediate specialization of an associated point of `F`
+outside `Z`, a coherent depth improvement exists and is unique. The criterion is the
+codimension-at-least-two condition in Stacks tag 0AWB: the pushforward from
+`X \ Z` is coherent and has depth at least two on `Z` (Lemma 51.15.2).
+The unrestricted existence assertion printed in Lemma 51.15.3 is false. -/
 theorem existsUniqueIso {X : Scheme.{u}}
     [IsNoetherian X] [UniversallyCatenary X]
     (Z : TopologicalSpace.Closeds X) (F : X.Modules) [F.IsCoherent]
     (h_formal : ∀ x : X,
       (FieldAlgebraProperty.serreConditionS 1).HoldsOnFormalFibers
-        (X.presheaf.stalk x)) :
+        (X.presheaf.stalk x))
+    (h_no_boundary : ∀ x : X, x ∈ Z →
+      ¬ ∃ x' : X, IsImmediateSpecialization x' x ∧ x' ∉ Z ∧
+        x' ∈ F.associatedPoints) :
     ∃ (G : X.Modules) (hG : G.IsCoherent) (φ : F ⟶ G),
       IsDepthImprovement Z φ ∧
         ∀ (H : X.Modules) (hH : H.IsCoherent) (ψ : F ⟶ H),

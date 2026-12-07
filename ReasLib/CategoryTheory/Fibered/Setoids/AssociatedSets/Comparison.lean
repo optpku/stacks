@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -69,7 +63,7 @@ theorem toAssociatedSets.targetFiberEquiv.apply
     (x : ((FiberedCategoryOver.Sets.toSetoids C).obj Z.associatedSets).toBasedCategory.p.Fiber U) :
     toAssociatedSets.targetFiberEquiv Z U x =
       associatedSets.fiberEquiv Z U
-        (FiberedCategoryOver.Sets.toSetoids.fiberEquiv Z.associatedSets U x) := sorry
+        (FiberedCategoryOver.Sets.toSetoids.fiberEquiv Z.associatedSets U x) := rfl
 /- Proof strategy: unfold the forward function of the transitive equivalence. -/
 
 /-- The inverse map of `toAssociatedSets.targetFiberEquiv` first returns to the associated
@@ -80,7 +74,7 @@ theorem toAssociatedSets.targetFiberEquiv.symm_apply
     (x : (Functor.fiberIsoClassPresheaf Z.p).obj (op U)) :
     (toAssociatedSets.targetFiberEquiv Z U).symm x =
       (FiberedCategoryOver.Sets.toSetoids.fiberEquiv Z.associatedSets U).symm
-        ((associatedSets.fiberEquiv Z U).symm x) := sorry
+        ((associatedSets.fiberEquiv Z U).symm x) := rfl
 /- Proof strategy: unfold the inverse function of the transitive equivalence. -/
 
 /-- The target-fiber equivalences for `toAssociatedSets` commute with restriction in the base. -/
@@ -91,7 +85,19 @@ theorem toAssociatedSets.targetFiberEquiv.naturality
         Z.associatedSets).toBasedCategory.p.fiberObjectPresheaf).map f ≫
         (Equiv.toIso (toAssociatedSets.targetFiberEquiv Z (unop V))).hom =
       (Equiv.toIso (toAssociatedSets.targetFiberEquiv Z (unop U))).hom ≫
-        (Functor.fiberIsoClassPresheaf Z.p).map f := sorry
+        (Functor.fiberIsoClassPresheaf Z.p).map f := by
+  change _ ≫ ((Equiv.toIso (FiberedCategoryOver.Sets.toSetoids.fiberEquiv
+    Z.associatedSets (unop V))).hom ≫
+      (Equiv.toIso (associatedSets.fiberEquiv Z (unop V))).hom) =
+    ((Equiv.toIso (FiberedCategoryOver.Sets.toSetoids.fiberEquiv
+      Z.associatedSets (unop U))).hom ≫
+      (Equiv.toIso (associatedSets.fiberEquiv Z (unop U))).hom) ≫
+        (Functor.fiberIsoClassPresheaf Z.p).map f
+  rw [← Category.assoc,
+    FiberedCategoryOver.Sets.toSetoids.fiberEquiv.naturality,
+    Category.assoc,
+    associatedSets.fiberEquiv.naturality,
+    ← Category.assoc]
 /- Proof strategy: compose `toSetoids.fiberEquiv.naturality Z.associatedSets f` with
 `associatedSets.fiberEquiv.naturality Z f` and reassociate the component isomorphisms. -/
 
@@ -101,7 +107,8 @@ theorem toAssociatedSets.obj.unop
     (Z : FiberedCategoryOver.Setoids C) (a : Z.total) :
     unop ((FiberedCategoryOver.Setoids.toFunctor Z.toAssociatedSets).obj a) =
       (Functor.fiberIsoClassPresheaf Z.p).elementsMk (op (Z.p.obj a))
-        (Quotient.mk'' ⟨a, rfl⟩) := sorry
+        (Quotient.mk'' ⟨a, rfl⟩) := by
+  rfl
 
 /-- On morphisms, the comparison projects to the opposite original base map. -/
 @[simp, stacks 0045 "associated-sets comparison opposite projection"]
@@ -109,7 +116,8 @@ theorem toAssociatedSets.map.unop_projection
     (Z : FiberedCategoryOver.Setoids C) {a b : Z.total} (φ : a ⟶ b) :
     (CategoryOfElements.π (Functor.fiberIsoClassPresheaf Z.p)).map
         ((FiberedCategoryOver.Setoids.toFunctor Z.toAssociatedSets).map φ).unop =
-      (Z.p.map φ).op := sorry
+      (Z.p.map φ).op := by
+  rfl
 
 /-- The comparison sends a total morphism to an arrow over its original base morphism. -/
 @[simp, stacks 0045 "associated-sets comparison projection"]
@@ -134,14 +142,21 @@ choice-free target-fiber equivalence. -/
 theorem toAssociatedSets.fiberFunctor.isoClassesToObj
     (Z : FiberedCategoryOver.Setoids C) (U : C) :
     (FiberedCategoryOver.Setoids.fiberFunctor Z.toAssociatedSets U).isoClassesToObj =
-      (toAssociatedSets.targetFiberEquiv Z U).symm := sorry
+      (toAssociatedSets.targetFiberEquiv Z U).symm := by
+  funext z
+  refine Quotient.inductionOn z (fun x => ?_)
+  rw [Functor.isoClassesToObj.mk]
+  apply (toAssociatedSets.targetFiberEquiv Z U).eq_symm_apply.mpr
+  exact toAssociatedSets.fiberFunctor.apply Z U x
 
 /-- The quotient-level fiber map induced by `toAssociatedSets` is bijective. -/
 @[stacks 0045 "associated-sets comparison fiber bijection"]
 theorem toAssociatedSets.fiberFunctor.isoClassesToObj.bijective
     (Z : FiberedCategoryOver.Setoids C) (U : C) :
     Function.Bijective
-      (FiberedCategoryOver.Setoids.fiberFunctor Z.toAssociatedSets U).isoClassesToObj := sorry
+      (FiberedCategoryOver.Setoids.fiberFunctor Z.toAssociatedSets U).isoClassesToObj := by
+  rw [toAssociatedSets.fiberFunctor.isoClassesToObj]
+  exact (toAssociatedSets.targetFiberEquiv Z U).symm.bijective
 
 /-- The comparison is the forward morphism of an equivalence between the underlying based
 categories. -/
@@ -156,7 +171,10 @@ theorem toAssociatedSets.exists_equivalence
 instance toAssociatedSets.isEquivalence
     (Z : FiberedCategoryOver.Setoids C) :
     BasedFunctor.IsEquivalence
-      (FiberedCategoryOver.Setoids.toBasedFunctor Z.toAssociatedSets) := sorry
+      (FiberedCategoryOver.Setoids.toBasedFunctor Z.toAssociatedSets) := by
+  obtain ⟨e, h⟩ := toAssociatedSets.exists_equivalence Z
+  rw [← h]
+  infer_instance
 
 end FiberedCategoryOver.Setoids
 

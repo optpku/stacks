@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PropertyAlpha
@@ -60,6 +54,25 @@ theorem isDecent_iff_forallAffineEtaleFiniteAbove {S : Scheme.{u}}
     (X : AlgebraicSpace S) :
     IsDecent X ↔ ∀ x : Points X, forallAffineEtaleFiniteAbove X x :=
   sorry
+
+/-- A decent algebraic space has finite chart and self-relation fibres at every
+point. The proof uses the quasi-compact monomorphic representative supplied by
+`IsDecent.spec`, then combines the two fibre bounds directly. -/
+theorem forallAffineEtaleFiniteAbove_of_isDecent {S : Scheme.{u}}
+    (X : AlgebraicSpace S) [IsDecent X] (x : Points X) :
+    forallAffineEtaleFiniteAbove X x := by
+  obtain ⟨p, hpq, hpm, hpx⟩ := IsDecent.spec X x
+  letI : QuasiCompact p.hom := hpq
+  letI : Mono p.hom := hpm
+  intro U _ φ _
+  have hchart := finiteFibreOver_of_quasiCompact_mono_fieldValuedPoint φ p x hpx
+  have hpair : ∀ u u' : U.left, Points.mapOfOver φ u = x →
+      Points.mapOfOver φ u' = x → selfRelationFibreFinite φ u u' := by
+    intro u u' hu hu'
+    exact selfRelationFibreFinite_of_mono_fieldValuedPoint φ p x hpx u u' hu hu'
+  exact ⟨hchart,
+    selfPullbackFibreFiniteOver_of_finiteFibreOver_of_selfRelationFibreFinite
+      φ x hchart hpair⟩
 
 /-- A reasonable algebraic space is decent. -/
 instance (priority := 900) instIsDecent_of_isReasonable {S : Scheme.{u}}

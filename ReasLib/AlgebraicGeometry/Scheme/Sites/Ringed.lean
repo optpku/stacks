@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback
@@ -43,14 +37,16 @@ noncomputable def structurePresheafMap
     (projection : F ⋙ Q ⟶ P) :
     structurePresheaf P ⟶ F.op ⋙ structurePresheaf Q where
   app U := RingCat.ofHom (projection.app U.unop).appTop.hom
-  naturality _ _ _ := sorry
+  naturality _ _ g :=
+    (Functor.whiskerRight (NatTrans.op projection)
+      (Scheme.Γ ⋙ forget₂ CommRingCat RingCat)).naturality g
 
 /-- The component of `structurePresheafMap` is the usual pullback map on global sections. -/
 theorem structurePresheafMap_app
     (P : C ⥤ Scheme.{u}) (Q : D ⥤ Scheme.{u}) (F : C ⥤ D)
     (projection : F ⋙ Q ⟶ P) (U : Cᵒᵖ) :
     (structurePresheafMap P Q F projection).app U =
-      RingCat.ofHom (projection.app U.unop).appTop.hom := sorry
+      RingCat.ofHom (projection.app U.unop).appTop.hom := rfl
 
 /-- Bundle the global-sections map as a morphism between the corresponding ring sheaves. -/
 noncomputable def structureSheafMap
@@ -73,7 +69,7 @@ theorem structureSheafMap_app
     (hP : Presheaf.IsSheaf J (structurePresheaf P))
     (hQ : Presheaf.IsSheaf K (structurePresheaf Q)) (U : Cᵒᵖ) :
     (structureSheafMap J K P Q F projection hP hQ).hom.app U =
-      RingCat.ofHom (projection.app U.unop).appTop.hom := sorry
+      RingCat.ofHom (projection.app U.unop).appTop.hom := rfl
 
 /-- A morphism of sites whose scheme realizations are related by a projection induces the
 corresponding morphism of ringed sites. -/
@@ -118,7 +114,9 @@ noncomputable def inverseStructurePresheafMap
     (comparison : P ⟶ F ⋙ Q) :
     F.op ⋙ structurePresheaf Q ⟶ structurePresheaf P where
   app U := RingCat.ofHom (comparison.app U.unop).appTop.hom
-  naturality _ _ _ := sorry
+  naturality _ _ g :=
+    (Functor.whiskerRight (NatTrans.op comparison)
+      (Scheme.Γ ⋙ forget₂ CommRingCat RingCat)).naturality g
 
 /-- The component of `inverseStructurePresheafMap` is the pullback map induced by the
 realization comparison. -/
@@ -126,7 +124,7 @@ theorem inverseStructurePresheafMap_app
     (P : C ⥤ Scheme.{u}) (Q : D ⥤ Scheme.{u}) (F : C ⥤ D)
     (comparison : P ⟶ F ⋙ Q) (U : Cᵒᵖ) :
     (inverseStructurePresheafMap P Q F comparison).app U =
-      RingCat.ofHom (comparison.app U.unop).appTop.hom := sorry
+      RingCat.ofHom (comparison.app U.unop).appTop.hom := rfl
 
 /-- Bundle `inverseStructurePresheafMap` as a morphism between the corresponding ring
 sheaves. -/
@@ -149,7 +147,7 @@ theorem inverseStructureSheafMap_app
     (hP : Presheaf.IsSheaf J (structurePresheaf P))
     (hQ : Presheaf.IsSheaf K (structurePresheaf Q)) (U : Cᵒᵖ) :
     (inverseStructureSheafMap J K P Q F comparison hP hQ).hom.app U =
-      RingCat.ofHom (comparison.app U.unop).appTop.hom := sorry
+      RingCat.ofHom (comparison.app U.unop).appTop.hom := rfl
 
 end AlgebraicGeometry.Scheme.Site
 
@@ -189,7 +187,7 @@ theorem structureMap_app (τ τ' : StandardTopology) (f : T ⟶ S)
     [IsMorphismOfSites (τ'.overTopology S) (τ.overTopology T) (Over.pullback f)]
     (U : (Over S)ᵒᵖ) :
     (structureMap τ τ' f).hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
 /-- A scheme morphism, together with the previously established morphism-of-sites fact,
 induces a morphism between its standard big ringed sites. -/
@@ -203,7 +201,7 @@ noncomputable def ringedHom (τ τ' : StandardTopology) (f : T ⟶ S)
 /-- The base functor of the standard big-site ringed morphism is fibre-product pullback. -/
 theorem ringedHom_base (τ τ' : StandardTopology) (f : T ⟶ S)
     [IsMorphismOfSites (τ'.overTopology S) (τ.overTopology T) (Over.pullback f)] :
-    (ringedHom τ τ' f).base = Over.pullback f := sorry
+    (ringedHom τ τ' f).base = Over.pullback f := rfl
 
 /-- The structure-map component of the standard big-site ringed morphism is the usual map on
 global sections induced by the fibre-product projection. -/
@@ -211,23 +209,74 @@ theorem ringedHom_structureSheafMap_app (τ τ' : StandardTopology) (f : T ⟶ S
     [IsMorphismOfSites (τ'.overTopology S) (τ.overTopology T) (Over.pullback f)]
     (U : (Over S)ᵒᵖ) :
     (ringedHom τ τ' f).structureSheafMap.hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
-/-- The standard big-site ringed morphism associated to an identity scheme morphism is the
-identity ringed-site morphism. -/
-theorem ringedHom_id (τ : StandardTopology) (S : Scheme.{u})
+/-- The canonical unit comparison on the underlying big site.  Chosen pullbacks are
+naturally isomorphic to the identity, with no literal equality of ringed-site maps asserted. -/
+noncomputable def ringedHom_idIso (τ : StandardTopology) (S : Scheme.{u})
     [IsMorphismOfSites (τ.overTopology S) (τ.overTopology S) (Over.pullback (𝟙 S))] :
-    ringedHom τ τ (𝟙 S) = RingedSite.Hom.id (ringedSite τ S) := sorry
+    (ringedHom τ τ (𝟙 S)).base ≅ (RingedSite.Hom.id (ringedSite τ S)).base :=
+  Over.pullbackId
 
-/-- Standard big-site ringed morphisms respect composition of scheme morphisms. -/
-theorem ringedHom_comp {R S T : Scheme.{u}} (τ₀ τ₁ τ₂ : StandardTopology)
+/-- The unit comparison intertwines the structure maps.  A base comparison from `F` to `G`
+induces a coefficient map from the `G`-component to the `F`-component. -/
+theorem ringedHom_idIso_compatibility (τ : StandardTopology) (S : Scheme.{u})
+    [IsMorphismOfSites (τ.overTopology S) (τ.overTopology S) (Over.pullback (𝟙 S))]
+    (U : (Over S)ᵒᵖ) :
+    (RingedSite.Hom.id (ringedSite τ S)).structureSheafMap.hom.app U ≫
+        (ringedSite τ S).structureSheaf.obj.map ((ringedHom_idIso τ S).hom.app U.unop).op =
+      (ringedHom τ τ (𝟙 S)).structureSheafMap.hom.app U := sorry
+
+/-- The canonical composition comparison, from iterated to direct base change.
+The native `Over.pullbackComp` has the reverse direction. -/
+noncomputable def ringedHom_compIso {R S T : Scheme.{u}} (τ₀ τ₁ τ₂ : StandardTopology)
     (f : R ⟶ S) (g : S ⟶ T)
     [IsMorphismOfSites (τ₁.overTopology S) (τ₀.overTopology R) (Over.pullback f)]
     [IsMorphismOfSites (τ₂.overTopology T) (τ₁.overTopology S) (Over.pullback g)]
     [IsMorphismOfSites (τ₂.overTopology T) (τ₀.overTopology R)
       (Over.pullback (f ≫ g))] :
-    RingedSite.Hom.comp (ringedHom τ₀ τ₁ f) (ringedHom τ₁ τ₂ g) =
-      ringedHom τ₀ τ₂ (f ≫ g) := sorry
+    (RingedSite.Hom.comp (ringedHom τ₀ τ₁ f) (ringedHom τ₁ τ₂ g)).base ≅
+      (ringedHom τ₀ τ₂ (f ≫ g)).base :=
+  (Over.pullbackComp f g).symm
+
+/-- The composition comparison intertwines the direct and iterated structure maps. -/
+theorem ringedHom_compIso_compatibility {R S T : Scheme.{u}}
+    (τ₀ τ₁ τ₂ : StandardTopology) (f : R ⟶ S) (g : S ⟶ T)
+    [IsMorphismOfSites (τ₁.overTopology S) (τ₀.overTopology R) (Over.pullback f)]
+    [IsMorphismOfSites (τ₂.overTopology T) (τ₁.overTopology S) (Over.pullback g)]
+    [IsMorphismOfSites (τ₂.overTopology T) (τ₀.overTopology R)
+      (Over.pullback (f ≫ g))] (U : (Over T)ᵒᵖ) :
+    (ringedHom τ₀ τ₂ (f ≫ g)).structureSheafMap.hom.app U ≫
+        (ringedSite τ₀ R).structureSheaf.obj.map
+          ((ringedHom_compIso τ₀ τ₁ τ₂ f g).hom.app U.unop).op =
+      (RingedSite.Hom.comp (ringedHom τ₀ τ₁ f)
+        (ringedHom τ₁ τ₂ g)).structureSheafMap.hom.app U := sorry
+
+/-- Coherence of the native composition comparison with the unit at the target scheme.
+Only the scheme category's proved identity law is transported here. -/
+theorem pullbackComparison_comp_id {R S : Scheme.{u}} (f : R ⟶ S) :
+    (Over.pullbackComp f (𝟙 S)).hom ≫
+        Functor.whiskerRight (Over.pullbackId (X := S)).hom (Over.pullback f) ≫
+        (Functor.leftUnitor (Over.pullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Over.pullback k) (Category.comp_id f))).hom := sorry
+
+/-- Coherence of the native composition comparison with the unit at the source scheme. -/
+theorem pullbackComparison_id_comp {S T : Scheme.{u}} (f : S ⟶ T) :
+    (Over.pullbackComp (𝟙 S) f).hom ≫
+        Functor.whiskerLeft (Over.pullback f) (Over.pullbackId (X := S)).hom ≫
+        (Functor.rightUnitor (Over.pullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Over.pullback k) (Category.id_comp f))).hom := sorry
+
+/-- The two canonical comparisons from direct triple base change to iterated base change
+agree, after transporting the proved associativity law for scheme morphisms. -/
+theorem pullbackComparison_assoc {R S T V : Scheme.{u}}
+    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ V) :
+    (Over.pullbackComp (f ≫ g) h).hom ≫
+        Functor.whiskerLeft (Over.pullback h) (Over.pullbackComp f g).hom =
+      (eqToIso (congrArg (fun k ↦ Over.pullback k) (Category.assoc f g h))).hom ≫
+        (Over.pullbackComp f (g ≫ h)).hom ≫
+        Functor.whiskerRight (Over.pullbackComp g h).hom (Over.pullback f) ≫
+        (Functor.associator (Over.pullback h) (Over.pullback g) (Over.pullback f)).hom := sorry
 
 end AlgebraicGeometry.StandardTopology.Big
 
@@ -265,7 +314,7 @@ noncomputable def structureMap (f : T ⟶ S) :
 object. -/
 theorem structureMap_app (f : T ⟶ S) (U : S.Etaleᵒᵖ) :
     (structureMap f).hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
 /-- A scheme morphism induces a morphism of small étale ringed sites. -/
 noncomputable def ringedHom (f : T ⟶ S) :
@@ -276,21 +325,82 @@ noncomputable def ringedHom (f : T ⟶ S) :
 
 /-- The base of the small-étale ringed morphism is small-étale base change. -/
 theorem ringedHom_base (f : T ⟶ S) :
-    (ringedHom f).base = Scheme.smallEtalePullback f := sorry
+    (ringedHom f).base = Scheme.smallEtalePullback f := rfl
 
 /-- The structure-map component of the small-étale ringed morphism is pullback along the
 fibre-product projection. -/
 theorem ringedHom_structureSheafMap_app (f : T ⟶ S) (U : S.Etaleᵒᵖ) :
     (ringedHom f).structureSheafMap.hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
-/-- The small-étale ringed morphism associated to the identity is the identity. -/
-theorem ringedHom_id (S : Scheme.{u}) :
-    ringedHom (𝟙 S) = RingedSite.Hom.id (ringedSite S) := sorry
+/-- The canonical identity comparison for the small étale pullback functor.  Its components are
+built from the native `Over.pullbackId` cone isomorphisms and then lifted to the étale
+morphism-property subcategory. -/
+noncomputable def smallEtalePullbackIdIso (S : Scheme.{u}) :
+    Scheme.smallEtalePullback (𝟙 S) ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun U ↦
+      MorphismProperty.Over.isoMk
+        ((Over.forget S).mapIso
+          ((Over.pullbackId).app ((MorphismProperty.Over.forget @Etale ⊤ S).obj U)))
+        (Over.w ((Over.pullbackId).hom.app
+          ((MorphismProperty.Over.forget @Etale ⊤ S).obj U))))
+    (by
+      intro U V h
+      apply MorphismProperty.Over.Hom.ext
+      exact congrArg (fun k ↦ (Over.forget S).map k)
+        ((Over.pullbackId).hom.naturality
+          ((MorphismProperty.Over.forget @Etale ⊤ S).map h)))
 
-/-- Small-étale ringed morphisms respect composition of scheme morphisms. -/
-theorem ringedHom_comp {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
-    RingedSite.Hom.comp (ringedHom f) (ringedHom g) = ringedHom (f ≫ g) := sorry
+/-- The canonical unit comparison on the underlying small étale site. -/
+noncomputable def ringedHom_idIso (S : Scheme.{u}) :
+    (ringedHom (𝟙 S)).base ≅ (RingedSite.Hom.id (ringedSite S)).base :=
+  smallEtalePullbackIdIso S
+
+/-- The unit comparison intertwines the small-étale structure maps. -/
+theorem ringedHom_idIso_compatibility (S : Scheme.{u}) (U : (S.Etale)ᵒᵖ) :
+    (RingedSite.Hom.id (ringedSite S)).structureSheafMap.hom.app U ≫
+        (ringedSite S).structureSheaf.obj.map ((ringedHom_idIso S).hom.app U.unop).op =
+      (ringedHom (𝟙 S)).structureSheafMap.hom.app U := sorry
+
+/-- The canonical comparison from iterated to direct small-étale base change. -/
+noncomputable def ringedHom_compIso {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
+    (RingedSite.Hom.comp (ringedHom f) (ringedHom g)).base ≅
+      (ringedHom (f ≫ g)).base :=
+  (MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤) f g).symm
+
+/-- The composition comparison intertwines the direct and iterated structure maps. -/
+theorem ringedHom_compIso_compatibility {R S T : Scheme.{u}}
+    (f : R ⟶ S) (g : S ⟶ T) (U : (T.Etale)ᵒᵖ) :
+    (ringedHom (f ≫ g)).structureSheafMap.hom.app U ≫
+        (ringedSite R).structureSheaf.obj.map ((ringedHom_compIso f g).hom.app U.unop).op =
+      (RingedSite.Hom.comp (ringedHom f) (ringedHom g)).structureSheafMap.hom.app U := sorry
+
+/-- Coherence of the native composition comparison with the unit at the target scheme.
+Only the scheme category's proved identity law is transported here. -/
+theorem pullbackComparison_comp_id {R S : Scheme.{u}} (f : R ⟶ S) :
+    ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) f (𝟙 S)).hom ≫
+        Functor.whiskerRight (ringedHom_idIso S).hom (Scheme.smallEtalePullback f) ≫
+        (Functor.leftUnitor (Scheme.smallEtalePullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallEtalePullback k) (Category.comp_id f))).hom := sorry
+
+/-- Coherence of the native composition comparison with the unit at the source scheme. -/
+theorem pullbackComparison_id_comp {S T : Scheme.{u}} (f : S ⟶ T) :
+    ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) (𝟙 S) f).hom ≫
+        Functor.whiskerLeft (Scheme.smallEtalePullback f) (ringedHom_idIso S).hom ≫
+        (Functor.rightUnitor (Scheme.smallEtalePullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallEtalePullback k) (Category.id_comp f))).hom := sorry
+
+/-- The two canonical comparisons from direct triple base change to iterated base change
+agree, after transporting the proved associativity law for scheme morphisms. -/
+theorem pullbackComparison_assoc {R S T V : Scheme.{u}}
+    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ V) :
+    ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) (f ≫ g) h).hom ≫
+        Functor.whiskerLeft (Scheme.smallEtalePullback h) ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) f g).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallEtalePullback k) (Category.assoc f g h))).hom ≫
+        ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) f (g ≫ h)).hom ≫
+        Functor.whiskerRight ((MorphismProperty.Over.pullbackComp (P := @Etale) (Q := ⊤)) g h).hom (Scheme.smallEtalePullback f) ≫
+        (Functor.associator (Scheme.smallEtalePullback h) (Scheme.smallEtalePullback g) (Scheme.smallEtalePullback f)).hom := sorry
 
 end AlgebraicGeometry.Scheme.Etale.Small
 
@@ -329,7 +439,7 @@ noncomputable def structureMap (f : T ⟶ S) :
 object. -/
 theorem structureMap_app (f : T ⟶ S) (U : S.smallZariskiSiteᵒᵖ) :
     (structureMap f).hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
 /-- A scheme morphism induces a morphism of small Zariski ringed sites. -/
 noncomputable def ringedHom (f : T ⟶ S) :
@@ -340,21 +450,82 @@ noncomputable def ringedHom (f : T ⟶ S) :
 
 /-- The base of the small-Zariski ringed morphism is small-Zariski base change. -/
 theorem ringedHom_base (f : T ⟶ S) :
-    (ringedHom f).base = Scheme.smallZariskiPullback f := sorry
+    (ringedHom f).base = Scheme.smallZariskiPullback f := rfl
 
 /-- The structure-map component of the small-Zariski ringed morphism is pullback along the
 fibre-product projection. -/
 theorem ringedHom_structureSheafMap_app (f : T ⟶ S)
     (U : S.smallZariskiSiteᵒᵖ) :
     (ringedHom f).structureSheafMap.hom.app U =
-      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := sorry
+      RingCat.ofHom (pullback.fst U.unop.hom f).appTop.hom := rfl
 
-/-- The small-Zariski ringed morphism associated to the identity is the identity. -/
-theorem ringedHom_id (S : Scheme.{u}) :
-    ringedHom (𝟙 S) = RingedSite.Hom.id (ringedSite S) := sorry
+/-- The canonical identity comparison for the small Zariski pullback functor.  Its components
+are lifted from the native `Over.pullbackId` cone isomorphisms to the open-immersion
+morphism-property subcategory. -/
+noncomputable def smallZariskiPullbackIdIso (S : Scheme.{u}) :
+    Scheme.smallZariskiPullback (𝟙 S) ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun U ↦
+      MorphismProperty.Over.isoMk
+        ((Over.forget S).mapIso
+          ((Over.pullbackId).app ((MorphismProperty.Over.forget @IsOpenImmersion ⊤ S).obj U)))
+        (Over.w ((Over.pullbackId).hom.app
+          ((MorphismProperty.Over.forget @IsOpenImmersion ⊤ S).obj U))))
+    (by
+      intro U V h
+      apply MorphismProperty.Over.Hom.ext
+      exact congrArg (fun k ↦ (Over.forget S).map k)
+        ((Over.pullbackId).hom.naturality
+          ((MorphismProperty.Over.forget @IsOpenImmersion ⊤ S).map h)))
 
-/-- Small-Zariski ringed morphisms respect composition of scheme morphisms. -/
-theorem ringedHom_comp {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
-    RingedSite.Hom.comp (ringedHom f) (ringedHom g) = ringedHom (f ≫ g) := sorry
+/-- The canonical unit comparison on the underlying small Zariski site. -/
+noncomputable def ringedHom_idIso (S : Scheme.{u}) :
+    (ringedHom (𝟙 S)).base ≅ (RingedSite.Hom.id (ringedSite S)).base :=
+  smallZariskiPullbackIdIso S
+
+/-- The unit comparison intertwines the small-Zariski structure maps. -/
+theorem ringedHom_idIso_compatibility (S : Scheme.{u}) (U : (S.smallZariskiSite)ᵒᵖ) :
+    (RingedSite.Hom.id (ringedSite S)).structureSheafMap.hom.app U ≫
+        (ringedSite S).structureSheaf.obj.map ((ringedHom_idIso S).hom.app U.unop).op =
+      (ringedHom (𝟙 S)).structureSheafMap.hom.app U := sorry
+
+/-- The canonical comparison from iterated to direct small-Zariski base change. -/
+noncomputable def ringedHom_compIso {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
+    (RingedSite.Hom.comp (ringedHom f) (ringedHom g)).base ≅
+      (ringedHom (f ≫ g)).base :=
+  (MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤) f g).symm
+
+/-- The composition comparison intertwines the direct and iterated structure maps. -/
+theorem ringedHom_compIso_compatibility {R S T : Scheme.{u}}
+    (f : R ⟶ S) (g : S ⟶ T) (U : (T.smallZariskiSite)ᵒᵖ) :
+    (ringedHom (f ≫ g)).structureSheafMap.hom.app U ≫
+        (ringedSite R).structureSheaf.obj.map ((ringedHom_compIso f g).hom.app U.unop).op =
+      (RingedSite.Hom.comp (ringedHom f) (ringedHom g)).structureSheafMap.hom.app U := sorry
+
+/-- Coherence of the native composition comparison with the unit at the target scheme.
+Only the scheme category's proved identity law is transported here. -/
+theorem pullbackComparison_comp_id {R S : Scheme.{u}} (f : R ⟶ S) :
+    ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) f (𝟙 S)).hom ≫
+        Functor.whiskerRight (ringedHom_idIso S).hom (Scheme.smallZariskiPullback f) ≫
+        (Functor.leftUnitor (Scheme.smallZariskiPullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallZariskiPullback k) (Category.comp_id f))).hom := sorry
+
+/-- Coherence of the native composition comparison with the unit at the source scheme. -/
+theorem pullbackComparison_id_comp {S T : Scheme.{u}} (f : S ⟶ T) :
+    ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) (𝟙 S) f).hom ≫
+        Functor.whiskerLeft (Scheme.smallZariskiPullback f) (ringedHom_idIso S).hom ≫
+        (Functor.rightUnitor (Scheme.smallZariskiPullback f)).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallZariskiPullback k) (Category.id_comp f))).hom := sorry
+
+/-- The two canonical comparisons from direct triple base change to iterated base change
+agree, after transporting the proved associativity law for scheme morphisms. -/
+theorem pullbackComparison_assoc {R S T V : Scheme.{u}}
+    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ V) :
+    ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) (f ≫ g) h).hom ≫
+        Functor.whiskerLeft (Scheme.smallZariskiPullback h) ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) f g).hom =
+      (eqToIso (congrArg (fun k ↦ Scheme.smallZariskiPullback k) (Category.assoc f g h))).hom ≫
+        ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) f (g ≫ h)).hom ≫
+        Functor.whiskerRight ((MorphismProperty.Over.pullbackComp (P := @IsOpenImmersion) (Q := ⊤)) g h).hom (Scheme.smallZariskiPullback f) ≫
+        (Functor.associator (Scheme.smallZariskiPullback h) (Scheme.smallZariskiPullback g) (Scheme.smallZariskiPullback f)).hom := sorry
 
 end AlgebraicGeometry.Scheme.Zariski.Small

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Localization
@@ -47,28 +41,6 @@ variable [presheafRestrictionIsRightAdjoint :
 variable [HasSheafify (J.over U) AddCommGrpCat.{w}]
 variable [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}]
 
-/-- Restriction in the commutative ring-sheaf presentation inherits finite-limit preservation
-from bundled localization of ringed sites. -/
-@[stacks 08FJ "finite-limit preservation for derived localization"]
-theorem restrictionPreservesFiniteLimits :
-    PreservesFiniteLimits
-      (restriction O U :
-        ringedSiteModuleCategory.{u, v, w, w} J O ⥤
-          ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)) :=
-  RingedSite.Hom.localizedRestriction_preservesFiniteLimits
-    (RingedSite.ofCommRingSheaf J O) U
-
-/-- Restriction in the commutative ring-sheaf presentation inherits finite-colimit preservation
-from bundled localization of ringed sites. -/
-@[stacks 08FJ "finite-colimit preservation for derived localization"]
-theorem restrictionPreservesFiniteColimits :
-    PreservesFiniteColimits
-      (restriction O U :
-        ringedSiteModuleCategory.{u, v, w, w} J O ⥤
-          ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)) :=
-  RingedSite.Hom.localizedRestriction_preservesFiniteColimits
-    (RingedSite.ofCommRingSheaf J O) U
-
 /-- The explicit ringed-site presentation of extension by zero inherits the generic additive
 structure of `SheafOfModules.Localization.lowerShriek`. -/
 @[stacks 08FJ "additivity bridge for derived localization"]
@@ -96,16 +68,6 @@ theorem lowerShriekPreservesFiniteColimits :
           ringedSiteModuleCategory.{u, v, w, w} J O) :=
   SheafOfModules.Localization.lowerShriek.preservesFiniteColimits (ringSheaf J O) U
 
-/-- The explicit ringed-site presentation of restriction inherits additivity from the canonical
-pushforward along the localization ring morphism. -/
-@[stacks 08FJ "additivity bridge for derived localization"]
-theorem restrictionAdditive :
-    (restriction O U :
-      ringedSiteModuleCategory.{u, v, w, w} J O ⥤
-        ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)).Additive :=
-  SheafOfModules.pushforward_additive
-    (SheafOfModules.Localization.restrictionRingHom (ringSheaf J O) U)
-
 /-- Derived extension from the localization at `U`, with the module universe fixed by the
 coefficient sheaf. -/
 @[stacks 08FJ "derived lower shriek"]
@@ -123,7 +85,18 @@ noncomputable abbrev lowerShriekDerived :
 
 /-- Derived restriction from a commutative ringed site to its localization at `U`. -/
 @[stacks 08FJ "derived restriction"]
-noncomputable abbrev restrictionDerived :
+noncomputable abbrev restrictionDerived
+    [HasWeakSheafify J AddCommGrpCat.{w}]
+    [HasSheafify J AddCommGrpCat.{w}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+    (O : Sheaf J CommRingCat.{w}) (U : C)
+    [presheafRestrictionIsRightAdjoint :
+      ((PresheafOfModules.pushforward
+        (SheafOfModules.Localization.restrictionRingHom (ringSheaf J O) U).hom) :
+          PresheafOfModules.{w} (ringSheaf J O).obj ⥤
+            PresheafOfModules.{w} ((ringSheaf J O).over U).obj).IsRightAdjoint]
+    [HasSheafify (J.over U) AddCommGrpCat.{w}]
+    [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}] :
     DerivedCategory (ringedSiteModuleCategory.{u, v, w, w} J O) ⥤
       DerivedCategory
         (ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)) :=
@@ -132,8 +105,18 @@ noncomputable abbrev restrictionDerived :
       (RingedSite.Hom.CommRingPresentation.moduleHasDerivedCategory J O)
     (ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)) _ _
       (RingedSite.Hom.CommRingPresentation.moduleHasDerivedCategory (J.over U) (O.over U))
-    (restriction O U) (restrictionAdditive O U)
-      (restrictionPreservesFiniteLimits O U) (restrictionPreservesFiniteColimits O U)
+    (restriction O U)
+      (inferInstanceAs (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U)).Additive)
+      (inferInstanceAs (PreservesFiniteLimits
+        (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U))))
+      (inferInstanceAs (PreservesFiniteColimits
+        (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U))))
 
 /-- Derived extension from a localized ringed site is left adjoint to derived restriction. -/
 @[stacks 08FJ]
@@ -146,8 +129,18 @@ noncomputable def derivedAdjunction :
       (RingedSite.Hom.CommRingPresentation.moduleHasDerivedCategory J O)
     (lowerShriek O U) (restriction O U)
       (lowerShriekAdditive O U) (lowerShriekPreservesFiniteLimits O U)
-      (lowerShriekPreservesFiniteColimits O U) (restrictionAdditive O U)
-      (restrictionPreservesFiniteLimits O U) (restrictionPreservesFiniteColimits O U)
+      (lowerShriekPreservesFiniteColimits O U)
+      (inferInstanceAs (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U)).Additive)
+      (inferInstanceAs (PreservesFiniteLimits
+        (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U))))
+      (inferInstanceAs (PreservesFiniteColimits
+        (SheafOfModules.Localization.restriction (ringSheaf J O) U :
+          SheafOfModules.{w} (ringSheaf J O) ⥤
+            SheafOfModules.{w} ((ringSheaf J O).over U))))
       (lowerShriekRestrictionAdj O U)
 
 namespace lowerShriekDerived

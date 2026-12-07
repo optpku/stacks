@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -232,9 +226,18 @@ def kernelTensorCotangentIso {R T : Type u} [CommRing R] [CommRing T] [Algebra R
             rw [map_add, map_add]
             exact congrArg₂ (· + ·) hx hy }
 
-/-- The canonical morphism `kernelTorZeroHomWith` is an isomorphism. -/
-instance kernelTorZeroHomWith_isIso (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
-    IsIso (kernelTorZeroHomWith X) := by
+/-- The explicit objectwise comparison used for `Tor₀`. -/
+def kernelTorZeroIsoAppWith (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
+    kernelTorObjWith 0 X ≅ conormalObjWith X :=
+  let F := ModuleCat.extendScalars (algebraMap X.obj.left B)
+  let I := RingHom.ker (algebraMap X.obj.left B)
+  F.leftDerivedZeroIsoSelf.app (ModuleCat.of X.obj.left I) ≪≫
+    ModuleCat.ExtendScalars.tensorIso (ModuleCat.of X.obj.left I) ≪≫
+    kernelTensorCotangentIso
+
+/-- The forward map of the explicit comparison is the canonical Tor₀ map. -/
+theorem kernelTorZeroIsoAppWith_hom (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
+    (kernelTorZeroIsoAppWith X).hom = kernelTorZeroHomWith X := by
   let F := ModuleCat.extendScalars (algebraMap X.obj.left B)
   let I := RingHom.ker (algebraMap X.obj.left B)
   have h : F.map (ModuleCat.ofHom I.toCotangent) =
@@ -256,23 +259,19 @@ instance kernelTorZeroHomWith_isIso (X : Algebra.PolynomialOver A B) [Algebra X.
     simp only [Category.assoc]
     erw [Iso.inv_hom_id, Category.comp_id]
     rfl
-  rw [he]
-  exact e.isIso_hom
+  change e.hom = kernelTorZeroHomWith X
+  exact he.symm
 
-/-- The objectwise identification `Tor_0^P(Ker(P ⟶ B), B) ≅ J/J² ⊗_P B`. -/
-def kernelTorZeroIsoAppWith (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
-    kernelTorObjWith 0 X ≅ conormalObjWith X :=
-  asIso (kernelTorZeroHomWith X)
+/-- The canonical morphism `kernelTorZeroHomWith` is an isomorphism. -/
+instance kernelTorZeroHomWith_isIso (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
+    IsIso (kernelTorZeroHomWith X) := by
+  rw [← kernelTorZeroIsoAppWith_hom X]
+  exact (kernelTorZeroIsoAppWith X).isIso_hom
 
 /-- The objectwise identification `Tor_0 ≅ 𝒥/𝒥²` of a polynomial arrow. -/
 def kernelTorZeroIsoApp (X : Algebra.PolynomialOver A B) :
     kernelTorObj 0 X ≅ conormalObj X :=
   @kernelTorZeroIsoAppWith A B _ _ _ X (algebraToBase X)
-
-/-- The forward morphism of `kernelTorZeroIsoAppWith` is `kernelTorZeroHomWith`. -/
-theorem kernelTorZeroIsoAppWith_hom (X : Algebra.PolynomialOver A B) [Algebra X.obj.left B] :
-    (kernelTorZeroIsoAppWith X).hom = kernelTorZeroHomWith X :=
-  rfl
 
 variable (A B) in
 /-- The identification `Tor_0^O(𝒥, underline{B}) ≅ 𝒥/𝒥²` of sheaves on `C_{B/A}`. -/

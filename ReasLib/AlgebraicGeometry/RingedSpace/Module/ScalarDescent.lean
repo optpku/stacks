@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.RingedSpace.Morphism.Thickening
+public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.KernelAnnihilation
 public import ReasLib.Topology.Sheaves.Abelian.Sheafification
 
@@ -22,7 +18,7 @@ by locally lifting scalars and gluing their actions on the underlying additive s
 set_option backward.isDefEq.respectTransparency false
 set_option backward.privateInPublic true
 
-open CategoryTheory Opposite TopologicalSpace
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 open scoped AlgebraicGeometry
 
 noncomputable section
@@ -262,12 +258,75 @@ def unitInv : (i _*).obj ((i^*).obj M) ⟶ M :=
 /-- The unit followed by its explicit inverse is the identity on a kernel-annihilated
 module. -/
 theorem unit_comp_unitInv :
-    (pullbackPushforwardAdjunction i).unit.app M ≫ unitInv i M hM = 𝟙 M := sorry
+    (pullbackPushforwardAdjunction i).unit.app M ≫ unitInv i M hM = 𝟙 M := by
+  dsimp only [unitInv]
+  erw [(pullbackPushforwardAdjunction i).unit_naturality_assoc]
+  rw [(pullbackPushforwardAdjunction i).right_triangle_components_assoc]
+  exact (descendPushforwardIso i M hM).inv_hom_id
 
 /-- The explicit inverse followed by the unit is the identity on the pullback-pushforward
 of a kernel-annihilated module. -/
 theorem unitInv_comp_unit :
     unitInv i M hM ≫ (pullbackPushforwardAdjunction i).unit.app M =
-      𝟙 ((i _*).obj ((i^*).obj M)) := sorry
+      𝟙 ((i _*).obj ((i^*).obj M)) := by
+  letI : IsIso (unitInv i M hM) := by
+    dsimp only [unitInv]
+    infer_instance
+  apply (cancel_mono (unitInv i M hM)).mp
+  simp only [Category.assoc, unit_comp_unitInv, Category.comp_id, Category.id_comp]
+
+include hM in
+/-- Reduction on a kernel-annihilated module is invertible, with the explicit scalar
+ descent inverse above. -/
+theorem unit_isIso : IsIso ((pullbackPushforwardAdjunction i).unit.app M) :=
+  ⟨⟨unitInv i M hM, unit_comp_unitInv i M hM, unitInv_comp_unit i M hM⟩⟩
+
+/-- Comparison of the existing pullback with actual scalar descent. Both arrows are
+ specified by reconstruction and the adjunction counit. -/
+def pullbackIso : (i ^*).obj M ≅ descend i M hM :=
+  (i ^*).mapIso (descendPushforwardIso i M hM).symm ≪≫
+    asIso ((pullbackPushforwardAdjunction i).counit.app (descend i M hM))
+
+/-- Under reconstruction, the pullback comparison is compatible with the unit. -/
+theorem unit_comp_pullbackIso :
+    (pullbackPushforwardAdjunction i).unit.app M ≫
+      (i _*).map (pullbackIso i M hM).hom = (descendPushforwardIso i M hM).inv := by
+  apply (cancel_mono (descendPushforwardIso i M hM).hom).mp
+  change ((pullbackPushforwardAdjunction i).unit.app M ≫
+    (i _*).map ((i ^*).map (descendPushforwardIso i M hM).inv ≫
+      (pullbackPushforwardAdjunction i).counit.app (descend i M hM))) ≫
+        (descendPushforwardIso i M hM).hom = _
+  rw [Functor.map_comp, Category.assoc, Iso.inv_hom_id]
+  exact unit_comp_unitInv i M hM
+
+/-- Pullback preserves this short exact sequence because its first two terms admit
+ scalar descent. Right exactness alone handles the projection. -/
+theorem pullback_shortExact (S : ShortComplex X'.Modules) (h : S.ShortExact)
+    (h₁ : SheafOfModules.IsAnnihilatedByKernel (toRingCatSheafHom i) S.X₁)
+    (h₂ : SheafOfModules.IsAnnihilatedByKernel (toRingCatSheafHom i) S.X₂) :
+    (S.map (i ^*)).ShortExact := by
+  letI := h.mono_f
+  letI := h.epi_g
+  letI := unit_isIso i S.X₁ h₁
+  letI := unit_isIso i S.X₂ h₂
+  letI : IsIso i.hom.base := IsThickening.base_isIso (i := i)
+  letI : (i _*).Faithful :=
+    (thickeningPushforwardFullyFaithful i (IsThickening.c_locallySurjective (i := i))).faithful
+  have hfac : (i _*).map ((i ^*).map S.f) =
+      inv ((pullbackPushforwardAdjunction i).unit.app S.X₁) ≫ S.f ≫
+        (pullbackPushforwardAdjunction i).unit.app S.X₂ := by
+    apply (cancel_epi ((pullbackPushforwardAdjunction i).unit.app S.X₁)).mp
+    simpa only [IsIso.hom_inv_id_assoc, Functor.id_map, Functor.comp_map] using
+      ((pullbackPushforwardAdjunction i).unit.naturality S.f).symm
+  letI : Mono ((i _*).map ((i ^*).map S.f)) := by
+    rw [hfac]
+    infer_instance
+  letI : Mono ((i ^*).map S.f) := (i _*).mono_of_mono_map inferInstance
+  refine { exact := ?_, mono_f := ?_, epi_g := ?_ }
+  · exact h.exact.map_of_epi_of_preservesCokernel (i ^*) h.epi_g (by infer_instance)
+  · change Mono ((i ^*).map S.f)
+    infer_instance
+  · change Epi ((i ^*).map S.g)
+    infer_instance
 
 end AlgebraicGeometry.RingedSpace.Hom.ScalarDescent

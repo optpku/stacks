@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
@@ -111,8 +105,14 @@ noncomputable def obj (L : RightModule B) : RightModule A where
   X := carrier H N L
   actLeft := (λ_ (carrier H N L)).hom
   actRight := actRight H N L
-  one_actLeft := sorry
-  left_assoc := sorry
+  one_actLeft := by
+    change (𝟙 (𝟙_ C) ▷ carrier H N L) ≫ (λ_ _).hom = _
+    simp
+  left_assoc := by
+    change (λ_ (𝟙_ C)).hom ▷ carrier H N L ≫ (λ_ _).hom =
+      (α_ (𝟙_ C) (𝟙_ C) (carrier H N L)).hom ≫
+        ((𝟙_ C) ◁ (λ_ _).hom) ≫ (λ_ _).hom
+    monoidal_coherence
   actRight_one := sorry
   right_assoc := sorry
   middle_assoc := sorry
@@ -132,7 +132,10 @@ noncomputable def mapHom {L L' : RightModule B} (f : L ⟶ L') :
 noncomputable def map {L L' : RightModule B} (f : L ⟶ L') :
     obj H N L ⟶ obj H N L' where
   hom := mapHom H N f
-  left_act_hom := sorry
+  left_act_hom := by
+    change (λ_ (carrier H N L)).hom ≫ mapHom H N f =
+      ((𝟙_ C) ◁ mapHom H N f) ≫ (λ_ (carrier H N L')).hom
+    simp
   right_act_hom := sorry
 
 /-- Relative internal Hom with fixed bimodule source, functorial in the target module. -/
@@ -140,21 +143,39 @@ noncomputable def map {L L' : RightModule B} (f : L ⟶ L') :
 noncomputable def functor : RightModule B ⥤ RightModule A where
   obj := obj H N
   map := map H N
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro L
+    ext
+    change mapHom H N (𝟙 L) = 𝟙 (carrier H N L)
+    apply equalizer.hom_ext
+    simp only [mapHom, equalizer.lift_ι]
+    rw [show (𝟙 L : L ⟶ L).hom = 𝟙 L.X by rfl]
+    simp
+  map_comp := by
+    intro L L' L'' f g
+    ext
+    change mapHom H N (f ≫ g) = mapHom H N f ≫ mapHom H N g
+    apply equalizer.hom_ext
+    simp only [mapHom]
+    rw [equalizer.lift_ι]
+    rw [Category.assoc]
+    rw [equalizer.lift_ι]
+    rw [← Category.assoc]
+    rw [equalizer.lift_ι]
+    simp
 
 /-- The carrier of the relative internal-Hom module is its defining equalizer. -/
 @[simp]
-theorem obj_X (L : RightModule B) : (obj H N L).X = carrier H N L := sorry
+theorem obj_X (L : RightModule B) : (obj H N L).X = carrier H N L := rfl
 
 /-- The internal-Hom functor evaluates to the explicit relative internal-Hom module. -/
 @[simp]
-theorem functor_obj (L : RightModule B) : (functor H N).obj L = obj H N L := sorry
+theorem functor_obj (L : RightModule B) : (functor H N).obj L = obj H N L := rfl
 
 /-- The underlying map of internal-Hom postcomposition is the canonical equalizer lift. -/
 @[simp]
 theorem map_hom {L L' : RightModule B} (f : L ⟶ L') :
-    (map H N f).hom = mapHom H N f := sorry
+    (map H N f).hom = mapHom H N f := rfl
 
 /-- Currying a map out of the balanced tensor product before imposing `B`-linearity. -/
 noncomputable def curryToAmbient (M : RightModule A) (L : RightModule B)
@@ -223,7 +244,9 @@ functors. -/
 noncomputable def tensorMap {N N' : Bimod A B} (f : N ⟶ N') :
     tensorWith N ⟶ tensorWith N' where
   app M := Bimod.whiskerLeft M f
-  naturality := sorry
+  naturality := by
+    intro M M' g
+    exact (Bimod.whisker_exchange_bimod (f := g) (g := f)).symm
 
 /-- Precomposition by a bimodule map, obtained as the mate of its relative tensor
 transformation. -/

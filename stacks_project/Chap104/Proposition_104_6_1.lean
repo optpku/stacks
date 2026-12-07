@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.QuasiCoherent.Pushforward
@@ -49,10 +43,15 @@ quasi-coherent Verdier quotient. -/
 
 /- Proposition 104.6.1 (4): on quasi-coherent modules placed in degree zero,
 the degree-i cohomology of derived direct image is quasi-coherent higher direct image. -/
+section
+variable [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+
 @[stacks 07BC] #check
   (AlgebraicGeometry.AlgebraicStack.DerivedQCoh.cohomology_pushforward_single_iso f :
     ∀ i : ℕ, DerivedQCoh.singlePlus X ⋙ DerivedQCoh.pushforward f ⋙
       DerivedQCoh.Plus.inclusion Y ⋙ DerivedQCoh.cohomologyFunctor Y (i : ℤ) ≅
         QCoh.higherDirectImageFunctor f i)
+
+end
 
 end AlgebraicGeometry.AlgebraicStack

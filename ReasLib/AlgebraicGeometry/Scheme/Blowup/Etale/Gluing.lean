@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Etale.Triangle
@@ -139,9 +133,9 @@ theorem pushforwardToExceptional_center_def (I : X.IdealSheafData) (b : X' ⟶ X
       DerivedCategory.Plus.ι.map
         ((etaleDerivedPushforward I.subschemeι).map
             (unitApp (exceptionalProjection I b) L) ≫
-          (asIso (pushforwardCompComparison (exceptionalProjection I b) I.subschemeι)).inv.app
+          (pushforwardCompIso (exceptionalProjection I b) I.subschemeι).hom.app
             ((etaleDerivedInverseImage (exceptionalProjection I b)).obj L)) :=
-  sorry
+  rfl
 
 /-- The adjunction comparison `Rb_*(K') ⟶ Rc_*(K'|_E)` along the blow-up of a blow-up square. -/
 noncomputable def pushforwardToExceptional_blowup (I : X.IdealSheafData) (b : X' ⟶ X)
@@ -166,7 +160,7 @@ theorem pushforwardToExceptional_blowup_def (I : X.IdealSheafData) (b : X' ⟶ X
     pushforwardToExceptional_blowup I b K' =
       DerivedCategory.Plus.ι.map
         ((etaleDerivedPushforward b).map (unitApp (I.comap b).subschemeι K') ≫
-          (asIso (pushforwardCompComparison (I.comap b).subschemeι b)).inv.app
+          (pushforwardCompIso (I.comap b).subschemeι b).hom.app
             ((etaleDerivedInverseImage (I.comap b).subschemeι).obj K') ≫
           (composite_pushforwardIso I b).hom.app
             ((etaleDerivedInverseImage (I.comap b).subschemeι).obj K')) :=

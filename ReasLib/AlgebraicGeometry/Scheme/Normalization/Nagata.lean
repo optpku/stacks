@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -36,7 +30,7 @@ theorem isFinite_fromNormalization_of_nagata
     [Scheme.Nagata S] [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens X] [IsReduced X]
     (hfg :
       ∀ x : X, x ∈ genericPoints X →
-        Algebra.FiniteType (S.residueField (f x)) (X.residueField x)) :
+        Algebra.EssFiniteType (S.residueField (f x)) (X.residueField x)) :
     IsFinite f.fromNormalization := sorry
 
 /-- The relative normalization of a reduced finite-type scheme over a Nagata scheme is finite. -/

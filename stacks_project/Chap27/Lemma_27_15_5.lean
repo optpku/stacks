@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -82,7 +76,7 @@ satisfying the section diagram, and the resulting map is uniquely determined by 
 @[stacks 01NR] #check
   (Scheme.RelativeProjTwist.existsPresentation
     𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec :
-    ∀ (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel P
+    ∀ (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel
         sectionRestrict sectionRestrict_spec).Realization),
       ∃ presentation : Scheme.RelativeProjTwist.Presentation 𝒜 A σ sectionGrading P
           (fun U d ↦ (model U d).toEquiv) R.toBase,

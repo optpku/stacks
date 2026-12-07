@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldTraceStalkResolution
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.LocalHomTargetComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldHomCochainComparison
+public import ReasLib.CategoryTheory.Homology.DoubleComplex.TotalComparison.QuasiIso
 public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 
 @[expose] public section
@@ -53,13 +48,67 @@ variable {J K : CochainComplex (Sheaf (Spec (CommRingCat.of k)).smallEtaleTopolo
   (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))) ℕ}
 variable (g : J ⟶ K)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Finite-diagonal first-quadrant totalization preserves a map which is a
 quasi-isomorphism in every specified target column. The hypothesis is on the
 actual Hom columns, not merely on g; no source-flatness claim is hidden here. -/
 theorem total_quasiIso
     (columns : ∀ i : ℕ, QuasiIso
       (((FieldFiniteHomStalk.localHom k h hc (L.X i)).mapHomologicalComplex (ComplexShape.up ℕ)).map g)) :
-    QuasiIso (LocalHomTargetComparison.map h hc (Spec (CommRingCat.of k)) L g) := by sorry
+    QuasiIso (LocalHomTargetComparison.map h hc (Spec (CommRingCat.of k)) L g) := by
+  let Y := Spec (CommRingCat.of k)
+  let e (T : CochainComplex (Sheaf Y.smallEtaleTopology
+      (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))) ℕ) (i : ℕ) :
+      NoncommLocalHomComplex.column h hc Y L T i ≅
+        ((FieldFiniteHomStalk.localHom k h hc (L.X i)).mapHomologicalComplex
+          (ComplexShape.up ℕ)).obj T :=
+    HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) (by
+      intro j j' hj
+      change j + 1 = j' at hj
+      subst j'
+      simp [NoncommLocalHomComplex.column,
+        FieldFiniteHomStalk.localHom, Y])
+  have hcol (i : ℕ) : QuasiIso (LocalHomTargetComparison.columnMap h hc Y L g i) := by
+    apply (quasiIso_iff_of_arrow_mk_iso (LocalHomTargetComparison.columnMap h hc Y L g i)
+      (((FieldFiniteHomStalk.localHom k h hc (L.X i)).mapHomologicalComplex
+        (ComplexShape.up ℕ)).map g)
+      (Arrow.isoMk (e J i) (e K i) (by
+        ext j : 1
+        simp only [e, HomologicalComplex.comp_f, HomologicalComplex.Hom.isoOfComponents_hom_f,
+          Iso.refl_hom, LocalHomTargetComparison.columnMap]
+        ext U α
+        rfl))).2
+    exact columns i
+  have hcols (p : ℤ) : QuasiIso ((LocalHomTargetComparison.bicomplexMap h hc Y L g).f p) := by
+    by_cases hp : 0 ≤ p
+    · rcases (show ∃ i : ℕ, (i : ℤ) = p from ⟨p.toNat, by omega⟩) with ⟨i, rfl⟩
+      letI := hcol i
+      letI : QuasiIso (HomologicalComplex.extendMap
+          (LocalHomTargetComparison.columnMap h hc Y L g i) ComplexShape.embeddingUpNat) :=
+        (HomologicalComplex.quasiIso_extendMap_iff _ _).2 inferInstance
+      haveI : QuasiIso ((LocalHomTargetComparison.bicomplexMap h hc Y L g).f (i : ℤ) ≫
+          (NoncommLocalHomComplex.integerColumnIso h hc Y L K i).hom) := by
+        rw [LocalHomTargetComparison.integerColumnIso_naturality]
+        infer_instance
+      exact quasiIso_of_comp_right _
+        (NoncommLocalHomComplex.integerColumnIso h hc Y L K i).hom
+    · haveI := (NoncommLocalHomComplex.bicomplex_column_negative h hc Y L J p (by omega)).isIso
+        (NoncommLocalHomComplex.bicomplex_column_negative h hc Y L K p (by omega))
+        ((LocalHomTargetComparison.bicomplexMap h hc Y L g).f p)
+      infer_instance
+  haveI := HomologicalComplex₂.Total.Map.quasiIso_of_columnwise
+    (NoncommLocalHomComplex.bicomplex_finiteSupport h hc Y L J)
+    (NoncommLocalHomComplex.bicomplex_finiteSupport h hc Y L K)
+    (LocalHomTargetComparison.bicomplexMap h hc Y L g) hcols
+  haveI : QuasiIso ((NoncommLocalHomComplex.totalIso h hc Y L J).hom ≫
+      LocalHomTargetComparison.integerMap h hc Y L g) := by
+    rw [← LocalHomTargetComparison.totalIso_naturality]
+    infer_instance
+  haveI : QuasiIso (LocalHomTargetComparison.integerMap h hc Y L g) :=
+    quasiIso_of_comp_left (NoncommLocalHomComplex.totalIso h hc Y L J).hom _
+  apply (HomologicalComplex.quasiIso_extendMap_iff _ ComplexShape.embeddingUpNat).1
+  change QuasiIso (LocalHomTargetComparison.integerMap h hc Y L g)
+  infer_instance
 
 theorem shifted_quasiIso
     (columns : ∀ i : ℕ, QuasiIso

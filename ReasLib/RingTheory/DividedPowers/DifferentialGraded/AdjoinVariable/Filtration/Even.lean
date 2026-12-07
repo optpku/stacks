@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Filtration.HomologicalComplex
@@ -18,7 +12,7 @@ public import ReasLib.RingTheory.DividedPowers.DifferentialGraded.AdjoinVariable
 
 An even cell has homogeneous coefficient pieces
 `A_m T^[0] ⊕ A_{m-d} T^[1] ⊕ ⋯`.  This file filters those pieces by an upper bound
-on the divided-monomial exponent.  Since `FilteredObject` uses decreasing integer filtrations,
+on the divided-monomial exponent.  Since `DecreasingFilteredObject` uses decreasing integer filtrations,
 the stage indexed by `p : ℤ` consists of the terms with exponent `i ≤ -p`.
 
 The construction is made on the natural-degree restriction of the actual chain DGA and is then
@@ -144,7 +138,7 @@ def filtration (X : Even.Extension A d f) :
 /-- The natural-degree chain complex of an even cell, valued in filtered modules. -/
 @[stacks 0GZ6 "natural-degree filtered even-cell complex"]
 def filteredNatComplex (X : Even.Extension A d f) :
-    ChainComplex (CategoryTheory.FilteredObject (ModuleCat.{v} R)) ℕ :=
+    ChainComplex (CategoryTheory.DecreasingFilteredObject (ModuleCat.{v} R)) ℕ :=
   (filtration X).filtered
 
 /-- The exponent-filtered cochain complex obtained by placing chain degree `m` in cochain
@@ -261,13 +255,13 @@ theorem succInclusion_projection (X : Even.Extension A d f) (k i : ℕ) :
 def gradedProjection (X : Even.Extension A d f) (k i : ℕ) :
     ((filtration X).term (k + i * (d : ℕ))).gradedPiece (-(i : ℤ)) ⟶
       ModuleCat.of R (A.toChainDGAlgebra.nonnegativePiece k) :=
-  FilteredObject.GradedPiece.desc ((filtration X).term (k + i * (d : ℕ)))
+  DecreasingFilteredObject.GradedPiece.desc ((filtration X).term (k + i * (d : ℕ)))
     (-(i : ℤ)) (projection X k i) (succInclusion_projection X k i)
 
 /-- The coefficient descent and monomial class satisfy the two-sided graded-piece comparison
 specification. -/
 theorem gradedPieceComparison (X : Even.Extension A d f) (k i : ℕ) :
-    FilteredObject.GradedPiece.Comparison
+    DecreasingFilteredObject.GradedPiece.Comparison
       ((filtration X).term (k + i * (d : ℕ))) (-(i : ℤ))
       (projection X k i) (gradedProjection X k i) (monomialClass X k i) := sorry
 

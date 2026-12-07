@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
@@ -54,14 +48,14 @@ theorem etaleAt_of_purity
     f.EtaleAt x := sorry
 
 /-- A morphism of locally Noetherian schemes is étale at a point with normal stalk
-and regular image stalk if it is quasi-finite there, the two stalks have equal
+and regular image stalk if it is finite-type quasi-finite there, the two stalks have equal
 positive Krull dimension, and it is unramified at every one-dimensional
 specialization of that point. -/
 theorem etaleAt_of_unramifiedAt_codimOne_specializations
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
     (x : X) (hX : X.isNormalAt x)
     (hY : IsRegularLocalRing (Y.presheaf.stalk (f.base x)))
-    (hqf : f.QuasiFiniteAt x)
+    (hqf : FiniteType.QuasiFiniteAt f x)
     (hdim : ringKrullDim (X.presheaf.stalk x) = ringKrullDim (Y.presheaf.stalk (f.base x)))
     (hpos : 1 ≤ ringKrullDim (X.presheaf.stalk x))
     (hunr : ∀ x' : X, x' ⤳ x → ringKrullDim (X.presheaf.stalk x') = 1 → f.UnramifiedAt x') :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Cohomology.Pullback
@@ -68,24 +62,17 @@ abbrev CoefficientGlobalLaxMonoidal (a : X ⟶ S)
     _ (coefficientComplexMonoidal a) (coefficientDerived a) _ targetMonoidal
     (globalDerivedFunctor a)
 
-/-- Cup product on the left by `ξ`, after pulling a class back along the triangle. -/
+/-- Cup product on the left by `ξ`, after pulling a class back along the triangle.
+
+The canonical K-flat `CanonicalAction.cupMorphism` needs no strong monoidal
+ordinary localization or caller-supplied lax monoidal structure. -/
 noncomputable def leftCupPullback (sq : CommSq f a b (𝟙 S))
     [IsAffine S]
     [Functor.HasRightDerivedFunctor
       (modulePushforwardToDerived.{u} (Cohomology.coefficientHom sq))
       (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite a.toLRSHom.toShHom))]
-    [MonoidalCategory (coefficientDerived a)]
-    [(DerivedCategory.Qh : HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-      coefficientDerived a).Monoidal]
-    [globalLax : CoefficientGlobalLaxMonoidal a]
     {n : ℕ} (q : ℤ) (ξ : cohomology a (n : ℤ)) :
     Cohomology.overBase b (q - (n : ℤ)) ⟶ Cohomology.overBase a q :=
-  -- Local instance justification (defeq pin): the cup-product API requires the explicit coefficient-sheaf presentation as an instance.
-  letI := coefficientSheafMonoidal a
-  -- Local instance justification (defeq pin): the cup-product API requires the explicit coefficient-complex presentation as an instance.
-  letI := coefficientComplexMonoidal a
-  -- Local instance justification (proof-local temporary data): the generic cup-product API consumes the named lax monoidal interface through typeclass syntax.
-  letI : (globalDerivedFunctor a).LaxMonoidal := globalLax
   ModuleCat.ofHom
     (R := Scheme.globalSectionsRing S)
     (X := Cohomology.overBase b (q - (n : ℤ)))
@@ -94,7 +81,7 @@ noncomputable def leftCupPullback (sq : CommSq f a b (𝟙 S))
         (Cohomology.castDegree a
           ((add_comm (n : ℤ) (q - (n : ℤ))).trans
             (sub_add_cancel q (n : ℤ)))).hom
-          ((cohomologyCupProduct a (n : ℤ) (q - (n : ℤ))).hom
+          ((CanonicalAction.cupMorphism a (n : ℤ) (q - (n : ℤ))).hom
             (ξ ⊗ₜ (Cohomology.pullback sq (q - (n : ℤ))).hom x))
       map_add' := sorry
       map_smul' := sorry }
@@ -106,17 +93,13 @@ theorem leftCupPullback_apply (sq : CommSq f a b (𝟙 S))
     [Functor.HasRightDerivedFunctor
       (modulePushforwardToDerived.{u} (Cohomology.coefficientHom sq))
       (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite a.toLRSHom.toShHom))]
-    [MonoidalCategory (coefficientDerived a)]
-    [(DerivedCategory.Qh : HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-      coefficientDerived a).Monoidal]
-    [CoefficientGlobalLaxMonoidal a]
     {n : ℕ} (q : ℤ)
     (ξ : cohomology a (n : ℤ)) (x : cohomology b (q - (n : ℤ))) :
     (leftCupPullback sq q ξ).hom x =
       (Cohomology.castDegree a
         ((add_comm (n : ℤ) (q - (n : ℤ))).trans
           (sub_add_cancel q (n : ℤ)))).hom
-        ((cohomologyCupProduct a (n : ℤ) (q - (n : ℤ))).hom
+        ((CanonicalAction.cupMorphism a (n : ℤ) (q - (n : ℤ))).hom
           (ξ ⊗ₜ (Cohomology.pullback sq (q - (n : ℤ))).hom x)) := sorry
 
 /-- The degree-`q` source of the Leray–Hirsch map. -/
@@ -139,10 +122,6 @@ noncomputable def cohomologyMap (sq : CommSq f a b (𝟙 S))
     [Functor.HasRightDerivedFunctor
       (modulePushforwardToDerived.{u} (Cohomology.coefficientHom sq))
       (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite a.toLRSHom.toShHom))]
-    [MonoidalCategory (coefficientDerived a)]
-    [(DerivedCategory.Qh : HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-      coefficientDerived a).Monoidal]
-    [CoefficientGlobalLaxMonoidal a]
     {N : ℕ} (n : Fin N → ℕ)
     (ξ : ∀ i, cohomology a (n i : ℤ)) (q : ℤ) :
     degreeSource b n q ⟶ Cohomology.overBase a q :=
@@ -157,10 +136,6 @@ theorem cohomologyMap_lof (sq : CommSq f a b (𝟙 S))
     [Functor.HasRightDerivedFunctor
       (modulePushforwardToDerived.{u} (Cohomology.coefficientHom sq))
       (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite a.toLRSHom.toShHom))]
-    [MonoidalCategory (coefficientDerived a)]
-    [(DerivedCategory.Qh : HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-      coefficientDerived a).Monoidal]
-    [CoefficientGlobalLaxMonoidal a]
     {N : ℕ} (n : Fin N → ℕ)
     (ξ : ∀ i, cohomology a (n i : ℤ)) (q : ℤ) (i : Fin N) :
     (cohomologyMap sq n ξ q).hom.comp
@@ -252,10 +227,6 @@ theorem cohomologyMap_isIso {X Y S : Scheme.{u}} (f : X ⟶ Y)
       (modulePushforwardToDerived.{u} (Cohomology.coefficientHom (fiberSquare sq y)))
       (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite
         (f.fiberToSpecResidueField y).toLRSHom.toShHom))]
-    [MonoidalCategory (coefficientDerived a)]
-    [(DerivedCategory.Qh : HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-      coefficientDerived a).Monoidal]
-    [CoefficientGlobalLaxMonoidal a]
     {N : ℕ} (n : Fin N → ℕ)
     (ξ : ∀ i, cohomology a (n i : ℤ)) (hξ : IsAbsoluteFiberwiseBasis sq n ξ) :
     ∀ q : ℤ, IsIso (cohomologyMap sq n ξ q) := sorry

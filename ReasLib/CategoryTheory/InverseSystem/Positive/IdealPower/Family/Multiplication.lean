@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.Positive.IdealPower.Family
@@ -46,15 +40,6 @@ structure Family.Multiplication
 
 section Construction
 
-/-- The mono evidence used by the normal-subobject universal property comes directly from the
-family, including the identity inclusion in degree zero. -/
-theorem Family.mono_fixedι_app_from_family
-    {I : Ideal A} {F : PNatInverseSystem C} (P : Family I F) (n m : ℕ) :
-    Mono ((P.fixedι n).app (op m)) := by
-  cases n with
-  | zero => exact inferInstanceAs (Mono (𝟙 (F.toSequential.obj (op m))))
-  | succ n => exact (P.isSMulSubobject (Nat.succPNat n) m).1
-
 /-- Scalar multiplication carries the degree-`n` ideal subobject into degree `d + n` at the
 same ambient stage: it is killed by every morphism killing the target ideal subobject. -/
 theorem Family.fixedι_comp_smul_comp_zero
@@ -73,7 +58,7 @@ noncomputable def Family.multiplicationStageMap
     {I : Ideal A} {F : PNatInverseSystem C} (P : Family I F)
     (d n m : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     (P.fixedTower n).obj (op m) ⟶ (P.fixedTower (d + n)).obj (op m) := by
-  letI := P.mono_fixedι_app_from_family (d + n) m
+  letI := P.mono_fixedι_app (d + n) m
   letI := normalMonoOfMono ((P.fixedι (d + n)).app (op m))
   exact (NormalMono.lift' ((P.fixedι (d + n)).app (op m))
     ((P.fixedι n).app (op m) ≫ ((a : A) • 𝟙 _))
@@ -87,7 +72,7 @@ theorem Family.multiplicationStageMap_comp_fixedι
     (d n m : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     P.multiplicationStageMap d n m a ≫ (P.fixedι (d + n)).app (op m) =
       (P.fixedι n).app (op m) ≫ ((a : A) • 𝟙 _) := by
-  letI := P.mono_fixedι_app_from_family (d + n) m
+  letI := P.mono_fixedι_app (d + n) m
   letI := normalMonoOfMono ((P.fixedι (d + n)).app (op m))
   exact (NormalMono.lift' ((P.fixedι (d + n)).app (op m))
     ((P.fixedι n).app (op m) ≫ ((a : A) • 𝟙 _))
@@ -102,7 +87,7 @@ theorem Family.multiplicationStageMap_unique
     (hf : f ≫ (P.fixedι (d + n)).app (op m) =
       (P.fixedι n).app (op m) ≫ ((a : A) • 𝟙 _)) :
     f = P.multiplicationStageMap d n m a := by
-  letI := P.mono_fixedι_app_from_family (d + n) m
+  letI := P.mono_fixedι_app (d + n) m
   exact (cancel_mono ((P.fixedι (d + n)).app (op m))).1
     (hf.trans (P.multiplicationStageMap_comp_fixedι d n m a).symm)
 

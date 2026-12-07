@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
@@ -54,6 +48,7 @@ variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w,
 variable [HasWeakSheafify (topology C J) (Type w)]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ {m n : SimplexCategory} (φ : m ⟶ n),
     (SheafOfModules.restrictScalars.{w} (ringedToposMap C J O φ).structureMap).IsRightAdjoint]

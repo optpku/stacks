@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.ChangeOfRings.PullbackAdjunction.Finite
@@ -63,11 +57,13 @@ theorem relativeCounit_isIso (S : Situation) :
 
 /-- The natural counit isomorphism for relative fibre-product modules. -/
 @[stacks 08KM "relative fibre-product counit isomorphism"]
-noncomputable def relativeCounitIso (S : Situation) :
+noncomputable def relativeCounitIso (S : Situation)
+    (hIso : IsIso (relativeAdjunction S).counit) :
     relativeRightAdjoint S ⋙ S.relativeModuleFunctor ≅ 𝟭 S.relativeModuleCategory :=
-  -- Local instance justification (proof-local temporary data): `asIso` consumes the separately
-  -- stated invertibility proposition without registering a global choice.
-  letI : IsIso (relativeAdjunction S).counit := relativeCounit_isIso S
+  -- The inverse is constructed only from the caller-supplied invertibility witness.  Keeping this
+  -- proposition in the generated type prevents the data definition from silently depending on
+  -- the (currently admitted) source-specific theorem `relativeCounit_isIso`.
+  letI := hIso
   asIso (relativeAdjunction S).counit
 
 /-- Lemma 15.7.4: finite components have a finite relative fibre-product module. -/

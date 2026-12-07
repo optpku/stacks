@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RelativeProjFromSections
@@ -35,7 +29,6 @@ variable (model : ∀ (U : S.affineOpens) (d : ℕ),
   (𝒜 (Int.ofNat d)).val.obj (op (U : S.Opens)) ≃+ sectionGrading U d)
 variable (hModel : ∀ U : S.affineOpens,
   AffineOpenSectionProj.IsAffineOpenSectionModel (sectionGrading U) 𝒜 U (model U))
-variable (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
 variable (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
   (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
 variable (sectionRestrict_spec :
@@ -44,10 +37,8 @@ variable (sectionRestrict_spec :
     model U d
         ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom) ((model U' d).symm x)) =
       (sectionRestrict h).gradedAddHom d x)
-variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec)
-variable (presentation : Scheme.RelativeProjTwist.Presentation 𝒜 A σ sectionGrading P
-  (fun U d ↦ (model U d).toEquiv) (Scheme.relativeProjπ R))
 variable {T : Scheme.{u}} (f : T ⟶ S) (L : T.Modules) [Invertible L]
 variable (ψ : Scheme.RelativeProjTwist.Hom 𝒜 f
   (@RingedSpace.InvertiblePower.gradedAlgebra _ L
@@ -57,6 +48,11 @@ variable (associatedToQuadruples : ∀ d : {n : ℕ // 1 ≤ n},
   (F.degreeFunctor d).IsAssociatedToQuadruples)
 variable (representedPoint : F.toFunctor.obj (op (Scheme.relativeProj R)))
 variable (representedPoint_isUniversal : F.toFunctor.IsRepresentedBy representedPoint)
+variable (representedPoint_isCanonical : ∀ (d : ℕ) (hd : 1 ≤ d),
+  RelativeProjDegreeQuadruple.IsCanonicalTwistUniversalPoint
+    (Scheme.RelativeProjTwist.SerreDescent.presentation 𝒜 hqc A σ sectionGrading model hModel
+      sectionRestrict sectionRestrict_spec R)
+    d hd (associatedToQuadruples ⟨d, hd⟩) representedPoint)
 
 /- Lemma 27.19.1: a multiplicative graded map into the integral powers of an invertible module
 determines a unique canonical open-domain morphism to relative projective spectrum and a
@@ -65,11 +61,14 @@ associated fixed-degree construction whenever the restricted degree is epimorphi
 affine base chart it agrees with the canonical absolute projective section map. -/
 @[stacks 01O9] #check
   (AlgebraicGeometry.Scheme.Modules.existsUnique_relativeProjSectionMap
-      𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
-      R presentation f L ψ associatedToQuadruples representedPoint
-      representedPoint_isUniversal :
-    ∃! c : RelativeProjSectionMap 𝒜 hqc A σ sectionGrading model hModel P
-      sectionRestrict sectionRestrict_spec R presentation f L ψ,
+      𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
+      R f L ψ associatedToQuadruples representedPoint
+      representedPoint_isUniversal representedPoint_isCanonical :
+    ∃! c : RelativeProjSectionMap 𝒜 hqc A σ sectionGrading model hModel
+      (fun U ↦ SerrePresentationConstruction.presentation (sectionGrading U))
+      sectionRestrict sectionRestrict_spec R
+      (Scheme.RelativeProjTwist.SerreDescent.presentation 𝒜 hqc A σ sectionGrading model hModel
+        sectionRestrict sectionRestrict_spec R) f L ψ,
       RelativeProjSectionMap.IsCanonical (𝒜 := 𝒜)
         (associatedToQuadruples := associatedToQuadruples)
         (representedPoint := representedPoint) (c := c))

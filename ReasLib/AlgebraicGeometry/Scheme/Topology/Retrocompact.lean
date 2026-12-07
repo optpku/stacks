@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -31,10 +25,10 @@ subset is compact. -/
 theorem isRetrocompact_iff_forall_isAffineOpen :
     IsRetrocompact E ↔ ∀ U : X.Opens, IsAffineOpen U → IsCompact (E ∩ U) := sorry
 
-/-- On a quasi-separated scheme, an open subset is retrocompact exactly when it is a finite
+/-- On a quasi-compact quasi-separated scheme, an open subset is retrocompact exactly when it is a finite
 union of affine opens. -/
 theorem isRetrocompact_iff_exists_finite_affineOpen_cover
-    [QuasiSeparatedSpace X] (U : X.Opens) :
+    [CompactSpace X] [QuasiSeparatedSpace X] (U : X.Opens) :
     IsRetrocompact (U : Set X) ↔
       ∃ s : Set X.affineOpens, s.Finite ∧
         U = ⨆ V ∈ s, (V : X.Opens) := sorry

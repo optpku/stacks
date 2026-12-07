@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CellReplacement.Functorial
@@ -102,18 +96,85 @@ theorem pullbackCochain_inverts :
       (SheafOfModules.CellReplacement.modelMap a)))
   infer_instance
 
-/-- Derived pullback supplied by the concrete cochain model functor, using the native
-localization lift of its specified maps and formal quasi-isomorphism inverses. -/
-def pullbackUsingCells [HasDerivedCategory Y.Modules] :
-    DerivedCategory Y.Modules ⥤ DerivedCategory X.Modules :=
-  Localization.lift (pullbackCochain f) (pullbackCochain_inverts f)
+/-- Pullback on the actual path-and-quotient localization. Objects are evaluated on the
+specified cell model. A forward edge is its actual pulled-back model map; a reversed
+quasi-isomorphism edge is the unique inverse of that specified map. `Construction.lift`
+implements these formulas by path composition and `Quot.liftOn`, rather than selecting a
+functor via `Localization.functorEquivalence.inverse.obj`. The remaining
+`pullbackModelMap_quasiIso` obligation is used only to invert these specified edges. -/
+def formalPullback :
+    (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Localization ⥤
+      DerivedCategory X.Modules :=
+  Localization.Construction.lift (pullbackCochain f) (pullbackCochain_inverts f)
+
+/-- The formal model has the prescribed objects, independently of edge invertibility. -/
+@[simp]
+theorem formalPullback_obj (A : CochainComplex Y.Modules ℤ) :
+    (formalPullback f).obj
+        ((HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q.obj A) =
+      (pullbackCochain f).obj A := rfl
+
+/-- On positive edges the formal model applies the actual cochain functor. -/
+@[simp]
+theorem formalPullback_map {A B : CochainComplex Y.Modules ℤ} (a : A ⟶ B) :
+    (formalPullback f).map
+        ((HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q.map a) =
+      (pullbackCochain f).map a := by
+  change 𝟙 _ ≫ (pullbackCochain f).map a = _
+  exact Category.id_comp _
+
+/-- A negative edge is sent to the unique inverse of the specified positive edge. -/
+@[simp]
+theorem formalPullback_map_wInv {A B : CochainComplex Y.Modules ℤ}
+    (a : A ⟶ B) (ha : QuasiIso a) :
+    (formalPullback f).map (Localization.Construction.wInv a ha) =
+      @inv _ _ _ _ ((pullbackCochain f).map a) (pullbackCochain_inverts f a ha) := by
+  change 𝟙 _ ≫ @inv _ _ _ _ ((pullbackCochain f).map a)
+    (pullbackCochain_inverts f a ha) = _
+  exact Category.id_comp _
+
+/-- The formal model computes the cochain functor with identity components. This avoids
+transport along an equality of whole functors in the computation isomorphism. -/
+def formalPullback_fac :
+    (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q ⋙ formalPullback f ≅
+      pullbackCochain f :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+    intro A B a
+    change (formalPullback f).map
+      ((HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q.map a) ≫ 𝟙 _ =
+        𝟙 _ ≫ (pullbackCochain f).map a
+    simpa only [Category.comp_id, Category.id_comp] using formalPullback_map f a)
+
+/-- Coordinates in the formal localization for the supplied derived category. The generic
+lift here is applied only to `W.Q`, with mathlib's proved `W.Q_inverts`. Its
+`functorEquivalence.inverse.obj` therefore selects a coordinate functor from a fully proved
+localization universal property, independently of pullback, cells, and their proof debts. -/
+def localizationCoordinates [HasDerivedCategory Y.Modules] :
+    DerivedCategory Y.Modules ⥤
+      (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Localization :=
+  Localization.lift
+    (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q
+    (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q_inverts
     (DerivedCategory.Q (C := Y.Modules))
 
-/-- The native localization comparison keeps the actual cochain model functor. -/
+/-- Evaluate the explicit formal pullback in the supplied derived-category coordinates.
+Only the fixed localization-coordinate equivalence selects objects; the pullback functor
+itself is the path-and-quotient construction, with only specified edge inverses deferred. -/
+def pullbackUsingCells [HasDerivedCategory Y.Modules] :
+    DerivedCategory Y.Modules ⥤ DerivedCategory X.Modules :=
+  localizationCoordinates (Y := Y) ⋙ formalPullback f
+
+/-- The coordinate equivalence followed by the proved path-localization computation keeps
+the actual cochain model functor. -/
 def pullbackUsingCells_fac [HasDerivedCategory Y.Modules] :
     DerivedCategory.Q (C := Y.Modules) ⋙ pullbackUsingCells f ≅ pullbackCochain f :=
-  Localization.fac (pullbackCochain f) (pullbackCochain_inverts f)
-    (DerivedCategory.Q (C := Y.Modules))
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight
+      (Localization.fac
+        (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q
+        (HomologicalComplex.quasiIso Y.Modules (ComplexShape.up ℤ)).Q_inverts
+        (DerivedCategory.Q (C := Y.Modules))) (formalPullback f) ≪≫
+    formalPullback_fac f
 
 /-- Formal localization of the specified cell-model quasi-isomorphism. Its inverse is the
 native localization path of that actual augmentation and underived comparison map. -/
@@ -283,5 +344,78 @@ def compositionDerivedIso :
     (DerivedCategory.Q (C := Z.Modules) ⋙ pullbackUsingCells (f ≫ g))
     (pullbackUsingCells g ⋙ pullbackUsingCells f) (pullbackUsingCells (f ≫ g))
     (compositionOnCochains f g)
+
+end AlgebraicGeometry.AlgebraicSpace.Modules.CellModels
+
+namespace AlgebraicGeometry.AlgebraicSpace.Modules.CellModels
+
+variable {S : Scheme.{u}} {X Y : AlgebraicSpace S}
+  (f : X ⟶ Y) [(pullback f).Additive]
+  [(pullback (𝟙 Y)).Additive] [(pullback (f ≫ 𝟙 Y)).Additive]
+  [HasSheafify (smallEtaleTopology Y) AddCommGrpCat.{u}]
+  [(smallEtaleTopology Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The composition comparison for an identity intermediate pullback certifies the actual
+augmentation on a displayed source model after pullback. -/
+theorem augmentationOnModels_quasiIso (K : CochainComplex Y.Modules ℤ) :
+    QuasiIso (((pullback f).mapHomologicalComplex (ComplexShape.up ℤ)).map
+      (SheafOfModules.CellReplacement.augmentation
+        (SheafOfModules.CellReplacement.model K))) := by
+  let P := (pullback f).mapHomologicalComplex (ComplexShape.up ℤ)
+  let M := middleModel (𝟙 Y) K
+  let e : M ≅ SheafOfModules.CellReplacement.model K :=
+    (NatIso.mapHomologicalComplex (pullbackIdIso Y) (ComplexShape.up ℤ)).app
+        (sourceModel K) ≪≫
+      (Functor.mapHomologicalComplexIdIso Y.Modules (ComplexShape.up ℤ)).app (sourceModel K)
+  haveI : QuasiIso (P.map (SheafOfModules.CellReplacement.augmentation M)) := by
+    let c := (Functor.mapHomologicalComplexCompIso (pullbackCompIso f (𝟙 Y))
+      (ComplexShape.up ℤ)).hom.app (sourceModel K)
+    haveI : QuasiIso (P.map (SheafOfModules.CellReplacement.augmentation M) ≫ c) :=
+      compositionComparison_quasiIso f (𝟙 Y) K
+    exact quasiIso_of_comp_right _ c
+  have hw := SheafOfModules.CellReplacement.modelMap_augmentation e.hom
+  have heq : P.map (SheafOfModules.CellReplacement.modelMap e.hom) ≫
+      P.map (SheafOfModules.CellReplacement.augmentation
+        (SheafOfModules.CellReplacement.model K)) =
+      P.map (SheafOfModules.CellReplacement.augmentation M) ≫ P.map e.hom := by
+    simpa only [Functor.map_comp] using congrArg P.map hw
+  haveI : IsIso (SheafOfModules.CellReplacement.modelMap e.hom) := by
+    change IsIso ((SheafOfModules.CellReplacement.functor (R := structureSheaf Y)).map e.hom)
+    infer_instance
+  haveI : QuasiIso (P.map (SheafOfModules.CellReplacement.modelMap e.hom) ≫
+      P.map (SheafOfModules.CellReplacement.augmentation
+        (SheafOfModules.CellReplacement.model K))) := by
+    rw [heq]
+    infer_instance
+  exact quasiIso_of_comp_left
+    (P.map (SheafOfModules.CellReplacement.modelMap e.hom)) _
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Pullback inverts every quasi-isomorphism between the displayed cell models, including
+maps other than functorial replacement maps. -/
+theorem map_quasiIso_between_models [HasDerivedCategory X.Modules]
+    {K L : CochainComplex Y.Modules ℤ}
+    (a : SheafOfModules.CellReplacement.model K ⟶ SheafOfModules.CellReplacement.model L)
+    (ha : QuasiIso a) :
+    QuasiIso (((pullback f).mapHomologicalComplex (ComplexShape.up ℤ)).map a) := by
+  let P := (pullback f).mapHomologicalComplex (ComplexShape.up ℤ)
+  haveI := augmentationOnModels_quasiIso f K
+  haveI := augmentationOnModels_quasiIso f L
+  haveI := pullbackModelMap_quasiIso f a ha
+  have hw := SheafOfModules.CellReplacement.modelMap_augmentation a
+  have heq : P.map (SheafOfModules.CellReplacement.augmentation
+      (SheafOfModules.CellReplacement.model K)) ≫ P.map a =
+      P.map (SheafOfModules.CellReplacement.modelMap a) ≫
+        P.map (SheafOfModules.CellReplacement.augmentation
+          (SheafOfModules.CellReplacement.model L)) := by
+    simpa only [Functor.map_comp] using (congrArg P.map hw).symm
+  haveI : QuasiIso (P.map (SheafOfModules.CellReplacement.augmentation
+      (SheafOfModules.CellReplacement.model K)) ≫ P.map a) := by
+    rw [heq]
+    infer_instance
+  exact quasiIso_of_comp_left
+    (P.map (SheafOfModules.CellReplacement.augmentation
+      (SheafOfModules.CellReplacement.model K))) (P.map a)
 
 end AlgebraicGeometry.AlgebraicSpace.Modules.CellModels

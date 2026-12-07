@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.IsomorphismClasses
@@ -37,6 +32,12 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.ProEt
 
+-- Pin the weak sheafification instance exposed by `HasSheafify` locally.  The
+-- sheafification API consumes the underlying `IsRightAdjoint` instance, and
+-- leaving its projection to global typeclass search causes a deterministic
+-- timeout in this file's higher-universe context.
+attribute [local instance] HasSheafify.isRightAdjoint
+
 /-- The presheaf on `X.ProEt` sending `U` to the abelian group of all maps of
 points `U.left → A`. -/
 def functionPresheaf (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGroup A] :
@@ -54,8 +55,47 @@ def functionPresheaf (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGroup A] :
 /-- The function presheaf of all point-set maps is a sheaf for the small
 pro-étale topology. -/
 theorem functionPresheaf_isSheaf (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGroup A] :
-    Presheaf.IsSheaf (topology X) (functionPresheaf X A) :=
-  sorry
+    Presheaf.IsSheaf (topology X) (functionPresheaf X A) := by
+  classical
+  apply (Presheaf.isSheaf_iff_isSheaf_forget _ _ (CategoryTheory.forget AddCommGrpCat)).2
+  rw [isSheaf_iff_isSheaf_of_type]
+  letI : (ProEt.precoverage X).IsStableUnderBaseChange :=
+    inferInstanceAs ((Scheme.proetalePrecoverage.comap
+      (ProEt.forget X ⋙ Over.forget X)).IsStableUnderBaseChange)
+  apply (Precoverage.isSheaf_toGrothendieck_iff_of_isStableUnderBaseChange _).2
+  intro U R hR
+  let F := ProEt.forget X ⋙ Over.forget X
+  have hsurj : R ∈ Types.jointlySurjectivePrecoverage.comap (F ⋙ Scheme.forget) U := by
+    rw [Precoverage.comap_comp]
+    exact (Precoverage.comap_monotone (F := F)
+      (le_trans (show Scheme.proetalePrecoverage ≤ Scheme.precoverage @WeaklyEtale
+        from inf_le_right) inf_le_left)) U hR
+  rw [Presieve.mem_comap_jointlySurjectivePrecoverage_iff] at hsurj
+  intro s hs
+  choose V f hf y hy using hsurj
+  let t : U.left → A := fun x ↦ s (f x) (hf x) (y x)
+  have agree {V W : X.ProEt} (f : V ⟶ U) (g : W ⟶ U) (hf : R f) (hg : R g)
+      (v : V.left) (w : W.left) (hvw : f.left v = g.left w) :
+      s f hf v = s g hg w := by
+    letI : HasPullback f g := hasLimitOfHasLimitsOfShape _
+    letI : PreservesLimit (cospan f g) F :=
+      PreservesLimitsOfShape.preservesLimit (F := F) (K := cospan f g)
+    have hp : IsPullback (F.map (pullback.fst f g)) (F.map (pullback.snd f g))
+        (F.map f) (F.map g) := by
+      exact (IsPullback.of_hasPullback f g).map F
+    obtain ⟨z, hzv, hzw⟩ := Scheme.exists_preimage_of_isPullback hp v w hvw
+    have he := congrFun (hs (pullback.fst f g) (pullback.snd f g) hf hg pullback.condition) z
+    exact hzv ▸ hzw ▸ he
+  have ht : s.IsAmalgamation t := by
+    intro W g hg
+    funext w
+    exact agree (f (g.left w)) g (hf _) hg (y _) w (hy _)
+  refine ⟨t, ht, ?_⟩
+  intro t' ht'
+  funext x
+  calc
+    t' x = t' ((f x).left (y x)) := congrArg t' (hy x).symm
+    _ = t x := congrFun (ht' (f x) (hf x)) (y x)
 
 /-- The abelian sheaf of all point-set maps `U.left → A` on the small pro-étale
 site of `X`. -/
@@ -94,13 +134,18 @@ theorem constantToFunction_app_eq (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGr
     (toSheafify (topology X)
           ((Functor.const X.ProEtᵒᵖ).obj (AddCommGrpCat.of A))).app (op U) ≫
         (constantToFunction X A).hom.app (op U) =
-      AddCommGrpCat.ofHom (Pi.constAddMonoidHom U.left A) :=
-  sorry
+      AddCommGrpCat.ofHom (Pi.constAddMonoidHom U.left A) := by
+  exact congrArg (fun η ↦ η.app (op U))
+    (toSheafify_sheafifyLift (topology X) (constantToFunctionPresheaf X A)
+      (functionPresheaf_isSheaf X A))
 
 /-- The sheaf cokernel `F` of `underline(A) ⟶ fun(-, A)` on `X.ProEt`. -/
 def functionsModLocallyConstant (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGroup A]
     [HasSheafify (topology X) AddCommGrpCat.{u + 1}] :
     Sheaf (topology X) AddCommGrpCat.{u + 1} :=
+  letI : HasCokernels (Sheaf (topology X) AddCommGrpCat.{u + 1}) := Abelian.has_cokernels
+  letI : HasCokernel (constantToFunction X A) :=
+    HasCokernels.has_colimit (constantToFunction X A)
   cokernel (constantToFunction X A)
 
 /-- The short complex `underline(A) ⟶ fun(-, A) ⟶ F` of abelian sheaves on
@@ -108,6 +153,9 @@ def functionsModLocallyConstant (X : Scheme.{u}) (A : Type (u + 1)) [AddCommGrou
 def functionsModLocallyConstantSequence (X : Scheme.{u}) (A : Type (u + 1))
     [AddCommGroup A] [HasSheafify (topology X) AddCommGrpCat.{u + 1}] :
     ShortComplex (Sheaf (topology X) AddCommGrpCat.{u + 1}) :=
+  letI : HasCokernels (Sheaf (topology X) AddCommGrpCat.{u + 1}) := Abelian.has_cokernels
+  letI : HasCokernel (constantToFunction X A) :=
+    HasCokernels.has_colimit (constantToFunction X A)
   ShortComplex.mk (constantToFunction X A) (cokernel.π (constantToFunction X A))
     (cokernel.condition (constantToFunction X A))
 

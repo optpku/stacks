@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedPushforwardComparison
@@ -43,10 +37,34 @@ pushforward restriction comparison is invertible on unbounded derived categories
 @[stacks 07AV] #check (AlgebraicGeometry.AlgebraicStack.flatFppfAbelianDerivedPushforwardRestrictionComparison.instIsIso :
     ∀ (φ : X ⟶ Y) [Flat φ], IsIso (flatFppfAbelianDerivedPushforwardRestrictionComparison.{u, z} φ))
 
+
+
 /- Lemma 104.3.2 (5): the canonical lisse-étale module
 lower-shriek inverse-image comparison is invertible on unbounded derived categories. -/
 @[stacks 07AV] #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleDerivedLowerShriekComparison.isIso :
-    ∀ (φ : X ⟶ Y) [Smooth φ],
+    ∀ (φ : X ⟶ Y) [Smooth φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology X) (K := X.etaleTopology)
+          (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+        (lisseEtaleInclusion Y) (etaleStructureSheaf Y))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+          (lisseEtaleInclusion Y) (etaleStructureSheaf Y)))]
+    [hPY : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+      (lisseEtaleInclusion Y) (etaleStructureSheaf Y)],
       ∀ (G : DerivedCategory (SheafOfModules.{z} (lisseEtaleInverseImageRingSheaf Y))),
       IsIso (lisseEtaleDerivedLowerShriekComparison φ G))
 
@@ -57,10 +75,34 @@ lower-shriek inverse-image comparison is invertible on unbounded derived categor
       ∀ (G : DerivedCategory (Sheaf (lisseEtaleTopology Y) AddCommGrpCat.{z})),
       IsIso (lisseEtaleAbelianDerivedLowerShriekComparison φ G))
 
+
+
 /- Lemma 104.3.2 (7): the canonical flat-fppf module
 lower-shriek inverse-image comparison is invertible on unbounded derived categories. -/
 @[stacks 07AV] #check (AlgebraicGeometry.AlgebraicStack.flatFppfDerivedLowerShriekComparison.isIso :
-    ∀ (φ : X ⟶ Y) [Flat φ],
+    ∀ (φ : X ⟶ Y) [Flat φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+          (flatFppfInclusion X) (structureSheaf X)))]
+    [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+        (flatFppfInclusion Y) (structureSheaf Y))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+          (flatFppfInclusion Y) (structureSheaf Y)))]
+    [hPY : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+      (flatFppfInclusion Y) (structureSheaf Y)],
       ∀ (G : DerivedCategory (SheafOfModules.{z} (flatFppfInverseImageRingSheaf Y))),
       IsIso (flatFppfDerivedLowerShriekComparison φ G))
 

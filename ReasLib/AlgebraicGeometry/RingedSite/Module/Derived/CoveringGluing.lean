@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
@@ -54,24 +48,24 @@ def CoveringFamily.overlapπ₂ (𝒰 : FormalCoproduct.{ι} (Over X)) (i j : �
 /-- The overlap object is the chosen fibre product of the structure maps. -/
 theorem CoveringFamily.overlap_eq (𝒰 : FormalCoproduct.{ι} (Over X)) (i j : 𝒰.I) :
     CoveringFamily.overlap 𝒰 i j = pullback (𝒰.obj i).hom (𝒰.obj j).hom :=
-  sorry
+  rfl
 
 /-- The first overlap projection is `pullback.fst`. -/
 theorem CoveringFamily.overlapπ₁_eq (𝒰 : FormalCoproduct.{ι} (Over X)) (i j : 𝒰.I) :
     CoveringFamily.overlapπ₁ 𝒰 i j = pullback.fst (𝒰.obj i).hom (𝒰.obj j).hom :=
-  sorry
+  rfl
 
 /-- The second overlap projection is `pullback.snd`. -/
 theorem CoveringFamily.overlapπ₂_eq (𝒰 : FormalCoproduct.{ι} (Over X)) (i j : 𝒰.I) :
     CoveringFamily.overlapπ₂ 𝒰 i j = pullback.snd (𝒰.obj i).hom (𝒰.obj j).hom :=
-  sorry
+  rfl
 
 /-- The two projections `U_i ×_X U_j ⟶ X` agree. -/
 theorem CoveringFamily.overlap_condition (𝒰 : FormalCoproduct.{ι} (Over X))
     (i j : 𝒰.I) :
     CoveringFamily.overlapπ₁ 𝒰 i j ≫ (𝒰.obj i).hom =
-      CoveringFamily.overlapπ₂ 𝒰 i j ≫ (𝒰.obj j).hom :=
-  sorry
+      CoveringFamily.overlapπ₂ 𝒰 i j ≫ (𝒰.obj j).hom := by
+  exact pullback.condition
 
 /-- The triple fibre product `U_i ×_X U_j ×_X U_k`. -/
 def CoveringFamily.triple (𝒰 : FormalCoproduct.{ι} (Over X)) (i j k : 𝒰.I) : C :=
@@ -107,28 +101,30 @@ theorem CoveringFamily.triple_eq (𝒰 : FormalCoproduct.{ι} (Over X))
     (i j k : 𝒰.I) :
     CoveringFamily.triple 𝒰 i j k =
       pullback (CoveringFamily.overlapπ₁ 𝒰 i j ≫ (𝒰.obj i).hom) (𝒰.obj k).hom :=
-  sorry
+  rfl
 
 /-- The two projections `U_ijk ⟶ U_i` agree. -/
 theorem CoveringFamily.tripleπ₁₂_comp_overlapπ₁ (𝒰 : FormalCoproduct.{ι} (Over X))
     (i j k : 𝒰.I) :
     CoveringFamily.tripleπ₁₂ 𝒰 i j k ≫ CoveringFamily.overlapπ₁ 𝒰 i j =
-      CoveringFamily.tripleπ₁₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₁ 𝒰 i k :=
-  sorry
+      CoveringFamily.tripleπ₁₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₁ 𝒰 i k := by
+  symm
+  exact pullback.lift_fst _ _ _
 
 /-- The two projections `U_ijk ⟶ U_j` agree. -/
 theorem CoveringFamily.tripleπ₁₂_comp_overlapπ₂ (𝒰 : FormalCoproduct.{ι} (Over X))
     (i j k : 𝒰.I) :
     CoveringFamily.tripleπ₁₂ 𝒰 i j k ≫ CoveringFamily.overlapπ₂ 𝒰 i j =
-      CoveringFamily.tripleπ₂₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₁ 𝒰 j k :=
-  sorry
+      CoveringFamily.tripleπ₂₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₁ 𝒰 j k := by
+  symm
+  exact pullback.lift_fst _ _ _
 
 /-- The two projections `U_ijk ⟶ U_k` agree. -/
 theorem CoveringFamily.tripleπ₁₃_comp_overlapπ₂ (𝒰 : FormalCoproduct.{ι} (Over X))
     (i j k : 𝒰.I) :
     CoveringFamily.tripleπ₁₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₂ 𝒰 i k =
-      CoveringFamily.tripleπ₂₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₂ 𝒰 j k :=
-  sorry
+      CoveringFamily.tripleπ₂₃ 𝒰 i j k ≫ CoveringFamily.overlapπ₂ 𝒰 j k := by
+  exact (pullback.lift_snd _ _ _).trans (pullback.lift_snd _ _ _).symm
 
 /-- A covering-indexed derived glueing datum: objects `E_i` of
 `ModuleDerived (C.localization U_i)` and cocycle isomorphisms
@@ -221,8 +217,8 @@ theorem spec (G : CoveringFamily C X 𝒰) (i j k : 𝒰.I) :
           (G.obj k) ≪≫
         ((restrictionCompIso C.structureSheaf
             (abelianOver := fun U => localizedModuleCatAbelian U) (overlapπ₂ 𝒰 i k) (tripleπ₁₃ 𝒰 i j k)).app
-              (G.obj k)) :=
-  sorry
+              (G.obj k)) := by
+  exact G.iso_comp i j k
 
 /-- The tautological covering glueing datum attached to a global object `E` of
 `ModuleDerived (C.localization X)`. -/
@@ -245,7 +241,7 @@ theorem ofGlobal_obj (𝒰 : FormalCoproduct.{ι} (Over X))
     (E : ModuleDerived.{w} (C.localization X)) (i : 𝒰.I) :
     (ofGlobal 𝒰 E).obj i = (restrictionDerived C.structureSheaf
         (abelianOver := fun U => localizedModuleCatAbelian U) (𝒰.obj i).hom).obj E :=
-  sorry
+  rfl
 
 /-- The overlap isomorphism of `ofGlobal E` is the canonical restriction comparison. -/
 theorem ofGlobal_iso (𝒰 : FormalCoproduct.{ι} (Over X))
@@ -257,7 +253,7 @@ theorem ofGlobal_iso (𝒰 : FormalCoproduct.{ι} (Over X))
             (abelianOver := fun U => localizedModuleCatAbelian U) pullback.condition).app E ≪≫
         (restrictionCompIso C.structureSheaf
             (abelianOver := fun U => localizedModuleCatAbelian U) (𝒰.obj j).hom (overlapπ₂ 𝒰 i j)).app E :=
-  sorry
+  rfl
 
 /-- Negative self-Ext sheaves of each `E_i` vanish: for every arrow `V ⟶ U_i` and
 every `t > 0`, the Hom-space `Hom((E_i|_V)⟦t⟧, E_i|_V)` is a subsingleton. -/
@@ -280,7 +276,7 @@ theorem negativeSheafSelfExt_iff (G : CoveringFamily C X 𝒰) :
                 (abelianOver := fun U => localizedModuleCatAbelian U) f).obj (G.obj i))⟦t⟧ ⟶
               (restrictionDerived C.structureSheaf
                   (abelianOver := fun U => localizedModuleCatAbelian U) f).obj (G.obj i)) :=
-  sorry
+  Iff.rfl
 
 /-- The objects `E_i` are uniformly bounded below: a single integer `t` kills
 homology of every `E_i` in degrees `< t`. -/
@@ -293,7 +289,7 @@ theorem uniformlyBoundedBelow_iff (G : CoveringFamily C X 𝒰) :
     G.uniformlyBoundedBelow ↔
       ∃ t : ℤ, ∀ (i : 𝒰.I) (p : ℤ), p < t →
         IsZero ((DerivedCategory.homologyFunctor _ p).obj (G.obj i)) :=
-  sorry
+  Iff.rfl
 
 /-- A solution of a covering glueing datum is a global object `E` of
 `ModuleDerived (C.localization X)` with isomorphisms `ρ_i : E|_{U_i} ≅ E_i`
@@ -335,8 +331,8 @@ theorem IsCompatibleIso.w {G : CoveringFamily C X 𝒰} {S S' : Solution G}
     {e : S.obj ≅ S'.obj} (h : IsCompatibleIso S S' e) (i : 𝒰.I) :
     (restrictionDerived C.structureSheaf
         (abelianOver := fun U => localizedModuleCatAbelian U) (𝒰.obj i).hom).map e.hom ≫ (S'.iso i).hom =
-      (S.iso i).hom :=
-  sorry
+      (S.iso i).hom := by
+  exact h i
 
 /-- The tautological solution of `ofGlobal E`. -/
 def ofGlobal (𝒰 : FormalCoproduct.{ι} (Over X))
@@ -344,13 +340,17 @@ def ofGlobal (𝒰 : FormalCoproduct.{ι} (Over X))
     Solution (CoveringFamily.ofGlobal 𝒰 E) where
   obj := E
   iso i := Iso.refl _
-  iso_comp := sorry
+  iso_comp := by
+    intro i j
+    simp [CoveringFamily.ofGlobal]
+    exact congrArg (Iso.trans _)
+      (congrArg (Iso.trans _) (Iso.trans_refl _).symm)
 
 /-- The global object of the tautological solution is the original object. -/
 theorem ofGlobal_obj (𝒰 : FormalCoproduct.{ι} (Over X))
     (E : ModuleDerived.{w} (C.localization X)) :
     (ofGlobal 𝒰 E).obj = E :=
-  sorry
+  rfl
 
 end Solution
 

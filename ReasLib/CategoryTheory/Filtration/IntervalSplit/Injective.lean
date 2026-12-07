@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Finite
@@ -28,7 +22,7 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.IntervalSplit
+namespace CategoryTheory.DecreasingFilteredObject.IntervalSplit
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
@@ -69,7 +63,7 @@ def Stage.gradedRetract (a b : ℤ) (J : Set.Icc a b → C)
 `F^(i+1)`. The primitive ambient extension tests monomorphy itself; only the original
 summand injectivity certificates are used to select maps. -/
 def extendHom (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
-    (A B : FilteredObject C) (f : A.obj ⟶ ⨁ J) (u : A.obj ⟶ B.obj) :
+    (A B : DecreasingFilteredObject C) (f : A.obj ⟶ ⨁ J) (u : A.obj ⟶ B.obj) :
     B.obj ⟶ ⨁ J := by
   letI (i : Set.Icc a b) := hJ i
   exact biproduct.lift fun i ↦
@@ -81,7 +75,7 @@ def extendHom (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
 
 /-- The explicit quotient formula preserves filtration on strict-monomorphism inputs. -/
 theorem extendHom_preserves (a b : ℤ) (J : Set.Icc a b → C)
-    (hJ : ∀ i, Injective (J i)) {A B : FilteredObject C}
+    (hJ : ∀ i, Injective (J i)) {A B : DecreasingFilteredObject C}
     (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
     [Mono u.hom] (hu : Hom.Strict u) (p : ℤ) :
     ((filteredObject a b J).obj.filtration.stage p).Factors
@@ -89,7 +83,7 @@ theorem extendHom_preserves (a b : ℤ) (J : Set.Icc a b → C)
 
 /-- The filtered extension into the canonical interval-split model. -/
 def extend (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
-    {A B : FilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
+    {A B : DecreasingFilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
     [Mono u.hom] (hu : Hom.Strict u) : B ⟶ (filteredObject a b J).obj :=
   Hom.mk (extendHom a b J hJ A B f.hom u.hom)
     (extendHom_preserves a b J hJ f u hu)
@@ -97,37 +91,38 @@ def extend (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
 /-- The bundled extension has the displayed ambient quotient formula. -/
 @[simp]
 theorem extend_hom (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
-    {A B : FilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
+    {A B : DecreasingFilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
     [Mono u.hom] (hu : Hom.Strict u) :
     (extend a b J hJ f u hu).hom = extendHom a b J hJ A B f.hom u.hom := rfl
 
 /-- The extension restricts to the given map. -/
 theorem extend_fac (a b : ℤ) (J : Set.Icc a b → C) (hJ : ∀ i, Injective (J i))
-    {A B : FilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
+    {A B : DecreasingFilteredObject C} (f : A ⟶ (filteredObject a b J).obj) (u : A ⟶ B)
     [Mono u.hom] (hu : Hom.Strict u) : u ≫ extend a b J hJ f u hu = f := sorry
 
 namespace FilteredInjective
 
-/-- An interval-split filtered object is filtered injective when each of its summands is
-injective, with the component hypothesis supplied explicitly. -/
+/-- Canonical explicit construction of filtered injectivity for an interval-split object whose
+summands are injective.  The `filteredInjective` instance below is only the typeclass-facing
+registration of this construction. -/
 theorem of_components (a b : ℤ) (J : Set.Icc a b → C)
     (hJ : ∀ i, Injective (J i)) :
-    FilteredObject.IsFilteredInjective (filteredObject a b J).obj := by
+    DecreasingFilteredObject.IsFilteredInjective (filteredObject a b J).obj := by
   letI (p : ℤ) := Stage.injective a b J hJ p
   exact ⟨fun p ↦ (Stage.gradedRetract a b J hJ p).injective⟩
 
 end FilteredInjective
 
-/-- The interval-split filtered object associated to an injective family is filtered injective. -/
+/-- Typeclass registration of `FilteredInjective.of_components` for an injective family. -/
 instance filteredInjective (a b : ℤ) (J : Set.Icc a b → C)
     [∀ i, Injective (J i)] :
-    FilteredObject.IsFilteredInjective (filteredObject a b J).obj :=
+    DecreasingFilteredObject.IsFilteredInjective (filteredObject a b J).obj :=
   FilteredInjective.of_components a b J (fun _ ↦ inferInstance)
 
 /-- A finite filtered object has an injective interval presentation if it is isomorphic to the
 canonical interval-split object attached to a finite family of injective objects. -/
 @[stacks 05TP "injective interval presentation predicate"]
-def HasInjectivePresentation (I : FilteredObject.Finite.category C) : Prop :=
+def HasInjectivePresentation (I : DecreasingFilteredObject.Finite.category C) : Prop :=
   ∃ a b : ℤ, a ≤ b ∧ ∃ J : Set.Icc a b → C,
     (∀ i, Injective (J i)) ∧ Nonempty (I ≅ filteredObject a b J)
 
@@ -137,7 +132,7 @@ The lower and upper bounds, the summand family, its injectivity certificates, an
 isomorphism are all exposed as fields.  This is the reusable data owner; the older
 `HasInjectivePresentation` predicate remains the proposition-level existence interface. -/
 @[stacks 05TP "injective interval presentation data"]
-structure InjectivePresentation (I : FilteredObject.Finite.category C) where
+structure InjectivePresentation (I : DecreasingFilteredObject.Finite.category C) where
   /-- The lower endpoint of the interval. -/
   lower : ℤ
   /-- The upper endpoint of the interval. -/
@@ -153,19 +148,11 @@ structure InjectivePresentation (I : FilteredObject.Finite.category C) where
 
 namespace InjectivePresentation
 
-/-- The source-facing specification carried by an injective interval presentation. -/
-@[stacks 05TP "injective interval presentation specification"]
-abbrev Spec {I : FilteredObject.Finite.category C}
-    (P : InjectivePresentation I) : Prop :=
-  P.lower ≤ P.upper ∧
-    (∀ i, Injective (P.family i)) ∧
-      Nonempty (I ≅ filteredObject P.lower P.upper P.family)
-
 /-- The canonical interval-split model carried by a presentation. -/
 @[stacks 05TP "injective presentation model"]
-noncomputable abbrev model {I : FilteredObject.Finite.category C}
+noncomputable abbrev model {I : DecreasingFilteredObject.Finite.category C}
     (P : InjectivePresentation I) :
-    FilteredObject.Finite.category C :=
+    DecreasingFilteredObject.Finite.category C :=
   filteredObject P.lower P.upper P.family
 
 /-- Transport an injective interval presentation along an isomorphism of finite filtered objects.
@@ -173,7 +160,7 @@ noncomputable abbrev model {I : FilteredObject.Finite.category C}
 The interval data are retained verbatim; only the comparison isomorphism is composed with the
 transport isomorphism. -/
 @[stacks 05TP "transport of injective interval presentations"]
-def ofIso {I J : FilteredObject.Finite.category C} (e : I ≅ J)
+def ofIso {I J : DecreasingFilteredObject.Finite.category C} (e : I ≅ J)
     (P : InjectivePresentation J) : InjectivePresentation I where
   lower := P.lower
   upper := P.upper
@@ -184,22 +171,16 @@ def ofIso {I J : FilteredObject.Finite.category C} (e : I ≅ J)
 
 /-- An explicit presentation implies the proposition-level presentation predicate. -/
 @[stacks 05TP]
-theorem hasPresentation {I : FilteredObject.Finite.category C}
+theorem hasPresentation {I : DecreasingFilteredObject.Finite.category C}
     (P : InjectivePresentation I) :
     HasInjectivePresentation I :=
   ⟨P.lower, P.upper, P.lower_le_upper, P.family, P.injective, ⟨P.iso⟩⟩
 
 /-- The underlying finite filtered object of an explicit presentation is filtered injective. -/
 @[stacks 05TP]
-theorem isFilteredInjective {I : FilteredObject.Finite.category C}
+theorem isFilteredInjective {I : DecreasingFilteredObject.Finite.category C}
     (P : InjectivePresentation I) :
-    FilteredObject.IsFilteredInjective I.obj := sorry
-
-/-- Every explicit presentation satisfies its source-facing specification. -/
-@[stacks 05TP "injective interval presentation specification"]
-theorem spec {I : FilteredObject.Finite.category C}
-    (P : InjectivePresentation I) : Spec P :=
-  ⟨P.lower_le_upper, P.injective, ⟨P.iso⟩⟩
+    DecreasingFilteredObject.IsFilteredInjective I.obj := sorry
 
 end InjectivePresentation
 
@@ -207,7 +188,7 @@ namespace HasInjectivePresentation
 
 /-- The proposition-level predicate is equivalent to nonempty explicit presentation data. -/
 @[stacks 05TP]
-theorem iff_nonempty (I : FilteredObject.Finite.category C) :
+theorem iff_nonempty (I : DecreasingFilteredObject.Finite.category C) :
     HasInjectivePresentation I ↔ Nonempty (InjectivePresentation I) := by
   constructor
   · rintro ⟨a, b, hab, J, hJ, ⟨e⟩⟩
@@ -217,45 +198,33 @@ theorem iff_nonempty (I : FilteredObject.Finite.category C) :
 
 /-- Choose explicit presentation data from a proof of the proposition-level predicate.
 
-The choice is encapsulated behind this owner and its specification theorem, so downstream code
-can use the named projections instead of inspecting an existential witness. -/
+The choice is encapsulated behind this owner, so downstream code can use the named projections
+instead of inspecting an existential witness. -/
 @[stacks 05TP "chosen injective interval presentation"]
-noncomputable def choose {I : FilteredObject.Finite.category C}
+noncomputable def choose {I : DecreasingFilteredObject.Finite.category C}
     (hI : HasInjectivePresentation I) : InjectivePresentation I :=
   Classical.choice ((iff_nonempty I).mp hI)
-
-/-- The chosen presentation has the explicit source-facing specification. -/
-@[stacks 05TP "chosen injective interval presentation specification"]
-theorem choose_spec {I : FilteredObject.Finite.category C}
-    (hI : HasInjectivePresentation I) :
-    InjectivePresentation.Spec (choose hI) := (choose hI).spec
 
 end HasInjectivePresentation
 
 namespace FilteredInjective
 
-/-- An explicit injective interval presentation supplies filtered-injectivity of its object. -/
-@[stacks 05TP]
-theorem ofPresentation {I : FilteredObject.Finite.category C}
-    (P : InjectivePresentation I) :
-    FilteredObject.IsFilteredInjective I.obj := sorry
-
 /-- An injective interval presentation equips a finite filtered object with the canonical
 filtered-injective structure. -/
-theorem of_hasPresentation (I : FilteredObject.Finite.category C)
+theorem of_hasPresentation (I : DecreasingFilteredObject.Finite.category C)
     (hI : HasInjectivePresentation I) :
-    FilteredObject.IsFilteredInjective I.obj := sorry
+    DecreasingFilteredObject.IsFilteredInjective I.obj := sorry
 
 /-- Every finite filtered-injective object admits an injective interval presentation. -/
-theorem hasPresentation (I : FilteredObject.Finite.category C)
-    [FilteredObject.IsFilteredInjective I.obj] :
+theorem hasPresentation (I : DecreasingFilteredObject.Finite.category C)
+    [DecreasingFilteredObject.IsFilteredInjective I.obj] :
     HasInjectivePresentation I := sorry
 
 /-- Lemma 13.26.2 (`05TP`): finite filtered-injective objects are exactly the finite filtered
 objects admitting an injective interval presentation. -/
 @[stacks 05TP]
-theorem iff_hasPresentation (I : FilteredObject.Finite.category C) :
-    FilteredObject.IsFilteredInjective I.obj ↔ HasInjectivePresentation I := sorry
+theorem iff_hasPresentation (I : DecreasingFilteredObject.Finite.category C) :
+    DecreasingFilteredObject.IsFilteredInjective I.obj ↔ HasInjectivePresentation I := sorry
 
 end FilteredInjective
 
@@ -264,10 +233,10 @@ namespace InjectivePresentation
 /-- Explicit injective interval presentation data are available for every finite
 filtered-injective object. -/
 @[stacks 05TP "existence of injective interval presentation data"]
-theorem nonempty (I : FilteredObject.Finite.category C)
-    [FilteredObject.IsFilteredInjective I.obj] :
+theorem nonempty (I : DecreasingFilteredObject.Finite.category C)
+    [DecreasingFilteredObject.IsFilteredInjective I.obj] :
     Nonempty (InjectivePresentation I) := sorry
 
 end InjectivePresentation
 
-end CategoryTheory.FilteredObject.IntervalSplit
+end CategoryTheory.DecreasingFilteredObject.IntervalSplit

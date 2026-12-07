@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.Ring.Limits
+public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Basic
 import Mathlib.Tactic.CrossRefAttribute
@@ -167,14 +162,25 @@ abbrev moduleGlobalSectionsAdditiveFunctor (X : RingedSite.{u, v, w})
   SheafOfModules.toSheaf.{z} X.structureSheaf ⋙
     Sheaf.Γ X.siteTopology AddCommGrpCat.{z}
 
-/-- Forgetting the `Γ(𝒞, 𝒪_X)`-module structure on global sections recovers the additive
-global-sections functor. -/
-theorem moduleGlobalSectionsForget_eq (X : RingedSite.{u, v, w})
-    [UnivLE.{u, w}] [UnivLE.{u, z}]
+namespace ModuleSections
+
+variable (X : RingedSite.{u, v, w}) [UnivLE.{u, w}] [UnivLE.{u, z}]
+
+/-- Forgetting global scalars commutes with the limit defining sections.  This is a
+natural isomorphism, rather than an equality of independently chosen right adjoints. -/
+def globalSectionsForgetIso
     [HasWeakSheafify X.siteTopology AddCommGrpCat.{z}]
     [HasGlobalSectionsFunctor X.siteTopology AddCommGrpCat.{z}] :
     moduleGlobalSectionsFunctor.{z} X ⋙
-        forget₂ (_root_.ModuleCat.{z} (globalSectionsRing X)) AddCommGrpCat.{z} =
-      moduleGlobalSectionsAdditiveFunctor.{z} X := sorry
+        forget₂ (_root_.ModuleCat.{z} (globalSectionsRing X)) AddCommGrpCat.{z} ≅
+      moduleGlobalSectionsAdditiveFunctor.{z} X := by
+  letI := moduleGlobalSectionsHasLimitsOfShape.{z} X
+  exact Functor.isoWhiskerLeft (moduleGlobalSectionsDiagramFunctor.{z} X)
+      (preservesLimitNatIso
+        (forget₂ (_root_.ModuleCat.{z} (globalSectionsRing X)) AddCommGrpCat.{z})) ≪≫
+    Functor.isoWhiskerLeft (SheafOfModules.toSheaf.{z} X.structureSheaf)
+      (Sheaf.ΓNatIsoLim X.siteTopology AddCommGrpCat.{z}).symm
+
+end ModuleSections
 
 end RingedSite.Hom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Restriction
@@ -99,7 +93,7 @@ noncomputable def diagonalCompletedClass (X : SchemeOverField k)
     (Over.w (diagonal X)) (diagonal X).left.liftCoborder
     (diagonal X).left.coborderRange.ι (diagonal X).left.liftCoborder_ι
     (diagonalVirtualNormalBundle X r)
-    (closedClass (fun _ ↦ (0 : ℤ)) X.hom
+    (closedClassWithDeformation (fun _ ↦ (0 : ℤ)) X.hom
       ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom)
       (diagonal X).left.liftCoborder
       (factorization_over X.hom (X ⨯ X).hom (diagonal X).left (Over.w (diagonal X))
@@ -117,7 +111,7 @@ theorem diagonalCompletedClass_def (X : SchemeOverField k)
         (Over.w (diagonal X)) (diagonal X).left.liftCoborder
         (diagonal X).left.coborderRange.ι (diagonal X).left.liftCoborder_ι
         (diagonalVirtualNormalBundle X r)
-        (closedClass (fun _ ↦ (0 : ℤ)) X.hom
+        (closedClassWithDeformation (fun _ ↦ (0 : ℤ)) X.hom
           ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom)
           (diagonal X).left.liftCoborder
           (factorization_over X.hom (X ⨯ X).hom (diagonal X).left
@@ -230,9 +224,29 @@ noncomputable def diagonalVirtualNormalBundleOfRankLoci (X : SchemeOverField k)
     [Smooth X.hom] : VirtualNormalBundle (diagonal X).left :=
   ofNormalSheafOfRankLoci (diagonal X).left
 
-/-- A chosen model of deformation to the normal cone of the diagonal, factored through
-its coborder range, with the canonical normal virtual bundle. Canonical production of this
-chosen model is a library follow-up. -/
+/-- The Rees center of the smooth diagonal coborder factorization is of finite
+type.  This is the finiteness input needed by the canonical Rees constructor. -/
+theorem diagonalDeformationCenter_isFiniteType (X : SchemeOverField k)
+    [Smooth X.hom] :
+    (AlgebraicGeometry.Blowup.AtInfinity.center
+      (Over.mk ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom))
+      (diagonal X).left.liftCoborder).IsFiniteType := by
+  sorry
+
+/-- Compatibility name for the finite-type input of the diagonal Rees center.
+
+The old facade exposed this fact under the coborder-kernel name.  Keep that
+name as a theorem alias so downstream probes and consumers retain their
+source-level API while the statement now names the actual Rees center. -/
+theorem diagonalCoborderKer_isFiniteType (X : SchemeOverField k)
+    [Smooth X.hom] :
+    (AlgebraicGeometry.Blowup.AtInfinity.center
+      (Over.mk ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom))
+      (diagonal X).left.liftCoborder).IsFiniteType :=
+  diagonalDeformationCenter_isFiniteType X
+
+/-- A type of deformation data for the diagonal, factored through its coborder
+range, with the canonical normal virtual bundle. -/
 abbrev DiagonalSpecializationOfRankLoci (X : SchemeOverField k)
     [Smooth X.hom] :=
   ClosedDeformation X.hom
@@ -242,6 +256,25 @@ abbrev DiagonalSpecializationOfRankLoci (X : SchemeOverField k)
       (diagonal X).left.liftCoborder (diagonal X).left.coborderRange.ι
       (diagonal X).left.liftCoborder_ι)
     (diagonalVirtualNormalBundleOfRankLoci X).toCoborder
+
+/-- The canonical model of deformation to the normal cone of the diagonal. -/
+noncomputable def diagonalSpecializationOfRankLoci (X : SchemeOverField k)
+    [Smooth X.hom] : DiagonalSpecializationOfRankLoci X :=
+  ClosedDeformation.canonical
+    X.hom
+    ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom)
+    (diagonal X).left.liftCoborder
+    (factorization_over X.hom (X ⨯ X).hom (diagonal X).left (Over.w (diagonal X))
+      (diagonal X).left.liftCoborder (diagonal X).left.coborderRange.ι
+      (diagonal X).left.liftCoborder_ι)
+    (diagonalVirtualNormalBundleOfRankLoci X).toCoborder
+    (diagonalDeformationCenter_isFiniteType X)
+
+/-- Smoothness supplies the canonical specialization model for the diagonal, including
+all of its rank loci. -/
+theorem nonempty_diagonalSpecializationOfRankLoci (X : SchemeOverField k)
+    [Smooth X.hom] : Nonempty (DiagonalSpecializationOfRankLoci X) :=
+  ⟨diagonalSpecializationOfRankLoci X⟩
 
 /-- The completed diagonal Gysin class on all clopen rank loci of a smooth scheme. -/
 noncomputable def diagonalCompletedClassOfRankLoci (X : SchemeOverField k)
@@ -253,7 +286,7 @@ noncomputable def diagonalCompletedClassOfRankLoci (X : SchemeOverField k)
     (Over.w (diagonal X)) (diagonal X).left.liftCoborder
     (diagonal X).left.coborderRange.ι (diagonal X).left.liftCoborder_ι
     (diagonalVirtualNormalBundleOfRankLoci X)
-    (closedClass (fun _ ↦ (0 : ℤ)) X.hom
+    (closedClassWithDeformation (fun _ ↦ (0 : ℤ)) X.hom
       ((diagonal X).left.coborderRange.ι ≫ (X ⨯ X).hom)
       (diagonal X).left.liftCoborder
       (factorization_over X.hom (X ⨯ X).hom (diagonal X).left (Over.w (diagonal X))

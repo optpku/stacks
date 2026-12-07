@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Presheaf
@@ -61,7 +55,22 @@ noncomputable abbrev restriction
 @[simp, stacks 08PI "bar fiber homology identity map"]
 theorem restriction_id
     (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) (U : C) :
-    restriction X F (𝟙 U) n = 𝟙 (homology X F U n) := sorry
+    restriction X F (𝟙 U) n = 𝟙 (homology X F U n) := by
+  have h : (𝟙 (Presheaf.restrict X AddCommGrpCat.{w} F U)) ≫
+      (Functor.isoWhiskerRight
+        (NatIso.op (Functor.Cleavage.Reindex.idIso
+          (Functor.Cleavage.ofIsFibered X.p) U).symm)
+        (Presheaf.restrict X AddCommGrpCat.{w} F U)).hom =
+      Presheaf.cartesianRestriction X AddCommGrpCat.{w} F (𝟙 U) := by
+    rw [Category.id_comp, Presheaf.cartesianRestriction_id]
+    rfl
+  exact (CategoryHomology.Bar.map_eq_of_iso
+    ((Functor.Cleavage.ofIsFibered X.p).reindex (𝟙 U)) (𝟭 (X.p.Fiber U))
+    (Functor.Cleavage.Reindex.idIso (Functor.Cleavage.ofIsFibered X.p) U).symm
+    (Presheaf.cartesianRestriction X AddCommGrpCat.{w} F (𝟙 U))
+    (𝟙 (Presheaf.restrict X AddCommGrpCat.{w} F U)) h n).trans
+      (CategoryHomology.Bar.map_id (C := X.p.Fiber U)
+        (Presheaf.restrict X AddCommGrpCat.{w} F U) n)
 
 /-- Bar fiber homology respects composition of base arrows. -/
 @[simp, stacks 08PI "bar fiber homology composition map"]
@@ -69,7 +78,16 @@ theorem restriction_comp
     (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ)
     {U V W : C} (f : V ⟶ U) (g : W ⟶ V) :
     restriction X F (g ≫ f) n =
-      restriction X F f n ≫ restriction X F g n := sorry
+      restriction X F f n ≫ restriction X F g n := by
+  unfold restriction
+  rw [← CategoryHomology.Bar.map_comp]
+  apply CategoryHomology.Bar.map_eq_of_iso _ _
+    (Functor.Cleavage.Reindex.compIso (Functor.Cleavage.ofIsFibered X.p) f g)
+  rw [Presheaf.cartesianRestriction_comp]
+  apply NatTrans.ext
+  funext x
+  simp only [Presheaf.cartesianRestrictionComp, NatTrans.comp_app, Category.assoc]
+  rfl
 
 /-- The presheaf whose value at `U` is bar homology of the fiber over `U`. -/
 @[stacks 08PI "bar fiber category homology presheaf"]
@@ -96,7 +114,14 @@ theorem map_naturality
     {F G : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}} (τ : F ⟶ G) (n : ℕ)
     {U V : Cᵒᵖ} (f : U ⟶ V) :
     (presheaf X F n).map f ≫ mapApp X τ V.unop n =
-      mapApp X τ U.unop n ≫ (presheaf X G n).map f := sorry
+      mapApp X τ U.unop n ≫ (presheaf X G n).map f := by
+  change restriction X F f.unop n ≫ mapApp X τ V.unop n =
+    mapApp X τ U.unop n ≫ restriction X G f.unop n
+  unfold restriction mapApp
+  rw [← CategoryHomology.Bar.map_comp, ← CategoryHomology.Bar.map_comp]
+  congr 1
+  exact (Presheaf.cartesianRestriction_naturality_map
+    X AddCommGrpCat.{w} τ f.unop).symm
 
 /-- The presheaf map on fiber bar homology induced by a total coefficient morphism. -/
 @[stacks 08PI "bar fiber homology coefficient map"]
@@ -110,18 +135,28 @@ noncomputable abbrev map
 @[simp, stacks 08PI "bar fiber homology coefficient map component formula"]
 theorem map_app
     {F G : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}} (τ : F ⟶ G) (n : ℕ) (U : Cᵒᵖ) :
-    (map X τ n).app U = mapApp X τ U.unop n := sorry
+    (map X τ n).app U = mapApp X τ U.unop n := rfl
 
 /-- Fiber bar homology maps preserve identity coefficient morphisms. -/
 @[simp, stacks 08PI "bar fiber homology coefficient identity"]
 theorem map_id (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    map X (𝟙 F) n = 𝟙 (presheaf X F n) := sorry
+    map X (𝟙 F) n = 𝟙 (presheaf X F n) := by
+  apply NatTrans.ext
+  funext U
+  exact (((Functor.whiskeringLeft (X.p.Fiber U.unop)ᵒᵖ X.totalᵒᵖ
+    AddCommGrpCat.{w}).obj (Functor.Fiber.fiberInclusion (p := X.p) (S := U.unop)).op ⋙
+      CategoryHomology.Bar.coefficientFunctor (C := X.p.Fiber U.unop) n).map_id F)
 
 /-- Fiber bar homology maps compose coefficient morphisms. -/
 @[simp, stacks 08PI "bar fiber homology coefficient composition"]
 theorem map_comp
     {F G H : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}} (τ : F ⟶ G) (σ : G ⟶ H) (n : ℕ) :
-    map X (τ ≫ σ) n = map X τ n ≫ map X σ n := sorry
+    map X (τ ≫ σ) n = map X τ n ≫ map X σ n := by
+  apply NatTrans.ext
+  funext U
+  exact (((Functor.whiskeringLeft (X.p.Fiber U.unop)ᵒᵖ X.totalᵒᵖ
+    AddCommGrpCat.{w}).obj (Functor.Fiber.fiberInclusion (p := X.p) (S := U.unop)).op ⋙
+      CategoryHomology.Bar.coefficientFunctor (C := X.p.Fiber U.unop) n).map_comp τ σ)
 
 /-- Fiber bar homology as a functor from total coefficient presheaves to base presheaves. -/
 @[stacks 08PI "bar fiber homology coefficient functor"]
@@ -134,18 +169,25 @@ noncomputable def presheafFunctor (n : ℕ) :
 
 /-- The bar fiber-homology coefficient functor is additive. -/
 @[stacks 08PI "additivity of bar fiber homology coefficient functor"]
-instance presheafFunctor.additive (n : ℕ) : (presheafFunctor X n).Additive := sorry
+instance presheafFunctor.additive (n : ℕ) : (presheafFunctor X n).Additive := by
+  constructor
+  intro F G τ σ
+  apply NatTrans.ext
+  funext U
+  exact ((Functor.whiskeringLeft (X.p.Fiber U.unop)ᵒᵖ X.totalᵒᵖ
+    AddCommGrpCat.{w}).obj (Functor.Fiber.fiberInclusion (p := X.p) (S := U.unop)).op ⋙
+      CategoryHomology.Bar.coefficientFunctor (C := X.p.Fiber U.unop) n).map_add
 
 /-- Evaluation of the bar fiber-homology coefficient functor on objects. -/
 @[simp, stacks 08PI "bar fiber homology coefficient functor object formula"]
 theorem presheafFunctor_obj (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    (presheafFunctor X n).obj F = presheaf X F n := sorry
+    (presheafFunctor X n).obj F = presheaf X F n := rfl
 
 /-- Evaluation of the bar fiber-homology coefficient functor on morphisms. -/
 @[simp, stacks 08PI "bar fiber homology coefficient functor map formula"]
 theorem presheafFunctor_map
     {F G : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}} (τ : F ⟶ G) (n : ℕ) :
-    (presheafFunctor X n).map τ = map X τ n := sorry
+    (presheafFunctor X n).map τ = map X τ n := rfl
 
 variable [HasWeakSheafify J AddCommGrpCat.{w}]
 
@@ -157,7 +199,10 @@ noncomputable abbrev sheafFunctor (n : ℕ) :
 
 /-- The sheaf-valued bar fiber-homology coefficient functor is additive. -/
 @[stacks 08PI "additivity of bar fiber homology sheaf functor"]
-instance sheafFunctor.additive (n : ℕ) : (sheafFunctor J X n).Additive := sorry
+instance sheafFunctor.additive (n : ℕ) : (sheafFunctor J X n).Additive := by
+  letI : (presheafToSheaf J AddCommGrpCat.{w}).Additive :=
+    (sheafificationAdjunction J AddCommGrpCat.{w}).left_adjoint_additive
+  infer_instance
 
 /-- The sheafification of the bar fiber-homology presheaf. -/
 @[stacks 08PI "bar fiber category homology sheaf"]
@@ -169,7 +214,7 @@ abbrev sheaf
 /-- Evaluation of the sheaf-valued bar fiber-homology functor on objects. -/
 @[simp, stacks 08PI "bar fiber homology sheaf functor object formula"]
 theorem sheafFunctor_obj (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    (sheafFunctor J X n).obj F = sheaf J X F n := sorry
+    (sheafFunctor J X n).obj F = sheaf J X F n := rfl
 
 /-- The sheaf-level bar fiber-homology map induced by a total coefficient morphism. -/
 @[stacks 08PI "bar fiber homology sheaf coefficient map"]
@@ -182,7 +227,7 @@ noncomputable abbrev sheafMap
 @[simp, stacks 08PI "bar fiber homology sheaf functor map formula"]
 theorem sheafFunctor_map
     {F G : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}} (τ : F ⟶ G) (n : ℕ) :
-    (sheafFunctor J X n).map τ = sheafMap J X τ n := sorry
+    (sheafFunctor J X n).map τ = sheafMap J X τ n := rfl
 
 variable [HasWeakSheafify (X.p.inheritedTopology J) AddCommGrpCat.{w}]
 
@@ -195,7 +240,8 @@ noncomputable abbrev sheafOfSheafFunctor (n : ℕ) :
 /-- The bar fiber-homology functor on sheaves is additive. -/
 @[stacks 08PI "additivity of bar fiber homology sheaf-of-sheaves functor"]
 instance sheafOfSheafFunctor.additive (n : ℕ) :
-    (sheafOfSheafFunctor J X n).Additive := sorry
+    (sheafOfSheafFunctor J X n).Additive := by
+  infer_instance
 
 /-- The bar fiber-homology sheaf attached to a sheaf on the inherited topology. -/
 @[stacks 08PI "bar fiber homology sheaf of a sheaf"]
@@ -233,7 +279,8 @@ theorem associatedMap_naturality
     (presheaf X F n).map f ≫ associatedMapApp J X F V n =
       associatedMapApp J X F U n ≫
         (presheaf X ((presheafToSheaf (X.p.inheritedTopology J)
-          AddCommGrpCat.{w}).obj F).1 n).map f := sorry
+          AddCommGrpCat.{w}).obj F).1 n).map f :=
+  map_naturality X (toSheafify (X.p.inheritedTopology J) F) n f
 
 /-- The presheaf map on bar fiber homology induced by sheafification. -/
 @[stacks 08PI "bar fiber homology associated-sheaf map"]
@@ -263,6 +310,6 @@ theorem sheafAssociatedHom_isIso
 instance sheafAssociatedHom.instIsIso
     (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     IsIso (sheafAssociatedHom J X F n) :=
-  sorry
+  sheafAssociatedHom_isIso J X F n
 
 end CategoryTheory.FiberedCategoryOver.FiberHomology.Bar

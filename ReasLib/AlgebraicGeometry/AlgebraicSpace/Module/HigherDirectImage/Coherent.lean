@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.HigherDirectImage
@@ -38,6 +32,7 @@ attribute [local instance 2000] Abelian.toPreadditive Preadditive.preadditiveHas
 
 /-- Every higher direct image of a coherent module along a proper morphism of algebraic
 spaces with locally Noetherian target is coherent. -/
+@[stacks 08AR]
 instance higherDirectImage_isCoherent_of_proper
     {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Proper f]
     [IsLocallyNoetherian Y] [Abelian X.Modules] [Abelian Y.Modules]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Operations
@@ -56,7 +50,6 @@ theorem restrictedOfLE_comm {I J : Ideal A} (h : I ≤ J)
           (restrictedOfLELinear h K j) := sorry
 
 /-- The canonical scalar-restricted map `K / IK ⟶ K / JK` induced by `I ≤ J`. -/
-@[stacks 00DV "change of ideal on a quotient complex"]
 def restrictedOfLE {I J : Ideal A} (h : I ≤ J)
     (K : HomologicalComplex (ModuleCat.{v} A) c) :
     restrictedComplex I K ⟶ restrictedComplex J K where
@@ -94,7 +87,6 @@ theorem restrictedOfLE_naturality {I J : Ideal A} (h : I ≤ J)
 
 /-- The canonical change-of-ideal maps form a natural transformation between scalar-restricted
 quotient functors. -/
-@[stacks 00DV "change-of-ideal natural transformation"]
 def restrictedNatTrans {I J : Ideal A} (h : I ≤ J) :
     restrictedFunctor.{u, v, w} (c := c) I ⟶ restrictedFunctor J where
   app K := restrictedOfLE h K

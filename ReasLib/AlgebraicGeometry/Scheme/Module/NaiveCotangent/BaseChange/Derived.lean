@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.TorDimension
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.FlatMorphism
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.TensorPushforward
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Comparison
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Module.NaiveCotangent.BaseChange
 public import ReasLib.RingTheory.Extension.Cotangent.NaiveComplex.BaseChange.Pushout
 
@@ -52,7 +47,7 @@ noncomputable def derivedComparison (sq : CommSq g' f' f g) :
     (RingedSpace.modulePullbackDerived g'.toShHom).obj
         (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) ⟶
       DerivedCategory.Q.obj (RingedSpace.naiveCotangent f'.toShHom) :=
-  Scheme.DerivedQCoh.pullbackComplexComparison g'
+  RingedSpace.pullbackComplexComparison g'.toShHom
       (RingedSpace.naiveCotangent f.toShHom) ≫
     underivedComparison sq
 
@@ -60,7 +55,7 @@ noncomputable def derivedComparison (sq : CommSq g' f' f g) :
 the underived comparison. -/
 theorem derivedComparison_def (sq : CommSq g' f' f g) :
     derivedComparison sq =
-      Scheme.DerivedQCoh.pullbackComplexComparison g'
+      RingedSpace.pullbackComplexComparison g'.toShHom
           (RingedSpace.naiveCotangent f.toShHom) ≫
         underivedComparison sq := rfl
 
@@ -74,7 +69,6 @@ cotangent complex has Tor-amplitude in `[-1, 0]`, then the derived base-change c
 isomorphism. -/
 theorem derivedComparison_isIso_of_flat_of_hasTorAmplitudeIn
     (hcart : IsPullback g' f' f g) [Flat f]
-    [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules X.toRingedSpace)]
     (hNL : RingedSpace.HasTorAmplitudeIn
       (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) (-1) 0) :
     IsIso (derivedComparison hcart.toCommSq) := sorry

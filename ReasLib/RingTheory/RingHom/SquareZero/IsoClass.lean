@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Torsor.Defs
@@ -48,7 +42,8 @@ def compare (S₁ S₂ : Solution (B := B) (N := N) π c) : RelativeDiagram S₁
 /-- The identity connecting diagram has identity maps on A', A, B, and N. -/
 theorem compare_spec (S₁ S₂ : Solution (B := B) (N := N) π c) :
     (compare S₁ S₂).t' = id A' ∧ (compare S₁ S₂).t = id A ∧
-      (compare S₁ S₂).g = id B ∧ (compare S₁ S₂).ν = AddMonoidHom.id N := sorry
+      (compare S₁ S₂).g = id B ∧ (compare S₁ S₂).ν = AddMonoidHom.id N := by
+  simp [compare]
 
 /-- The setoid identifying solutions that admit a fitting map of `compare`. -/
 def isoSetoid (π : A' →+* A) [π.IsSquareZeroExtension] (B : Type u) [CommRing B] [Algebra A B]

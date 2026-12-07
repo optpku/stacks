@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.ULift
@@ -19,6 +13,10 @@ This module contains reusable transport, restriction, and algebraic-specializati
 separably generated and separable-over predicates.  The definitions themselves live in
 `ReasLib.FieldTheory.Separable.Generated` so clients that only need the predicates need not import
 the stronger property API.
+
+The algebraic comparison results relate Definition 030O to the algebraic notion in
+Definition 09H1. The finitely generated converse follows from Definition 030O;
+Lemma 030X supplies the implication from separably generated to separable over the base.
 -/
 
 universe u v w
@@ -60,8 +58,8 @@ theorem of_algEquiv_of (hK : IsSeparablyGenerated k' K') (e : K' ≃ₐ[k'] L) :
   exact of_algEquiv e
 
 /-- For algebraic extensions, separably generatedness gives the usual separability predicate. -/
-@[stacks 030X "algebraic specialization"]
-theorem isSeparable [IsSeparablyGenerated k' K'] [Algebra.IsAlgebraic k' K'] :
+@[stacks 030O "algebraic comparison with Definition 09H1"]
+theorem isSeparable_of_isAlgebraic [IsSeparablyGenerated k' K'] [Algebra.IsAlgebraic k' K'] :
     Algebra.IsSeparable k' K' := by
   obtain ⟨s, hs, hsep⟩ := IsSeparablyGenerated.existsSeparatingBasis (k := k') (K := K')
   haveI : IsEmpty s := hs.1.isEmpty_of_isAlgebraic
@@ -76,14 +74,14 @@ theorem isSeparable [IsSeparablyGenerated k' K'] [Algebra.IsAlgebraic k' K'] :
         rfl)
   exact Algebra.isSeparable_tower_top_of_isSeparable (⊥ : IntermediateField k' K') k' K'
 
-/-- Explicit-hypothesis form of `isSeparable`; use this bridge when separably generatedness is
+/-- Explicit-hypothesis form of `isSeparable_of_isAlgebraic`; use this bridge when separably generatedness is
 available as a proposition rather than an installed instance. -/
-@[stacks 030X "algebraic specialization bridge"]
+@[stacks 030O "explicit algebraic comparison with Definition 09H1"]
 theorem isSeparable_of
     (hK : IsSeparablyGenerated k' K') [Algebra.IsAlgebraic k' K'] :
     Algebra.IsSeparable k' K' := by
   letI := hK
-  exact isSeparable
+  exact isSeparable_of_isAlgebraic
 
 /-- Every separably generated field extension is separable over its base. -/
 @[stacks 030X]
@@ -168,7 +166,7 @@ theorem of_perfectField [PerfectField F] : IsSeparableOver F E := by
   exact ⟨⟨(s : Set K), hs', hsep⟩⟩
 
 /-- For algebraic extensions, separability over the base gives the usual separability predicate. -/
-@[stacks 030X "algebraic specialization"]
+@[stacks 030O "algebraic comparison with Definition 09H1"]
 theorem isSeparable [IsSeparableOver F E] [Algebra.IsAlgebraic F E] :
     Algebra.IsSeparable F E := by
   constructor
@@ -177,13 +175,13 @@ theorem isSeparable [IsSeparableOver F E] [Algebra.IsAlgebraic F E] :
   haveI : IsSeparablyGenerated F M :=
     IsSeparableOver.isSeparablyGenerated_of_fg M
       (IntermediateField.fg_adjoin_of_finite (Set.finite_singleton x))
-  haveI : Algebra.IsSeparable F M := IsSeparablyGenerated.isSeparable
+  haveI : Algebra.IsSeparable F M := IsSeparablyGenerated.isSeparable_of_isAlgebraic
   exact (Algebra.IsSeparable.isSeparable F (⟨x, IntermediateField.mem_adjoin_simple_self F x⟩ : M)).map
     M.val M.val.injective
 
 /-- Explicit-hypothesis form of `isSeparable`; use this bridge when separability over the base is
 available as a proposition rather than an installed instance. -/
-@[stacks 030X "algebraic specialization bridge"]
+@[stacks 030O "explicit algebraic comparison with Definition 09H1"]
 theorem isSeparable_of
     (hsep : IsSeparableOver F E) [Algebra.IsAlgebraic F E] :
     Algebra.IsSeparable F E := by
@@ -192,7 +190,7 @@ theorem isSeparable_of
 
 /-- An essentially finite-type field extension that is separable over its base
 is separably generated. -/
-@[stacks 030X "essentially finite-type converse"]
+@[stacks 030O "finitely generated converse from the definition"]
 theorem isSeparablyGenerated
     [IsSeparableOver F E] [EssFiniteType F E] :
     IsSeparablyGenerated F E :=
@@ -209,7 +207,7 @@ variable {F : Type u} {E : Type v} [Field F] [Field E] [Algebra F E]
 /-- Explicit-hypothesis form of `Algebra.IsSeparableOver.isSeparablyGenerated`; this avoids
 installing a separability proposition as a local instance merely to obtain the generatedness
 conclusion. -/
-@[stacks 030X "explicit essentially finite-type bridge"]
+@[stacks 030O "explicit finitely generated converse from the definition"]
 theorem of_isSeparableOver
     (hsep : IsSeparableOver F E) [EssFiniteType F E] :
     IsSeparablyGenerated F E := by
@@ -221,7 +219,7 @@ end IsSeparablyGenerated
 namespace IsSeparablyGenerated
 
 /-- A separable algebraic field extension is separably generated. -/
-@[stacks 030X "separable algebraic instance"]
+@[stacks 030O "algebraic comparison with Definition 09H1"]
 instance instOfIsSeparable [Algebra.IsSeparable k K] :
     IsSeparablyGenerated k K := by
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis k K
@@ -246,7 +244,7 @@ end IsSeparablyGenerated
 namespace IsSeparableOver
 
 /-- A separable algebraic field extension is separable over its base. -/
-@[stacks 030X "separable algebraic instance"]
+@[stacks 030O "algebraic comparison with Definition 09H1"]
 instance instOfIsSeparable [Algebra.IsSeparable k K] :
     IsSeparableOver k K := by
   constructor

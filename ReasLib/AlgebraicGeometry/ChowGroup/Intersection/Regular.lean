@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -132,15 +126,37 @@ with affine diagonal. -/
 theorem chernCapFundamental_bijective :
     Function.Bijective (chernCapFundamental δ X classes hdim) := sorry
 
-/-- The additive Chern-cap equivalence has the Chern-cap map as its forward function and
-its set-theoretic inverse as its reverse function. -/
+/-- The canonical Chern-cap map with its Chow target lifted to the universe of vector-bundle
+K-theory. This lets us view it as a morphism in `AddCommGrpCat`, whose objects share one universe. -/
+noncomputable def chernCapFundamentalLift :
+    TensorProduct ℤ (Scheme.VectorBundleK0 X.left) ℚ →+
+      ULift.{u + 1, u} (rationalChow δ X) :=
+  (((AddEquiv.ulift : ULift.{u + 1, u} (rationalChow δ X) ≃+ rationalChow δ X).symm).toAddMonoidHom).comp
+    (chernCapFundamental δ X classes hdim)
+
+/-- The Chern-cap-fundamental map is an isomorphism of additive commutative groups.
+
+This packages the bijectivity statement for the already specified canonical map, so its inverse
+is obtained from the categorical isomorphism rather than chosen as an unrelated set-theoretic
+function. Its target is universe-lifted because the source and target of the original map have
+different Lean universes. -/
+theorem chernCapFundamental_isIso :
+    IsIso (AddCommGrpCat.ofHom (chernCapFundamentalLift δ X classes hdim)) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).2
+  change Function.Bijective
+    ((AddEquiv.ulift : ULift.{u + 1, u} (rationalChow δ X) ≃+ rationalChow δ X).symm ∘
+      chernCapFundamental δ X classes hdim)
+  exact ((AddEquiv.ulift : ULift.{u + 1, u} (rationalChow δ X) ≃+ rationalChow δ X).symm).bijective.comp
+    (chernCapFundamental_bijective δ X classes hdim)
+
+/-- The additive Chern-cap equivalence induced by the isomorphism certificate for the
+specified Chern-cap-fundamental map. -/
 noncomputable def chernCapFundamentalEquiv :
-    TensorProduct ℤ (Scheme.VectorBundleK0 X.left) ℚ ≃+ rationalChow δ X where
-  toFun := chernCapFundamental δ X classes hdim
-  invFun := Function.invFun (chernCapFundamental δ X classes hdim)
-  left_inv := Function.leftInverse_invFun (chernCapFundamental_bijective δ X classes hdim).1
-  right_inv := Function.rightInverse_invFun (chernCapFundamental_bijective δ X classes hdim).2
-  map_add' := (chernCapFundamental δ X classes hdim).map_add
+    TensorProduct ℤ (Scheme.VectorBundleK0 X.left) ℚ ≃+ rationalChow δ X := by
+  letI := chernCapFundamental_isIso δ X classes hdim
+  let e := (asIso (AddCommGrpCat.ofHom (chernCapFundamentalLift δ X classes hdim))).addCommGroupIsoToAddEquiv
+  exact e.trans
+      (AddEquiv.ulift : ULift.{u + 1, u} (rationalChow δ X) ≃+ rationalChow δ X)
 
 /-- Intersection of rational Chow classes is multiplication in rational vector-bundle K-theory
 transported through Chern character capped with the fundamental class. -/

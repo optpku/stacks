@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Basic
@@ -420,21 +414,55 @@ private def unitInv : restriction X ⋙ extension X ⟶ 𝟭 (Modules X) where
     exact (counitHom X).naturality ((restriction X).map f)
 
 /-- The unit maps for restriction to the atlas are mutually inverse. -/
-theorem unit_hom_inv_id : unitHom X ≫ unitInv X = 𝟙 _ := sorry
+theorem unit_hom_inv_id : unitHom X ≫ unitInv X = 𝟙 _ := by
+  apply NatTrans.ext
+  funext M
+  apply restriction_injective X
+  change (restriction X).map (_ ≫ _) = (restriction X).map (𝟙 _)
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id]
+  change (restriction X).map (liftMap X _) ≫ (restriction X).map (liftMap X _) = _
+  rw [liftMap_fac, liftMap_fac]
+  ext V m
+  change (chartEquiv X ((restriction X).obj M) V)
+    ((chartEquiv X ((restriction X).obj M) V).symm m) = m
+  exact AddEquiv.apply_symm_apply _ _
 
 /-- The inverse unit followed by the unit is the identity. -/
-theorem unit_inv_hom_id : unitInv X ≫ unitHom X = 𝟙 _ := sorry
+theorem unit_inv_hom_id : unitInv X ≫ unitHom X = 𝟙 _ := by
+  apply NatTrans.ext
+  funext M
+  apply restriction_injective X
+  change (restriction X).map (_ ≫ _) = (restriction X).map (𝟙 _)
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id]
+  change (restriction X).map (liftMap X _) ≫ (restriction X).map (liftMap X _) = _
+  rw [liftMap_fac, liftMap_fac]
+  ext V m
+  change (chartEquiv X ((restriction X).obj M) V).symm
+    ((chartEquiv X ((restriction X).obj M) V) m) = m
+  exact AddEquiv.symm_apply_apply _ _
 
 /-- The counit maps for restriction to the atlas are mutually inverse. -/
-theorem counit_hom_inv_id : counitHom X ≫ counitInv X = 𝟙 _ := sorry
+theorem counit_hom_inv_id : counitHom X ≫ counitInv X = 𝟙 _ := by
+  ext M V m
+  change (chartEquiv X M V).symm ((chartEquiv X M V) m) = m
+  exact AddEquiv.symm_apply_apply _ _
 
 /-- The inverse counit followed by the counit is the identity. -/
-theorem counit_inv_hom_id : counitInv X ≫ counitHom X = 𝟙 _ := sorry
+theorem counit_inv_hom_id : counitInv X ≫ counitHom X = 𝟙 _ := by
+  ext M V m
+  change (chartEquiv X M V) ((chartEquiv X M V).symm m) = m
+  exact AddEquiv.apply_symm_apply _ _
 
 /-- The unit and counit of atlas restriction satisfy the triangle identity. -/
 theorem functor_unitIso_comp (M : Modules X) :
     (restriction X).map ((unitHom X).app M) ≫
-      (counitHom X).app ((restriction X).obj M) = 𝟙 _ := sorry
+      (counitHom X).app ((restriction X).obj M) = 𝟙 _ := by
+  change (restriction X).map (liftMap X _) ≫ _ = _
+  rw [liftMap_fac]
+  ext V m
+  change (chartEquiv X ((restriction X).obj M) V)
+    ((chartEquiv X ((restriction X).obj M) V).symm m) = m
+  exact AddEquiv.apply_symm_apply _ _
 
 /-- Restriction to the affine atlas is an equivalence on module sheaves. -/
 def equivalence : Modules X ≌ SheafOfModules.{u} (structureSheaf X) where

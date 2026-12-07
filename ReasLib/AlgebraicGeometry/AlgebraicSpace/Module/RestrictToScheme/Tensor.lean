@@ -1,11 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SchemeComparison
+
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme.Tensor.Descent
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme.Structure
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme.Extension
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback.SectionTensor
@@ -32,248 +29,264 @@ namespace AlgebraicGeometry.AlgebraicSpace.Modules
 
 variable {S : Scheme.{u}}
 
-/-- A section of a restricted scheme module, viewed on its corresponding étale chart. -/
-def ofRestrictSection {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (s : ((restrictToScheme U).obj A).val.obj V) :
-    A.val.obj (op (RestrictToScheme.siteObject U V.unop)) :=
-  RestrictToScheme.sectionEquiv U A V.unop s
-
-/-- A section on an open étale chart, viewed as a section of the restricted scheme module. -/
-def toRestrictSection {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (s : A.val.obj (op (RestrictToScheme.siteObject U V.unop))) :
-    ((restrictToScheme U).obj A).val.obj V :=
-  (RestrictToScheme.sectionEquiv U A V.unop).symm s
-
-theorem ofRestrictSection_add {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (x y : ((restrictToScheme U).obj A).val.obj V) :
-    ofRestrictSection A (x + y) = ofRestrictSection A x + ofRestrictSection A y := rfl
-
-theorem toRestrictSection_add {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (x y : A.val.obj (op (RestrictToScheme.siteObject U V.unop))) :
-    toRestrictSection A (x + y) = toRestrictSection A x + toRestrictSection A y := rfl
-
-theorem asCommSection_add {X : AlgebraicSpace S} (A : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ} (x y : A.val.obj V) :
-    RelativeProj.asCommSection A (x + y) =
-      RelativeProj.asCommSection A x + RelativeProj.asCommSection A y := rfl
-
-theorem ofCommSection_add {X : AlgebraicSpace S} (A : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ} (x y : ((toCommModules X).obj A).val.obj V) :
-    RelativeProj.ofCommSection A (x + y) =
-      RelativeProj.ofCommSection A x + RelativeProj.ofCommSection A y := rfl
-
-theorem ofRestrictSection_smul {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (r : U.left.sheaf.obj.obj V)
-    (x : ((restrictToScheme U).obj A).val.obj V) :
-    ofRestrictSection A (r • x) =
-      (((RestrictToScheme.unitMap U).val.app V).hom r) • ofRestrictSection A x := rfl
-
-theorem toRestrictSection_smul {U : Over S} (A : (ofOver U).Modules)
-    {V : U.left.Opensᵒᵖ} (r : U.left.sheaf.obj.obj V)
-    (x : A.val.obj (op (RestrictToScheme.siteObject U V.unop))) :
-    toRestrictSection A ((((RestrictToScheme.unitMap U).val.app V).hom r) • x) =
-      r • toRestrictSection A x := rfl
-
-theorem asCommSection_smul {X : AlgebraicSpace S} (A : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ} (r : (commStructureSheaf X).obj.obj V) (x : A.val.obj V) :
-    RelativeProj.asCommSection A (r • x) = r • RelativeProj.asCommSection A x := rfl
-
-theorem ofCommSection_smul {X : AlgebraicSpace S} (A : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ} (r : (commStructureSheaf X).obj.obj V)
-    (x : ((toCommModules X).obj A).val.obj V) :
-    RelativeProj.ofCommSection A (r • x) = r • RelativeProj.ofCommSection A x := rfl
-
-theorem ofRestrictSection_map {U : Over S} (A : (ofOver U).Modules)
-    {V W : U.left.Opensᵒᵖ} (i : V ⟶ W) (x : ((restrictToScheme U).obj A).val.obj V) :
-    ofRestrictSection A (((((restrictToScheme U).obj A).val.map i).hom) x) =
-      (A.val.map ((SmallEtale.openChart (tautologicalChart U) ⋙
-        SmallEtale.toPresentation (ofOver U)).op.map i)).hom (ofRestrictSection A x) := rfl
-
-theorem toRestrictSection_map {U : Over S} (A : (ofOver U).Modules)
-    {V W : U.left.Opensᵒᵖ} (i : V ⟶ W)
-    (x : A.val.obj (op (RestrictToScheme.siteObject U V.unop))) :
-    ((((restrictToScheme U).obj A).val.map i).hom) (toRestrictSection A x) =
-      toRestrictSection A (V := W) ((A.val.map
-        ((SmallEtale.openChart (tautologicalChart U) ⋙
-          SmallEtale.toPresentation (ofOver U)).op.map i)).hom x) := rfl
-
-theorem asCommSection_map {X : AlgebraicSpace S} (A : X.Modules)
-    {V W : (smallEtaleSite X)ᵒᵖ} (i : V ⟶ W) (x : A.val.obj V) :
-    RelativeProj.asCommSection A (U := W) ((A.val.map i).hom x) =
-      ((((toCommModules X).obj A).val.map i).hom) (RelativeProj.asCommSection A x) := rfl
-
-theorem ofCommSection_map {X : AlgebraicSpace S} (A : X.Modules)
-    {V W : (smallEtaleSite X)ᵒᵖ} (i : V ⟶ W)
-    (x : ((toCommModules X).obj A).val.obj V) :
-    (A.val.map i).hom (RelativeProj.ofCommSection A x) =
-      RelativeProj.ofCommSection A (((((toCommModules X).obj A).val.map i).hom) x) := rfl
-
-/-- Kernel comparison for restriction of modules from `ofOver U` to the underlying scheme. -/
-def restrictKernelComparison {U : Over S} {A B : (ofOver U).Modules} (f : A ⟶ B) :
-    (restrictToScheme U).obj (kernel f) ⟶ kernel ((restrictToScheme U).map f) :=
-  kernelComparison f (restrictToScheme U)
-
-/-- Restriction of modules preserves kernels of module morphisms. -/
-instance instIsIso_restrictKernelComparison {U : Over S} {A B : (ofOver U).Modules}
-    (f : A ⟶ B) :
-    IsIso (restrictKernelComparison f) := by
-  letI := (RestrictToScheme.extensionAdjunction U).isRightAdjoint
-  change IsIso (kernelComparison f (restrictToScheme U))
-  infer_instance
-
-theorem commTensorSection_add_right {X : AlgebraicSpace S} (A B : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ}
-    (x : ((toCommModules X).obj A).val.obj V)
-    (y y' : ((toCommModules X).obj B).val.obj V) :
-    RelativeProj.commTensorSection A B x (y + y') =
-      RelativeProj.commTensorSection A B x y + RelativeProj.commTensorSection A B x y' := by
-  unfold RelativeProj.commTensorSection RelativeProj.commPointwiseTensor
-  erw [TensorProduct.tmul_add, map_add, map_add]
-
-theorem commTensorSection_add_left {X : AlgebraicSpace S} (A B : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ}
-    (x x' : ((toCommModules X).obj A).val.obj V)
-    (y : ((toCommModules X).obj B).val.obj V) :
-    RelativeProj.commTensorSection A B (x + x') y =
-      RelativeProj.commTensorSection A B x y + RelativeProj.commTensorSection A B x' y := by
-  unfold RelativeProj.commTensorSection RelativeProj.commPointwiseTensor
-  erw [TensorProduct.add_tmul, map_add, map_add]
-
-theorem commTensorSection_smul_right {X : AlgebraicSpace S} (A B : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ}
-    (x : ((toCommModules X).obj A).val.obj V) (r : (commStructureSheaf X).obj.obj V)
-    (y : ((toCommModules X).obj B).val.obj V) :
-    RelativeProj.commTensorSection A B x (r • y) =
-      r • RelativeProj.commTensorSection A B x y := by
-  unfold RelativeProj.commTensorSection RelativeProj.commPointwiseTensor
-  erw [TensorProduct.tmul_smul (R := (commStructureSheaf X).obj.obj V) r x y,
-    map_smul, map_smul]
-  rfl
-
-theorem commTensorSection_smul_left {X : AlgebraicSpace S} (A B : X.Modules)
-    {V : (smallEtaleSite X)ᵒᵖ} (r : (commStructureSheaf X).obj.obj V)
-    (x : ((toCommModules X).obj A).val.obj V)
-    (y : ((toCommModules X).obj B).val.obj V) :
-    RelativeProj.commTensorSection A B (r • x) y =
-      r • RelativeProj.commTensorSection A B x y := by
-  unfold RelativeProj.commTensorSection RelativeProj.commPointwiseTensor
-  erw [← TensorProduct.smul_tmul' (R := (commStructureSheaf X).obj.obj V) r x y,
-    map_smul, map_smul]
-  rfl
-
-theorem commTensorSection_map {X : AlgebraicSpace S} (A B : X.Modules)
-    {V W : (smallEtaleSite X)ᵒᵖ} (i : V ⟶ W)
-    (x : ((toCommModules X).obj A).val.obj V)
-    (y : ((toCommModules X).obj B).val.obj V) :
-    (((toCommModules X).obj (A ⊗ B)).val.map i).hom
-        (RelativeProj.commTensorSection A B x y) =
-      RelativeProj.commTensorSection A B
-        ((((toCommModules X).obj A).val.map i).hom x)
-        ((((toCommModules X).obj B).val.map i).hom y) := by
-  unfold RelativeProj.commTensorSection RelativeProj.commPointwiseTensor
-  rw [← PresheafOfModules.naturality_apply, ← PresheafOfModules.naturality_apply]
-  erw [PresheafOfModules.Monoidal.tensorObj_map_tmul]
-  rfl
-
-set_option maxHeartbeats 400000 in
-theorem restrictTensorSection_map {U : Over S} (A B : (ofOver U).Modules)
-    {V W : U.left.Opensᵒᵖ} (i : V ⟶ W)
-    (x : ((restrictToScheme U).obj A).val.obj V)
-    (y : ((restrictToScheme U).obj B).val.obj V) :
-    ((((restrictToScheme U).obj (A ⊗ B)).val.map i).hom)
-        (toRestrictSection (A ⊗ B)
-          (RelativeProj.ofCommSection (A ⊗ B)
-            (RelativeProj.commTensorSection A B
-              (RelativeProj.asCommSection A (ofRestrictSection A x))
-              (RelativeProj.asCommSection B (ofRestrictSection B y))))) =
-      toRestrictSection (A ⊗ B)
-        (RelativeProj.ofCommSection (A ⊗ B)
-          (RelativeProj.commTensorSection A B
-            (RelativeProj.asCommSection A
-              (ofRestrictSection A (((((restrictToScheme U).obj A).val.map i).hom) x)))
-            (RelativeProj.asCommSection B
-              (ofRestrictSection B (((((restrictToScheme U).obj B).val.map i).hom) y))))) := by
-  let j := (SmallEtale.openChart (tautologicalChart U) ⋙
-    SmallEtale.toPresentation (ofOver U)).op.map i
-  erw [toRestrictSection_map (A ⊗ B) i, ofCommSection_map (A ⊗ B) j,
-    commTensorSection_map A B j, ofRestrictSection_map A i, ofRestrictSection_map B i,
-    asCommSection_map A j, asCommSection_map B j]
-  rfl
-
-/-- The sectionwise bilinear map presenting restriction of a tensor product. -/
-def restrictTensorBilinear {U : Over S} (A B : (ofOver U).Modules) :
-    SheafOfModules.RingedSite.SectionBilinearMap.{u, u} U.left.sheaf
-      ((restrictToScheme U).obj A) ((restrictToScheme U).obj B)
-      ((restrictToScheme U).obj (A ⊗ B)) where
-  app V :=
-    { toFun := fun x ↦
-        { toFun := fun y ↦
-            toRestrictSection (A ⊗ B)
-              (RelativeProj.ofCommSection (A ⊗ B)
-                (RelativeProj.commTensorSection A B
-                  (RelativeProj.asCommSection A (ofRestrictSection A x))
-                  (RelativeProj.asCommSection B (ofRestrictSection B y))))
-          map_add' := fun y y' ↦ by
-            simp only [ofRestrictSection_add, asCommSection_add,
-              commTensorSection_add_right, ofCommSection_add, toRestrictSection_add]
-          map_smul' := fun r y ↦ by
-            simp only [ofRestrictSection_smul, RingHom.id_apply]
-            erw [asCommSection_smul, commTensorSection_smul_right,
-              ofCommSection_smul, toRestrictSection_smul] }
-      map_add' := fun x x' ↦ LinearMap.ext fun y ↦ by
-        simp only [ofRestrictSection_add, asCommSection_add,
-          commTensorSection_add_left, ofCommSection_add, toRestrictSection_add,
-          LinearMap.add_apply]
-        rfl
-      map_smul' := fun r x ↦ LinearMap.ext fun y ↦ by
-        dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-        simp only [ofRestrictSection_smul, RingHom.id_apply, LinearMap.smul_apply]
-        erw [asCommSection_smul, commTensorSection_smul_left,
-          ofCommSection_smul, toRestrictSection_smul]
-        rfl }
-  naturality i x y := restrictTensorSection_map A B i x y
-
-/-- The lax comparison `restrict A ⊗ restrict B ⟶ restrict(A ⊗ B)`. -/
-def restrictTensorLax {U : Over S} (A B : (ofOver U).Modules) :
-    ((restrictToScheme U).obj A ⊗ (restrictToScheme U).obj B : U.left.Modules) ⟶
-      (restrictToScheme U).obj (A ⊗ B) :=
-  (restrictTensorBilinear A B).hom
-
-/-- On quasi-coherent inputs the restriction-tensor comparison is bijective on sections. -/
-theorem restrictTensorLax_bijective {U : Over S} (A B : (ofOver U).Modules)
-    [A.IsQuasicoherent] [B.IsQuasicoherent] (V : U.left.Opensᵒᵖ) :
-    Function.Bijective ((restrictTensorLax A B).val.app V).hom := sorry
-
-/-- Restriction of the tensor product of quasi-coherent modules agrees with the tensor
-product of the restrictions, using the actual section preimages of the comparison. -/
-def restrictTensorIso {U : Over S} (A B : (ofOver U).Modules)
-    [A.IsQuasicoherent] [B.IsQuasicoherent] :
-    ((restrictToScheme U).obj A ⊗ (restrictToScheme U).obj B : U.left.Modules) ≅
-      (restrictToScheme U).obj (A ⊗ B) :=
-  SheafOfModules.isoOfBijective (restrictTensorLax A B) (restrictTensorLax_bijective A B)
+/-- The specified sectionwise tensor comparison is invertible on QCoh inputs.
+The tensor objects and the forward section pairing are already specified. -/
+theorem restrictTensorLax_isIso {U : Over S} (A B : (ofOver U).Modules)
+    [A.IsQuasicoherent] [B.IsQuasicoherent] : IsIso (restrictTensorLax A B) :=
+  restrictTensorLax_isIso_descent A B
 
 /-- The restriction-tensor comparison is an isomorphism on quasi-coherent modules. -/
 instance instIsIso_restrictTensorLax {U : Over S} (A B : (ofOver U).Modules)
     [A.IsQuasicoherent] [B.IsQuasicoherent] : IsIso (restrictTensorLax A B) :=
-  (restrictTensorIso A B).isIso_hom
+  restrictTensorLax_isIso A B
 
-/-- The oplax comparison `restrict(A ⊗ B) ⟶ restrict A ⊗ restrict B`. -/
+/-- On quasi-coherent inputs the restriction-tensor comparison is bijective on sections. -/
+theorem restrictTensorLax_bijective {U : Over S} (A B : (ofOver U).Modules)
+    [A.IsQuasicoherent] [B.IsQuasicoherent] (V : U.left.Opensᵒᵖ) :
+    Function.Bijective ((restrictTensorLax A B).val.app V).hom := by
+  let F := SheafOfModules.forget U.left.ringCatSheaf ⋙
+    PresheafOfModules.evaluation U.left.ringCatSheaf.obj V
+  let e := asIso (restrictTensorLax A B)
+  letI : IsIso (F.map e.hom) := (F.mapIso e).isIso_hom
+  exact ConcreteCategory.bijective_of_isIso (F.map e.hom)
+
+/-- Restriction of the tensor product, with the fixed comparison as forward map.
+The inverse is the unique inverse of that fixed morphism. -/
+def restrictTensorIso {U : Over S} (A B : (ofOver U).Modules)
+    [A.IsQuasicoherent] [B.IsQuasicoherent] :
+    ((restrictToScheme U).obj A ⊗ (restrictToScheme U).obj B : U.left.Modules) ≅
+      (restrictToScheme U).obj (A ⊗ B) :=
+  asIso (restrictTensorLax A B)
+
+/-- The oplax comparison is the unique inverse of the specified lax comparison. -/
 def restrictTensorOplax {U : Over S} (A B : (ofOver U).Modules)
     [A.IsQuasicoherent] [B.IsQuasicoherent] :
     (restrictToScheme U).obj (A ⊗ B) ⟶
       ((restrictToScheme U).obj A ⊗ (restrictToScheme U).obj B : U.left.Modules) :=
   (restrictTensorIso A B).inv
 
+@[simp]
+theorem restrictTensorLax_oplax {U : Over S} (A B : (ofOver U).Modules)
+    [A.IsQuasicoherent] [B.IsQuasicoherent] :
+    restrictTensorLax A B ≫ restrictTensorOplax A B = 𝟙 _ :=
+  (restrictTensorIso A B).hom_inv_id
+
+@[simp]
+theorem restrictTensorOplax_lax {U : Over S} (A B : (ofOver U).Modules)
+    [A.IsQuasicoherent] [B.IsQuasicoherent] :
+    restrictTensorOplax A B ≫ restrictTensorLax A B = 𝟙 _ :=
+  (restrictTensorIso A B).inv_hom_id
+
 /-- Restriction of the monoidal unit. -/
 def restrictMonoidalUnitIso (U : Over S) :
     (restrictToScheme U).obj (𝟙_ (ofOver U).Modules) ≅ 𝟙_ U.left.Modules :=
   (restrictToScheme U).mapIso (PullbackTensor.structureUnitIso (ofOver U)).symm ≪≫
-    (SheafOfModules.isoOfBijective (RestrictToScheme.unitMap U)
-      (fun V ↦ ConcreteCategory.bijective_of_isIso
-        ((SheafOfModules.forget U.left.ringCatSheaf ⋙
-          PresheafOfModules.evaluation U.left.ringCatSheaf.obj V).map
-            (RestrictToScheme.unitMap U)))).symm ≪≫
+    { hom := RestrictToScheme.unitMapInv U
+      inv := RestrictToScheme.unitMap U
+      hom_inv_id := RestrictToScheme.unitMapInv_unitMap U
+      inv_hom_id := RestrictToScheme.unitMap_unitMapInv U } ≪≫
     RingedSpace.unitIsoTensorUnit U.left.toRingedSpace
+
+section TensorUnitLaws
+
+open SheafOfModules.RingedSite
+
+set_option backward.isDefEq.respectTransparency false
+
+/-- The transported left unitor on the original section pairing is scalar multiplication. -/
+theorem moduleTensorSection_leftUnitor {X : AlgebraicSpace S} (A : X.Modules)
+    (V : (smallEtaleSite X)ᵒᵖ) (r : (commStructureSheaf X).obj.obj V)
+    (x : A.val.obj V) :
+    ((λ_ A).hom.val.app V).hom
+      (RelativeProj.moduleTensorSection (𝟙_ X.Modules) A
+        ((structureModuleIsoTensorUnit X).hom.val.app V r) x) = r • x := by
+  let T := toCommModules X
+  letI : T.Monoidal :=
+    inferInstanceAs ((CategoryTheory.Monoidal.equivalenceTransported
+      (commModulesEquivalence X)).inverse.Monoidal)
+  have h := congrArg (fun k ↦ (k.val.app V).hom
+      (tensorSection (commStructureSheaf X) V
+        ((unitIsoTensorUnit (J := smallEtaleTopology X)
+          (𝒪 := commStructureSheaf X)).hom.val.app V r) x))
+    (Functor.LaxMonoidal.left_unitality T A)
+  simp only [← tensorHom_id, SheafOfModules.comp_val,
+    PresheafOfModules.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  have ht := tensorSection_naturality (commStructureSheaf X)
+    (Functor.LaxMonoidal.ε T) (𝟙 (T.obj A)) V
+    ((unitIsoTensorUnit (J := smallEtaleTopology X)
+      (𝒪 := commStructureSheaf X)).hom.val.app V r) x
+  have ht' := congrArg (fun s ↦ ((T.map (λ_ A).hom).val.app V).hom
+    (((Functor.LaxMonoidal.μ T (𝟙_ X.Modules) A).val.app V).hom s)) ht
+  exact ht'.symm.trans (h.symm.trans
+    (tensorSection_leftUnitor (commStructureSheaf X) V r x))
+
+/-- The transported right unitor on the original section pairing is scalar multiplication. -/
+theorem moduleTensorSection_rightUnitor {X : AlgebraicSpace S} (A : X.Modules)
+    (V : (smallEtaleSite X)ᵒᵖ) (r : (commStructureSheaf X).obj.obj V)
+    (x : A.val.obj V) :
+    ((ρ_ A).hom.val.app V).hom
+      (RelativeProj.moduleTensorSection A (𝟙_ X.Modules) x
+        ((structureModuleIsoTensorUnit X).hom.val.app V r)) = r • x := by
+  let T := toCommModules X
+  letI : T.Monoidal :=
+    inferInstanceAs ((CategoryTheory.Monoidal.equivalenceTransported
+      (commModulesEquivalence X)).inverse.Monoidal)
+  have h := congrArg (fun k ↦ (k.val.app V).hom
+      (tensorSection (commStructureSheaf X) V x
+        ((unitIsoTensorUnit (J := smallEtaleTopology X)
+          (𝒪 := commStructureSheaf X)).hom.val.app V r)))
+    (Functor.LaxMonoidal.right_unitality T A)
+  simp only [← id_tensorHom, SheafOfModules.comp_val,
+    PresheafOfModules.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  have ht := tensorSection_naturality (commStructureSheaf X)
+    (𝟙 (T.obj A)) (Functor.LaxMonoidal.ε T) V x
+    ((unitIsoTensorUnit (J := smallEtaleTopology X)
+      (𝒪 := commStructureSheaf X)).hom.val.app V r)
+  have ht' := congrArg (fun s ↦ ((T.map (ρ_ A).hom).val.app V).hom
+    (((Functor.LaxMonoidal.μ T A (𝟙_ X.Modules)).val.app V).hom s)) ht
+  exact ht'.symm.trans (h.symm.trans
+    (tensorSection_rightUnitor (commStructureSheaf X) V x r))
+
+/-- The original restriction unit map transports structure-module sections through the
+specified coefficient map. -/
+theorem restrictMonoidalUnitIso_inv_section {U : Over S}
+    (V : U.left.Opensᵒᵖ) (r : U.left.sheaf.obj.obj V) :
+    ofRestrictSection (𝟙_ (ofOver U).Modules)
+      (((restrictMonoidalUnitIso U).inv.val.app V).hom
+        ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)) =
+      (structureModuleIsoTensorUnit (ofOver U)).hom.val.app
+        (op (RestrictToScheme.siteObject U V.unop))
+        (((RestrictToScheme.unitMap U).val.app V).hom r) := by
+  have h := congrArg (fun f ↦ (f.val.app V).hom r)
+    (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom_inv_id
+  change (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).inv.val.app V
+      ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r) = r at h
+  change (structureModuleIsoTensorUnit (ofOver U)).hom.val.app _
+    (((RestrictToScheme.unitMap U).val.app V).hom
+      ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).inv.val.app V
+        ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r))) = _
+  rw [h]
+  rfl
+
+
+set_option maxRecDepth 4096 in
+/-- Associativity of the original restriction tensor comparison on all modules. -/
+theorem restrictTensorLax_associativity {U : Over S} (A B C : (ofOver U).Modules) :
+    (restrictTensorLax A B ⊗ₘ 𝟙 ((restrictToScheme U).obj C)) ≫
+        restrictTensorLax (A ⊗ B) C ≫ (restrictToScheme U).map (α_ A B C).hom =
+      (α_ ((restrictToScheme U).obj A) ((restrictToScheme U).obj B)
+        ((restrictToScheme U).obj C)).hom ≫
+        (𝟙 ((restrictToScheme U).obj A) ⊗ₘ restrictTensorLax B C) ≫
+          restrictTensorLax A (B ⊗ C) := by
+  apply tensorSection_triple_hom_ext U.left.sheaf
+  intro V x y z
+  change ((((restrictToScheme U).map (α_ A B C).hom).val.app V).hom)
+      (((restrictTensorLax (A ⊗ B) C).val.app V).hom
+        (((restrictTensorLax A B ⊗ₘ 𝟙 ((restrictToScheme U).obj C)).val.app V).hom
+          (tensorSection U.left.sheaf V (tensorSection U.left.sheaf V x y) z))) =
+    ((restrictTensorLax A (B ⊗ C)).val.app V).hom
+      (((𝟙 ((restrictToScheme U).obj A) ⊗ₘ restrictTensorLax B C).val.app V).hom
+        (((α_ ((restrictToScheme U).obj A) ((restrictToScheme U).obj B)
+          ((restrictToScheme U).obj C)).hom.val.app V).hom
+          (tensorSection U.left.sheaf V (tensorSection U.left.sheaf V x y) z)))
+  have hL := tensorSection_naturality U.left.sheaf (restrictTensorLax A B)
+    (𝟙 ((restrictToScheme U).obj C)) V (tensorSection U.left.sheaf V x y) z
+  have hα := tensorSection_assoc U.left.sheaf V x y z
+  have hR := tensorSection_naturality U.left.sheaf (𝟙 ((restrictToScheme U).obj A))
+    (restrictTensorLax B C) V x (tensorSection U.left.sheaf V y z)
+  let ab := (restrictTensorBilinear A B).app V x y
+  let bc := (restrictTensorBilinear B C).app V y z
+  have hAB := restrictTensorLax_tensorSection A B V x y
+  have hBC := restrictTensorLax_tensorSection B C V y z
+  have hABC := restrictTensorLax_tensorSection (A ⊗ B) C V ab z
+  have hA := restrictTensorLax_tensorSection A (B ⊗ C) V x bc
+  rw [hL, hα, hR, hAB, hBC]
+  change ((((restrictToScheme U).map (α_ A B C).hom).val.app V).hom)
+      (((restrictTensorLax (A ⊗ B) C).val.app V).hom
+        (tensorSection U.left.sheaf V ab z)) =
+    ((restrictTensorLax A (B ⊗ C)).val.app V).hom
+      (tensorSection U.left.sheaf V x bc)
+  rw [hABC, hA]
+  exact congrArg (fun s ↦ toRestrictSection (A ⊗ (B ⊗ C))
+    (RelativeProj.ofCommSection (A ⊗ (B ⊗ C)) s))
+    (commTensorSection_assoc A B C (op (RestrictToScheme.siteObject U V.unop))
+      (RelativeProj.asCommSection A (ofRestrictSection A x))
+      (RelativeProj.asCommSection B (ofRestrictSection B y))
+      (RelativeProj.asCommSection C (ofRestrictSection C z)))
+
+/-- Left unitality of the original restriction unit and tensor comparisons. -/
+theorem restrictTensorLax_leftUnitor {U : Over S} (A : (ofOver U).Modules) :
+    (λ_ ((restrictToScheme U).obj A)).hom =
+      ((restrictMonoidalUnitIso U).inv ⊗ₘ 𝟙 ((restrictToScheme U).obj A)) ≫
+        restrictTensorLax (𝟙_ (ofOver U).Modules) A ≫
+          (restrictToScheme U).map (λ_ A).hom := by
+  apply tensorSection_hom_ext U.left.sheaf
+  intro V t x
+  let e := (SheafOfModules.evaluation U.left.ringCatSheaf V).mapIso
+    (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace)
+  obtain ⟨r, hr⟩ := (ConcreteCategory.bijective_of_isIso e.hom).2 t
+  change (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r = t at hr
+  rw [← hr]
+  change ((λ_ ((restrictToScheme U).obj A)).hom.val.app V).hom
+      (tensorSection U.left.sheaf V ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r) (x)) =
+    ((((restrictToScheme U).map (λ_ A).hom).val.app V).hom)
+      (((restrictTensorLax (𝟙_ (ofOver U).Modules) A).val.app V).hom
+        ((((restrictMonoidalUnitIso U).inv ⊗ₘ 𝟙 ((restrictToScheme U).obj A)).val.app V).hom
+          (tensorSection U.left.sheaf V ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r) (x))))
+  have hunit := tensorSection_leftUnitor U.left.sheaf V r x
+  have ht := tensorSection_naturality U.left.sheaf
+    ((restrictMonoidalUnitIso U).inv) (𝟙 ((restrictToScheme U).obj A)) V ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r) (x)
+  have hlax := restrictTensorLax_tensorSection (𝟙_ (ofOver U).Modules) A V (((restrictMonoidalUnitIso U).inv.val.app V).hom ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)) x
+  have hsection := restrictMonoidalUnitIso_inv_section V r
+  change ((λ_ ((restrictToScheme U).obj A)).hom.val.app V).hom
+      (tensorSection U.left.sheaf V ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r) x) = r • x at hunit
+  rw [hunit, ht]
+  change r • x = ((((restrictToScheme U).map (λ_ A).hom).val.app V).hom)
+    (((restrictTensorLax (𝟙_ (ofOver U).Modules) A).val.app V).hom
+      (tensorSection U.left.sheaf V (((restrictMonoidalUnitIso U).inv.val.app V).hom ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)) x))
+  rw [hlax, hsection]
+  have h := moduleTensorSection_leftUnitor A
+    (op (RestrictToScheme.siteObject U V.unop))
+    (((RestrictToScheme.unitMap U).val.app V).hom r) (ofRestrictSection A x)
+  exact (congrArg (toRestrictSection A) h).symm
+
+/-- Right unitality of the original restriction unit and tensor comparisons. -/
+theorem restrictTensorLax_rightUnitor {U : Over S} (A : (ofOver U).Modules) :
+    (ρ_ ((restrictToScheme U).obj A)).hom =
+      (𝟙 ((restrictToScheme U).obj A) ⊗ₘ (restrictMonoidalUnitIso U).inv) ≫
+        restrictTensorLax A (𝟙_ (ofOver U).Modules) ≫
+          (restrictToScheme U).map (ρ_ A).hom := by
+  apply tensorSection_hom_ext U.left.sheaf
+  intro V x t
+  let e := (SheafOfModules.evaluation U.left.ringCatSheaf V).mapIso
+    (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace)
+  obtain ⟨r, hr⟩ := (ConcreteCategory.bijective_of_isIso e.hom).2 t
+  change (RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r = t at hr
+  rw [← hr]
+  change ((ρ_ ((restrictToScheme U).obj A)).hom.val.app V).hom
+      (tensorSection U.left.sheaf V (x) ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)) =
+    ((((restrictToScheme U).map (ρ_ A).hom).val.app V).hom)
+      (((restrictTensorLax A (𝟙_ (ofOver U).Modules)).val.app V).hom
+        (((𝟙 ((restrictToScheme U).obj A) ⊗ₘ (restrictMonoidalUnitIso U).inv).val.app V).hom
+          (tensorSection U.left.sheaf V (x) ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r))))
+  have hunit := tensorSection_rightUnitor U.left.sheaf V x r
+  have ht := tensorSection_naturality U.left.sheaf
+    (𝟙 ((restrictToScheme U).obj A)) ((restrictMonoidalUnitIso U).inv) V (x) ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)
+  have hlax := restrictTensorLax_tensorSection A (𝟙_ (ofOver U).Modules) V x (((restrictMonoidalUnitIso U).inv.val.app V).hom ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r))
+  have hsection := restrictMonoidalUnitIso_inv_section V r
+  change ((ρ_ ((restrictToScheme U).obj A)).hom.val.app V).hom
+      (tensorSection U.left.sheaf V x ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r)) = r • x at hunit
+  rw [hunit, ht]
+  change r • x = ((((restrictToScheme U).map (ρ_ A).hom).val.app V).hom)
+    (((restrictTensorLax A (𝟙_ (ofOver U).Modules)).val.app V).hom
+      (tensorSection U.left.sheaf V x (((restrictMonoidalUnitIso U).inv.val.app V).hom ((RingedSpace.unitIsoTensorUnit U.left.toRingedSpace).hom.val.app V r))))
+  rw [hlax, hsection]
+  have h := moduleTensorSection_rightUnitor A
+    (op (RestrictToScheme.siteObject U V.unop))
+    (((RestrictToScheme.unitMap U).val.app V).hom r) (ofRestrictSection A x)
+  exact (congrArg (toRestrictSection A) h).symm
+
+end TensorUnitLaws
 
 /-- The image pairing of an invertible module under restriction to the underlying scheme. -/
 @[implicit_reducible]
@@ -306,5 +319,14 @@ instance instIsIso_restrictInverseComparison {U : Over S} (L : (ofOver U).Module
     IsIso (restrictInverseComparison L) := by
   dsimp only [restrictInverseComparison]
   infer_instance
+
+/-! ### Sections on different étale charts
+
+Top-open coordinates are transported through the actual top-open isomorphism.
+Consequently restriction below is the map of the original module presheaf,
+including when the two represented schemes are different.
+-/
+
+
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

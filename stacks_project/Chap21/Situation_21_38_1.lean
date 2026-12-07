@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Fibered.Inherited.Topos
@@ -46,9 +40,9 @@ ringed topoi. -/
 @[stacks 08P8 "projection structure-sheaf map"]
 #check @Functor.inheritedProjectionToposHom_structureMap
 
--- When the projection is also representably flat, the stronger site presentation remains
--- available as a companion API.
+-- With an additional morphism-of-sites hypothesis, the reverse site map is
+-- available as a separate companion API; it is not the projection above.
 #check @Functor.inheritedRingedSite
-#check @Functor.inheritedProjectionRingedSiteHom
+#check @Functor.inheritedProjectionRingedSiteHomOfSites
 
 end CategoryTheory

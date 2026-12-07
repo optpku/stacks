@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Henselian
@@ -43,11 +37,20 @@ class StrictHenselianLocalRing : Prop extends HenselianLocalRing R, IsSepClosed 
 /-- Strict henselianity supplies both henselianity and a separably closed residue field. -/
 @[stacks 04GF "Definition 10.153.1 (2), strict henselian conditions"]
 theorem StrictHenselianLocalRing.spec [StrictHenselianLocalRing R] :
-    HenselianLocalRing R ∧ IsSepClosed (ResidueField R) := sorry
+    HenselianLocalRing R ∧ IsSepClosed (ResidueField R) :=
+  ⟨inferInstance, inferInstance⟩
 
 variable (K : Type u) [Field K] [IsSepClosed K]
 
 /-- A separably closed field is strictly henselian. -/
-instance instStrictHenselianLocalRing : StrictHenselianLocalRing K := sorry
+instance instStrictHenselianLocalRing : StrictHenselianLocalRing K where
+  toHenselianLocalRing := inferInstance
+  splits_of_separable p hp := by
+    let e := RingEquiv.ofBijective (residue K)
+      ⟨(residue K).injective, residue_surjective⟩
+    have h := (IsSepClosed.splits_of_separable (p.map e.symm.toRingHom)
+      hp.map).map e.toRingHom
+    simpa only [Polynomial.map_map, RingEquiv.toRingHom_comp_symm_toRingHom,
+      Polynomial.map_id] using h
 
 end

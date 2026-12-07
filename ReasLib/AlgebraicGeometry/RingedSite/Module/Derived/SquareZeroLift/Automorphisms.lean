@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.SquareZeroLift
@@ -185,5 +179,70 @@ theorem autEquiv (K₀ : ModuleDerived.{w, u, v, w}
         autLiftRelation π h_sq L f (e (Multiplicative.ofAdd (Quotient.mk _ f))) := sorry
 
 end
+
+namespace Canonical
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [UnivLE.{max u v, w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable [J.WEqualsLocallyBijective CommRingCat.{w}]
+
+variable {𝒪 𝒪₀ : Sheaf J CommRingCat.{w}} (π : 𝒪 ⟶ 𝒪₀)
+variable [Sheaf.IsLocallySurjective π]
+variable (h_sq : KernelIdeal.IsSquareZero π)
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))]
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))) (up ℤ)]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))) (up ℤ)]
+variable [@DerivedTensor.Right.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Right.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [Functor.HasRightDerivedFunctor
+  (modulePushforwardToDerived.{w} (sameSiteHom π))
+  (ModuleQis.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))]
+variable [DerivedAdjunction.HasPair.{w} (sameSiteHom π)]
+variable [KFlat.HomotopyTensorDescends 𝒪]
+variable [KFlat.TensorDescends 𝒪]
+variable [KFlat.IsLocalization 𝒪]
+variable [KFlat.HomotopyTensorDescends 𝒪₀]
+variable [KFlat.TensorDescends 𝒪₀]
+variable [KFlat.IsLocalization 𝒪₀]
+variable [Tensor.Has 𝒪₀]
+-- All source-facing constructions use the same fixed comparison certificates.
+attribute [local instance] tensorO0Monoidal pushforwardSingleUnit_isIso
+  tensorPushforwardHom_isIso
+
+variable [(pushforwardO0 π).CommShift ℤ]
+variable [∀ (L : ModuleDerived.{w, u, v, w}
+    (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
+variable {K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)}
+
+/-- The canonical negative-extension boundary cokernel, with internal comparison proofs. -/
+noncomputable abbrev autCoker (L : Lift π h_sq K₀) :=
+  ModuleDerived.autCoker π h_sq L
+
+/-- The kernel-inclusion specification for the fixed canonical comparison. -/
+abbrev autLiftRelation (L : Lift π h_sq K₀)
+    (f : K₀ ⟶ K₀ ⊗ kernelIdeal0Single π h_sq) (φ : Aut π h_sq L) : Prop :=
+  ModuleDerived.autLiftRelation π h_sq L f φ
+
+/-- Stacks 0DIZ (1), with no caller-supplied projection formula or oplax structure. -/
+theorem autEquiv (K₀ : ModuleDerived.{w, u, v, w}
+    (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))
+    (L : Lift π h_sq K₀) (hK : K₀.IsBoundedAbove) :
+    ∃! e : Multiplicative (autCoker π h_sq L) ≃* Aut π h_sq L,
+      ∀ f : K₀ ⟶ K₀ ⊗ kernelIdeal0Single π h_sq,
+        autLiftRelation π h_sq L f (e (Multiplicative.ofAdd (Quotient.mk _ f))) :=
+  ModuleDerived.autEquiv π h_sq K₀ L hK
+
+end Canonical
 
 end RingedSite.Hom.ModuleDerived

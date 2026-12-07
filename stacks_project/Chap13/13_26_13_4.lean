@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension
@@ -19,7 +13,7 @@ associated-graded and forgetful comparisons. Keeping both comparisons as natural
 avoids imposing a definitionally strict split presentation on downstream constructions.
 -/
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 /- Equation 13.26.13.4 (`05U0`): an additive functor admits an additive extension from finite
 filtered-injective objects to finite filtered objects. -/
@@ -40,4 +34,4 @@ filtered-injective objects to finite filtered objects. -/
 /- The canonical left-exact extension uses the neutral graded-piece comparison. -/
 #check @Extension.ofLeftExact_gradedIso
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

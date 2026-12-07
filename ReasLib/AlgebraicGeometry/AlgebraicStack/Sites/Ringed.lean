@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.Module
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.StructureSheaf
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.UniverseLift
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Topos
 
 /-!
@@ -22,8 +17,9 @@ public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Topos
 Restriction of `𝒪_X` along the lisse-étale and flat-fppf inclusions yields the
 structure sheaves of the small sites. The resulting morphisms of ringed topoi
 have invertible structure maps, so geometric inverse image agrees with module
-pullback and is exact. Explicit sheafification and Kan-extension premises
-express the bounded-site size convention.
+pullback and is exact under the displayed endpoint hypotheses. The
+`SmallCoefficients` namespace also supplies the lifted ringed model, retaining
+the original structure sheaves by explicit coefficient comparisons.
 -/
 
 set_option backward.privateInPublic true
@@ -524,5 +520,352 @@ theorem flatFppfRingedToposHom.modulePullback_preservesFiniteColimits (X : Group
     [(inheritedFppfTopology X).HasSheafCompose (forget RingCat.{u})]
     [HasSheafify (inheritedFppfTopology X) (Type u)] :
     PreservesFiniteColimits (flatFppfModulePullback X) := sorry
+
+namespace SmallCoefficients
+
+variable (X : GroupoidsOver S) [AlgebraicStack X]
+
+/-- Restriction of original-universe modules is defined directly by the
+continuous inclusion and the identity map of the restricted coefficient ring. -/
+def lisseEtaleModuleRestriction :
+    SheafOfModules.{u} (GroupoidsOver.etaleStructureSheaf X) ⥤
+      SheafOfModules.{u} (lisseEtaleStructureSheaf X) :=
+  SheafOfModules.pushforward (F := lisseEtaleInclusion X)
+    (𝟙 (lisseEtaleStructureSheaf X))
+
+/-- Flat-fppf module restriction also stays in the original module universe. -/
+def flatFppfModuleRestriction :
+    SheafOfModules.{u} (structureSheaf X) ⥤
+      SheafOfModules.{u} (flatFppfStructureSheaf X) :=
+  SheafOfModules.pushforward (F := flatFppfInclusion X)
+    (𝟙 (flatFppfStructureSheaf X))
+
+/-- Forgetting scalars after module restriction is exactly additive restriction. -/
+def lisseEtaleModuleRestrictionForgetIso :
+    lisseEtaleModuleRestriction X ⋙ SheafOfModules.toSheaf (lisseEtaleStructureSheaf X) ≅
+      SheafOfModules.toSheaf (GroupoidsOver.etaleStructureSheaf X) ⋙
+        (lisseEtaleInclusion X).sheafPushforwardContinuous AddCommGrpCat.{u}
+          (lisseEtaleTopology X) X.etaleTopology :=
+  Iso.refl _
+
+/-- The flat-fppf module and additive restrictions have the same underlying data. -/
+def flatFppfModuleRestrictionForgetIso :
+    flatFppfModuleRestriction X ⋙ SheafOfModules.toSheaf (flatFppfStructureSheaf X) ≅
+      SheafOfModules.toSheaf (structureSheaf X) ⋙
+        (flatFppfInclusion X).sheafPushforwardContinuous AddCommGrpCat.{u}
+          (flatFppfTopology X) (inheritedFppfTopology X) :=
+  Iso.refl _
+
+/-- The original étale ringed site with only its ring coefficients lifted. -/
+abbrev etaleRingedSite : RingedSite.{u + 1, u, u + 1} :=
+  RingedSite.ofRingSheaf X.etaleTopology
+    (SheafOfModules.UniverseLift.ring (GroupoidsOver.etaleStructureSheaf X))
+
+/-- The restricted structure sheaf is lifted section by section. -/
+abbrev lisseEtaleRingedSite : RingedSite.{u + 1, u, u + 1} :=
+  RingedSite.ofRingSheaf (lisseEtaleTopology X)
+    (SheafOfModules.UniverseLift.ring (lisseEtaleStructureSheaf X))
+
+/-- The original fppf ringed site with lifted coefficients. -/
+abbrev fppfRingedSite : RingedSite.{u + 1, u, u + 1} :=
+  RingedSite.ofRingSheaf (inheritedFppfTopology X)
+    (SheafOfModules.UniverseLift.ring (structureSheaf X))
+
+/-- The flat-fppf ringed site with lifted coefficients. -/
+abbrev flatFppfRingedSite : RingedSite.{u + 1, u, u + 1} :=
+  RingedSite.ofRingSheaf (flatFppfTopology X)
+    (SheafOfModules.UniverseLift.ring (flatFppfStructureSheaf X))
+
+/-- The four lifted sites have genuine type sheafification in the coefficient
+universe containing their site objects. -/
+theorem lisseEtaleLift_hasSheafify :
+    HasSheafify (lisseEtaleTopology X) (Type (u + 1)) :=
+  SheafOfModules.UniverseLift.hasSheafify _
+
+theorem etaleLift_hasSheafify :
+    HasSheafify X.etaleTopology (Type (u + 1)) :=
+  SheafOfModules.UniverseLift.hasSheafify _
+
+theorem flatFppfLift_hasSheafify :
+    HasSheafify (flatFppfTopology X) (Type (u + 1)) :=
+  SheafOfModules.UniverseLift.hasSheafify _
+
+theorem inheritedFppfLift_hasSheafify :
+    HasSheafify (inheritedFppfTopology X) (Type (u + 1)) :=
+  SheafOfModules.UniverseLift.hasSheafify _
+
+/-- Pointwise right Kan extensions for the two site inclusions are the actual
+comma-category limits in the lifted type universe. -/
+theorem lisseEtaleLift_pointwiseRight (P : (lisseEtaleSite X)ᵒᵖ ⥤ Type (u + 1)) :
+    (lisseEtaleInclusion X).op.HasPointwiseRightKanExtension P :=
+  SheafOfModules.UniverseLift.pointwiseRight _ _
+
+theorem flatFppfLift_pointwiseRight (P : (flatFppfSite X)ᵒᵖ ⥤ Type (u + 1)) :
+    (flatFppfInclusion X).op.HasPointwiseRightKanExtension P :=
+  SheafOfModules.UniverseLift.pointwiseRight _ _
+
+/-- Forgetful RingCat sheaf composition is available for each lifted site. -/
+theorem lisseEtaleLift_hasSheafCompose :
+    (lisseEtaleTopology X).HasSheafCompose
+      (CategoryTheory.forget RingCat.{u + 1}) := by infer_instance
+
+theorem etaleLift_hasSheafCompose :
+    X.etaleTopology.HasSheafCompose
+      (CategoryTheory.forget RingCat.{u + 1}) := by infer_instance
+
+theorem flatFppfLift_hasSheafCompose :
+    (flatFppfTopology X).HasSheafCompose
+      (CategoryTheory.forget RingCat.{u + 1}) := by infer_instance
+
+theorem inheritedFppfLift_hasSheafCompose :
+    (inheritedFppfTopology X).HasSheafCompose
+      (CategoryTheory.forget RingCat.{u + 1}) := by infer_instance
+
+/-- The lifted structure comparison is the lift of the original presheaf
+comparison, with both maps retained. -/
+def lisseEtaleStructurePresheafIso :
+    (lisseEtaleInclusion X).op ⋙ (etaleRingedSite X).structureSheaf.obj ≅
+      (lisseEtaleRingedSite X).structureSheaf.obj :=
+  (Functor.associator _ _ _).symm ≪≫
+    isoWhiskerRight (AlgebraicStack.lisseEtaleStructurePresheafIso X)
+      SheafOfModules.UniverseLift.ringFunctor
+
+/-- The flat-fppf structure comparison likewise lifts the specified inverse. -/
+def flatFppfStructurePresheafIso :
+    (flatFppfInclusion X).op ⋙ (fppfRingedSite X).structureSheaf.obj ≅
+      (flatFppfRingedSite X).structureSheaf.obj :=
+  (Functor.associator _ _ _).symm ≪≫
+    isoWhiskerRight (AlgebraicStack.flatFppfStructurePresheafIso X)
+      SheafOfModules.UniverseLift.ringFunctor
+
+/-- The lifted ringed geometric morphism requires no endpoint existence input. -/
+def lisseEtaleRingedToposHom :
+    RingedSite.ToposHom (lisseEtaleRingedSite X) (etaleRingedSite X) :=
+  toRingedTopos (X := lisseEtaleRingedSite X) (Y := etaleRingedSite X)
+    (lisseEtaleInclusion X) (lisseEtaleStructurePresheafIso X).hom
+
+/-- The lifted flat-fppf ringed geometric morphism. -/
+def flatFppfRingedToposHom :
+    RingedSite.ToposHom (flatFppfRingedSite X) (fppfRingedSite X) :=
+  toRingedTopos (X := flatFppfRingedSite X) (Y := fppfRingedSite X)
+    (flatFppfInclusion X) (flatFppfStructurePresheafIso X).hom
+
+/-- The ring inverse image recovers the lifted restricted structure sheaf,
+using the specified presheaf inverse rather than an invertibility witness. -/
+def lisseEtaleStructureSheafIso :
+    (lisseEtaleRingedToposHom X).toTopos.ringInverseImage.obj (etaleRingedSite X).structureSheaf ≅
+      (lisseEtaleRingedSite X).structureSheaf :=
+  structureMapIso (X := lisseEtaleRingedSite X) (Y := etaleRingedSite X)
+    (lisseEtaleInclusion X) (lisseEtaleStructurePresheafIso X)
+
+/-- The analogous flat-fppf ring inverse-image comparison. -/
+def flatFppfStructureSheafIso :
+    (flatFppfRingedToposHom X).toTopos.ringInverseImage.obj (fppfRingedSite X).structureSheaf ≅
+      (flatFppfRingedSite X).structureSheaf :=
+  structureMapIso (X := flatFppfRingedSite X) (Y := fppfRingedSite X)
+    (flatFppfInclusion X) (flatFppfStructurePresheafIso X)
+
+/-- In the lifted model, module inverse image followed by the specified
+inverse coefficient map gives module pullback directly. -/
+def lisseEtaleModulePullback :
+    SheafOfModules.{u + 1} (etaleRingedSite X).structureSheaf ⥤
+      SheafOfModules.{u + 1} (lisseEtaleRingedSite X).structureSheaf :=
+  (lisseEtaleRingedToposHom X).toTopos.moduleInverseImage (etaleRingedSite X).structureSheaf ⋙
+    SheafOfModules.restrictScalars.{u + 1} (lisseEtaleStructureSheafIso X).inv
+
+/-- Flat-fppf module pullback uses the actual inverse structure map as well. -/
+def flatFppfModulePullback :
+    SheafOfModules.{u + 1} (fppfRingedSite X).structureSheaf ⥤
+      SheafOfModules.{u + 1} (flatFppfRingedSite X).structureSheaf :=
+  (flatFppfRingedToposHom X).toTopos.moduleInverseImage (fppfRingedSite X).structureSheaf ⋙
+    SheafOfModules.restrictScalars.{u + 1} (flatFppfStructureSheafIso X).inv
+
+/-- Original lisse-étale modules have their actual carriers and scalar actions
+lifted to the coefficient model. -/
+abbrev lisseEtaleModulesLift :=
+  SheafOfModules.UniverseLift.functor (lisseEtaleStructureSheaf X)
+
+/-- Original flat-fppf modules lift by the same coefficient construction. -/
+abbrev flatFppfModulesLift :=
+  SheafOfModules.UniverseLift.functor (flatFppfStructureSheaf X)
+
+/-- The lifted lisse-étale model is a fully faithful copy of the original module
+category.  Its inverse on homs is the explicit `ULift.down` construction from
+`UniverseLift`, so no existence or choice of a preimage is involved. -/
+noncomputable def lisseEtaleModulesLiftFullyFaithful :
+    (lisseEtaleModulesLift X).FullyFaithful :=
+  SheafOfModules.UniverseLift.fullyFaithfulLift (lisseEtaleStructureSheaf X)
+
+/-- The lifted flat-fppf model is likewise fully faithful on the original
+module category. -/
+noncomputable def flatFppfModulesLiftFullyFaithful :
+    (flatFppfModulesLift X).FullyFaithful :=
+  SheafOfModules.UniverseLift.fullyFaithfulLift (flatFppfStructureSheaf X)
+
+/-- The inverse-image comparison on the underlying sheaves of original étale
+modules.  The maps are the canonical internal-module forgetful comparison and
+cocontinuous restriction comparison; no module isomorphism is chosen. -/
+def lisseEtaleModulePullbackUnderlyingIso :
+    SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X) ⋙
+        lisseEtaleModulePullback X ⋙
+        Sheaf.InternalModule.ToInternal.underlying (lisseEtaleRingedSite X).structureSheaf ≅
+      lisseEtaleModuleRestriction X ⋙ lisseEtaleModulesLift X ⋙
+        Sheaf.InternalModule.ToInternal.underlying (lisseEtaleRingedSite X).structureSheaf :=
+  Functor.isoWhiskerLeft
+    (SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X))
+    ((lisseEtaleRingedToposHom X).toTopos.moduleInverseImageForgetIso
+        (etaleRingedSite X).structureSheaf ≪≫
+      Functor.isoWhiskerLeft
+        (Sheaf.InternalModule.ToInternal.underlying (etaleRingedSite X).structureSheaf)
+        (lisseEtaleInverseImageIso X))
+
+/-- The corresponding flat-fppf comparison, natural in every original module.
+Together with full faithfulness of the lift this retains the original module
+data while computing inverse image in the supplied coefficient model. -/
+def flatFppfModulePullbackUnderlyingIso :
+    SheafOfModules.UniverseLift.functor (structureSheaf X) ⋙
+        flatFppfModulePullback X ⋙
+        Sheaf.InternalModule.ToInternal.underlying (flatFppfRingedSite X).structureSheaf ≅
+      flatFppfModuleRestriction X ⋙ flatFppfModulesLift X ⋙
+        Sheaf.InternalModule.ToInternal.underlying (flatFppfRingedSite X).structureSheaf :=
+  Functor.isoWhiskerLeft
+    (SheafOfModules.UniverseLift.functor (structureSheaf X))
+    ((flatFppfRingedToposHom X).toTopos.moduleInverseImageForgetIso
+        (fppfRingedSite X).structureSheaf ≪≫
+      Functor.isoWhiskerLeft
+        (Sheaf.InternalModule.ToInternal.underlying (fppfRingedSite X).structureSheaf)
+        (flatFppfInverseImageIso X))
+
+/-- The full linear coefficient square for lisseEtale: geometric inverse
+image and scalar transport recover the lift of actual module restriction. -/
+def lisseEtaleModulePullbackIso :
+    SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X) ⋙
+        lisseEtaleModulePullback X ≅
+      lisseEtaleModuleRestriction X ⋙ lisseEtaleModulesLift X :=
+  moduleNatIsoOfUnderlying (lisseEtaleRingedSite X).structureSheaf
+    (SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X) ⋙ lisseEtaleModulePullback X)
+    (lisseEtaleModuleRestriction X ⋙ lisseEtaleModulesLift X)
+    (lisseEtaleModulePullbackUnderlyingIso X)
+    (fun M U ↦ moduleRestrictionComparison_map_add
+      (X := lisseEtaleRingedSite X) (Y := etaleRingedSite X)
+      (lisseEtaleInclusion X) (lisseEtaleStructurePresheafIso X)
+      ((SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X)).obj M) U)
+    (fun M U ↦ moduleRestrictionComparison_map_smul
+      (X := lisseEtaleRingedSite X) (Y := etaleRingedSite X)
+      (lisseEtaleInclusion X) (lisseEtaleStructurePresheafIso X)
+      ((SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X)).obj M) U)
+
+/-- The linear coefficient square has exactly the previously specified
+underlying forward comparison. -/
+@[simp]
+theorem lisseEtaleModulePullbackIso_hom_app
+    (M : SheafOfModules.{u} (GroupoidsOver.etaleStructureSheaf X)) (U : (lisseEtaleSite X)ᵒᵖ)
+    (x : ((SheafOfModules.UniverseLift.functor (GroupoidsOver.etaleStructureSheaf X) ⋙
+      lisseEtaleModulePullback X).obj M).val.obj U) :
+    ((lisseEtaleModulePullbackIso X).hom.app M).val.app U x =
+      ((lisseEtaleModulePullbackUnderlyingIso X).hom.app M).hom.app U x := rfl
+
+/-- The inverse of the linear coefficient square is the previously
+specified underlying inverse function. -/
+@[simp]
+theorem lisseEtaleModulePullbackIso_inv_app
+    (M : SheafOfModules.{u} (GroupoidsOver.etaleStructureSheaf X)) (U : (lisseEtaleSite X)ᵒᵖ)
+    (x : ((lisseEtaleModuleRestriction X ⋙ lisseEtaleModulesLift X).obj M).val.obj U) :
+    ((lisseEtaleModulePullbackIso X).inv.app M).val.app U x =
+      ((lisseEtaleModulePullbackUnderlyingIso X).inv.app M).hom.app U x := rfl
+
+/-- The full linear coefficient square for flatFppf: geometric inverse
+image and scalar transport recover the lift of actual module restriction. -/
+def flatFppfModulePullbackIso :
+    SheafOfModules.UniverseLift.functor (structureSheaf X) ⋙
+        flatFppfModulePullback X ≅
+      flatFppfModuleRestriction X ⋙ flatFppfModulesLift X :=
+  moduleNatIsoOfUnderlying (flatFppfRingedSite X).structureSheaf
+    (SheafOfModules.UniverseLift.functor (structureSheaf X) ⋙ flatFppfModulePullback X)
+    (flatFppfModuleRestriction X ⋙ flatFppfModulesLift X)
+    (flatFppfModulePullbackUnderlyingIso X)
+    (fun M U ↦ moduleRestrictionComparison_map_add
+      (X := flatFppfRingedSite X) (Y := fppfRingedSite X)
+      (flatFppfInclusion X) (flatFppfStructurePresheafIso X)
+      ((SheafOfModules.UniverseLift.functor (structureSheaf X)).obj M) U)
+    (fun M U ↦ moduleRestrictionComparison_map_smul
+      (X := flatFppfRingedSite X) (Y := fppfRingedSite X)
+      (flatFppfInclusion X) (flatFppfStructurePresheafIso X)
+      ((SheafOfModules.UniverseLift.functor (structureSheaf X)).obj M) U)
+
+/-- The linear coefficient square has exactly the previously specified
+underlying forward comparison. -/
+@[simp]
+theorem flatFppfModulePullbackIso_hom_app
+    (M : SheafOfModules.{u} (structureSheaf X)) (U : (flatFppfSite X)ᵒᵖ)
+    (x : ((SheafOfModules.UniverseLift.functor (structureSheaf X) ⋙
+      flatFppfModulePullback X).obj M).val.obj U) :
+    ((flatFppfModulePullbackIso X).hom.app M).val.app U x =
+      ((flatFppfModulePullbackUnderlyingIso X).hom.app M).hom.app U x := rfl
+
+/-- The inverse of the linear coefficient square is the previously
+specified underlying inverse function. -/
+@[simp]
+theorem flatFppfModulePullbackIso_inv_app
+    (M : SheafOfModules.{u} (structureSheaf X)) (U : (flatFppfSite X)ᵒᵖ)
+    (x : ((flatFppfModuleRestriction X ⋙ flatFppfModulesLift X).obj M).val.obj U) :
+    ((flatFppfModulePullbackIso X).inv.app M).val.app U x =
+      ((flatFppfModulePullbackUnderlyingIso X).inv.app M).hom.app U x := rfl
+
+end SmallCoefficients
+
+section LisseEtaleLinearComparison
+
+variable (X : GroupoidsOver S) [AlgebraicStack X]
+variable [HasSheafify (lisseEtaleTopology X) (Type u)]
+variable [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ Type u,
+  (lisseEtaleInclusion X).op.HasPointwiseRightKanExtension P]
+variable [(lisseEtaleTopology X).HasSheafCompose (forget RingCat.{u})]
+variable [X.etaleTopology.HasSheafCompose (forget RingCat.{u})]
+variable [HasSheafify X.etaleTopology (Type u)]
+
+/-- The original-coefficient linear comparison with actual module restriction.
+The endpoint premises are retained until the geometric small-site supply is available. -/
+def lisseEtaleModuleInverseImageRestrictionIso :
+    (lisseEtaleToposHom X).moduleInverseImage (etaleStructureSheaf X) ⋙
+        SheafOfModules.restrictScalars.{u} (lisseEtaleStructureSheafIso X).inv ≅
+      SmallCoefficients.lisseEtaleModuleRestriction X :=
+  moduleRestrictionIso (X := lisseEtaleRingedSite X) (Y := etaleRingedSite X)
+    (lisseEtaleInclusion X) (lisseEtaleStructurePresheafIso X)
+
+/-- The ringed-topos pullback agrees with actual module restriction as a
+linear natural isomorphism, including its scalar-extension stage. -/
+def lisseEtaleModulePullbackIso :
+    lisseEtaleModulePullback X ≅ SmallCoefficients.lisseEtaleModuleRestriction X :=
+  lisseEtaleModulePullbackRestrictionIso X ≪≫ lisseEtaleModuleInverseImageRestrictionIso X
+
+end LisseEtaleLinearComparison
+
+section FlatFppfLinearComparison
+
+variable (X : GroupoidsOver S) [AlgebraicStack X]
+variable [HasSheafify (flatFppfTopology X) (Type u)]
+variable [∀ P : (flatFppfSite X)ᵒᵖ ⥤ Type u,
+  (flatFppfInclusion X).op.HasPointwiseRightKanExtension P]
+variable [(flatFppfTopology X).HasSheafCompose (forget RingCat.{u})]
+variable [(inheritedFppfTopology X).HasSheafCompose (forget RingCat.{u})]
+variable [HasSheafify (inheritedFppfTopology X) (Type u)]
+
+/-- The original-coefficient linear comparison with actual module restriction.
+The endpoint premises are retained until the geometric small-site supply is available. -/
+def flatFppfModuleInverseImageRestrictionIso :
+    (flatFppfToposHom X).moduleInverseImage (structureSheaf X) ⋙
+        SheafOfModules.restrictScalars.{u} (flatFppfStructureSheafIso X).inv ≅
+      SmallCoefficients.flatFppfModuleRestriction X :=
+  moduleRestrictionIso (X := flatFppfRingedSite X) (Y := ringedSite X)
+    (flatFppfInclusion X) (flatFppfStructurePresheafIso X)
+
+/-- The ringed-topos pullback agrees with actual module restriction as a
+linear natural isomorphism, including its scalar-extension stage. -/
+def flatFppfModulePullbackIso :
+    flatFppfModulePullback X ≅ SmallCoefficients.flatFppfModuleRestriction X :=
+  flatFppfModulePullbackRestrictionIso X ≪≫ flatFppfModuleInverseImageRestrictionIso X
+
+end FlatFppfLinearComparison
 
 end AlgebraicGeometry.AlgebraicStack

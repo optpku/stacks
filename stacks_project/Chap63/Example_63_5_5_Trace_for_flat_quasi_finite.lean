@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Trace.FiberWeight
@@ -49,7 +43,8 @@ for a flat, locally quasi-finite, locally finitely presented morphism. -/
 /- Example 63.5.5 (Trace for flat quasi-finite) (3): The canonical derived trace is a morphism
 `f_! f⁻¹ K ⟶ K` for every derived étale sheaf of `Λ`-modules. -/
 @[stacks 0GKI] #check
-  (AlgebraicGeometry.Scheme.Etale.fiberWeightTraceDerivedHom :
+  ((fun {X Y} f _ _ _ _ Λ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ K ↦
+    AlgebraicGeometry.Scheme.Etale.fiberWeightTraceDerivedHom (X := X) (Y := Y) f Λ K) :
   ∀ {X Y : Scheme.{u}} (f : X ⟶ Y)
     [LocallyQuasiFinite f] [LocallyOfFinitePresentation f] [Flat f]
     [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]

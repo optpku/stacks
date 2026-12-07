@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import ReasLib.AlgebraicGeometry.RingedSpace.Definition
 public import ReasLib.AlgebraicGeometry.Scheme.QuasiCoherentAlgebra.Graded
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.Construction
 
 /-!
 # Cones over schemes
@@ -42,12 +37,35 @@ structure ConeOver where
   affine : IsAffineHom π
   /-- The explicit grading of the chosen pushforward algebra. -/
   pushforwardGrading : GradedQcAlgebra S
+  /-- The degree-zero structure map is an isomorphism. -/
+  degreeZero : GradedQcAlgebra.DegreeZeroTrivialization S pushforwardGrading
   /-- The chosen algebra is identified with the actual pushforward structure algebra. -/
   pushforwardAlgebraIso :
     (QcAlgebraUnder.forget S).obj pushforwardGrading.algebra ≅
       Under.mk (RingedSpace.Hom.commRingSheafPushforwardMap π.toShHom)
 
 namespace ConeOver
+
+/-- Equip a specified relative spectrum with the input algebra's explicit grading.
+The pushforward comparison uses only the unique inverse of its universal map. -/
+def ofRelativeSpectrum (A : GradedQcAlgebra S)
+    (h0 : GradedQcAlgebra.DegreeZeroTrivialization S A)
+    (P : RelativeSpectrumOver A.algebra) [IsRelativeSpectrumOver P] : ConeOver S :=
+  { C := P.scheme
+    π := P.π
+    affine := isAffineHom_of_realizesRelativeSpectrum A.algebra
+      (relativeSpecπ_realizesRelativeSpectrum P)
+    pushforwardGrading := A
+    degreeZero := h0
+    pushforwardAlgebraIso :=
+      @asIso _ _ _ _ P.universalMap (RelativeSpectrumOver.universalMap_isIso P) }
+
+/-- The forward pushforward comparison is the specified universal algebra map. -/
+@[simp]
+theorem ofRelativeSpectrum_pushforwardAlgebraIso_hom (A : GradedQcAlgebra S)
+    (h0 : GradedQcAlgebra.DegreeZeroTrivialization S A)
+    (P : RelativeSpectrumOver A.algebra) [IsRelativeSpectrumOver P] :
+    (ofRelativeSpectrum S A h0 P).pushforwardAlgebraIso.hom = P.universalMap := rfl
 
 /-- The structure morphism of a cone is affine. -/
 theorem isAffineHom (X : ConeOver S) : IsAffineHom X.π :=
@@ -56,7 +74,7 @@ theorem isAffineHom (X : ConeOver S) : IsAffineHom X.π :=
 /-- The chosen degree-zero identification attached to a cone. -/
 def degreeZeroIso (X : ConeOver S) :
     X.pushforwardGrading.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf :=
-  X.pushforwardGrading.degreeZeroIso
+  X.degreeZero.iso
 
 end ConeOver
 
@@ -114,7 +132,7 @@ theorem spec (X : ConeOver S) :
         HEq (X.pushforwardGrading.mul U n 0 a (X.pushforwardGrading.one U)) a) ∧
       (∃ degreeZeroIso : X.pushforwardGrading.degreePiece 0 ≅
           SheafOfModules.unit S.ringCatSheaf,
-        degreeZeroIso = X.pushforwardGrading.degreeZeroIso) ∧
+        degreeZeroIso = X.degreeZero.iso) ∧
       (∀ n : ℕ,
         X.pushforwardGrading.degreePieceToUnderlying n ≫
             X.pushforwardGrading.underlyingToDegreePiece n =
@@ -122,26 +140,24 @@ theorem spec (X : ConeOver S) :
       (∀ {n m : ℕ}, n ≠ m →
         X.pushforwardGrading.degreePieceToUnderlying n ≫
           X.pushforwardGrading.underlyingToDegreePiece m = 0) ∧
-      (∀ (U : (Opens S)ᵒᵖ)
-        (a : (QcAlgebraUnder.underlyingModule S
-          X.pushforwardGrading.algebra).val.obj U),
-        ∃ s : Finset ℕ,
-          a = Finset.sum s fun n ↦
-            (((X.pushforwardGrading.degreePieceToUnderlying n).val.app U).hom)
-              ((((X.pushforwardGrading.underlyingToDegreePiece n).val.app U).hom) a)) ∧
+      (LocallyFiniteComponentSupport S
+        (QcAlgebraUnder.underlyingModule S X.pushforwardGrading.algebra)
+        X.pushforwardGrading.degreePiece
+        X.pushforwardGrading.degreePieceToUnderlying
+        X.pushforwardGrading.underlyingToDegreePiece) ∧
       GradedQcAlgebra.algebraRespectsGradingProp S X.pushforwardGrading ∧
-      GradedQcAlgebra.degreeZeroUnitCompatibleProp S X.pushforwardGrading ∧
+      GradedQcAlgebra.degreeZeroUnitCompatibleProp S X.pushforwardGrading X.degreeZero.iso ∧
       (∃ pushforwardAlgebraIso :
           (QcAlgebraUnder.forget S).obj X.pushforwardGrading.algebra ≅
             Under.mk (RingedSpace.Hom.commRingSheafPushforwardMap X.π.toShHom),
         pushforwardAlgebraIso = X.pushforwardAlgebraIso) := by
   exact ⟨X.affine, X.pushforwardGrading.map_one, X.pushforwardGrading.map_mul,
     X.pushforwardGrading.mul_assoc, X.pushforwardGrading.one_mul,
-    X.pushforwardGrading.mul_one, ⟨X.pushforwardGrading.degreeZeroIso, rfl⟩,
+    X.pushforwardGrading.mul_one, ⟨X.degreeZero.iso, rfl⟩,
     X.pushforwardGrading.degreePiece_split, X.pushforwardGrading.degreePiece_orthogonal,
     X.pushforwardGrading.underlying_eq_sum_components,
     X.pushforwardGrading.algebra_respects_grading,
-    X.pushforwardGrading.degree_zero_unit_compatible, ⟨X.pushforwardAlgebraIso, rfl⟩⟩
+    X.degreeZero.unit_compatible, ⟨X.pushforwardAlgebraIso, rfl⟩⟩
 
 end ConeOver
 

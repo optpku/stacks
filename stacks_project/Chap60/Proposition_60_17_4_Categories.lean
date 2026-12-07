@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
@@ -16,27 +10,11 @@ public import stacks_project.Chap60.«60_23_2_1_Eval»
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.Scheme.Crystalline
 open CrystallineModuleSheaf
-open CrystallineConnectionPair
+open DividedPowerEnvelope.Coordinates
 
 universe u
+noncomputable section
 
-variable {A : Type u} [CommRing A] (p : ℕ) [Fact (Nat.Prime p)]
-variable [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A]
-variable (I : Ideal A) (γ : DividedPowers I)
-variable {C : Type u} [CommRing C] [Algebra A C]
-variable {ι : Type u} (π : MvPolynomial ι A →ₐ[A] C)
-variable (hπ : Function.Surjective π)
-variable (J : Ideal (MvPolynomial ι A))
-variable (hJ : J = RingHom.ker π.toRingHom)
-variable (hIC : Ideal.map (algebraMap A C) I = (⊥ : Ideal C))
-variable (hpnil : IsNilpotent (p : C))
-variable (hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J)
-variable (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
-variable (hE : DividedPowerEnvelope.IsUniversal γ
-  (algebraMap A (MvPolynomial ι A)) hIJ E)
-variable (γbar : DividedPowers
-  (Ideal.map (algebraMap E.D
-    (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)) E.D.ideal))
 variable {S : Scheme.{u}} {IS : S.IdealSheafData}
 variable {γS : ∀ V : S.affineOpens, DividedPowers (IS.ideal V)}
 variable {h_compatible :
@@ -73,7 +51,7 @@ theorem IsQuasiCoherentCrystal.iff
     (F : CrisModuleSheaf S IS γS h_compatible X x₀) :
     IsQuasiCoherentCrystal F ↔
       CrisModuleSheaf.IsCrystal F ∧ CrisModuleSheaf.IsLocallyQuasiCoherent F :=
-  sorry
+  ⟨fun h ↦ ⟨h.isCrystal, h.isLocallyQuasiCoherent⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- The full subcategory of crystals in quasi-coherent `𝒪_{X/S}`-modules. -/
 abbrev QuasiCoherentCrystal
@@ -91,71 +69,55 @@ end CrystallineModuleSheaf
 
 namespace CrystallineConnectionPair
 
-/-- Bundled pairs `(M, ∇)` of `p`-adically complete `D`-modules with completed
-connections satisfying (07JB)–(07JE). -/
-structure ConnectionPairCat
-    {A : Type u} [CommRing A] (p : ℕ) [Fact (Nat.Prime p)]
-    [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A]
-    (I : Ideal A) (γ : DividedPowers I)
-    {C : Type u} [CommRing C] [Algebra A C]
-    {ι : Type u} (π : MvPolynomial ι A →ₐ[A] C)
-    (hπ : Function.Surjective π)
-    (J : Ideal (MvPolynomial ι A))
-    (hJ : J = RingHom.ker π.toRingHom)
-    (hIC : Ideal.map (algebraMap A C) I = (⊥ : Ideal C))
-    (hpnil : IsNilpotent (p : C))
-    (hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J)
+variable {A ι : Type u} [CommRing A] {I : Ideal A} {γ : DividedPowers I}
+variable {J : Ideal (MvPolynomial ι A)}
+variable {hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J}
+
+/-- Bundled complete integrable quasi-nilpotent connections on a polynomial envelope. -/
+structure ConnectionPairCat (p : ℕ)
     (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
-    (hE : DividedPowerEnvelope.IsUniversal γ
-      (algebraMap A (MvPolynomial ι A)) hIJ E)
-    (γbar : DividedPowers
-      (Ideal.map (algebraMap E.D
-        (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)) E.D.ideal)) where
-  /-- The underlying `D`-module. -/
+    (hE : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial ι A)) hIJ E) where
   M : Type u
-  /-- Additive group structure on `M`. -/
   addCommGroup : AddCommGroup M
-  /-- `D`-module structure on `M`. -/
-  module : Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M
-  /-- The completed connection pair on `M`. -/
-  pair : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
+  module : Module (completedRing E p) M
+  pair : CrystallineConnectionPair p E hE M
 
-/-- Bundle a completed connection pair as an object of the pair category. -/
-noncomputable def ConnectionPairCat.of
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    ConnectionPairCat p I γ π hπ J hJ hIC hpnil hIJ E hE γbar :=
-  { M := M
-    addCommGroup := inferInstance
-    module := inferInstance
-    pair := P }
+variable (p : ℕ)
+variable (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
+variable (hE : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial ι A)) hIJ E)
 
-/-- The bundled object retains the supplied pair. -/
-theorem ConnectionPairCat.of_pair
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    (ConnectionPairCat.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P).pair = P :=
-  sorry
+/-- Bundle a supplied completed connection pair. -/
+def ConnectionPairCat.of {M : Type u} [AddCommGroup M] [Module (completedRing E p) M]
+    (P : CrystallineConnectionPair p E hE M) : ConnectionPairCat p E hE :=
+  ⟨M, inferInstance, inferInstance, P⟩
 
-/-- The category of completed connection pairs satisfying (07JB)–(07JE). -/
-noncomputable instance connectionPairCatCategory :
-    Category (ConnectionPairCat p I γ π hπ J hJ hIC hpnil hIJ E hE γbar) where
+/-- Bundling preserves the supplied pair. -/
+theorem ConnectionPairCat.of_pair {M : Type u} [AddCommGroup M] [Module (completedRing E p) M]
+    (P : CrystallineConnectionPair p E hE M) :
+    (ConnectionPairCat.of p E hE P).pair = P := rfl
+
+/-- The category has actual horizontal linear maps as morphisms. -/
+instance connectionPairCatCategory : Category (ConnectionPairCat p E hE) where
   Hom P Q :=
-    @CrystallineConnectionPair.Hom A _ p _ _ I γ C _ _ ι π hπ J hJ hIC hpnil hIJ E hE
-      γbar P.M Q.M P.addCommGroup Q.addCommGroup P.module Q.module P.pair Q.pair
+    letI := P.addCommGroup
+    letI := Q.addCommGroup
+    letI := P.module
+    letI := Q.module
+    Hom p E hE P.pair Q.pair
   id P :=
-    @CrystallineConnectionPair.Hom.id A _ p _ _ I γ C _ _ ι π hπ J hJ hIC hpnil hIJ E hE
-      γbar P.M P.addCommGroup P.module P.pair
+    letI := P.addCommGroup
+    letI := P.module
+    Hom.id p E hE P.pair
   comp {P Q R} f g :=
-    @CrystallineConnectionPair.Hom.comp A _ p _ _ I γ C _ _ ι π hπ J hJ hIC hpnil hIJ E hE
-      γbar P.M Q.M R.M P.addCommGroup Q.addCommGroup R.addCommGroup P.module Q.module
-      R.module P.pair Q.pair R.pair f g
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+    letI := P.addCommGroup
+    letI := Q.addCommGroup
+    letI := R.addCommGroup
+    letI := P.module
+    letI := Q.module
+    letI := R.module
+    Hom.comp p E hE f g
+  id_comp := by intros; apply Connection.Adic.Hom.ext; rfl
+  comp_id := by intros; apply Connection.Adic.Hom.ext; rfl
+  assoc := by intros; apply Connection.Adic.Hom.ext; rfl
 
 end CrystallineConnectionPair
-
-end

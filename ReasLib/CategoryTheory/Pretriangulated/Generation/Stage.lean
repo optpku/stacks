@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.Extension
@@ -35,13 +29,74 @@ section
 variable {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [(n : ℤ) → (shiftFunctor C n).Additive] [Pretriangulated C]
 
+private theorem generation_coproducts_of_biprod (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms]
+    (h : ∀ (X Y : C), P X → P Y → P (X ⊞ Y)) :
+    P.IsClosedUnderBinaryCoproducts := by
+  constructor
+  rintro X ⟨p⟩
+  refine P.prop_of_iso ?_ (h _ _ (p.prop_diag_obj ⟨.left⟩) (p.prop_diag_obj ⟨.right⟩))
+  exact (biprod.isoCoprod _ _) ≪≫
+    IsColimit.coconePointUniqueUpToIso (coprodIsCoprod _ _)
+      ((IsColimit.precomposeHomEquiv (diagramIsoPair p.diag).symm _).2 p.isColimit)
+
+private theorem generation_products_of_biprod (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms]
+    (h : ∀ (X Y : C), P X → P Y → P (X ⊞ Y)) :
+    P.IsClosedUnderBinaryProducts := by
+  constructor
+  rintro X ⟨p⟩
+  refine P.prop_of_iso ?_ (h _ _ (p.prop_diag_obj ⟨.left⟩) (p.prop_diag_obj ⟨.right⟩))
+  exact (biprod.isoProd _ _) ≪≫
+    IsLimit.conePointUniqueUpToIso (prodIsProd _ _)
+      ((IsLimit.postcomposeHomEquiv (diagramIsoPair p.diag) _).2 p.isLimit)
+
+/-- Nonemptiness supplies the empty sum after retract closure: zero is a retract of any
+object. Binary products and binary coproducts are both biproducts. -/
+private theorem generation_retractClosure_binaryProductsClosure (P : ObjectProperty C)
+    [P.Nonempty] :
+    P.binaryProductsClosure.retractClosure = P.additiveClosure.retractClosure := by
+  let B := P.binaryProductsClosure.retractClosure
+  have hB : B.IsClosedUnderBinaryCoproducts := by
+    apply generation_coproducts_of_biprod
+    rintro X Y ⟨X', hX', ⟨rX⟩⟩ ⟨Y', hY', ⟨rY⟩⟩
+    refine ⟨X' ⊞ Y', ?_, ⟨?_⟩⟩
+    · exact P.binaryProductsClosure.prop_of_iso (biprod.isoProd _ _).symm
+        (P.binaryProductsClosure.prop_prod _ _ hX' hY')
+    · exact
+        { i := biprod.map rX.i rY.i
+          r := biprod.map rX.r rY.r
+          retract := by ext <;> simp }
+  letI := hB
+  letI : B.IsClosedUnderFiniteCoproducts := .mk'
+  have hA : P.additiveClosure.retractClosure.IsClosedUnderBinaryCoproducts := by
+    exact inferInstanceAs (additiveExtensionStageNat P 0).IsClosedUnderBinaryCoproducts
+  letI := hA
+  letI : P.additiveClosure.retractClosure.IsClosedUnderBinaryProducts := by
+    apply generation_products_of_biprod
+    intro X Y hX hY
+    exact P.additiveClosure.retractClosure.prop_of_isColimit_binaryCofan
+      (BinaryBiproduct.isColimit _ _) hX hY
+  apply le_antisymm
+  · rw [retractClosure_le_iff]
+    exact (binaryProductsClosure_le_iff).2
+      ((P.le_colimitsClosure _).trans (le_retractClosure _))
+  · change P.additiveClosure.retractClosure ≤ B
+    rw [retractClosure_le_iff]
+    exact (additiveClosure_le_iff).2
+      ((P.le_limitsClosure _).trans (le_retractClosure _))
+
 namespace triangEnvelopeIter
 
 /-- For a nonempty object property, the canonical natural-number triangulated-envelope iteration
 is the additive extension stage of the shift closure, under the positive reindexing
 `n ↦ n.natPred`. -/
 theorem eq_additiveExtensionStage (P : ObjectProperty C) [P.Nonempty] (n : ℕ+) :
-    P.triangEnvelopeIter n.natPred = additiveExtensionStage (P.shiftClosure ℤ) n := sorry
+    P.triangEnvelopeIter n.natPred = additiveExtensionStage (P.shiftClosure ℤ) n := by
+  change (((P.shiftClosure ℤ).binaryProductsClosure.retractClosure).extensionProductIter
+    n.natPred).retractClosure = _
+  rw [generation_retractClosure_binaryProductsClosure]
+  exact retractClosure_extensionProductIter_retractClosure _
 
 end triangEnvelopeIter
 
@@ -58,39 +113,59 @@ namespace Stage
 /-- The positive object-generated stage is the corresponding Mathlib triangulated-envelope
 iteration. -/
 theorem eq_triangEnvelopeIter (E : C) (n : ℕ+) :
-    stage E n = (singleton E).triangEnvelopeIter n.natPred := sorry
+    stage E n = (singleton E).triangEnvelopeIter n.natPred := rfl
 
 /-- Positive object-generated stages are monotone in the stage index. -/
 theorem mono (E : C) {n m : ℕ+} (h : n ≤ m) :
-    stage E n ≤ stage E m := sorry
+    stage E n ≤ stage E m := by
+  exact monotone'_triangEnvelopeIter (P := singleton E) (PNat.natPred_le_natPred.mpr h)
 
 /-- Every positive object-generated stage lies in the canonical triangulated envelope of the
 generating object. -/
 theorem le_property (E : C) (n : ℕ+) :
-    stage E n ≤ (singleton E).triangEnvelope := sorry
+    stage E n ≤ (singleton E).triangEnvelope := by
+  exact triangEnvelopeIter_le_triangEnvelope _ _
 
 /-- The generating object belongs to every positive object-generated stage. -/
 theorem self_mem (E : C) (n : ℕ+) :
-    stage E n E := sorry
+    stage E n E := by
+  exact (le_triangEnvelopeIter (singleton E) n.natPred) E (by simp)
 
 /-- The first generated stage is the retract closure of the additive closure of all shifts. -/
 theorem one (E : C) :
-    stage E 1 = (((singleton E).shiftClosure ℤ).additiveClosure).retractClosure := sorry
+    stage E 1 = (((singleton E).shiftClosure ℤ).additiveClosure).retractClosure := by
+  change (singleton E).triangEnvelopeIter 0 = _
+  rw [triangEnvelopeIter_zero]
+  exact generation_retractClosure_binaryProductsClosure _
 
 /-- The successor generated stage is obtained by one additional extension with the first stage. -/
 theorem succ (E : C) (n : ℕ+) :
     stage E (n + 1) =
-      (extensionProduct (stage E 1) (stage E n)).retractClosure := sorry
+      (extensionProduct (stage E 1) (stage E n)).retractClosure := by
+  have h : (n + 1).natPred = n.natPred + 1 := by
+    change Nat.pred ((n : ℕ) + 1) = _
+    simp
+  change (singleton E).triangEnvelopeIter (n + 1).natPred =
+    (extensionProduct ((singleton E).triangEnvelopeIter 0)
+      ((singleton E).triangEnvelopeIter n.natPred)).retractClosure
+  rw [h, triangEnvelopeIter_succ]
+  rw [triangEnvelopeIter_zero]
 
 /-- The object-generated stage agrees with the additive extension stage of its shift closure. -/
 theorem eq_additiveExtensionStage (E : C) (n : ℕ+) :
-    stage E n = additiveExtensionStage ((singleton E).shiftClosure ℤ) n := sorry
+    stage E n = additiveExtensionStage ((singleton E).shiftClosure ℤ) n := by
+  exact triangEnvelopeIter.eq_additiveExtensionStage (singleton E) n
 
 /-- The generated stage is the retract closure of the iterated extension product of its first
 stage. -/
 @[stacks 0FX9]
 theorem eq_retractClosure_extensionProductIter (E : C) (n : ℕ+) :
-    stage E n = ((stage E 1).extensionProductIter n.natPred).retractClosure := sorry
+    stage E n = ((stage E 1).extensionProductIter n.natPred).retractClosure := by
+  let B : ObjectProperty C := ((singleton E).shiftClosure ℤ).binaryProductsClosure.retractClosure
+  change (B.extensionProductIter n.natPred).retractClosure =
+    (((B.extensionProductIter 0).retractClosure).extensionProductIter n.natPred).retractClosure
+  rw [extensionProductIter_zero]
+  exact (retractClosure_extensionProductIter_retractClosure B).symm
 
 /-- The generated stage is the supremum of its bounded shift-interval presentations. -/
 @[stacks 0FX9]
@@ -116,7 +191,14 @@ namespace Generated.Stage
 @[stacks 0FX9]
 theorem add (E : C) (n m : ℕ+) :
     Generated.stage E (n + m) =
-      (extensionProduct (Generated.stage E n) (Generated.stage E m)).retractClosure := sorry
+      (extensionProduct (Generated.stage E n) (Generated.stage E m)).retractClosure := by
+  have h : (n + m).natPred = n.natPred + (m.natPred + 1) := by
+    simp only [PNat.natPred, PNat.add_coe]
+    have hn : 0 < (n : ℕ) := n.2
+    have hm : 0 < (m : ℕ) := m.2
+    omega
+  change (singleton E).triangEnvelopeIter (n + m).natPred = _
+  rw [h, triangEnvelopeIter_add' (P := singleton E) rfl]
 
 end Generated.Stage
 

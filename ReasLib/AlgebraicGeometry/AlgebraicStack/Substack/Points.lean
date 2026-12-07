@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Substack
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points.ClosedImmersion
+import ReasLib.AlgebraicGeometry.AlgebraicStack.Points.Lifting
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points.Monomorphism
+import ReasLib.AlgebraicGeometry.AlgebraicStack.Morphism.ClosedImmersion.Factorization
 public import Mathlib.Topology.Sets.Closeds
 
 /-!
@@ -65,8 +62,14 @@ instance instClosedImmersion_closedInclusion (X : GroupoidsOver S)
 /-- The essential image of the literal inclusion of a closed object property
 is that object property. -/
 theorem closedInclusion_essImage (X : GroupoidsOver S) (P : ObjectProperty X.total)
-    (hP : IsClosed X P) : (toFunctor (closedInclusion X P hP)).essImage = P :=
-  sorry
+    (hP : IsClosed X P) : (toFunctor (closedInclusion X P hP)).essImage = P := by
+  letI : P.IsClosedUnderIsomorphisms := hP.1
+  ext x
+  constructor
+  · rintro ⟨y, ⟨e⟩⟩
+    exact P.prop_of_iso e y.property
+  · intro hx
+    exact ⟨⟨x, hx⟩, ⟨Iso.refl x⟩⟩
 
 /-- The underlying point-set of a closed object property is the range of its inclusion. -/
 def pointsSet (X : GroupoidsOver S) [AlgebraicStack X] (P : ObjectProperty X.total)
@@ -78,8 +81,25 @@ its range on points. -/
 theorem pointsSet_essImage {X Y : GroupoidsOver S} [AlgebraicStack X]
     [AlgebraicStack Y] (i : Y ⟶ X) [ClosedImmersion i] :
     pointsSet X (toFunctor i).essImage (image_isClosed i) =
-      Set.range (Points.map i) :=
-  sorry
+      Set.range (Points.map i) := by
+  obtain ⟨h, j, hj, ⟨e⟩⟩ := (existsUnique_image i).2.1
+  obtain ⟨q⟩ := hj.nonempty
+  let k : closedCategory X (toFunctor i).essImage (image_isClosed i) ⟶ Y :=
+    FiberedCategoryOver.Groupoids.ofBasedFunctor q.inverse
+  have ε : k ≫ j ≅ 𝟙 _ := Bicategory.InducedBicategory.isoMk q.counitIso
+  have δ : k ≫ i ≅ closedInclusion X (toFunctor i).essImage (image_isClosed i) :=
+    Bicategory.whiskerLeftIso k e.symm ≪≫ (α_ _ _ _).symm ≪≫
+      Bicategory.whiskerRightIso ε _ ≪≫ (λ_ _)
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    obtain ⟨p, rfl⟩ := Quotient.exists_rep y
+    exact Points.mem_range_map_of_iso p.structureHom _ (p.hom ≫ k)
+      ⟨(α_ _ _ _) ≪≫ Bicategory.whiskerLeftIso p.hom δ⟩
+  · rintro ⟨y, rfl⟩
+    obtain ⟨p, rfl⟩ := Quotient.exists_rep y
+    exact Points.mem_range_map_of_iso p.structureHom _ (p.hom ≫ j)
+      ⟨(α_ _ _ _) ≪≫ Bicategory.whiskerLeftIso p.hom e⟩
 
 end Substack
 
@@ -118,6 +138,67 @@ theorem spec (T : ClosedSubstackStructure Z) :
   refine ⟨inferInstance, ?_⟩
   obtain ⟨hP, hZ⟩ := T.property
   exact hZ
+
+/-- A field-valued point supported on a closed substack takes every object of
+its source slice into that substack. -/
+theorem fieldValuedPoint_mem (T : ClosedSubstackStructure Z) (p : FieldValuedPoint X)
+    (hp : Points.mk p ∈ Z.carrier) (a : (GroupoidsOver.slice p.overObj).total) :
+    T.val ((toFunctor p.hom).obj a) := by
+  letI : Subsingleton p.overObj.left := by
+    change Subsingleton (PrimeSpectrum p.K)
+    exact Ring.KrullDimLE.subsingleton_primeSpectrum p.K
+  letI : AlgebraicGeometry.IsReduced p.overObj.left := by
+    change AlgebraicGeometry.IsReduced (Spec (.of p.K))
+    infer_instance
+  have hs := (Points.isOpenQuotientMap_mapSlice
+    (𝟙 (GroupoidsOver.slice p.overObj))).surjective
+  haveI : Subsingleton (Points (GroupoidsOver.slice p.overObj)) := by
+    constructor
+    intro x y
+    obtain ⟨x', rfl⟩ := hs x
+    obtain ⟨y', rfl⟩ := hs y
+    exact congrArg _ (Subsingleton.elim x' y')
+  have hrange : Set.range (Points.map p.hom) ⊆ Set.range (Points.map T.ι) := by
+    rintro z ⟨w, rfl⟩
+    let q : FieldValuedPoint (GroupoidsOver.slice p.overObj) :=
+      FieldValuedPoint.of p.K p.structureHom (𝟙 _)
+    have hw : w = Points.mk q := Subsingleton.elim _ _
+    rw [hw]
+    have hq : Points.map p.hom (Points.mk q) = Points.mk p := by
+      cases p
+      rfl
+    rw [hq, (spec T).2]
+    exact hp
+  obtain ⟨g, ⟨e⟩⟩ :=
+    (ClosedImmersion.factorsThrough_iff_range_subset T.ι p.hom).mpr hrange
+  letI : T.val.IsClosedUnderIsomorphisms := (by
+    obtain ⟨hP, _⟩ := T.property
+    exact hP.1)
+  let ea : (toFunctor (g ≫ T.ι)).obj a ≅ (toFunctor p.hom).obj a :=
+    { hom := (FiberedCategoryOver.Groupoids.toNatTrans e.hom).app a
+      inv := (FiberedCategoryOver.Groupoids.toNatTrans e.inv).app a
+      hom_inv_id := congrArg
+        (fun η => (FiberedCategoryOver.Groupoids.toNatTrans η).app a) e.hom_inv_id
+      inv_hom_id := congrArg
+        (fun η => (FiberedCategoryOver.Groupoids.toNatTrans η).app a) e.inv_hom_id }
+  exact T.val.prop_of_iso ea ((toFunctor g).obj a).property
+
+/-- Lift a supported field-valued point by restricting its actual functor to
+the full subcategory, preserving its field and structure morphism. -/
+def liftFieldValuedPoint (T : ClosedSubstackStructure Z) (p : FieldValuedPoint X)
+    (hp : Points.mk p ∈ Z.carrier) : FieldValuedPoint T.Y :=
+  FieldValuedPoint.of p.K p.structureHom
+    (FiberedCategoryOver.Groupoids.ofBasedFunctor
+      { toFunctor := T.val.lift (toFunctor p.hom) (fieldValuedPoint_mem T p hp)
+        w := FiberedCategoryOver.Groupoids.comm p.hom })
+
+/-- Postcomposing the literal lift with the inclusion recovers the original
+field-valued point. -/
+@[simp]
+theorem liftFieldValuedPoint_map (T : ClosedSubstackStructure Z) (p : FieldValuedPoint X)
+    (hp : Points.mk p ∈ Z.carrier) : (liftFieldValuedPoint T p hp).map T.ι = p := by
+  cases p
+  rfl
 
 end ClosedSubstackStructure
 

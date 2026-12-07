@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Filtration.InjectivePredicate
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective
 public import ReasLib.CategoryTheory.Filtration.Strict
 public import Mathlib.CategoryTheory.Abelian.Basic
@@ -25,15 +20,15 @@ open CategoryTheory
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {C : Type u} [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 
 /-- A strict monomorphism from a finite filtered-injective object is a split monomorphism. -/
 @[stacks 05TQ]
-theorem splitMono {I : FilteredObject.Finite.category C}
-    [FilteredObject.IsFilteredInjective I.obj]
-    {A : FilteredObject C} (u : I.obj ⟶ A) [Mono u.hom]
-    (hu : FilteredObject.Hom.Strict u) : IsSplitMono u := sorry
+theorem splitMono {I : DecreasingFilteredObject.Finite.category C}
+    [DecreasingFilteredObject.IsFilteredInjective I.obj]
+    {A : DecreasingFilteredObject C} (u : I.obj ⟶ A) [Mono u.hom]
+    (hu : DecreasingFilteredObject.Hom.Strict u) : IsSplitMono u := sorry
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

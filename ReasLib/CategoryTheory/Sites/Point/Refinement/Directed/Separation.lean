@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Sheaf
@@ -62,23 +56,69 @@ theorem comp_iff [LocallySmall.{q} C]
         (R.presheafFiberMap.app F s') := sorry
 
 /-- Lemma 7.39.1 (00YO): unequal raw sheaf-fiber sections can remain separate after a directed
-refinement whose fiber map lifts a prescribed element through a finite covering family. -/
+refinement whose fiber map lifts a prescribed element through a finite covering family.
+Only pullbacks along the arrows of this family are required. -/
 @[stacks 00YO]
 theorem existsCoverLift
-    {J : GrothendieckTopology C} [HasPullbacks C] [IsDirected ι (fun a b => a ≤ b)]
+    {J : GrothendieckTopology C} [IsDirected ι (fun a b => a ≤ b)]
     (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
     {s s' : (EssentiallySmallFiber.presheafFiberMax S).obj
       ((sheafToPresheaf J (Type (max u v w))).obj F)}
     (h_ne : s ≠ s') {W : C} (cover : SemiRepresentableFamily.Over.{w'} W)
     [Finite cover.index] (h_cover : cover.toSieve ∈ J W)
+    [∀ i : cover.index, HasPullbacksAlong (cover.obj i).hom]
     (f : (EssentiallySmallFiber.fiberMax S).obj W) :
     ∃ R : DirectedRefinement.{u, v, w, w, max u v w} S,
       R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
         NatTrans.CoverLift.{u, v, max u v w, w'} R.fiberMap cover f := sorry
 
-/-- Lemma 7.39.2 (00YP): unequal raw sheaf-fiber sections remain separate after a directed
-refinement whose fiber map has lifts through every finite covering family. -/
+/-- The chosen-cover form of Lemma 7.39.1. The local pullbacks come from
+`K.HasPullbacks`, and `hK` says that its chosen covers generate `J`-covering sieves.
+For a site precoverage one can take `J = K.toGrothendieck` and
+`hK = K.le_toPrecoverage_toGrothendieck`. -/
+theorem existsCoverLift_of_precoverage
+    {J : GrothendieckTopology C} (K : Precoverage C) [K.HasPullbacks]
+    (hK : K ≤ J.toPrecoverage) [IsDirected ι (fun a b => a ≤ b)]
+    (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
+    {s s' : (EssentiallySmallFiber.presheafFiberMax S).obj
+      ((sheafToPresheaf J (Type (max u v w))).obj F)}
+    (h_ne : s ≠ s') {W : C} (cover : SemiRepresentableFamily.Over.{w'} W)
+    [Finite cover.index] (h_cover : SemiRepresentableFamily.Over.IsCovering K cover)
+    (f : (EssentiallySmallFiber.fiberMax S).obj W) :
+    ∃ R : DirectedRefinement.{u, v, w, w, max u v w} S,
+      R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
+        NatTrans.CoverLift.{u, v, max u v w, w'} R.fiberMap cover f := by
+  letI (i : cover.index) : HasPullbacksAlong (cover.obj i).hom := by
+    intro X g
+    letI : HasPullback (cover.obj i).hom g :=
+      (K.hasPullbacks_of_mem g h_cover).hasPullback (Presieve.ofArrows.mk i)
+    exact hasPullback_symmetry (cover.obj i).hom g
+  exact existsCoverLift S h_ne cover (hK W h_cover) f
+
+/-- Lemma 7.39.2 (00YP) for the specified covering families of a precoverage `K`.
+Pullbacks are required only for arrows of these chosen covers. Every such cover is
+`J`-covering by `hK`; no closure axioms on `K` are needed since the proof uses
+base-change stability in `J`. Taking `J = K.toGrothendieck` recovers the site statement.
+
+The conclusion concerns finite chosen `K`-covers, rather than all families generating
+`J`-covering sieves. These are different notions when not all pullbacks exist. -/
 @[stacks 00YP]
+theorem existsFiniteCoverLifts_of_precoverage
+    {J : GrothendieckTopology C} (K : Precoverage C) [K.HasPullbacks]
+    (hK : K ≤ J.toPrecoverage) [IsDirected ι (fun a b => a ≤ b)]
+    (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
+    {s s' : (EssentiallySmallFiber.presheafFiberMax S).obj
+      ((sheafToPresheaf J (Type (max u v w))).obj F)}
+    (h_ne : s ≠ s') :
+    ∃ R : DirectedRefinement.{u, v, w, max u v w, max u v w} S,
+      R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
+        ∀ {W : C} (cover : SemiRepresentableFamily.Over.{w} W) [Finite cover.index]
+          (_ : SemiRepresentableFamily.Over.IsCovering K cover)
+          (f : (EssentiallySmallFiber.fiberMax S).obj W),
+          NatTrans.CoverLift.{u, v, max u v w, w} R.fiberMap cover f := sorry
+
+/-- The sieve-saturated form of 00YP, available when all pullbacks exist.
+The chosen-cover owner is `existsFiniteCoverLifts_of_precoverage`. -/
 theorem existsFiniteCoverLifts
     {J : GrothendieckTopology C} [HasPullbacks C] [IsDirected ι (fun a b => a ≤ b)]
     (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
@@ -87,12 +127,29 @@ theorem existsFiniteCoverLifts
     (h_ne : s ≠ s') :
     ∃ R : DirectedRefinement.{u, v, w, max u v w, max u v w} S,
       R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
-        NatTrans.FiniteCoverLifts.{u, v, max u v w, w} R.fiberMap J := sorry
+        NatTrans.FiniteCoverLifts.{u, v, max u v w, w} R.fiberMap J := by
+  exact existsFiniteCoverLifts_of_precoverage J.toPrecoverage le_rfl S h_ne
 
 namespace Target
 
-/-- A strengthened separating refinement has finite-cover lifts for every target-fiber element,
-not only for elements in the image of the source fiber. -/
+/-- A strengthened separating refinement has lifts for every target-fiber element
+through every finite chosen `K`-cover. Only the covering arrows of `K` need pullbacks. -/
+theorem existsFiniteCoverLifts_of_precoverage
+    {J : GrothendieckTopology C} (K : Precoverage C) [K.HasPullbacks]
+    (hK : K ≤ J.toPrecoverage) [IsDirected ι (fun a b => a ≤ b)]
+    (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
+    {s s' : (EssentiallySmallFiber.presheafFiberMax S).obj
+      ((sheafToPresheaf J (Type (max u v w))).obj F)}
+    (h_ne : s ≠ s') :
+    ∃ R : DirectedRefinement.{u, v, w, max u v w, max u v w} S,
+      R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
+        ∀ {W : C} (cover : SemiRepresentableFamily.Over.{w} W) [Finite cover.index]
+          (_ : SemiRepresentableFamily.Over.IsCovering K cover) (f : R.target.fiber.obj W),
+          ∃ i : cover.index, ∃ y : R.target.fiber.obj (cover.obj i).left,
+            R.target.fiber.map (cover.obj i).hom y = f := sorry
+
+/-- The sieve-saturated target-fiber form, specialized from chosen covers using
+global pullbacks. -/
 theorem existsFiniteCoverLifts
     {J : GrothendieckTopology C} [HasPullbacks C] [IsDirected ι (fun a b => a ≤ b)]
     (S : ιᵒᵖ ⥤ C) {F : Sheaf J (Type (max u v w))}
@@ -101,7 +158,8 @@ theorem existsFiniteCoverLifts
     (h_ne : s ≠ s') :
     ∃ R : DirectedRefinement.{u, v, w, max u v w, max u v w} S,
       R.Separates ((sheafToPresheaf J (Type (max u v w))).obj F) s s' ∧
-        Functor.FiniteCoverLifts.{u, v, max u v w, w} R.target.fiber J := sorry
+        Functor.FiniteCoverLifts.{u, v, max u v w, w} R.target.fiber J := by
+  exact existsFiniteCoverLifts_of_precoverage J.toPrecoverage le_rfl S h_ne
 
 end Target
 

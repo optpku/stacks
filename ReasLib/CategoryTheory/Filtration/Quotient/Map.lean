@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Functors
@@ -26,10 +20,10 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCokernels C]
-variable {X Y : FilteredObject C}
+variable {X Y : DecreasingFilteredObject C}
 
 /-- A quotient map preserves addition of filtered morphisms. -/
 @[simp, stacks 0121 "additive computation for filtration quotient maps"]
@@ -56,4 +50,4 @@ theorem quotientMap_nsmul (n : ℕ) (f : X ⟶ Y) (p : ℤ) :
 theorem quotientMap_zsmul (n : ℤ) (f : X ⟶ Y) (p : ℤ) :
     (n • f).quotientMap p = n • f.quotientMap p := sorry
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

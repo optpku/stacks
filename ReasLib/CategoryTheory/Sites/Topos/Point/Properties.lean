@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
@@ -45,12 +39,8 @@ theorem typePushforward_map_isLocallySurjective
     (f : E ⟶ E') (hf : Function.Surjective f) :
     Sheaf.IsLocallySurjective (p.typePushforward.map f) := sorry
 
-/-- Lemma 7.32.10 (05UY) (4): the direct image of a topos point preserves
-coequalizers. -/
-@[stacks 05UY "(4)"]
-instance typePushforward_preservesCoequalizers
-    (p : MorphismOfTopoiIn J typesGrothendieckTopology.{w}) :
-    PreservesColimitsOfShape WalkingParallelPair p.typePushforward := sorry
+/- The printed coequalizer claim in 05UY is false: for the point at `zero` of
+WalkingParallelPair with trivial topology, direct image at `one` is E ↦ E × E. -/
 
 /-- Lemma 7.32.10 (05UY) (5): if direct image sends a map of types to a locally
 injective map of sheaves, then the original map is injective. -/

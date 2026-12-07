@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.Naturality
@@ -240,5 +234,33 @@ theorem mapNatIso.trans {F G H : A ⥤ B}
 
 -- The isomorphism laws in `mapNatIso` are Prop-valued fields; its forward and inverse maps are
 -- the explicit canonical transformations supplied by total right-derived naturality.
+
+/-- Cohomology of the actual cochain unit, with the canonical localization comparison.
+This is a morphism, defined without selecting an inverse or a derived-computation witness. -/
+noncomputable def cochainUnitHomology (F : A ⥤ B) [F.Additive]
+    [(Functor.Homotopy.toDerived F).HasRightDerivedFunctor
+      (HomotopyCategory.quasiIso A (up ℤ))]
+    (I : CochainComplex A ℤ) (n : ℤ) :
+    ((F.mapHomologicalComplex (up ℤ)).obj I).homology n ⟶
+      (DerivedCategory.homologyFunctor B n).obj
+        ((functor F).obj (DerivedCategory.Q.obj I)) :=
+  (DerivedCategory.homologyFunctorFactors B n).inv.app _ ≫
+    (DerivedCategory.homologyFunctor B n).map ((cochainUnit F).app I)
+
+/-- Naturality of cohomology of the actual cochain unit. -/
+@[reassoc]
+theorem cochainUnitHomology_naturality (F : A ⥤ B) [F.Additive]
+    [(Functor.Homotopy.toDerived F).HasRightDerivedFunctor
+      (HomotopyCategory.quasiIso A (up ℤ))]
+    {I J : CochainComplex A ℤ} (f : I ⟶ J) (n : ℤ) :
+    HomologicalComplex.homologyMap ((F.mapHomologicalComplex (up ℤ)).map f) n ≫
+        cochainUnitHomology F J n =
+      cochainUnitHomology F I n ≫
+        (DerivedCategory.homologyFunctor B n).map
+          ((functor F).map (DerivedCategory.Q.map f)) := by
+  exact (Functor.whiskerLeft (F.mapHomologicalComplex (up ℤ))
+      (DerivedCategory.homologyFunctorFactors B n).inv ≫
+    Functor.whiskerRight (cochainUnit F) (DerivedCategory.homologyFunctor B n)).naturality f
+
 
 end CategoryTheory.Functor.RightDerived.Homotopy

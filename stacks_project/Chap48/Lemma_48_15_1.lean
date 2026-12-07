@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -15,7 +9,8 @@ open AlgebraicGeometry CategoryTheory
 
 universe u
 
-/- Lemma 48.15.1 -/
+/- Lemma 48.15.1: the determinant is tensored with the actual tautological
+negative power (explicit tensor power of its local-Hom dual), then shifted by n. -/
 @[stacks 0A9W] #check
   (AlgebraicGeometry.Scheme.ProjectiveBundle.rightAdjointStructureSheaf_isomorphic :
     ∀ {Y P : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpace Y]
@@ -30,7 +25,8 @@ universe u
         (AlgebraicGeometry.Scheme.ProjectiveBundle.relativeDualizingObject π ℰ hπ n)
         (a.obj (AlgebraicGeometry.Scheme.DerivedQCoh.structureSheaf Y)))
 
-/- Lemma 48.15.1 (2) -/
+/- Lemma 48.15.1 (2): the negative twist is the integer power of
+P.tautologicalSheaf, the actual degree-one quotient target, realized by tensoring its dual. -/
 @[stacks 0A9W]
 #check
   (AlgebraicGeometry.ProjectiveSpaceOver.rightAdjointStructureSheaf_isomorphic_twist :

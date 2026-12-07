@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -70,8 +64,9 @@ theorem mem_sectionsSupportedIn_iff {X : Scheme.{u}}
     (σ : F.1.obj (op (Scheme.Etale.mk (U.ι ≫ hW)))) :
     σ ∈ sectionsSupportedIn F hW Z U h_subset h_closed ↔
       U.ι '' (abelianSheafSectionSupport F (Scheme.Etale.mk (U.ι ≫ hW)) σ :
-        Set (Scheme.Etale.mk (U.ι ≫ hW)).left) ⊆ (Z : Set W) :=
-  sorry
+        Set (Scheme.Etale.mk (U.ι ≫ hW)).left) ⊆ (Z : Set W) := by
+  rw [sectionsSupportedIn, mem_abelianSheafSectionsSupportedIn_iff]
+  exact Set.image_subset_iff.symm
 
 /-- An admissible pair of finite support on `X_V`. -/
 structure FiniteSupportTerm where

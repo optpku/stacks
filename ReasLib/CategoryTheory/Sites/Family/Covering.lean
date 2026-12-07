@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.SetTheory.Cardinal.NatCard
@@ -36,7 +30,7 @@ variable {C : Type u} [Category.{v} C] {U : C}
 without changing the arrows in the family. -/
 /- no direct Stacks tag: this is a finite reindexing adapter. -/
 noncomputable def finReindex (𝒰 : Over.{w} U) [Finite 𝒰.index] : Over.{0} U where
-  index := Fin (Nat.card 𝒰.index)
+  I := Fin (Nat.card 𝒰.index)
   obj := fun i => 𝒰.obj ((Finite.equivFin 𝒰.index).symm i)
 
 /-- Canonical finite reindexing preserves the generated presieve. -/
@@ -55,7 +49,7 @@ theorem finReindex_toSieve (𝒰 : Over.{w} U) [Finite 𝒰.index] :
 /-- The canonical finite reindexing has finite index type. -/
 /- no direct Stacks tag: this is a finite reindexing adapter. -/
 instance finite_finReindex_index (𝒰 : Over.{w} U) [Finite 𝒰.index] :
-    Finite (finReindex 𝒰).index := by
+    Finite (finReindex 𝒰).I := by
   change Finite (Fin (Nat.card 𝒰.index))
   infer_instance
 

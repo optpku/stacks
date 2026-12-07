@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization
@@ -28,7 +22,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
@@ -79,4 +73,4 @@ instance isTriangulated :
 
 end Bounded.Quotient
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

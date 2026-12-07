@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.Filter.CountablyGenerated
@@ -205,9 +199,8 @@ theorem isAdicNoetherianRing [IsTopologicalRing B] [IsLinearTopology B B]
       [TopologicalRing.IsPreadicRing R] [IsNoetherianRing R] :
       ∃ I : Ideal R, I.FG ∧ TopologicalRing.Ideal.IsIdealOfDefinition I := by
     obtain ⟨I, hI⟩ := TopologicalRing.IsPreadicRing.exists_ideal_isAdic (R := R)
-    have hpow := isAdic_iff.mp hI
     exact ⟨I, IsNoetherian.noetherian I,
-      by simpa only [pow_one] using hpow.1 1, hpow.2⟩
+      TopologicalRing.Ideal.isIdealOfDefinition_of_isAdic hI⟩
   exact ⟨isAdicRing hA hC (hfg A) (hfg C), isNoetherianRing hA hC hfin⟩
 
 end Algebra.TensorProduct.Completed

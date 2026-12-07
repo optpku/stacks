@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.Map.BaseChange
@@ -59,14 +53,17 @@ def restrictEtale :
     (QcAlgebraUnder.pullback (Hom.Conormal.toZ i φ)).obj (total i) ≅
       total (Hom.Conormal.ι i φ) :=
   pullbackTotalIso (Hom.Conormal.toZ i φ) i ≪≫
-    @asIso _ _ _ _ (map (IsPullback.of_hasPullback i φ).toCommSq)
-      (map_isIso_of_isPullback_of_flat (IsPullback.of_hasPullback i φ))
+    mapEtaleIso (IsPullback.of_hasPullback i φ)
 
 /-- The forward component of the étale comparison is the canonical algebra map. -/
 @[simp]
 theorem restrictEtale_hom :
     (restrictEtale i φ).hom = restrictEtaleHom i φ :=
-  rfl
+  by
+    change (pullbackTotalIso (Hom.Conormal.toZ i φ) i).hom ≫
+      (mapEtaleIso (IsPullback.of_hasPullback i φ)).hom = _
+    rw [mapEtaleIso_hom]
+    rfl
 
 /-- Successive pullbacks of a total conormal algebra along a morphism of charts
 and the projection to the immersed space agree with the direct pullback. -/
@@ -103,8 +100,14 @@ algebra by the canonical homogeneous comparison map. -/
 def restrictEtalePiece (n : ℕ) :
     (Modules.pullback (Hom.Conormal.toZ i φ)).obj (piece i n) ≅
       piece (Hom.Conormal.ι i φ) n :=
-  @asIso _ _ _ _ (mapPiece (IsPullback.of_hasPullback i φ).toCommSq n)
-    (mapPiece_isIso_of_isPullback_of_flat (IsPullback.of_hasPullback i φ) n)
+  mapPieceEtaleIso (IsPullback.of_hasPullback i φ) n
+
+/-- The homogeneous étale comparison retains the canonical degree-wise map. -/
+@[simp]
+theorem restrictEtalePiece_hom (n : ℕ) :
+    (restrictEtalePiece i φ n).hom =
+      mapPiece (IsPullback.of_hasPullback i φ).toCommSq n :=
+  mapPieceEtaleIso_hom (IsPullback.of_hasPullback i φ) n
 
 /-- The total-algebra étale comparison induces the canonical comparison on every
 homogeneous component, compatibly with its inclusion into the total algebra. -/

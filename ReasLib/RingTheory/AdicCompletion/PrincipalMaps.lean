@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
@@ -18,24 +12,71 @@ namespace AdicCompletion
 noncomputable abbrev principalIdeal (R : Type u) [CommRing R] (p : ℕ) : Ideal R :=
   Ideal.span ({(p : R)} : Set R)
 
+/-- Powers of a natural-number principal ideal act by natural-number multiples. -/
+theorem mem_principalIdeal_pow_smul_top_iff (R : Type u) [CommRing R]
+    (M : Type u) [AddCommGroup M] [Module R M] (p n : ℕ) (x : M) :
+    x ∈ (principalIdeal R p ^ n • ⊤ : Submodule R M) ↔ ∃ y, (p ^ n) • y = x := by
+  rw [principalIdeal, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_top, true_and, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+
+/-- The finite quotient at level `n` is annihilated by `p ^ n`. -/
+theorem principalIdeal_pow_nsmul_eq_zero (R : Type u) [CommRing R]
+    (M : Type u) [AddCommGroup M] [Module R M] (p n : ℕ)
+    (x : M ⧸ (principalIdeal R p ^ n • ⊤ : Submodule R M)) : (p ^ n) • x = 0 := by
+  induction x using Quotient.inductionOn' with
+  | h x =>
+    change (p ^ n) • (Submodule.mkQ _ x) = 0
+    rw [← map_nsmul]
+    exact (Submodule.Quotient.mk_eq_zero _).mpr
+      ((mem_principalIdeal_pow_smul_top_iff R M p n _).mpr ⟨x, rfl⟩)
+
 section CompletionMaps
 
 variable (R S : Type u) [CommRing R] [CommRing S] (p : ℕ)
 variable {U V : Type u} [AddCommGroup U] [Module R U] [AddCommGroup V] [Module S V]
+
+/-- An additive map preserves congruence modulo any power of a natural-number principal ideal. -/
+theorem principalIdeal_pow_map_rel (map : U →+ V) (n : ℕ) {x y : U}
+    (h : (principalIdeal R p ^ n • ⊤ : Submodule R U).quotientRel x y) :
+    (principalIdeal S p ^ n • ⊤ : Submodule S V).quotientRel (map x) (map y) := by
+  rw [Submodule.quotientRel_def] at h ⊢
+  obtain ⟨z, hz⟩ := (mem_principalIdeal_pow_smul_top_iff R U p n _).mp h
+  apply (mem_principalIdeal_pow_smul_top_iff S V p n _).mpr
+  exact ⟨map z, by rw [← map_nsmul, hz, map_sub]⟩
 
 /-- An additive map extends to principal p-adic completions by its quotient maps. -/
 noncomputable def completeAddMap (map : U →+ V) :
     AdicCompletion (principalIdeal R p) U →+
       AdicCompletion (principalIdeal S p) V where
   toFun element :=
-    ⟨fun degree ↦ Quotient.map map (fun _ _ _ ↦ sorry) (element.val degree), sorry⟩
-  map_zero' := sorry
-  map_add' := sorry
+    ⟨fun degree ↦ Quotient.map map (fun _ _ h ↦ principalIdeal_pow_map_rel R S p map degree h)
+      (element.val degree), by
+      intro m n hmn
+      dsimp only
+      rw [← element.property hmn]
+      induction element.val n using Quotient.inductionOn' with
+      | h x => rfl⟩
+  map_zero' := by
+    apply AdicCompletion.ext
+    intro n
+    change Submodule.Quotient.mk (map 0) = 0
+    rw [map.map_zero, Submodule.Quotient.mk_zero]
+  map_add' first second := by
+    apply AdicCompletion.ext
+    intro n
+    dsimp only
+    simp only [val_add_apply]
+    induction first.val n, second.val n using Quotient.inductionOn₂' with
+    | h x y =>
+      change Submodule.Quotient.mk (map (x + y)) =
+        Submodule.Quotient.mk (map x) + Submodule.Quotient.mk (map y)
+      rw [map_add, Submodule.Quotient.mk_add]
 
 /-- The completed additive map agrees with the original map on uncompleted elements. -/
 theorem completeAddMap_of (map : U →+ V) (element : U) :
     completeAddMap R S p map (AdicCompletion.of (principalIdeal R p) U element) =
-      AdicCompletion.of (principalIdeal S p) V (map element) := sorry
+      AdicCompletion.of (principalIdeal S p) V (map element) := rfl
 
 variable {W : Type u} [AddCommGroup W] [Module R W]
 
@@ -45,15 +86,45 @@ noncomputable def extendCompleteAddMap (map : U →+ AdicCompletion (principalId
       AdicCompletion (principalIdeal R p) W where
   toFun element :=
     ⟨fun degree ↦ Quotient.lift (fun value ↦ (map value).val degree)
-      (fun _ _ _ ↦ sorry) (element.val degree), sorry⟩
-  map_zero' := sorry
-  map_add' := sorry
+      (fun x y (h : (principalIdeal R p ^ degree • ⊤ : Submodule R U).quotientRel x y) ↦ by
+        rw [Submodule.quotientRel_def] at h
+        obtain ⟨z, hz⟩ := (mem_principalIdeal_pow_smul_top_iff R U p degree _).mp h
+        have hzero : ((AdicCompletion.eval (principalIdeal R p) W degree).toAddMonoidHom.comp
+            map) (x - y) = 0 := by
+          rw [← hz, map_nsmul]
+          exact principalIdeal_pow_nsmul_eq_zero R W p degree _
+        simpa only [map_sub, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+          AdicCompletion.eval_apply, sub_eq_zero] using hzero) (element.val degree), by
+      intro m n hmn
+      dsimp only
+      rw [← element.property hmn]
+      induction element.val n using Quotient.inductionOn' with
+      | h x => exact (map x).property hmn⟩
+  map_zero' := by
+    apply AdicCompletion.ext
+    intro n
+    change (map 0).val n = 0
+    rw [map.map_zero]
+    rfl
+  map_add' first second := by
+    apply AdicCompletion.ext
+    intro n
+    dsimp only
+    simp only [val_add_apply]
+    induction first.val n, second.val n using Quotient.inductionOn₂' with
+    | h x y =>
+      change (map (x + y)).val n = (map x).val n + (map y).val n
+      rw [map_add]
+      rfl
 
 /-- Extending a completed-valued additive map recovers its values on the original module. -/
 theorem extendCompleteAddMap_of
     (map : U →+ AdicCompletion (principalIdeal R p) W) (element : U) :
     extendCompleteAddMap R p map (AdicCompletion.of (principalIdeal R p) U element) =
-      map element := sorry
+      map element := by
+  apply AdicCompletion.ext
+  intro n
+  rfl
 
 end CompletionMaps
 
@@ -71,18 +142,85 @@ noncomputable def completeBilinear (map : U →ₗ[B] V →ₗ[B] W) :
   toFun first :=
     { toFun := fun second ↦
         ⟨fun degree ↦ Quotient.map₂ (fun left right ↦ map left right)
-          (fun _ _ _ _ _ _ ↦ sorry) (first.val degree) (second.val degree), sorry⟩
-      map_add' := sorry
-      map_smul' := sorry }
-  map_add' := sorry
-  map_smul' := sorry
+          (fun left left' hleft right right' hright ↦
+            @Setoid.trans W (principalIdeal B p ^ degree • ⊤ : Submodule B W).quotientRel _ _ _
+              (principalIdeal_pow_map_rel B B p ((LinearMap.flip map) right).toAddMonoidHom
+                degree hleft)
+              (principalIdeal_pow_map_rel B B p (map left').toAddMonoidHom degree hright))
+          (first.val degree) (second.val degree), by
+          intro m n hmn
+          dsimp only
+          rw [← first.property hmn, ← second.property hmn]
+          induction first.val n, second.val n using Quotient.inductionOn₂' with
+          | h x y => rfl⟩
+      map_add' second third := by
+        apply AdicCompletion.ext
+        intro n
+        dsimp only
+        simp only [val_add_apply]
+        induction first.val n, second.val n, third.val n using Quotient.inductionOn₃' with
+        | h x y z =>
+          change Submodule.Quotient.mk (map x (y + z)) =
+            Submodule.Quotient.mk (map x y) + Submodule.Quotient.mk (map x z)
+          rw [map_add, Submodule.Quotient.mk_add]
+      map_smul' scalar second := by
+        apply AdicCompletion.ext
+        intro n
+        dsimp only
+        simp only [smul_eval]
+        induction scalar.val n, first.val n, second.val n using Quotient.inductionOn₃' with
+        | h r x y =>
+          change Submodule.Quotient.mk (map x (r • y)) = Submodule.Quotient.mk (r • map x y)
+          rw [map_smul] }
+  map_add' first second := by
+    apply LinearMap.ext
+    intro third
+    apply AdicCompletion.ext
+    intro n
+    let quotientMap : (U ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B U)) →
+        (V ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B V)) →
+        W ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B W) :=
+      Quotient.map₂ (fun left right ↦ map left right)
+        (fun left left' hleft right right' hright ↦
+          @Setoid.trans W (principalIdeal B p ^ n • ⊤ : Submodule B W).quotientRel _ _ _
+            (principalIdeal_pow_map_rel B B p ((LinearMap.flip map) right).toAddMonoidHom n hleft)
+            (principalIdeal_pow_map_rel B B p (map left').toAddMonoidHom n hright))
+    change quotientMap (first.val n + second.val n) (third.val n) =
+      quotientMap (first.val n) (third.val n) + quotientMap (second.val n) (third.val n)
+    induction first.val n, second.val n, third.val n using Quotient.inductionOn₃' with
+    | h x y z =>
+      change Submodule.Quotient.mk (map (x + y) z) =
+        Submodule.Quotient.mk (map x z) + Submodule.Quotient.mk (map y z)
+      rw [map_add, LinearMap.add_apply, Submodule.Quotient.mk_add]
+  map_smul' scalar first := by
+    apply LinearMap.ext
+    intro second
+    apply AdicCompletion.ext
+    intro n
+    let quotientMap : (U ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B U)) →
+        (V ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B V)) →
+        W ⧸ (principalIdeal B p ^ n • ⊤ : Submodule B W) :=
+      Quotient.map₂ (fun left right ↦ map left right)
+        (fun left left' hleft right right' hright ↦
+          @Setoid.trans W (principalIdeal B p ^ n • ⊤ : Submodule B W).quotientRel _ _ _
+            (principalIdeal_pow_map_rel B B p ((LinearMap.flip map) right).toAddMonoidHom n hleft)
+            (principalIdeal_pow_map_rel B B p (map left').toAddMonoidHom n hright))
+    change quotientMap (scalar.val n • first.val n) (second.val n) =
+      scalar.val n • quotientMap (first.val n) (second.val n)
+    induction scalar.val n, first.val n, second.val n using Quotient.inductionOn₃' with
+    | h r x y =>
+      change Submodule.Quotient.mk (map (r • x) y) = Submodule.Quotient.mk (r • map x y)
+      rw [map_smul, LinearMap.smul_apply]
 
 /-- Completed bilinear maps retain their original formula on pairs of uncompleted elements. -/
 theorem completeBilinear_of (map : U →ₗ[B] V →ₗ[B] W) (first : U) (second : V) :
     completeBilinear B p map
         (AdicCompletion.of (principalIdeal B p) U first)
         (AdicCompletion.of (principalIdeal B p) V second) =
-      AdicCompletion.of (principalIdeal B p) W (map first second) := sorry
+      AdicCompletion.of (principalIdeal B p) W (map first second) := by
+  apply AdicCompletion.ext
+  intro n
+  rfl
 
 end CompletedWedge
 

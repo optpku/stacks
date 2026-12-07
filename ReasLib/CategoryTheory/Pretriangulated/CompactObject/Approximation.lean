@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
@@ -28,7 +22,7 @@ open CategoryTheory.Pretriangulated
 
 noncomputable section
 
-universe w v u
+universe κ w v u
 
 namespace CategoryTheory
 
@@ -37,13 +31,15 @@ namespace ObjectProperty
 section
 
 variable {D : Type u} [Category.{v} D] [HasShift D ℤ]
-  [HasCoproducts.{max u v w} D]
+  [HasCoproducts.{κ} D]
 variable {I : Type w} (E : I → D)
 
-/-- Objects isomorphic to arbitrary coproducts of shifts of members of `E`. -/
+/-- Objects isomorphic to `κ`-small coproducts of shifts of members of `E`.
+Any index small in `κ` can be reindexed into `Type κ`; no bound on the object
+universe or the universe of the generating family is imposed. -/
 @[stacks 09SN]
 def directSumOfShifts : ObjectProperty D := fun A ↦
-  ∃ (J : Type (max u v w)) (ι : J → I) (shift : J → ℤ),
+  ∃ (J : Type κ) (ι : J → I) (shift : J → ℤ),
     Nonempty ((∐ fun j : J ↦ E (ι j)⟦shift j⟧) ≅ A)
 
 /-- Arbitrary direct sums of shifts of a family are stable under isomorphism. -/
@@ -59,7 +55,7 @@ section
 
 variable {D : Type u} [Category.{v} D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
-  [HasCoproducts.{max u v w} D]
+  [HasCoproducts.{κ} D]
 variable {I : Type w} (E : I → D)
 
 /-- A sequential approximation whose initial object and successive triangle pieces are direct

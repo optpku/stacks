@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Biproducts
@@ -84,8 +78,13 @@ variable (h : 𝒪2 ⟶ 𝒪1)
 theorem pushout_proj_desc_comm (k : E₂.kernel ⟶ K1) :
     inclUnderlying E₂ ≫ (SheafOfModules.toSheaf (ringSheaf J 𝒪2)).map E₂.p =
       kernelUnderlying k ≫
-        (0 : (SheafOfModules.toSheaf (ringSheaf J 𝒪)).obj K1 ⟶
-          (SheafOfModules.toSheaf (ringSheaf J 𝒪)).obj E₂.quot) := sorry
+      (0 : (SheafOfModules.toSheaf (ringSheaf J 𝒪)).obj K1 ⟶
+          (SheafOfModules.toSheaf (ringSheaf J 𝒪)).obj E₂.quot) := by
+  change (SheafOfModules.toSheaf (ringSheaf J 𝒪2)).map E₂.ι ≫
+      (SheafOfModules.toSheaf (ringSheaf J 𝒪2)).map E₂.p = _
+  rw [← (SheafOfModules.toSheaf (ringSheaf J 𝒪2)).map_comp, E₂.zero]
+  rw [Functor.map_zero, comp_zero]
+  rfl
 
 /-- The projection ℱ'₁ ⟶ ℱ of the extension diagram, as a map of abelian sheaves. -/
 @[expose] noncomputable def projUnderlying (k : E₂.kernel ⟶ K1) :
@@ -99,13 +98,19 @@ theorem pushout_proj_desc_comm (k : E₂.kernel ⟶ K1) :
 /-- The restriction maps of generating pairs preserve identities. -/
 theorem generatorBiprod_map_id (U : Cᵒᵖ) :
     biprod.map (E₂.middle.val.presheaf.map (𝟙 U)) (K1.val.presheaf.map (𝟙 U)) =
-      𝟙 (E₂.middle.val.presheaf.obj U ⊞ K1.val.presheaf.obj U) := sorry
+      𝟙 (E₂.middle.val.presheaf.obj U ⊞ K1.val.presheaf.obj U) := by
+  apply biprod.hom_ext'
+  · simp
+  · simp
 
 /-- The restriction maps of generating pairs preserve composition. -/
 theorem generatorBiprod_map_comp {U V W : Cᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) :
     biprod.map (E₂.middle.val.presheaf.map (f ≫ g)) (K1.val.presheaf.map (f ≫ g)) =
       biprod.map (E₂.middle.val.presheaf.map f) (K1.val.presheaf.map f) ≫
-        biprod.map (E₂.middle.val.presheaf.map g) (K1.val.presheaf.map g) := sorry
+        biprod.map (E₂.middle.val.presheaf.map g) (K1.val.presheaf.map g) := by
+  apply biprod.hom_ext'
+  · simp [Category.assoc]
+  · simp [Category.assoc]
 
 /-- Pointwise biproduct of ℱ'₂ and 𝒦₁, whose classes generate the abelian pushout. -/
 @[expose] noncomputable def generatorBiprod (k : E₂.kernel ⟶ K1) :
@@ -122,7 +127,7 @@ theorem generatorBiprodToPushout_naturality (k : E₂.kernel ⟶ K1)
     (generatorBiprod E₂ k).map f ≫
         biprod.desc ((pushoutInlSheaf E₂ k).hom.app V) ((pushoutInrSheaf E₂ k).hom.app V) =
       biprod.desc ((pushoutInlSheaf E₂ k).hom.app U) ((pushoutInrSheaf E₂ k).hom.app U) ≫
-        (pushoutUnderlying E₂ k).obj.map f := sorry
+      (pushoutUnderlying E₂ k).obj.map f := sorry
 
 /-- The canonical map from generating pairs (s', x) to the abelian pushout. -/
 @[expose] noncomputable def generatorBiprodToPushout (k : E₂.kernel ⟶ K1) :
@@ -203,7 +208,7 @@ theorem pushoutActionSieve_mem (h_comm : h ≫ π1 = π2) (k : E₂.kernel ⟶ K
     (a : 𝒪1.obj.obj U) (s : (pushoutUnderlying E₂ k).obj.obj U) :
     pushoutActionSieve E₂ h h_comm k U a s ∈ J U.unop := by
   apply J.intersection_covering ?_ (generatorBiprod_imageSieve_mem E₂ k U s)
-  sorry
+  exact Presheaf.imageSieve_mem J π2.hom ((π1.hom.app U).hom a)
 
 /-- A local preimage on the action sieve has the required equality of the two base sections. -/
 theorem localPreimage_lift_eq (h_comm : h ≫ π1 = π2) (k : E₂.kernel ⟶ K1)
@@ -213,7 +218,9 @@ theorem localPreimage_lift_eq (h_comm : h ≫ π1 = π2) (k : E₂.kernel ⟶ K1
     (hg : pushoutActionSieve E₂ h h_comm k U a s g) :
     (π2.hom.app (op V)).hom
         (localPreimage π2.hom ((π1.hom.app U).hom a) g hg.1) =
-      (π1.hom.app (op V)).hom ((𝒪1.obj).map g.op a) := sorry
+      (π1.hom.app (op V)).hom ((𝒪1.obj).map g.op a) := by
+  rw [Presheaf.app_localPreimage]
+  simpa using CategoryTheory.congr_fun (π1.hom.naturality g.op) a
 
 /-- Type-valued underlying presheaf of the abelian pushout. -/
 noncomputable abbrev pushoutUnderlyingType (k : E₂.kernel ⟶ K1) : Cᵒᵖ ⥤ Type (max u v) :=
@@ -222,7 +229,12 @@ noncomputable abbrev pushoutUnderlyingType (k : E₂.kernel ⟶ K1) : Cᵒᵖ �
 /-- The underlying abelian pushout is a type-valued sheaf, so compatible local action
 families amalgamate. -/
 theorem pushoutUnderlying_isTypeSheaf (k : E₂.kernel ⟶ K1) :
-    Presieve.IsSheaf J (pushoutUnderlyingType E₂ k) := sorry
+    Presieve.IsSheaf J (pushoutUnderlyingType E₂ k) := by
+  apply (isSheaf_iff_isSheaf_of_type J _).mp
+  exact (Presheaf.isSheaf_iff_isSheaf_forget (C := C)
+    (A' := AddCommGrpCat.{max u v}) J (pushoutUnderlying E₂ k).obj
+      (CategoryTheory.forget AddCommGrpCat.{max u v})).mp
+    (pushoutUnderlying E₂ k).property
 
 /-- Local action of a on a generating pair, using a lift of π₁(a) through π₂. -/
 private noncomputable def actionOnGeneratingPair (h_comm : h ≫ π1 = π2) (k : E₂.kernel ⟶ K1)
@@ -377,7 +389,18 @@ theorem pushoutProj_smul (U : Cᵒᵖ) (a : (ringSheaf J 𝒪1).obj.obj U)
 
 /-- The inclusion and projection of the pushout module compose to zero. -/
 theorem pushout_zero :
-    pushoutIncl E₂ h h_comm k hc ≫ pushoutProj E₂ h h_comm k hc = 0 := sorry
+    pushoutIncl E₂ h h_comm k hc ≫ pushoutProj E₂ h h_comm k hc = 0 := by
+  apply SheafOfModules.hom_ext
+  apply PresheafOfModules.hom_ext
+  intro U
+  ext s
+  change (projUnderlying E₂ k).hom.app U
+      ((pushoutInrSheaf E₂ k).hom.app U s) = 0
+  rw [← ConcreteCategory.comp_apply]
+  change ((pushoutInrSheaf E₂ k) ≫ (projUnderlying E₂ k)).hom.app U s = 0
+  rw [show pushoutInrSheaf E₂ k ≫ projUnderlying E₂ k = 0 by
+    apply Limits.pushout.inr_desc]
+  simp
 
 /-- The new kernel, pushout module, and original quotient form a short exact sequence. -/
 theorem pushout_shortExact :

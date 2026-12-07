@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
@@ -42,7 +36,7 @@ theorem specFieldExtension_eq {S : Scheme.{u}} {K : Type u} [Field K]
     (σ : Spec (.of K) ⟶ S) (L : Type u) [Field L] [Algebra K L] :
     specFieldExtension σ L =
       ofOver (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ σ)) :=
-  sorry
+  rfl
 
 /-- The morphism `Spec(L) ⟶ Spec(K)` of algebraic spaces over `S` induced by
 `algebraMap K L`. -/
@@ -56,7 +50,7 @@ theorem specFieldExtensionHom_eq {S : Scheme.{u}} {K : Type u} [Field K]
     (σ : Spec (.of K) ⟶ S) (L : Type u) [Field L] [Algebra K L] :
     specFieldExtensionHom σ L =
       ofOverHomMk (Spec.map (CommRingCat.ofHom (algebraMap K L))) rfl :=
-  sorry
+  rfl
 
 /-- The reduced fibre `(Spec(K) ×_Y X)_red` of `f` at a field-valued point of `Y`. -/
 abbrev reducedFiber {S : Scheme.{u}} {X Y : AlgebraicSpace S}
@@ -67,7 +61,7 @@ abbrev reducedFiber {S : Scheme.{u}} {X Y : AlgebraicSpace S}
 theorem reducedFiber_eq {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) (p : FieldValuedPoint Y) :
     reducedFiber f p = reduction (pullback p.hom f) :=
-  sorry
+  rfl
 
 /-- The structure morphism of the reduced fibre over `Spec(K)`. -/
 def reducedFiberHom {S : Scheme.{u}} {X Y : AlgebraicSpace S}
@@ -81,7 +75,7 @@ theorem reducedFiberHom_eq {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) (p : FieldValuedPoint Y) :
     reducedFiberHom f p =
       reductionι (pullback p.hom f) ≫ pullback.fst p.hom f :=
-  sorry
+  rfl
 
 /-- An algebraic space over `Spec(K)` is empty, or isomorphic over `Spec(K)` to
 `Spec(L)` for a purely inseparable field extension `L / K`. -/
@@ -104,7 +98,7 @@ theorem isEmptyOrPurelyInseparableOver_iff {S : Scheme.{u}} {K : Type u} [Field 
         ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : IsPurelyInseparable K L)
           (e : X ≅ specFieldExtension σ L),
           e.hom ≫ specFieldExtensionHom σ L = π :=
-  sorry
+  Iff.rfl
 
 namespace isEmptyOrPurelyInseparableOver
 
@@ -114,7 +108,7 @@ theorem of_isEmpty {S : Scheme.{u}} {K : Type u} [Field K]
     (σ : Spec (.of K) ⟶ S) {X : AlgebraicSpace S}
     (π : X ⟶ ofOver (Over.mk σ)) (h : IsEmpty (Points X)) :
     isEmptyOrPurelyInseparableOver σ π :=
-  sorry
+  Or.inl h
 
 /-- An algebraic space isomorphic over `Spec(K)` to `Spec(L)` for a purely
 inseparable extension `L / K` satisfies `isEmptyOrPurelyInseparableOver`. -/
@@ -124,7 +118,7 @@ theorem of_specField {S : Scheme.{u}} {K : Type u} [Field K]
     [IsPurelyInseparable K L] (e : X ≅ specFieldExtension σ L)
     (h : e.hom ≫ specFieldExtensionHom σ L = π) :
     isEmptyOrPurelyInseparableOver σ π :=
-  sorry
+  Or.inr ⟨L, inferInstance, inferInstance, inferInstance, e, h⟩
 
 end isEmptyOrPurelyInseparableOver
 
@@ -140,15 +134,65 @@ class Radicial {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) : Prop wh
 
 namespace Radicial
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity morphism of an algebraic space is radicial. -/
-instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Radicial (𝟙 X) :=
-  sorry
+instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Radicial (𝟙 X) := by
+  constructor
+  intro p
+  let F := pullback p.hom (𝟙 X)
+  let i : reduction F ⟶ F := reductionι F
+  let q : F ⟶ ofOver (Over.mk p.structureHom) := pullback.fst p.hom (𝟙 X)
+  let s : ofOver (Over.mk p.structureHom) ⟶ F :=
+    pullback.lift (𝟙 _) p.hom (by simp)
+  have hs : s ≫ q = 𝟙 _ := pullback.lift_fst _ _ _
+  have hsq : q ≫ s = 𝟙 F := by
+    apply pullback.hom_ext
+    · change (q ≫ s) ≫ q = (𝟙 F) ≫ q
+      rw [Category.assoc, hs, Category.comp_id, Category.id_comp]
+    · change (q ≫ s) ≫ pullback.snd p.hom (𝟙 X) =
+        (𝟙 F) ≫ pullback.snd p.hom (𝟙 X)
+      rw [Category.assoc, pullback.lift_snd, Category.id_comp]
+      exact (pullback.condition (f := p.hom) (g := 𝟙 X)).trans (Category.comp_id _)
+  haveI : IsClosedImmersion i := (reduction_spec F).2.1
+  have hi : Function.Surjective (Points.map i) := (reduction_spec F).2.2
+  letI : AlgebraicGeometry.IsReduced (Over.mk p.structureHom).left :=
+    inferInstanceAs (AlgebraicGeometry.IsReduced (Spec (.of p.K)))
+  letI : IsReduced (ofOver (Over.mk p.structureHom)) :=
+    instIsReduced_ofOver (Over.mk p.structureHom)
+  obtain ⟨t, ht⟩ := (IsClosedImmersion.exists_lift_iff_range_subset i s).2 (by
+    intro x _
+    exact hi x)
+  let e : reduction F ≅ ofOver (Over.mk p.structureHom) :=
+    { hom := i ≫ q
+      inv := t
+      hom_inv_id := by
+        apply (cancel_mono i).1
+        simp only [Category.assoc, ht, hsq, Category.comp_id, Category.id_comp]
+      inv_hom_id := by rw [← Category.assoc, ht, hs] }
+  have hK : Spec.map (CommRingCat.ofHom (algebraMap p.K p.K)) = 𝟙 _ :=
+    Spec.map_id _
+  let eK : specFieldExtension p.structureHom p.K ≅ ofOver (Over.mk p.structureHom) :=
+    (ofOverFunctor S).mapIso (Over.isoMk
+      { hom := Spec.map (CommRingCat.ofHom (algebraMap p.K p.K))
+        inv := 𝟙 _
+        hom_inv_id := by
+          change Spec.map (CommRingCat.ofHom (algebraMap p.K p.K)) ≫
+            𝟙 (Spec (.of p.K)) = 𝟙 (Spec (.of p.K))
+          rw [hK, Category.id_comp]
+        inv_hom_id := by
+          change 𝟙 (Spec (.of p.K)) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap p.K p.K)) = 𝟙 (Spec (.of p.K))
+          rw [hK, Category.id_comp] } rfl)
+  refine isEmptyOrPurelyInseparableOver.of_specField _ _ p.K (e ≪≫ eK.symm) ?_
+  change (e.hom ≫ eK.inv) ≫ eK.hom = i ≫ q
+  simp only [Category.assoc, eK.inv_hom_id, Category.comp_id]
+  rfl
 
 /-- A radicial morphism has empty-or-purely-inseparable reduced field-valued fibres. -/
 theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     [Radicial f] (p : FieldValuedPoint Y) :
     isEmptyOrPurelyInseparableOver p.structureHom (reducedFiberHom f p) :=
-  sorry
+  Radicial.reducedPullback p
 
 /-- A morphism is radicial as soon as every reduced field-valued fibre is empty or
 the spectrum of a purely inseparable extension. -/
@@ -156,7 +200,7 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (hf : ∀ p : FieldValuedPoint Y,
       isEmptyOrPurelyInseparableOver p.structureHom (reducedFiberHom f p)) :
     Radicial f :=
-  sorry
+  ⟨hf⟩
 
 end Radicial
 
@@ -170,6 +214,13 @@ theorem radicial_iff_forall_specField {S : Scheme.{u}} {X Y : AlgebraicSpace S}
         (g : ofOver (Over.mk σ) ⟶ Y),
         isEmptyOrPurelyInseparableOver σ
           (reductionι (pullback g f) ≫ pullback.fst g f) :=
-  sorry
+  by
+    constructor
+    · intro h K _ σ g
+      exact h.spec (FieldValuedPoint.of K σ g)
+    · intro h
+      apply Radicial.of
+      intro p
+      exact h p.K p.structureHom p.hom
 
 end AlgebraicGeometry.AlgebraicSpace

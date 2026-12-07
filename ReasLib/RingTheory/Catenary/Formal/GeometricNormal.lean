@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -76,7 +70,7 @@ formal fibers is universally catenary. -/
 theorem of_henselization
     (hgeom :
       (FieldAlgebraProperty.geometricallyNormal).HoldsOnFormalFibers A) :
-    UniversallyCatenaryRing.{v, w} Ah := sorry
+    UniversallyCatenaryRing Ah := sorry
 -- Proof strategy: obtain `IsFormallyCatenaryRing Ah` from
 -- `IsFormallyCatenaryRing.of_henselization hgeom`, then apply its canonical universal-catenary
 -- instance.
@@ -88,7 +82,7 @@ fibers is universally catenary. -/
 theorem of_unibranch [IsUnibranch A]
     (hgeom :
       (FieldAlgebraProperty.geometricallyNormal).HoldsOnFormalFibers A) :
-    UniversallyCatenaryRing.{u, w} A := sorry
+    UniversallyCatenaryRing A := sorry
 -- Proof strategy: obtain `IsFormallyCatenaryRing A` from
 -- `IsFormallyCatenaryRing.of_unibranch hgeom`, then apply the formal-to-universal instance.
 

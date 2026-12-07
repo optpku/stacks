@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace.Restriction
@@ -110,5 +104,39 @@ def restrictionBridge (X : RingedSpace.{u}) (U : Opens X.carrier) :
     literalRestriction X U ≅ moduleRestrictionToOpen X U :=
   Adjunction.leftAdjointUniq (literalAdjunction X U)
     (RingedSpace.Hom.pullbackPushforwardAdjunction (X.ofRestrict U.isOpenEmbedding))
+
+/-- The restriction bridge is normalized by the actual restriction unit. -/
+@[reassoc]
+theorem restrictionBridge_hom_unit (X : RingedSpace.{u}) (U : Opens X.carrier)
+    (M : X.Modules) :
+    (literalAdjunction X U).unit.app M ≫
+      (RingedSpace.Hom.pushforward (X.ofRestrict U.isOpenEmbedding)).map
+        ((restrictionBridge X U).hom.app M) =
+      (RingedSpace.Hom.pullbackPushforwardAdjunction
+        (X.ofRestrict U.isOpenEmbedding)).unit.app M :=
+  Adjunction.unit_leftAdjointUniq_hom_app _ _ _
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse bridge recovers the literal restriction unit as well. -/
+@[reassoc]
+theorem restrictionBridge_inv_unit (X : RingedSpace.{u}) (U : Opens X.carrier)
+    (M : X.Modules) :
+    (RingedSpace.Hom.pullbackPushforwardAdjunction
+        (X.ofRestrict U.isOpenEmbedding)).unit.app M ≫
+      (RingedSpace.Hom.pushforward (X.ofRestrict U.isOpenEmbedding)).map
+        ((restrictionBridge X U).inv.app M) =
+      (literalAdjunction X U).unit.app M := by
+  rw [← restrictionBridge_hom_unit X U M, Category.assoc, ← Functor.map_comp]
+  simp
+  exact Category.comp_id _
+
+/-- Iterated restriction of the literal model, transported by the fixed bridges
+and the existing pullback compositor. -/
+def literalRestrictionCompIso (X : RingedSpace.{u})
+    {W U : Opens X.carrier} (h : W ≤ U) :
+    literalRestriction X U ⋙ moduleRestrictionBetweenOpens X h ≅
+      literalRestriction X W :=
+  Functor.isoWhiskerRight (restrictionBridge X U) (moduleRestrictionBetweenOpens X h) ≪≫
+    OpenSubspace.Restriction.compIso X h ≪≫ (restrictionBridge X W).symm
 
 end AlgebraicGeometry.RingedSpace.OpenSubspace.BaseChange

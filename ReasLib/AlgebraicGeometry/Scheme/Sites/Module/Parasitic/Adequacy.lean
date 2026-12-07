@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.DirectImage
@@ -24,11 +18,11 @@ variable {S T : Scheme.{u}} {τ : StandardTopology}
 quasi-compact and quasi-separated morphism is adequate and parasitic. -/
 theorem pushforwardParasitic (f : T ⟶ S) [QuasiCompact f] [QuasiSeparated f]
     {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)}
-    (hAdequate : IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-      affineEvaluationUnderlyingLifted ℱ)
+    (hAdequate : IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+      affineEvaluationLifted ℱ)
     (hParasitic : SheafOfModules.IsParasiticOne ℱ) :
-    IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-        affineEvaluationUnderlyingLifted
+    IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+        affineEvaluationLifted
         ((StandardTopology.Big.pullbackRingedHom τ f).modulePushforward.obj ℱ) ∧
       SheafOfModules.IsParasiticOne
         ((StandardTopology.Big.pullbackRingedHom τ f).modulePushforward.obj ℱ) := sorry
@@ -37,11 +31,11 @@ theorem pushforwardParasitic (f : T ⟶ S) [QuasiCompact f] [QuasiSeparated f]
 quasi-compact and quasi-separated morphism is adequate and parasitic. -/
 theorem higherDirectImageParasitic (f : T ⟶ S) [QuasiCompact f] [QuasiSeparated f]
     {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)}
-    (hAdequate : IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-      affineEvaluationUnderlyingLifted ℱ)
+    (hAdequate : IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+      affineEvaluationLifted ℱ)
     (hParasitic : SheafOfModules.IsParasiticOne ℱ) (i : ℕ) :
-    IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-        affineEvaluationUnderlyingLifted
+    IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+        affineEvaluationLifted
         (StandardTopology.Big.higherDirectImageModule τ f ℱ i) ∧
       SheafOfModules.IsParasiticOne
         (StandardTopology.Big.higherDirectImageModule τ f ℱ i) := sorry

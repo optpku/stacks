@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,6 +15,9 @@ canonical conormal sequence is short exact.
 -/
 @[stacks 06AA] #check
   (AlgebraicGeometry.Smooth.conormalDifferentials_shortExact.{u} :
-    ∀ {Z X S : Scheme.{u}} (i : Z ⟶ X) [IsImmersion i]
+    ∀ {Z X S : Scheme.{u}}
+      [Limits.HasBinaryCoproducts
+        (Sheaf (Opens.grothendieckTopology ↥Z) CommRingCat.{u})]
+      (i : Z ⟶ X) [IsImmersion i]
       (f : X ⟶ S) [Smooth (i ≫ f)],
       (Scheme.Hom.Conormal.Differentials.complex i f).ShortExact)

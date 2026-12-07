@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.ChosenCleavage.Basic.Core
@@ -44,7 +38,7 @@ def residueHom : Spec (CommRingCat.of l) ⟶ Spec (CommRingCat.of k) :=
 
 /-- `residueHom` is `Spec` of the structure map `k → l`. -/
 theorem residueHom_eq : residueHom k l = Spec.map (CommRingCat.ofHom (algebraMap k l)) :=
-  sorry
+  rfl
 
 /-- The structure morphism `Spec(l) ⟶ S` obtained by composing `residueHom` with `kToS`. -/
 def lToS : Spec (CommRingCat.of l) ⟶ S :=
@@ -52,13 +46,23 @@ def lToS : Spec (CommRingCat.of l) ⟶ S :=
 
 /-- `lToS` is the composite `Spec(l) ⟶ Spec(k) ⟶ S`. -/
 theorem lToS_comp : lToS k l kToS = residueHom k l ≫ kToS :=
-  sorry
+  rfl
 
 /-- The finite extension `k → l` is compatible with the chosen affine open `Spec(Λ) ⊂ S`. -/
 theorem lToS_factor
     (h_factor : Spec.map (CommRingCat.ofHom (algebraMap Λ k)) ≫ openImmersion = kToS) :
     Spec.map (CommRingCat.ofHom (algebraMap Λ l)) ≫ openImmersion = lToS k l kToS :=
-  sorry
+  by
+    change Spec.map (CommRingCat.ofHom (algebraMap Λ l)) ≫ openImmersion =
+      residueHom k l ≫ kToS
+    rw [← h_factor, ← Category.assoc]
+    congr 1
+    change Spec.map (CommRingCat.ofHom (algebraMap Λ l)) =
+      Spec.map (CommRingCat.ofHom (algebraMap k l)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap Λ k))
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    exact IsScalarTower.algebraMap_eq Λ k l
 
 /-- The morphism `Over.mk lToS ⟶ Over.mk kToS` with left component `residueHom`. -/
 def residueOverHom : Over.mk (lToS k l kToS) ⟶ Over.mk kToS :=
@@ -66,11 +70,16 @@ def residueOverHom : Over.mk (lToS k l kToS) ⟶ Over.mk kToS :=
 
 /-- `residueOverHom` has left component `residueHom`. -/
 theorem residueOverHom_left : (residueOverHom k l kToS).left = residueHom k l :=
-  sorry
+  rfl
 
 /-- `Spec(l) ⟶ S` is locally of finite type, as a finite composite of finite-type morphisms. -/
 instance instLocallyOfFiniteType_lToS : LocallyOfFiniteType (lToS k l kToS) :=
-  sorry
+  by
+    change LocallyOfFiniteType
+      (Spec.map (CommRingCat.ofHom (algebraMap k l)) ≫ kToS)
+    letI : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap k l))) :=
+      HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+    infer_instance
 
 /-- The restriction `x_{l,0}` of `x0` to `Spec(l)`, selected by the cleavage of `𝒳`. -/
 def restrictResidue : X.p.Fiber (Over.mk (lToS k l kToS)) :=
@@ -82,14 +91,24 @@ theorem restrictResidue_spec :
         Over.mk (lToS k l kToS) ∧
       X.p.IsHomLift (residueOverHom k l kToS)
         (Chosen.cartesianHom X.p (residueOverHom k l kToS) x0) :=
-  sorry
+  by
+    exact ⟨Functor.Cleavage.reindexObj.property (Functor.Cleavage.ofIsFibered X.p)
+        (residueOverHom k l kToS) x0,
+      Functor.Cleavage.cartesianHom.isHomLift (Functor.Cleavage.ofIsFibered X.p)
+        (residueOverHom k l kToS) x0⟩
 
 /-- Compatibility of `Spec.map residueChangeFst` with the two structure morphisms to `S`. -/
 theorem specOverResidueChange_comp (B : ArtinianLocalAlgCat Λ l) :
     Spec.map (CommRingCat.ofHom (residueChangeFst k B).toRingHom) ≫
         (specOver openImmersion (residueChange k B)).hom =
       (specOver openImmersion B).hom :=
-  sorry
+  by
+    change Spec.map (CommRingCat.ofHom (residueChangeFst k B).toRingHom) ≫
+      (Spec.map (CommRingCat.ofHom (algebraMap Λ (residueChange k B).carrier)) ≫
+        openImmersion) =
+      Spec.map (CommRingCat.ofHom (algebraMap Λ B.carrier)) ≫ openImmersion
+    rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 1
 
 /-- The morphism `Spec(B) ⟶ Spec(B ×_l k)` over `S` induced by the first algebra projection. -/
 def specOverResidueChange (B : ArtinianLocalAlgCat Λ l) :
@@ -104,6 +123,7 @@ theorem specOverResidueChange_spec (B : ArtinianLocalAlgCat Λ l) :
       Spec.map (CommRingCat.ofHom (residueChangeFst k B).toRingHom) ≫
           (specOver openImmersion (residueChange k B)).hom =
         (specOver openImmersion B).hom :=
-  sorry
+  by
+    exact ⟨rfl, specOverResidueChange_comp k l openImmersion B⟩
 
 end AlgebraicGeometry.GroupoidsOver.Predeformation

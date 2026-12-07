@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.PrincipalParts.BaseChange
@@ -58,7 +52,9 @@ noncomputable def equiv [Algebra.FormallyEtale S S'] (k : ℕ) :
 theorem equiv_toLinearMap [Algebra.FormallyEtale S S'] (k : ℕ) :
     (equiv (R := R) (S := S) (S' := S') (M := M) k).toLinearMap =
       (BaseChange.map (A := R) (B := S) (A' := R) (B' := S') (M := M)
-        (M' := S' ⊗[S] M) k (TensorProduct.mk S S' M 1)).liftBaseChange S' := sorry
+        (M' := S' ⊗[S] M) k (TensorProduct.mk S S' M 1)).liftBaseChange S' := by
+  ext s x
+  rfl
 
 end BaseChange
 

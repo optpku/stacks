@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -13,11 +7,12 @@ public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Ringed
 /-!
 # Abelian categories of modules on algebraic-stack sites
 
-Sheaves of modules on arbitrary sites already form abelian categories under
-appropriate sheafification or universe-bounding conditions. The lisse-étale
-and flat-fppf module categories below use the smaller coefficient universe,
-without assuming those bounds. Finite limits come from the arbitrary-site
-construction; normality and cokernel existence supply the remaining properties.
+The section universe `z` is independent of the scheme universe `u`.
+Cokernels are obtained from mathlib's module sheafification adjunction under
+weak sheafification and the locally bijective criterion. Normality and the
+abelian structure use strong sheafification. For `z = u + 1` these conditions
+are supplied by the usual universe-bounded sheafification instances; no
+unconditional smaller-section (`z = u`) model is asserted here.
 -/
 
 @[expose] public section
@@ -27,60 +22,70 @@ open CategoryTheory.Limits
 
 noncomputable section
 
-universe u
+universe u z
 
 namespace AlgebraicGeometry.AlgebraicStack
 
 variable {S : Scheme.{u}}
 
 /-- Every monomorphism of lisse-étale modules on an algebraic stack is normal. -/
-instance lisseEtaleModules_isNormalMonoCategory (X : GroupoidsOver S) [AlgebraicStack X] :
-    IsNormalMonoCategory (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) :=
-  sorry
+instance lisseEtaleModules_isNormalMonoCategory (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{z}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    IsNormalMonoCategory (SheafOfModules.{z} (lisseEtaleStructureSheaf X)) := by
+  infer_instance
 
 /-- Every epimorphism of lisse-étale modules on an algebraic stack is normal. -/
-instance lisseEtaleModules_isNormalEpiCategory (X : GroupoidsOver S) [AlgebraicStack X] :
-    IsNormalEpiCategory (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) :=
-  sorry
+instance lisseEtaleModules_isNormalEpiCategory (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{z}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    IsNormalEpiCategory (SheafOfModules.{z} (lisseEtaleStructureSheaf X)) := by
+  infer_instance
 
 /-- The category of lisse-étale modules on an algebraic stack has cokernels. -/
-instance lisseEtaleModules_hasCokernels (X : GroupoidsOver S) [AlgebraicStack X] :
-    HasCokernels (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) :=
-  sorry
+instance lisseEtaleModules_hasCokernels (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasWeakSheafify (lisseEtaleTopology X) AddCommGrpCat.{z}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    HasCokernels (SheafOfModules.{z} (lisseEtaleStructureSheaf X)) := by
+  let adj := PresheafOfModules.sheafificationAdjunction.{z}
+    (𝟙 (lisseEtaleStructureSheaf X).obj)
+  exact AbelianOfAdjunction.hasCokernels _ _ (asIso adj.counit) adj
 
 /-- The category of lisse-étale `𝒪`-modules on an algebraic stack is abelian. -/
-instance lisseEtaleModules_abelian (X : GroupoidsOver S) [AlgebraicStack X] :
-    Abelian (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) where
-  toPreadditive := inferInstance
-  toIsNormalMonoCategory := lisseEtaleModules_isNormalMonoCategory X
-  toIsNormalEpiCategory := lisseEtaleModules_isNormalEpiCategory X
-  has_finite_products := inferInstance
-  has_kernels := inferInstance
-  has_cokernels := lisseEtaleModules_hasCokernels X
+instance lisseEtaleModules_abelian (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{z}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    Abelian (SheafOfModules.{z} (lisseEtaleStructureSheaf X)) := by
+  infer_instance
 
 /-- Every monomorphism of flat-fppf modules on an algebraic stack is normal. -/
-instance flatFppfModules_isNormalMonoCategory (X : GroupoidsOver S) [AlgebraicStack X] :
-    IsNormalMonoCategory (SheafOfModules.{u} (flatFppfStructureSheaf X)) :=
-  sorry
+instance flatFppfModules_isNormalMonoCategory (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{z}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    IsNormalMonoCategory (SheafOfModules.{z} (flatFppfStructureSheaf X)) := by
+  infer_instance
 
 /-- Every epimorphism of flat-fppf modules on an algebraic stack is normal. -/
-instance flatFppfModules_isNormalEpiCategory (X : GroupoidsOver S) [AlgebraicStack X] :
-    IsNormalEpiCategory (SheafOfModules.{u} (flatFppfStructureSheaf X)) :=
-  sorry
+instance flatFppfModules_isNormalEpiCategory (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{z}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    IsNormalEpiCategory (SheafOfModules.{z} (flatFppfStructureSheaf X)) := by
+  infer_instance
 
 /-- The category of flat-fppf modules on an algebraic stack has cokernels. -/
-instance flatFppfModules_hasCokernels (X : GroupoidsOver S) [AlgebraicStack X] :
-    HasCokernels (SheafOfModules.{u} (flatFppfStructureSheaf X)) :=
-  sorry
+instance flatFppfModules_hasCokernels (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasWeakSheafify (flatFppfTopology X) AddCommGrpCat.{z}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    HasCokernels (SheafOfModules.{z} (flatFppfStructureSheaf X)) := by
+  let adj := PresheafOfModules.sheafificationAdjunction.{z}
+    (𝟙 (flatFppfStructureSheaf X).obj)
+  exact AbelianOfAdjunction.hasCokernels _ _ (asIso adj.counit) adj
 
 /-- The category of flat-fppf `𝒪`-modules on an algebraic stack is abelian. -/
-instance flatFppfModules_abelian (X : GroupoidsOver S) [AlgebraicStack X] :
-    Abelian (SheafOfModules.{u} (flatFppfStructureSheaf X)) where
-  toPreadditive := inferInstance
-  toIsNormalMonoCategory := flatFppfModules_isNormalMonoCategory X
-  toIsNormalEpiCategory := flatFppfModules_isNormalEpiCategory X
-  has_finite_products := inferInstance
-  has_kernels := inferInstance
-  has_cokernels := flatFppfModules_hasCokernels X
+instance flatFppfModules_abelian (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{z}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    Abelian (SheafOfModules.{z} (flatFppfStructureSheaf X)) := by
+  infer_instance
 
 end AlgebraicGeometry.AlgebraicStack

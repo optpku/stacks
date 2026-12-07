@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.DerivedComparison
@@ -63,7 +57,9 @@ theorem aAdjunction_eq (X : Scheme.{u}) :
 instance aPushforward_hasRightDerivedFunctor (X : Scheme.{u}) :
     (aPushforward X).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) :=
+  Etale.SmallToBig.DerivedModels.hasRightDerivedFunctor (hPrecoverage.toGrothendieck.over X)
+    (aPushforward X)
 
 /-- Bounded-below derived direct image `Ra_{X,*}` on `D⁺`. -/
 def plusAPushforward (X : Scheme.{u}) :
@@ -80,7 +76,8 @@ theorem plusAPushforward_eq (X : Scheme.{u}) :
 /-- Bounded-below derived adjunction `a_X⁻¹ ⊣ Ra_{X,*}` on `D⁺`. -/
 def plusAAdjunction (X : Scheme.{u}) :
     plusAInverseImage X ⊣ plusAPushforward X :=
-  Adjunction.Derived.Plus.adjunction (ExactFunctor.of (aInverseImage X))
+  Etale.SmallToBig.DerivedModels.adjunction (hPrecoverage.toGrothendieck.over X)
+    (ExactFunctor.of (aInverseImage X))
     (aPushforward X) (aAdjunction X)
 
 /-- The `D⁺` adjunction `a_X⁻¹ ⊣ Ra_{X,*}` is the exact-left bounded-below derived adjunction of

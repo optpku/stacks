@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom
@@ -285,5 +279,37 @@ theorem ulift_toCochainComplex (A : CochainDGAlgebra.{u, v} R) :
     (ulift.{u, v, l} A).toCochainComplex =
       ((ModuleCat.uliftFunctor.{l} R).mapHomologicalComplex (up ℤ)).obj
         A.toCochainComplex := rfl
+
+/-- The canonical map from a DGA to its carrier universe lift. -/
+def up (A : CochainDGAlgebra.{u, v} R) : Hom A (ulift.{u, v, l} A) where
+  map _ := (ULift.moduleEquiv (R := R)).symm.toLinearMap
+  comm_d := by intros; rfl
+  map_one := rfl
+  map_mul := by intros; rfl
+
+/-- The canonical map lowering the carriers of a lifted DGA. -/
+def down (A : CochainDGAlgebra.{u, v} R) : Hom (ulift.{u, v, l} A) A where
+  map _ := (ULift.moduleEquiv (R := R)).toLinearMap
+  comm_d := by intros; rfl
+  map_one := rfl
+  map_mul := by intros; rfl
+
+@[simp] theorem up_apply (A : CochainDGAlgebra.{u, v} R) (n : ℤ) (a : A.X n) :
+    (up.{u, v, l} A).map n a = ULift.up a := rfl
+
+@[simp] theorem down_apply (A : CochainDGAlgebra.{u, v} R) (n : ℤ)
+    (a : (ulift.{u, v, l} A).X n) : (down.{u, v, l} A).map n a = a.down := rfl
+
+@[simp] theorem down_comp_up (A : CochainDGAlgebra.{u, v} R) :
+    (down.{u, v, l} A).comp (up.{u, v, l} A) = Hom.id A := by
+  apply ulift_hom_ext
+  intros
+  rfl
+
+@[simp] theorem up_comp_down (A : CochainDGAlgebra.{u, v} R) :
+    (up.{u, v, l} A).comp (down.{u, v, l} A) = Hom.id (ulift.{u, v, l} A) := by
+  apply ulift_hom_ext
+  intros
+  rfl
 
 end CochainDGAlgebra

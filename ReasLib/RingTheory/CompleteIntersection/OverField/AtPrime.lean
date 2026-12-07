@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
@@ -57,7 +51,10 @@ complete-intersection neighbourhood. -/
 @[stacks 00SC "global complete-intersection neighbourhoods are local complete-intersection neighbourhoods"]
 theorem nearPrime_isLocalCompleteIntersection {q : PrimeSpectrum S}
     (h : nearPrime k q) :
-    IsLocalCompleteIntersection.nearPrime k q := sorry
+    IsLocalCompleteIntersection.nearPrime k q := by
+  rcases h with ⟨g, hg, hG⟩
+  letI : IsGlobalCompleteIntersection k (Localization.Away g) := hG
+  exact ⟨g, hg, inferInstance⟩
 
 end IsGlobalCompleteIntersection
 
@@ -100,6 +97,8 @@ having a local complete-intersection principal-open neighbourhood. -/
 @[stacks 00SG "local complete intersections over a field at a prime"]
 theorem atPrime_iff_localNearPrime [Algebra.FiniteType k S] (q : PrimeSpectrum S) :
     IsCompleteIntersectionOver k (Localization.AtPrime q.asIdeal) ↔
-      IsLocalCompleteIntersection.nearPrime k q := sorry
+      IsLocalCompleteIntersection.nearPrime k q := by
+  rw [atPrime_iff_globalNearPrime,
+    IsLocalCompleteIntersection.nearPrime_iff_globalNearPrime]
 
 end Algebra.IsCompleteIntersectionOver

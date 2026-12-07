@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.InjectiveHomotopy
@@ -13,8 +7,8 @@ import StacksCheckRecall
 @[expose] public section
 
 open CategoryTheory HomologicalComplex
-open FilteredObject.Finite.CochainComplex
-open scoped FilteredObject.Finite
+open DecreasingFilteredObject.Finite.CochainComplex
+open scoped DecreasingFilteredObject.Finite
 
 universe v u
 
@@ -24,7 +18,7 @@ and if `α : K.obj ⟶ L.obj` is a filtered quasi-isomorphism, then any two coch
 `β₁, β₂ : L.obj ⟶ I` making the solid triangle with `γ : K.obj ⟶ I` commute up to
 homotopy are themselves homotopic. -/
 @[stacks 028K] #check
-  (CategoryTheory.FilteredObject.FiniteDerived.FilteredInjective.homotopic_lifts_of_quasiIso :
+  (CategoryTheory.DecreasingFilteredObject.FiniteDerived.FilteredInjective.homotopic_lifts_of_quasiIso :
     ∀ {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
       {K L : CochainComplex.Plus (Filᶠ(𝒜))}
       (I : CochainComplex.FilteredInjectivePlus 𝒜)

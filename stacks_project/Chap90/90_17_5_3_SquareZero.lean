@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.Kernel
@@ -15,6 +9,8 @@ public import stacks_project.Chap90.Definition_90_16_8_Predeformation
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 open CategoryTheory IsLocalRing
 

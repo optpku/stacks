@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Projective
@@ -43,9 +37,11 @@ variable {A : Type u} {M : Type v} [CommRing A] [AddCommGroup M] [Module A M]
 /-! Finitely presented flat modules are projective. -/
 
 /-- A finitely presented flat module over a commutative ring is projective. -/
+@[deprecated Module.Flat.projective_of_finitePresentation (since := "2026-11-20")]
 theorem projective_of_flat
     (hfinitePresentation : Module.FinitePresentation A M) (hflat : Module.Flat A M) :
-    Module.Projective A M := sorry
+    Module.Projective A M :=
+  @Module.Flat.projective_of_finitePresentation A M _ _ _ hflat hfinitePresentation
 
 end Module.FinitePresentation
 

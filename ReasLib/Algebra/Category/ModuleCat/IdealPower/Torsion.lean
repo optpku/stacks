@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.IdealPower.Predicate
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
+
+import Mathlib.CategoryTheory.Preadditive.LeftExact
 
 /-!
 # Ideal-power-torsion modules
@@ -35,25 +31,82 @@ variable {A : Type u} [CommRing A]
 instance isIdealPowerTorsion_containsZero (I : Ideal A) :
     ObjectProperty.ContainsZero
       ((fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M) :
-        ObjectProperty (ModuleCat.{u} A)) := sorry
+        ObjectProperty (ModuleCat.{u} A)) := by
+  refine ⟨⟨ModuleCat.of A PUnit, ModuleCat.isZero_of_subsingleton _, ?_⟩⟩
+  apply top_unique
+  intro x _
+  rw [Ideal.primaryComponent_mem]
+  refine ⟨0, ?_⟩
+  rw [Submodule.mem_torsionBySet_iff]
+  intro a
+  exact Subsingleton.elim _ _
 
 /-- Ideal-power-torsion modules are closed under kernels. -/
 instance isIdealPowerTorsion_isClosedUnderKernels (I : Ideal A) :
     ObjectProperty.IsClosedUnderKernels
       ((fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M) :
-        ObjectProperty (ModuleCat.{u} A)) := sorry
+        ObjectProperty (ModuleCat.{u} A)) := by
+  constructor
+  rintro M ⟨f, k, hk, hf⟩
+  letI := Fork.IsLimit.mono hk
+  have hinj := (ModuleCat.mono_iff_injective k.ι).mp inferInstance
+  apply top_unique
+  intro x _
+  have hx : k.ι.hom x ∈ I.primaryComponent _ := by
+    rw [hf.1]
+    trivial
+  rw [Ideal.primaryComponent_mem] at hx ⊢
+  obtain ⟨n, hn⟩ := hx
+  refine ⟨n, ?_⟩
+  rw [Submodule.mem_torsionBySet_iff] at hn ⊢
+  intro a
+  apply hinj
+  change k.ι.hom (a.val • x) = k.ι.hom 0
+  rw [map_smul, map_zero]
+  exact hn a
 
 /-- Ideal-power-torsion modules are closed under cokernels. -/
 instance isIdealPowerTorsion_isClosedUnderCokernels (I : Ideal A) :
     ObjectProperty.IsClosedUnderCokernels
       ((fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M) :
-        ObjectProperty (ModuleCat.{u} A)) := sorry
+        ObjectProperty (ModuleCat.{u} A)) := by
+  constructor
+  rintro M ⟨f, k, hk, hf⟩
+  letI := Cofork.IsColimit.epi hk
+  apply top_unique
+  intro y _
+  obtain ⟨x, rfl⟩ := (ModuleCat.epi_iff_surjective k.π).mp inferInstance y
+  exact Ideal.primaryComponent_map_mem I k.π.hom ⟨x, by rw [hf.2]; trivial⟩
 
 /-- Ideal-power-torsion modules are closed under finite products. -/
 instance isIdealPowerTorsion_isClosedUnderFiniteProducts (I : Ideal A) :
     ObjectProperty.IsClosedUnderFiniteProducts
       ((fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M) :
-        ObjectProperty (ModuleCat.{u} A)) := sorry
+        ObjectProperty (ModuleCat.{u} A)) := by
+  classical
+  refine ⟨fun J _ ↦ ⟨?_⟩⟩
+  rintro M ⟨p⟩
+  letI := Fintype.ofFinite J
+  apply top_unique
+  intro x _
+  have h (j : J) : ∃ n : ℕ,
+      (p.π.app ⟨j⟩).hom x ∈ Submodule.torsionBySet A (p.diag.obj ⟨j⟩) ↑(I ^ n) := by
+    rw [← Ideal.primaryComponent_mem, p.prop_diag_obj ⟨j⟩]
+    trivial
+  choose n hn using h
+  rw [Ideal.primaryComponent_mem]
+  refine ⟨Finset.univ.sup n, ?_⟩
+  rw [Submodule.mem_torsionBySet_iff]
+  intro a
+  apply Concrete.isLimit_ext p.diag p.isLimit
+  rintro ⟨j⟩
+  change (p.π.app ⟨j⟩).hom (a.val • x) = (p.π.app ⟨j⟩).hom 0
+  calc
+    (p.π.app ⟨j⟩).hom (a.val • x) = a.val • (p.π.app ⟨j⟩).hom x :=
+      (p.π.app ⟨j⟩).hom.map_smul a.val x
+    _ = 0 := (Submodule.mem_torsionBySet_iff _ _).mp (hn j)
+      ⟨a.val, Ideal.pow_le_pow_right (Finset.le_sup (Finset.mem_univ j)) a.property⟩
+    _ = (p.π.app ⟨j⟩).hom 0 := (p.π.app ⟨j⟩).hom.map_zero.symm
 
 namespace IdealPowerTorsion
 
@@ -77,7 +130,15 @@ abbrev inclusion (I : Ideal A) : category I ⥤ ModuleCat.{u} A :=
 
 /-- The primary component of a module is itself ideal-power torsion. -/
 theorem primaryComponent_isIdealPowerTorsion (I : Ideal A) (M : ModuleCat.{u} A) :
-    Module.IsIdealPowerTorsion I (I.primaryComponent M) := sorry
+    Module.IsIdealPowerTorsion I (I.primaryComponent M) := by
+  apply top_unique
+  rintro ⟨x, hx⟩ _
+  rw [Ideal.primaryComponent_mem] at hx ⊢
+  obtain ⟨n, hn⟩ := hx
+  refine ⟨n, ?_⟩
+  rw [Submodule.mem_torsionBySet_iff] at hn ⊢
+  intro a
+  exact Subtype.ext (hn a)
 
 /-- The ideal-power-torsion object given by the primary component of a module. -/
 def coreflectorObj (I : Ideal A) (M : ModuleCat.{u} A) : category I :=
@@ -90,12 +151,18 @@ def coreflectorMap (I : Ideal A) {M N : ModuleCat.{u} A} (f : M ⟶ N) :
 
 /-- Restriction to primary components preserves identity maps. -/
 theorem coreflectorMap_id (I : Ideal A) (M : ModuleCat.{u} A) :
-    coreflectorMap I (𝟙 M) = 𝟙 (coreflectorObj I M) := sorry
+    coreflectorMap I (𝟙 M) = 𝟙 (coreflectorObj I M) := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- Restriction to primary components preserves composition. -/
 theorem coreflectorMap_comp (I : Ideal A) {M N P : ModuleCat.{u} A}
     (f : M ⟶ N) (g : N ⟶ P) :
-    coreflectorMap I (f ≫ g) = coreflectorMap I f ≫ coreflectorMap I g := sorry
+    coreflectorMap I (f ≫ g) = coreflectorMap I f ≫ coreflectorMap I g := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The primary-component coreflector on module categories. -/
 def coreflector (I : Ideal A) : ModuleCat.{u} A ⥤ category I where
@@ -112,7 +179,11 @@ def subtypeHom (I : Ideal A) (M : ModuleCat.{u} A) :
 /-- A map from an ideal-power-torsion module lands in the target primary component. -/
 theorem factor_mem (I : Ideal A) {X : category I} {M : ModuleCat.{u} A}
     (f : (inclusion I).obj X ⟶ M) (x : X.obj) :
-    f.hom x ∈ I.primaryComponent M := sorry
+    f.hom x ∈ I.primaryComponent M := by
+  have hx : x ∈ I.primaryComponent X.obj := by
+    rw [X.property]
+    trivial
+  exact Ideal.primaryComponent_map_mem I f.hom ⟨x, hx⟩
 
 /-- The underlying linear map of the factorization through a primary component. -/
 def factorLinearMap (I : Ideal A) {X : category I} {M : ModuleCat.{u} A}
@@ -128,12 +199,17 @@ def factor (I : Ideal A) {X : category I} {M : ModuleCat.{u} A}
 /-- Composing the canonical factor with the primary-component inclusion recovers the map. -/
 theorem factor_comp_subtypeHom (I : Ideal A) {X : category I} {M : ModuleCat.{u} A}
     (f : (inclusion I).obj X ⟶ M) :
-    (factor I f).hom ≫ subtypeHom I M = f := sorry
+    (factor I f).hom ≫ subtypeHom I M = f := by
+  ext x
+  rfl
 
 /-- Factoring a map already landing in the primary component recovers that map. -/
 theorem factor_subtypeHom_comp (I : Ideal A) {X : category I} {M : ModuleCat.{u} A}
     (f : X ⟶ coreflectorObj I M) :
-    factor I (f.hom ≫ subtypeHom I M) = f := sorry
+    factor I (f.hom ≫ subtypeHom I M) = f := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The universal Hom equivalence for the primary-component coreflection. -/
 def underivedHomEquiv (I : Ideal A) (X : category I) (M : ModuleCat.{u} A) :
@@ -148,14 +224,19 @@ theorem underivedHomEquiv_naturality_left_symm
     (I : Ideal A) {X' X : category I} {M : ModuleCat.{u} A}
     (f : X' ⟶ X) (g : X ⟶ (coreflector I).obj M) :
     (underivedHomEquiv I X' M).symm (f ≫ g) =
-      (inclusion I).map f ≫ (underivedHomEquiv I X M).symm g := sorry
+      (inclusion I).map f ≫ (underivedHomEquiv I X M).symm g := by
+  ext x
+  rfl
 
 /-- The coreflection Hom equivalence is natural in the ambient target. -/
 theorem underivedHomEquiv_naturality_right
     (I : Ideal A) {X : category I} {M N : ModuleCat.{u} A}
     (f : (inclusion I).obj X ⟶ M) (g : M ⟶ N) :
     underivedHomEquiv I X N (f ≫ g) =
-      underivedHomEquiv I X M f ≫ (coreflector I).map g := sorry
+      underivedHomEquiv I X M f ≫ (coreflector I).map g := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The inclusion of ideal-power-torsion modules is left adjoint to the primary-component
 coreflector. -/
@@ -167,18 +248,29 @@ def adjunction (I : Ideal A) : inclusion I ⊣ coreflector I :=
 
 /-- The inclusion of ideal-power-torsion modules preserves finite limits. -/
 instance inclusionPreservesFiniteLimits (I : Ideal A) :
-    PreservesFiniteLimits (inclusion I) := sorry
+    PreservesFiniteLimits (inclusion I) := by
+  letI := ObjectProperty.preservesKernels_ι
+    (fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M)
+  exact Functor.preservesFiniteLimits_of_preservesKernels (inclusion I)
 
 /-- The inclusion of ideal-power-torsion modules preserves finite colimits. -/
 instance inclusionPreservesFiniteColimits (I : Ideal A) :
-    PreservesFiniteColimits (inclusion I) := sorry
+    PreservesFiniteColimits (inclusion I) := by
+  letI := ObjectProperty.preservesCokernels_ι
+    (fun M : ModuleCat.{u} A ↦ Module.IsIdealPowerTorsion I M)
+  exact Functor.preservesFiniteColimits_of_preservesCokernels (inclusion I)
 
 /-- The inclusion of ideal-power-torsion modules, bundled as an exact functor. -/
 def exactInclusion (I : Ideal A) : category I ⥤ₑ ModuleCat.{u} A :=
   ⟨inclusion I, inclusionPreservesFiniteLimits I, inclusionPreservesFiniteColimits I⟩
 
 /-- The primary-component coreflector is additive. -/
-instance coreflectorAdditive (I : Ideal A) : (coreflector I).Additive := sorry
+instance coreflectorAdditive (I : Ideal A) : (coreflector I).Additive where
+  map_add := by
+    intro M N f g
+    apply ObjectProperty.hom_ext
+    ext x
+    rfl
 
 end IdealPowerTorsion
 

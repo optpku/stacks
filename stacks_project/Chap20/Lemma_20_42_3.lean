@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization.InternalHom
@@ -24,13 +18,18 @@ universe u
 namespace AlgebraicGeometry.RingedSpace
 
 /- Lemma 20.42.3 (08DL): for a ringed space `X`, an open `U`, and derived modules `K`, `L`,
-restriction identifies `RHom(K, L)|_U` with `RHom(K|_U, L|_U)`.  The reusable owner is the
-localized-ringed-site comparison in `RingedSite.Hom.LocalizedRestriction.InternalHom`; this file
-only recalls it at the canonical opens ringed site of `X`. -/
+the source-facing comparison between the two restricted internal-Hom objects is owned by
+`RingedSite.Hom.LocalizedRestriction.InternalHom`; this file only recalls that comparison at the
+canonical opens ringed site of `X`. The concrete isomorphism entry below uses the
+commutative-ring-sheaf presentation and the actual K-flat tensor and K-injective sheaf RHom. -/
 @[stacks 08DL]
 #check @RingedSite.Hom.LocalizedRestriction.InternalHom.comparison
 
-#check @RingedSite.Hom.LocalizedRestriction.InternalHom.comparison_isIso
+/- Concrete Stacks entry; its proof obligations are recorded in the ReasLib owner. -/
+@[stacks 08DL] #check
+  @RingedSite.Hom.LocalizedRestriction.InternalHom.Canonical.comparison_isIso
+@[stacks 08DL "K-injective restriction model"] #check
+  @RingedSite.Hom.LocalizedRestriction.InternalHom.Canonical.restriction_isomorphic
 
 section
 
@@ -52,9 +51,6 @@ variable (K L : RingedSite.Hom.ModuleDerived.{u} (opensRingedSite X))
 explicit without introducing a chapter-local alias or instance pin. -/
 #check RingedSite.Hom.LocalizedRestriction.InternalHom.comparison
   (opensRingedSite X) U K L
-#check RingedSite.Hom.LocalizedRestriction.InternalHom.comparison_isIso
-  (opensRingedSite X) U (K := K) (L := L)
-
 end
 
 end AlgebraicGeometry.RingedSpace

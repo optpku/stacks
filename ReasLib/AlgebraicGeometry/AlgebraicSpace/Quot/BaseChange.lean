@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
@@ -141,36 +135,6 @@ theorem pointMap_module {f : X ⟶ B} {g : B' ⟶ B} {F : X.Modules} {σ : Schem
     (pointMap Q).module = (Modules.pullback (fiberIso f g σ).inv).obj Q.module :=
   rfl
 
--- Equal kernels of epimorphisms give factorizations in both directions. Applying
--- any functor and precomposing with a fixed map preserves these factorizations.
-private theorem kernelSubobject_map_precomp_eq
-    {C D : Type*} [Category* C] [Category* D] [Abelian C]
-    [HasZeroMorphisms D] [HasKernels D] (H : C ⥤ D)
-    {M Q₁ Q₂ : C} {P : D} (e : P ⟶ H.obj M)
-    (p₁ : M ⟶ Q₁) (p₂ : M ⟶ Q₂) [Epi p₁] [Epi p₂]
-    (h : kernelSubobject p₁ = kernelSubobject p₂) :
-    kernelSubobject (e ≫ H.map p₁) = kernelSubobject (e ≫ H.map p₂) := by
-  have factor {Y Z : C} (p : M ⟶ Y) [Epi p] (q : M ⟶ Z)
-      (hpq : kernelSubobject p = kernelSubobject q) :
-      ∃ a : Y ⟶ Z, p ≫ a = q := by
-    have hk : (kernelSubobject p).arrow ≫ q = 0 := by
-      rw [hpq]
-      exact kernelSubobject_arrow_comp q
-    have hk' : kernel.ι p ≫ q = 0 := by
-      rw [← kernelSubobject_arrow' p, Category.assoc, hk, comp_zero]
-    exact ⟨Abelian.epiDesc p q hk', Abelian.comp_epiDesc p q hk'⟩
-  obtain ⟨a, ha⟩ := factor p₁ p₂ h
-  obtain ⟨b, hb⟩ := factor p₂ p₁ h.symm
-  have ha' : (e ≫ H.map p₁) ≫ H.map a = e ≫ H.map p₂ := by
-    rw [Category.assoc, ← H.map_comp, ha]
-  have hb' : (e ≫ H.map p₂) ≫ H.map b = e ≫ H.map p₁ := by
-    rw [Category.assoc, ← H.map_comp, hb]
-  apply le_antisymm
-  · apply le_kernelSubobject
-    rw [← ha', ← Category.assoc, kernelSubobject_arrow_comp, zero_comp]
-  · apply le_kernelSubobject
-    rw [← hb', ← Category.assoc, kernelSubobject_arrow_comp, zero_comp]
-
 /-- Transport of quotient points along `fiberIso` preserves kernel identification. -/
 theorem pointMap_rel (f : X ⟶ B) (g : B' ⟶ B) (F : X.Modules) (σ : SchemeOver B') :
     ∀ (Q₁ Q₂ : Point (pullback.snd f g) ((Modules.pullback (pullback.fst f g)).obj F) σ),
@@ -179,7 +143,7 @@ theorem pointMap_rel (f : X ⟶ B) (g : B' ⟶ B) (F : X.Modules) (σ : SchemeOv
     intro Q₁ Q₂ h
     letI := Q₁.map_epi
     letI := Q₂.map_epi
-    exact kernelSubobject_map_precomp_eq (Modules.pullback (fiberIso f g σ).inv)
+    exact Abelian.kernelSubobject_map_precomp_eq (Modules.pullback (fiberIso f g σ).inv)
       (fiberFIsoInv f g F σ).hom Q₁.map Q₂.map h
 
 /-- The inverse transport of quotient points along `fiberIso` preserves kernel identification. -/
@@ -190,7 +154,7 @@ theorem pointInv_rel (f : X ⟶ B) (g : B' ⟶ B) (F : X.Modules) (σ : SchemeOv
     intro Q₁ Q₂ h
     letI := Q₁.map_epi
     letI := Q₂.map_epi
-    exact kernelSubobject_map_precomp_eq (Modules.pullback (fiberIso f g σ).hom)
+    exact Abelian.kernelSubobject_map_precomp_eq (Modules.pullback (fiberIso f g σ).hom)
       (fiberFIso f g F σ).hom Q₁.map Q₂.map h
 
 /-- Transport a finitely presented quotient point on `X'_T` to `X_T` along `fiberIso`. -/

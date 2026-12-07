@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -45,18 +39,26 @@ def one : B 0 :=
   e 0 (GradedMonoid.GOne.one : A.piece 0)
 
 /-- Multiplication by a transported zero vanishes on the right. -/
-theorem mul_zero {m n : ℕ} (x : B m) : mul A e x (0 : B n) = 0 := sorry
+theorem mul_zero {m n : ℕ} (x : B m) : mul A e x (0 : B n) = 0 := by
+  change e (m + n) (GradedMonoid.GMul.mul ((e m).symm x) ((e n).symm 0)) = 0
+  rw [map_zero, DirectSum.GNonUnitalNonAssocSemiring.mul_zero, map_zero]
 
 /-- Multiplication by a transported zero vanishes on the left. -/
-theorem zero_mul {m n : ℕ} (y : B n) : mul A e (0 : B m) y = 0 := sorry
+theorem zero_mul {m n : ℕ} (y : B n) : mul A e (0 : B m) y = 0 := by
+  change e (m + n) (GradedMonoid.GMul.mul ((e m).symm 0) ((e n).symm y)) = 0
+  rw [map_zero, DirectSum.GNonUnitalNonAssocSemiring.zero_mul, map_zero]
 
 /-- Transported homogeneous multiplication distributes over addition on the right. -/
 theorem mul_add {m n : ℕ} (x : B m) (y z : B n) :
-    mul A e x (y + z) = mul A e x y + mul A e x z := sorry
+    mul A e x (y + z) = mul A e x y + mul A e x z := by
+  change e (m + n) (GradedMonoid.GMul.mul ((e m).symm x) ((e n).symm (y + z))) = _
+  simp [mul, DirectSum.GNonUnitalNonAssocSemiring.mul_add]
 
 /-- Transported homogeneous multiplication distributes over addition on the left. -/
 theorem add_mul {m n : ℕ} (x y : B m) (z : B n) :
-    mul A e (x + y) z = mul A e x z + mul A e y z := sorry
+    mul A e (x + y) z = mul A e x z + mul A e y z := by
+  change e (m + n) (GradedMonoid.GMul.mul ((e m).symm (x + y)) ((e n).symm z)) = _
+  simp [mul, DirectSum.GNonUnitalNonAssocSemiring.add_mul]
 
 /-- The transported unit is a left identity on the graded target family. -/
 theorem one_mul (x : GradedMonoid B) :
@@ -89,11 +91,17 @@ def natCast (n : ℕ) : B 0 :=
   e 0 (DirectSum.GSemiring.natCast (A := A.piece) n)
 
 /-- The transported natural-number cast sends zero to zero. -/
-theorem natCast_zero : natCast A e 0 = 0 := sorry
+theorem natCast_zero : natCast A e 0 = 0 := by
+  change e 0 (DirectSum.GSemiring.natCast (A := A.piece) 0) = 0
+  rw [DirectSum.GSemiring.natCast_zero, map_zero]
 
 /-- The transported natural-number cast preserves successors. -/
 theorem natCast_succ (n : ℕ) :
-    natCast A e (n + 1) = natCast A e n + one A e := sorry
+    natCast A e (n + 1) = natCast A e n + one A e := by
+  change e 0 (DirectSum.GSemiring.natCast (A := A.piece) (n + 1)) =
+    e 0 (DirectSum.GSemiring.natCast (A := A.piece) n) +
+      e 0 (GradedMonoid.GOne.one : A.piece 0)
+  rw [DirectSum.GSemiring.natCast_succ, map_add]
 
 /-- The structural scalar map into the transported degree-zero piece. -/
 def algebraMap : R →+ B 0 :=
@@ -101,7 +109,8 @@ def algebraMap : R →+ B 0 :=
     (DirectSum.GAlgebra.toFun (R := R) (A := A.piece))
 
 /-- The transported structural scalar map preserves the homogeneous unit. -/
-theorem algebraMap_one : algebraMap A e 1 = one A e := sorry
+theorem algebraMap_one : algebraMap A e 1 = one A e := by
+  simp [algebraMap, one, DirectSum.GAlgebra.map_one]
 
 /-- The transported structural scalar map preserves multiplication. -/
 theorem algebraMap_mul (r s : R) :
@@ -125,7 +134,9 @@ theorem mul_comm (m n : ℕ) (x : B m) (y : B n) :
 
 /-- Squares of transported odd-degree homogeneous elements vanish. -/
 theorem sq_eq_zero_of_odd {m : ℕ} (hm : Odd m) (x : B m) :
-    mul A e x x = 0 := sorry
+    mul A e x x = 0 := by
+  change e (m + m) (GradedMonoid.GMul.mul ((e m).symm x) ((e m).symm x)) = 0
+  rw [DirectSum.Graded.mul_self_eq_zero_of_odd (R := R) (A := A.piece) hm ((e m).symm x), map_zero]
 
 /-- The transported graded-semiring structure, kept as explicit data depending on `e`. -/
 @[reducible]
@@ -160,7 +171,10 @@ def gAlgebra : @DirectSum.GAlgebra ℕ R B _ _ _ _ (gSemiring A e) :=
 
 /-- Strict graded commutativity relative to the explicitly transported algebra structure. -/
 theorem isStrictlyCommutative :
-    @DirectSum.Graded.IsStrictlyCommutative R _ B _ _ (gSemiring A e) (gAlgebra A e) := sorry
+    @DirectSum.Graded.IsStrictlyCommutative R _ B _ _ (gSemiring A e) (gAlgebra A e) := by
+  letI : DirectSum.GSemiring B := gSemiring A e
+  letI : DirectSum.GAlgebra R B := gAlgebra A e
+  exact { mul_comm := mul_comm A e, sq_eq_zero_of_odd := sq_eq_zero_of_odd A e }
 
 /-- The nonnegative graded algebra obtained by transporting every operation through `e`.
 The target family itself receives no global instances; all structure is owned by this bundle. -/
@@ -177,27 +191,32 @@ def algebra : NonnegGradedAlgebra.{u, w} R where
 @[simp]
 theorem algebra_mul {m n : ℕ} (x : (algebra A e).piece m)
     (y : (algebra A e).piece n) :
-    GradedMonoid.GMul.mul x y = mul A e x y := sorry
+    GradedMonoid.GMul.mul x y = mul A e x y := by
+  rfl
 
 /-- The unit in the transported bundle is the explicit transported unit. -/
 @[simp]
 theorem algebra_one :
-    (GradedMonoid.GOne.one : (algebra A e).piece 0) = one A e := sorry
+    (GradedMonoid.GOne.one : (algebra A e).piece 0) = one A e := by
+  rfl
 
 /-- Graded natural powers in the transported bundle are the explicit transported powers. -/
 @[simp]
 theorem algebra_gnpow (n i : ℕ) (x : (algebra A e).piece i) :
-    GradedMonoid.GMonoid.gnpow n x = gnpow A e n x := sorry
+    GradedMonoid.GMonoid.gnpow n x = gnpow A e n x := by
+  rfl
 
 /-- The natural-number cast in the transported bundle is the explicit transported cast. -/
 @[simp]
 theorem algebra_natCast (n : ℕ) :
-    DirectSum.GSemiring.natCast (A := (algebra A e).piece) n = natCast A e n := sorry
+    DirectSum.GSemiring.natCast (A := (algebra A e).piece) n = natCast A e n := by
+  rfl
 
 /-- The scalar map in the transported bundle is the explicit transported scalar map. -/
 @[simp]
 theorem algebra_algebraMap (r : R) :
-    DirectSum.GAlgebra.toFun (R := R) (A := (algebra A e).piece) r = algebraMap A e r := sorry
+    DirectSum.GAlgebra.toFun (R := R) (A := (algebra A e).piece) r = algebraMap A e r := by
+  rfl
 
 end Algebra
 
@@ -211,12 +230,14 @@ variable (e : ∀ n, A.piece n ≃ₗ[R] B n)
 /-- The degreewise equivalence preserves the homogeneous unit. -/
 theorem gradedHom_map_one :
     e 0 (GradedMonoid.GOne.one : A.piece 0) =
-      (GradedMonoid.GOne.one : (algebra A e).piece 0) := sorry
+      (GradedMonoid.GOne.one : (algebra A e).piece 0) := by
+  rfl
 
 /-- The degreewise equivalence preserves homogeneous multiplication. -/
 theorem gradedHom_map_mul (m n : ℕ) (x : A.piece m) (y : A.piece n) :
     e (m + n) (GradedMonoid.GMul.mul x y) =
-      mul A e (e m x) (e n y) := sorry
+      mul A e (e m x) (e n y) := by
+  simp [mul]
 
 /-- The source-to-target graded-algebra homomorphism underlying transport. -/
 def gradedHom : A ⟶ algebra A e where
@@ -227,13 +248,15 @@ def gradedHom : A ⟶ algebra A e where
 /-- The inverse degreewise equivalence preserves the transported homogeneous unit. -/
 theorem gradedInvHom_map_one :
     (e 0).symm (GradedMonoid.GOne.one : (algebra A e).piece 0) =
-      (GradedMonoid.GOne.one : A.piece 0) := sorry
+      (GradedMonoid.GOne.one : A.piece 0) := by
+  simp [algebra_one, one]
 
 /-- The inverse degreewise equivalence preserves transported homogeneous multiplication. -/
 theorem gradedInvHom_map_mul (m n : ℕ) (x : (algebra A e).piece m)
     (y : (algebra A e).piece n) :
     (e (m + n)).symm (mul A e x y) =
-      GradedMonoid.GMul.mul ((e m).symm x) ((e n).symm y) := sorry
+      GradedMonoid.GMul.mul ((e m).symm x) ((e n).symm y) := by
+  simp [mul]
 
 /-- The target-to-source graded-algebra homomorphism underlying transport. -/
 def gradedInvHom : algebra A e ⟶ A where
@@ -242,10 +265,22 @@ def gradedInvHom : algebra A e ⟶ A where
   map_mul := gradedInvHom_map_mul A e
 
 /-- The transported comparison followed by its inverse is the identity. -/
-theorem gradedHom_comp_inv : gradedHom A e ≫ gradedInvHom A e = 𝟙 A := sorry
+theorem gradedHom_comp_inv : gradedHom A e ≫ gradedInvHom A e = 𝟙 A := by
+  apply NonnegGradedAlgebra.Hom.ext
+  intro n
+  apply LinearMap.ext
+  intro x
+  change (e n).symm (e n x) = x
+  exact (e n).symm_apply_apply x
 
 /-- The inverse transported comparison followed by the comparison is the identity. -/
-theorem gradedInv_comp_hom : gradedInvHom A e ≫ gradedHom A e = 𝟙 (algebra A e) := sorry
+theorem gradedInv_comp_hom : gradedInvHom A e ≫ gradedHom A e = 𝟙 (algebra A e) := by
+  apply NonnegGradedAlgebra.Hom.ext
+  intro n
+  apply LinearMap.ext
+  intro x
+  change e n ((e n).symm x) = x
+  exact (e n).apply_symm_apply x
 
 /-- The canonical graded-algebra isomorphism associated to degreewise transport. -/
 def gradedIso : A ≅ algebra A e where
@@ -257,12 +292,14 @@ def gradedIso : A ≅ algebra A e where
 /-- The homogeneous map of the forward transported isomorphism is `e`. -/
 @[simp]
 theorem gradedIso_hom_map (n : ℕ) :
-    (gradedIso A e).hom.map n = (e n).toLinearMap := sorry
+    (gradedIso A e).hom.map n = (e n).toLinearMap := by
+  rfl
 
 /-- The homogeneous map of the inverse transported isomorphism is `e.symm`. -/
 @[simp]
 theorem gradedIso_inv_map (n : ℕ) :
-    (gradedIso A e).inv.map n = (e n).symm.toLinearMap := sorry
+    (gradedIso A e).inv.map n = (e n).symm.toLinearMap := by
+  rfl
 
 end Comparison
 

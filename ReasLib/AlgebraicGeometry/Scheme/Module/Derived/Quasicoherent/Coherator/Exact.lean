@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Coherator
@@ -31,6 +25,10 @@ noncomputable instance inclusionRightAdjointCommShift (X : Scheme.{u}) [CompactS
 is an exact functor. -/
 instance inclusionRightAdjointIsTriangulated (X : Scheme.{u}) [CompactSpace X]
     [QuasiSeparatedSpace X] :
-    ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint).IsTriangulated := sorry
+    ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint).IsTriangulated := by
+  letI := (Adjunction.ofIsLeftAdjoint
+    (Scheme.ModuleDerived.Quasicoherent.inclusion X)).commShift_of_leftAdjoint ℤ
+  exact (Adjunction.ofIsLeftAdjoint
+    (Scheme.ModuleDerived.Quasicoherent.inclusion X)).isTriangulated_rightAdjoint
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

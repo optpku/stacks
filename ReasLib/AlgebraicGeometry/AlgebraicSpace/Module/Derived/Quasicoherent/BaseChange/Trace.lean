@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.BaseChange
@@ -32,7 +26,9 @@ derived base-change map followed by the inverse mate and the target counit
 equals the pullback of the source counit.
 
 Here `Tr_f` is the counit of `fAdj`, `β` is `map`, and `α` is
-`CategoryTheory.DerivedBaseChange.map fAdj f'Adj baseChangeIso.symm`. -/
+`CategoryTheory.DerivedBaseChange.map fAdj f'Adj baseChangeIso.symm`, where
+`baseChangeIso` is the canonical isomorphism obtained from the
+Tor-independent invertibility of `map`. -/
 theorem map_app_comp_counit
     {S : Scheme.{u}} {X' X Y' Y : AlgebraicSpace S}
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
@@ -43,11 +39,10 @@ theorem map_app_comp_counit
     (fAdj : pushforwardCohomologyIn f ⊣ a)
     (f'Adj : pushforwardCohomologyIn f' ⊣ a')
     (hTor : TorIndependentOver (Over.mk f) (Over.mk g))
-    (baseChangeIso :
-      pushforwardCohomologyIn f ⋙ pullback g ≅
-        pullback g' ⋙ pushforwardCohomologyIn f')
-    (h_baseChange : baseChangeIso.hom = map g' f' f g sq.toCommSq)
     (K : DerivedQCoh Y) :
+    let baseChangeIso :=
+      @asIso _ _ _ _ (map g' f' f g sq.toCommSq)
+        (map_isIso_of_torIndependent g' f' f g sq hTor)
     (map g' f' f g sq.toCommSq).app (a.obj K) ≫
         (pushforwardCohomologyIn f').map
           ((CategoryTheory.DerivedBaseChange.map fAdj f'Adj baseChangeIso.symm).app K) ≫

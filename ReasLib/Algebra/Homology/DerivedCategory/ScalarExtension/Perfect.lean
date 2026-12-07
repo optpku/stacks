@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.FiniteStability
+public import Mathlib.RingTheory.Flat.Stability
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.Perfect
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.PseudoCoherent
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Pushout
@@ -21,7 +16,7 @@ import Mathlib.Tactic.CrossRefAttribute
 
 This leaf combines pseudo-coherence and finite Tor dimension to show that relative perfectness is
 preserved around a flat pushout square. The tensor-product theorem is the standard source-facing
-specialization. Finite presentation is not needed for either result.
+specialization. Both use the flat finite-presentation domain of the source definition.
 The four rings remain in one universe because `IsPerfectOver` currently fixes its base and algebra
 to the same standard derived-category universe; a cross-universe API requires a separate lift
 comparison rather than an extra mathematical assumption here.
@@ -38,6 +33,24 @@ universe u
 
 namespace CategoryTheory.DerivedCategory
 
+/-- Flatness of a tensor base change for the right-factor algebra structure. -/
+theorem relativePerfect_tensorProduct_flat_right
+    {R A R' : Type u} [CommRing R] [CommRing A] [CommRing R']
+    [Algebra R A] [Algebra R R'] [Module.Flat R A] :
+    Module.Flat R' (A ⊗[R] R') :=
+  Module.Flat.of_linearEquiv (Algebra.TensorProduct.commRight R R' A).symm.toLinearEquiv
+
+/-- Finite presentation of a tensor base change for the right-factor algebra structure. -/
+theorem relativePerfect_tensorProduct_finitePresentation_right
+    {R A R' : Type u} [CommRing R] [CommRing A] [CommRing R']
+    [Algebra R A] [Algebra R R'] [Algebra.FinitePresentation R A] :
+    Algebra.FinitePresentation R' (A ⊗[R] R') :=
+  Algebra.FinitePresentation.equiv (Algebra.TensorProduct.commRight R R' A)
+
+scoped[Algebra.TensorProduct.Right] attribute [instance]
+  CategoryTheory.DerivedCategory.relativePerfect_tensorProduct_flat_right
+  CategoryTheory.DerivedCategory.relativePerfect_tensorProduct_finitePresentation_right
+
 /-- Relative perfectness passes through any scalar-extension square equipped with the derived
 base-change isomorphism comparing its two routes after restriction to the new base ring. -/
 @[stacks 0DHW "relative perfectness through a derived base-change isomorphism"]
@@ -45,6 +58,8 @@ theorem IsPerfectOver.baseChangeOfIso
     {R A R' A' : Type u}
     [CommRing R] [CommRing A] [CommRing R'] [CommRing A']
     [Algebra R A] [Algebra R R'] [Algebra A A'] [Algebra R' A']
+    [Module.Flat R A] [Algebra.FinitePresentation R A]
+    [Module.Flat R' A'] [Algebra.FinitePresentation R' A']
     {K : DerivedCategory (ModuleCat A)} (hK : IsPerfectOver R K)
     (e :
       (ModuleCat.derivedRestrictionOfScalars (algebraMap R' A')).obj
@@ -66,8 +81,12 @@ theorem IsPerfectOver.baseChange
     [CommRing R] [CommRing A] [CommRing R'] [CommRing A']
     [Algebra R A] [Algebra R R'] [Algebra R A'] [Algebra A A'] [Algebra R' A']
     [IsScalarTower R A A'] [IsScalarTower R R' A']
-    [Algebra.IsPushout R R' A A'] [Module.Flat R A]
+    [Algebra.IsPushout R R' A A'] [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K : DerivedCategory (ModuleCat A)} (hK : IsPerfectOver R K) :
+    letI : Module.Flat R' A' :=
+      Module.Flat.of_linearEquiv (Algebra.IsPushout.equiv R R' A A').symm.toLinearEquiv
+    letI : Algebra.FinitePresentation R' A' :=
+      Algebra.FinitePresentation.equiv (Algebra.IsPushout.equiv R R' A A')
     IsPerfectOver R'
       ((ModuleCat.derivedExtensionOfScalars (algebraMap A A')).obj K) := sorry
 /- Proof strategy: obtain the canonical pushout route isomorphism from
@@ -79,7 +98,7 @@ tensor-product algebra `A ⊗[R] R'` when `A` is flat over `R`. -/
 @[stacks 0DHW "tensor-product base change of relative perfectness"]
 theorem IsPerfectOver.tensorBaseChange
     {R A R' : Type u} [CommRing R] [CommRing A] [CommRing R']
-    [Algebra R A] [Algebra R R'] [Module.Flat R A]
+    [Algebra R A] [Algebra R R'] [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K : DerivedCategory (ModuleCat A)} (hK : IsPerfectOver R K) :
     IsPerfectOver R'
       ((ModuleCat.derivedExtensionOfScalars
@@ -96,8 +115,8 @@ theorem IsPerfectOver.tensorBaseChange_of_finitePresentation
     {K : DerivedCategory (ModuleCat A)} (hK : IsPerfectOver R K) :
     IsPerfectOver R'
       ((ModuleCat.derivedExtensionOfScalars
-        (algebraMap A (A ⊗[R] R'))).obj K) := sorry
-/- Proof strategy: apply `hK.tensorBaseChange`; finite presentation is retained solely for the
-source-faithful specialization. -/
+        (algebraMap A (A ⊗[R] R'))).obj K) := hK.tensorBaseChange
+/- Proof strategy: apply `hK.tensorBaseChange`; finite presentation specifies the
+domain of the source predicate. -/
 
 end CategoryTheory.DerivedCategory

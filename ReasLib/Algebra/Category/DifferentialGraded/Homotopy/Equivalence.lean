@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.Homotopy
@@ -33,15 +27,19 @@ open scoped DifferentialGradedCategory
 
 /-- Equal closed degree-zero morphisms are homotopic. -/
 theorem Homotopic.of_eq {X Y : C} {f g : CompHom X Y} (h : f = g) :
-    Homotopic X Y f g := sorry
+    Homotopic X Y f g := by
+  subst g
+  exact Homotopic.refl f
 
 /-- Homotopic closed morphisms have equal images in the DG homotopy category. -/
 theorem Homotopic.inK_eq {X Y : Comp R C} {f g : X ⟶ Y}
-    (h : Homotopic X.obj Y.obj f g) : f.inK = g.inK := sorry
+    (h : Homotopic X.obj Y.obj f g) : f.inK = g.inK := by
+  exact CompHom.toHomotopyClass_eq_of_homotopic h
 
 /-- Two closed morphisms have equal images in `K` exactly when they are homotopic. -/
 @[simp] theorem CompHom.inK_eq_inK_iff {X Y : Comp R C} {f g : X ⟶ Y} :
-    f.inK = g.inK ↔ Homotopic X.obj Y.obj f g := sorry
+    f.inK = g.inK ↔ Homotopic X.obj Y.obj f g := by
+  exact CompHom.toHomotopyClass_eq_toHomotopyClass_iff
 
 /-- A homotopy equivalence consists of closed degree-zero morphisms in both directions
 whose two composites are homotopic to the corresponding identities. -/
@@ -76,7 +74,7 @@ def toHomotopyEquiv {X Y : Comp R C} (r : HomotopyRetract X Y) : HomotopyEquiv X
   hom := r.projection
   inv := r.section_
   homotopyHomInvId := r.projection_section_homotopic
-  homotopyInvHomId := sorry
+  homotopyInvHomId := Homotopic.of_eq r.section_projection
 
 /-- The projection of a homotopy retract is split epic. -/
 instance isSplitEpi_projection {X Y : Comp R C} (r : HomotopyRetract X Y) :
@@ -90,7 +88,17 @@ instance isSplitMono_section {X Y : Comp R C} (r : HomotopyRetract X Y) :
 
 /-- The projection of a homotopy retract becomes invertible in the homotopy category. -/
 theorem homotopyEquivalences_projection {X Y : Comp R C} (r : HomotopyRetract X Y) :
-    Comp.homotopyEquivalences r.projection := sorry
+    Comp.homotopyEquivalences r.projection := by
+  let e : X.inK ≅ Y.inK :=
+    { hom := r.projection.inK
+      inv := r.section_.inK
+      hom_inv_id := r.projection_section_homotopic.inK_eq
+      inv_hom_id := by
+        change (r.section_ ≫ r.projection).inK = 𝟙 Y.inK
+        rw [← Comp.inKFunctor_map_id Y]
+        exact congrArg (fun q : Y ⟶ Y => CompHom.toHomotopyClass q)
+          r.section_projection }
+  exact e.isIso_hom
 
 end HomotopyRetract
 
@@ -116,13 +124,47 @@ def symm {X Y : Comp R C} (e : HomotopyEquiv X Y) : HomotopyEquiv Y X where
 theorem trans_hom_inv_id {X Y Z : Comp R C} (e : HomotopyEquiv X Y)
     (e' : HomotopyEquiv Y Z) :
     Homotopic X.obj X.obj
-      ((e.hom ≫ e'.hom) ≫ (e'.inv ≫ e.inv)) (𝟙 X) := sorry
+      ((e.hom ≫ e'.hom) ≫ (e'.inv ≫ e.inv)) (𝟙 X) := by
+  apply CompHom.inK_eq_inK_iff.mp
+  have h₁ : e'.hom.inK ≫ e'.inv.inK = 𝟙 Y.inK := by
+    change (e'.hom ≫ e'.inv).inK = 𝟙 Y.inK
+    rw [← Comp.inKFunctor_map_id Y]
+    exact e'.homotopyHomInvId.inK_eq
+  have h₂ : e.hom.inK ≫ e.inv.inK = 𝟙 X.inK := by
+    change (e.hom ≫ e.inv).inK = 𝟙 X.inK
+    rw [← Comp.inKFunctor_map_id X]
+    exact e.homotopyHomInvId.inK_eq
+  calc
+    ((e.hom ≫ e'.hom) ≫ (e'.inv ≫ e.inv)).inK =
+        (e.hom.inK ≫ e'.hom.inK) ≫ (e'.inv.inK ≫ e.inv.inK) := rfl
+    _ = e.hom.inK ≫ (e'.hom.inK ≫ e'.inv.inK) ≫ e.inv.inK := by
+      simp only [Category.assoc]
+    _ = e.hom.inK ≫ (𝟙 Y.inK) ≫ e.inv.inK := by rw [h₁]
+    _ = e.hom.inK ≫ e.inv.inK := by simp
+    _ = 𝟙 X.inK := h₂
 
 /-- The composite maps underlying the transitive composite are homotopy inverse on the target. -/
 theorem trans_inv_hom_id {X Y Z : Comp R C} (e : HomotopyEquiv X Y)
     (e' : HomotopyEquiv Y Z) :
     Homotopic Z.obj Z.obj
-      ((e'.inv ≫ e.inv) ≫ (e.hom ≫ e'.hom)) (𝟙 Z) := sorry
+      ((e'.inv ≫ e.inv) ≫ (e.hom ≫ e'.hom)) (𝟙 Z) := by
+  apply CompHom.inK_eq_inK_iff.mp
+  have h₁ : e.inv.inK ≫ e.hom.inK = 𝟙 Y.inK := by
+    change (e.inv ≫ e.hom).inK = 𝟙 Y.inK
+    rw [← Comp.inKFunctor_map_id Y]
+    exact e.homotopyInvHomId.inK_eq
+  have h₂ : e'.inv.inK ≫ e'.hom.inK = 𝟙 Z.inK := by
+    change (e'.inv ≫ e'.hom).inK = 𝟙 Z.inK
+    rw [← Comp.inKFunctor_map_id Z]
+    exact e'.homotopyInvHomId.inK_eq
+  calc
+    ((e'.inv ≫ e.inv) ≫ (e.hom ≫ e'.hom)).inK =
+        (e'.inv.inK ≫ e.inv.inK) ≫ (e.hom.inK ≫ e'.hom.inK) := rfl
+    _ = e'.inv.inK ≫ (e.inv.inK ≫ e.hom.inK) ≫ e'.hom.inK := by
+      simp only [Category.assoc]
+    _ = e'.inv.inK ≫ (𝟙 Y.inK) ≫ e'.hom.inK := by rw [h₁]
+    _ = e'.inv.inK ≫ e'.hom.inK := by simp
+    _ = 𝟙 Z.inK := h₂
 
 /-- Homotopy equivalences compose. -/
 @[trans]
@@ -142,11 +184,17 @@ def ofIso {X Y : Comp R C} (e : X ≅ Y) : HomotopyEquiv X Y where
 
 /-- The images in `K` of the two maps of a homotopy equivalence compose to the source identity. -/
 theorem inK_hom_inv_id {X Y : Comp R C} (e : HomotopyEquiv X Y) :
-    e.hom.inK ≫ e.inv.inK = 𝟙 X.inK := sorry
+    e.hom.inK ≫ e.inv.inK = 𝟙 X.inK := by
+  change (e.hom ≫ e.inv).inK = 𝟙 X.inK
+  rw [← Comp.inKFunctor_map_id X]
+  exact e.homotopyHomInvId.inK_eq
 
 /-- The images in `K` of the two maps of a homotopy equivalence compose to the target identity. -/
 theorem inK_inv_hom_id {X Y : Comp R C} (e : HomotopyEquiv X Y) :
-    e.inv.inK ≫ e.hom.inK = 𝟙 Y.inK := sorry
+    e.inv.inK ≫ e.hom.inK = 𝟙 Y.inK := by
+  change (e.inv ≫ e.hom).inK = 𝟙 Y.inK
+  rw [← Comp.inKFunctor_map_id Y]
+  exact e.homotopyInvHomId.inK_eq
 
 /-- A homotopy equivalence induces an explicit isomorphism in the DG homotopy category. -/
 def toIso {X Y : Comp R C} (e : HomotopyEquiv X Y) : X.inK ≅ Y.inK where
@@ -157,28 +205,32 @@ def toIso {X Y : Comp R C} (e : HomotopyEquiv X Y) : X.inK ≅ Y.inK where
 
 /-- The forward map of `toIso` is the homotopy class of the forward closed morphism. -/
 @[simp] theorem toIso_hom {X Y : Comp R C} (e : HomotopyEquiv X Y) :
-    e.toIso.hom = e.hom.inK := sorry
+    e.toIso.hom = e.hom.inK := rfl
 
 /-- The inverse map of `toIso` is the homotopy class of the backward closed morphism. -/
 @[simp] theorem toIso_inv {X Y : Comp R C} (e : HomotopyEquiv X Y) :
-    e.toIso.inv = e.inv.inK := sorry
+    e.toIso.inv = e.inv.inK := rfl
 
 /-- The isomorphism induced by the reflexive homotopy equivalence is the identity isomorphism. -/
 @[simp] theorem toIso_refl (X : Comp R C) :
-    (refl X).toIso = Iso.refl X.inK := sorry
+    (refl X).toIso = Iso.refl X.inK := by
+  ext <;> rfl
 
 /-- Passing a reversed homotopy equivalence to `K` reverses its induced isomorphism. -/
 @[simp] theorem toIso_symm {X Y : Comp R C} (e : HomotopyEquiv X Y) :
-    e.symm.toIso = e.toIso.symm := sorry
+    e.symm.toIso = e.toIso.symm := by
+  ext <;> rfl
 
 /-- Passing a composite homotopy equivalence to `K` composes its induced isomorphisms. -/
 theorem toIso_trans {X Y Z : Comp R C} (e : HomotopyEquiv X Y)
     (e' : HomotopyEquiv Y Z) :
-    (e.trans e').toIso = e.toIso.trans e'.toIso := sorry
+    (e.trans e').toIso = e.toIso.trans e'.toIso := by
+  ext <;> simp [toIso, trans, ← Comp.inKFunctor.map_comp, Category.assoc]
 
 /-- The isomorphism in `K` induced from an isomorphism in `Comp` is its functorial image. -/
 @[simp] theorem toIso_ofIso {X Y : Comp R C} (e : X ≅ Y) :
-    (ofIso e).toIso = Comp.inKFunctor.mapIso e := sorry
+    (ofIso e).toIso = Comp.inKFunctor.mapIso e := by
+  ext <;> rfl
 
 end HomotopyEquiv
 
@@ -187,7 +239,28 @@ namespace Comp
 /-- A closed degree-zero morphism becomes invertible in `K` exactly when it is the forward
 map of a homotopy equivalence. -/
 theorem homotopyEquivalences_iff {X Y : Comp R C} (f : X ⟶ Y) :
-    homotopyEquivalences f ↔ ∃ e : HomotopyEquiv X Y, e.hom = f := sorry
+    homotopyEquivalences f ↔ ∃ e : HomotopyEquiv X Y, e.hom = f := by
+  constructor
+  · intro hf
+    change IsIso (Comp.inKFunctor.map f) at hf
+    letI : IsIso (Comp.inKFunctor.map f) := hf
+    obtain ⟨g, hg⟩ := (Comp.inKFunctor_full).map_surjective
+      (inv (Comp.inKFunctor.map f))
+    refine ⟨{ hom := f
+              inv := g
+              homotopyHomInvId := ?_
+              homotopyInvHomId := ?_ }, rfl⟩
+    · apply CompHom.inK_eq_inK_iff.mp
+      change Comp.inKFunctor.map f ≫ Comp.inKFunctor.map g = _
+      rw [hg, IsIso.hom_inv_id]
+      rfl
+    · apply CompHom.inK_eq_inK_iff.mp
+      change Comp.inKFunctor.map g ≫ Comp.inKFunctor.map f = _
+      rw [hg, IsIso.inv_hom_id]
+      rfl
+  · rintro ⟨e, rfl⟩
+    change IsIso (Comp.inKFunctor.map e.hom)
+    exact e.toIso.isIso_hom
 
 end Comp
 

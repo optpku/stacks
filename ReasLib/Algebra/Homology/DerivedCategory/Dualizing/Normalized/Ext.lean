@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Module
@@ -77,18 +71,22 @@ theorem supportDim_ext_le
         .some (e : ℕ∞) ∧ (e : ℤ) ≤ -i := sorry
 
 /-- The depth of a finite module over a Noetherian local ring is the infimum of the
-nonnegative degrees whose oppositely indexed derived internal-Hom cohomology is nonzero. -/
+nonnegative degrees whose oppositely indexed canonical derived `RHom` cohomology is nonzero.
+The presentation supplies a coherent comparison in both variables and the regular tensor unit.
+For the zero module both sides are `∞` (the infimum is over the empty set). -/
 theorem depth_eq_sInf_nonzero_extDegrees
     (A M : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex H) :
+    (C : CanonicalClosedPresentation (A := A))
+    (ω : DerivedCategory (ModuleCat.{u} A))
+    (hω : ω.IsCanonicalNormalizedDualizingComplex C) :
     moduleDepth A M =
       sInf {d : ℕ∞ | ∃ δ : ℕ, d = (δ : ℕ∞) ∧
         ¬ IsZero
           ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) (-(δ : ℤ))).obj
-            ((MonoidalClosed.ihomOf H (ModuleCat.single0 (ModuleCat.of A M))).obj ω))} := sorry
+            (InternalHom.RHom.obj (A := A)
+              (ModuleCat.single0 (ModuleCat.of A M)) ω))} := sorry
 
 /-- A normalized dualizing complex over a Noetherian local ring of Krull dimension `d`
 has injective amplitude in `[-d, 0]`. -/

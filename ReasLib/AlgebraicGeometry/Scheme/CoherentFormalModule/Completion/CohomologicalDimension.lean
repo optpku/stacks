@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.CoherentFormalModule.Completion.Inequalities
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.CohomologicalDimension
+public import ReasLib.RingTheory.Catenary.Basic
 
 @[expose] public section
 
@@ -41,12 +36,14 @@ theorem inequalities_iff_depth_dimension_gt_three (S : AffineAlgebraizationSetup
               WithBot.map (WithTop.map Int.ofNat)
                 (ringKrullDim (completedLocalRing S yU ⧸ p.asIdeal)) + δ := sorry
 
-/-- For a local base with maximal ideal `S.a`, the ordinary `(2, 3)` inequalities
+/-- For a local base with maximal ideal `S.a` and catenary closed fiber `Spec(A / S.I)`,
+the ordinary `(2, 3)` inequalities
 are equivalent to a strict depth and quotient-dimension bound at
-one-dimensional points of the closed fiber. -/
+one-dimensional points of the closed fiber.
+The catenarity hypothesis supplies the distance-dimension equality in Stacks 0EIY(5). -/
 theorem inequalities_iff_depth_dimension_gt_two_of_localRing
     [IsLocalRing A]
-    (S : AffineAlgebraizationSetup A)
+    (S : AffineAlgebraizationSetup A) [IsCatenaryRing (A ⧸ S.I)]
     (F : CoherentFormalModules S.U.toScheme
       ((Scheme.idealSheafDataOfIdealOnSpec S.I).comap S.U.ι))
     (h_a : S.a = IsLocalRing.maximalIdeal A)

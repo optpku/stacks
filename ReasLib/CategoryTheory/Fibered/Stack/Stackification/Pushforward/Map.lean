@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Postcomposition
@@ -64,7 +58,7 @@ theorem obj
     (q : Functor.QuasiInverse (PushforwardHom.functor i Y'))
     (F : CartesianBasedFunctor X.p X'.p) :
     (mapFunctor i' q).obj F =
-      q.inverse.obj (F.comp (pullbackComparison i')) := sorry
+      q.inverse.obj (F.comp (pullbackComparison i')) := rfl
 
 /-- The transported morphism is right whiskered by the second pullback comparison before the
 explicit inverse functor acts on it. -/
@@ -76,7 +70,7 @@ theorem map
     (mapFunctor i' q).map η =
       q.inverse.map
         ((CartesianBasedFunctor.postcomp X.p
-          (pullbackComparison i')).map η) := sorry
+          (pullbackComparison i')).map η) := rfl
 
 /-- Applying the forward pushforward Hom functor after transport recovers postcomposition with
 the second pullback comparison. -/
@@ -89,6 +83,8 @@ noncomputable def comparisonIso
   Functor.QuasiInverse.liftFunctor.comparisonIso q
     (CartesianBasedFunctor.postcomp X.p (pullbackComparison i'))
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The forward component of the neutral pushforward-Hom comparison is the selected counit at the
 postcomposed cartesian functor. -/
 @[simp, stacks 04WS "heterogeneous Hom transport comparison forward component"]
@@ -98,8 +94,13 @@ theorem comparisonIso.hom.app
     (F : CartesianBasedFunctor X.p X'.p) :
     (comparisonIso i' q).hom.app F =
       q.counitIso.hom.app
-        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := sorry
+        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := by
+  change (𝟙 _ ≫ q.counitIso.hom.app
+    ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) ≫ 𝟙 _) = _
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse component of the neutral pushforward-Hom comparison is the inverse selected
 counit at the postcomposed cartesian functor. -/
 @[simp, stacks 04WS "heterogeneous Hom transport comparison inverse component"]
@@ -109,7 +110,10 @@ theorem comparisonIso.inv.app
     (F : CartesianBasedFunctor X.p X'.p) :
     (comparisonIso i' q).inv.app F =
       q.counitIso.inv.app
-        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := sorry
+        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := by
+  change ((𝟙 _ ≫ q.counitIso.inv.app
+    ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F)) ≫ 𝟙 _) = _
+  exact (Category.comp_id _).trans (Category.id_comp _)
 
 /-- Two explicit quasi-inverses of the same pushforward Hom functor induce naturally isomorphic
 transport functors. -/
@@ -130,7 +134,7 @@ theorem choiceIso.hom.app
     (F : CartesianBasedFunctor X.p X'.p) :
     (choiceIso i' q q').hom.app F =
       (q.inverseIso q').hom.app
-        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := sorry
+        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := rfl
 
 /-- The inverse component of neutral choice independence is the inverse canonical comparison of
 the two selected inverse functors at the postcomposed cartesian functor. -/
@@ -141,7 +145,7 @@ theorem choiceIso.inv.app
     (F : CartesianBasedFunctor X.p X'.p) :
     (choiceIso i' q q').inv.app F =
       (q.inverseIso q').inv.app
-        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := sorry
+        ((CartesianBasedFunctor.postcomp X.p (pullbackComparison i')).obj F) := rfl
 
 /-- Choice independence preserves the canonical comparison with the forward pushforward Hom
 functor. -/
@@ -151,28 +155,36 @@ theorem choiceIso.comparison
     (q q' : Functor.QuasiInverse (PushforwardHom.functor i Y')) :
     Functor.isoWhiskerRight (choiceIso i' q q') (PushforwardHom.functor i Y') ≪≫
         comparisonIso i' q' =
-      comparisonIso i' q := sorry
+      comparisonIso i' q := by
+  exact Functor.QuasiInverse.liftFunctor.choiceIso.comparison q q'
+    (CartesianBasedFunctor.postcomp X.p (pullbackComparison i'))
 
 /-- The choice comparison from a heterogeneous Hom transport to itself is the identity. -/
 @[simp, stacks 04WS "heterogeneous Hom transport choice reflexivity"]
 theorem choiceIso.refl
     (i' : CartesianBasedFunctor (FiberedCategoryOver.pushforward u X' hX').p Y'.p)
     (q : Functor.QuasiInverse (PushforwardHom.functor i Y')) :
-    choiceIso i' q q = Iso.refl (mapFunctor i' q) := sorry
+    choiceIso i' q q = Iso.refl (mapFunctor i' q) := by
+  exact Functor.QuasiInverse.liftFunctor.choiceIso.refl q
+    (CartesianBasedFunctor.postcomp X.p (pullbackComparison i'))
 
 /-- Reversing a heterogeneous Hom-transport choice comparison exchanges its quasi-inverses. -/
 @[simp, stacks 04WS "heterogeneous Hom transport choice symmetry"]
 theorem choiceIso.symm
     (i' : CartesianBasedFunctor (FiberedCategoryOver.pushforward u X' hX').p Y'.p)
     (q q' : Functor.QuasiInverse (PushforwardHom.functor i Y')) :
-    (choiceIso i' q q').symm = choiceIso i' q' q := sorry
+    (choiceIso i' q q').symm = choiceIso i' q' q := by
+  exact Functor.QuasiInverse.liftFunctor.choiceIso.symm q q'
+    (CartesianBasedFunctor.postcomp X.p (pullbackComparison i'))
 
 /-- Choice comparisons for heterogeneous Hom transport compose transitively. -/
 @[stacks 04WS "heterogeneous Hom transport choice transitivity"]
 theorem choiceIso.trans
     (i' : CartesianBasedFunctor (FiberedCategoryOver.pushforward u X' hX').p Y'.p)
     (q q' q'' : Functor.QuasiInverse (PushforwardHom.functor i Y')) :
-    choiceIso i' q q' ≪≫ choiceIso i' q' q'' = choiceIso i' q q'' := sorry
+    choiceIso i' q q' ≪≫ choiceIso i' q' q'' = choiceIso i' q q'' := by
+  exact Functor.QuasiInverse.liftFunctor.choiceIso.trans q q' q''
+    (CartesianBasedFunctor.postcomp X.p (pullbackComparison i'))
 
 /-- Any transport functor with the expected comparison after applying the pushforward Hom
 functor is canonically isomorphic to the explicit quasi-inverse lift. -/
@@ -187,6 +199,8 @@ noncomputable def isoOfComparison
   Functor.QuasiInverse.liftFunctor.isoOfComparison q L
     (CartesianBasedFunctor.postcomp X.p (pullbackComparison i')) α
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical uniqueness isomorphism recovers the supplied comparison after applying the
 pushforward Hom functor. -/
 @[stacks 04WS "heterogeneous Hom transport uniqueness coherence"]
@@ -199,7 +213,25 @@ theorem isoOfComparison.comparison
     Functor.isoWhiskerRight (isoOfComparison i' q L α)
           (PushforwardHom.functor i Y') ≪≫
         comparisonIso i' q =
-      α := sorry
+      α := by
+  apply Iso.ext
+  apply NatTrans.ext
+  funext F
+  change (PushforwardHom.functor i Y').map ((isoOfComparison i' q L α).hom.app F) ≫
+      (comparisonIso i' q).hom.app F = α.hom.app F
+  have h : (isoOfComparison i' q L α).hom.app F =
+      q.adjointifyUnit.unitIso.hom.app (L.obj F) ≫ q.inverse.map (α.hom.app F) := by
+    exact Iso.isoCompInverse_hom_app (H := q.adjointifyUnit) α F
+  rw [h, comparisonIso.hom.app, Functor.map_comp, Category.assoc]
+  have hε := q.counitIso.hom.naturality (α.hom.app F)
+  dsimp only [Functor.comp_map, Functor.id_map, Functor.comp_obj, Functor.id_obj] at hε
+  have ht : (PushforwardHom.functor i Y').map
+      (q.adjointifyUnit.unitIso.hom.app (L.obj F)) ≫
+      q.counitIso.hom.app ((PushforwardHom.functor i Y').obj (L.obj F)) =
+        𝟙 ((PushforwardHom.functor i Y').obj (L.obj F)) :=
+    q.adjointifyUnit.functor_unitIso_comp (L.obj F)
+  rw [hε, ← Category.assoc, ht]
+  exact Category.id_comp _
 
 /-- Compatibility with the supplied comparison characterizes the canonical uniqueness
 isomorphism for heterogeneous Hom transport. -/
@@ -214,7 +246,18 @@ theorem isoOfComparison.eq_iff
     β = isoOfComparison i' q L α ↔
       Functor.isoWhiskerRight β (PushforwardHom.functor i Y') ≪≫
           comparisonIso i' q =
-        α := sorry
+        α := by
+  constructor
+  · rintro rfl
+    exact isoOfComparison.comparison i' q L α
+  · intro h
+    apply Iso.ext
+    apply NatTrans.ext
+    funext F
+    apply q.adjointifyUnit.fullyFaithfulFunctor.map_injective
+    apply (cancel_mono ((comparisonIso i' q).hom.app F)).1
+    exact (NatTrans.congr_app (congrArg Iso.hom h) F).trans
+      (NatTrans.congr_app (congrArg Iso.hom (isoOfComparison.comparison i' q L α)) F).symm
 
 /-- The uniqueness construction applied to the canonical comparison is the identity. -/
 @[simp, stacks 04WS "heterogeneous Hom transport uniqueness reflexivity"]
@@ -222,7 +265,15 @@ theorem isoOfComparison.self
     (i' : CartesianBasedFunctor (FiberedCategoryOver.pushforward u X' hX').p Y'.p)
     (q : Functor.QuasiInverse (PushforwardHom.functor i Y')) :
     isoOfComparison i' q (mapFunctor i' q) (comparisonIso i' q) =
-      Iso.refl (mapFunctor i' q) := sorry
+      Iso.refl (mapFunctor i' q) := by
+  symm
+  apply (isoOfComparison.eq_iff i' q _ _ (Iso.refl _)).2
+  apply Iso.ext
+  apply NatTrans.ext
+  funext F
+  change (PushforwardHom.functor i Y').map (𝟙 _) ≫
+      (comparisonIso i' q).hom.app F = (comparisonIso i' q).hom.app F
+  rw [Functor.map_id, Category.id_comp]
 
 /-- Transport through a pushforward Hom quasi-inverse is an equivalence whenever the second
 pullback comparison is an equivalence over the base. -/
@@ -231,7 +282,11 @@ instance isEquivalence
     (i' : CartesianBasedFunctor (FiberedCategoryOver.pushforward u X' hX').p Y'.p)
     (q : Functor.QuasiInverse (PushforwardHom.functor i Y'))
     [hComparison : (pullbackComparison i').toBasedFunctor.IsEquivalence] :
-    (mapFunctor i' q).IsEquivalence := sorry
+    (mapFunctor i' q).IsEquivalence := by
+  change (CartesianBasedFunctor.postcomp X.p (pullbackComparison i') ⋙ q.inverse).IsEquivalence
+  letI : q.inverse.IsEquivalence :=
+    inferInstanceAs q.adjointifyUnit.inverse.IsEquivalence
+  infer_instance
 
 end mapFunctor
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Scheme
@@ -36,15 +30,13 @@ lemma representableMorphismProperty_yoneda_map_iff {S : Scheme.{u}} {X Y : Over 
     [P.IsStableUnderBaseChange] [P.IsLocalAtTarget Scheme.fppfPrecoverage] (f : X ⟶ Y) :
     representableMorphismProperty S P (yoneda.map f) ↔ P f.left := sorry
 
-/-- If two scheme-morphism properties satisfy the standing stability and fppf-locality
-conditions and the first implies the second, the induced representable morphism
-properties over any scheme are ordered in the same way. -/
+/-- A pointwise implication of scheme-morphism properties induces the same ordering
+of representable morphism properties over any scheme. -/
 lemma representableMorphismProperty_mono {S : Scheme.{u}}
     {P Q : MorphismProperty Scheme.{u}}
-    [P.IsStableUnderBaseChange] [P.IsLocalAtTarget Scheme.fppfPrecoverage]
-    [Q.IsStableUnderBaseChange] [Q.IsLocalAtTarget Scheme.fppfPrecoverage]
     (h : P ≤ Q) :
-    representableMorphismProperty S P ≤ representableMorphismProperty S Q := sorry
+    representableMorphismProperty S P ≤ representableMorphismProperty S Q :=
+  MorphismProperty.relative_monotone (fun _ _ f hf ↦ h f.left hf)
 
 namespace representableMorphismProperty
 

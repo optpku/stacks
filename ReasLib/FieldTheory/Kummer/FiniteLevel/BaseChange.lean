@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.FieldTheory.Kummer.FiniteLevel
@@ -127,6 +121,63 @@ def IsAtLevel
     N.baseField.toField (RingHom.toAlgebra BF.val.toRingHom) N.fractionRing E
     N.extensionField.toField extensionAlgebra p l inferInstance
 
+/-- A normalized finite-level tower realizes a rational level. -/
+theorem IsExtension.exists_level
+    {B : Type uB} [CommRing B]
+    {F : Type u} [CommRing F]
+    {E : Type v} [CommRing E]
+    {baseAlgebra : Algebra B F} {extensionAlgebra : Algebra F E}
+    {N : Normalization B F E baseAlgebra extensionAlgebra}
+    {p : ℕ} [Fact p.Prime] (h : N.IsExtension p) :
+    ∃ l : ℚ, N.IsAtLevel p l := by
+  letI : Field F := N.baseField.toField
+  letI : Field E := N.extensionField.toField
+  letI : Algebra B F := baseAlgebra
+  letI : Algebra F E := extensionAlgebra
+  letI : IsDiscreteValuationRing (integralClosure B F) := N.dvr
+  letI : Algebra (integralClosure B F) F :=
+    RingHom.toAlgebra (integralClosure B F).val.toRingHom
+  letI : IsFractionRing (integralClosure B F) F := N.fractionRing
+  exact KummerArtinSchreier.FiniteLevel.IsExtension.exists_level h.2
+
+/-- Forget the level while retaining the same normalized field tower. -/
+theorem IsAtLevel.toExtension
+    {B : Type uB} [CommRing B]
+    {F : Type u} [CommRing F]
+    {E : Type v} [CommRing E]
+    {baseAlgebra : Algebra B F} {extensionAlgebra : Algebra F E}
+    {N : Normalization B F E baseAlgebra extensionAlgebra}
+    {p : ℕ} {l : ℚ} [Fact p.Prime] (h : N.IsAtLevel p l) :
+    N.IsExtension p := by
+  letI : Field F := N.baseField.toField
+  letI : Field E := N.extensionField.toField
+  letI : Algebra B F := baseAlgebra
+  letI : Algebra F E := extensionAlgebra
+  letI : IsDiscreteValuationRing (integralClosure B F) := N.dvr
+  letI : Algebra (integralClosure B F) F :=
+    RingHom.toAlgebra (integralClosure B F).val.toRingHom
+  letI : IsFractionRing (integralClosure B F) F := N.fractionRing
+  exact ⟨N.fractionRing, KummerArtinSchreier.FiniteLevel.IsAtLevel.toExtension h⟩
+
+/-- A fixed normalized field tower has at most one exact level. -/
+theorem IsAtLevel.unique
+    {B : Type uB} [CommRing B]
+    {F : Type u} [CommRing F]
+    {E : Type v} [CommRing E]
+    {baseAlgebra : Algebra B F} {extensionAlgebra : Algebra F E}
+    {N : Normalization B F E baseAlgebra extensionAlgebra}
+    {p : ℕ} {l l' : ℚ} [Fact p.Prime]
+    (hl : N.IsAtLevel p l) (hl' : N.IsAtLevel p l') : l = l' := by
+  letI : Field F := N.baseField.toField
+  letI : Field E := N.extensionField.toField
+  letI : Algebra B F := baseAlgebra
+  letI : Algebra F E := extensionAlgebra
+  letI : IsDiscreteValuationRing (integralClosure B F) := N.dvr
+  letI : Algebra (integralClosure B F) F :=
+    RingHom.toAlgebra (integralClosure B F).val.toRingHom
+  letI : IsFractionRing (integralClosure B F) F := N.fractionRing
+  exact KummerArtinSchreier.FiniteLevel.IsAtLevel.unique hl hl'
+
 end Normalization
 
 /-- The composite algebra on the residue field selected by a tensor branch. -/
@@ -201,7 +252,7 @@ theorem spec
     (p : ℕ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1)
     (h : OnBranch (B := B) p b) :
-    ∃ N : BranchNormalization (B := B) b, N.IsExtension p := sorry
+    ∃ N : BranchNormalization (B := B) b, N.IsExtension p := h
 -- Proof strategy: unfold `IsExtension.OnBranch`; this is its defining existential.
 
 /-- Construct a branch predicate from normalization support. -/
@@ -215,7 +266,7 @@ theorem of_spec
     (p : ℕ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1)
     (N : BranchNormalization (B := B) b) (hN : N.IsExtension p) :
-    OnBranch (B := B) p b := sorry
+    OnBranch (B := B) p b := ⟨N, hN⟩
 -- Proof strategy: unfold `IsExtension.OnBranch` and choose `N` with witness `hN`.
 
 end OnBranch
@@ -250,7 +301,7 @@ theorem spec
     (p : ℕ) (l : ℚ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1)
     (h : OnBranch (B := B) p l b) :
-    ∃ N : BranchNormalization (B := B) b, N.IsAtLevel p l := sorry
+    ∃ N : BranchNormalization (B := B) b, N.IsAtLevel p l := h
 -- Proof strategy: unfold `IsAtLevel.OnBranch`; this is its defining existential.
 
 /-- Construct an exact-level branch predicate from normalization support. -/
@@ -264,7 +315,7 @@ theorem of_spec
     (p : ℕ) (l : ℚ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1)
     (N : BranchNormalization (B := B) b) (hN : N.IsAtLevel p l) :
-    OnBranch (B := B) p l b := sorry
+    OnBranch (B := B) p l b := ⟨N, hN⟩
 -- Proof strategy: unfold `IsAtLevel.OnBranch` and choose `N` with witness `hN`.
 
 end OnBranch
@@ -284,7 +335,10 @@ theorem exists_level
     (p : ℕ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1) :
     IsExtension.OnBranch (B := B) p b →
-      ∃ l : ℚ, IsAtLevel.OnBranch (B := B) p l b := sorry
+      ∃ l : ℚ, IsAtLevel.OnBranch (B := B) p l b := by
+  rintro ⟨N, hN⟩
+  obtain ⟨l, hl⟩ := hN.exists_level
+  exact ⟨l, N, hl⟩
 -- Proof strategy: unpack the normalization support `N`.  Install its stored field, algebra, DVR,
 -- and fraction-ring pins only inside the proof, apply the inner `FiniteLevel.IsExtension.exists_level`,
 -- and package the resulting `l` with the same `N` as an `IsAtLevel.OnBranch` witness.
@@ -303,7 +357,9 @@ theorem toExtension
     [Algebra B L] [IsFractionRing B L]
     (p : ℕ) (l : ℚ) [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1) :
-    IsAtLevel.OnBranch (B := B) p l b → IsExtension.OnBranch (B := B) p b := sorry
+    IsAtLevel.OnBranch (B := B) p l b → IsExtension.OnBranch (B := B) p b := by
+  rintro ⟨N, hN⟩
+  exact ⟨N, hN.toExtension⟩
 -- Proof strategy: unpack the shared normalization `N`, apply the inner
 -- `FiniteLevel.IsAtLevel.toExtension`, retain `N.fractionRing`, and repackage the same support as
 -- `IsExtension.OnBranch`.
@@ -319,7 +375,11 @@ theorem unique
     (p : ℕ) {l l' : ℚ} [Fact p.Prime]
     (b : FieldExtension.TensorProduct.Branch K L M K1) :
     IsAtLevel.OnBranch (B := B) p l b →
-      IsAtLevel.OnBranch (B := B) p l' b → l = l' := sorry
+      IsAtLevel.OnBranch (B := B) p l' b → l = l' := by
+  rintro ⟨N, hl⟩ ⟨N', hl'⟩
+  have hN : N' = N := Subsingleton.elim _ _
+  subst N'
+  exact hl.unique hl'
 -- Proof strategy: unpack both normalization witnesses.  Their stored field, algebra, fraction-ring,
 -- and DVR proofs are propositionally unique on the fixed branch carriers; align those pins by
 -- proof irrelevance and apply the inner `FiniteLevel.IsAtLevel.unique`.
@@ -353,7 +413,7 @@ theorem spec
     (p : ℕ) [Fact p.Prime]
     (K1 : Type*) [Field K1] [Algebra K K1]
     (h : OnBaseChange B K L M p K1) :
-    ∃ N : BaseChangeNormalization B K L M K1, N.IsExtension p := sorry
+    ∃ N : BaseChangeNormalization B K L M K1, N.IsExtension p := h
 -- Proof strategy: unfold `IsExtension.OnBaseChange`; this is its defining existential.
 
 /-- Construct a global base-change predicate from normalization support. -/
@@ -367,7 +427,7 @@ theorem of_spec
     (p : ℕ) [Fact p.Prime]
     (K1 : Type*) [Field K1] [Algebra K K1]
     (N : BaseChangeNormalization B K L M K1) (hN : N.IsExtension p) :
-    OnBaseChange B K L M p K1 := sorry
+    OnBaseChange B K L M p K1 := ⟨N, hN⟩
 -- Proof strategy: unfold `IsExtension.OnBaseChange` and choose `N` with witness `hN`.
 
 end OnBaseChange
@@ -431,7 +491,7 @@ theorem spec
     (p : ℕ) (l : ℚ) [Fact p.Prime]
     (K1 : Type*) [Field K1] [Algebra K K1]
     (h : OnBaseChange B K L M p l K1) :
-    ∃ N : BaseChangeNormalization B K L M K1, N.IsAtLevel p l := sorry
+    ∃ N : BaseChangeNormalization B K L M K1, N.IsAtLevel p l := h
 -- Proof strategy: unfold `IsAtLevel.OnBaseChange`; this is its defining existential.
 
 /-- Construct an exact-level global base-change predicate from normalization support. -/
@@ -445,7 +505,7 @@ theorem of_spec
     (p : ℕ) (l : ℚ) [Fact p.Prime]
     (K1 : Type*) [Field K1] [Algebra K K1]
     (N : BaseChangeNormalization B K L M K1) (hN : N.IsAtLevel p l) :
-    OnBaseChange B K L M p l K1 := sorry
+    OnBaseChange B K L M p l K1 := ⟨N, hN⟩
 -- Proof strategy: unfold `IsAtLevel.OnBaseChange` and choose `N` with witness `hN`.
 
 end OnBaseChange
@@ -476,7 +536,9 @@ theorem toExtension
     [Algebra B L] [IsFractionRing B L]
     (p : ℕ) (l : ℚ) [Fact p.Prime] :
     AfterBaseChange B K L M p l K1 →
-      IsExtension.AfterBaseChange B K L M p K1 := sorry
+      IsExtension.AfterBaseChange B K L M p K1 := by
+  rintro ⟨b, hb⟩
+  exact ⟨b, IsAtLevel.OnBranch.toExtension p l b hb⟩
 -- Proof strategy: keep the same tensor branch, convert its exact-level witness with
 -- `IsAtLevel.OnBranch.toExtension`, and repackage the branch existential.
 
@@ -492,7 +554,9 @@ theorem OnBaseChange.toExtension
     {p : ℕ} {l : ℚ} [Fact p.Prime]
     {K1 : Type*} [Field K1] [Algebra K K1]
     (h : OnBaseChange B K L M p l K1) :
-    IsExtension.OnBaseChange B K L M p K1 := sorry
+    IsExtension.OnBaseChange B K L M p K1 := by
+  obtain ⟨N, hN⟩ := h
+  exact ⟨N, hN.toExtension⟩
 -- Proof strategy: unpack the global normalization `N`, install its proof-local pins, apply the inner
 -- `FiniteLevel.IsAtLevel.toExtension`, retain `N.fractionRing`, and package `N` for the finite-level
 -- global owner.
@@ -522,7 +586,12 @@ theorem OnBaseChange.unique
     {p : ℕ} {l l' : ℚ} [Fact p.Prime]
     {K1 : Type*} [Field K1] [Algebra K K1]
     (hl : OnBaseChange B K L M p l K1)
-    (hl' : OnBaseChange B K L M p l' K1) : l = l' := sorry
+    (hl' : OnBaseChange B K L M p l' K1) : l = l' := by
+  obtain ⟨N, hN⟩ := hl
+  obtain ⟨N', hN'⟩ := hl'
+  have hNN : N' = N := Subsingleton.elim _ _
+  subst N'
+  exact hN.unique hN'
 -- Proof strategy: unpack both global normalizations, align their proposition-valued field, algebra,
 -- DVR, and fraction-ring pins by proof irrelevance, and apply the inner
 -- `FiniteLevel.IsAtLevel.unique` on the fixed tensor carriers.
@@ -541,7 +610,10 @@ theorem OnBaseChange.exists_level
     {p : ℕ} [Fact p.Prime]
     {K1 : Type*} [Field K1] [Algebra K K1]
     (h : OnBaseChange B K L M p K1) :
-    ∃ l : ℚ, IsAtLevel.OnBaseChange B K L M p l K1 := sorry
+    ∃ l : ℚ, IsAtLevel.OnBaseChange B K L M p l K1 := by
+  obtain ⟨N, hN⟩ := h
+  obtain ⟨l, hl⟩ := hN.exists_level
+  exact ⟨l, N, hl⟩
 -- Proof strategy: unpack the global normalization `N`, apply the inner
 -- `FiniteLevel.IsExtension.exists_level` under its stored pins, and package the resulting level with
 -- the same `N` as an exact-level global base-change witness.

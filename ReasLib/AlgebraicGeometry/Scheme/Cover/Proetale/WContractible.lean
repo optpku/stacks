@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.CoproductRefinement
@@ -66,13 +60,13 @@ namespace IsWContractibleRing
 /-- A commutative ring `A` is w-contractible if and only if every pro-étale
 cover of `Spec (.of A)` admits a finite coproduct Zariski refinement. -/
 theorem iff_hasFiniteCoproductZariskiRefinement {A : Type u} [CommRing A] :
-    IsWContractibleRing A ↔
+    IsWContractibleRing.{u, u} A ↔
       Scheme.Proetale.HasFiniteCoproductZariskiRefinement (Spec (.of A)) := sorry
 
 /-- An affine scheme `T` has w-contractible global sections if and only if
 every pro-étale cover of `T` admits a finite coproduct Zariski refinement. -/
 theorem iff_hasFiniteCoproductZariskiRefinement_isAffine {T : Scheme.{u}} [IsAffine T] :
-    IsWContractibleRing Γ(T, ⊤) ↔
+    IsWContractibleRing.{u, u} Γ(T, ⊤) ↔
       Scheme.Proetale.HasFiniteCoproductZariskiRefinement T := sorry
 
 end IsWContractibleRing

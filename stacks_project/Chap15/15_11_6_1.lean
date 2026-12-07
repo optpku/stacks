@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Etale.QuotientSection
@@ -18,6 +12,6 @@ import StacksCheckRecall
 @[expose] public section
 
 /- 15.11.6.1: an etale quotient section splits the quotient algebra with `A / I` as its first
-factor. -/
+factor, with first projection equal to the specified section. -/
 @[stacks 0EM1 "quotient product decomposition from an etale section"]
 #check @Algebra.Etale.exists_quotientProductEquiv_of_section

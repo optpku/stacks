@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.AddCommGrp
@@ -41,6 +35,23 @@ The termwise replacement and computation clauses are the generic
 
 @[stacks 07KW "(2), the Milnor complex computes the derived limit"]
 #check @CategoryTheory.DerivedLimit.Milnor.singleIso
+
+#check @CategoryTheory.DerivedLimit.Milnor.milnorComparison
+#check @CategoryTheory.DerivedLimit.Milnor.milnorComparison_isIso
+#check @CategoryTheory.DerivedLimit.Milnor.singleIso_hom
+#check @CategoryTheory.DerivedLimit.Milnor.singleIso_nonempty
+
+noncomputable example (A : CategoryTheory.SequentialInverseSystem AddCommGrpCat) :
+    DerivedCategory.Q.obj A.milnorCochainComplex ≅
+      (CategoryTheory.DerivedLimit.functor AddCommGrpCat).obj
+        ((DerivedCategory.singleFunctor
+          (CategoryTheory.SequentialInverseSystem AddCommGrpCat) 0).obj A) :=
+  CategoryTheory.DerivedLimit.Milnor.singleIso A
+
+example (A : CategoryTheory.SequentialInverseSystem AddCommGrpCat) :
+    (CategoryTheory.DerivedLimit.Milnor.singleIso A).hom =
+      CategoryTheory.DerivedLimit.Milnor.milnorComparison A :=
+  CategoryTheory.DerivedLimit.Milnor.singleIso_hom A
 
 @[stacks 07KW "(3), Mittag-Leffler towers are right acyclic"]
 #check @CategoryTheory.SequentialInverseSystem.IsMittagLeffler.Limit.rightAcyclic

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.UniverseComparison
+public import ReasLib.CategoryTheory.Functor.KanExtension.UniverseCertificates
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.DirectImage
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GrothendieckLarge
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.HomOfCocontinuous
@@ -57,6 +52,20 @@ def etaleCoefficientLiftIso {X Y : GroupoidsOver S} (f : X ⟶ Y) :
     (sheafToPresheaf X.etaleTopology RingCat.{u + 1}).mapIso
       (ModuleUniverseComparison.coefficientIso X)
 
+/- The existing enlarged coefficient iso has the same explicit composite as
+   the chapter-level coefficient route.  This is a proposition-level bridge;
+   the owner below continues to use the existing iso hom as its data. -/
+theorem etaleCoefficientLiftIso_hom_eq_explicit {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    (etaleCoefficientLiftIso f).hom =
+      (toFunctor f).op.whiskerLeft (ModuleUniverseComparison.coefficientIso Y).inv.hom ≫
+        SheafOfModules.UniverseLift.ringMap (etaleStructureSheaf X) (toFunctor f)
+          (etaleStructureSheaf Y)
+          ((inverseImageEtaleStructureSheafIso f).inv ≫
+            CategoryTheory.Sheaf.ringSheafOfCommMap.{u, u + 1, u}
+              (commEtaleStructureSheafIso f).hom).hom ≫
+        (ModuleUniverseComparison.coefficientIso X).hom.hom := by
+  rfl
+
 /-- The forward and inverse enlarged coefficient comparisons compose to the identity. -/
 theorem etaleCoefficientLiftIso_hom_inv_id {X Y : GroupoidsOver S} (f : X ⟶ Y) :
     (etaleCoefficientLiftIso f).hom ≫ (etaleCoefficientLiftIso f).inv = 𝟙 _ :=
@@ -71,12 +80,17 @@ theorem etaleCoefficientLiftIso_inv_hom_id {X Y : GroupoidsOver S} (f : X ⟶ Y)
 of étale ringed topoi with enlarged coefficients. -/
 def etaleRingedToposHomLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
     RingedSite.ToposHom (commEtaleRingedSiteLift X) (commEtaleRingedSiteLift Y) :=
-  @RingedSite.Cocontinuous.toRingedTopos.{u + 1, u, u + 1, u, u + 1}
-    (commEtaleRingedSiteLift X) (commEtaleRingedSiteLift Y) (toFunctor f)
-    (toFunctor_isCocontinuous_etale f) inferInstance
-    (fun P V ↦ @HasLimitsOfShape.has_limit _ _ _ _ (by infer_instance)
-      (StructuredArrow.proj V (toFunctor f).op ⋙ P))
-    inferInstance inferInstance (etaleCoefficientLiftIso f).hom
+  by
+    -- Keep the lifted owner tied to the same explicit upper-universe
+    -- sheafification and full-comma Kan certificates used by its consumers.
+    letI := CategoryTheory.Functor.UniverseKan.sheafifyTypes X.etaleTopology
+    letI (P : X.totalᵒᵖ ⥤ Type (u + 1)) :=
+      CategoryTheory.Functor.UniverseKan.typeRight (toFunctor f) P
+    exact @RingedSite.Cocontinuous.toRingedTopos.{u + 1, u, u + 1, u, u + 1}
+      (commEtaleRingedSiteLift X) (commEtaleRingedSiteLift Y) (toFunctor f)
+      (toFunctor_isCocontinuous_etale f) inferInstance
+      (fun P => CategoryTheory.Functor.UniverseKan.typeRight (toFunctor f) P)
+      inferInstance inferInstance (etaleCoefficientLiftIso f).hom
 
 /-- Étale direct image on the full category of enlarged-coefficient modules. -/
 def etaleModuleDirectImageLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
@@ -94,8 +108,10 @@ def etaleModuleDirectImageLift_additive {X Y : GroupoidsOver S} (f : X ⟶ Y) :
   RingedSite.ToposHom.modulePushforward_additive (etaleRingedToposHomLift f)
 
 /-- Continuous precomposition with the inverse structure-sheaf comparison gives
-the inverse-direction morphism of enlarged étale ringed sites. -/
-def etaleSiteHomLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+the inverse-direction morphism of enlarged étale ringed sites when the total
+functor is representably flat. -/
+def etaleSiteHomLift {X Y : GroupoidsOver S} (f : X ⟶ Y)
+    [RepresentablyFlat (toFunctor f)] :
     RingedSite.Hom (commEtaleRingedSiteLift Y) (commEtaleRingedSiteLift X) where
   base := toFunctor f
   isMorphismOfSites := toFunctor_isMorphismOfSites_etale f
@@ -105,11 +121,15 @@ def etaleSiteHomLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
 with scalar restriction along the inverse canonical structure-sheaf comparison. -/
 def etaleModuleInverseImageLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
     EtaleModulesLift Y ⥤ EtaleModulesLift X :=
-  (etaleSiteHomLift f).modulePushforward.{u + 1}
+  SheafOfModules.pushforward.{u + 1}
+    (S := (commEtaleRingedSiteLift X).structureSheaf)
+    (R := (commEtaleRingedSiteLift Y).structureSheaf)
+    (F := toFunctor f) (ObjectProperty.homMk (etaleCoefficientLiftIso f).inv)
 
 /-- Enlarged-coefficient inverse image is continuous module pushforward along
 the inverse-direction morphism of ringed sites. -/
-theorem etaleModuleInverseImageLift_eq {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+theorem etaleModuleInverseImageLift_eq {X Y : GroupoidsOver S} (f : X ⟶ Y)
+    [RepresentablyFlat (toFunctor f)] :
     etaleModuleInverseImageLift f = (etaleSiteHomLift f).modulePushforward.{u + 1} := rfl
 
 /-- The degree-`i` étale higher direct image on all enlarged-coefficient modules
@@ -187,5 +207,61 @@ theorem etaleDerivedDirectImageLiftFunctor_eq {X Y : GroupoidsOver S} (f : X ⟶
         _ _ _ _ _ _ (etaleModuleDirectImageLift f) (etaleModuleDirectImageLift_additive f)
         (SheafOfModules.LargeSite.enoughInjectives X.etaleTopology
           (commEtaleRingedSiteLift X).structureSheaf) := rfl
+
+end AlgebraicGeometry.GroupoidsOver
+
+namespace CategoryTheory.SiteUniverse
+
+/-- The enlarged coefficient universe admits additive-group sheafification on this site. -/
+theorem additiveGroups {C : Type (u + 1)} [Category.{u} C] (J : GrothendieckTopology C) :
+    HasSheafify J AddCommGrpCat.{u + 1} := by
+  infer_instance
+
+/-- Additive-group sheafification on this site has the exact local-bijection property. -/
+theorem localBijections {C : Type (u + 1)} [Category.{u} C] (J : GrothendieckTopology C) :
+    J.WEqualsLocallyBijective AddCommGrpCat.{u + 1} := by
+  infer_instance
+
+end CategoryTheory.SiteUniverse
+
+namespace AlgebraicGeometry.GroupoidsOver
+variable {S : Scheme.{u}}
+
+instance etaleModulesLift_abelian (X : GroupoidsOver S) : Abelian (EtaleModulesLift X) := by
+  -- Local instance justification (proof-local temporary data): bind the proved upper-universe additive sheafification.
+  letI := SiteUniverse.additiveGroups X.etaleTopology
+  -- Local instance justification (proof-local temporary data): use local-bijection exactness for the same sheafification.
+  letI := SiteUniverse.localBijections X.etaleTopology
+  infer_instance
+
+/-- Actual injective resolutions on the canonical u+1 coefficient owner. -/
+instance etaleModulesLift_resolutions (X : GroupoidsOver S) : HasInjectiveResolutions (EtaleModulesLift X) :=
+  SheafOfModules.LargeSite.injectiveResolutions X.etaleTopology
+    (commEtaleRingedSiteLift X).structureSheaf
+
+/-- Chapter-facing name for the shared lifted direct-image owner. -/
+def moduleDirectImageToposHomLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    RingedSite.ToposHom (commEtaleRingedSiteLift X) (commEtaleRingedSiteLift Y) :=
+  etaleRingedToposHomLift f
+
+/-- Étale module direct image in the canonical lifted ringed-site presentation. -/
+def moduleDirectImageLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    EtaleModulesLift X ⥤ EtaleModulesLift Y :=
+  etaleModuleDirectImageLift f
+
+instance moduleDirectImageLift_additive {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    (moduleDirectImageLift f).Additive :=
+  etaleModuleDirectImageLift_additive f
+
+/-- Higher direct image on the genuine canonical lifted module categories. -/
+def moduleHigherDirectImageFunctorLift {X Y : GroupoidsOver S} (f : X ⟶ Y) (i : ℕ) :
+    EtaleModulesLift X ⥤ EtaleModulesLift Y :=
+  etaleHigherDirectImageLiftFunctor f i
+
+/-- An original-u input is explicitly lifted BEFORE the canonical higher
+direct image; its output remains in u+1 and is never shrunk. -/
+def moduleHigherDirectImageLift {X Y : GroupoidsOver S} (f : X ⟶ Y)
+    (F : etaleModules X) (i : ℕ) : EtaleModulesLift Y :=
+  moduleHigherDirectImage f F i
 
 end AlgebraicGeometry.GroupoidsOver

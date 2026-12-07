@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -19,11 +13,16 @@ public import ReasLib.AlgebraicGeometry.FormalSpectrum.WeakIdeal
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.QuotientDiagram
 
 /-!
-# Formal spectra along weak ideals of definition
+# Auxiliary presheaf colimits along weak ideals of definition
 
-The functor-of-points formal spectrum of a weakly admissible ring `A` over a
-scheme `S` is the colimit of `yoneda.obj (Spec(A ⧸ I))` as `I` runs over weak
-ideals of definition.
+This file constructs the colimit of `yoneda.obj (Spec(A ⧸ I))` in presheaves,
+as `I` runs over weak ideals of definition. This auxiliary colimit need not be
+a sheaf: compatible local sections on a non-quasi-compact scheme need not
+factor through a common quotient stage.
+
+The formal spectrum is instead the fppf-sheaf colimit defined in
+`ReasLib.AlgebraicGeometry.FormalSpectrum.Colimit`. Its comparison with the
+sheafification of this presheaf is `spf_iso_sheafify_presheafColimit`.
 -/
 
 @[expose] public section
@@ -56,16 +55,16 @@ theorem WeakIdealOfDefinition.maximal_spec {A : Type u} [CommRing A] [IsLocalRin
 
 namespace PresheafFormalSpectrum
 
-/-- The formal spectrum of a weakly admissible ring over `S`, as the colimit of
-the Yoneda embeddings of its weak-ideal thickenings. -/
+/-- The auxiliary, unsheafified colimit of the weak-ideal quotient spectra over `S`.
+The formal spectrum is its fppf sheafification, not this presheaf itself. -/
 def spf (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
     (structureHom : Spec (.of A) ⟶ S) : (Over S)ᵒᵖ ⥤ Type u :=
   colimit (thickenings A structureHom ⋙ yoneda)
 
-/-- Functor-of-points data of an affine formal algebraic space: a directed
-diagram of affine stages with thickening transitions whose Yoneda colimit is
-`X`. -/
+/-- A directed diagram of affine stages with thickening transitions whose
+presheaf Yoneda colimit is `X`. This auxiliary condition does not include the
+sheaf property required of an affine formal algebraic space. -/
 def IsDirectedAffineYonedaColimit {S : Scheme.{u}} {Λ : Type u} [Preorder Λ]
     (D : Λ ⥤ Over S) (X : (Over S)ᵒᵖ ⥤ Type u) : Prop :=
   IsDirected Λ (· ≤ ·) ∧
@@ -73,8 +72,9 @@ def IsDirectedAffineYonedaColimit {S : Scheme.{u}} {Λ : Type u} [Preorder Λ]
       (∀ {I J : Λ} (f : I ⟶ J), IsThickening (D.map f).left) ∧
         ∃ c : Cocone (D ⋙ yoneda), c.pt = X ∧ Nonempty (IsColimit c)
 
-/-- The residue-field stage `Spec(κ) ⟶ Spf(A)` corresponding to a proof that
-the maximal ideal is a weak ideal of definition. -/
+/-- The residue-field stage maps into the auxiliary presheaf colimit when the
+maximal ideal is a weak ideal of definition. Sheafification gives its map into
+the formal spectrum. -/
 def specResidue (A : Type u) [CommRing A] [IsLocalRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
     (structureHom : Spec (.of A) ⟶ S)

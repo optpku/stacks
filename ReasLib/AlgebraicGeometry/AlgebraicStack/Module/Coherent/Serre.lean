@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Images
@@ -54,12 +48,13 @@ theorem isCoherent_of_epi {F G : QCoh X} (φ : F ⟶ G) [Epi φ]
     AlgebraicStack.IsCoherent G.obj :=
   sorry
 
-/-- The image in `Mod(𝒪_X)` of a map of quasi-coherent `𝒪_X`-modules with
-coherent source is coherent. -/
+/-- The image formed internally in `QCoh X` of a map with coherent source
+has coherent underlying sheaf. This is not the ambient big-fppf image. -/
 instance isCoherent_image_of_qCohHom {F G : QCoh X} (φ : F ⟶ G)
     [AlgebraicStack.IsCoherent F.obj] :
-    AlgebraicStack.IsCoherent (Abelian.image ((QCoh.inclusion X).map φ)) :=
-  sorry
+    AlgebraicStack.IsCoherent ((QCoh.inclusion X).obj (Abelian.image φ)) :=
+  ((coherentModuleProperty X).inverseImage (QCoh.inclusion X)).prop_of_epi
+    (Abelian.factorThruImage φ) (inferInstance : AlgebraicStack.IsCoherent F.obj)
 
 /-- A map of quasi-coherent `𝒪_X`-modules with coherent target and parasitic
 kernel, computed in `Mod(𝒪_X)`, has coherent source. -/

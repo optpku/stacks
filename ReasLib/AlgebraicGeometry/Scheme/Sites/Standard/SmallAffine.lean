@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
@@ -39,7 +33,7 @@ def site (τ : SmallStandardTopology) (S : Scheme.{u}) : Cat.{u, u + 1} :=
 theorem site_spec (τ : SmallStandardTopology) (S : Scheme.{u}) :
     site τ S = match τ with
       | .zariski => Cat.objULift.{u, u, u + 1} S.smallAffineZariskiSite
-      | .etale => Cat.of S.AffineEtale := sorry
+      | .etale => Cat.of S.AffineEtale := rfl
 
 /-- The Grothendieck topology on the selected small affine site. -/
 def topology (τ : SmallStandardTopology) (S : Scheme.{u}) :
@@ -56,7 +50,7 @@ theorem topology_spec (τ : SmallStandardTopology) (S : Scheme.{u}) :
       | .zariski =>
           (Cat.ObjULift.down.{u, u, u + 1} S.smallAffineZariskiSite).inducedTopology
             S.smallAffineZariskiTopology
-      | .etale => Scheme.AffineEtale.topology S := sorry
+      | .etale => Scheme.AffineEtale.topology S := rfl
 
 /-- The inclusion of the selected affine site into the corresponding full small site. -/
 def inclusion (τ : SmallStandardTopology) (S : Scheme.{u}) :
@@ -73,7 +67,7 @@ theorem inclusion_spec (τ : SmallStandardTopology) (S : Scheme.{u}) :
       | .zariski =>
           Cat.ObjULift.down.{u, u, u + 1} S.smallAffineZariskiSite ⋙
             Scheme.smallAffineZariskiInclusion S
-      | .etale => Scheme.AffineEtale.Spec S := sorry
+      | .etale => Scheme.AffineEtale.Spec S := rfl
 
 /-- The selected affine inclusion is continuous. -/
 instance inclusion_isContinuous (τ : SmallStandardTopology) (S : Scheme.{u}) :
@@ -86,6 +80,10 @@ def toOver (τ : SmallStandardTopology) (S : Scheme.{u}) : site τ S ⥤ Over S 
 /-- The affine functor to `Over S` is the selected inclusion followed by the
 full-small-site forgetful functor. -/
 theorem toOver_spec (τ : SmallStandardTopology) (S : Scheme.{u}) :
-    toOver τ S = inclusion τ S ⋙ τ.toOver S := sorry
+    toOver τ S = inclusion τ S ⋙ τ.toOver S := rfl
+
+/-- The source-scheme functor on the actual small affine site. -/
+abbrev toScheme (τ : SmallStandardTopology) (S : Scheme.{u}) : site τ S ⥤ Scheme.{u} :=
+  toOver τ S ⋙ Over.forget S
 
 end AlgebraicGeometry.SmallStandardTopology.Affine

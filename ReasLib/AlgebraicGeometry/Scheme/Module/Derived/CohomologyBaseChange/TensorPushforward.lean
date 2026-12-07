@@ -1,19 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Comparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.Pushforward
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.Tensor
 
 /-!
 # Base change for tensor products and derived pushforwards
 
-This module defines the comparison from derived pullback to ordinary termwise pullback and
-uses it to construct the tensor-pushforward base-change morphism.
+This module uses the ringed-space comparison from derived pullback to ordinary termwise
+pullback to construct the tensor-pushforward base-change morphism. The scheme-level
+comparison declarations are compatibility wrappers for that low-level owner.
 -/
 
 @[expose] public section
@@ -38,13 +34,7 @@ noncomputable def pullbackComplexComparison (g' : X' ⟶ X)
     (RingedSpace.modulePullbackDerived g'.toShHom).obj (DerivedCategory.Q.obj G) ⟶
       DerivedCategory.Q.obj
         (((RingedSpace.Hom.pullback g'.toShHom).mapHomologicalComplex (up ℤ)).obj G) :=
-  (RingedSpace.modulePullbackDerived g'.toShHom).map
-      ((DerivedCategory.quotientCompQhIso X.Modules).inv.app G) ≫
-    ((RingedSpace.modulePullbackToDerived g'.toShHom).totalLeftDerivedCounit
-      DerivedCategory.Qh (RingedSpace.ModuleQis X.toRingedSpace)).app
-        ((HomotopyCategory.quotient X.Modules (up ℤ)).obj G) ≫
-    (DerivedCategory.quotientCompQhIso X'.Modules).hom.app
-      (((RingedSpace.Hom.pullback g'.toShHom).mapHomologicalComplex (up ℤ)).obj G)
+  RingedSpace.pullbackComplexComparison g'.toShHom G
 
 /-- The derived-to-termwise pullback comparison is the quotient comparison followed by the
 total-left-derived counit and the target quotient comparison. -/
@@ -57,7 +47,8 @@ theorem pullbackComplexComparison_eq_counit (g' : X' ⟶ X)
           DerivedCategory.Qh (RingedSpace.ModuleQis X.toRingedSpace)).app
             ((HomotopyCategory.quotient X.Modules (up ℤ)).obj G) ≫
         (DerivedCategory.quotientCompQhIso X'.Modules).hom.app
-          (((RingedSpace.Hom.pullback g'.toShHom).mapHomologicalComplex (up ℤ)).obj G) := sorry
+          (((RingedSpace.Hom.pullback g'.toShHom).mapHomologicalComplex (up ℤ)).obj G) :=
+  RingedSpace.pullbackComplexComparison_eq_counit g'.toShHom G
 
 variable (g' : X' ⟶ X) (f' : X' ⟶ S') (f : X ⟶ S) (g : S' ⟶ S)
 variable [KFlat.HomotopyTensorDescends X.toRingedSpace]
@@ -132,7 +123,7 @@ theorem tensorPushforwardBaseChangeMap_def
               ((RingedSpace.modulePullbackDerived g'.toShHom).obj E.obj)
               (DerivedCategory.Q.obj
                 (((RingedSpace.Hom.pullback g'.toShHom).mapHomologicalComplex
-                  (up ℤ)).obj G))).inv) := sorry
+                  (up ℤ)).obj G))).inv) := rfl
 
 end AlgebraicGeometry.Scheme.DerivedQCoh
 

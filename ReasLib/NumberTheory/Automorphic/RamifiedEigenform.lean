@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.NumberTheory.Padics.Complex
 public import ReasLib.NumberTheory.Automorphic.RamifiedHecke
 public import ReasLib.NumberTheory.Automorphic.GaloisRepresentation
@@ -53,10 +48,13 @@ def of (eigenvalue : closedPoints (restrictOpen X U).left → Fin n → Λ) :
 /-- The eigenvalue family of `of` is the given family. -/
 theorem eigenvalue_apply
     (eigenvalue : closedPoints (restrictOpen X U).left → Fin n → Λ) :
-    (of eigenvalue).eigenvalue = eigenvalue := sorry
+    (of eigenvalue).eigenvalue = eigenvalue := by
+  rfl
 
 /-- An eigenvalue system is recovered from its eigenvalue family. -/
-theorem spec (f : EigenformGL X n U Λ) : f = of f.eigenvalue := sorry
+theorem spec (f : EigenformGL X n U Λ) : f = of f.eigenvalue := by
+  cases f
+  rfl
 
 /-- The extended Satake eigenvalues, with `lambda v 0 = 1`. -/
 def lambda (f : EigenformGL X n U Λ)
@@ -66,7 +64,8 @@ def lambda (f : EigenformGL X n U Λ)
 /-- The zeroth Satake eigenvalue is `1`. -/
 theorem lambda_zero (f : EigenformGL X n U Λ)
     (v : closedPoints (restrictOpen X U).left) :
-    lambda f v 0 = 1 := sorry
+    lambda f v 0 = 1 := by
+  rfl
 
 end EigenformGL
 
@@ -85,14 +84,39 @@ theorem satakeCharpoly_apply (n : ℕ) {Λ : Type v} [CommRing Λ]
     satakeCharpoly n q lam =
       ∑ i : Fin (n + 1),
         Polynomial.C ((-1 : Λ) ^ (i : ℕ) * (q : Λ) ^ Nat.choose (i : ℕ) 2 * lam i) *
-          Polynomial.X ^ (n - (i : ℕ)) := sorry
+          Polynomial.X ^ (n - (i : ℕ)) := by
+  rfl
+
+/-- Every term of the Satake polynomial has natural degree at most `n`. -/
+private theorem satakeCharpoly_natDegree_le (n : ℕ) {Λ : Type v} [CommRing Λ]
+    (q : ℕ) (lam : Fin (n + 1) → Λ) :
+    (satakeCharpoly n q lam).natDegree ≤ n := by
+  unfold satakeCharpoly
+  apply Polynomial.natDegree_sum_le_of_forall_le
+  intro i _
+  exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)
+
+/-- The coefficient of the highest possible power is the zeroth eigenvalue. -/
+private theorem satakeCharpoly_coeff_self (n : ℕ) {Λ : Type v} [CommRing Λ]
+    (q : ℕ) (lam : Fin (n + 1) → Λ) :
+    (satakeCharpoly n q lam).coeff n = lam 0 := by
+  classical
+  rw [satakeCharpoly, Polynomial.finsetSum_coeff, Fin.sum_univ_succ]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  have h : ∀ i : Fin n, n ≠ n - (i.val + 1) := by
+    intro i
+    have hi := i.isLt
+    omega
+  simp [h]
 
 /-- For `n = 2`, the Satake polynomial of the `heckeT`/`heckeU` eigenvalues
 `(t, u)` is `X^2 - t X + q * u`. -/
 theorem satakeCharpoly_two {Λ : Type v} [CommRing Λ] (q : ℕ) (t u : Λ) :
     satakeCharpoly 2 q (Fin.cases 1 fun j : Fin 2 ↦ if j.val = 0 then t else u) =
       Polynomial.X ^ 2 - Polynomial.C t * Polynomial.X +
-        Polynomial.C ((q : Λ) * u) := sorry
+        Polynomial.C ((q : Λ) * u) := by
+  simp [satakeCharpoly, Fin.sum_univ_succ]
+  ring
 
 namespace EigenformGL
 
@@ -109,17 +133,24 @@ theorem charpoly_apply [Finite k] (f : EigenformGL X n U Λ)
     (v : closedPoints (restrictOpen X U).left) :
     charpoly f v =
       satakeCharpoly n (residueCard (restrictOpen X U) v) (lambda f v) :=
-  sorry
+  rfl
 
 /-- Each Satake polynomial is monic. -/
 theorem charpoly_monic [Finite k] (f : EigenformGL X n U Λ)
     (v : closedPoints (restrictOpen X U).left) :
-    (charpoly f v).Monic := sorry
+    (charpoly f v).Monic := by
+  apply Polynomial.monic_of_natDegree_le_of_coeff_eq_one n
+  · exact satakeCharpoly_natDegree_le _ _ _
+  · exact (satakeCharpoly_coeff_self _ _ _).trans (lambda_zero f v)
 
 /-- Each Satake polynomial has natural degree `n`. -/
 theorem natDegree_charpoly [Nontrivial Λ] [Finite k] (f : EigenformGL X n U Λ)
     (v : closedPoints (restrictOpen X U).left) :
-    (charpoly f v).natDegree = n := sorry
+    (charpoly f v).natDegree = n := by
+  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+    (satakeCharpoly_natDegree_le _ _ _)
+  rw [satakeCharpoly_coeff_self, lambda_zero]
+  exact one_ne_zero
 
 /-- The last Satake eigenvalue `lambda v (Fin.last n)` is a unit of the valuation
 ring of `PadicAlgCl ℓ`, equivalently
@@ -132,13 +163,15 @@ def lambda_last_is_integral_unit {ℓ : ℕ} [Fact ℓ.Prime]
 theorem lambda_last_is_integral_unit_iff {ℓ : ℕ} [Fact ℓ.Prime]
     (f : EigenformGL X n U (PadicAlgCl ℓ)) :
     lambda_last_is_integral_unit f ↔
-      ∀ v, (PadicAlgCl.valued ℓ).v (lambda f v (Fin.last n)) = 1 := sorry
+      ∀ v, (PadicAlgCl.valued ℓ).v (lambda f v (Fin.last n)) = 1 := by
+  rfl
 
 /-- Last-eigenvalue integrality is equivalent to multiplicative norm `1`. -/
 theorem lambda_last_nnnorm_eq_one_iff {ℓ : ℕ} [Fact ℓ.Prime]
     (f : EigenformGL X n U (PadicAlgCl ℓ)) :
     lambda_last_is_integral_unit f ↔
-      ∀ v, ‖lambda f v (Fin.last n)‖₊ = 1 := sorry
+      ∀ v, ‖lambda f v (Fin.last n)‖₊ = 1 := by
+  simp only [lambda_last_is_integral_unit, PadicAlgCl.valuation_def]
 
 /-- An eigenform `f` with values in `PadicAlgCl ℓ` is attached to a continuous
 `GL (Fin n)`-valued representation `ρ` of `π₁(U)` when Satake polynomials match
@@ -175,9 +208,10 @@ theorem isAttachedTo_iff [Finite k] {ℓ : ℕ} [Fact ℓ.Prime]
             (geometricPointOverClosedPoint (restrictOpen X U) v) ≅
           GeometricPoint.finiteFiber xbar),
         Polynomial.map (algebraMap E (PadicAlgCl ℓ))
-            (Matrix.charpoly
+        (Matrix.charpoly
               (ρ (etaleGeometricFrobenius (restrictOpen X U) xbar v ι)).val) =
-          f.charpoly v := sorry
+          f.charpoly v := by
+  rfl
 
 /-- Attached eigenforms recover Satake polynomials as mapped Frobenius
 characteristic polynomials. -/
@@ -195,8 +229,8 @@ theorem isAttachedTo_charpoly [Finite k] {ℓ : ℕ} [Fact ℓ.Prime]
     f.charpoly v =
       Polynomial.map (algebraMap E (PadicAlgCl ℓ))
         (Matrix.charpoly
-          (ρ (etaleGeometricFrobenius (restrictOpen X U) xbar v ι)).val) :=
-  sorry
+          (ρ (etaleGeometricFrobenius (restrictOpen X U) xbar v ι)).val) := by
+  exact (hf v ι).symm
 
 end EigenformGL
 
@@ -215,12 +249,13 @@ theorem isEigenformGL_iff [Finite k] (n : ℕ) (U : X.left.Opens) {Λ : Type v} 
       (∃ x, IsUnit (φ.toFun x)) ∧
         ∀ (v : closedPoints (restrictOpen X U).left) (i : Fin n),
           heckeTGL X n U v (i.val + 1) φ =
-            CuspFormGL.smul (f.eigenvalue v i) φ := sorry
+            CuspFormGL.smul (f.eigenvalue v i) φ := by
+  rfl
 
 /-- A ramified `GL (Fin n)` eigenform takes a unit value. -/
 theorem isEigenformGL_isUnit [Finite k] (n : ℕ) (U : X.left.Opens) {Λ : Type v} [CommRing Λ]
     (φ : CuspFormGL X n U Λ) (f : EigenformGL X n U Λ)
-    (hφ : IsEigenformGL X n U φ f) : ∃ x, IsUnit (φ.toFun x) := sorry
+    (hφ : IsEigenformGL X n U φ f) : ∃ x, IsUnit (φ.toFun x) := hφ.1
 
 /-- A ramified `GL (Fin n)` eigenform is a `T_{v,i}`-eigenvector with eigenvalue
 `f.eigenvalue v i`. -/
@@ -229,7 +264,7 @@ theorem isEigenformGL_heckeTGL [Finite k] (n : ℕ) (U : X.left.Opens) {Λ : Typ
     (hφ : IsEigenformGL X n U φ f)
     (v : closedPoints (restrictOpen X U).left) (i : Fin n) :
     heckeTGL X n U v (i.val + 1) φ =
-      CuspFormGL.smul (f.eigenvalue v i) φ := sorry
+      CuspFormGL.smul (f.eigenvalue v i) φ := hφ.2 v i
 /-- The `n = 2` Satake polynomial of the `heckeT`/`heckeU` eigenvalues
 `(t_v, u_v)` is `X^2 - t_v X + (residueCard v) * u_v`. Under
 `Eigenform.IsAttachedTo` this equals `Matrix.charpoly (ρ F_v)`. -/
@@ -245,8 +280,21 @@ theorem isAttachedTo_satakeCharpoly [Finite k] {ℓ : ℕ} [Fact ℓ.Prime]
     Polynomial.map (algebraMap E (PadicAlgCl ℓ))
         (Matrix.charpoly (ρ (etaleGeometricFrobenius X xbar v ι)).val) =
       satakeCharpoly 2 (residueCard X v)
-        (Fin.cases 1 fun j : Fin 2 ↦ if j.val = 0 then f.t v else (f.u v).val) :=
-  sorry
+        (Fin.cases 1 fun j : Fin 2 ↦ if j.val = 0 then f.t v else (f.u v).val) := by
+  have h := hf v ι
+  rcases h with ⟨ht, hu⟩
+  have hqnat : 0 < residueCard X v := by
+    rw [residueCard_spec]
+    exact Nat.card_pos
+  have hq : (residueCard X v : PadicAlgCl ℓ) ≠ 0 := by
+    exact_mod_cast (Nat.ne_of_gt hqnat)
+  have hdet : algebraMap E (PadicAlgCl ℓ)
+      (Matrix.det (ρ (etaleGeometricFrobenius X xbar v ι)).val) =
+      (residueCard X v : PadicAlgCl ℓ) * (f.u v).val := by
+    rw [hu]
+    field_simp
+  rw [satakeCharpoly_two, Matrix.charpoly_fin_two]
+  simp [ht, hdet]
 
 
 end AlgebraicGeometry.SchemeOverField

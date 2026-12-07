@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -48,7 +42,9 @@ theorem denominatorIso_hom_ι (F : C ⥤ D) (S : MorphismProperty C)
     (U : MorphismProperty.Under S ⊤ X) :
     colimit.ι (RightDerived.Denominator.diagram F S X) U ≫
         (denominatorIso F S X).hom =
-      ι (X := X) F S U.hom U.prop := sorry
+      ι (X := X) F S U.hom U.prop :=
+  Functor.Final.ι_colimitIso_hom (MorphismProperty.Under.toCostructuredArrow S X)
+    (CostructuredArrow.proj S.Q (S.Q.obj X) ⋙ F) U
 
 /-- The inverse denominator comparison sends the canonical pointwise right-derived leg back to
 the target-denominator coprojection. -/
@@ -57,7 +53,9 @@ theorem denominatorIso_inv_ι (F : C ⥤ D) (S : MorphismProperty C)
     [S.HasLeftCalculusOfFractions] (X : C) [RightDerived.DefinedAt F S X]
     (U : MorphismProperty.Under S ⊤ X) :
     ι (X := X) F S U.hom U.prop ≫ (denominatorIso F S X).inv =
-      colimit.ι (RightDerived.Denominator.diagram F S X) U := sorry
+      colimit.ι (RightDerived.Denominator.diagram F S X) U :=
+  Functor.Final.ι_colimitIso_inv (MorphismProperty.Under.toCostructuredArrow S X)
+    (CostructuredArrow.proj S.Q (S.Q.obj X) ⋙ F) U
 
 /-- The denominator comparison at an ordinary target denominator, without exposing the
 corresponding object of the denominator category. -/
@@ -67,7 +65,8 @@ theorem denominatorIso_hom_leg (F : C ⥤ D) (S : MorphismProperty C)
     {Y : C} (s : X ⟶ Y) (hs : S s) :
     colimit.ι (RightDerived.Denominator.diagram F S X)
           (MorphismProperty.Under.mk ⊤ s hs) ≫
-        (denominatorIso F S X).hom = ι F S s hs := sorry
+        (denominatorIso F S X).hom = ι F S s hs :=
+  denominatorIso_hom_ι F S X (MorphismProperty.Under.mk ⊤ s hs)
 
 /-- The inverse denominator comparison at an ordinary target denominator. -/
 @[reassoc]
@@ -76,7 +75,8 @@ theorem denominatorIso_inv_leg (F : C ⥤ D) (S : MorphismProperty C)
     {Y : C} (s : X ⟶ Y) (hs : S s) :
     ι F S s hs ≫ (denominatorIso F S X).inv =
       colimit.ι (RightDerived.Denominator.diagram F S X)
-        (MorphismProperty.Under.mk ⊤ s hs) := sorry
+        (MorphismProperty.Under.mk ⊤ s hs) :=
+  denominatorIso_inv_ι F S X (MorphismProperty.Under.mk ⊤ s hs)
 
 end RightDerived.Value
 

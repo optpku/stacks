@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SmallAtlas
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.AtlasCharts
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Square
 
 /-! # Small, actual étale squares over a morphism of algebraic spaces
@@ -30,18 +25,15 @@ variable {S : Scheme.{u}}
 
 /-- The actual original-universe atlas site already used for scalar extension. -/
 abbrev Site (X : AlgebraicSpace S) :=
-  SmallAtlas.Site (AtlasInput.scheme X)
-    (AtlasInput.map X)
+  SmallEtale.AtlasCharts.Site X
 
 /-- The actual chart inclusion. -/
 def inclusion (X : AlgebraicSpace S) : Site X ⥤ smallEtaleSite X :=
-  SmallAtlas.inclusion (AtlasInput.scheme X)
-    (AtlasInput.map X)
+  SmallEtale.AtlasCharts.inclusion X
 
 /-- The induced étale topology on the small chart category. -/
 def topology (X : AlgebraicSpace S) : GrothendieckTopology (Site X) :=
-  SmallAtlas.topology (AtlasInput.scheme X)
-    (AtlasInput.map X)
+  SmallEtale.AtlasCharts.topology X
 
 variable {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 

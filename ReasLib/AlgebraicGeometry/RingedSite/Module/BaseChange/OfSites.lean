@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Underlying
@@ -164,3 +158,57 @@ end LowerShriek
 end ModuleLift
 
 end RingedSite.Hom.FinalSquare
+
+namespace RingedSite.Hom.FinalSquare.ModuleLift
+
+section Identity
+
+variable (X : RingedSite.{u₀, v₀, w})
+variable [∀ F : Xᵒᵖ ⥤ Type z, (𝟭 X).op.HasPointwiseRightKanExtension F]
+variable [HasWeakSheafify X.siteTopology (Type z)]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The module-linear lift of the actual identity ringed-site square. The ring maps are
+identities, the pullback square is the identity transformation, and both underlying-sheaf
+identifications are assembled from the canonical identity normalizations. -/
+noncomputable def identity :
+    ModuleLift (BaseChange.identityHom X) (BaseChange.identityHom X)
+      (BaseChange.identityHom X) (BaseChange.identityHom X)
+      (𝟭 X) (𝟭 X) (𝟭 X) (𝟭 X)
+      (CatCommSq.BeckChevalley.identitySquare (C := X)) where
+  pullbackSquare := BaseChange.identitySquare X
+  sourceIso :=
+    Functor.isoWhiskerRight (BaseChange.identitySourceIso X) _ ≪≫
+      Functor.leftUnitor _ ≪≫ (Functor.rightUnitor _).symm ≪≫
+      Functor.isoWhiskerLeft _
+        (CatCommSq.BeckChevalley.identitySourceIso X.siteTopology).symm
+  targetIso :=
+    Functor.isoWhiskerRight (BaseChange.identityTargetIso X) _ ≪≫
+      Functor.leftUnitor _ ≪≫ (Functor.rightUnitor _).symm ≪≫
+      Functor.isoWhiskerLeft _
+        (CatCommSq.BeckChevalley.identityTargetIso X.siteTopology).symm
+  comparison_eq := by
+    rw [BaseChange.comparison_identity, CatCommSq.BeckChevalley.comparison_identity]
+    apply NatTrans.ext
+    funext M
+    simp [Category.assoc]
+
+/-- The comparison of the constructed lift is the existing module comparison, normalized
+by the canonical identity isomorphisms. No `ModuleLift` is assumed as input. -/
+theorem identity_comparison :
+    (identity X).comparison =
+      (BaseChange.identitySourceIso X).hom ≫ (BaseChange.identityTargetIso X).inv :=
+  BaseChange.comparison_identity X
+
+/-- An actual call of module base change, on every module sheaf on an arbitrary ringed site.
+In particular the identity module-linear lift is constructed, rather than postulated. -/
+example (M : ModuleCat.{z} X) :
+    ((identity X).comparison).app M =
+      (BaseChange.identitySourceIso X).hom.app M ≫
+        (BaseChange.identityTargetIso X).inv.app M :=
+  congr_app (identity_comparison X) M
+
+end Identity
+
+end RingedSite.Hom.FinalSquare.ModuleLift

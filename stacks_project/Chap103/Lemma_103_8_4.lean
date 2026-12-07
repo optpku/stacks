@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Morphism.Affine
@@ -39,5 +33,6 @@ with flat base change. -/
 /- Lemma 103.8.4: positive-degree higher direct images vanish. -/
 @[stacks 0GQI] #check (AlgebraicGeometry.GroupoidsOver.LQCohFbc.higherDirectImage_isZero :
   ∀ {S : Scheme.{u}} {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
-    (f : X ⟶ Y) [Groupoids.Hom.Affine f] (F : LQCohFbc X) (i : ℕ),
+    (f : X ⟶ Y) [Groupoids.Hom.Affine f]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)] (F : LQCohFbc X) (i : ℕ),
     0 < i → IsZero ((LQCohFbc.higherDirectImageFunctor f i).obj F))

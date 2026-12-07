@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
@@ -32,6 +26,7 @@ namespace AlgebraicGeometry.Scheme.Etale
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The fibrewise coproduct of abelian étale stalks at geometric points of `X`
 over `ybar`. -/
 def abelianStalkCoproduct (ybar : GeometricPoint Y) :
@@ -40,8 +35,14 @@ def abelianStalkCoproduct (ybar : GeometricPoint Y) :
     (toSmallEtalePoint x.point).sheafFiber.obj G
   map {G H} φ := Limits.Sigma.map fun x : Fiber f ybar ↦
     (toSmallEtalePoint x.point).sheafFiber.map φ
-  map_id := sorry
-  map_comp := sorry
+  map_id F := by
+    apply Limits.Sigma.hom_ext
+    intro x
+    simp
+  map_comp φ ψ := by
+    apply Limits.Sigma.hom_ext
+    intro x
+    simp
 
 /-- Evaluating the fibrewise abelian stalk coproduct recovers the coproduct of
 sheaf fibres. -/

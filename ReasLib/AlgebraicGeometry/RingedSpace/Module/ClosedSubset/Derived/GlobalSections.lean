@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedSubset.Derived
@@ -83,7 +77,10 @@ abbrev comparisonUnit :
 noncomputable instance isRightDerived :
     (derived X Z).IsRightDerivedFunctor (unit X Z)
       (HomologicalComplex.quasiIso
-        (RingedSpace.ClosedSubset.Modules X Z) (up ℤ)) := sorry
+        (RingedSpace.ClosedSubset.Modules X Z) (up ℤ)) := by
+  exact Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit
+    (toDerived X Z) DerivedCategory.Q
+    (HomologicalComplex.quasiIso (RingedSpace.ClosedSubset.Modules X Z) (up ℤ))
 
 /-- The direct-image presentation of the global-sections unit satisfies the same right-derived
 universal property. -/
@@ -91,7 +88,8 @@ universal property. -/
 noncomputable instance comparisonUnitIsRightDerived :
     (derived X Z).IsRightDerivedFunctor (comparisonUnit X Z)
       (HomologicalComplex.quasiIso
-        (RingedSpace.ClosedSubset.Modules X Z) (up ℤ)) := sorry
+        (RingedSpace.ClosedSubset.Modules X Z) (up ℤ)) := by
+  exact isRightDerived X Z
 
 /-- Compute closed-subset global sections by derived direct image followed by ambient derived
 global sections. -/
@@ -136,7 +134,8 @@ theorem ambientComparison_fac :
         (DerivedCategory.Q :
           CochainComplex (RingedSpace.ClosedSubset.Modules X Z) ℤ ⥤ ModuleDerived X Z)
         (ambientComparison X Z) =
-      ambientUnit X Z := sorry
+      ambientUnit X Z := by
+  exact Functor.RightDerived.Composition.comparisonOfModels_fac _ _ _ _
 
 /-- The closed-subset global-sections composition comparison is invertible. -/
 @[stacks 0G70 "closed-subset global-sections composition comparison isomorphism"]
@@ -152,12 +151,14 @@ noncomputable def ambientComparisonInv : ambientDerived X Z ⟶ derived X Z :=
 /-- The ambient comparison followed by its named inverse is the identity. -/
 @[stacks 0G70 "closed-subset ambient comparison inverse law"]
 theorem ambientComparison_comp_inv :
-    ambientComparison X Z ≫ ambientComparisonInv X Z = 𝟙 _ := sorry
+    ambientComparison X Z ≫ ambientComparisonInv X Z = 𝟙 _ := by
+  exact IsIso.hom_inv_id (ambientComparison X Z)
 
 /-- The named inverse followed by the ambient comparison is the identity. -/
 @[stacks 0G70 "closed-subset ambient inverse comparison law"]
 theorem ambientComparisonInv_comp :
-    ambientComparisonInv X Z ≫ ambientComparison X Z = 𝟙 _ := sorry
+    ambientComparisonInv X Z ≫ ambientComparison X Z = 𝟙 _ := by
+  exact IsIso.inv_hom_id (ambientComparison X Z)
 
 /-- The explicit natural isomorphism associated to the closed-subset ambient comparison. -/
 @[stacks 0G70 "closed-subset ambient global-sections natural isomorphism"]
@@ -170,12 +171,12 @@ noncomputable def ambientComparisonIso : derived X Z ≅ ambientDerived X Z wher
 /-- The forward map of `GlobalSections.ambientComparisonIso` is the canonical comparison. -/
 @[stacks 0G70 "closed-subset ambient natural isomorphism forward map"]
 theorem ambientComparisonIso_hom :
-    (ambientComparisonIso X Z).hom = ambientComparison X Z := sorry
+    (ambientComparisonIso X Z).hom = ambientComparison X Z := rfl
 
 /-- The inverse map of `GlobalSections.ambientComparisonIso` is the named inverse comparison. -/
 @[stacks 0G70 "closed-subset ambient natural isomorphism inverse map"]
 theorem ambientComparisonIso_inv :
-    (ambientComparisonIso X Z).inv = ambientComparisonInv X Z := sorry
+    (ambientComparisonIso X Z).inv = ambientComparisonInv X Z := rfl
 
 end AmbientComparison
 
@@ -221,14 +222,18 @@ abbrev comparisonUnit :
 @[stacks 0G70 "derived global-sections-with-support universal property"]
 noncomputable instance isRightDerived :
     (derived X Z).IsRightDerivedFunctor (unit X Z)
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := by
+  exact Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit
+    (toDerived X Z) DerivedCategory.Q
+    (HomologicalComplex.quasiIso X.Modules (up ℤ))
 
 /-- The composite-functor presentation of the supported-global-sections unit satisfies the same
 right-derived universal property. -/
 @[stacks 0G70 "supported global-sections comparison-unit universal property"]
 noncomputable instance comparisonUnitIsRightDerived :
     (derived X Z).IsRightDerivedFunctor (comparisonUnit X Z)
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := by
+  exact isRightDerived X Z
 
 /-- Compute derived global sections with support by first deriving supported sections and then
 deriving global sections on `Z`. -/
@@ -270,7 +275,8 @@ theorem comparison_fac :
     comparisonUnit X Z ≫ Functor.whiskerLeft
         (DerivedCategory.Q : CochainComplex X.Modules ℤ ⥤ DerivedCategory X.Modules)
         (comparison X Z) =
-      modelUnit X Z := sorry
+      modelUnit X Z := by
+  exact Functor.RightDerived.Composition.comparisonOfModels_fac _ _ _ _
 
 /-- The iterated ambient model for derived global sections with support. -/
 @[stacks 0G70 "ambient iterated global-sections-with-support model"]
@@ -343,7 +349,9 @@ noncomputable instance comparisonIsIso : IsIso (comparison X Z) := sorry
 
 /-- The ambient derived global-sections-with-support comparison is invertible. -/
 @[stacks 0G70 "ambient derived global-sections-with-support comparison isomorphism"]
-noncomputable instance ambientComparisonIsIso : IsIso (ambientComparison X Z) := sorry
+noncomputable instance ambientComparisonIsIso : IsIso (ambientComparison X Z) := by
+  dsimp only [ambientComparison]
+  infer_instance
 
 variable [comparisonIsoWitness : IsIso (comparison X Z)]
 variable [ambientComparisonIsoWitness : IsIso (ambientComparison X Z)]
@@ -358,14 +366,16 @@ omit globalComparisonDerived supportedUnitDerived globalUnitDerived
 /-- The iterated comparison followed by its named inverse is the identity. -/
 @[stacks 0G70 "derived global-sections-with-support comparison inverse law"]
 theorem comparison_comp_inv :
-    comparison X Z ≫ comparisonInv X Z = 𝟙 _ := sorry
+    comparison X Z ≫ comparisonInv X Z = 𝟙 _ := by
+  exact IsIso.hom_inv_id (comparison X Z)
 
 omit globalComparisonDerived supportedUnitDerived globalUnitDerived
     ambientComparisonIsoWitness in
 /-- The named inverse followed by the iterated comparison is the identity. -/
 @[stacks 0G70 "derived global-sections-with-support inverse comparison law"]
 theorem comparisonInv_comp :
-    comparisonInv X Z ≫ comparison X Z = 𝟙 _ := sorry
+    comparisonInv X Z ≫ comparison X Z = 𝟙 _ := by
+  exact IsIso.inv_hom_id (comparison X Z)
 
 omit globalComparisonDerived supportedUnitDerived globalUnitDerived
     ambientComparisonIsoWitness in
@@ -381,13 +391,13 @@ omit globalComparisonDerived supportedUnitDerived globalUnitDerived
     ambientComparisonIsoWitness in
 /-- The forward map of `comparisonIso` is the canonical iterated comparison. -/
 @[stacks 0G70 "supported comparison natural isomorphism forward map"]
-theorem comparisonIso_hom : (comparisonIso X Z).hom = comparison X Z := sorry
+theorem comparisonIso_hom : (comparisonIso X Z).hom = comparison X Z := rfl
 
 omit globalComparisonDerived supportedUnitDerived globalUnitDerived
     ambientComparisonIsoWitness in
 /-- The inverse map of `comparisonIso` is the named inverse comparison. -/
 @[stacks 0G70 "supported comparison natural isomorphism inverse map"]
-theorem comparisonIso_inv : (comparisonIso X Z).inv = comparisonInv X Z := sorry
+theorem comparisonIso_inv : (comparisonIso X Z).inv = comparisonInv X Z := rfl
 
 /-- The named inverse of the ambient derived global-sections-with-support comparison. -/
 @[stacks 0G70 "inverse ambient global-sections-with-support comparison"]
@@ -398,13 +408,15 @@ omit comparisonIsoWitness supportedUnitDerived globalUnitDerived in
 /-- The ambient comparison followed by its named inverse is the identity. -/
 @[stacks 0G70 "ambient global-sections-with-support comparison inverse law"]
 theorem ambientComparison_comp_inv :
-    ambientComparison X Z ≫ ambientComparisonInv X Z = 𝟙 _ := sorry
+    ambientComparison X Z ≫ ambientComparisonInv X Z = 𝟙 _ := by
+  exact IsIso.hom_inv_id (ambientComparison X Z)
 
 omit comparisonIsoWitness supportedUnitDerived globalUnitDerived in
 /-- The named inverse followed by the ambient comparison is the identity. -/
 @[stacks 0G70 "ambient global-sections-with-support inverse comparison law"]
 theorem ambientComparisonInv_comp :
-    ambientComparisonInv X Z ≫ ambientComparison X Z = 𝟙 _ := sorry
+    ambientComparisonInv X Z ≫ ambientComparison X Z = 𝟙 _ := by
+  exact IsIso.inv_hom_id (ambientComparison X Z)
 
 omit comparisonIsoWitness supportedUnitDerived globalUnitDerived in
 /-- The explicit natural isomorphism underlying `ambientComparison`. -/
@@ -419,13 +431,13 @@ omit comparisonIsoWitness supportedUnitDerived globalUnitDerived in
 /-- The forward map of `ambientComparisonIso` is the canonical ambient comparison. -/
 @[stacks 0G70 "ambient comparison natural isomorphism forward map"]
 theorem ambientComparisonIso_hom :
-    (ambientComparisonIso X Z).hom = ambientComparison X Z := sorry
+    (ambientComparisonIso X Z).hom = ambientComparison X Z := rfl
 
 omit comparisonIsoWitness supportedUnitDerived globalUnitDerived in
 /-- The inverse map of `ambientComparisonIso` is the named inverse comparison. -/
 @[stacks 0G70 "ambient comparison natural isomorphism inverse map"]
 theorem ambientComparisonIso_inv :
-    (ambientComparisonIso X Z).inv = ambientComparisonInv X Z := sorry
+    (ambientComparisonIso X Z).inv = ambientComparisonInv X Z := rfl
 
 end Comparisons
 

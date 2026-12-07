@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -39,7 +33,8 @@ a perfect derived module and a bounded-above relatively flat complex. -/
     IsIso (internalHomPushforwardBaseChange g' f' f g sq E G))
 
 /- Lemma 75.21.5 (2): internal-Hom pushforward base change for
-a pseudo-coherent derived module and a bounded relatively flat complex. -/
+a pseudo-coherent derived module and a bounded relatively flat complex.
+Corrected: base change must have locally finite Tor dimension, as in 0A6A (4). -/
 @[stacks 08JQ] #check (AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent :
   ∀
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
@@ -48,7 +43,9 @@ a pseudo-coherent derived module and a bounded relatively flat complex. -/
     (G : CochainComplex (Modules X) ℤ) (hE : IsPseudoCoherent X E)
     (hG_bounded : CochainComplex.bounded (Modules X) G)
     (hG_qcoh : ∀ n : ℤ, (G.X n).IsQuasicoherent)
-    (hG_flat : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x),
+    (hG_flat : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)
+    (hTor : ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y')))),
     IsIso (internalHomPushforwardBaseChange g' f' f g sq E G))
 
 end AlgebraicGeometry.AlgebraicSpace.DerivedQCoh

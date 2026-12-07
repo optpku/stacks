@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocalizedChern.ClosedCover.Pushforward
@@ -30,36 +24,26 @@ class of `E`. -/
     [IsClosedImmersion i₁] [IsClosedImmersion i₂]
     (cover : Set.range i₁.base ∪ Set.range i₂.base = Set.univ)
     (E : RingedSpace.ModuleDerived X.left.toRingedSpace)
-    (perfect : RingedSpace.ModuleDerived.IsPerfect E) (p : ℕ)
+    (perfect : RingedSpace.ModuleDerived.IsPerfect E)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X.left), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
     (restrictionZero : IsZero
       ((RingedSpace.modulePullbackDerived i₁.toShHom).obj E))
-    (newtonClass : RingedSpace.ModuleDerived X.left.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 X) (q : ℤ))
-    (newtonClass₂ : RingedSpace.ModuleDerived X₂.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-    (newtonClass_restrict :
-      BivariantClass.restrict δ
-          (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X)
-          (𝟙 (Over.mk (i₂ ≫ X.hom))) (Over.homMk i₂)
-          IsPullback.of_id_snd (p : ℤ) (newtonClass E p) =
-        newtonClass₂ ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E) p)
-    (newtonClass_vanishes_on_X₁ :
-      IsZero ((RingedSpace.modulePullbackDerived i₁.toShHom).obj E) →
-        BivariantClass.Vanishes δ
-          (BivariantClass.restrict δ
-            (Over.homMk i₁ : Over.mk (i₁ ≫ X.hom) ⟶ X)
-            (𝟙 (Over.mk (i₁ ≫ X.hom))) (Over.homMk i₁)
-            IsPullback.of_id_snd (p : ℤ) (newtonClass E p)))
     (localized : BivariantClass δ
       (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
     (hlocalized : BivariantClass.IsLocalizedExtension δ X i₁ i₂ (p : ℤ)
-      (newtonClass₂ ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E) p) localized),
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E)
+        (RingedSpace.modulePullbackDerived_isPerfect i₂.toShHom E perfect)
+        (EnvelopeCaps.defined_pullback i₂ E defined) false p) localized),
     @BivariantClass.properPushforwardToTarget S _ δ _
         (Over.mk (i₂ ≫ X.hom)) X _ _
         (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X)
         (@AlgebraicGeometry.instIsProperOverHomMk X₂ X.left i₂
           ((IsClosedImmersion.iff_isProper_and_mono (f := i₂)).mp inferInstance).1
-          S X.hom) (p : ℤ) localized = newtonClass E p)
+          S X.hom) (p : ℤ) localized = EnvelopeCaps.derivedClass δ classes E perfect defined false p)
 
 /- Lemma 42.47.4 (2): if a perfect complex `E` on `X` restricts on `X₁` to a
 degree-zero finite locally free module of rank less than `p`, then proper pushforward of
@@ -72,36 +56,25 @@ its localized Chern class from `X₂` is the ambient Chern class of `E`. -/
     [IsClosedImmersion i₁] [IsClosedImmersion i₂]
     (cover : Set.range i₁.base ∪ Set.range i₂.base = Set.univ)
     (E : RingedSpace.ModuleDerived X.left.toRingedSpace)
-    (perfect : RingedSpace.ModuleDerived.IsPerfect E) (p : ℕ)
+    (perfect : RingedSpace.ModuleDerived.IsPerfect E)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X.left), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
     (restrictionRank : Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
       ((RingedSpace.modulePullbackDerived i₁.toShHom).obj E) 0 p)
-    (chernClass : RingedSpace.ModuleDerived X.left.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 X) (q : ℤ))
-    (chernClass₂ : RingedSpace.ModuleDerived X₂.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-    (chernClass_restrict :
-      BivariantClass.restrict δ
-          (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X)
-          (𝟙 (Over.mk (i₂ ≫ X.hom))) (Over.homMk i₂)
-          IsPullback.of_id_snd (p : ℤ) (chernClass E p) =
-        chernClass₂ ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E) p)
-    (chernClass_vanishes_on_X₁ :
-      Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
-          ((RingedSpace.modulePullbackDerived i₁.toShHom).obj E) 0 p →
-        BivariantClass.Vanishes δ
-          (BivariantClass.restrict δ
-            (Over.homMk i₁ : Over.mk (i₁ ≫ X.hom) ⟶ X)
-            (𝟙 (Over.mk (i₁ ≫ X.hom))) (Over.homMk i₁)
-            IsPullback.of_id_snd (p : ℤ) (chernClass E p)))
     (localized : BivariantClass δ
       (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
     (hlocalized : BivariantClass.IsLocalizedExtension δ X i₁ i₂ (p : ℤ)
-      (chernClass₂ ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E) p) localized),
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        ((RingedSpace.modulePullbackDerived i₂.toShHom).obj E)
+        (RingedSpace.modulePullbackDerived_isPerfect i₂.toShHom E perfect)
+        (EnvelopeCaps.defined_pullback i₂ E defined) true p) localized),
     @BivariantClass.properPushforwardToTarget S _ δ _
         (Over.mk (i₂ ≫ X.hom)) X _ _
         (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X)
         (@AlgebraicGeometry.instIsProperOverHomMk X₂ X.left i₂
           ((IsClosedImmersion.iff_isProper_and_mono (f := i₂)).mp inferInstance).1
-          S X.hom) (p : ℤ) localized = chernClass E p)
+          S X.hom) (p : ℤ) localized = EnvelopeCaps.derivedClass δ classes E perfect defined true p)
 
 end AlgebraicGeometry.LocalizedChern

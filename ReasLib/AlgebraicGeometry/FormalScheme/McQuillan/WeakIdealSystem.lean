@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -95,13 +89,14 @@ def FundamentalSystem.ofSpfOnSpace (A : TopCommRingCat.{u}) (hA : IsWeaklyAdmiss
   hasBasis U := ofSpfOnSpace_hasBasis A hA e U
 
 /-- A nonempty family of ideal sheaves that is downward directed on every affine
-open is fundamental exactly when it is fundamental on an affine open covering. -/
+open is fundamental exactly when it is fundamental on an affine open covering on which all members are cut out. -/
 theorem isFundamentalSystem_iff_affineCover {X : FormalScheme.{u}}
     {ι : Type u} (I : ι → IdealSheafData X)
     (hne : Nonempty ι)
     (hdir : ∀ i j : ι, ∃ k : ι, ∀ U : X.affineOpens,
       (I k).ideal U ≤ (I i).ideal U ∧ (I k).ideal U ≤ (I j).ideal U)
-    {κ : Type u} (𝒰 : κ → X.affineOpens) (hcover : ⨆ j, (𝒰 j).1 = ⊤) :
+    {κ : Type u} (𝒰 : κ → X.affineOpens) (hcover : ⨆ j, (𝒰 j).1 = ⊤)
+    (hcut : ∀ i j, (I i).IsCutOutOn (𝒰 j)) :
     IsFundamentalSystem I ↔
       ∀ j, IsFundamentalSystemOfWeakIdeals (fun i ↦ (I i).ideal (𝒰 j)) :=
   sorry
@@ -118,7 +113,7 @@ theorem exists_fundamentalSystem_iff_affineCover {X : FormalScheme.{u}}
 
 /-- The functor of points `h_X` is a directed colimit of schemes along
 thickenings if and only if `X` admits a
-fundamental system of weak ideals of definition. -/
+fundamental system of weak ideals of definition cut out on affines. -/
 theorem exists_fundamentalSystem_iff_isDirectedColimit
     {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
@@ -128,7 +123,7 @@ theorem exists_fundamentalSystem_iff_isDirectedColimit
       (fun T : Scheme.{u} ↦ ∃ U : 𝒮.carrier, Nonempty (T ≅ 𝒮.toScheme.obj U)))
     (X : FormalScheme.{u})
     (hsize : ∃ T : 𝒮.carrier, X.size ≤ (𝒮.toScheme.obj T).size) :
-    Nonempty (FundamentalSystem X) ↔
+    (∃ S : FundamentalSystem X, ∀ i, (S.ideal i).IsCutOut) ↔
       ∃ (Λ : Type (max u v)) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·))
         (D : Λ ⥤ Sheaf (𝒮.bigTopology S) (Type (max u v))),
         IsDirectedAlgebraicSpaceThickeningColimit D ((sheafOfPoints 𝒮 S).obj X) ∧

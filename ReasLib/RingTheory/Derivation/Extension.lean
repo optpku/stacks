@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Regular.Defs
@@ -17,7 +11,7 @@ import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Extending derivations
 
-Absolute derivations extend uniquely to adic completions and localizations.  A derivation also
+Absolute derivations extend to adic completions and uniquely to localizations.  A derivation also
 extends across a finite-type algebra after multiplying by a sufficiently large power whenever an
 away localization identifies the two rings.
 
@@ -34,11 +28,12 @@ namespace Derivation.Extension
 
 variable {R : Type u} [CommRing R]
 
-/-- Lemma 15.48.1 (1): an absolute derivation of `R` has a unique extension to the `I`-adic
-completion of `R`. -/
+/-- Lemma 15.48.1 (1): an absolute derivation of `R` extends to the `I`-adic completion of `R`.
+Stacks constructs a canonical extension using the maps `R / Iⁿ → R / Iⁿ⁻¹`. Despite the historical
+name, this statement asserts existence only, not uniqueness among all algebraic derivations. -/
 @[stacks 07PE "Lemma 15.48.1 (1)"]
 theorem existsUnique_adicCompletion (D : Derivation ℤ R R) (I : Ideal R) :
-    ∃! Dhat : Derivation ℤ (AdicCompletion I R) (AdicCompletion I R),
+    ∃ Dhat : Derivation ℤ (AdicCompletion I R) (AdicCompletion I R),
       Dhat.compAlgebraMap R =
         (Algebra.linearMap R (AdicCompletion I R)).compDer D := sorry
 

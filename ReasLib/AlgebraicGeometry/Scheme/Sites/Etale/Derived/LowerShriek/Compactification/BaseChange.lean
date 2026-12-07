@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -664,10 +658,34 @@ def baseChange_domainTransition :
       HasWeakSheafify ((Over.mk f).left.smallEtaleTopology.over U) (ModuleCat.{u} Λ) :=
     fun U => inferInstanceAs
       (HasWeakSheafify (X.smallEtaleTopology.over U) (ModuleCat.{u} Λ))
+  letI : HasSheafCompose (Over.mk f).left.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
+    inferInstanceAs (HasSheafCompose X.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
+  letI : HasSheafify (Over.mk f).left.smallEtaleTopology AddCommGrpCat.{u} :=
+    inferInstanceAs (HasSheafify X.smallEtaleTopology AddCommGrpCat.{u})
+  letI : ∀ F : (Over.mk f).left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+      (etaleRestriction (Of.ι P)).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (Of.ι P : X ⟶ P.obj.right.left)).op.HasLeftKanExtension
+        (F : X.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f).left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+      (etaleRestriction (Of.ι P)).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (Of.ι P : X ⟶ P.obj.right.left)).op.HasLeftKanExtension
+        (F : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}))
+  letI : ∀ F : (Over.mk f).left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+      (etaleRestriction (Of.ι Q)).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (Of.ι Q : X ⟶ Q.obj.right.left)).op.HasLeftKanExtension
+        (F : X.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f).left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+      (etaleRestriction (Of.ι Q)).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (Of.ι Q : X ⟶ Q.obj.right.left)).op.HasLeftKanExtension
+        (F : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}))
   exact eqToHom (baseChangeDomain_def f g Q Λ) ≫
-    whiskerRight (@isoOfHom _ (Over.mk f) Λ _ (P) (Q) (φ)
-      _ _ derivedX _ _ derivedP _ _ derivedQ derivedY
-      _ _ (inferInstanceAs (HasSheafCompose X.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) (etaleModuleDerivedInverseImage g Λ) ≫
+    whiskerRight (isoOfHom (Over.mk f) Λ (P := P) (Q := Q) φ) (etaleModuleDerivedInverseImage g Λ) ≫
     eqToHom (baseChangeDomain_def f g P Λ).symm
 
 -- Local declaration justification (elaboration complexity): reduce the two fixed pullback compactifications while explicitly supplying their existing transition data.
@@ -740,12 +758,59 @@ def baseChange_codomainTransition :
       (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstanceAs
     ((ambient f g f' g' h_cart Q).smallEtaleTopology.PreservesSheafification
       (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
+  letI : HasSheafCompose (Over.mk f').left.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
+    inferInstanceAs (HasSheafCompose X'.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
+  letI : HasSheafify (Over.mk f').left.smallEtaleTopology AddCommGrpCat.{u} :=
+    inferInstanceAs (HasSheafify X'.smallEtaleTopology AddCommGrpCat.{u})
+  letI : ∀ U : (compactificationPullback f g f' g' h_cart P).obj.right.left.Etale,
+      HasWeakSheafify ((compactificationPullback f g f' g' h_cart P).obj.right.left.smallEtaleTopology.over U)
+        (ModuleCat.{u} Λ) :=
+    fun U => inferInstanceAs
+      (HasWeakSheafify ((ambient f g f' g' h_cart P).smallEtaleTopology.over U) (ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f').left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart P))).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (interiorLift f g f' g' h_cart P)).op.HasLeftKanExtension
+        (F : X'.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f').left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart P))).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (interiorLift f g f' g' h_cart P)).op.HasLeftKanExtension
+        (F : X'.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}))
+  letI : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart P))).op :=
+    inferInstanceAs
+      ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+        (etaleRestriction (interiorLift f g f' g' h_cart P)).op)
+  letI : ∀ U : (compactificationPullback f g f' g' h_cart Q).obj.right.left.Etale,
+      HasWeakSheafify ((compactificationPullback f g f' g' h_cart Q).obj.right.left.smallEtaleTopology.over U)
+        (ModuleCat.{u} Λ) :=
+    fun U => inferInstanceAs
+      (HasWeakSheafify ((ambient f g f' g' h_cart Q).smallEtaleTopology.over U) (ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f').left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart Q))).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (interiorLift f g f' g' h_cart Q)).op.HasLeftKanExtension
+        (F : X'.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ))
+  letI : ∀ F : (Over.mk f').left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart Q))).op.HasLeftKanExtension F :=
+    fun F => inferInstanceAs
+      ((etaleRestriction (interiorLift f g f' g' h_cart Q)).op.HasLeftKanExtension
+        (F : X'.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}))
+  letI : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+      (etaleRestriction (Of.ι (compactificationPullback f g f' g' h_cart Q))).op :=
+    inferInstanceAs
+      ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+        (etaleRestriction (interiorLift f g f' g' h_cart Q)).op)
   rw [baseChangeCodomain_def, baseChangeCodomain_def]
   unfold lowerShriekPullback
   exact whiskerLeft (etaleModuleDerivedInverseImage g' Λ)
-    (@isoOfHom _ (Over.mk f') Λ _ (compactificationPullback f g f' g' h_cart P) (compactificationPullback f g f' g' h_cart Q) (compactificationPullbackHom f g f' g' h_cart φ)
-      _ _ derivedXPrime _ _ derivedPullbackP _ _ derivedPullbackQ derivedYPrime
-      _ _ (inferInstanceAs (HasSheafCompose X'.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _)
+    (isoOfHom (Over.mk f') Λ
+      (P := compactificationPullback f g f' g' h_cart P)
+      (Q := compactificationPullback f g f' g' h_cart Q)
+      (compactificationPullbackHom f g f' g' h_cart φ))
 
 /-- Base change commutes with arbitrary compactification transitions on admissible complexes. -/
 theorem baseChange_naturality :

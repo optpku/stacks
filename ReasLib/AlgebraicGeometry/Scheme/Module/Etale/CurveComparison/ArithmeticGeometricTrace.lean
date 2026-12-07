@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ArithmeticDualSheafComparison
@@ -95,7 +89,16 @@ theorem card_invertible : IsUnit (Nat.card Λ : AlgebraicClosure k) := by
 /-- The normalized compact trace pairing is now assembled with the actual
 arithmetic inverse-Tate character sheaf. This is still on the specified
 smooth compactification; its forward map is the earlier explicit trace. -/
-def compactCharacterEquiv (a b : ℕ) (hab : a + b = 2) :=
+def compactCharacterEquiv (a b : ℕ) (hab : a + b = 2) :
+    ((etaleExtensionByZero j AddCommGrpCat.{u + 1}).obj
+      ((ActualSiteExt.moduleForget (geometricBaseChange X)
+        (ActualRootsModule.Coeff.{u} (Nat.card Λ))).obj
+        (coefficient Λ X ηbar N))).H a ≃+
+      CharacterModule (((Sheaf.functorH (geometricBaseChange X).smallEtaleTopology b).obj
+        ((ActualSiteExt.moduleForget (geometricBaseChange X)
+          (ActualRootsModule.Coeff.{u} (Nat.card Λ))).obj
+          ((associatedSheafFunctor (ActualRootsModule.Coeff.{u} (Nat.card Λ)) ηbar).obj
+            (ActualArithmeticDualSheaf.characterInput Λ X ηbar hΛ N))))) :=
   -- Local instance justification (defeq pin): the chosen over-field model has the same underlying open immersion.
   letI : IsOpenImmersion
       (show (ActualFiniteDualComparison.geometricCurve X).left ⟶ C.left from j) := hopen
@@ -121,6 +124,29 @@ def compactCharacterEquiv (a b : ℕ) (hab : a + b = 2) :=
   letI : Sheaf.IsFiniteTypeLocallyConstantModule
       (J := (ActualFiniteDualComparison.geometricCurve X).left.smallEtaleTopology)
       (coefficient Λ X ηbar N) := coefficient_finite Λ X ηbar N
+  -- Expose the supplied left Kan extension hypothesis at the explicit empty
+  -- diagram universe used by the pointwise trace API.
+  letI : ∀ G : (Over.left (ActualFiniteDualComparison.geometricCurve X)).Etaleᵒᵖ ⥤
+      AddCommGrpCat.{u + 1},
+      HasColimitsOfShape (Discrete PEmpty.{1})
+        ((etaleRestriction (show (Over.left (ActualFiniteDualComparison.geometricCurve X))
+          ⟶ C.left from j)).op.LeftExtension G) := fun G => by
+    letI : HasInitial ((etaleRestriction (show
+        (Over.left (ActualFiniteDualComparison.geometricCurve X)) ⟶ C.left from j)).op.LeftExtension G) :=
+      inferInstanceAs (HasInitial ((etaleRestriction j).op.LeftExtension G))
+    let c : ∀ F : Discrete PEmpty.{1} ⥤
+        (etaleRestriction (show (Over.left (ActualFiniteDualComparison.geometricCurve X))
+          ⟶ C.left from j)).op.LeftExtension G, Cocone F := fun F =>
+      Cocone.mk (⊥_ _)
+        ⟨(fun X => PEmpty.elim X.as), by
+          intro X Y f
+          exact X.as.elim⟩
+    refine ⟨fun F => ⟨c F, ?_⟩⟩
+    exact (isColimitEquivIsInitialOfIsEmpty
+      (C := (etaleRestriction (show (Over.left (ActualFiniteDualComparison.geometricCurve X))
+        ⟶ C.left from j)).op.LeftExtension G)
+      (c := c F)).symm
+      initialIsInitial
   (ActualGeometricTraceCharacter.traceCharacterEquiv
     (ActualFiniteDualComparison.geometricCurve X) C j (Nat.card Λ)
     (card_pos Λ) (card_invertible Λ hΛ) (coefficient Λ X ηbar N) a b hab).trans

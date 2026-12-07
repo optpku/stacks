@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
@@ -34,28 +28,28 @@ in universe `u + 1`. -/
 instance smallEtaleTopology_over_hasWeakSheafify_succ :
     ∀ U : smallEtaleSite X,
       HasWeakSheafify ((smallEtaleTopology X).over U) AddCommGrpCat.{u + 1} :=
-  sorry
+  by intro U; infer_instance
 
 /-- On every slice of the small étale topology, sheafification equivalences in universe `u + 1`
 are the locally bijective morphisms. -/
 instance smallEtaleTopology_over_wEqualsLocallyBijective_succ :
     ∀ U : smallEtaleSite X,
       ((smallEtaleTopology X).over U).WEqualsLocallyBijective AddCommGrpCat.{u + 1} :=
-  sorry
+  by intro U; infer_instance
 
 /-- Abelian-group-valued weak sheafification exists on every double slice of the small étale
 topology in universe `u + 1`. -/
 instance smallEtaleTopology_over_over_hasWeakSheafify_succ :
     ∀ (U : smallEtaleSite X) (V : Over U),
       HasWeakSheafify (((smallEtaleTopology X).over U).over V) AddCommGrpCat.{u + 1} :=
-  sorry
+  by intro U V; infer_instance
 
 /-- On every double slice of the small étale topology, sheafification equivalences in universe
 `u + 1` are the locally bijective morphisms. -/
 instance smallEtaleTopology_over_over_wEqualsLocallyBijective_succ :
     ∀ (U : smallEtaleSite X) (V : Over U),
       (((smallEtaleTopology X).over U).over V).WEqualsLocallyBijective AddCommGrpCat.{u + 1} :=
-  sorry
+  by intro U V; infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace
 
@@ -93,14 +87,23 @@ noncomputable def liftedSectionRestrict (F : commModules X)
     (X := liftedSection F U)
     (Y := liftedSectionRestrictTarget F i)
     { toFun := fun x ↦ ULift.up (F.val.map i x.down)
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by
+        intro x y
+        change ULift.up (F.val.map i (x.down + y.down)) =
+          ULift.up (F.val.map i x.down + F.val.map i y.down)
+        exact congrArg ULift.up ((F.val.map i).hom.map_add x.down y.down)
+      map_smul' := by
+        intro r x
+        change ULift.up (F.val.map i (r.down • x.down)) =
+          ULift.up ((commStructureSheaf X).obj.map i r.down •
+            (show F.val.obj V from F.val.map i x.down))
+        exact congrArg ULift.up (F.val.map_smul i r.down x.down) }
 
 /-- Applying lifted restriction recovers `ULift` of restriction of sections. -/
 theorem liftedSectionRestrict_apply (F : commModules X) {U V : (smallEtaleSite X)ᵒᵖ}
     (i : U ⟶ V) (x : liftedSection F U) :
     liftedSectionRestrict F i x = ULift.up (F.val.map i x.down) :=
-  sorry
+  rfl
 
 /-- Universe lift of a commutative module presheaf to `CommRingCat.{u + 1}`. -/
 noncomputable def liftedPresheaf (F : commModules X) :
@@ -109,8 +112,19 @@ noncomputable def liftedPresheaf (F : commModules X) :
         (commStructureSheafLift X)).obj where
   obj U := liftedSection F U
   map i := liftedSectionRestrict F i
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro U
+    ext x
+    change ULift.up (F.val.map (𝟙 U) x.down) = x
+    rw [F.val.map_id]
+    rfl
+  map_comp := by
+    intro U V W i j
+    ext x
+    change ULift.up (F.val.map (i ≫ j) x.down) =
+      ULift.up (F.val.map j (F.val.map i x.down))
+    rw [F.val.map_comp_apply]
+    rfl
 
 /-- The universe-lifted presheaf evaluates by `liftedSection`. -/
 theorem liftedPresheaf_obj (F : commModules X) (U : (smallEtaleSite X)ᵒᵖ) :
@@ -119,8 +133,16 @@ theorem liftedPresheaf_obj (F : commModules X) (U : (smallEtaleSite X)ᵒᵖ) :
 
 /-- The universe-lifted presheaf of a commutative module sheaf is a sheaf. -/
 theorem liftedPresheaf_isSheaf (F : commModules X) :
-    Presheaf.IsSheaf (smallEtaleTopology X) (liftedPresheaf F).presheaf :=
-  sorry
+    Presheaf.IsSheaf (smallEtaleTopology X) (liftedPresheaf F).presheaf := by
+  apply Presheaf.isSheaf_of_isSheaf_comp (smallEtaleTopology X) _
+    (forget AddCommGrpCat.{u + 1})
+  rw [isSheaf_iff_isSheaf_of_type]
+  change Presieve.IsSheaf (smallEtaleTopology X)
+    ((F.val.presheaf ⋙ forget AddCommGrpCat.{u}) ⋙ CategoryTheory.uliftFunctor.{u + 1})
+  apply Presieve.isSheaf_comp_uliftFunctor
+  rw [← isSheaf_iff_isSheaf_of_type]
+  exact Presheaf.isSheaf_comp_of_isSheaf (smallEtaleTopology X)
+    F.val.presheaf (forget AddCommGrpCat.{u}) F.isSheaf
 
 /-- Universe lift of a commutative `𝒪_X`-module to the `CommRingCat.{u + 1}` presentation. -/
 noncomputable def liftCommModule (F : commModules X) :
@@ -157,6 +179,6 @@ theorem internalHom_val_obj (F G : X.Modules) (U : (smallEtaleSite X)ᵒᵖ) :
       ModuleCat.of ((commStructureSheafLift X).obj.obj U)
         (SheafOfModules.RingedSite.InternalHom.LocalHom.{u + 1, u, u + 1}
           (commStructureSheafLift X) (liftModule F) (liftModule G) U) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

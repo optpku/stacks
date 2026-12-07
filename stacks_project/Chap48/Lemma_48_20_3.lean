@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -29,7 +23,8 @@ complex normalized relative to `ωS` on any other such cover, with the same unde
       (ωS : RingedSpace.ModuleDerived S.toRingedSpace) (hωS : ωS.IsDualizingComplex HS)
       (coverU coverV : FiniteSeparatedOpenCover f)
       (dualityU : ExceptionalInverseImageSetup f coverU)
-      (dualityV : ExceptionalInverseImageSetup f coverV)
       (K : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverU dualityU),
-      ∃ K' : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverV dualityV,
-        K'.complex = K.complex)
+      ∃ dualityV : ExceptionalInverseImageSetup f coverV,
+        ∃ K' : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverV dualityV,
+          K'.complex = K.complex ∧ K'.upperShriek = K.upperShriek ∧
+            K'.basePlus = K.basePlus)

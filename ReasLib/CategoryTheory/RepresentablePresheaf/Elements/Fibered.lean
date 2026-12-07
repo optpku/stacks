@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.RepresentablePresheaf.Elements.OverEquivalence
@@ -53,7 +47,7 @@ ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "underlying representable-elements comparison functor"]
 theorem toFunctor (X : C) :
     FiberedCategoryOver.Sets.toFunctor (comparison X) =
-      (overEquivalence X).functor := sorry
+      (overEquivalence X).functor := rfl
 
 /-- The bundled comparison sends the element represented by `f` to the slice object
 `Over.mk f`. -/
@@ -70,7 +64,7 @@ representable-elements equivalence. -/
 @[simp, stacks 0178 "representable-elements comparison map formula"]
 theorem map (X : C) {a b : h[X].Elementsᵒᵖ} (φ : a ⟶ b) :
     (FiberedCategoryOver.Sets.toFunctor (comparison X)).map φ =
-      (overEquivalence X).functor.map φ := sorry
+      (overEquivalence X).functor.map φ := rfl
 
 /-- The underlying object selected by the bundled comparison is the domain of the represented
 element. -/
@@ -110,7 +104,7 @@ functor of the ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "underlying inverse representable-elements comparison functor"]
 theorem toFunctor (X : C) :
     FiberedCategoryOver.Sets.toFunctor (inverse X) =
-      (overEquivalence X).inverse := sorry
+      (overEquivalence X).inverse := rfl
 
 end inverse
 
@@ -152,35 +146,35 @@ explicit comparison inverse. -/
 @[simp, stacks 0178 "representable-elements quasi-inverse functor formula"]
 theorem inverse (X : C) :
     (quasiInverse X).inverse =
-      FiberedCategoryOver.Sets.toBasedFunctor (comparison.inverse X) := sorry
+      FiberedCategoryOver.Sets.toBasedFunctor (comparison.inverse X) := rfl
 
 /-- The underlying forward unit transformation of the explicit quasi-inverse is the forward
 unit transformation of the ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "representable-elements quasi-inverse unit formula"]
 theorem unitIso.hom.toNatTrans (X : C) :
     (quasiInverse X).unitIso.hom.toNatTrans =
-      (overEquivalence X).unitIso.hom := sorry
+      (overEquivalence X).unitIso.hom := rfl
 
 /-- The underlying inverse unit transformation of the explicit quasi-inverse is the inverse
 unit transformation of the ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "representable-elements quasi-inverse inverse-unit formula"]
 theorem unitIso.inv.toNatTrans (X : C) :
     (quasiInverse X).unitIso.inv.toNatTrans =
-      (overEquivalence X).unitIso.inv := sorry
+      (overEquivalence X).unitIso.inv := rfl
 
 /-- The underlying forward counit transformation of the explicit quasi-inverse is the forward
 counit transformation of the ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "representable-elements quasi-inverse counit formula"]
 theorem counitIso.hom.toNatTrans (X : C) :
     (quasiInverse X).counitIso.hom.toNatTrans =
-      (overEquivalence X).counitIso.hom := sorry
+      (overEquivalence X).counitIso.hom := rfl
 
 /-- The underlying inverse counit transformation of the explicit quasi-inverse is the inverse
 counit transformation of the ordinary representable-elements equivalence. -/
 @[simp, stacks 0178 "representable-elements quasi-inverse inverse-counit formula"]
 theorem counitIso.inv.toNatTrans (X : C) :
     (quasiInverse X).counitIso.inv.toNatTrans =
-      (overEquivalence X).counitIso.inv := sorry
+      (overEquivalence X).counitIso.inv := rfl
 
 end quasiInverse
 
@@ -190,7 +184,8 @@ end quasiInverse
 instance isEquivalence (X : C) :
     BasedFunctor.IsEquivalence
       (FiberedCategoryOver.Sets.toBasedFunctor
-        (comparison X)) := sorry
+        (comparison X)) :=
+  (quasiInverse X).isEquivalence
 
 end comparison
 
@@ -210,13 +205,13 @@ namespace fiberedEquivalence
 canonical bundled comparison. -/
 @[simp, stacks 0178 "fibred representable-elements equivalence forward morphism"]
 theorem hom (X : C) :
-    (fiberedEquivalence X).hom = comparison X := sorry
+    (fiberedEquivalence X).hom = comparison X := rfl
 
 /-- The inverse morphism of the representable-elements equivalence is the lift of the selected
 explicit inverse based functor. -/
 @[simp, stacks 0178 "fibred representable-elements equivalence inverse morphism"]
 theorem inv (X : C) :
-    (fiberedEquivalence X).inv = comparison.inverse X := sorry
+    (fiberedEquivalence X).inv = comparison.inverse X := rfl
 
 /-! The unit computations of the representable-elements equivalence. -/
 namespace unit
@@ -228,7 +223,7 @@ theorem hom (X : C) :
     (fiberedEquivalence X).unit.hom.hom =
       (Bicategory.Equivalence.adjointifyUnit
         (comparison.quasiInverse X).unitIso
-        (comparison.quasiInverse X).counitIso).hom := sorry
+        (comparison.quasiInverse X).counitIso).hom := rfl
 
 /-- The underlying based inverse unit cell of the representable-elements equivalence is the
 inverse canonical adjustment of the selected based unit. -/
@@ -237,7 +232,7 @@ theorem inv (X : C) :
     (fiberedEquivalence X).unit.inv.hom =
       (Bicategory.Equivalence.adjointifyUnit
         (comparison.quasiInverse X).unitIso
-        (comparison.quasiInverse X).counitIso).inv := sorry
+        (comparison.quasiInverse X).counitIso).inv := rfl
 
 end unit
 
@@ -249,28 +244,28 @@ selected based counit. -/
 @[simp, stacks 0178 "fibred representable-elements equivalence counit"]
 theorem hom (X : C) :
     (fiberedEquivalence X).counit.hom.hom =
-      (comparison.quasiInverse X).counitIso.hom := sorry
+      (comparison.quasiInverse X).counitIso.hom := rfl
 
 /-- The underlying based inverse counit cell of the representable-elements equivalence is the
 inverse selected based counit. -/
 @[simp, stacks 0178 "fibred representable-elements equivalence inverse counit"]
 theorem inv (X : C) :
     (fiberedEquivalence X).counit.inv.hom =
-      (comparison.quasiInverse X).counitIso.inv := sorry
+      (comparison.quasiInverse X).counitIso.inv := rfl
 
 /-- The forward counit component of the fibred representable-elements equivalence is the
 forward counit component of the ordinary equivalence. -/
 @[simp, stacks 0178 "fibred representable-elements forward counit component"]
 theorem hom.app (X : C) (a : Over X) :
     (fiberedEquivalence X).counit.hom.hom.toNatTrans.app a =
-      (overEquivalence X).counitIso.hom.app a := sorry
+      (overEquivalence X).counitIso.hom.app a := rfl
 
 /-- The inverse counit component of the fibred representable-elements equivalence is the
 inverse counit component of the ordinary equivalence. -/
 @[simp, stacks 0178 "fibred representable-elements inverse counit component"]
 theorem inv.app (X : C) (a : Over X) :
     (fiberedEquivalence X).counit.inv.hom.toNatTrans.app a =
-      (overEquivalence X).counitIso.inv.app a := sorry
+      (overEquivalence X).counitIso.inv.app a := rfl
 
 end counit
 end fiberedEquivalence

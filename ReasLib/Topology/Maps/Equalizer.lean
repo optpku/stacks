@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Data.Rel
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -42,9 +37,19 @@ Mathlib already provides its inducing and injectivity part as `isEmbedding_graph
 theorem isClosedEmbedding_graph {f : X → Y} [T2Space Y] (hf : Continuous f) :
     Topology.IsClosedEmbedding fun x => (x, f x) := sorry
 
-/-- Lemma 5.3.2, tag 08ZF: the set-level closed-graph form of `isClosedEmbedding_graph`. -/
-@[stacks 08ZF]
-theorem isClosed_graph {f : X → Y} [T2Space Y] (hf : Continuous f) :
-    IsClosed (Set.univ.graphOn f) := sorry
-
 end Continuous
+
+section
+
+variable {X : Type*} {Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+-- Vendored from Mathlib.Topology.Separation.Hausdorff, commit d0207795ac79.
+-- Keep the upstream name, binder order, statement and proof in sync. At the mathlib bump,
+-- remove this declaration and use the upstream theorem directly (or alias it in a facade).
+-- This in-place copy needs the main agent's vendored-allowlist entry until then.
+/-- The graph of a continuous function into a Hausdorff space is closed. -/
+@[stacks 08ZF]
+theorem Continuous.isClosed_graph [T2Space X] {f : Y → X} (hf : Continuous f) : IsClosed f.graph :=
+  isClosed_eq (hf.comp continuous_fst) continuous_snd
+
+end

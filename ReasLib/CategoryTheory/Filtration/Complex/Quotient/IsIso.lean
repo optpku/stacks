@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Quotient
@@ -48,11 +42,5 @@ noncomputable instance subquotientMap_isIso (f : K ⟶ L) {p q : ℤ} (hpq : p �
 @[stacks 0BKI "isomorphism on filtered-complex subquotient components"]
 noncomputable instance subquotientMap_f_isIso (f : K ⟶ L) (n : ℤ) {p q : ℤ} (hpq : p ≤ q)
     [IsIso f] : IsIso ((subquotientMap f hpq).f n) := sorry
-
-variable (f : K ⟶ L) [IsIso f]
-#synth IsIso (quotientMap f 0)
-#synth IsIso ((quotientMap f 0).f 0)
-#synth IsIso (subquotientMap f (le_refl (0 : ℤ)))
-#synth IsIso ((subquotientMap f (le_refl (0 : ℤ))).f 0)
 
 end CategoryTheory.FilteredComplex

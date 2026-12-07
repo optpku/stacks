@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.LocallyConstant.Basic
@@ -77,10 +71,10 @@ variable [∀ U : C, HasWeakSheafify (J.over U) (ModuleCat.{w} Λ)]
 variable [Abelian (Sheaf J (ModuleCat.{w} Λ))]
 variable [∀ U : C, Abelian (Sheaf (J.over U) (ModuleCat.{w} Λ))]
 
-/-- Module categories are canonically preadditive. -/
-instance moduleCatPreadditive :
+/-- Compatibility reference to mathlib’s canonical preadditive module-category structure. -/
+abbrev moduleCatPreadditive :
     Preadditive (ModuleCat.{w} Λ) :=
-  (inferInstance : Abelian (ModuleCat.{w} Λ)).toPreadditive
+  inferInstance
 
 /-- Sheaves of modules inherit the canonical preadditive structure from their abelian structure. -/
 instance sheafModulePreadditive :

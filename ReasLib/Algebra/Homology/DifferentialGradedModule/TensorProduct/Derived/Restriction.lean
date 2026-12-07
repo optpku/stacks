@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom.Restriction.Derived.Opposite
@@ -32,6 +26,8 @@ namespace DifferentialGradedModule.TensorProduct.Derived
 
 variable {R : Type u} [CommRing R]
 variable {A B C : CochainDGAlgebra.{u, x} R}
+variable [∀ n : ℤ, Small.{v} (A.X n)] [∀ n : ℤ, Small.{v} (B.X n)]
+  [∀ n : ℤ, Small.{v} (C.X n)]
 
 namespace FixedLeft
 
@@ -51,7 +47,23 @@ def restrictionSourceMap (φ : A ⟶ B)
     restrictionSource.{u, x, v, w} φ N ⟶ source N where
   app M := DerivedCategory.Q.map
     (DifferentialGradedModule.TensorProduct.restrictMap φ M.obj N)
-  naturality := sorry
+  naturality := by
+    intro M M' f
+    refine Quotient.inductionOn f ?_
+    intro f
+    change DerivedCategory.Q.map
+        (TensorProduct.mapRight
+          (LeftDifferentialGradedModule.unop (φ.opposite.restrictModule N))
+          (φ.restrictHom (DifferentialGradedModule.compHomToHom f))) ≫
+        DerivedCategory.Q.map (TensorProduct.restrictMap φ M'.obj N) =
+      DerivedCategory.Q.map (TensorProduct.restrictMap φ M.obj N) ≫
+        DerivedCategory.Q.map
+          (TensorProduct.mapRight (LeftDifferentialGradedModule.unop N)
+            (DifferentialGradedModule.compHomToHom f))
+    rw [← Functor.map_comp, ← Functor.map_comp]
+    exact congrArg DerivedCategory.Q.map
+      (TensorProduct.mapRight_restrictMap φ
+        (DifferentialGradedModule.compHomToHom f) N)
 
 /-- Relative derived tensor over `A` after derived restriction of the right factor from `B`,
 with a fixed restricted left DG-module representative. -/
@@ -74,7 +86,13 @@ noncomputable def restrictedCounit (φ : A ⟶ B)
         ((CochainDGAlgebra.Hom.Derived.restrictionFac φ).hom.app M) ≫
       (counit (φ.opposite.restrictModule N)).app
         ((φ.restrictDgFunctor.mapK).obj M)
-  naturality := sorry
+  naturality := by
+    intro M M' f
+    exact ((Functor.whiskerRight
+      (CochainDGAlgebra.Hom.Derived.restrictionFac φ).hom
+      (functor (φ.opposite.restrictModule N))) ≫
+        Functor.whiskerLeft φ.restrictDgFunctor.mapK
+          (counit (φ.opposite.restrictModule N))).naturality f
 
 /-- The canonical restriction comparison for relative derived tensor with a fixed left
 DG-module representative. -/
@@ -94,7 +112,8 @@ theorem restrictionMap_fac (φ : A ⟶ B)
     Functor.whiskerLeft (DifferentialGradedModule.Derived.Q B)
           (restrictionMap.{u, x, v, w} φ N) ≫
         counit N =
-      restrictedCounit φ N ≫ restrictionSourceMap φ N := sorry
+      restrictedCounit φ N ≫ restrictionSourceMap φ N := by
+  exact Functor.leftDerivedNatTrans_fac _ _ _ _ _ _
 
 end FixedLeft
 
@@ -141,7 +160,16 @@ noncomputable def restrictedFactorizationIso (φ : A ⟶ B) :
               ((CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite).hom.app N) ≫
             (LeftFactor.factorizationIso A).hom.app
               ((φ.opposite.restrictDgFunctor.mapK).obj N))
-      naturality := sorry }
+      naturality := by
+        intro N N' f
+        exact (Functor.whiskerRight
+          (Functor.whiskerRight
+              (CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite).hom
+              (LeftFactor.functor A) ≫
+            Functor.whiskerLeft φ.opposite.restrictDgFunctor.mapK
+              (LeftFactor.factorizationIso A).hom)
+          ((Functor.whiskeringLeft _ _ _).obj
+            (CochainDGAlgebra.Hom.Derived.restriction φ))).naturality f }
   inv :=
     { app := fun N ↦
         Functor.whiskerLeft (CochainDGAlgebra.Hom.Derived.restriction φ)
@@ -149,9 +177,34 @@ noncomputable def restrictedFactorizationIso (φ : A ⟶ B) :
                 ((φ.opposite.restrictDgFunctor.mapK).obj N) ≫
             (LeftFactor.functor A).map
               ((CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite).inv.app N))
-      naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      naturality := by
+        intro N N' f
+        exact (Functor.whiskerRight
+          (Functor.whiskerLeft φ.opposite.restrictDgFunctor.mapK
+              (LeftFactor.factorizationIso A).inv ≫
+            Functor.whiskerRight
+              (CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite).inv
+              (LeftFactor.functor A))
+          ((Functor.whiskeringLeft _ _ _).obj
+            (CochainDGAlgebra.Hom.Derived.restriction φ))).naturality f }
+  hom_inv_id := by
+    exact (Functor.isoWhiskerRight
+      (Functor.isoWhiskerRight
+          (CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite)
+          (LeftFactor.functor A) ≪≫
+        Functor.isoWhiskerLeft φ.opposite.restrictDgFunctor.mapK
+          (LeftFactor.factorizationIso A))
+      ((Functor.whiskeringLeft _ _ _).obj
+        (CochainDGAlgebra.Hom.Derived.restriction φ))).hom_inv_id
+  inv_hom_id := by
+    exact (Functor.isoWhiskerRight
+      (Functor.isoWhiskerRight
+          (CochainDGAlgebra.Hom.Derived.restrictionFac φ.opposite)
+          (LeftFactor.functor A) ≪≫
+        Functor.isoWhiskerLeft φ.opposite.restrictDgFunctor.mapK
+          (LeftFactor.factorizationIso A))
+      ((Functor.whiskeringLeft _ _ _).obj
+        (CochainDGAlgebra.Hom.Derived.restriction φ))).inv_hom_id
 
 /-- The restricted left-factor functor is the canonical localization lift of its homotopy
 source. -/
@@ -219,7 +272,7 @@ noncomputable def mapOver (φ : A ⟶ B)
 
 /-- `mapOver` along an identity DGA map is ordinary bifunctoriality after the canonical
 identity restriction comparisons are removed. -/
-theorem mapOver_id (A : CochainDGAlgebra.{u, x} R)
+theorem mapOver_id (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)]
     {M M' : DifferentialGradedModule.Derived.Category.{u, v} A}
     {N N' : DifferentialGradedModule.Derived.Category.{u, w} A.opposite}
     (f : M ⟶ (CochainDGAlgebra.Hom.Derived.restriction
@@ -235,7 +288,7 @@ theorem mapOver_id (A : CochainDGAlgebra.{u, x} R)
 
 /-- The canonical identity restriction comparisons give the identity map under `mapOver`. -/
 @[simp]
-theorem mapOver_refl (A : CochainDGAlgebra.{u, x} R)
+theorem mapOver_refl (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)]
     (M : DifferentialGradedModule.Derived.Category.{u, v} A)
     (N : DifferentialGradedModule.Derived.Category.{u, w} A.opposite) :
     mapOver (𝟙 A : CochainDGAlgebra.Hom A A)

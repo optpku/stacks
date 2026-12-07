@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.WeilCohomology.MotivicRealization
 
@@ -27,8 +23,8 @@ concentrating `G(𝟙(1))` in degree `-2` determine the classical Weil data sati
 #check (WeilCohomology.MotivicRealization.existsClassicalCore :
     ∀ {k : Type u} [Field k] [IsAlgClosed k]
       {F : Type v} [Field F] [CharZero F]
-      (G : ChowMotive k
-        (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k) ⥤
+      (G : CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k) ⥤
           GradedObject ℤ (ModuleCat F))
       [G.Linear ℚ] [G.Monoidal],
       IsKoszulBraided G →

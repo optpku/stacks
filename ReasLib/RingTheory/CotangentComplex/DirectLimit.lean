@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CotangentComplex.Functoriality
@@ -242,7 +236,11 @@ theorem toTarget_component_compatible
     (x : component (R := R) (S := S) (σ := σ) n i) :
     ((toTarget ρ σ hcomm j).f n).hom (((transition ρ σ hcomm h).f n).hom x) =
       ((toTarget ρ σ hcomm i).f n).hom x :=
-  sorry
+  by
+    have hh := congrArg (fun q => q.f n)
+      (toTarget_comp_transition ρ σ hcomm h)
+    rw [HomologicalComplex.comp_f] at hh
+    simpa only [ModuleCat.comp_apply] using congrArg (fun q => q.hom x) hh
 
 end Stage
 
@@ -287,7 +285,13 @@ theorem differential_shape
           (σ i j h).comp (algebraMap (R i) (S i)))
     (n m : ℤ) (h : ¬ (ComplexShape.up ℤ).Rel n m) :
     differential ρ σ hcomm n m = 0 :=
-  sorry
+  by
+    letI : DecidableEq I := Classical.decEq I
+    apply ModuleCat.hom_ext
+    apply Module.DirectLimit.hom_ext
+    intro i
+    ext x
+    simp [differential, fun i => (Stage.complex (R := R) (S := S) (σ := σ) i).shape n m h]
 
 /-- The direct-limit cochain complex formed from the stagewise cotangent complexes
 after extending scalars to the target direct limit. -/
@@ -301,7 +305,8 @@ noncomputable def complex
   X n := component ρ σ n hcomm
   d n m := differential ρ σ hcomm n m
   shape := differential_shape ρ σ hcomm
-  d_comp_d' := sorry
+  d_comp_d' := by
+    sorry
 
 /-- The degree-`n` object of the direct-limit model is the corresponding component. -/
 theorem complex_X

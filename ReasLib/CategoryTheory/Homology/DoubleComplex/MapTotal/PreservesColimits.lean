@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.DoubleComplex.MapTotal
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
 # Functors preserving unbounded total complexes
@@ -50,20 +45,43 @@ that degree is invertible. -/
 @[stacks 0132 "preserved total-degree comparison"]
 theorem component_isIso_of_preservesTotalDegreeCoproducts
     [PreservesTotalDegreeCoproducts F K c₁₂] (n : I₁₂) :
-    IsIso (component F K c₁₂ n) := sorry
+    IsIso (component F K c₁₂ n) := by
+  letI : PreservesColimit
+      (Discrete.functor (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) n)) F :=
+    ‹PreservesTotalDegreeCoproducts F K c₁₂› n
+  let h₁ := ((F.mapHomologicalComplex₂ c₁ c₂).obj K).toGradedObject.isColimitCofanMapObj
+    (ComplexShape.π c₁ c₂ c₁₂) n
+  let h₂ := (Cofan.isColimitMapCoconeEquiv F _ _)
+    (isColimitOfPreserves F
+      (K.toGradedObject.isColimitCofanMapObj (ComplexShape.π c₁ c₂ c₁₂) n))
+  let e := h₁.coconePointUniqueUpToIso h₂
+  have he : component F K c₁₂ n = e.hom := by
+    apply HomologicalComplex₂.total.hom_ext (K := (F.mapHomologicalComplex₂ c₁ c₂).obj K)
+    intro i j h
+    change _ = Sigma.ι _ ⟨(i, j), h⟩ ≫ e.hom
+    rw [component, HomologicalComplex₂.ι_totalDesc]
+    exact (IsColimit.comp_coconePointUniqueUpToIso_hom h₁ h₂
+      (Discrete.mk (⟨(i, j), h⟩ : (ComplexShape.π c₁ c₂ c₁₂) ⁻¹' {n}))).symm
+  rw [he]
+  infer_instance
 
 /-- An additive functor preserving all coproducts used by a double complex commutes with its
 possibly unbounded total complex. -/
 @[stacks 07A4 "pullback commutes with unbounded totalization"]
 theorem isIso_of_preservesTotalDegreeCoproducts
     [PreservesTotalDegreeCoproducts F K c₁₂] :
-    IsIso (hom F K c₁₂) := sorry
+    IsIso (hom F K c₁₂) := by
+  letI (n : I₁₂) : IsIso ((hom F K c₁₂).f n) :=
+    component_isIso_of_preservesTotalDegreeCoproducts F K c₁₂ n
+  exact HomologicalComplex.Hom.isIso_of_components _
 
 /-- Preservation of all colimits of the relevant universe implies preservation of the
 coproducts in every total degree. -/
 @[stacks 0132 "cocontinuous functors commute with totalization"]
 theorem isIso_of_preservesColimits
     [PreservesColimitsOfSize.{max w₁ w₂, max w₁ w₂} F] :
-    IsIso (hom F K c₁₂) := sorry
+    IsIso (hom F K c₁₂) := by
+  letI : PreservesTotalDegreeCoproducts F K c₁₂ := fun _ ↦ inferInstance
+  exact isIso_of_preservesTotalDegreeCoproducts F K c₁₂
 
 end HomologicalComplex₂.Total.Map.Comparison

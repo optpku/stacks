@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.Derived
@@ -129,43 +123,49 @@ theorem isPseudoCoherentRelativeTo_iff_of_intermediate_isPseudoCoherentRelativeT
 intermediate-base comparison. -/
 
 /-- Lemma 15.83.7 (1): over a pseudo-coherent ring map, relative `m`-pseudo-coherence agrees
-with absolute `m`-pseudo-coherence. -/
+with absolute `m`-pseudo-coherence after lifting to a universe containing `A`. -/
 @[stacks 0DHQ "(1), relative and absolute m-pseudo-coherence"]
 theorem isMPseudoCoherentRelativeTo_iff_isMPseudoCoherent_of_isPseudoCoherentRingMap
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
     [(algebraMap R A).IsPseudoCoherentRingMap]
-    (K : DerivedCategory (ModuleCat A)) (m : ℤ) :
-    K.IsMPseudoCoherentRelativeTo R m ↔ K.IsMPseudoCoherent m := sorry
+    (K : DerivedCategory (ModuleCat.{w} A)) (m : ℤ) :
+    K.IsMPseudoCoherentRelativeTo R m ↔
+      ((ModuleCat.uliftFunctor.{v, w} A).mapDerivedCategory.obj K).IsMPseudoCoherent m := sorry
 /- Proof strategy: obtain relative pseudo-coherence of the target regular module from
 `Algebra.targetRegularModule_isPseudoCoherentRelativeTo_of_isPseudoCoherentRingMap`, apply the
 intermediate-base comparison with intermediate ring `A`, and identify relative coherence over
 `A` with absolute coherence using the self comparison. -/
 
 /-- Lemma 15.83.7 (2): over a pseudo-coherent ring map, relative pseudo-coherence agrees with
-absolute pseudo-coherence. -/
+absolute pseudo-coherence after lifting to a universe containing `A`. -/
 @[stacks 0DHQ "(2), relative and absolute pseudo-coherence"]
 theorem isPseudoCoherentRelativeTo_iff_isPseudoCoherent_of_isPseudoCoherentRingMap
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
     [(algebraMap R A).IsPseudoCoherentRingMap]
-    (K : DerivedCategory (ModuleCat A)) :
-    K.IsPseudoCoherentRelativeTo R ↔ K.IsPseudoCoherent := sorry
+    (K : DerivedCategory (ModuleCat.{w} A)) :
+    K.IsPseudoCoherentRelativeTo R ↔
+      ((ModuleCat.uliftFunctor.{v, w} A).mapDerivedCategory.obj K).IsPseudoCoherent := sorry
 /- Proof strategy: repeat the preceding argument with the unbounded intermediate-base theorem, or
 apply its `m`-version at every bound. -/
 
-/-- Relative `m`-pseudo-coherence over a ring itself is absolute `m`-pseudo-coherence. -/
+/-- Relative `m`-pseudo-coherence over a ring itself is absolute `m`-pseudo-coherence
+after the same universe lift. -/
 @[stacks 0DHQ "relative m-pseudo-coherence over the base ring itself"]
 theorem isMPseudoCoherentRelativeTo_self_iff
-    {A : Type u} [CommRing A] (K : DerivedCategory (ModuleCat A)) (m : ℤ) :
-    K.IsMPseudoCoherentRelativeTo A m ↔ K.IsMPseudoCoherent m := sorry
+    {A : Type u} [CommRing A] (K : DerivedCategory (ModuleCat.{w} A)) (m : ℤ) :
+    K.IsMPseudoCoherentRelativeTo A m ↔
+      ((ModuleCat.uliftFunctor.{u, w} A).mapDerivedCategory.obj K).IsMPseudoCoherent m := sorry
 /- Proof strategy: use the identity finite polynomial presentation and the derived restriction
-functor for `RingHom.id A`; simplify that functor to the identity and unfold the absolute
+functor for `RingHom.id A`; identify its lifted restriction with the ulift functor and unfold the absolute
 `m`-pseudo-coherence predicate. -/
 
-/-- Relative pseudo-coherence over a ring itself is absolute pseudo-coherence. -/
+/-- Relative pseudo-coherence over a ring itself is absolute pseudo-coherence
+after the same universe lift. -/
 @[stacks 0DHQ "relative pseudo-coherence over the base ring itself"]
 theorem isPseudoCoherentRelativeTo_self_iff
-    {A : Type u} [CommRing A] (K : DerivedCategory (ModuleCat A)) :
-    K.IsPseudoCoherentRelativeTo A ↔ K.IsPseudoCoherent := sorry
+    {A : Type u} [CommRing A] (K : DerivedCategory (ModuleCat.{w} A)) :
+    K.IsPseudoCoherentRelativeTo A ↔
+      ((ModuleCat.uliftFunctor.{u, w} A).mapDerivedCategory.obj K).IsPseudoCoherent := sorry
 /- Proof strategy: apply `isMPseudoCoherentRelativeTo_self_iff` for every integer bound and unfold
 the two unbounded pseudo-coherence predicates. -/
 

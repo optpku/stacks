@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom.QuasiIso.Basic
@@ -75,7 +69,8 @@ noncomputable def equivalence (f : A ⟶ B) (hf : CochainDGAlgebra.quasiIso f) :
 /-- The forward functor of the canonical equivalence is derived extension of scalars. -/
 @[stacks 09S6 "forward functor of the derived DGA equivalence"]
 theorem equivalence_functor (f : A ⟶ B) (hf : CochainDGAlgebra.quasiIso f) :
-    (equivalence f hf).functor = extension f := sorry
+    (equivalence f hf).functor = extension.{u, v, 0} f := by
+  rfl
 
 /-- The inverse functor of the canonical equivalence is derived restriction of scalars. -/
 @[stacks 09S6 "inverse functor of the derived DGA equivalence"]
@@ -98,7 +93,8 @@ scalars. -/
 @[stacks 09S6 "forward functor of the linear derived DGA equivalence"]
 theorem triangulatedEquivalence_functor
     (f : A ⟶ B) (hf : CochainDGAlgebra.quasiIso f) :
-    (triangulatedEquivalence f hf).functor = extension f := sorry
+    (triangulatedEquivalence f hf).functor = extension.{u, v, 0} f := by
+  rfl
 
 /-- The inverse functor of the induced linear triangulated equivalence is derived restriction of
 scalars. -/

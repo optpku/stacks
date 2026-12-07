@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
@@ -166,7 +160,7 @@ def baseChangeToFibre
     {X' : AlgebraicSpace S} (g' : X' ⟶ X) (f' : X' ⟶ Y')
     (hf : g' ≫ f = f' ≫ g) :
     (domainInverseImage f deg L ψ g').X ⟶ fibreProduct g hF :=
-  ReasLibPullback.pullbackLift g (toAlgebraicSpace_hom F hF)
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift g (toAlgebraicSpace_hom F hF)
     (pullback.snd (domain f deg L ψ).ι g' ≫ f')
     (pullback.fst (domain f deg L ψ).ι g' ≫ canonicalMap f deg hF L ψ)
     (by
@@ -246,7 +240,7 @@ theorem baseChangeToFibre_snd
     (hf : g' ≫ f = f' ≫ g) :
     baseChangeToFibre f deg L ψ hF g g' f' hf ≫ fibreProduct_snd g hF =
       pullback.fst (domain f deg L ψ).ι g' ≫ canonicalMap f deg hF L ψ :=
-  ReasLibPullback.pullbackLift_snd _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _
 
 /-- `TwistComparison.alongInverseImage` is the reassociated pullback of `θ` along the first
 projection of `(g')^{-1}(U(ψ))`. -/
@@ -305,7 +299,27 @@ theorem domainRestrictAlong_laws
       TypeCat.ofHom (fun (x : (domainSubfunctor f' deg' ((Modules.pullback g').obj L)
         (pullbackHomAlongSquare f deg L ψ g hAlg g' f' hf)).toFunctor.obj T) ↦
           (⟨g'.app T x.1, h T x⟩ : (domainSubfunctor f deg L ψ).toFunctor.obj T)) ≫
-        (domainSubfunctor f deg L ψ).toFunctor.map k := sorry
+        (domainSubfunctor f deg L ψ).toFunctor.map k := by
+  refine ⟨?_, ?_⟩
+  · intro T x
+    change memDomain f deg L ψ (pointHom (g'.app T x.1))
+    have hx := (memDomain_square f deg L ψ g hAlg g' f' hf
+      (pointHom x.1)).mp x.2
+    have he : pointHom (g'.app T x.1) = pointHom x.1 ≫ g' := by
+      apply yonedaEquiv.injective
+      change (yonedaEquiv (X := T.unop) (F := X.functorOfPoints))
+        ((yonedaEquiv (X := T.unop) (F := X.functorOfPoints)).symm
+          (g'.app T x.1)) =
+        g'.app T ((yonedaEquiv (X := T.unop) (F := X'.functorOfPoints))
+          ((yonedaEquiv (X := T.unop) (F := X'.functorOfPoints)).symm x.1))
+      simp only [Equiv.apply_symm_apply]
+    rw [he]
+    exact hx
+  · intro T T' k
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    exact g'.naturality_apply k x.1
 
 /-- Restriction of `g'` along the canonical opens, as a morphism
 `U(ψ') ⟶ U(ψ)`. -/
@@ -344,7 +358,12 @@ theorem domainRestrictAlong_comp
       (domain f' deg' ((Modules.pullback g').obj L)
         (pullbackHomAlongSquare f deg L ψ g hAlg g' f' hf)).ι ≫
         g' :=
-  sorry
+  by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The restriction on points lands in the prescribed domain and is natural. -/
 theorem domainBaseChangeInv_laws
@@ -403,7 +422,12 @@ theorem domainBaseChangeInv_comp
         (domain f' deg' ((Modules.pullback g').obj L)
         (pullbackHomAlongSquare f deg L ψ g hAlg g' f' hf)).ι =
       (domainInverseImage f deg L ψ g').ι :=
-  sorry
+  by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The two canonical domain maps are mutually inverse. -/
 theorem domainBaseChangeIso_laws
@@ -533,8 +557,10 @@ theorem baseChangeMap_comp_twists
     (hf : g' ≫ f = f' ≫ g) :
     baseChangeMap f deg L ψ hF g hAlg hF' g' f' hf ≫
         CanonicalTwists.BaseChange.map g hAlg hF hF' =
-      pullback.fst (domain f deg L ψ).ι g' ≫ canonicalMap f deg hF L ψ :=
-  sorry
+      pullback.fst (domain f deg L ψ).ι g' ≫ canonicalMap f deg hF L ψ := by
+  simp only [baseChangeMap, CanonicalTwists.BaseChange.map, Category.assoc,
+    Iso.inv_hom_id_assoc]
+  exact baseChangeToFibre_snd f deg L ψ hF g g' f' hf
 
 /-- Pullback of `θ` along `(g')^{-1}(U(ψ))`, transported to the canonical twists of
 relative Proj of `𝒜'` by `CanonicalTwists.BaseChange.degreeIso`. -/

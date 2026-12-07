@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- Import decisions:
@@ -41,6 +35,8 @@ thin, while the groupoid part makes it locally groupoidal.
 
 variable {C : Type u} [Category.{v} C]
 
+set_option backward.isDefEq.respectTransparency false
+
 namespace BasedCategory
 
 /-- The object property on `BasedCategory C` selecting projections fibred in setoids. -/
@@ -52,21 +48,33 @@ abbrev isFiberedInSetoids (C : Type u) [Category.{v} C] :
 object properties on `BasedCategory C`. -/
 theorem isFiberedInSetoids.le_isFiberedInGroupoids :
     (isFiberedInSetoids C : ObjectProperty (BasedCategory.{vS, w} C)) ≤
-      (isFiberedInGroupoids C : ObjectProperty (BasedCategory.{vS, w} C)) := sorry
+      (isFiberedInGroupoids C : ObjectProperty (BasedCategory.{vS, w} C)) := fun X hX ↦ hX.toInGroupoids
 /- Proof strategy: apply `Functor.IsFibered.InSetoids.toInGroupoids` to each projection. -/
 
 /-- Being fibred in setoids is invariant under equivalence in the fixed bicategory
 `BasedCategory C`. -/
 theorem inSetoids_iff_of_equivalence
     {X Y : BasedCategory.{vS, w} C} (e : X ≌ Y) :
-    Functor.IsFibered.InSetoids X.p ↔ Functor.IsFibered.InSetoids Y.p := sorry
+    Functor.IsFibered.InSetoids X.p ↔ Functor.IsFibered.InSetoids Y.p := by
+  have transport {X Y : BasedCategory.{vS, w} C} (e : X ≌ Y)
+      (hX : Functor.IsFibered.InSetoids X.p) : Functor.IsFibered.InSetoids Y.p := by
+    letI : X.p.Faithful := hX.toFaithful
+    have ei : e.inv.toFunctor ⋙ e.hom.toFunctor ≅ 𝟭 Y.obj :=
+      (BasedNatTrans.forgetful Y Y).mapIso e.counit
+    letI : e.inv.toFunctor.Faithful := Functor.Faithful.of_comp_iso ei
+    have hf : (e.inv.toFunctor ⋙ X.p).Faithful := inferInstance
+    exact {
+      toInGroupoids := (BasedCategory.Equivalence.inGroupoids_iff e).mp hX.toInGroupoids
+      toFaithful := e.inv.w ▸ hf }
+  exact ⟨transport e, transport e.symm⟩
 /- Proof strategy: transport the groupoid-fibration component along the based equivalence and
 transport faithfulness in both directions through its quasi-inverse. -/
 
 /-- Being fibred in setoids is invariant under equivalence over the fixed base, so the selected
 full subbicategory is replete. -/
 instance isFiberedInSetoids.isClosedUnderEquivalences (C : Type u) [Category.{v} C] :
-    (isFiberedInSetoids C).IsClosedUnderEquivalences := sorry
+    (isFiberedInSetoids C).IsClosedUnderEquivalences where
+  of_equivalence e hX := (inSetoids_iff_of_equivalence e).mp hX
 /- Proof strategy: apply `inSetoids_iff_of_equivalence` in the forward direction. -/
 
 end BasedCategory
@@ -136,7 +144,7 @@ abbrev p (X : FiberedCategoryOver.Setoids C) :=
 /-- The canonical projection of `ofFunctor p` is the supplied functor `p`. -/
 @[simp]
 theorem ofFunctor.p {S : Type w} [Category.{vS} S] (p : S ⥤ C)
-    [Functor.IsFibered.InSetoids p] : (ofFunctor p).p = p := sorry
+    [Functor.IsFibered.InSetoids p] : (ofFunctor p).p = p := rfl
 /- Proof strategy: unfold `ofFunctor`, `FiberedCategoryOver.Setoids.p`, and
 `BasedCategory.ofFunctor`; the stored projection is definitionally `p`. -/
 
@@ -150,13 +158,33 @@ instance projectionInSetoids (X : FiberedCategoryOver.Setoids C) :
 
 /-- Every hom-category of categories fibred in setoids is thin. -/
 @[stacks 02Y1 "setoid-fibred Hom categories are thin"]
-instance homIsThin (X Y : FiberedCategoryOver.Setoids C) : Quiver.IsThin (X ⟶ Y) := sorry
+instance homIsThin (X Y : FiberedCategoryOver.Setoids C) : Quiver.IsThin (X ⟶ Y) := by
+  letI : Y.p.Faithful := Y.property.toFaithful
+  intro F G
+  refine ⟨fun α β ↦ ?_⟩
+  apply InducedBicategory.hom₂_ext
+  apply BasedNatTrans.ext
+  apply NatTrans.ext
+  funext x
+  apply Y.p.map_injective
+  letI := α.hom.isHomLift' x
+  letI := β.hom.isHomLift' x
+  rw [IsHomLift.fac' Y.p (𝟙 (X.p.obj x)) (α.hom.toNatTrans.app x),
+    IsHomLift.fac' Y.p (𝟙 (X.p.obj x)) (β.hom.toNatTrans.app x)]
 /- Proof strategy: each vertical based natural-transformation component is identified by
 faithfulness of the target projection. -/
 
 /-- Categories fibred in setoids form a `(2,1)`-category. -/
 @[stacks 02Y1 "categories fibred in setoids are locally groupoidal"]
-instance locallyGroupoid : IsLocallyGroupoid (FiberedCategoryOver.Setoids C) := sorry
+instance locallyGroupoid : IsLocallyGroupoid (FiberedCategoryOver.Setoids C) := by
+  intro X Y
+  letI : Functor.IsFibered.InGroupoids Y.p := Y.property.toInGroupoids
+  constructor
+  intro F G α
+  let e : F ≅ G :=
+    InducedBicategory.isoMk (BasedNatTrans.isoOfTargetInGroupoids α.hom)
+  change IsIso e.hom
+  infer_instance
 /- Proof strategy: use the groupoid-fibred structure of the target projection in each ambient
 based-functor hom category. -/
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.IntervalSplit.Basic
@@ -23,7 +17,7 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
   [HasFiniteBiproducts C]
@@ -48,4 +42,4 @@ theorem arrow_comp_π_eq_zero_of_not_le (p : ℤ) (i : Set.Icc a b) (hi : ¬ p �
 
 end IntervalSplit.Stage
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

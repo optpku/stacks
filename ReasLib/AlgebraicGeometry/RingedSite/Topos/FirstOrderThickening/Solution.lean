@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -91,7 +85,10 @@ def unitCarrierIso {J : GrothendieckTopology C}
     ⟨{ app := backward, naturality := fun U V k ↦ h.2 U V k }⟩
   have laws : natural ∧ (∀ h : natural,
       hom h ≫ inv h = 𝟙 A ∧ inv h ≫ hom h = 𝟙 B) := by
-    sorry
+    constructor
+    · constructor <;> intros <;> rfl
+    · intro h
+      constructor <;> ext U x <;> rfl
   exact
     { hom := hom laws.1
       inv := inv laws.1
@@ -112,7 +109,20 @@ def idealCarrierInclusion {OB' OB : Sheaf JD CommRingCat.{max u v}}
             ((hπ.isSquareZero.targetModuleForgetIso inferInstance).hom.hom.app U
               (ToInternal.sectionEquiv (ringSheaf JD OB)
                 (SheafOfModules.RingedSite.FirstOrderThickening.ideal t) U x))
-      naturality := fun _ _ _ => sorry }
+      naturality := by
+        intro U V k
+        ext x
+        let e := (hπ.isSquareZero.targetModuleForgetIso inferInstance).hom.hom
+        have he := congrArg (fun g => g x) (e.naturality k)
+        change e.app V
+            ((SheafOfModules.RingedSite.FirstOrderThickening.ideal t).val.map k x) =
+          (KernelIdeal.sheaf t).val.map k (e.app U x) at he
+        change KernelIdeal.ιApp t V
+            (e.app V
+              ((SheafOfModules.RingedSite.FirstOrderThickening.ideal t).val.map k x)) =
+          OB'.obj.map k (KernelIdeal.ιApp t U (e.app U x))
+        rw [he]
+        exact PresheafOfModules.naturality_apply (KernelIdeal.ι t).val k (e.app U x) }
 
 /-- The type-valued inclusion `f⁻¹J ⟶ f⁻¹O_{B'}`. -/
 def inverseImageIdealCarrierι
@@ -157,6 +167,15 @@ def inverseImageIdeal_toUnit
     sorry
   exact ⟨{ app := app laws.1, naturality := fun U V k ↦ laws.2 laws.1 U V k }⟩
 
+/-- The canonical sequence `0 ⟶ f⁻¹J ⟶ f⁻¹O_{B'} ⟶ f⁻¹O_B ⟶ 0` as additive sheaves. -/
+def bottomRow
+    {O : Sheaf JC CommRingCat.{max u v}} {OB OB' : Sheaf JD CommRingCat.{max u v}}
+    (f : ToposHom (ofCommRingSheaf JC O) (ofCommRingSheaf JD OB))
+    (t : OB' ⟶ OB) [IsFirstOrderThickening t] :
+    ShortComplex (Sheaf JC AddCommGrpCat.{max u v}) :=
+  ShortComplex.mk (inverseImageIdeal_toUnit f t)
+    (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) sorry
+
 /-- The composite of the inclusion of `f⁻¹J` with the additive map of a structure morphism
 `f⁻¹O_{B'} ⟶ O'` is killed by the projection of `π`. -/
 theorem kerMap_lift_zero
@@ -170,7 +189,23 @@ theorem kerMap_lift_zero
       inverseImageRingMap f t ≫ f.structureMap) :
     (inverseImageIdeal_toUnit f t ≫
         SheafOfModules.unitUnderlyingMap fromInverseImage) ≫
-      (SheafOfModules.toSheaf (ringSheaf JC middle)).map (KernelIdeal.map π) = 0 := sorry
+      (SheafOfModules.toSheaf (ringSheaf JC middle)).map (KernelIdeal.map π) = 0 := by
+  have hzero := (bottomRow f t).zero
+  ext U x
+  have hz := congrArg (fun g => g.hom.app U x) hzero
+  change (inverseImageRingMap f t).hom.app U
+      ((inverseImageIdeal_toUnit f t).hom.app U x) = 0 at hz
+  have hc := congrArg
+    (fun g => g.hom.app U ((inverseImageIdeal_toUnit f t).hom.app U x)) hcomm
+  change (ringSheafMap π).hom.app U
+      (fromInverseImage.hom.app U ((inverseImageIdeal_toUnit f t).hom.app U x)) =
+    f.structureMap.hom.app U
+      ((inverseImageRingMap f t).hom.app U
+        ((inverseImageIdeal_toUnit f t).hom.app U x)) at hc
+  change (ringSheafMap π).hom.app U
+      (fromInverseImage.hom.app U ((inverseImageIdeal_toUnit f t).hom.app U x)) = 0
+  rw [hc, hz]
+  exact map_zero _
 
 /-- The additive sheaf map `f⁻¹J ⟶ Ker(π)` induced by a commutative square of ring sheaves. -/
 def kerMapAdditive
@@ -211,15 +246,6 @@ def kerMapOf
           (SheafOfModules.restrictScalarsCompToSheaf f.structureMap).inv.app
             (SheafOfModules.RingedSite.FirstOrderThickening.ideal π)))
       (fun _ _ _ ↦ sorry)
-
-/-- The canonical sequence `0 ⟶ f⁻¹J ⟶ f⁻¹O_{B'} ⟶ f⁻¹O_B ⟶ 0` as additive sheaves. -/
-def bottomRow
-    {O : Sheaf JC CommRingCat.{max u v}} {OB OB' : Sheaf JD CommRingCat.{max u v}}
-    (f : ToposHom (ofCommRingSheaf JC O) (ofCommRingSheaf JD OB))
-    (t : OB' ⟶ OB) [IsFirstOrderThickening t] :
-    ShortComplex (Sheaf JC AddCommGrpCat.{max u v}) :=
-  ShortComplex.mk (inverseImageIdeal_toUnit f t)
-    (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) sorry
 
 /-- The inverse image of the kernel sequence of a first-order thickening is short exact. -/
 theorem bottomRow_shortExact
@@ -293,12 +319,13 @@ theorem spec (S : Solution t f G c) :
     S.fromInverseImage ≫ ringSheafMap S.π =
         inverseImageRingMap f t ≫ f.structureMap ∧
       S.kerMap ≫
-          (SheafOfModules.restrictScalars f.structureMap).map S.kernelIso.hom = c := sorry
+          (SheafOfModules.restrictScalars f.structureMap).map S.kernelIso.hom = c := by
+  exact ⟨S.comm, S.induces⟩
 
 /-- The identification of kernels induces the given map `c`. -/
 theorem induces_eq (S : Solution t f G c) :
     S.kerMap ≫ (SheafOfModules.restrictScalars f.structureMap).map S.kernelIso.hom = c :=
-  sorry
+  S.induces
 
 /-- The top row `0 ⟶ Ker(π) ⟶ O' ⟶ O ⟶ 0` of additive sheaves. -/
 abbrev topRow (S : Solution t f G c) :
@@ -306,7 +333,9 @@ abbrev topRow (S : Solution t f G c) :
   KernelIdeal.underlyingShortComplex S.π
 
 /-- The top row of a solution is short exact. -/
-theorem exact_top (S : Solution t f G c) : (topRow S).ShortExact := sorry
+theorem exact_top (S : Solution t f G c) : (topRow S).ShortExact := by
+  letI := S.isFirstOrder
+  exact KernelIdeal.underlyingShortComplex_shortExact S.π
 
 end Solution
 

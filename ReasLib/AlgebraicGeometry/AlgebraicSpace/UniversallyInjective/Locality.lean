@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Locality.Criteria
 public import Mathlib.Data.List.TFAE
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -35,46 +30,58 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
 /-- The projection of every scheme-valued base change of `f` is universally
 injective. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → UniversallyInjective pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallScheme (@UniversallyInjective S) f
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is
 universally injective. -/
 theorem forallScheme_iff : forallScheme f ↔
     ∀ (Z : Over S) (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
-      IsPullback pZ pX g f → UniversallyInjective pZ := sorry
+      IsPullback pZ pX g f → UniversallyInjective pZ := by
+  constructor
+  · intro h Z P g pZ pX sq
+    exact (Locality.Criteria.forallScheme_iff_isPullback (@UniversallyInjective S) f).mp h sq
+  · intro h
+    apply (Locality.Criteria.forallScheme_iff_isPullback (@UniversallyInjective S) f).mpr
+    intro Z P g pZ pX sq
+    exact h Z P g pZ pX sq
 
 namespace forallScheme
 
 /-- A universal scheme-valued pullback condition witnesses `forallScheme f`. -/
 theorem of (h : ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
     {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → UniversallyInjective pZ) : forallScheme f := sorry
+    IsPullback pZ pX g f → UniversallyInjective pZ) : forallScheme f :=
+  (Locality.Criteria.forallScheme_iff_isPullback (@UniversallyInjective S) f).mpr h
 
 /-- Under `forallScheme f`, the test-leg of any scheme-valued pullback of `f` is
 universally injective. -/
 theorem spec (h : forallScheme f) {Z : Over S} {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
-    (sq : IsPullback pZ pX g f) : UniversallyInjective pZ := sorry
+    (sq : IsPullback pZ pX g f) : UniversallyInjective pZ :=
+  (Locality.Criteria.forallScheme_iff_isPullback (@UniversallyInjective S) f).mp h sq
 
 end forallScheme
 
 /-- The projection of every affine-scheme-valued base change of `f` is
 universally injective. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → UniversallyInjective pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffine (@UniversallyInjective S) f
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is universally injective. -/
 theorem forallAffine_iff : forallAffine f ↔
     ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
-      IsPullback pZ pX g f → UniversallyInjective pZ := sorry
+      IsPullback pZ pX g f → UniversallyInjective pZ := by
+  constructor
+  · intro h Z hZ P g pZ pX sq
+    exact (Locality.Criteria.forallAffine_iff_isPullback (@UniversallyInjective S) f).mp h sq
+  · intro h
+    apply (Locality.Criteria.forallAffine_iff_isPullback (@UniversallyInjective S) f).mpr
+    intro Z hZ P g pZ pX sq
+    exact h Z P g pZ pX sq
 
 namespace forallAffine
 
@@ -82,23 +89,22 @@ namespace forallAffine
 `forallAffine f`. -/
 theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → UniversallyInjective pZ) : forallAffine f := sorry
+    IsPullback pZ pX g f → UniversallyInjective pZ) : forallAffine f :=
+  (Locality.Criteria.forallAffine_iff_isPullback (@UniversallyInjective S) f).mpr h
 
 /-- Under `forallAffine f`, the test-leg of any affine-scheme-valued pullback of
 `f` is universally injective. -/
 theorem spec (h : forallAffine f) {Z : Over S} [IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
-    (sq : IsPullback pZ pX g f) : UniversallyInjective pZ := sorry
+    (sq : IsPullback pZ pX g f) : UniversallyInjective pZ :=
+  (forallAffine_iff f).mp h Z P g pZ pX sq
 
 end forallAffine
 
 /-- There is a surjective morphism from a scheme to `Y` along which every
 pullback of `f` is universally injective. -/
-def existsSchemeSurjectiveOnTarget : Prop :=
-  ∃ (Z : Over S) (ψ : ofOver Z ⟶ Y),
-    Surjective ψ ∧
-      ∀ {P : AlgebraicSpace S} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-        IsPullback pZ pX ψ f → UniversallyInjective pZ
+abbrev existsSchemeSurjectiveOnTarget : Prop :=
+  Locality.Criteria.existsSchemeSurjectiveOnTarget (@UniversallyInjective S) f
 
 /-- `existsSchemeSurjectiveOnTarget f` is the existence of a surjective scheme
 morphism to `Y` along which pullbacks of `f` are universally injective. -/
@@ -106,7 +112,12 @@ theorem existsSchemeSurjectiveOnTarget_iff : existsSchemeSurjectiveOnTarget f �
     ∃ (Z : Over S) (ψ : ofOver Z ⟶ Y),
       Surjective ψ ∧
         ∀ (P : AlgebraicSpace S) (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
-          IsPullback pZ pX ψ f → UniversallyInjective pZ := sorry
+          IsPullback pZ pX ψ f → UniversallyInjective pZ := by
+  constructor
+  · rintro ⟨Z, ψ, hψ, h⟩
+    exact ⟨Z, ψ, hψ, fun P pZ pX sq ↦ h sq⟩
+  · rintro ⟨Z, ψ, hψ, h⟩
+    exact ⟨Z, ψ, hψ, fun {P} {pZ} {pX} sq ↦ h P pZ pX sq⟩
 
 namespace existsSchemeSurjectiveOnTarget
 
@@ -115,7 +126,7 @@ namespace existsSchemeSurjectiveOnTarget
 theorem of {Z : Over S} (ψ : ofOver Z ⟶ Y) [Surjective ψ]
     (h : ∀ {P : AlgebraicSpace S} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
       IsPullback pZ pX ψ f → UniversallyInjective pZ) :
-    existsSchemeSurjectiveOnTarget f := sorry
+    existsSchemeSurjectiveOnTarget f := ⟨Z, ψ, inferInstance, h⟩
 
 /-- `existsSchemeSurjectiveOnTarget f` supplies a surjective scheme morphism to
 `Y` along which pullbacks of `f` are universally injective. -/
@@ -123,23 +134,26 @@ theorem spec (h : existsSchemeSurjectiveOnTarget f) :
     ∃ (Z : Over S) (ψ : ofOver Z ⟶ Y),
       Surjective ψ ∧
         ∀ {P : AlgebraicSpace S} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-          IsPullback pZ pX ψ f → UniversallyInjective pZ := sorry
+          IsPullback pZ pX ψ f → UniversallyInjective pZ := h
 
 end existsSchemeSurjectiveOnTarget
 
 /-- There is a Zariski covering of `Y` along which every inverse-image
 projection of `f` is universally injective. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u} (@UniversallyInjective S) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` are universally injective over the covering opens. -/
 theorem existsZariskiCover_iff : existsZariskiCover f ↔
     ∃ (𝒰 : ZariskiCover.{u, u} Y),
       ∀ i (P : AlgebraicSpace S) (pYi : P ⟶ 𝒰.X i) (pX : P ⟶ X),
-        IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi := sorry
+        IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi := by
+  constructor
+  · rintro ⟨𝒰, h⟩
+    exact ⟨𝒰, fun i P pYi pX sq ↦ h i sq⟩
+  · rintro ⟨𝒰, h⟩
+    exact ⟨𝒰, fun i {P} {pYi} {pX} sq ↦ h i P pYi pX sq⟩
 
 namespace existsZariskiCover
 
@@ -148,14 +162,14 @@ projections of `f` witnesses `existsZariskiCover f`. -/
 theorem of (𝒰 : ZariskiCover.{u, u} Y)
     (h : ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
       IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi) :
-    existsZariskiCover f := sorry
+    existsZariskiCover f := ⟨𝒰, h⟩
 
 /-- `existsZariskiCover f` supplies a Zariski covering of `Y` whose inverse
 images under `f` are universally injective over the covering opens. -/
 theorem spec (h : existsZariskiCover f) :
     ∃ (𝒰 : ZariskiCover.{u, u} Y),
       ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-        IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi := sorry
+        IsPullback pYi pX (𝒰.f i) f → UniversallyInjective pYi := h
 
 end existsZariskiCover
 
@@ -165,7 +179,8 @@ affine-scheme-valued base change, after a surjective scheme morphism to its
 target, or over a Zariski covering of its target. -/
 theorem tfae_local :
     List.TFAE [UniversallyInjective f, forallScheme f, forallAffine f,
-      existsSchemeSurjectiveOnTarget f, existsZariskiCover f] := sorry
+      existsSchemeSurjectiveOnTarget f, existsZariskiCover f] :=
+  Locality.Criteria.targetLocal_surjectiveScheme_tfae.{u, u} (@UniversallyInjective S) f
 
 /-- A morphism of algebraic spaces is universally injective iff every
 scheme-valued base change is universally injective. -/

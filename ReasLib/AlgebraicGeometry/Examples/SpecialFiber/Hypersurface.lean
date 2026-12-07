@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -13,8 +7,11 @@ public import Mathlib.Data.Complex.Basic
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Line
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.IdealClosure
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.BaseChange
+public import ReasLib.AlgebraicGeometry.ProjectiveSpace.ProjectiveBundle
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Split-conic and double-line families over the complex affine line
@@ -112,12 +109,25 @@ def toBase : model ⟶ base :=
 abbrev specialFiber : Scheme :=
   toBase.fiber origin
 
+/-- The split-conic family is flat. -/
+instance toBase_flat : Flat toBase :=
+  sorry
+
 /-- Nonzero polynomials act injectively on sections of affine opens of `model` via `toBase`. -/
 theorem toBase_affine_nonzerodivisor {V : model.Opens} (hV : IsAffineOpen V)
     (hVle : V ≤ toBase ⁻¹ᵁ ⊤) {p : Polynomial ℂ} (hp : p ≠ 0) :
     Function.Injective fun a : Γ(model, V) ↦
-      (toBase.appLE ⊤ V hVle).hom ((Scheme.ΓSpecIso (CommRingCat.of (Polynomial ℂ))).inv.hom p) * a :=
-  sorry
+      (toBase.appLE ⊤ V hVle).hom ((Scheme.ΓSpecIso (CommRingCat.of (Polynomial ℂ))).inv.hom p) * a := by
+  let φ : Polynomial ℂ →+* Γ(model, V) :=
+    (toBase.appLE ⊤ V hVle).hom.comp
+      (Scheme.ΓSpecIso (CommRingCat.of (Polynomial ℂ))).inv.hom
+  have hφ : φ.Flat :=
+    (RingHom.Flat.of_bijective
+      (Scheme.ΓSpecIso (CommRingCat.of (Polynomial ℂ))).symm.commRingCatIsoToRingEquiv.bijective).comp
+        (toBase.flat_appLE (isAffineOpen_top base) hV hVle)
+  letI := φ.toAlgebra
+  haveI : Module.Flat (Polynomial ℂ) Γ(model, V) := hφ
+  exact Module.Flat.isSMulRegular_of_isRegular (M := Γ(model, V)) (IsRegular.of_ne_zero hp)
 
 /-- Every closed non-origin fibre of the split-conic family is the projective line. -/
 theorem fiber_iso_projectiveLine (t : base) (ht : t ∈ closedPoints base) (ht0 : t ≠ origin) :
@@ -132,15 +142,45 @@ theorem specialFiber_not_iso_projectiveLine :
 /-- The split-conic special fibre is projective over the residue field of the origin. -/
 instance specialFiber_projective :
     Projective (toBase.fiberToSpecResidueField origin) :=
-  sorry
-
-/-- The split-conic family is flat. -/
-instance toBase_flat : Flat toBase :=
-  sorry
+  by
+    obtain ⟨hπ, e, he, _⟩ :=
+      ProjectiveSpace.exists_iso_standard_with_twistingSheaf_one (Polynomial ℂ) 2
+    letI : HProjective toBase :=
+      ⟨⟨2,
+        ProjectiveSpaceOver.ofRepresentation (ProjectiveSpace 2 base)
+          (ProjectiveSpace.toBase 2 base) hπ,
+        planeInclusion ≫ e.inv,
+        ⟨by
+          haveI : IsClosedImmersion planeInclusion :=
+            projQuotientMap_isClosedImmersion _ _
+          haveI : IsClosedImmersion e.inv := inferInstance
+          exact inferInstance, by
+          change planeInclusion ≫ e.inv ≫ ProjectiveSpace.toBase 2 base = toBase
+          rw [← he]
+          simp [toBase]⟩⟩⟩
+    letI : Projective toBase := inferInstance
+    change Projective (Limits.pullback.snd toBase (base.fromSpecResidueField origin))
+    exact inferInstance
 
 /-- The split-conic family is projective. -/
 instance toBase_projective : Projective toBase :=
-  sorry
+  by
+    obtain ⟨hπ, e, he, _⟩ :=
+      ProjectiveSpace.exists_iso_standard_with_twistingSheaf_one (Polynomial ℂ) 2
+    letI : HProjective toBase :=
+      ⟨⟨2,
+        ProjectiveSpaceOver.ofRepresentation (ProjectiveSpace 2 base)
+          (ProjectiveSpace.toBase 2 base) hπ,
+        planeInclusion ≫ e.inv,
+        ⟨by
+          haveI : IsClosedImmersion planeInclusion :=
+            projQuotientMap_isClosedImmersion _ _
+          haveI : IsClosedImmersion e.inv := inferInstance
+          exact inferInstance, by
+          change planeInclusion ≫ e.inv ≫ ProjectiveSpace.toBase 2 base = toBase
+          rw [← he]
+          simp [toBase]⟩⟩⟩
+    exact inferInstance
 
 /-- The split-conic special fibre is reduced. -/
 instance specialFiber_reduced : IsReduced specialFiber :=
@@ -234,7 +274,25 @@ instance specialFiber_irreducibleSpace : IrreducibleSpace specialFiber :=
 /-- The double-line special fibre is projective over the residue field of the origin. -/
 instance specialFiber_projective :
     Projective (toBase.fiberToSpecResidueField origin) :=
-  sorry
+  by
+    obtain ⟨hπ, e, he, _⟩ :=
+      ProjectiveSpace.exists_iso_standard_with_twistingSheaf_one (Polynomial ℂ) 2
+    letI : HProjective toBase :=
+      ⟨⟨2,
+        ProjectiveSpaceOver.ofRepresentation (ProjectiveSpace 2 base)
+          (ProjectiveSpace.toBase 2 base) hπ,
+        planeInclusion ≫ e.inv,
+        ⟨by
+          haveI : IsClosedImmersion planeInclusion :=
+            projQuotientMap_isClosedImmersion _ _
+          haveI : IsClosedImmersion e.inv := inferInstance
+          exact inferInstance, by
+          change planeInclusion ≫ e.inv ≫ ProjectiveSpace.toBase 2 base = toBase
+          rw [← he]
+          simp [toBase]⟩⟩⟩
+    letI : Projective toBase := inferInstance
+    change Projective (Limits.pullback.snd toBase (base.fromSpecResidueField origin))
+    exact inferInstance
 
 /-- The double-line special fibre is irreducible and projective. -/
 theorem specialFiber_irreducible_projective :
@@ -248,7 +306,23 @@ instance toBase_flat : Flat toBase :=
 
 /-- The double-line family is projective. -/
 instance toBase_projective : Projective toBase :=
-  sorry
+  by
+    obtain ⟨hπ, e, he, _⟩ :=
+      ProjectiveSpace.exists_iso_standard_with_twistingSheaf_one (Polynomial ℂ) 2
+    letI : HProjective toBase :=
+      ⟨⟨2,
+        ProjectiveSpaceOver.ofRepresentation (ProjectiveSpace 2 base)
+          (ProjectiveSpace.toBase 2 base) hπ,
+        planeInclusion ≫ e.inv,
+        ⟨by
+          haveI : IsClosedImmersion planeInclusion :=
+            projQuotientMap_isClosedImmersion _ _
+          haveI : IsClosedImmersion e.inv := inferInstance
+          exact inferInstance, by
+          change planeInclusion ≫ e.inv ≫ ProjectiveSpace.toBase 2 base = toBase
+          rw [← he]
+          simp [toBase]⟩⟩⟩
+    exact inferInstance
 
 /-- The double-line family is flat and projective with irreducible special fibre. -/
 theorem flat_projective_irreducible_specialFiber :

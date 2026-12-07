@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -39,7 +33,8 @@ abbrev index (n : ℕ) : ℤ := -((n + 1 : ℕ) : ℤ)
 /-- Consecutive lower-truncation indices occur in the order required by the canonical
 lower-truncation transition. -/
 @[stacks 070F]
-theorem index_succ_le (n : ℕ) : index (n + 1) ≤ index n := sorry
+theorem index_succ_le (n : ℕ) : index (n + 1) ≤ index n := by
+  exact neg_le_neg (Int.ofNat_le_ofNat_of_le (Nat.le_succ (n + 1)))
 
 /-- Stacks 070F: the `n`th lower truncation of a cochain complex in the canonical sequential
 tower. -/
@@ -58,7 +53,10 @@ noncomputable def step (K : CochainComplex 𝒜 ℤ) (n : ℕ) :
 complex. -/
 @[reassoc (attr := simp), stacks 070F]
 theorem π_comp_step (K : CochainComplex 𝒜 ℤ) (n : ℕ) :
-    K.πTruncGE (index (n + 1)) ≫ step K n = K.πTruncGE (index n) := sorry
+    K.πTruncGE (index (n + 1)) ≫ step K n = K.πTruncGE (index n) := by
+  dsimp [step, truncGEMapOfLE]
+  rw [← Category.assoc, CochainComplex.πTruncGE_naturality]
+  simp
 
 /-- Stacks 070F: the sequential inverse system of canonical lower truncations of a cochain
 complex. -/
@@ -71,7 +69,8 @@ noncomputable def diagram (K : CochainComplex 𝒜 ℤ) :
 transition. -/
 @[simp, stacks 070F]
 theorem diagram_step (K : CochainComplex 𝒜 ℤ) (n : ℕ) :
-    (diagram K).stepMap n = step K n := sorry
+    (diagram K).stepMap n = step K n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ (step K) n
 
 /-- Stacks 070F: a lower-truncation resolution tower of `K` with terms in `P`.
 
@@ -120,55 +119,77 @@ abbrev fromSource (S : Resolution P K) (n : ℕ) : K ⟶ S.stage n :=
 
 /-- The comparison at stage `n` is a quasi-isomorphism. -/
 theorem comparison_quasiIso (S : Resolution P K) (n : ℕ) :
-    QuasiIso (S.comparison.app (op n)) := sorry
+    QuasiIso (S.comparison.app (op n)) := by
+  exact (S.isResolutionStage n).quasiIso
 
 /-- The resolving complex at stage `n` is zero strictly below its cutoff. -/
 theorem stage_isStrictlyGE (S : Resolution P K) (n : ℕ) :
-    (S.stage n).IsStrictlyGE (index n) := sorry
+    (S.stage n).IsStrictlyGE (index n) := by
+  exact (S.isResolutionStage n).strictlyGE
 
 /-- Every term of every resolving stage belongs to `P`. -/
 theorem stage_term_mem (S : Resolution P K) (n : ℕ) (i : ℤ) :
-    P ((S.stage n).X i) := sorry
+    P ((S.stage n).X i) := by
+  exact (S.isResolutionStage n).term_mem i
 
 /-- The comparison at stage `n` is monomorphic. -/
 theorem comparison_mono (S : Resolution P K) (n : ℕ) :
-    Mono (S.comparison.app (op n)) := sorry
+    Mono (S.comparison.app (op n)) := by
+  exact HomologicalComplex.mono_of_mono_f _ (S.isResolutionStage n).term_mono
 
 /-- Each successor map is split epimorphic in every degree. -/
 theorem step_f_isSplitEpi (S : Resolution P K) (n : ℕ) (i : ℤ) :
-    IsSplitEpi ((S.step n).f i) := sorry
+    IsSplitEpi ((S.step n).f i) := by
+  exact S.termwiseSplitEpi n i
 
 attribute [instance] comparison_quasiIso stage_isStrictlyGE comparison_mono
   step_f_isSplitEpi
 
 /-- Every component of a resolution-stage comparison is monomorphic. -/
 instance comparison_f_mono (S : Resolution P K) (n : ℕ) (i : ℤ) :
-    Mono ((S.comparison.app (op n)).f i) := sorry
+    Mono ((S.comparison.app (op n)).f i) := by
+  exact (S.isResolutionStage n).term_mono i
 
 /-- Every successor map in a resolving tower is epimorphic. -/
-instance step_epi (S : Resolution P K) (n : ℕ) : Epi (S.step n) := sorry
+instance step_epi (S : Resolution P K) (n : ℕ) : Epi (S.step n) := by
+  exact HomologicalComplex.epi_of_epi_f _ (fun i ↦ inferInstance)
 
 /-- The degreewise kernel of a successor map belongs to `P`. -/
 theorem step_kernel_mem (S : Resolution P K) (n : ℕ) (i : ℤ) :
-    P (kernel ((S.step n).f i)) := sorry
+    P (kernel ((S.step n).f i)) := by
+  exact S.kernel_mem n i
 
 /-- The comparison maps commute with the successor transitions of the two towers. -/
 @[reassoc, stacks 070F]
 theorem comparison_naturality (S : Resolution P K) (n : ℕ) :
     LowerTruncation.step K n ≫ S.comparison.app (op n) =
-      S.comparison.app (op (n + 1)) ≫ S.step n := sorry
+      S.comparison.app (op (n + 1)) ≫ S.step n := by
+  set_option backward.isDefEq.respectTransparency false in
+    have h := S.comparison.naturality (homOfLE (Nat.le_add_right n 1)).op
+    change (diagram K).stepMap n ≫ S.comparison.app (op n) =
+      S.comparison.app (op (n + 1)) ≫ S.step n at h
+    rw [diagram_step] at h
+    exact h
 
 /-- The source-to-stage maps form a cone over the resolving tower. -/
 @[reassoc, stacks 070F]
 theorem fromSource_naturality (S : Resolution P K) (n : ℕ) :
-    S.fromSource n = S.fromSource (n + 1) ≫ S.step n := sorry
+    S.fromSource n = S.fromSource (n + 1) ≫ S.step n := by
+  set_option backward.isDefEq.respectTransparency false in
+    change K.πTruncGE (index n) ≫ S.comparison.app (op n) =
+      (K.πTruncGE (index (n + 1)) ≫ S.comparison.app (op (n + 1))) ≫ S.step n
+    rw [Category.assoc, ← S.comparison_naturality, ← Category.assoc, π_comp_step]
 
 /-- The cone-form naturality equation for source-to-stage maps, expressed in the form expected
 by `NatTrans.ofOpSequence`. -/
 @[stacks 070F]
 theorem fromSource_naturality_ofOpSequence (S : Resolution P K) (n : ℕ) :
     ((Functor.const ℕᵒᵖ).obj K).map (homOfLE (Nat.le_add_right n 1)).op ≫ S.fromSource n =
-      S.fromSource (n + 1) ≫ S.tower.map (homOfLE (Nat.le_add_right n 1)).op := sorry
+      S.fromSource (n + 1) ≫ S.tower.map (homOfLE (Nat.le_add_right n 1)).op := by
+  set_option backward.isDefEq.respectTransparency false in
+    change 𝟙 K ≫ S.fromSource n = S.fromSource (n + 1) ≫ S.step n
+    rw [Category.id_comp]
+    exact S.fromSource_naturality n
 
 /-- The canonical cone from the source complex to the resolving tower. -/
 @[stacks 070F]
@@ -181,7 +202,8 @@ noncomputable def cone (S : Resolution P K) : Cone S.tower where
 source-to-stage map. -/
 @[simp, stacks 070F]
 theorem cone_π_app (S : Resolution P K) (n : ℕ) :
-    S.cone.π.app (op n) = S.fromSource n := sorry
+    S.cone.π.app (op n) = S.fromSource n := by
+  rfl
 
 /-- The canonical map from the source complex into the inverse limit of a lower-truncation
 resolution.  This is also the map displayed in 21.24.0.1 (070P). -/
@@ -196,7 +218,8 @@ stage. -/
 @[reassoc (attr := simp), stacks 070F, stacks 071A
   "20.38.0.1: projection formula for the lower-truncation limit map"]
 theorem intoLimit_comp_π (S : Resolution P K) [HasLimit S.tower] (n : ℕ) :
-    S.intoLimit ≫ limit.π S.tower (op n) = S.fromSource n := sorry
+    S.intoLimit ≫ limit.π S.tower (op n) = S.fromSource n := by
+  exact limit.lift_π S.cone (op n)
 
 /-- Maps into the limit of a lower-truncation resolution are equal when all their stage
 projections are equal. -/
@@ -204,7 +227,10 @@ projections are equal. -/
 theorem hom_ext (S : Resolution P K) [HasLimit S.tower] {X : CochainComplex 𝒜 ℤ}
     {f g : X ⟶ limit S.tower}
     (h : ∀ n : ℕ, f ≫ limit.π S.tower (op n) = g ≫ limit.π S.tower (op n)) :
-    f = g := sorry
+    f = g := by
+  apply limit.hom_ext
+  intro j
+  exact h j.unop
 
 /-- A map from the source complex to the inverse limit is the canonical map whenever all of its
 stage projections are the canonical source-to-stage maps. -/
@@ -212,14 +238,21 @@ stage projections are the canonical source-to-stage maps. -/
 theorem eq_intoLimit_of_comp_π (S : Resolution P K) [HasLimit S.tower]
     {γ : K ⟶ limit S.tower}
     (hγ : ∀ n : ℕ, γ ≫ limit.π S.tower (op n) = S.fromSource n) :
-    γ = S.intoLimit := sorry
+    γ = S.intoLimit := by
+  apply S.hom_ext
+  intro n
+  rw [hγ n, S.intoLimit_comp_π]
 
 /-- The projection characterization of the canonical map into the inverse limit. -/
 @[stacks 070F]
 theorem eq_intoLimit_iff (S : Resolution P K) [HasLimit S.tower]
     {γ : K ⟶ limit S.tower} :
     γ = S.intoLimit ↔
-      ∀ n : ℕ, γ ≫ limit.π S.tower (op n) = S.fromSource n := sorry
+      ∀ n : ℕ, γ ≫ limit.π S.tower (op n) = S.fromSource n := by
+  constructor
+  · rintro rfl n
+    exact S.intoLimit_comp_π n
+  · exact S.eq_intoLimit_of_comp_π
 
 end Resolution
 

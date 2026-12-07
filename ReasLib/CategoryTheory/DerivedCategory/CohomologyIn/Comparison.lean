@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Basic
@@ -37,7 +31,15 @@ variable [HasDerivedCategory.{w} P.FullSubcategory]
 /-- The derived functor of the weak Serre inclusion has cohomology in the
 ambient object property. -/
 theorem obj_mem (X : DerivedCategory P.FullSubcategory) :
-    DerivedCategory.cohomologyIn P ((P.ι.mapDerivedCategory).obj X) := sorry
+    DerivedCategory.cohomologyIn P ((P.ι.mapDerivedCategory).obj X) := by
+  let K := DerivedCategory.Q.objPreimage X
+  let e : DerivedCategory.Q.obj K ≅ X := DerivedCategory.Q.objObjPreimageIso X
+  intro n
+  let h := (DerivedCategory.homologyFunctor A n).mapIso
+      ((P.ι.mapDerivedCategory.mapIso e).symm ≪≫ P.ι.mapDerivedCategoryFactors.app K) ≪≫
+    (DerivedCategory.homologyFunctorFactors A n).app _ ≪≫
+    (K.sc n).mapHomologyIso P.ι
+  exact P.prop_of_iso h.symm (K.homology n).property
 
 /-- The canonical comparison from the derived category of a weak Serre full
 subcategory to the ambient cohomology-in subcategory. -/
@@ -60,13 +62,13 @@ namespace functor
 ordinary derived image under the inclusion. -/
 @[simp, stacks 06UR "weak-Serre derived comparison object computation"]
 theorem obj_obj (X : DerivedCategory P.FullSubcategory) :
-    ((functor P).obj X).obj = P.ι.mapDerivedCategory.obj X := sorry
+    ((functor P).obj X).obj = P.ι.mapDerivedCategory.obj X := rfl
 
 /-- The underlying morphism of the weak-Serre derived comparison is the
 ordinary derived map under the inclusion. -/
 @[simp, stacks 06UR "weak-Serre derived comparison map computation"]
 theorem map_hom {X Y : DerivedCategory P.FullSubcategory} (f : X ⟶ Y) :
-    ((functor P).map f).hom = P.ι.mapDerivedCategory.map f := sorry
+    ((functor P).map f).hom = P.ι.mapDerivedCategory.map f := rfl
 
 end functor
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Exact
@@ -59,7 +53,13 @@ theorem isKFlat_of_forall_stalk_of_hasEnoughPoints
     {K : CochainComplex (ringedSiteModuleCategory.{u, v, w, w} J O) ℤ}
     (hK : ∀ p : GrothendieckTopology.Point.{w} J,
       ((p.moduleStalkComplex O).obj K).IsKFlat) :
-    K.IsKFlat := sorry
+    K.IsKFlat := by
+  obtain ⟨P, _, hP⟩ := GrothendieckTopology.HasEnoughPoints.exists_objectProperty J
+  have hpoints : (ofObj (Subtype.val : Subtype P → _)).IsConservativeFamilyOfPoints := by
+    rw [ofObj_subtypeVal]
+    exact hP
+  exact (isKFlat_iff_forall_stalk_of_isConservativeFamily _ hpoints K).mpr
+    (fun p ↦ hK p.val)
 
 /-- On a site with enough points, K-flatness is equivalent to K-flatness of all module-stalk
 complexes. -/
@@ -68,6 +68,8 @@ theorem isKFlat_iff_forall_stalk_of_hasEnoughPoints
     [GrothendieckTopology.HasEnoughPoints.{w} J]
     (K : CochainComplex (ringedSiteModuleCategory.{u, v, w, w} J O) ℤ) :
     K.IsKFlat ↔ ∀ p : GrothendieckTopology.Point.{w} J,
-      ((p.moduleStalkComplex O).obj K).IsKFlat := sorry
+      ((p.moduleStalkComplex O).obj K).IsKFlat := by
+  exact ⟨fun hK p ↦ IsKFlat.stalk hK p,
+    fun hK ↦ isKFlat_of_forall_stalk_of_hasEnoughPoints hK⟩
 
 end SheafOfModules.RingedSite.CochainComplex

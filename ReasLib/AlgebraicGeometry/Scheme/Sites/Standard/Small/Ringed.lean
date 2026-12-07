@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Standard.Small
@@ -60,10 +54,42 @@ ringed-site morphism. -/
 theorem ringedHom_etale {S T : Scheme.{u}} (g : T ⟶ S) :
     ringedHom .etale g = Scheme.Etale.Small.ringedHom g := sorry
 
-/-- The module direct image along a selected small-site morphism has its
-canonical inverse-image left adjoint. -/
+/-- The selected small-site inverse image retains the specified open-set or
+affine étale construction in the original module universe. -/
+def siteModuleInverseImage (σ : SmallStandardTopology)
+    {S T : Scheme.{u}} (g : T ⟶ S) :
+    RingedSite.ModuleCat.{u} (ringedSite σ S) ⥤
+      RingedSite.ModuleCat.{u} (ringedSite σ T) :=
+  match σ with
+  | .zariski => Scheme.SiteRestriction.smallZariskiModulePullback g
+  | .etale => Scheme.SiteRestriction.smallEtaleModulePullback g
+
+/-- Both branches expose their actual unit and counit at the selected
+ringed-site pushforward. -/
+def siteModuleAdjunction (σ : SmallStandardTopology)
+    {S T : Scheme.{u}} (g : T ⟶ S) :
+    siteModuleInverseImage σ g ⊣ (ringedHom σ g).modulePushforward.{u} := by
+  cases σ with
+  | zariski => exact Scheme.SiteRestriction.smallZariskiModulePullbackAdjunction g
+  | etale => exact Scheme.SiteRestriction.smallEtaleModulePullbackAdjunction g
+
+/-- The existence certificate is a consequence of the specified adjunction. -/
 theorem ringedHom_modulePushforward_isRightAdjoint
     (σ : SmallStandardTopology) {S T : Scheme.{u}} (g : T ⟶ S) :
-    ((ringedHom σ g).modulePushforward.{u}).IsRightAdjoint := sorry
+    ((ringedHom σ g).modulePushforward.{u}).IsRightAdjoint :=
+  (siteModuleAdjunction σ g).isRightAdjoint
+
+/-- The specified module inverse image from the small Zariski site to the small
+étale site, at the original scheme universe. -/
+abbrev etaleToZariskiModuleInverseImage (S : Scheme.{u}) :
+    RingedSite.ModuleCat.{u} (ringedSite .zariski S) ⥤
+      RingedSite.ModuleCat.{u} (ringedSite .etale S) :=
+  Scheme.SiteRestriction.smallEtaleToZariskiModuleInverseImage S
+
+/-- The façade retains the actual restriction pushforward in its adjunction. -/
+def etaleToZariskiModuleAdjunction (S : Scheme.{u}) :
+    etaleToZariskiModuleInverseImage S ⊣
+      (Scheme.SiteRestriction.smallEtaleToZariski S).modulePushforward.{u} :=
+  Scheme.SiteRestriction.smallEtaleToZariskiModuleAdjunction S
 
 end AlgebraicGeometry.SmallStandardTopology

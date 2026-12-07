@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.AB
@@ -63,12 +57,27 @@ target module category. -/
 @[stacks 0H3A "linear cohomology scalar-power formula"]
 theorem map_smulPow (f : R) (M : C) (p n : ℕ) :
     (H.F p).obj.map (CategoryTheory.Linear.PrincipalPower.smulPow f M n) =
-      (f ^ n) • 𝟙 (((H.F p).obj).obj M) := sorry
+      (f ^ n) • 𝟙 (((H.F p).obj).obj M) := by
+  simp [CategoryTheory.Linear.PrincipalPower.smulPow]
 
 /-- The cohomology map to a quotient stage kills the corresponding scalar power. -/
 theorem toQuotientStage_zero (f : R) (M : C) (p n : ℕ) :
     CategoryTheory.Linear.PrincipalPower.smulPow f (((H.F p).obj).obj M) (n + 1) ≫
-        toQuotientStage H f M p n = 0 := sorry
+        toQuotientStage H f M p n = 0 := by
+  change CategoryTheory.Linear.PrincipalPower.smulPow f (((H.F p).obj).obj M) (n + 1) ≫
+    (H.F p).obj.map (cokernel.π
+      (CategoryTheory.Linear.PrincipalPower.smulPow f M (n + 1))) = 0
+  calc
+    _ = (H.F p).obj.map
+        (CategoryTheory.Linear.PrincipalPower.smulPow f M (n + 1)) ≫
+          (H.F p).obj.map (cokernel.π
+            (CategoryTheory.Linear.PrincipalPower.smulPow f M (n + 1))) := by
+      rw [map_smulPow]
+    _ = (H.F p).obj.map
+        (CategoryTheory.Linear.PrincipalPower.smulPow f M (n + 1) ≫
+          cokernel.π (CategoryTheory.Linear.PrincipalPower.smulPow f M (n + 1))) := by
+      rw [Functor.map_comp]
+    _ = 0 := by rw [cokernel.condition, (H.F p).obj.map_zero]
 
 /-- The quotient-stage map descended from `toQuotientStage`. -/
 noncomputable abbrev quotientMapApp (f : R) (M : C) (p n : ℕ) :
@@ -100,7 +109,9 @@ noncomputable def quotientMap (f : R) (M : C) (p : ℕ) :
 theorem boundaryMapApp_zero (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p n : ℕ) :
     H.δ (CategoryTheory.Linear.PrincipalPower.row_shortExact f M n) p ≫
-        CategoryTheory.Linear.PrincipalPower.smulPow f (((H.F (p + 1)).obj).obj M) (n + 1) = 0 := sorry
+        CategoryTheory.Linear.PrincipalPower.smulPow f (((H.F (p + 1)).obj).obj M) (n + 1) = 0 := by
+  simpa [map_smulPow] using
+    (H.δ_comp_map_f (CategoryTheory.Linear.PrincipalPower.row_shortExact f M n) p)
 
 /-- The stagewise boundary map from quotient cohomology to the next-degree power-kernel stage. -/
 @[stacks 0H3A "cohomology boundary stage map"]
@@ -149,31 +160,31 @@ noncomputable def shortComplex (f : R) (M : C)
 theorem shortComplex_X₁ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
     (shortComplex H f M p).X₁ =
-      CategoryTheory.Linear.PrincipalPower.quotientSystem f (((H.F p).obj).obj M) := sorry
+      CategoryTheory.Linear.PrincipalPower.quotientSystem f (((H.F p).obj).obj M) := rfl
 
 /-- The middle term of the principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "middle principal-power cohomology tower"]
 theorem shortComplex_X₂ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (shortComplex H f M p).X₂ = quotientSystem H f M p := sorry
+    (shortComplex H f M p).X₂ = quotientSystem H f M p := rfl
 
 /-- The right term of the principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "right principal-power cohomology tower"]
 theorem shortComplex_X₃ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (shortComplex H f M p).X₃ = torsionSystem H f M p := sorry
+    (shortComplex H f M p).X₃ = torsionSystem H f M p := rfl
 
 /-- The left map of the principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "principal-power quotient comparison in the short complex"]
 theorem shortComplex_f (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (shortComplex H f M p).f = quotientMap H f M p := sorry
+    (shortComplex H f M p).f = quotientMap H f M p := rfl
 
 /-- The right map of the principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "principal-power boundary map in the short complex"]
 theorem shortComplex_g (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (shortComplex H f M p).g = boundaryMap H f M p := sorry
+    (shortComplex H f M p).g = boundaryMap H f M p := rfl
 
 /-- The principal-power cohomology tower short complex is short exact. -/
 @[stacks 0H3A "short exact principal-power cohomology towers"]
@@ -193,26 +204,30 @@ noncomputable abbrev completionShortComplex (f : R) (M : C)
 theorem completionShortComplex_X₁ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
     (completionShortComplex H f M p).X₁ =
-      limit (CategoryTheory.Linear.PrincipalPower.quotientSystem f (((H.F p).obj).obj M)) := sorry
+      limit (CategoryTheory.Linear.PrincipalPower.quotientSystem f (((H.F p).obj).obj M)) := rfl
 
 /-- The middle term of the inverse-limit principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "middle term of the principal-power cohomology completion"]
 theorem completionShortComplex_X₂ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (completionShortComplex H f M p).X₂ = limit (quotientSystem H f M p) := sorry
+    (completionShortComplex H f M p).X₂ = limit (quotientSystem H f M p) := rfl
 
 /-- The right term of the inverse-limit principal-power cohomology short complex. -/
 @[simp, stacks 0H3A "right term of the principal-power cohomology completion"]
 theorem completionShortComplex_X₃ (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
     (completionShortComplex H f M p).X₃ =
-      CategoryTheory.Linear.PrincipalPower.tateObject f (((H.F (p + 1)).obj).obj M) := sorry
+      CategoryTheory.Linear.PrincipalPower.tateObject f (((H.F (p + 1)).obj).obj M) := rfl
 
 /-- The inverse-limit row is short exact because the quotient tower is Mittag-Leffler. -/
 @[stacks 0H3A "short exact principal-power cohomology completion"]
 theorem completionShortComplex_shortExact (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
-    (completionShortComplex H f M p).ShortExact := sorry
+    (completionShortComplex H f M p).ShortExact := by
+  exact CategoryTheory.ModuleCat.ShortExact.limit_of_isMittagLeffler
+    (shortComplex_shortExact H f M p)
+    (CategoryTheory.Linear.PrincipalPower.quotientSystem_isMittagLeffler f
+      (((H.F p).obj).obj M))
 
 /-- The concrete isomorphism on first derived inverse limits, the instance of the Milnor
 comparison `ModuleCat.ShortExact.firstDerivedLimitIso` for the short exact principal-power row
@@ -240,6 +255,11 @@ theorem firstDerivedLimitMap_isIso (f : R) (M : C)
 theorem isMittagLeffler_iff_torsion (f : R) (M : C)
     [CategoryTheory.Linear.PrincipalPower.IsTorsionFree f M] (p : ℕ) :
     (quotientSystem H f M p).IsMittagLeffler ↔
-      (torsionSystem H f M p).IsMittagLeffler := sorry
+      (torsionSystem H f M p).IsMittagLeffler := by
+  simpa [shortComplex] using
+    (CategoryTheory.ShortComplex.ShortExact.MittagLeffler.middle_iff_right_of_left
+      (shortComplex_shortExact H f M p)
+      (CategoryTheory.Linear.PrincipalPower.quotientSystem_isMittagLeffler f
+        (((H.F p).obj).obj M)))
 
 end CategoryTheory.CohomologicalDeltaFunctor.PrincipalPower

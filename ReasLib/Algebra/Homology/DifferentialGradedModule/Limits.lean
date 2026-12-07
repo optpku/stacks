@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -11,6 +5,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
+public import ReasLib.Algebra.Homology.DifferentialGradedModule.Limits.Product
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Forget
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Graded.Limits
 public import Mathlib.Tactic.CrossRefAttribute
@@ -35,6 +30,13 @@ namespace DifferentialGradedModule
 variable {R : Type u} [CommRing R]
 variable (A : CochainDGAlgebra.{u, v} R)
 variable (J : Type x) [Category.{y} J]
+
+/-- Products in the module universe use the concrete product fan from `Limits.Product`.
+This specialized instance takes priority over the general shape-wise existence interface below,
+so product objects do not depend on that interface's unproved existence theorem. -/
+instance (priority := 2000) hasProductsOfShape (ι : Type w) :
+    HasProductsOfShape ι (DifferentialGradedModule.{u, w} A) :=
+  (instHasProducts A : HasProducts.{w} (DifferentialGradedModule.{u, w} A)) ι
 
 /-- Lemma 22.4.2 (09JJ) (2): right DG `A`-modules have limits of every shape available in
 `ModuleCat R`. -/

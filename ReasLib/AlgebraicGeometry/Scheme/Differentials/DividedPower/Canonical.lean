@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.DividedPower
@@ -72,6 +66,29 @@ theorem canonical_universal (M : T.scheme.Modules) (D : Derivation T S f M) :
     ∃! q : canonicalModule T S f ⟶ M,
       (d[f.toShHom]).postcomp ((canonicalQuotient T S f) ≫ q).val =
         D.toDerivation := sorry
+
+/-- A divided-power derivation annihilates the sheaf of divided-power relations. -/
+theorem relationInclusion_comp_differentialDesc (M : T.scheme.Modules)
+    (D : Derivation T S f M) :
+    relationInclusion T S f ≫ RingedSpace.Hom.differentialDesc f.toShHom D.toDerivation = 0 :=
+  sorry
+
+/-- Explicit descent through the relation cokernel; no universal-property witness is selected. -/
+def desc (M : T.scheme.Modules) (D : Derivation T S f M) :
+    canonicalModule T S f ⟶ M :=
+  cokernel.desc (relationInclusion T S f)
+    (RingedSpace.Hom.differentialDesc f.toShHom D.toDerivation)
+    (relationInclusion_comp_differentialDesc T S f M D)
+
+/-- The explicit descent recovers the given derivation. -/
+theorem desc_fac (M : T.scheme.Modules) (D : Derivation T S f M) :
+    (d[f.toShHom]).postcomp ((canonicalQuotient T S f) ≫ desc T S f M D).val =
+      D.toDerivation := by
+  change (d[f.toShHom]).postcomp
+    (cokernel.π (relationInclusion T S f) ≫
+      cokernel.desc (relationInclusion T S f) _ _).val = _
+  rw [cokernel.π_desc]
+  exact RingedSpace.Hom.differentialDesc_fac f.toShHom D.toDerivation
 
 /-- The canonical divided-power relative differential module, constructed from its relation
 quotient and universal derivation. -/

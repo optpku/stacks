@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -38,25 +32,42 @@ namespace CategoryTheory.Functor
 is unchanged. -/
 def objectLiftOfEq {R S : ArtinianLocalAlgCat Λ k} {f g : R ⟶ S} (h : f = g)
     {x : p.Fiber S} (a : ObjectLift p f x) : ObjectLift p g x :=
-  ⟨a.val, sorry⟩
+  ⟨a.val, h ▸ a.property⟩
 
 /-- `objectLiftOfEq` preserves the underlying total morphism. -/
 theorem objectLiftOfEq_hom {R S : ArtinianLocalAlgCat Λ k} {f g : R ⟶ S} (h : f = g)
     {x : p.Fiber S} (a : ObjectLift p f x) :
-    (objectLiftOfEq h a).hom = a.hom := sorry
+    (objectLiftOfEq h a).hom = a.hom := by rfl
 
 /-- Transport isomorphism classes of lifts along an equality of base morphisms. -/
 noncomputable def liftsReindex {R S : ArtinianLocalAlgCat Λ k} {f g : R ⟶ S}
     (h : f = g) {x : p.Fiber S} : lifts p f x ≃ lifts p g x where
-  toFun := Quotient.lift (fun a ↦ Quotient.mk'' (objectLiftOfEq h a)) sorry
-  invFun := Quotient.lift (fun a ↦ Quotient.mk'' (objectLiftOfEq h.symm a)) sorry
-  left_inv := sorry
-  right_inv := sorry
+  toFun := Quotient.lift (fun a ↦ Quotient.mk'' (objectLiftOfEq h a)) (by
+    intro a b hab
+    cases h
+    exact Quotient.sound hab)
+  invFun := Quotient.lift (fun a ↦ Quotient.mk'' (objectLiftOfEq h.symm a)) (by
+    intro a b hab
+    cases h
+    exact Quotient.sound hab)
+  left_inv := by
+    cases h
+    intro q
+    refine Quotient.inductionOn q ?_
+    intro a
+    rfl
+  right_inv := by
+    cases h
+    intro q
+    refine Quotient.inductionOn q ?_
+    intro a
+    rfl
 
 /-- On a represented class, `liftsReindex` is `objectLiftOfEq` of the representative. -/
 theorem liftsReindex_apply {R S : ArtinianLocalAlgCat Λ k} {f g : R ⟶ S} (h : f = g)
     {x : p.Fiber S} (a : ObjectLift p f x) :
-    liftsReindex h (Quotient.mk'' a) = Quotient.mk'' (objectLiftOfEq h a) := sorry
+    liftsReindex h (Quotient.mk'' a) = Quotient.mk'' (objectLiftOfEq h a) := by
+  rfl
 
 /-- A lift along a surjection in `ArtinianLocalAlgCat` has surjective image under `p`. -/
 theorem objectLift_image_surjective {A B : ArtinianLocalAlgCat Λ k} {f : A ⟶ B}
@@ -75,20 +86,25 @@ theorem objectLift_image_surjective {A B : ArtinianLocalAlgCat Λ k} {f : A ⟶ 
 instance instIsHomLift_pushDomain {P B A : ArtinianLocalAlgCat Λ k}
     (u : P ⟶ B) (f : B ⟶ A) {x : p.Fiber A} (a : ObjectLift p (u ≫ f) x) :
     p.IsHomLift ((eqToHom (IsHomLift.domain_eq p (u ≫ f) a.hom) ≫ u) ≫ f) a.hom :=
-  sorry
+  by
+    letI : p.IsHomLift (u ≫ f) a.hom := a.property
+    simpa only [Category.assoc] using
+      (inferInstance : p.IsHomLift
+        (eqToHom (IsHomLift.domain_eq p (u ≫ f) a.hom) ≫ (u ≫ f)) a.hom)
 
 /-- Push a lift of `x` along `u ≫ f` forward along `u`, obtaining a lift along `f`. -/
-noncomputable def objectLiftPushforward [IsFibered.InGroupoids p.op]
+noncomputable def objectLiftPushforward (χ : p.op.Cleavage)
     {P B A : ArtinianLocalAlgCat Λ k} (u : P ⟶ B) (f : B ⟶ A) {x : p.Fiber A}
     (a : ObjectLift p (u ≫ f) x) : ObjectLift p f x :=
-  ObjectLift.pushforwardAlong u f a
+  ObjectLift.pushforwardAlong χ u f a
 
 /-- Pushing a lift forward along `u` yields a lift of the same fibre object along `f`. -/
-theorem objectLiftPushforward_spec [IsFibered.InGroupoids p.op]
+theorem objectLiftPushforward_spec (χ : p.op.Cleavage)
     {P B A : ArtinianLocalAlgCat Λ k} (u : P ⟶ B) (f : B ⟶ A) {x : p.Fiber A}
     (a : ObjectLift p (u ≫ f) x) :
-    p.IsHomLift f (objectLiftPushforward u f a).hom ∧
-      p.obj (objectLiftPushforward u f a).left = B := sorry
+    p.IsHomLift f (objectLiftPushforward χ u f a).hom ∧
+      p.obj (objectLiftPushforward χ u f a).left = B :=
+  ObjectLift.pushforwardAlong_spec χ u f a
 
 /-- If `ρ1` and `ρ2` commute with the underlying lifts `a1` and `a2`, then the
 induced maps into the cospan `A1 ⟶ A ← A2` agree. -/
@@ -112,16 +128,18 @@ theorem liftsPullback_lift_comp_eq {A A1 A2 : ArtinianLocalAlgCat Λ k}
 def objectLiftComp {A A1 P : ArtinianLocalAlgCat Λ k} {f1 : A1 ⟶ A} {π1 : P ⟶ A1}
     {x : p.Fiber A} (a1 : ObjectLift p f1 x) (b : ObjectLift p π1 a1.domain) :
     ObjectLift p (π1 ≫ f1) x :=
-  ⟨Over.mk (b.hom ≫ a1.hom), sorry⟩
+  ⟨Over.mk (b.hom ≫ a1.hom), by
+    exact @IsHomLift.comp _ _ _ _ p _ _ _ _ _ _ π1 f1
+      b.hom a1.hom b.property a1.property⟩
 
 /-- The composite lift is the composite of the underlying total morphisms. -/
 theorem objectLiftComp_hom {A A1 P : ArtinianLocalAlgCat Λ k} {f1 : A1 ⟶ A} {π1 : P ⟶ A1}
     {x : p.Fiber A} (a1 : ObjectLift p f1 x) (b : ObjectLift p π1 a1.domain) :
-    (objectLiftComp a1 b).hom = b.hom ≫ a1.hom := sorry
+    (objectLiftComp a1 b).hom = b.hom ≫ a1.hom := by rfl
 
 /-- The Rim-Schlessinger pairing of lifts of `x` along the two legs of a fibre square
 with surjective second leg, as a lift along `π1 ≫ f1`. -/
-noncomputable def liftsPullbackPair [HasRimSchlessinger p]
+noncomputable def liftsPullbackPair [HasRimSchlessinger p] (χ : p.op.Cleavage)
     {A A1 A2 P : ArtinianLocalAlgCat Λ k}
     {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hP : IsPullback π1 π2 f1 f2) (hf2 : Function.Surjective f2.hom)
@@ -135,8 +153,11 @@ noncomputable def liftsPullbackPair [HasRimSchlessinger p]
   let hPB := (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))).1
   let g1 : p.obj w ⟶ A1 := p.map ρ1 ≫ eqToHom (IsHomLift.domain_eq p f1 a1.hom)
   let g2 : p.obj w ⟶ A2 := p.map ρ2 ≫ eqToHom (IsHomLift.domain_eq p f2 a2.hom)
-  objectLiftPushforward (hP.lift g1 g2 (liftsPullback_lift_comp_eq a1 a2 ρ1 ρ2 hPB.w))
-    (π1 ≫ f1) ⟨Over.mk (ρ1 ≫ a1.hom), sorry⟩
+  objectLiftPushforward χ (hP.lift g1 g2 (liftsPullback_lift_comp_eq a1 a2 ρ1 ρ2 hPB.w))
+    (π1 ≫ f1) ⟨Over.mk (ρ1 ≫ a1.hom), by
+      apply IsHomLift.of_fac' p _ (ρ1 ≫ a1.hom) rfl x.2
+      simp only [eqToHom_refl, Category.id_comp, p.map_comp, Category.assoc,
+        IsPullback.lift_fst_assoc, g1, IsHomLift.fac' p f1 a1.hom]⟩
 
 /-- The forward comparison sending a pair of lift classes along the two legs to a
 lift class along `π1 ≫ f1`. -/
@@ -148,7 +169,7 @@ noncomputable def liftsPullbackFromProd [HasRimSchlessinger p]
     lifts p f1 x × lifts p f2 x → lifts p (π1 ≫ f1) x :=
   fun ab ↦
     Quotient.liftOn₂ ab.1 ab.2
-      (fun a b ↦ Quotient.mk'' (liftsPullbackPair hP hf2 a b)) sorry
+      (fun a b ↦ Quotient.mk'' (liftsPullbackPair (Cleavage.ofIsFibered p.op) hP hf2 a b)) sorry
 
 /-- On represented classes, the forward comparison is the Rim-Schlessinger pairing. -/
 theorem liftsPullbackFromProd_mk [HasRimSchlessinger p]
@@ -157,7 +178,8 @@ theorem liftsPullbackFromProd_mk [HasRimSchlessinger p]
     (hP : IsPullback π1 π2 f1 f2) (hf2 : Function.Surjective f2.hom)
     (x : p.Fiber A) (a1 : ObjectLift p f1 x) (a2 : ObjectLift p f2 x) :
     liftsPullbackFromProd hP hf2 x (Quotient.mk'' a1, Quotient.mk'' a2) =
-      Quotient.mk'' (liftsPullbackPair hP hf2 a1 a2) := sorry
+      Quotient.mk'' (liftsPullbackPair (Cleavage.ofIsFibered p.op) hP hf2 a1 a2) := by
+  rfl
 
 /-- The inverse comparison sending a lift along `π1 ≫ f1` to the pair of its
 pushforwards along the two projections. -/
@@ -168,8 +190,8 @@ noncomputable def liftsPullbackToProd [IsFibered.InGroupoids p.op]
     lifts p (π1 ≫ f1) x → lifts p f1 x × lifts p f2 x :=
   Quotient.lift
     (fun a ↦
-      (Quotient.mk'' (objectLiftPushforward π1 f1 a),
-        Quotient.mk'' (objectLiftPushforward π2 f2 (objectLiftOfEq hP.w a))))
+      (Quotient.mk'' (objectLiftPushforward (Cleavage.ofIsFibered p.op) π1 f1 a),
+        Quotient.mk'' (objectLiftPushforward (Cleavage.ofIsFibered p.op) π2 f2 (objectLiftOfEq hP.w a))))
     sorry
 
 /-- On a represented class, `liftsPullbackToProd` is the pair of projection
@@ -180,9 +202,9 @@ theorem liftsPullbackToProd_mk [IsFibered.InGroupoids p.op]
     (hP : IsPullback π1 π2 f1 f2) (x : p.Fiber A)
     (a : ObjectLift p (π1 ≫ f1) x) :
     liftsPullbackToProd hP x (Quotient.mk'' a) =
-      (Quotient.mk'' (objectLiftPushforward π1 f1 a),
-        Quotient.mk'' (objectLiftPushforward π2 f2 (objectLiftOfEq hP.w a))) :=
-  sorry
+      (Quotient.mk'' (objectLiftPushforward (Cleavage.ofIsFibered p.op) π1 f1 a),
+        Quotient.mk'' (objectLiftPushforward (Cleavage.ofIsFibered p.op) π2 f2 (objectLiftOfEq hP.w a))) :=
+  rfl
 
 /-- The bijection `Lift(x, A1) × Lift(x, A2) ≃ Lift(x, A1 ×_A A2)` on isomorphism
 classes of lifts, for a fibre square with either `A1 ⟶ A` or `A2 ⟶ A` surjective. -/
@@ -217,7 +239,7 @@ theorem liftsPullbackProdEquiv_apply [HasRimSchlessinger p]
         (fun hnot ↦
           liftsReindex hP.w.symm
             (liftsPullbackFromProd hP.flip (Or.resolve_right hsurj hnot) x
-              (ab.2, ab.1))) := sorry
+              (ab.2, ab.1))) := by rfl
 
 /-- The inverse of `liftsPullbackProdEquiv` is the pair of projection pushforwards. -/
 theorem liftsPullbackProdEquiv_symm_apply [HasRimSchlessinger p]
@@ -226,7 +248,7 @@ theorem liftsPullbackProdEquiv_symm_apply [HasRimSchlessinger p]
     (hP : IsPullback π1 π2 f1 f2)
     (hsurj : Function.Surjective f1.hom ∨ Function.Surjective f2.hom)
     (x : p.Fiber A) (c : lifts p (π1 ≫ f1) x) :
-    (liftsPullbackProdEquiv hP hsurj x).symm c = liftsPullbackToProd hP x c := sorry
+    (liftsPullbackProdEquiv hP hsurj x).symm c = liftsPullbackToProd hP x c := by rfl
 
 /-- Applying `liftsPullbackProdEquiv` and then the projection pairing recovers the
 original pair of lift classes. -/
@@ -236,11 +258,12 @@ theorem liftsPullbackProdEquiv_spec [HasRimSchlessinger p]
     (hP : IsPullback π1 π2 f1 f2)
     (hsurj : Function.Surjective f1.hom ∨ Function.Surjective f2.hom)
     (x : p.Fiber A) (ab : lifts p f1 x × lifts p f2 x) :
-    liftsPullbackToProd hP x (liftsPullbackProdEquiv hP hsurj x ab) = ab := sorry
+    liftsPullbackToProd hP x (liftsPullbackProdEquiv hP hsurj x ab) = ab :=
+  (liftsPullbackProdEquiv hP hsurj x).left_inv ab
 
 /-- The Rim-Schlessinger pairing of a fixed lift `a1` with a lift along `f2`, as a
 lift of `a1.domain` along `π1`. -/
-noncomputable def liftsPullbackSlicePair [HasRimSchlessinger p]
+noncomputable def liftsPullbackSlicePair [HasRimSchlessinger p] (χ : p.op.Cleavage)
     {A A1 A2 P : ArtinianLocalAlgCat Λ k}
     {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hP : IsPullback π1 π2 f1 f2)
@@ -257,7 +280,7 @@ noncomputable def liftsPullbackSlicePair [HasRimSchlessinger p]
       let hPB := (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))).1
       let g1 : p.obj w ⟶ A1 := p.map ρ1 ≫ eqToHom (IsHomLift.domain_eq p f1 a1.hom)
       let g2 : p.obj w ⟶ A2 := p.map ρ2 ≫ eqToHom (IsHomLift.domain_eq p f2 a2.hom)
-      objectLiftPushforward (hP.lift g1 g2 (liftsPullback_lift_comp_eq a1 a2 ρ1 ρ2 hPB.w))
+      objectLiftPushforward χ (hP.lift g1 g2 (liftsPullback_lift_comp_eq a1 a2 ρ1 ρ2 hPB.w))
         π1 ⟨Over.mk ρ1, by
           apply IsHomLift.of_fac' p _ ρ1 rfl (IsHomLift.domain_eq p f1 a1.hom)
           simp only [eqToHom_refl, Category.id_comp, IsPullback.lift_fst,
@@ -272,7 +295,7 @@ noncomputable def liftsPullbackSlicePair [HasRimSchlessinger p]
       let hPB := (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h))).1
       let g1 : p.obj w ⟶ A1 := p.map ρ1 ≫ eqToHom (IsHomLift.domain_eq p f1 a1.hom)
       let g2 : p.obj w ⟶ A2 := p.map ρ2 ≫ eqToHom (IsHomLift.domain_eq p f2 a2.hom)
-      objectLiftPushforward
+      objectLiftPushforward χ
         (hP.lift g1 g2 (liftsPullback_lift_comp_eq a1 a2 ρ1 ρ2 hPB.w.symm))
         π1 ⟨Over.mk ρ1, by
           apply IsHomLift.of_fac' p _ ρ1 rfl (IsHomLift.domain_eq p f1 a1.hom)
@@ -290,9 +313,29 @@ noncomputable def liftsPullbackSliceEquiv [HasRimSchlessinger p]
     lifts p π1 a1.domain ≃ lifts p f2 x where
   toFun q :=
     (liftsPullbackToProd hP x
-      (Quotient.lift (fun b ↦ Quotient.mk'' (objectLiftComp a1 b)) sorry q)).2
+      (Quotient.lift (fun b ↦ Quotient.mk'' (objectLiftComp a1 b)) (by
+        intro b c hbc
+        obtain ⟨i⟩ := hbc
+        apply Quotient.sound
+        refine ⟨{
+          hom := ⟨i.hom.val, ?_⟩
+          inv := ⟨i.inv.val, ?_⟩
+          hom_inv_id := ?_
+          inv_hom_id := ?_ }⟩
+        · change Fiber.fiberInclusion.map i.hom.val ≫ (c.hom ≫ a1.hom) =
+            b.hom ≫ a1.hom
+          rw [← Category.assoc, i.hom.property]
+          rfl
+        · change Fiber.fiberInclusion.map i.inv.val ≫ (b.hom ≫ a1.hom) =
+            c.hom ≫ a1.hom
+          rw [← Category.assoc, i.inv.property]
+          rfl
+        · apply Subtype.ext
+          exact congrArg (fun η : b ⟶ b ↦ η.val) i.hom_inv_id
+        · apply Subtype.ext
+          exact congrArg (fun η : c ⟶ c ↦ η.val) i.inv_hom_id) q)).2
   invFun q :=
-    Quotient.lift (fun a2 ↦ Quotient.mk'' (liftsPullbackSlicePair hP hsurj a1 a2))
+    Quotient.lift (fun a2 ↦ Quotient.mk'' (liftsPullbackSlicePair (Cleavage.ofIsFibered p.op) hP hsurj a1 a2))
       sorry q
   left_inv := sorry
   right_inv := sorry
@@ -306,7 +349,7 @@ theorem liftsPullbackSliceEquiv_apply [HasRimSchlessinger p]
     (hsurj : Function.Surjective f1.hom ∨ Function.Surjective f2.hom)
     {x : p.Fiber A} (a1 : ObjectLift p f1 x) (b : ObjectLift p π1 a1.domain) :
     liftsPullbackSliceEquiv hP hsurj a1 (Quotient.mk'' b) =
-      (liftsPullbackToProd hP x (Quotient.mk'' (objectLiftComp a1 b))).2 := sorry
+      (liftsPullbackToProd hP x (Quotient.mk'' (objectLiftComp a1 b))).2 := by rfl
 
 /-- On a represented class, the inverse of `liftsPullbackSliceEquiv` is the sliced
 Rim-Schlessinger pairing. -/
@@ -317,7 +360,7 @@ theorem liftsPullbackSliceEquiv_symm_apply [HasRimSchlessinger p]
     (hsurj : Function.Surjective f1.hom ∨ Function.Surjective f2.hom)
     {x : p.Fiber A} (a1 : ObjectLift p f1 x) (a2 : ObjectLift p f2 x) :
     (liftsPullbackSliceEquiv hP hsurj a1).symm (Quotient.mk'' a2) =
-      Quotient.mk'' (liftsPullbackSlicePair hP hsurj a1 a2) := sorry
+      Quotient.mk'' (liftsPullbackSlicePair (Cleavage.ofIsFibered p.op) hP hsurj a1 a2) := by rfl
 
 /-- The composite bijection
 `Lift(x1, A1' ×_A A2) ≃ Lift(x1, A1') × Lift(x, A2)` along a composite of fibre

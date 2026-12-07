@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.CategoryTheory.IsomorphismClasses
+import Mathlib.CategoryTheory.Limits.Types.Filtered
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Base
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.LimitPreservingOnObjects
 public import ReasLib.CategoryTheory.Fibered.Fiber.DirectedSystem
@@ -210,7 +206,9 @@ theorem spec (X : GroupoidsOver S) [LimitPreserving X]
     (∀ x : X.p.Fiber c.pt, ∃ (i : I) (xi : X.p.Fiber (D.obj i)),
         IsIsomorphic (restrictObj xi (c.π.app i)) x) ∧
       ∀ (i : I) (x y : X.p.Fiber (D.obj i)),
-        Nonempty (IsColimit (homCocone c x y)) := sorry
+        Nonempty (IsColimit (homCocone c x y)) := by
+  exact ⟨LimitPreserving.exists_stage D c hc hD hpt,
+    LimitPreserving.hom_isColimit D c hc hD hpt⟩
 
 /-- Being limit preserving is equivalent to object descent and Hom-colimits on every directed
 affine inverse system over `S`. -/
@@ -225,7 +223,12 @@ theorem iff (X : GroupoidsOver S) :
         (D : OrderDual I ⥤ Over S) (c : Cone D), IsLimit c →
         (∀ i : I, IsAffine (D.obj i).left) → IsAffine c.pt.left →
         ∀ (i : I) (x y : X.p.Fiber (D.obj i)),
-          Nonempty (IsColimit (homCocone c x y)) := sorry
+          Nonempty (IsColimit (homCocone c x y)) := by
+  constructor
+  · intro h
+    exact ⟨h.exists_stage, h.hom_isColimit⟩
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨h₁, h₂⟩
 
 /-- A limit-preserving category fibred in groupoids has object descent along directed affine
 inverse limits. -/
@@ -235,7 +238,8 @@ theorem exists_stage_apply {X : GroupoidsOver S} [LimitPreserving X]
     (hD : ∀ i : I, IsAffine (D.obj i).left) (hpt : IsAffine c.pt.left)
     (x : X.p.Fiber c.pt) :
     ∃ (i : I) (xi : X.p.Fiber (D.obj i)),
-      IsIsomorphic (restrictObj xi (c.π.app i)) x := sorry
+      IsIsomorphic (restrictObj xi (c.π.app i)) x :=
+  LimitPreserving.exists_stage D c hc hD hpt x
 
 /-- A limit-preserving category fibred in groupoids has Hom-colimits along directed affine
 inverse limits. -/
@@ -244,20 +248,157 @@ theorem hom_isColimit_apply {X : GroupoidsOver S} [LimitPreserving X]
     (D : OrderDual I ⥤ Over S) (c : Cone D) (hc : IsLimit c)
     (hD : ∀ i : I, IsAffine (D.obj i).left) (hpt : IsAffine c.pt.left)
     (i : I) (x y : X.p.Fiber (D.obj i)) :
-    Nonempty (IsColimit (homCocone c x y)) := sorry
+    Nonempty (IsColimit (homCocone c x y)) :=
+  LimitPreserving.hom_isColimit D c hc hD hpt i x y
 
+private theorem sliceId_fiber_subsingleton (V : Over S) :
+    Subsingleton ((GroupoidsOver.slice (Over.mk (𝟙 S))).p.Fiber V) := by
+  constructor
+  rintro ⟨x, hx⟩ ⟨y, hy⟩
+  obtain ⟨A, f, rfl⟩ := Over.mk_surjective x
+  obtain ⟨B, g, rfl⟩ := Over.mk_surjective y
+  change A = V at hx
+  change B = V at hy
+  subst A
+  subst B
+  have hfg : f = g := Over.mkIdTerminal.hom_ext _ _
+  cases hfg
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity slice `Over.mk (𝟙 S)` is limit preserving. -/
-instance sliceId : LimitPreserving (GroupoidsOver.slice (Over.mk (𝟙 S))) := sorry
+instance sliceId : LimitPreserving (GroupoidsOver.slice (Over.mk (𝟙 S))) where
+  exists_stage D c hc hD hpt x := by
+    obtain ⟨i⟩ := ‹Nonempty _›
+    let xi : (GroupoidsOver.slice (Over.mk (𝟙 S))).p.Fiber (D.obj i) :=
+      ⟨Over.mk (Over.homMk (D.obj i).hom), rfl⟩
+    exact ⟨i, xi, ⟨eqToIso ((sliceId_fiber_subsingleton c.pt).elim _ _)⟩⟩
+  hom_isColimit D c hc hD hpt i x y := by
+    letI (V : Over S) := sliceId_fiber_subsingleton V
+    letI (V : Over S) :
+        IsDiscrete ((GroupoidsOver.slice (Over.mk (𝟙 S))).p.Fiber V) := by
+      change IsDiscrete ((Over.forget (Over.mk (𝟙 S))).Fiber V)
+      infer_instance
+    letI : Subsingleton (homCocone c x y).pt := by
+      change Subsingleton (restrictObj x (c.π.app i) ⟶ restrictObj y (c.π.app i))
+      infer_instance
+    letI (j : Set.Ici i) : Subsingleton ((homFunctor x y).obj j) := by
+      change Subsingleton (restrictObj x (stageHom j.2) ⟶ restrictObj y (stageHom j.2))
+      infer_instance
+    refine ⟨Types.FilteredColimit.isColimitOf _ (homCocone c x y) ?_ ?_⟩
+    · intro φ
+      exact ⟨⟨i, le_rfl⟩, eqToHom (Subsingleton.elim _ _), Subsingleton.elim _ _⟩
+    · intro j j' φ ψ h
+      obtain ⟨k, hjk, hj'k⟩ := exists_ge_ge j.1 j'.1
+      exact ⟨⟨k, j.2.trans hjk⟩, homOfLE hjk, homOfLE hj'k, Subsingleton.elim _ _⟩
 
+/-- Read a slice-fibre object as an arrow from its specified base object. -/
+private def sliceFiberArrow {U V : Over S}
+    (x : (GroupoidsOver.slice U).p.Fiber V) : V ⟶ U :=
+  eqToHom x.2.symm ≫ x.1.hom
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem sliceFiberArrow_injective (U V : Over S) :
+    Function.Injective (sliceFiberArrow (U := U) (V := V)) := by
+  rintro ⟨x, hx⟩ ⟨y, hy⟩ h
+  obtain ⟨A, f, rfl⟩ := Over.mk_surjective x
+  obtain ⟨B, g, rfl⟩ := Over.mk_surjective y
+  change A = V at hx
+  change B = V at hy
+  subst A
+  subst B
+  have hfg : f = g := by
+    change 𝟙 V ≫ f = 𝟙 V ≫ g at h
+    simpa only [Category.id_comp] using h
+  cases hfg
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem sliceFiberArrow_restrict {U V W : Over S}
+    (x : (GroupoidsOver.slice U).p.Fiber V) (f : W ⟶ V) :
+    sliceFiberArrow (restrictObj x f) = f ≫ sliceFiberArrow x := by
+  let x₀ : {a : Over U // a.left = V} := x
+  let r : {a : Over U // a.left = W} := restrictObj x f
+  let φ : r.1 ⟶ x₀.1 := IsPreFibered.pullbackMap x.property f
+  letI : (Over.forget U).IsHomLift f φ :=
+    (IsPreFibered.pullbackMap.IsCartesian x.property f).toIsHomLift
+  have hφ : φ.left = eqToHom r.2 ≫ f ≫ eqToHom x₀.2.symm :=
+    IsHomLift.fac' (Over.forget U) f φ
+  change eqToHom r.2.symm ≫ r.1.hom = f ≫ (eqToHom x₀.2.symm ≫ x₀.1.hom)
+  rw [← Over.w φ, hφ]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical slice of a scheme locally of finite presentation over `S` is limit
 preserving. -/
 instance slice {U : Over S} [LocallyOfFinitePresentation U.hom] :
-    LimitPreserving (GroupoidsOver.slice U) := sorry
+    LimitPreserving (GroupoidsOver.slice U) where
+  exists_stage D c hc hD hpt x := by
+    letI (j : _) : IsAffine (D.obj j).left := hD j
+    have ht := isColimitOfPreserves (yoneda.obj U) hc.op
+    obtain ⟨j, f, hf⟩ := Types.jointly_surjective_of_isColimit ht (sliceFiberArrow x)
+    let xi : (GroupoidsOver.slice U).p.Fiber (D.obj j.unop) := ⟨Over.mk f, rfl⟩
+    refine ⟨j.unop, xi, ⟨eqToIso (sliceFiberArrow_injective U c.pt ?_)⟩⟩
+    rw [sliceFiberArrow_restrict]
+    simpa [xi, sliceFiberArrow] using hf
+  hom_isColimit D c hc hD hpt i x y := by
+    letI (j : _) : IsAffine (D.obj j).left := hD j
+    letI (V : Over S) : IsDiscrete ((GroupoidsOver.slice U).p.Fiber V) := by
+      change IsDiscrete ((Over.forget U).Fiber V)
+      infer_instance
+    letI : Subsingleton (homCocone c x y).pt := by
+      change Subsingleton (restrictObj x (c.π.app i) ⟶ restrictObj y (c.π.app i))
+      infer_instance
+    letI (j : Set.Ici i) : Subsingleton ((homFunctor x y).obj j) := by
+      change Subsingleton (restrictObj x (stageHom j.2) ⟶ restrictObj y (stageHom j.2))
+      infer_instance
+    have ht := isColimitOfPreserves (yoneda.obj U) hc.op
+    refine ⟨Types.FilteredColimit.isColimitOf _ (homCocone c x y) ?_ ?_⟩
+    · intro φ
+      have heq := congrArg sliceFiberArrow (IsDiscrete.eq_of_hom φ)
+      rw [sliceFiberArrow_restrict, sliceFiberArrow_restrict] at heq
+      obtain ⟨j, f, hf⟩ :=
+        (Types.FilteredColimit.isColimit_eq_iff' ht (sliceFiberArrow x)
+          (sliceFiberArrow y)).mp heq
+      have hi : i ≤ j.unop := leOfHom f.unop
+      have hstage : D.map f.unop = stageHom hi :=
+        congrArg D.map (Subsingleton.elim _ _)
+      have hres : sliceFiberArrow (restrictObj x (stageHom hi)) =
+          sliceFiberArrow (restrictObj y (stageHom hi)) := by
+        rw [sliceFiberArrow_restrict, sliceFiberArrow_restrict, ← hstage]
+        exact hf
+      exact ⟨⟨j.unop, hi⟩, eqToHom (sliceFiberArrow_injective U (D.obj j.unop) hres),
+        Subsingleton.elim _ _⟩
+    · intro j j' φ ψ h
+      obtain ⟨k, hjk, hj'k⟩ := exists_ge_ge j.1 j'.1
+      exact ⟨⟨k, j.2.trans hjk⟩, homOfLE hjk, homOfLE hj'k, Subsingleton.elim _ _⟩
 
 /-- Limit preservation of a category fibred in groupoids implies that its structure morphism
 to `(Sch/S)_fppf` is limit preserving on objects. -/
 instance toLimitPreservingOnObjects {X : GroupoidsOver S} [LimitPreserving X] :
-    Hom.LimitPreservingOnObjects (baseProjection.{u + 1, u, u + 1} X) := sorry
+    Hom.LimitPreservingOnObjects (baseProjection.{u + 1, u, u + 1} X) where
+  exists_solution D c hc hD hpt i prob := by
+    have hbase (V : Over S) :
+        Subsingleton ((base.{u + 1, u, u + 1} (Over S)).p.Fiber V) := by
+      constructor
+      intro x y
+      apply Subtype.ext
+      apply ULift.ext
+      exact x.2.trans y.2.symm
+    obtain ⟨k, xk, ⟨e⟩⟩ := LimitPreserving.exists_stage D c hc hD hpt prob.x
+    obtain ⟨j, hij, hkj⟩ := exists_ge_ge i k
+    letI := hbase (D.obj j)
+    let cand : Candidate prob :=
+      { i' := j
+        hi := hij
+        x' := restrictObj xk (stageHom hkj)
+        β := restrictObj_cone c xk hkj ≪≫ e
+        γ' := eqToIso (Subsingleton.elim _ _) }
+    letI : IsDiscrete ((base.{u + 1, u, u + 1} (Over S)).p.Fiber c.pt) := by
+      change IsDiscrete ((Cat.ObjULift.down.{u + 1, u, u + 1} (Over S)).Fiber c.pt)
+      infer_instance
+    refine ⟨cand, ?_⟩
+    exact ⟨Subsingleton.elim _ _⟩
 
 end LimitPreserving
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommResidualInvariants
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommAssociatedBaseChange
@@ -90,11 +84,42 @@ def comparison : realizedSections R X η ⟶ invariants R X η where
   app M := ObjectProperty.homMk { hom := invariantMap R X η M, comm := invariantMap_equivariant R X η M }
   naturality := by sorry
 
-/-- Germ evaluation bijects geometric sections with invariant vectors, including
-the independently constructed residual action. -/
-instance comparison_isIso : IsIso (comparison R X η) := by sorry
+/-- Base change followed by the explicit finite-realization section/invariant
+isomorphism. Its inverse realizes a fixed vector and then reverses base change. -/
+def vectorIso (M : DiscreteModuleCat R (Γ X η)) :
+    ((realizedSections R X η).obj M).obj.V ≅ ((invariants R X η).obj M).obj.V :=
+  (NoncommGeometricSource.sections R).mapIso
+      (baseChangeIso R (geometricToArithmeticHom X) η M) ≪≫
+    (NoncommAssociatedSections.sectionsIso R η).app
+      ((restriction R (geometricToArithmeticHom X) η).obj M)
+
+@[simp] theorem vectorIso_hom (M : DiscreteModuleCat R (Γ X η)) :
+    (vectorIso R X η M).hom = invariantMap R X η M := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro s
+  rfl
+
+/-- Retain the independently constructed residual action on the explicit maps. -/
+def componentIso (M : DiscreteModuleCat R (Γ X η)) :
+    (realizedSections R X η).obj M ≅ (invariants R X η).obj M :=
+  ObjectProperty.isoMk _ (Action.mkIso (vectorIso R X η M) (fun q ↦ by
+    rw [vectorIso_hom]
+    exact invariantMap_equivariant R X η M q))
+
+@[simp] theorem componentIso_hom (M : DiscreteModuleCat R (Γ X η)) :
+    (componentIso R X η M).hom = (comparison R X η).app M := by
+  rfl
 
 def iso : realizedSections R X η ≅ invariants R X η :=
-  @asIso _ _ _ _ (comparison R X η) (comparison_isIso R X η)
+  NatIso.ofComponents (componentIso R X η) (by
+    intro M N f
+    simpa only [componentIso_hom] using (comparison R X η).naturality f)
+
+/-- Germ evaluation is invertible by fixed-vector realization and reverse base change. -/
+instance comparison_isIso : IsIso (comparison R X η) := by
+  have h : (iso R X η).hom = comparison R X η := rfl
+  rw [← h]
+  infer_instance
 
 end NoncommResidualSectionsComparison

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.Stabilization
@@ -23,8 +17,8 @@ namespace Ideal.LocalCohomology
 @[stacks 0EFQ] #check (Ideal.LocalCohomology.exists_stabilizingIdeal_of_localRing_depth_gt :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))],
-    ∀ (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A))),
-    (∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H) →
+    ∀ (C : DerivedCategory.CanonicalClosedPresentation (A := A)),
+    (∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C) →
     ∀ (I : Ideal A) (hI : I ≠ ⊤) (M : Type u),
       [AddCommGroup M] → [Module A M] → [Module.Finite A M] →
       ∀ (s d : ℤ),

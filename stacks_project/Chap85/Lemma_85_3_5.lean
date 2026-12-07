@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -149,6 +143,7 @@ variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ �
 variable [∀ n, HasWeakSheafify (J n).toGrothendieck AddCommGrpCat.{w}]
 variable [HasWeakSheafify (topology F J) AddCommGrpCat.{w}]
 variable [HasSheafify (topology F J) AddCommGrpCat.{w}]
+variable [∀ n, HasSheafify (J n).toGrothendieck AddCommGrpCat.{w}]
 variable [∀ n, ∀ P : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w},
     (ι F (op n)).op.HasLeftKanExtension P]
 variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w}),
@@ -159,6 +154,10 @@ variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ �
 
 #check (CategoryTheory.Grothendieck.fiberAbelianLowerShriek_componentBiproductHom_isIso F J :
   ∀ (n m : SimplexCategory)
+    [HasWeakSheafify (J (op n)).toGrothendieck AddCommGrpCat.{w}]
+    [HasWeakSheafify (J (op m)).toGrothendieck AddCommGrpCat.{w}]
+    [∀ P : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w},
+      (ι F (op n)).op.HasLeftKanExtension P]
     [HasColimitsOfShape (Discrete (n ⟶ m))
       (Sheaf ((J (op m)).toGrothendieck) AddCommGrpCat.{w})]
     (G : Sheaf ((J (op n)).toGrothendieck) AddCommGrpCat.{w}),
@@ -166,8 +165,10 @@ variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ �
 
 #check (CategoryTheory.Grothendieck.fiberAbelianLowerShriek_exact F J :
   ∀ (n : SimplexCategory)
+    [HasSheafify (topology F J) AddCommGrpCat.{w}]
     [∀ P : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w},
-      (ι F (op n)).op.HasPointwiseLeftKanExtension P],
+      (ι F (op n)).op.HasLeftKanExtension P]
+    [∀ m, HasSheafify (J m).toGrothendieck AddCommGrpCat.{w}],
     exactFunctor
       (Sheaf ((J (op n)).toGrothendieck) AddCommGrpCat.{w})
       (Sheaf (topology F J) AddCommGrpCat.{w})

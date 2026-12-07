@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.ZeroMorphisms
@@ -52,12 +46,12 @@ end Images
 
 end IndexedFiltration
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
-variable (A : FilteredObject C)
+variable (A : DecreasingFilteredObject C)
 
 /-- Transport a filtered object across an isomorphism of its underlying object. -/
-abbrev ofIso {X : C} (e : A.obj ≅ X) : FilteredObject C where
+abbrev ofIso {X : C} (e : A.obj ≅ X) : DecreasingFilteredObject C where
   obj := X
   filtration := ((Subobject.mapIsoToOrderIso e : Subobject A.obj →o Subobject X)).comp A.filtration
 
@@ -66,7 +60,7 @@ section Pushforward
 variable [HasImages C] {X : C} (f : A.obj ⟶ X)
 
 /-- The filtered object on `X` with the image filtration induced by `f`. -/
-noncomputable def pushforward : FilteredObject C where
+noncomputable def pushforward : DecreasingFilteredObject C where
   obj := X
   filtration := A.filtration.quotient f
 
@@ -92,7 +86,7 @@ section Subobject
 variable [HasPullbacks C] (X : Subobject A.obj)
 
 /-- The filtered object on a subobject, with the filtration induced from the ambient object. -/
-noncomputable def subobject : FilteredObject C where
+noncomputable def subobject : DecreasingFilteredObject C where
   obj := X
   filtration := A.filtration.induced X
 
@@ -119,7 +113,7 @@ namespace Subobject
 variable [HasZeroMorphisms C] [HasImages C] [HasCokernels C] (X : Subobject A.obj)
 
 /-- The quotient filtered object `A / X`, with the image filtration induced by the quotient map. -/
-noncomputable def quotient : FilteredObject C :=
+noncomputable def quotient : DecreasingFilteredObject C :=
   A.pushforward (cokernel.π X.arrow)
 
 /-- The canonical map from a filtered object to its quotient by a subobject. -/
@@ -138,12 +132,14 @@ variable [HasPullbacks C] [HasZeroMorphisms C] [HasImages C] [HasCokernels C]
 variable (X : Subobject A.obj)
 
 /-- The filtered subobject inclusion followed by the quotient map is zero. -/
-theorem subobjectι_comp_quotientπ : A.subobjectι X ≫ quotientπ A X = 0 := sorry
+theorem subobjectι_comp_quotientπ : A.subobjectι X ≫ quotientπ A X = 0 := by
+  apply DecreasingFilteredObject.Hom.ext
+  exact cokernel.condition X.arrow
 
 end Subobject
 
 end SubobjectQuotient
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

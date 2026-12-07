@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.QCoh.Basic
@@ -58,7 +52,14 @@ private def moduleComponentHom {U : SimplicialObject Scheme.{u}} {n : SimplexCat
 private theorem moduleComponentHom_structureMap {U : SimplicialObject Scheme.{u}}
     {n : SimplexCategoryᵒᵖ} {W Z : (Opens ((forgetToTop.obj U).obj n))ᵒᵖ} (f : W ⟶ Z) :
     ((structureSheaf U).obj.map (moduleComponentHom f).op).hom =
-      ((U.obj n).ringCatSheaf.obj.map f).hom := sorry
+      ((U.obj n).ringCatSheaf.obj.map f).hom := by
+  change RingCat.Hom.hom ((forget₂ CommRingCat RingCat).map
+    ((U.map (𝟙 n)).appLE W.unop Z.unop
+      (by rw [U.map_id]; exact leOfHom f.unop))) = _
+  rw [Scheme.Hom.appLE, Scheme.Hom.congr_app (U.map_id n)]
+  simp only [Scheme.Hom.id_app, Category.id_comp, Category.assoc,
+    ← CategoryTheory.Functor.map_comp]
+  congr 3 <;> apply Subsingleton.elim
 
 private def moduleComponentPresheafMap (U : SimplicialObject Scheme.{u})
     (n : SimplexCategoryᵒᵖ) (F : SheafOfModules.{u} (structureSheaf U))
@@ -79,7 +80,20 @@ private theorem moduleComponentPresheaf_laws (U : SimplicialObject Scheme.{u})
               ((U.obj n).ringCatSheaf.obj.map g).hom
               ((U.obj n).ringCatSheaf.obj.map (f ≫ g)).hom
               (congrArg RingCat.Hom.hom ((U.obj n).ringCatSheaf.obj.map_comp f g))).inv.app _) :=
-  sorry
+  by
+    constructor
+    · intro W
+      ext x
+      change F.val.map (moduleComponentHom (𝟙 W)).op x = x
+      have h : (moduleComponentHom (𝟙 W)).op = 𝟙 _ := rfl
+      rw [h, F.val.map_id]
+      rfl
+    · intro W Z T f g
+      ext x
+      change F.val.map (moduleComponentHom (f ≫ g)).op x =
+        F.val.map (moduleComponentHom g).op (F.val.map (moduleComponentHom f).op x)
+      rw [← PresheafOfModules.map_comp_apply]
+      rfl
 
 private def moduleComponentPresheaf (U : SimplicialObject Scheme.{u})
     (n : SimplexCategoryᵒᵖ) (F : SheafOfModules.{u} (structureSheaf U)) :
@@ -92,7 +106,15 @@ private def moduleComponentPresheaf (U : SimplicialObject Scheme.{u})
 private theorem moduleComponent_isSheaf (U : SimplicialObject Scheme.{u})
     (n : SimplexCategoryᵒᵖ) (F : SheafOfModules.{u} (structureSheaf U)) :
     Presheaf.IsSheaf (Opens.grothendieckTopology (U.obj n))
-      (moduleComponentPresheaf U n F).presheaf := sorry
+      (moduleComponentPresheaf U n F).presheaf := by
+  letI : (DiagramOpens.fiber (forgetToTop.obj U) n).IsContinuous
+      (Opens.grothendieckTopology (U.obj n))
+      (CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)) :=
+    CategoryTheory.SimplicialObject.fiber_isContinuous (forgetToTop.obj U) n
+  exact ((DiagramOpens.fiber (forgetToTop.obj U) n).sheafPushforwardContinuous
+    AddCommGrpCat (Opens.grothendieckTopology (U.obj n))
+      (CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U))).obj
+        ⟨F.val.presheaf, F.isSheaf⟩ |>.property
 
 private theorem moduleComponent_map_naturality (U : SimplicialObject Scheme.{u})
     (n : SimplexCategoryᵒᵖ) {F H : SheafOfModules.{u} (structureSheaf U)} (f : F ⟶ H)
@@ -101,7 +123,9 @@ private theorem moduleComponent_map_naturality (U : SimplicialObject Scheme.{u})
         (ModuleCat.restrictScalars ((U.obj n).ringCatSheaf.obj.map g).hom).map
           (f.val.app (op (DiagramOpens.ofOpens (forgetToTop.obj U) n Z.unop))) =
       f.val.app (op (DiagramOpens.ofOpens (forgetToTop.obj U) n W.unop)) ≫
-        (moduleComponentPresheaf U n H).map g := sorry
+        (moduleComponentPresheaf U n H).map g := by
+  ext x
+  exact PresheafOfModules.naturality_apply f.val (moduleComponentHom g).op x
 
 private def moduleComponentMap (U : SimplicialObject Scheme.{u}) (n : SimplexCategoryᵒᵖ)
     {F H : SheafOfModules.{u} (structureSheaf U)} (f : F ⟶ H) :
@@ -115,7 +139,14 @@ private theorem moduleComponent_laws (U : SimplicialObject Scheme.{u})
     (∀ F, moduleComponentMap U n (𝟙 F) = 𝟙 _) ∧
     (∀ {F H K} (f : F ⟶ H) (g : H ⟶ K),
       moduleComponentMap U n (f ≫ g) = moduleComponentMap U n f ≫ moduleComponentMap U n g) :=
-  sorry
+  by
+    constructor
+    · intro F
+      ext W x
+      rfl
+    · intro F H K f g
+      ext W x
+      rfl
 
 /-- Restriction of a module sheaf on a simplicial scheme to one stage. -/
 def moduleComponent (U : SimplicialObject Scheme.{u}) (n : SimplexCategoryᵒᵖ) :
@@ -164,7 +195,20 @@ private theorem stageDirect_linear (U : SimplicialObject Scheme.{u})
     (∀ x y, stageDirectSection U φ F V (x + y) =
       stageDirectSection U φ F V x + stageDirectSection U φ F V y) ∧
     (∀ (r : (U.obj (op n)).ringCatSheaf.obj.obj V) x,
-      stageDirectSection U φ F V (r • x) = r • stageDirectSection U φ F V x) := sorry
+      stageDirectSection U φ F V (r • x) = r • stageDirectSection U φ F V x) := by
+  constructor
+  · intro x y
+    exact map_add (F.obj.val.map (simplexDiagramHom U φ V.unop).op).hom x y
+  · intro r x
+    have hring : ((structureSheaf U).obj.map (simplexDiagramHom U φ V.unop).op) r =
+        ((U.map φ.op).toRingCatSheafHom.hom.app V) r := by
+      change ((U.obj (op m)).ringCatSheaf.obj.map (𝟙 _))
+        (((U.map φ.op).toRingCatSheafHom.hom.app V) r) = _
+      erw [CategoryTheory.Functor.map_id]
+      rfl
+    have h := F.obj.val.map_smul (simplexDiagramHom U φ V.unop).op r x
+    rw [hring] at h
+    exact h
 
 private def stageDirectApp (U : SimplicialObject Scheme.{u})
     {n m : SimplexCategory} (φ : n ⟶ m) (F : QCoh U)
@@ -182,7 +226,27 @@ private theorem stageDirect_naturality (U : SimplicialObject Scheme.{u})
           (stageDirectApp U φ F W) =
       stageDirectApp U φ F V ≫
         ((Scheme.Modules.pushforward (U.map φ.op)).obj
-          ((moduleComponent U (op m)).obj F.obj)).val.map g := sorry
+          ((moduleComponent U (op m)).obj F.obj)).val.map g := by
+  ext x
+  change F.obj.val.map (simplexDiagramHom U φ W.unop).op
+      (F.obj.val.map (moduleComponentHom g).op x) =
+    F.obj.val.map (moduleComponentHom
+      ((Opens.map ((forgetToTop.obj U).map φ.op)).op.map g)).op
+      (F.obj.val.map (simplexDiagramHom U φ V.unop).op x)
+  have h : (moduleComponentHom g).op ≫ (simplexDiagramHom U φ W.unop).op =
+      (simplexDiagramHom U φ V.unop).op ≫
+        (moduleComponentHom
+          ((Opens.map ((forgetToTop.obj U).map φ.op)).op.map g)).op := by
+    apply Quiver.Hom.unop_inj
+    apply DiagramOpens.Hom.ext
+    change φ.op ≫ 𝟙 _ = 𝟙 _ ≫ φ.op
+    simp
+  exact (F.obj.val.map_comp_apply (moduleComponentHom g).op
+    (simplexDiagramHom U φ W.unop).op x).symm.trans
+      ((F.obj.val.congr_map_apply h x).trans
+        (F.obj.val.map_comp_apply (simplexDiagramHom U φ V.unop).op
+          (moduleComponentHom
+            ((Opens.map ((forgetToTop.obj U).map φ.op)).op.map g)).op x))
 
 /-- The direct-image comparison induced by restriction along a simplex operator. -/
 def stageDirect (U : SimplicialObject Scheme.{u}) {n m : SimplexCategory} (φ : n ⟶ m)
@@ -221,7 +285,10 @@ private def moduleComponentPresentationIso (U : SimplicialObject Scheme.{u})
       (fun T ↦ ModuleCat.isoMk
         (M := ((moduleComponent U n).obj M).val.obj T)
         (N := ((StagePresentation.component U n).obj M).val.obj T)
-        (Iso.refl _) (by sorry)) (by sorry))
+        (Iso.refl _) (by intros; rfl)) (by
+        intro V W g
+        ext x
+        rfl))
 
 /-- The reverse simplex comparison: transport the explicit local-presentation descent
 and its sectionwise sheaf amalgamation to the existing component API. -/

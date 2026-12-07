@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -82,7 +76,7 @@ attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preaddi
 theorem idealPowerSingle_obj (I : Ideal Λ) (n : ℕ) :
     idealPowerSingle I n =
       (DerivedCategory.singleFunctor (Sheaf (topology X) (ModuleCat.{w} Λ)) (0 : ℤ)).obj
-        ((constantIdealPowerQuotientSheafSystem (topology X) I).obj (op n)) := sorry
+        ((constantIdealPowerQuotientSheafSystem (topology X) I).obj (op n)) := rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The successor map of constant ideal-power sheaves, induced by `Ideal.Quotient.factor`. -/
@@ -96,7 +90,9 @@ attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preaddi
 theorem idealPowerQuotientSheafStep_eq (I : Ideal Λ) (n : ℕ) :
     idealPowerQuotientSheafStep I n =
       (constantSheaf (topology X) (ModuleCat.{w} Λ)).map
-        (idealPowerQuotientTransition I n) := sorry
+        (idealPowerQuotientTransition I n) := by
+  simp [idealPowerQuotientSheafStep, constantIdealPowerQuotientSheafSystem,
+    idealPowerQuotientSystem] <;> rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The derived successor on degree-zero constant ideal-power complexes. -/
@@ -113,7 +109,7 @@ attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preaddi
 theorem idealPowerSingleStep_eq (I : Ideal Λ) (n : ℕ) :
     idealPowerSingleStep I n =
       (DerivedCategory.singleFunctor (Sheaf (topology X) (ModuleCat.{w} Λ)) (0 : ℤ)).map
-        (idealPowerQuotientSheafStep I n) := sorry
+        (idealPowerQuotientSheafStep I n) := rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The derived reduction `K ⊗ᴸ underline(Λ / I ^ n)` in `D(X_proétale, Λ)`, as the
@@ -144,14 +140,14 @@ attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preaddi
 /-- Evaluating the reduction inverse system at stage `n` recovers `idealPowerTensor`. -/
 theorem idealPowerTensorSystem_obj (I : Ideal Λ)
     (K : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) (n : ℕ) :
-    (idealPowerTensorSystem I K).obj (op n) = idealPowerTensor I K n := sorry
+    (idealPowerTensorSystem I K).obj (op n) = idealPowerTensor I K n := rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The successor map of the reduction system is `idealPowerTensorStep`. -/
 theorem idealPowerTensorSystem_map_succ (I : Ideal Λ)
     (K : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) (n : ℕ) :
     (idealPowerTensorSystem I K).map (homOfLE (Nat.le_succ n)).op =
-      idealPowerTensorStep I K n := sorry
+      idealPowerTensorStep I K n := rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory
 variable [(constantSheaf (topology X) (ModuleCat.{w} Λ)).Additive]
@@ -172,7 +168,7 @@ attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preaddi
 theorem isConstantComplex_iff
     (L : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) :
     IsConstantComplex L ↔
-      (constantSheaf (topology X) (ModuleCat.{w} Λ)).mapDerivedCategory.essImage L := sorry
+      (constantSheaf (topology X) (ModuleCat.{w} Λ)).mapDerivedCategory.essImage L := Iff.rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- A derived object isomorphic to the derived constant sheaf of a complex of modules is a
@@ -181,7 +177,8 @@ theorem isConstantComplex_of_iso
     {E : DerivedCategory (ModuleCat.{w} Λ)}
     {L : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))}
     (e : (constantSheaf (topology X) (ModuleCat.{w} Λ)).mapDerivedCategory.obj E ≅ L) :
-    IsConstantComplex L := sorry
+    IsConstantComplex L :=
+  Functor.essImage.ofIso e (Functor.obj_mem_essImage _ E)
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The inverse system of degree-zero homology sheaves of the derived reductions. -/
@@ -198,7 +195,7 @@ theorem homologySheafSystem_obj (I : Ideal Λ)
     (homologySheafSystem I K).obj (op n) =
       (DerivedCategory.homologyFunctor
           (Sheaf (topology X) (ModuleCat.{w} Λ)) (0 : ℤ)).obj
-        (idealPowerTensor I K n) := sorry
+        (idealPowerTensor I K n) := rfl
 
 attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory Preadditive.fullSubcategory in
 /-- The inverse system `n ↦ H^0(X, K ⊗ᴸ Λ / I ^ n)` of `Λ`-modules, realized as
@@ -216,7 +213,7 @@ theorem degreeZeroSectionsSystem_obj (I : Ideal Λ)
     (K : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) (n : ℕ) :
     (degreeZeroSectionsSystem I K).obj (op n) =
       ((sheafSections (topology X) (ModuleCat.{w} Λ)).obj (op (ProEt.mk (𝟙 X)))).obj
-        ((homologySheafSystem I K).obj (op n)) := sorry
+        ((homologySheafSystem I K).obj (op n)) := rfl
 
 end AlgebraicGeometry.Scheme.ProEt
 

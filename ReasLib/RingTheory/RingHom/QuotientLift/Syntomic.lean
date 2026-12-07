@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -56,7 +50,7 @@ theorem spec (L : Syntomic q A₀) :
       (L.equiv.toRingHom.comp
           ((Ideal.Quotient.mk ((RingHom.ker q).map (algebraMap R L.upstairs))).comp
             (algebraMap R L.upstairs)) =
-        (algebraMap R₀ A₀).comp q) := sorry
+        (algebraMap R₀ A₀).comp q) := ⟨L.syntomic, L.toQuotientLift.commutes⟩
 
 end Syntomic
 

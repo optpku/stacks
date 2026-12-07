@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.KInjective
@@ -37,8 +31,8 @@ variable (𝒜 : DGA(𝒪))
 
 /- Theorem 24.25.13 (tag 0FT0): DG module sheaves admit functorial quasi-isomorphic
 replacements which are both K-injective and graded injective. -/
-@[stacks 0FT0] #check Module.KInjective.ResolutionFunctor 𝒜
-#check Module.KInjective.ResolutionFunctor.nonempty 𝒜
+#check Module.KInjective.ResolutionFunctor 𝒜
+@[stacks 0FT0] #check Module.KInjective.ResolutionFunctor.nonempty 𝒜
 
 end
 

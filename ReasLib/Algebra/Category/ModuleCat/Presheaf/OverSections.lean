@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Over
@@ -41,7 +35,9 @@ noncomputable def sectionsEquivTerminal
 @[simp]
 theorem sectionsEquivTerminal_apply
     (M : PresheafOfModules.{z} R) (T : C) (hT : IsTerminal T) (s : M.sections) :
-    sectionsEquivTerminal M T hT s = s.1 (op T) := sorry
+    sectionsEquivTerminal M T hT s = s.1 (op T) := by
+  exact CategoryTheory.Functor.sectionsEquivTerminal_apply
+    (M.presheaf ⋙ CategoryTheory.forget _) T hT s
 
 /-- The inverse terminal-evaluation equivalence reconstructs a section by restriction from the
 terminal value. -/
@@ -50,7 +46,9 @@ theorem sectionsEquivTerminal_symm_apply
     (M : PresheafOfModules.{z} R) (T : C) (hT : IsTerminal T)
     (m : M.obj (op T)) (X : C) :
     ((sectionsEquivTerminal M T hT).symm m).1 (op X) =
-      M.map ((hT.from X).op) m := sorry
+      M.map ((hT.from X).op) m := by
+  exact CategoryTheory.Functor.sectionsEquivTerminal_symm_apply
+    (M.presheaf ⋙ CategoryTheory.forget _) T hT m X
 
 /-- Terminal evaluation commutes with the map on compatible sections induced by a module-presheaf
 morphism. -/
@@ -59,7 +57,8 @@ theorem sectionsEquivTerminal_sectionsMap
     {M N : PresheafOfModules.{z} R} (T : C) (hT : IsTerminal T)
     (ψ : M ⟶ N) (s : M.sections) :
     sectionsEquivTerminal N T hT (sectionsMap ψ s) =
-      ψ.app (op T) (sectionsEquivTerminal M T hT s) := sorry
+      ψ.app (op T) (sectionsEquivTerminal M T hT s) := by
+  rfl
 
 /-- Reconstructing a section from a terminal value is natural in a module-presheaf morphism. -/
 @[simp]
@@ -67,7 +66,11 @@ theorem sectionsMap_sectionsEquivTerminal_symm
     {M N : PresheafOfModules.{z} R} (T : C) (hT : IsTerminal T)
     (ψ : M ⟶ N) (m : M.obj (op T)) :
     sectionsMap ψ ((sectionsEquivTerminal M T hT).symm m) =
-      (sectionsEquivTerminal N T hT).symm (ψ.app (op T) m) := sorry
+      (sectionsEquivTerminal N T hT).symm (ψ.app (op T) m) := by
+  apply (sectionsEquivTerminal N T hT).injective
+  change sectionsEquivTerminal N T hT (sectionsMap ψ _) = _
+  rw [sectionsEquivTerminal_sectionsMap]
+  simp only [Equiv.apply_symm_apply]
 
 section Over
 
@@ -84,7 +87,8 @@ noncomputable def overSectionsEquivEvaluation
 @[simp]
 theorem overSectionsEquivEvaluation_apply
     (M : PresheafOfModules.{z} Rover) (s : M.sections) :
-    overSectionsEquivEvaluation M s = s.1 (op (Over.mk (𝟙 U))) := sorry
+    overSectionsEquivEvaluation M s = s.1 (op (Over.mk (𝟙 U))) := by
+  exact sectionsEquivTerminal_apply M (Over.mk (𝟙 U)) Over.mkIdTerminal s
 
 /-- The inverse slice terminal-evaluation equivalence computes a reconstructed section at an
 arbitrary object of `C / U`. -/
@@ -93,7 +97,8 @@ theorem overSectionsEquivEvaluation_symm_apply
     (M : PresheafOfModules.{z} Rover)
     (m : M.obj (op (Over.mk (𝟙 U)))) (W : Over U) :
     ((overSectionsEquivEvaluation M).symm m).1 (op W) =
-      M.map ((Over.mkIdTerminal.from W).op) m := sorry
+      M.map ((Over.mkIdTerminal.from W).op) m := by
+  exact sectionsEquivTerminal_symm_apply M (Over.mk (𝟙 U)) Over.mkIdTerminal m W
 
 /-- Slice terminal evaluation commutes with the map on sections induced by a module-presheaf
 morphism. -/
@@ -101,7 +106,8 @@ morphism. -/
 theorem overSectionsEquivEvaluation_sectionsMap
     {M N : PresheafOfModules.{z} Rover} (ψ : M ⟶ N) (s : M.sections) :
     overSectionsEquivEvaluation N (sectionsMap ψ s) =
-      ψ.app (op (Over.mk (𝟙 U))) (overSectionsEquivEvaluation M s) := sorry
+      ψ.app (op (Over.mk (𝟙 U))) (overSectionsEquivEvaluation M s) := by
+  rfl
 
 /-- Reconstruction from a slice terminal value is natural in a module-presheaf morphism. -/
 @[simp]
@@ -109,7 +115,9 @@ theorem sectionsMap_overSectionsEquivEvaluation_symm
     {M N : PresheafOfModules.{z} Rover} (ψ : M ⟶ N)
     (m : M.obj (op (Over.mk (𝟙 U)))) :
     sectionsMap ψ ((overSectionsEquivEvaluation M).symm m) =
-      (overSectionsEquivEvaluation N).symm (ψ.app (op (Over.mk (𝟙 U))) m) := sorry
+      (overSectionsEquivEvaluation N).symm (ψ.app (op (Over.mk (𝟙 U))) m) := by
+  apply (overSectionsEquivEvaluation N).injective
+  simp only [overSectionsEquivEvaluation_sectionsMap, Equiv.apply_symm_apply]
 
 end Over
 
@@ -130,7 +138,8 @@ noncomputable def sectionsOverEquiv
 @[simp]
 theorem sectionsOverEquiv_apply
     (M : PresheafOfModules.{z} R) (U : D) (s : (M.over U).sections) :
-    sectionsOverEquiv M U s = s.1 (op (Over.mk (𝟙 U))) := sorry
+    sectionsOverEquiv M U s = s.1 (op (Over.mk (𝟙 U))) := by
+  rfl
 
 /-- The inverse of `sectionsOverEquiv` evaluates at an arrow `V ⟶ U` by the ordinary restriction
 map of `M`. -/
@@ -138,7 +147,12 @@ map of `M`. -/
 theorem sectionsOverEquiv_symm_apply
     (M : PresheafOfModules.{z} R) {V U : D} (f : V ⟶ U)
     (m : M.obj (op U)) :
-    ((sectionsOverEquiv M U).symm m).1 (op (Over.mk f)) = M.map f.op m := sorry
+    ((sectionsOverEquiv M U).symm m).1 (op (Over.mk f)) = M.map f.op m := by
+  change ((overSectionsEquivEvaluation (M.over U)).symm m).1 (op (Over.mk f)) = _
+  rw [overSectionsEquivEvaluation_symm_apply]
+  change M.map ((Over.mkIdTerminal.from (Over.mk f)).left.op) m = _
+  rw [Over.mkIdTerminal_from_left]
+  rfl
 
 /-- The direct restriction-to-slice section equivalence is natural in a module-presheaf morphism.
 -/
@@ -146,7 +160,8 @@ theorem sectionsOverEquiv_symm_apply
 theorem sectionsOverEquiv_sectionsMap
     {M N : PresheafOfModules.{z} R} (U : D) (ψ : M ⟶ N) (s : (M.over U).sections) :
     sectionsOverEquiv N U (sectionsMap (ψ.over U) s) =
-      ψ.app (op U) (sectionsOverEquiv M U s) := sorry
+      ψ.app (op U) (sectionsOverEquiv M U s) := by
+  rfl
 
 /-- Reconstructing a section of a restriction from a base-site value is natural in a
 module-presheaf morphism. -/
@@ -155,6 +170,8 @@ theorem sectionsMap_sectionsOverEquiv_symm
     {M N : PresheafOfModules.{z} R} (U : D) (ψ : M ⟶ N)
     (m : M.obj (op U)) :
     sectionsMap (ψ.over U) ((sectionsOverEquiv M U).symm m) =
-      (sectionsOverEquiv N U).symm (ψ.app (op U) m) := sorry
+      (sectionsOverEquiv N U).symm (ψ.app (op U) m) := by
+  apply (sectionsOverEquiv N U).injective
+  simp only [sectionsOverEquiv_sectionsMap, Equiv.apply_symm_apply]
 
 end PresheafOfModules

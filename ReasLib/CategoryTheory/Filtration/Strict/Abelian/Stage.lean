@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Abelian.Basic
@@ -28,22 +22,22 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable [Abelian C]
-variable {A B : FilteredObject C}
+variable {A B : DecreasingFilteredObject C}
 
 /-- The canonical short complex from the `(p + 1)`-st filtration stage through the `p`-th stage
 to the `p`-th graded piece. -/
-abbrev stageShortComplex (X : FilteredObject C) (p : ℤ) : ShortComplex C :=
+abbrev stageShortComplex (X : DecreasingFilteredObject C) (p : ℤ) : ShortComplex C :=
   ShortComplex.mk (X.filtration.succInclusion p)
     (cokernel.π (X.filtration.succInclusion p))
     (cokernel.condition (X.filtration.succInclusion p))
 
 /-- Consecutive filtration stages and the corresponding graded piece form a short exact row. -/
-theorem stage_shortExact (X : FilteredObject C) (p : ℤ) :
+theorem stage_shortExact (X : DecreasingFilteredObject C) (p : ℤ) :
     (stageShortComplex X p).ShortExact := sorry
 
 namespace StageMap
@@ -59,30 +53,30 @@ theorem toShortComplex_right_comm (g : A ⟶ B) (p : ℤ) :
 
 /-- A filtered morphism induces a morphism between its canonical stage rows. -/
 def toShortComplex (g : A ⟶ B) (p : ℤ) :
-    FilteredObject.Hom.stageShortComplex A p ⟶ FilteredObject.Hom.stageShortComplex B p :=
+    DecreasingFilteredObject.Hom.stageShortComplex A p ⟶ DecreasingFilteredObject.Hom.stageShortComplex B p :=
   ShortComplex.homMk (stageMap g (p + 1)) (stageMap g p) (gradedPieceMap g p)
     (succInclusion_naturality g p).symm (toShortComplex_right_comm g p)
 
 end StageMap
 
 /-- Once a decreasing filtration is zero at one stage, all later stages are zero. -/
-theorem filtration_eq_bot_of_le {X : FilteredObject C} {p q : ℤ}
+theorem filtration_eq_bot_of_le {X : DecreasingFilteredObject C} {p q : ℤ}
     (hpq : p ≤ q) (hp : X.filtration p = ⊥) : X.filtration q = ⊥ := sorry
 
 /-- Once a decreasing filtration is the whole object at one stage, all earlier stages are the
 whole object. -/
-theorem filtration_eq_top_of_le {X : FilteredObject C} {p q : ℤ}
+theorem filtration_eq_top_of_le {X : DecreasingFilteredObject C} {p q : ℤ}
     (hpq : p ≤ q) (hq : X.filtration q = ⊤) : X.filtration p = ⊤ := sorry
 
 /-- A zero filtration stage is the canonical zero subobject. -/
-theorem stage_eq_mk_zero_of_eq_bot (X : FilteredObject C) (p : ℤ)
+theorem stage_eq_mk_zero_of_eq_bot (X : DecreasingFilteredObject C) (p : ℤ)
     (hp : X.filtration p = ⊥) :
     X.filtration.stage p = Subobject.mk (0 : (0 : C) ⟶ X.obj) := sorry
 
 namespace Stage
 
 /-- A filtration stage equal to the bottom subobject is canonically isomorphic to zero. -/
-noncomputable def isoZero_of_eq_bot (X : FilteredObject C) (p : ℤ)
+noncomputable def isoZero_of_eq_bot (X : DecreasingFilteredObject C) (p : ℤ)
     (hp : X.filtration p = ⊥) : X.stage p ≅ 0 :=
   Subobject.isoOfEqMk (X.filtration.stage p) (0 : (0 : C) ⟶ X.obj)
     (stage_eq_mk_zero_of_eq_bot X p hp)
@@ -90,7 +84,7 @@ noncomputable def isoZero_of_eq_bot (X : FilteredObject C) (p : ℤ)
 end Stage
 
 /-- A filtration stage equal to the bottom subobject is a zero object. -/
-theorem stage_isZero_of_eq_bot (X : FilteredObject C) (p : ℤ)
+theorem stage_isZero_of_eq_bot (X : DecreasingFilteredObject C) (p : ℤ)
     (hp : X.filtration p = ⊥) : IsZero (X.stage p) := sorry
 
 namespace StageMap
@@ -164,6 +158,6 @@ theorem of_hom_of_all (g : A ⟶ B) [IsIso g.hom]
 end IsIso
 end StageMap
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 
 end CategoryTheory

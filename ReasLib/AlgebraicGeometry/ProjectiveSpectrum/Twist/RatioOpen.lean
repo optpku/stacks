@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Restriction
@@ -156,6 +150,8 @@ theorem hom_isIso_of_dvd_generatorDegrees
     have h := restrictBasicOpen_isIso 𝒜 ℳ C
       ⟨x.1, hhomogeneous x⟩ (hpositive x) k
     rw [hk'] at h
+    letI := basicOpenRestrictTensorMap_isIso 𝒜 x.1
+      (sheaf 𝒜 ℳ) (twistingSheaf (R := ℤ) (A := A) 𝒜 n)
     exact (isIso_comp_left_iff _ _).mp h
   have hstalk (x : Proj 𝒜) :
       IsIso ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map

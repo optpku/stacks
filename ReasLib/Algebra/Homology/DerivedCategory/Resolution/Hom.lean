@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.HomComplex.Cohomology
@@ -132,7 +126,9 @@ theorem injectiveHomEquiv_apply
     (f : (HomotopyCategory.quotient C (up ℤ)).obj M ⟶
       (HomotopyCategory.quotient C (up ℤ)).obj I) :
     injectiveHomEquiv M N I i f =
-      DerivedCategory.Qh.map f ≫ (asIso (DerivedCategory.Q.map i)).inv := sorry
+      DerivedCategory.Qh.map f ≫ (asIso (DerivedCategory.Q.map i)).inv := by
+  simp [injectiveHomEquiv, Iso.homCongr]
+  exact Category.id_comp _
 
 /-- Lemma 22.31.4 (0CS5): if `i : M ⟶ I` is a K-injective resolution, degree-`n`
 Hom-complex cohomology is canonically the `R`-module of derived morphisms from `K` to
@@ -195,6 +191,97 @@ noncomputable def injectiveHomologyZeroAddEquiv
   (injectiveHomologyAddEquiv L I 0).trans
     (Iso.homCongrAddEquiv (Iso.refl _)
       ((shiftFunctorZero (DerivedCategory C) ℤ).app (DerivedCategory.Q.obj I)))
+
+/-- The zero-shift normalization sends the class of an actual chain map to its
+localization, with no residual shift isomorphism. -/
+theorem injectiveHomologyZeroAddEquiv_ofHom
+    (L I : CochainComplex C ℤ) [I.IsKInjective] (f : L ⟶ I) :
+    injectiveHomologyZeroAddEquiv L I
+      ((CochainComplex.HomComplex.homologyAddEquiv L I 0).symm
+        (CochainComplex.HomComplex.CohomologyClass.mk
+          (CochainComplex.HomComplex.Cocycle.ofHom f))) = DerivedCategory.Q.map f := by
+  have hf : CochainComplex.HomComplex.Cocycle.equivHomShift.symm
+      (CochainComplex.HomComplex.Cocycle.ofHom f) =
+      f ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app I := by
+    ext n
+    simp [CochainComplex.HomComplex.Cocycle.equivHomShift_symm_apply,
+      CochainComplex.HomComplex.Cocycle.homOf,
+      CochainComplex.HomComplex.Cochain.rightShift_v]
+    rfl
+  simp [injectiveHomologyZeroAddEquiv, injectiveHomologyAddEquiv,
+    CochainComplex.HomComplex.homologyHomAddEquiv,
+    CochainComplex.HomComplex.CohomologyClass.toHom_mk,
+    Iso.homCongrAddEquiv_apply,
+    Iso.homCongrAddEquiv_eq_old,
+    Iso.homCongr, AddEquiv.trans_apply, hf,
+    Functor.commShiftIso_zero,
+    Functor.CommShift.isoZero, Category.assoc,
+    ← DerivedCategory.quotientCompQhIso_hom_naturality, ← Functor.map_comp]
+  set_option backward.isDefEq.respectTransparency false in
+    change (((quotientCompQhIso C).inv.app L ≫
+      Qh.map ((quotient C (up ℤ)).map
+        (f ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app I)) ≫
+        (quotientCompQhIso C).hom.app (I⟦(0 : ℤ)⟧)) ≫
+      Q.map ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app I) ≫
+        𝟙 _ ≫ 𝟙 _ ≫ (shiftFunctorZero (DerivedCategory C) ℤ).inv.app (Q.obj I)) ≫
+          (shiftFunctorZero (DerivedCategory C) ℤ).hom.app (Q.obj I) = _
+  set_option backward.isDefEq.respectTransparency false in
+    simp [Category.assoc, DerivedCategory.quotientCompQhIso_hom_naturality_assoc,
+      ← Functor.map_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Taking the class of a zero cocycle commutes with postcomposition. -/
+theorem homologyZeroClass_postcomp
+    (L I J : CochainComplex C ℤ) (g : I ⟶ J)
+    (z : CochainComplex.HomComplex.Cocycle L I 0) :
+    HomologicalComplex.homologyMap
+      (CategoryTheory.CochainComplex.homComplexPostcomp (N := L) g) 0
+      ((CochainComplex.HomComplex.homologyAddEquiv L I 0).symm
+        (CochainComplex.HomComplex.CohomologyClass.mk z)) =
+    (CochainComplex.HomComplex.homologyAddEquiv L J 0).symm
+      (CochainComplex.HomComplex.CohomologyClass.mk (z.postcomp g)) := by
+  let hI := CochainComplex.HomComplex.leftHomologyData L I 0
+  let hJ := CochainComplex.HomComplex.leftHomologyData L J 0
+  let φ := (HomologicalComplex.shortComplexFunctor _ _ 0).map
+    (CategoryTheory.CochainComplex.homComplexPostcomp (N := L) g)
+  let c : hI.K ⟶ hJ.K :=
+    AddCommGrpCat.ofHom
+      { toFun := fun z ↦ z.postcomp g
+        map_zero' := by ext p q hpq; simp
+        map_add' := by intro x y; ext p q hpq; simp }
+  have hc : hI.cyclesIso.inv ≫ ShortComplex.cyclesMap φ = c ≫ hJ.cyclesIso.inv := by
+    apply (cancel_mono ((CochainComplex.HomComplex L J).sc 0).iCycles).mp
+    rw [Category.assoc, ShortComplex.cyclesMap_i,
+      hI.cyclesIso_inv_comp_iCycles_assoc, Category.assoc,
+      hJ.cyclesIso_inv_comp_iCycles]
+    ext z
+    rfl
+  have h : hI.π ≫ hI.homologyIso.inv ≫ ShortComplex.homologyMap φ =
+      c ≫ hJ.π ≫ hJ.homologyIso.inv := by
+    rw [← Category.assoc, hI.π_comp_homologyIso_inv]
+    rw [Category.assoc, ShortComplex.homologyπ_naturality, ← Category.assoc, hc]
+    rw [Category.assoc, ← hJ.π_comp_homologyIso_inv]
+  exact ConcreteCategory.congr_hom h z
+
+/-- The unshifted K-injective comparison is natural in the target. -/
+theorem injectiveHomologyZeroAddEquiv_naturality_right
+    (L I J : CochainComplex C ℤ) [I.IsKInjective] [J.IsKInjective]
+    (g : I ⟶ J) (x : (CochainComplex.HomComplex L I).homology 0) :
+    injectiveHomologyZeroAddEquiv L J
+      (HomologicalComplex.homologyMap
+        (CategoryTheory.CochainComplex.homComplexPostcomp (N := L) g) 0 x) =
+      injectiveHomologyZeroAddEquiv L I x ≫ DerivedCategory.Q.map g := by
+  obtain ⟨a, rfl⟩ := (CochainComplex.HomComplex.homologyAddEquiv L I 0).symm.surjective x
+  obtain ⟨z, rfl⟩ := CochainComplex.HomComplex.CohomologyClass.mk_surjective a
+  obtain ⟨f, rfl⟩ := (CochainComplex.HomComplex.Cocycle.equivHom L I).surjective z
+  simp only [CochainComplex.HomComplex.Cocycle.equivHom_apply]
+  rw [homologyZeroClass_postcomp]
+  have h : (CochainComplex.HomComplex.Cocycle.ofHom f).postcomp g =
+      CochainComplex.HomComplex.Cocycle.ofHom (f ≫ g) := by
+    ext p
+    simp
+  rw [h, injectiveHomologyZeroAddEquiv_ofHom, injectiveHomologyZeroAddEquiv_ofHom,
+    Functor.map_comp]
 
 /-- Transport the degree-`n` K-injective Hom-complex equivalence across chosen derived-category
 representations of its source and target. -/

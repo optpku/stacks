@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -66,9 +60,10 @@ namespace RingedSiteDerived
 /-- The canonical max-universe derived category attached to a commutative ring-sheaf
 presentation. -/
 abbrev max (J : GrothendieckTopology C)
-    (𝒪 : Sheaf J CommRingCat.{max u v}) :=
-  @_root_.RingedSite.Hom.ModuleDerived.{max u v, u, v, max u v}
-    (_root_.RingedSite.ofCommSheafMax J 𝒪) UnivLE.self
+    [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+    (𝒪 : Sheaf J CommRingCat.{w}) :=
+  @_root_.RingedSite.Hom.ModuleDerived.{max (max u v) w, u, v, w}
+    (_root_.RingedSite.ofCommRingSheaf J 𝒪) inferInstance
 
 end RingedSiteDerived
 

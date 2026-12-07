@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.FlatPullback
@@ -46,19 +40,25 @@ local instance lineModel₁Over_finiteType : LocallyOfFiniteType (lineModel₁Ov
 
 /-- The first factor zero scheme is locally noetherian under the ambient finite-type
 hypothesis. -/
-theorem zero₁Over_isLocallyNoetherian : IsLocallyNoetherian (zero₁Over Y C).left := sorry
+theorem zero₁Over_isLocallyNoetherian : IsLocallyNoetherian (zero₁Over Y C).left := by
+  letI : IsLocallyNoetherian S := UniversallyCatenary.toIsLocallyNoetherian
+  exact LocallyOfFiniteType.isLocallyNoetherian (zero₁Over Y C).hom
 
 /-- The grading induced on the first factor zero scheme is a dimension function. -/
 theorem zero₁Over_isDimensionFunction :
-    IsDimensionFunction ((zero₁Over Y C).hom.relativeDimensionFunction delta) := sorry
+    IsDimensionFunction ((zero₁Over Y C).hom.relativeDimensionFunction delta) := by
+  infer_instance
 
 /-- The first line model is locally noetherian under the ambient finite-type hypothesis. -/
 theorem lineModel₁Over_isLocallyNoetherian :
-    IsLocallyNoetherian (lineModel₁Over Y C).left := sorry
+    IsLocallyNoetherian (lineModel₁Over Y C).left := by
+  letI : IsLocallyNoetherian S := UniversallyCatenary.toIsLocallyNoetherian
+  exact LocallyOfFiniteType.isLocallyNoetherian (lineModel₁Over Y C).hom
 
 /-- The grading induced on the first line model is a dimension function. -/
 theorem lineModel₁Over_isDimensionFunction :
-    IsDimensionFunction ((lineModel₁Over Y C).hom.relativeDimensionFunction delta) := sorry
+    IsDimensionFunction ((lineModel₁Over Y C).hom.relativeDimensionFunction delta) := by
+  infer_instance
 
 /-- Flat pullback along the splitting projection. -/
 noncomputable def projectionPullback (k : ℤ) :
@@ -74,7 +74,7 @@ theorem projectionPullback_def (k : ℤ) :
     projectionPullback delta Y C k =
       @ChowGroup.flatPullback S inferInstance delta inferInstance
         (totalOver Y C) Y (totalOver_locallyOfFiniteType Y C) inferInstance
-        (Over.homMk C.p) 1 C.projection_flat C.projection_relativeDimension k := sorry
+        (Over.homMk C.p) 1 C.projection_flat C.projection_relativeDimension k := rfl
 
 /-- Gysin pullback along the zero scheme of the original tensor-product section. -/
 noncomputable def baseGysin (k : ℤ) :
@@ -85,7 +85,7 @@ noncomputable def baseGysin (k : ℤ) :
 
 /-- `baseGysin` is the canonical Gysin pullback for the tensor-product section. -/
 theorem baseGysin_def (k : ℤ) :
-    baseGysin delta Y C k = ChowGroup.gysin delta Y (L₁ ⊗ L₂) s k := sorry
+    baseGysin delta Y C k = ChowGroup.gysin delta Y (L₁ ⊗ L₂) s k := rfl
 
 /-- Gysin pullback along the first factor zero scheme, normalized to degree `k`. -/
 noncomputable def firstGysin (k : ℤ) :
@@ -112,7 +112,7 @@ theorem firstGysin_def (k : ℤ) :
         ((k + 1) - 1) k (add_sub_cancel_right k 1)).toAddMonoidHom.comp
       (@ChowGroup.gysin S inferInstance delta inferInstance (totalOver Y C)
         (totalOver_locallyOfFiniteType Y C) ((Scheme.Modules.pullback C.p).obj L₁)
-        (Scheme.Modules.Invertible.pullback C.p inferInstance) C.s₁ (k + 1)) := sorry
+        (Scheme.Modules.Invertible.pullback C.p inferInstance) C.s₁ (k + 1)) := rfl
 
 /-- Flat pullback along the first line-model projection, transported to the first zero
 scheme and normalized to degree `k`. -/
@@ -153,7 +153,7 @@ theorem firstProjectionPullback_def (k : ℤ) :
           (lineModel₁Over Y C) (baseZeroOver Y C)
           (lineModel₁Over_locallyOfFiniteType Y C) (baseZeroOver_locallyOfFiniteType Y C)
           (Over.homMk C.lineModel₁.π) 1 (lineModel₁Projection_flat Y C)
-          (lineModel₁Projection_relativeDimension Y C) (k - 1))) := sorry
+          (lineModel₁Projection_relativeDimension Y C) (k - 1))) := rfl
 
 /-- Gysin pullback along the first zero scheme after pullback along the splitting
 projection equals pullback along the first line model after Gysin pullback along the

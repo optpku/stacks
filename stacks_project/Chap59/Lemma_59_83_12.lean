@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Curve.SeparablyClosed
@@ -16,6 +10,8 @@ open AlgebraicGeometry.Scheme.Etale
 open CategoryTheory.Sheaf
 
 universe u
+
+attribute [local instance] HasSheafify.isRightAdjoint
 
 /- Lemma 59.83.12: canonical étale cohomology pullback for a locally torsion abelian
 sheaf on a proper scheme of dimension at most one is an isomorphism in every degree

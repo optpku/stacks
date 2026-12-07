@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import ReasLib.AlgebraicGeometry.FormalDeformation.RimSchlessinger
 
 /-!
@@ -34,6 +29,23 @@ theorem isPullback (p : F ⥤ ArtinianLocalAlgCat Λ k) [HasRimSchlessinger p]
     {x x1 x2 y : F} {f1 : x1 ⟶ x} {f2 : x2 ⟶ x} {π1 : y ⟶ x1} {π2 : y ⟶ x2}
     (hf2 : Function.Surjective (p.map f2).hom) (h_sq : CommSq π1 π2 f1 f2)
     (h_base : IsPullback (p.map π1) (p.map π2) (p.map f1) (p.map f2)) :
-    IsPullback π1 π2 f1 f2 := sorry
+    IsPullback π1 π2 f1 f2 := by
+  obtain ⟨z, q1, q2, hz, hpz⟩ := Functor.HasRimSchlessinger.exists_pullback f1 f2 hf2
+  let m := hz.lift π1 π2 h_sq.w
+  have hm : p.map m = (h_base.isoIsPullback _ _ hpz).hom := by
+    apply hpz.hom_ext
+    · rw [← p.map_comp, hz.lift_fst]
+      exact (h_base.isoIsPullback_hom_fst _ _ hpz).symm
+    · rw [← p.map_comp, hz.lift_snd]
+      exact (h_base.isoIsPullback_hom_snd _ _ hpz).symm
+  haveI : IsIso (p.map m) := hm ▸ inferInstance
+  haveI : IsIso (p.op.map m.op) := inferInstanceAs (IsIso (p.map m).op)
+  letI : p.op.IsStronglyCartesian (p.op.map m.op) m.op :=
+    Functor.IsFibered.InGroupoids.all_isStronglyCartesian m.op
+  haveI : IsIso m.op := Functor.IsStronglyCartesian.isIso_of_base_isIso p.op
+    (p.op.map m.op) m.op
+  haveI : IsIso m := inferInstanceAs (IsIso m.op.unop)
+  exact hz.of_iso' (asIso m) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by simp [m]) (by simp [m]) (by simp) (by simp)
 
 end CategoryTheory.Functor.HasRimSchlessinger

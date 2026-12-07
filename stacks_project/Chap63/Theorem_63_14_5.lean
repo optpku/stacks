@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.Constructible
@@ -88,18 +82,10 @@ variable (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ
 #check (AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek.cohomologyIn_constructible_of_plusTorsionConstructible X P Λ K :
     ∀ (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (h_tors : etaleDerivedIsTorsion K) (n : ℤ) [DerivedCategory.IsGE K n],
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek X P).obj K))
 
 /- Theorem 63.14.5 (2): the torsion coefficient ring case. -/
@@ -108,28 +94,16 @@ variable (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ
     ∀ (hΛ : AddMonoid.IsTorsion Λ)
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K),
+        (Sheaf.IsConstructibleEtaleModule) K),
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek X P).obj K))
 
 /- Torsion cohomology in the bounded-below case. -/
 #check (AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek.etaleDerivedIsTorsion_obj_of_plusTorsionConstructible X P Λ K :
     ∀ (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (h_tors : etaleDerivedIsTorsion K) (n : ℤ) [DerivedCategory.IsGE K n],
     etaleDerivedIsTorsion ((etaleDerivedLowerShriek X P).obj K))
 

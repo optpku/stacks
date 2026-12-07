@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.CohomologyIn
@@ -481,20 +475,22 @@ theorem modulePullbackHasLeftDerived
       (RingedSite.Hom.ModuleQis.{u + 1}
         (Scheme.Zariski.Small.ringedSite S)) := sorry
 
-/-- Direct image along `bigToZariski τ S` is exact: it is restriction from
-the big site to the full small Zariski site. -/
+/-- For the Zariski topology, direct image is exact: it is restriction to
+small Zariski opens, whose coverings are also big Zariski coverings.
+For other standard topologies only restriction on adequate modules is exact
+(Stacks 070W); ambient direct image must be right derived. -/
 theorem modulePushforward_exact
-    (S : Scheme.{u}) (τ : StandardTopology) :
+    (S : Scheme.{u}) :
     exactFunctor _ _
-      ((Scheme.SiteRestriction.bigToZariski τ S).modulePushforward.{u + 1}) := sorry
+      ((Scheme.SiteRestriction.bigToZariski .zariski S).modulePushforward.{u + 1}) := sorry
 
-/-- Direct image along `bigToZariski τ S`, bundled with its exactness law. -/
+/-- Zariski direct image, bundled with its exactness law. -/
 noncomputable def modulePushforwardExact
-    (S : Scheme.{u}) (τ : StandardTopology) :
-    RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ S) ⥤ₑ
+    (S : Scheme.{u}) :
+    RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite .zariski S) ⥤ₑ
       RingedSite.ModuleCat.{u + 1} (Scheme.Zariski.Small.ringedSite S) :=
-  ⟨(Scheme.SiteRestriction.bigToZariski τ S).modulePushforward,
-    modulePushforward_exact S τ⟩
+  ⟨(Scheme.SiteRestriction.bigToZariski .zariski S).modulePushforward,
+    modulePushforward_exact S⟩
 
 /-- The specified total left-derived model of inverse image along
 `bigToZariski τ S`; its functor and localization counit are retained as data. -/
@@ -519,8 +515,9 @@ noncomputable def modulePullbackModel
           (Scheme.Zariski.Small.ringedSite S))
   isLeftDerived := sorry }
 
-/-- The specified total right-derived model of direct image along
-`bigToZariski τ S`; its functor and localization unit are retained as data. -/
+/-- The total right-derived model of direct image along `bigToZariski τ S`,
+constructed using the canonical K-injective replacement and its augmentation.
+Unlike the Zariski exact-functor model, this works for every standard topology. -/
 noncomputable def modulePushforwardModel
     (S : Scheme.{u}) (τ : StandardTopology) :
     CategoryTheory.Functor.RightDerived.Model
@@ -529,23 +526,9 @@ noncomputable def modulePushforwardModel
       (RingedSite.Hom.moduleLocalization.{u + 1}
         (StandardTopology.Big.ringedSite τ S))
       (RingedSite.Hom.ModuleQis.{u + 1}
-        (StandardTopology.Big.ringedSite τ S)) := by
-  exact {
-  functor := @Functor.mapDerivedCategory
-    (RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ S)) inferInstance
-      inferInstance (bigSiteHasDerivedCategory S τ)
-    (RingedSite.ModuleCat.{u + 1} (Scheme.Zariski.Small.ringedSite S)) inferInstance
-      inferInstance
-      (AlgebraicGeometry.Scheme.DerivedQCoh.smallRingDownTargetHasDerivedCategory S)
-    (modulePushforwardExact S τ).obj inferInstance inferInstance inferInstance
-  unit := (@Functor.mapDerivedCategoryFactorsh
-    (RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ S)) inferInstance
-      inferInstance (bigSiteHasDerivedCategory S τ)
-    (RingedSite.ModuleCat.{u + 1} (Scheme.Zariski.Small.ringedSite S)) inferInstance
-      inferInstance
-      (AlgebraicGeometry.Scheme.DerivedQCoh.smallRingDownTargetHasDerivedCategory S)
-    (modulePushforwardExact S τ).obj inferInstance inferInstance inferInstance).inv
-  isRightDerived := sorry }
+        (StandardTopology.Big.ringedSite τ S)) :=
+  RingedSite.Hom.modulePushforwardKInjectiveModel.{u + 1}
+    (Scheme.SiteRestriction.bigToZariski τ S)
 
 /-- The pullback model is canonically independent of a second explicit
 left-derived model. -/

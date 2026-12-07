@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Model
@@ -44,7 +38,7 @@ variable [MonoidalCategory (DerivedCategory C)]
 structure Model where
   /-- The ambient counit for each fixed right factor. -/
   counit (E : DerivedCategory C) :
-    DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
+    DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E
   /-- The ambient counit satisfies the fixed-right left-derived universal property. -/
   isLeftDerived (E : DerivedCategory C) :
@@ -55,7 +49,7 @@ structure Model where
 left-derived universal property. -/
 @[stacks 064M "ambient fixed-right model constructor"]
 noncomputable def modelOf (E : DerivedCategory C)
-    (ε : DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
+    (ε : DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E)
     (h : (MonoidalCategory.tensorRight E).IsLeftDerivedFunctor ε
       (DerivedTensor.Right.qis (C := C))) :
@@ -149,7 +143,7 @@ end Braided
 @[reassoc (attr := simp), stacks 064M "ambient model family counit compatibility"]
 theorem functorIsoTensorRight_counit (M : Model (C := C))
     (E : DerivedCategory C) [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C))
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
         (functorIsoTensorRight M E).hom ≫ M.counit E =
       DerivedTensor.Right.counit E :=
   DerivedTensor.Right.modelIso_counit E (M.fixedRight E)
@@ -159,7 +153,7 @@ theorem functorIsoTensorRight_counit (M : Model (C := C))
 theorem objIsoTensor_counit (M : Model (C := C))
     (E : DerivedCategory C) [DerivedTensor.Right.Has (C := C)]
     (K : HomotopyCategory C (up ℤ)) :
-    (objIsoTensor M ((DerivedTensor.Right.localization (C := C)).obj K) E).hom ≫
+    (objIsoTensor M ((DerivedCategory.Qh (C := C)).obj K) E).hom ≫
         (M.counit E).app K = (DerivedTensor.Right.counit E).app K :=
   DerivedTensor.Right.modelIsoApp_counit E (M.fixedRight E) K
 
@@ -169,7 +163,7 @@ end Model
 presented by an explicit counit and universal-property law. -/
 @[stacks 064M "fixed-right comparison with an ambient tensor model"]
 noncomputable abbrev functorIsoTensorRightOf (E : DerivedCategory C)
-    (ε : DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
+    (ε : DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E)
     (h : (MonoidalCategory.tensorRight E).IsLeftDerivedFunctor ε
       (DerivedTensor.Right.qis (C := C)))
@@ -181,12 +175,12 @@ noncomputable abbrev functorIsoTensorRightOf (E : DerivedCategory C)
 canonical fixed-right counit. -/
 @[reassoc (attr := simp), stacks 064M "ambient tensor model counit compatibility"]
 theorem functorIsoTensorRightOf_counit (E : DerivedCategory C)
-    (ε : DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
+    (ε : DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E)
     (h : (MonoidalCategory.tensorRight E).IsLeftDerivedFunctor ε
       (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C))
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
         (functorIsoTensorRightOf E ε h).hom ≫ ε =
       DerivedTensor.Right.counit E :=
   DerivedTensor.Right.modelIso_counit E (modelOf E ε h)
@@ -195,13 +189,13 @@ theorem functorIsoTensorRightOf_counit (E : DerivedCategory C)
 model. -/
 @[reassoc (attr := simp), stacks 064M "ambient tensor model object counit compatibility"]
 theorem objIsoTensorOf_counit (E : DerivedCategory C)
-    (ε : DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
+    (ε : DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E)
     (h : (MonoidalCategory.tensorRight E).IsLeftDerivedFunctor ε
       (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] (K : HomotopyCategory C (up ℤ)) :
     (functorIsoTensorRightOf E ε h).hom.app
-        ((DerivedTensor.Right.localization (C := C)).obj K) ≫
+        ((DerivedCategory.Qh (C := C)).obj K) ≫
         ε.app K = (DerivedTensor.Right.counit E).app K :=
   DerivedTensor.Right.modelIsoApp_counit E (modelOf E ε h) K
 
@@ -215,19 +209,19 @@ variable [∀ G₁ G₂ G₃ : GradedObject ℤ C,
 variable [∀ G₁ G₂ G₃ G₄ : GradedObject ℤ C,
   GradedObject.HasTensor₄ObjExt G₁ G₂ G₃ G₄]
 variable [HomotopyCategory.Koszul.TensorDescends (C := C)]
-variable [(DerivedTensor.Right.localization (C := C)).Monoidal]
+variable [(DerivedCategory.Qh (C := C)).Monoidal]
 
 /-- Stacks 064M: under a strong monoidal localization, compare ambient right tensoring after
 localization with the fixed-right homotopy source functor. -/
 @[stacks 064M "monoidal fixed-right source comparison"]
 noncomputable def sourceIso (E : DerivedCategory C) :
-    DerivedTensor.Right.localization (C := C) ⋙ MonoidalCategory.tensorRight E ≅
+    DerivedCategory.Qh (C := C) ⋙ MonoidalCategory.tensorRight E ≅
       DerivedTensor.Right.sourceFunctor E :=
-  Functor.isoWhiskerLeft (DerivedTensor.Right.localization (C := C))
+  Functor.isoWhiskerLeft (DerivedCategory.Qh (C := C))
       ((MonoidalCategory.tensoringRight (DerivedCategory C)).mapIso
         (DerivedTensor.Right.representativeIso E)).symm ≪≫
     Functor.Monoidal.commTensorRight
-      (DerivedTensor.Right.localization (C := C))
+      (DerivedCategory.Qh (C := C))
       ((HomotopyCategory.quotient C (up ℤ)).obj
         ((DerivedCategory.Q : CochainComplex C ℤ ⥤ DerivedCategory C).objPreimage E)) ≪≫
     DerivedTensor.Right.sourceFunctorIso E
@@ -274,7 +268,7 @@ fixed-right counits. -/
 @[reassoc (attr := simp), stacks 064M "monoidal fixed-right counit compatibility"]
 theorem functorIsoTensorRight_counit (E : DerivedCategory C)
     [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C))
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
         (functorIsoTensorRight E).hom ≫ (sourceIso E).hom =
       DerivedTensor.Right.counit E :=
   functorIsoTensorRightOf_counit E (sourceIso E).hom (sourceIso_isLeftDerived E)
@@ -284,7 +278,7 @@ tensoring. -/
 @[reassoc (attr := simp), stacks 064M "monoidal fixed-right object counit compatibility"]
 theorem objIsoTensor_counit (E : DerivedCategory C)
     [DerivedTensor.Right.Has (C := C)] (K : HomotopyCategory C (up ℤ)) :
-    (objIsoTensor ((DerivedTensor.Right.localization (C := C)).obj K) E).hom ≫
+    (objIsoTensor ((DerivedCategory.Qh (C := C)).obj K) E).hom ≫
         (sourceIso E).hom.app K = (DerivedTensor.Right.counit E).app K :=
   objIsoTensorOf_counit E (sourceIso E).hom (sourceIso_isLeftDerived E) K
 

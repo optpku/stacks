@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.SndFiber.Equivalence
@@ -44,27 +38,27 @@ variable (G : BasedCategory.ofFunctor (Over.forget U) ⥤ᵇ BasedCategory.ofFun
 @[simp] theorem comparison.unitIso.app.hom.left
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (A : costructuredArrow F G f) :
-    (comparison.unitIso.app F G f A).hom.left.1 = 𝟙 A.left.1 := sorry
+    (comparison.unitIso.app F G f A).hom.left.1 = 𝟙 A.left.1 := rfl
 
 /-- The inverse objectwise unit is the identity on the underlying left total object. -/
 @[simp] theorem comparison.unitIso.app.inv.left
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (A : costructuredArrow F G f) :
-    (comparison.unitIso.app F G f A).inv.left.1 = 𝟙 A.left.1 := sorry
+    (comparison.unitIso.app F G f A).inv.left.1 = 𝟙 A.left.1 := rfl
 
 /-- The packaged unit's forward component is the explicit objectwise unit map. -/
 @[simp] theorem comparison.unitIso.hom.app
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (A : costructuredArrow F G f) :
     (comparison.unitIso F G f).hom.app A =
-      (comparison.unitIso.app F G f A).hom := sorry
+      (comparison.unitIso.app F G f A).hom := rfl
 
 /-- The packaged unit's inverse component is the inverse explicit objectwise unit map. -/
 @[simp] theorem comparison.unitIso.inv.app
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (A : costructuredArrow F G f) :
     (comparison.unitIso F G f).inv.app A =
-      (comparison.unitIso.app F G f A).inv := sorry
+      (comparison.unitIso.app F G f A).inv := rfl
 
 /-- The base component of the forward counit is the endpoint transport from `f.left` to the
 stored common base. -/
@@ -74,14 +68,14 @@ stored common base. -/
     PseudoPullback.baseMap (comparison.counitIso.app F G f Q).hom.1 =
       eqToHom
         ((congrArg Over.left Q.2.symm).trans
-          (PseudoPullback.fiberObj Q.1).snd.2) := sorry
+          (PseudoPullback.fiberObj Q.1).snd.2) := rfl
 
 /-- The first component of the forward counit is the identity of the retained first object. -/
 @[simp] theorem comparison.counitIso.app.hom.fst
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     PseudoPullback.fstMap (comparison.counitIso.app F G f Q).hom.1 =
-      𝟙 (PseudoPullback.fstObj Q.1) := sorry
+      𝟙 (PseudoPullback.fstObj Q.1) := rfl
 
 /-- The second component of the forward counit is the endpoint transport from the fixed slice
 object to the stored second component. -/
@@ -89,7 +83,7 @@ object to the stored second component. -/
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     PseudoPullback.sndMap (comparison.counitIso.app F G f Q).hom.1 =
-      eqToHom Q.2.symm := sorry
+      eqToHom Q.2.symm := rfl
 
 /-- The base component of the inverse counit is the inverse endpoint transport. -/
 @[simp] theorem comparison.counitIso.app.inv.base
@@ -98,68 +92,68 @@ object to the stored second component. -/
     PseudoPullback.baseMap (comparison.counitIso.app F G f Q).inv.1 =
       eqToHom
         ((congrArg Over.left Q.2.symm).trans
-          (PseudoPullback.fiberObj Q.1).snd.2).symm := sorry
+          (PseudoPullback.fiberObj Q.1).snd.2).symm := rfl
 
 /-- The first component of the inverse counit is the identity of the retained first object. -/
 @[simp] theorem comparison.counitIso.app.inv.fst
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     PseudoPullback.fstMap (comparison.counitIso.app F G f Q).inv.1 =
-      𝟙 (PseudoPullback.fstObj Q.1) := sorry
+      𝟙 (PseudoPullback.fstObj Q.1) := rfl
 
 /-- The second component of the inverse counit is the original outer-fibre endpoint transport. -/
 @[simp] theorem comparison.counitIso.app.inv.snd
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     PseudoPullback.sndMap (comparison.counitIso.app F G f Q).inv.1 =
-      eqToHom Q.2 := sorry
+      eqToHom Q.2 := rfl
 
 /-- The packaged counit's forward component is the explicit objectwise counit map. -/
 @[simp] theorem comparison.counitIso.hom.app
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     (comparison.counitIso F G f).hom.app Q =
-      (comparison.counitIso.app F G f Q).hom := sorry
+      (comparison.counitIso.app F G f Q).hom := rfl
 
 /-- The packaged counit's inverse component is the inverse explicit objectwise counit map. -/
 @[simp] theorem comparison.counitIso.inv.app
     [Functor.IsFibered.InGroupoids pY] (f : Over U)
     (Q : ((PseudoPullback.snd F G).toFunctor).Fiber f) :
     (comparison.counitIso F G f).inv.app Q =
-      (comparison.counitIso.app F G f Q).inv := sorry
+      (comparison.counitIso.app F G f Q).inv := rfl
 
 /-- The quasi-inverse stores the explicit inverse comparison functor. -/
 @[simp] theorem comparison.quasiInverse.inverse
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.quasiInverse F G f).inverse = comparisonInverse F G f := sorry
+    (comparison.quasiInverse F G f).inverse = comparisonInverse F G f := rfl
 
 /-- The quasi-inverse stores the named explicit unit. -/
 @[simp] theorem comparison.quasiInverse.unitIso
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.quasiInverse F G f).unitIso = comparison.unitIso F G f := sorry
+    (comparison.quasiInverse F G f).unitIso = comparison.unitIso F G f := rfl
 
 /-- The quasi-inverse stores the named explicit counit. -/
 @[simp] theorem comparison.quasiInverse.counitIso
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.quasiInverse F G f).counitIso = comparison.counitIso F G f := sorry
+    (comparison.quasiInverse F G f).counitIso = comparison.counitIso F G f := rfl
 
 /-- The functor of the canonical equivalence is the explicit costructured-arrow comparison. -/
 @[simp]
 theorem comparison.equivalence.functor
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.equivalence F G f).functor = comparison F G f := sorry
+    (comparison.equivalence F G f).functor = comparison F G f := rfl
 
 /-- The inverse of the canonical equivalence is the explicit fixed-second-fibre comparison. -/
 @[simp]
 theorem comparison.equivalence.inverse
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.equivalence F G f).inverse = comparisonInverse F G f := sorry
+    (comparison.equivalence F G f).inverse = comparisonInverse F G f := rfl
 
 /-- The counit of the canonical equivalence is the named explicit reconstruction counit. -/
 @[simp]
 theorem comparison.equivalence.counitIso
     [Functor.IsFibered.InGroupoids pY] (f : Over U) :
-    (comparison.equivalence F G f).counitIso = comparison.counitIso F G f := sorry
+    (comparison.equivalence F G f).counitIso = comparison.counitIso F G f := rfl
 
 /-- The unit of the canonical equivalence is mathlib's adjointification of the named unit against
 the named counit. -/
@@ -168,7 +162,7 @@ theorem comparison.equivalence.unitIso
     (comparison.equivalence F G f).unitIso =
       Equivalence.adjointifyη
         (CategoryTheory.BasedCategory.PseudoPullback.SndFiber.comparison.unitIso F G f)
-        (CategoryTheory.BasedCategory.PseudoPullback.SndFiber.comparison.counitIso F G f) := sorry
+        (CategoryTheory.BasedCategory.PseudoPullback.SndFiber.comparison.counitIso F G f) := rfl
 
 end SndFiber
 end BasedCategory.PseudoPullback

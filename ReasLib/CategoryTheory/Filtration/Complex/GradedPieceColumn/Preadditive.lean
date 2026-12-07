@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.GradedPieceColumn
@@ -34,8 +28,6 @@ namespace GradedPiece.Column
 @[stacks 012M "additivity of the graded-piece column functor"]
 noncomputable instance functor_additive (p : ℤ) :
     (functor (C := C) p).Additive := sorry
-
-#synth (functor (C := C) 0).Additive
 
 end GradedPiece.Column
 

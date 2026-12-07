@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Perfect
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pushforward
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.CohomologyBaseChange.Pushforward
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pullback.Single
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FinitePresentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Flat
@@ -21,6 +16,8 @@ Derived pushforward along a flat proper finitely presented morphism preserves
 perfect complexes and commutes with arbitrary cartesian base change. Without
 flatness of the morphism, the same conclusions hold for finitely presented
 modules flat over the target, viewed as complexes concentrated in degree zero.
+For these modules the base-change target uses ordinary pullback, as in Stacks,
+Tag 0A1K, rather than derived pullback of the module.
 -/
 
 @[expose] public section
@@ -64,18 +61,21 @@ theorem pushforwardDerived_single_isPerfect_of_proper
     IsPerfect ((Modules.moduleDerivedPushforward f).obj
       ((DerivedCategory.singleFunctor (Modules X) 0).obj G)) := sorry
 
-/-- The canonical derived base-change map for a finitely presented module flat
-over the target of a proper finitely presented morphism of algebraic spaces is
-an isomorphism for every cartesian base change, with the module concentrated in
-degree zero. -/
+/-- The derived base-change mate followed by pushforward of the canonical comparison
+from derived to ordinary pullback of a finitely presented module flat over the
+target is an isomorphism for every cartesian base change along a proper finitely
+presented morphism. The ordinary pullback is placed in degree zero (Stacks,
+Tags 0CTM and 0A1K); relative flatness does not make its derived pullback agree
+with ordinary pullback. -/
 theorem pushforwardDerived_single_baseChange_isIso_of_proper
     {X' Y' : AlgebraicSpace S} (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
     [Proper f] [FinitePresentation f]
     (sq : IsPullback g' f' f g) (G : Modules X) (hG_fp : G.IsFinitePresentation)
     (hG_flat : ∀ x, Modules.flatOverAt G f x) :
-    IsIso ((DerivedBaseChange.map (derivedPullbackPushforwardAdjunction f)
+    IsIso (((DerivedBaseChange.map (derivedPullbackPushforwardAdjunction f)
         (derivedPullbackPushforwardAdjunction f')
         (DerivedQCoh.cohomologyBaseChangeCartesianIso sq)).app
-      ((DerivedCategory.singleFunctor (Modules X) 0).obj G)) := sorry
+      ((DerivedCategory.singleFunctor (Modules X) 0).obj G)) ≫
+        (Modules.moduleDerivedPushforward f').map (singlePullbackComparison g' G 0)) := sorry
 
 end AlgebraicGeometry.AlgebraicSpace.ModuleDerived

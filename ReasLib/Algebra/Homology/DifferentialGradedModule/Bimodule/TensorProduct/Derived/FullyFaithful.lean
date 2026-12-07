@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.SelfExt
@@ -45,14 +39,14 @@ noncomputable def regularSelfExtMap
     (DifferentialGradedModule.Derived.regularObject A ⟶
         (DifferentialGradedModule.Derived.regularObject A)⟦k⟧) →
       (N.rightDerivedObject ⟶ N.rightDerivedObject⟦k⟧) :=
-  (derivedFunctor N).shiftedHomMap (regularObjectIso N) (regularObjectIso N) k
+  (derivedFunctor.{u, v, v, v, v} N).shiftedHomMap (regularObjectIso N) (regularObjectIso N) k
 
 /-- Bijectivity of the concrete regular self-Ext map is exactly full faithfulness on all shifts
 of the regular generator. -/
 @[stacks 09R9 "regular-shift criterion for derived tensor full faithfulness"]
 theorem isFullyFaithfulOnSelfShifts_iff
     (N : DifferentialGradedBimodule.{u, v, v, v} A B) :
-    (derivedFunctor N).IsFullyFaithfulOnSelfShifts
+    (derivedFunctor.{u, v, v, v, v} N).IsFullyFaithfulOnSelfShifts
         (DifferentialGradedModule.Derived.regularObject A) ↔
       ∀ k : ℤ, Function.Bijective (regularSelfExtMap N k) := sorry
 
@@ -70,7 +64,7 @@ of the regular generator. -/
 theorem isFullyFaithfulOnSelfShifts_of_selfExt
     (N : DifferentialGradedBimodule.{u, v, v, v} A B)
     (h_selfExt : N.HasSelfExtComparison) :
-    (derivedFunctor N).IsFullyFaithfulOnSelfShifts
+    (derivedFunctor.{u, v, v, v, v} N).IsFullyFaithfulOnSelfShifts
       (DifferentialGradedModule.Derived.regularObject A) := sorry
 
 /-- Compactness of the represented bimodule object transfers to the image of the source regular
@@ -80,7 +74,7 @@ theorem regularImage_isCompact
     (N : DifferentialGradedBimodule.{u, v, v, v} A B)
     (h_compact : IsCompactObject N.rightDerivedObject) :
     IsCompactObject
-      ((derivedFunctor N).obj (DifferentialGradedModule.Derived.regularObject A)) := sorry
+      ((derivedFunctor.{u, v, v, v, v} N).obj (DifferentialGradedModule.Derived.regularObject A)) := sorry
 
 /-- For the concrete derived tensor functor, compactness and shifted-Hom bijectivity on the
 regular generator imply bijectivity on every Hom set; all source generator hypotheses are
@@ -89,13 +83,13 @@ canonical. -/
 theorem map_bijective_of_regular
     (N : DifferentialGradedBimodule.{u, v, v, v} A B)
     (h_compact : IsCompactObject
-      ((derivedFunctor N).obj (DifferentialGradedModule.Derived.regularObject A)))
-    (h_ext : (derivedFunctor N).IsFullyFaithfulOnSelfShifts
+      ((derivedFunctor.{u, v, v, v, v} N).obj (DifferentialGradedModule.Derived.regularObject A)))
+    (h_ext : (derivedFunctor.{u, v, v, v, v} N).IsFullyFaithfulOnSelfShifts
       (DifferentialGradedModule.Derived.regularObject A)) :
     ∀ X Y : DifferentialGradedModule.Derived.Category.{u, v} A,
       Function.Bijective
-        ((derivedFunctor N).map :
-          (X ⟶ Y) → ((derivedFunctor N).obj X ⟶ (derivedFunctor N).obj Y)) := sorry
+        ((derivedFunctor.{u, v, v, v, v} N).map :
+          (X ⟶ Y) → ((derivedFunctor.{u, v, v, v, v} N).obj X ⟶ (derivedFunctor.{u, v, v, v, v} N).obj Y)) := sorry
 
 /-- The compactness and self-extension assumptions of `09R9` imply bijectivity of derived
 tensoring on every Hom set. -/
@@ -106,9 +100,10 @@ theorem map_bijective_of_compact_selfExt
     (h_selfExt : N.HasSelfExtComparison) :
     ∀ X Y : DifferentialGradedModule.Derived.Category.{u, v} A,
       Function.Bijective
-        ((derivedFunctor N).map :
-          (X ⟶ Y) → ((derivedFunctor N).obj X ⟶ (derivedFunctor N).obj Y)) := sorry
+        ((derivedFunctor.{u, v, v, v, v} N).map :
+          (X ⟶ Y) → ((derivedFunctor.{u, v, v, v, v} N).obj X ⟶ (derivedFunctor.{u, v, v, v, v} N).obj Y)) := sorry
 
+set_option maxHeartbeats 1000000 in
 /-- Lemma 22.33.7 (09R9): if the right `B`-module represented by `N` is compact in `D(B)` and
 the left `A`-action gives the expected self-extension isomorphisms in every degree, then
 derived tensoring by `N` is fully faithful. -/
@@ -117,7 +112,7 @@ noncomputable def fullyFaithful
     (N : DifferentialGradedBimodule.{u, v, v, v} A B)
     (h_compact : IsCompactObject N.rightDerivedObject)
     (h_selfExt : N.HasSelfExtComparison) :
-    (derivedFunctor N).FullyFaithful :=
+    (derivedFunctor.{u, v, v, v, v} N).FullyFaithful :=
   Functor.FullyFaithful.ofMapBijective
     (map_bijective_of_compact_selfExt N h_compact h_selfExt)
 

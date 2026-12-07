@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.CohenMacaulay.Catenary
@@ -55,7 +49,7 @@ theorem UniversallyCatenary.of_dimOneDomain
     (f : X ⟶ Spec (CommRingCat.of R)) [LocallyOfFiniteType f] :
     UniversallyCatenary X := by
   -- Local instance justification (proof-local temporary data): the explicit dimension equality supplies universal catenarity of this proof's base ring.
-  letI : UniversallyCatenaryRing.{u, u} R :=
+  letI : UniversallyCatenaryRing.{u} R :=
     UniversallyCatenaryRing.of_isDomain_ringKrullDim_eq_one hdim
   exact universallyCatenary_of_locallyOfFiniteType f
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.FinitePresentation
@@ -13,9 +7,8 @@ public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.P
 /-!
 # Relative perfectness and derived tensor products
 
-This leaf contains the two tensor consequences of relative perfectness.  The tensor-stability
-statement needs no flatness hypothesis on the algebra; flatness enters only when an absolutely
-perfect `A`-complex is viewed as perfect relative to the base ring `R`.
+This leaf contains the tensor consequences of relative perfectness over a flat, finitely
+presented algebra, the domain of the source definition.
 
 @stack 0DHU
 -/
@@ -34,7 +27,7 @@ variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- Over a flat `R`-algebra, every perfect object of `D(A)` is perfect relative to `R`. -/
 @[stacks 0DHU "perfect objects are relative-perfect over a flat base"]
-theorem IsPerfect.isPerfectOver [Module.Flat R A]
+theorem IsPerfect.isPerfectOver [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K : DerivedCategory (ModuleCat A)} (hK : K.IsPerfect) :
     IsPerfectOver R K := sorry
 /- Proof strategy: apply `isPerfectOver_iff`; a perfect object is pseudo-coherent, and a bounded
@@ -45,6 +38,7 @@ flat over `R`, giving finite Tor dimension. -/
 perfectness. -/
 @[stacks 0DHU "tensor stability of relative perfectness"]
 theorem IsPerfect.tensor_isPerfectOver
+    [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K M : DerivedCategory (ModuleCat A)} (hK : K.IsPerfect) (hM : IsPerfectOver R M) :
     IsPerfectOver R (DerivedTensor.Bifunctor.obj K M) := sorry
 /- Proof strategy: split relative perfectness with `isPerfectOver_iff`; use tensor stability of
@@ -57,9 +51,8 @@ object of `D(A)` is perfect relative to `R`. -/
 theorem IsPerfect.isPerfectOver_of_flat_of_finitePresentation
     [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K : DerivedCategory (ModuleCat A)} (hK : K.IsPerfect) :
-    IsPerfectOver R K := sorry
-/- Proof strategy: apply `hK.isPerfectOver`; finite presentation is retained only to match the
-source hypotheses. -/
+    IsPerfectOver R K := hK.isPerfectOver
+/- Proof strategy: apply `hK.isPerfectOver`; both algebra-map conditions specify the domain of relative perfectness. -/
 
 /-- Lemma 15.84.3 (2), Stacks `0DHU`: for a flat finitely presented map `R → A`, tensoring an
 `R`-perfect object on the left by a perfect `A`-complex preserves relative perfectness. -/
@@ -67,14 +60,15 @@ source hypotheses. -/
 theorem IsPerfect.tensor_isPerfectOver_of_flat_of_finitePresentation
     [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K M : DerivedCategory (ModuleCat A)} (hK : K.IsPerfect) (hM : IsPerfectOver R M) :
-    IsPerfectOver R (DerivedTensor.Bifunctor.obj K M) := sorry
-/- Proof strategy: apply `hK.tensor_isPerfectOver hM`; the finite-presentation instance is part of
-the source specialization but is not needed by the reusable tensor theorem. -/
+    IsPerfectOver R (DerivedTensor.Bifunctor.obj K M) := hK.tensor_isPerfectOver hM
+/- Proof strategy: apply `hK.tensor_isPerfectOver hM`; both algebra-map conditions specify
+the domain of relative perfectness. -/
 
 /-- The fixed-right derived tensor model also preserves relative perfectness
 when its variable left factor is perfect. -/
 @[stacks 0DHU "fixed-right tensor stability of relative perfectness"]
 theorem IsPerfect.fixedRightTensor_isPerfectOver
+    [Module.Flat R A] [Algebra.FinitePresentation R A]
     {K M : DerivedCategory (ModuleCat A)} (hK : K.IsPerfect) (hM : IsPerfectOver R M) :
     IsPerfectOver R (DerivedTensor.Right.obj K M) := sorry
 /- Proof strategy: transport `hK.tensor_isPerfectOver hM` across the canonical comparison between

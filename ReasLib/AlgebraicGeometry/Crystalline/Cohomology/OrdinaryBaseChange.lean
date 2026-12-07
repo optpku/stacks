@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.RingedMorphism.Relative
@@ -70,8 +64,14 @@ variable [RingedSite.ToposHom.HasModulePullbackDerived
   (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
 variable [RingedSite.ToposHom.HasModulePushforwardDerived
   (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
-variable [RingedSite.ToposHom.HasModuleDerivedAdjunction
-  (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
+
+/-- The canonical crystalline morphism inherits the derived adjunction from the cell
+and K-injective module models; it is not an additional geometric hypothesis. -/
+local instance ordinaryBaseChange_hasModuleDerivedAdjunction :
+    RingedSite.ToposHom.HasModuleDerivedAdjunction
+      (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ) :=
+  RingedSite.ToposHom.hasModuleDerivedAdjunction_of_isGrothendieckAbelian
+    (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)
 
 /-- The crystalline cohomology base-change map with arbitrary ordinary module coefficients and their ordinary pullback. -/
 noncomputable def crystallineCohomologyBaseChange

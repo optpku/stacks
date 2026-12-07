@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -73,16 +67,6 @@ instance id {S : Scheme.{u}} {X : (Over S)ᵒᵖ ⥤ Type u} : Separated (𝟙 X
 instance of_isIso {S : Scheme.{u}} {X Y : (Over S)ᵒᵖ ⥤ Type u} (f : X ⟶ Y) [IsIso f] :
     Separated f := ⟨presheaf_over_of_isIso _ _⟩
 
-/-- A morphism of presheaves over a scheme is separated if and only if its relative
-pullback diagonal is a representable closed immersion. -/
-theorem spec {S : Scheme.{u}} {X Y : (Over S)ᵒᵖ ⥤ Type u} (f : X ⟶ Y) :
-    Separated f ↔
-      (over (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u})).presheaf
-        (pullback.diagonal f) := by
-  constructor
-  · intro h; exact h.isClosedImmersion_diagonal
-  · intro h; exact ⟨h⟩
-
 end Separated
 
 namespace QuasiSeparated
@@ -103,16 +87,6 @@ instance (priority := 900) of_separated {S : Scheme.{u}} {X Y : (Over S)ᵒᵖ �
   letI : IsClosedImmersion g.left := hg
   change QuasiCompact g.left
   exact inferInstance
-
-/-- A morphism of presheaves over a scheme is quasi-separated if and only if its relative
-pullback diagonal is a representable quasi-compact morphism. -/
-theorem spec {S : Scheme.{u}} {X Y : (Over S)ᵒᵖ ⥤ Type u} (f : X ⟶ Y) :
-    QuasiSeparated f ↔
-      (over (@AlgebraicGeometry.QuasiCompact : MorphismProperty Scheme.{u})).presheaf
-        (pullback.diagonal f) := by
-  constructor
-  · intro h; exact h.quasiCompact_diagonal
-  · intro h; exact ⟨h⟩
 
 end QuasiSeparated
 

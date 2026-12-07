@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.Displayed
@@ -18,5 +12,8 @@ public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequen
 
 This import aggregate preserves the module path for existing importers.
 Realizations and their functors are owned by
-`FilteredObject.Finite.RightDerived.SpectralSequence` and its `Realization` namespace.
+`DecreasingFilteredObject.Finite.RightDerived.SpectralSequence` and its `Realization` namespace.
+Independence is provided by `Realization.Map.isIsoFromOne` together with
+`Realization.Map.nonemptyOfResolution`; this compatibility module reexports their owner
+modules without an additional existential independence wrapper.
 -/

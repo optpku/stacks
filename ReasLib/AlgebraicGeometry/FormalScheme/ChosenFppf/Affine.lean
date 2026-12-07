@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -111,6 +105,33 @@ theorem sheafOfPoints_iso_spf (𝒮 : ChosenBigFppfSite.{u, v}) (S : 𝒮.carrie
         Nonempty (c.pt ≅ (sheafOfPoints 𝒮 S).obj (ofSpf A hA)) :=
   sorry
 
+/-- In a pre-admissible ring, ideals of definition are cofinal among weak ideals
+of definition, with both ordered by reverse inclusion. -/
+theorem idealOfDefinitionInclusion_final (A : TopCommRingCat.{u})
+    (hA : TopologicalRing.IsPreadmissibleRing A) :
+    (ObjectProperty.ι
+      (fun I : AffineFormalAlgebraicSpace.WeakIdealOfDefinition A ↦
+        TopologicalRing.Ideal.IsIdealOfDefinition I.ideal)).Final := by
+  letI : IsDirected (AffineFormalAlgebraicSpace.WeakIdealOfDefinition A) (· ≤ ·) :=
+    ⟨fun I J => ⟨⟨I.ideal ⊓ J.ideal,
+      I.property.1.inter J.property.1,
+      fun x hx => I.property.2 x hx.1⟩,
+        (show I.ideal ⊓ J.ideal ≤ I.ideal from inf_le_left),
+        (show I.ideal ⊓ J.ideal ≤ J.ideal from inf_le_right)⟩⟩
+  letI : IsFilteredOrEmpty (AffineFormalAlgebraicSpace.WeakIdealOfDefinition A) :=
+    isFilteredOrEmpty_of_directed_le _
+  apply Functor.final_of_exists_of_isFiltered_of_fullyFaithful
+  intro I
+  obtain ⟨J, hJ⟩ := hA.exists_ideal_isIdealOfDefinition
+  have hopen : IsOpen ((J ⊓ I.ideal : Ideal A) : Set A) :=
+    hJ.1.inter I.property.1
+  have hdef : TopologicalRing.Ideal.IsIdealOfDefinition (J ⊓ I.ideal) := by
+    refine ⟨hopen, (fun U hU => ?_), hJ.2.2.1, hJ.2.2.2⟩
+    obtain ⟨n, hn⟩ := hJ.2.1 U hU
+    exact ⟨n, Set.Subset.trans (Ideal.pow_right_mono inf_le_left n) hn⟩
+  exact ⟨⟨⟨J ⊓ I.ideal, hopen, fun x hx => I.property.2 x hx.2⟩, hdef⟩,
+    ⟨homOfLE (show J ⊓ I.ideal ≤ I.ideal from inf_le_right)⟩⟩
+
 /-- Over a terminal base, the points sheaf of an admissible formal spectrum
 is a colimit of quotient-spectrum points sheaves indexed by ideals of definition. -/
 theorem isColimit_ofSpfCocone (𝒮 : ChosenBigFppfSite.{u, v}) (S : 𝒮.carrier)
@@ -120,7 +141,13 @@ theorem isColimit_ofSpfCocone (𝒮 : ChosenBigFppfSite.{u, v}) (S : 𝒮.carrie
     ∃ c : Cocone (ofSpfIdealOfDefinitionDiagram 𝒮 S hS A),
       Nonempty (IsColimit c) ∧
         Nonempty (c.pt ≅ (sheafOfPoints 𝒮 S).obj (ofSpf A hA)) :=
-  sorry
+by
+  let inc := ObjectProperty.ι
+    (fun I : AffineFormalAlgebraicSpace.WeakIdealOfDefinition A ↦
+      TopologicalRing.Ideal.IsIdealOfDefinition I.ideal)
+  letI : inc.Final := idealOfDefinitionInclusion_final A hA.toIsPreadmissibleRing
+  obtain ⟨c, ⟨hc⟩, he⟩ := sheafOfPoints_iso_spf 𝒮 S hS A hA
+  exact ⟨c.whisker inc, ⟨(Functor.Final.isColimitWhiskerEquiv inc c).symm hc⟩, he⟩
 
 /-- The points sheaf of an admissible formal spectrum is classical affine
 on a small bound-closed chosen site that bounds its size. -/
@@ -148,8 +175,50 @@ theorem sheafOfPoints_map_bijective (𝒮 : ChosenBigFppfSite.{u, v})
     (hX : ∃ T, X.size ≤ (𝒮.toScheme.obj T).size) :
     Function.Bijective
       ((sheafOfPoints 𝒮 S).map :
-        (X ⟶ Y) → ((sheafOfPoints 𝒮 S).obj X ⟶ (sheafOfPoints 𝒮 S).obj Y)) :=
-  sorry
+        (X ⟶ Y) → ((sheafOfPoints 𝒮 S).obj X ⟶ (sheafOfPoints 𝒮 S).obj Y)) := by
+  let P : ObjectProperty Scheme.{u} :=
+    fun T ↦ ∃ U : 𝒮.carrier, Nonempty (T ≅ 𝒮.toScheme.obj U)
+  let R : 𝒮.bigSite S ⥤ P.FullSubcategory :=
+    ObjectProperty.lift P (𝒮.bigToScheme S) (fun T ↦ ⟨T.left, ⟨Iso.refl _⟩⟩)
+  let hR : R.FullyFaithful :=
+    { preimage := fun f => Over.homMk (𝒮.fullyFaithful.preimage f.hom) (by
+        apply 𝒮.fullyFaithful.map_injective
+        exact hS.hom_ext _ _)
+      map_preimage := fun f => by
+        apply ObjectProperty.hom_ext
+        exact 𝒮.fullyFaithful.map_preimage f.hom
+      preimage_map := fun f => by
+        apply Over.OverMorphism.ext
+        exact 𝒮.fullyFaithful.preimage_map f.left }
+  letI : R.Full := hR.full
+  letI : R.Faithful := hR.faithful
+  letI : R.EssSurj := ⟨fun T => by
+    obtain ⟨U, ⟨e⟩⟩ := T.property
+    let U' : 𝒮.bigSite S :=
+      Over.mk (𝒮.fullyFaithful.preimage (hS.from (𝒮.toScheme.obj U)))
+    exact ⟨U', ⟨ObjectProperty.isoMk _ e.symm⟩⟩⟩
+  letI : R.IsEquivalence := {}
+  let W := (whiskeringLeft (𝒮.bigSite S)ᵒᵖ P.FullSubcategoryᵒᵖ (Type u)).obj R.op
+  let U := (whiskeringRight (𝒮.bigSite S)ᵒᵖ (Type u) (Type (max u v))).obj
+    uliftFunctor.{v}
+  have hsize : ∃ T, P T ∧ X.size ≤ T.size := by
+    obtain ⟨T, hT⟩ := hX
+    exact ⟨𝒮.toScheme.obj T, ⟨T, ⟨Iso.refl _⟩⟩, hT⟩
+  have hbij := ((Functor.FullyFaithful.ofFullyFaithful U).map_bijective
+      (W.obj ((functorOfPoints P).obj X)) (W.obj ((functorOfPoints P).obj Y))).comp
+    (((Functor.FullyFaithful.ofFullyFaithful W).map_bijective
+      ((functorOfPoints P).obj X) ((functorOfPoints P).obj Y)).comp
+        (functorOfPoints_map_bijective h𝒮 hsize))
+  change Function.Bijective
+    (fun f : X ⟶ Y => ((sheafOfPoints 𝒮 S).map f).hom) at hbij
+  constructor
+  · intro f g hfg
+    exact hbij.1 (congrArg (fun k => k.hom) hfg)
+  · intro f
+    obtain ⟨g, hg⟩ := hbij.2 f.hom
+    refine ⟨g, ?_⟩
+    apply ObjectProperty.hom_ext
+    exact hg
 
 /-- Over a terminal base, every classical affine sheaf is isomorphic
 to the points sheaf of an affine formal scheme. -/
@@ -232,6 +301,44 @@ theorem affineSheafOfPoints_isEquivalence
     (h𝒮 : Scheme.IsSmallBoundClosed
       (fun T : Scheme.{u} ↦ ∃ U : 𝒮.carrier, Nonempty (T ≅ 𝒮.toScheme.obj U))) :
     (affineSheafOfPoints 𝒮 S hS h𝒮).IsEquivalence :=
-  sorry
+by
+  let F := affineSheafOfPoints 𝒮 S hS h𝒮
+  letI : F.Faithful := by
+    constructor
+    intro X Y f g hfg
+    letI : IsAffine X.obj := X.property.1
+    letI : IsAffine Y.obj := Y.property.1
+    have hsize : ∃ T : 𝒮.carrier,
+        X.obj.size ≤ (𝒮.toScheme.obj T).size := X.property.2
+    have hfg' := congrArg (fun k => k.hom) hfg
+    change (sheafOfPoints 𝒮 S).map f.hom =
+      (sheafOfPoints 𝒮 S).map g.hom at hfg'
+    apply ObjectProperty.hom_ext
+    exact (sheafOfPoints_map_bijective 𝒮 S hS h𝒮 (X := (X.obj : FormalScheme.{u}))
+      (Y := (Y.obj : FormalScheme.{u})) hsize).1 hfg'
+  letI : F.Full := by
+    constructor
+    intro X Y f
+    letI : IsAffine X.obj := X.property.1
+    letI : IsAffine Y.obj := Y.property.1
+    have hsize : ∃ T : 𝒮.carrier,
+        X.obj.size ≤ (𝒮.toScheme.obj T).size := X.property.2
+    let f' : (sheafOfPoints 𝒮 S).obj X.obj ⟶ (sheafOfPoints 𝒮 S).obj Y.obj := f.hom
+    obtain ⟨g, hg⟩ := (sheafOfPoints_map_bijective 𝒮 S hS h𝒮
+      (X := (X.obj : FormalScheme.{u})) (Y := (Y.obj : FormalScheme.{u})) hsize).2 f'
+    refine ⟨ObjectProperty.homMk g, ?_⟩
+    apply ObjectProperty.hom_ext
+    change (sheafOfPoints 𝒮 S).map g = f.hom
+    exact hg
+  letI : F.EssSurj := by
+    constructor
+    intro Y
+    letI : IsClassicalAffine Y.obj := Y.property
+    obtain ⟨X, hX, hsize, ⟨e⟩⟩ := exists_bounded_isAffine_iso_sheafOfPoints
+      𝒮 S hS h𝒮 Y.obj
+    let X' : BoundedAffine 𝒮 := ⟨X, ⟨hX, hsize⟩⟩
+    exact ⟨X', ⟨ObjectProperty.isoMk _ e⟩⟩
+  change F.IsEquivalence
+  exact { }
 
 end AlgebraicGeometry.FormalScheme

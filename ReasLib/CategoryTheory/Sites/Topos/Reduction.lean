@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
@@ -102,6 +96,11 @@ structure Reduction
   siteFunctorMapsTerminal : IsTerminal (siteFunctor.obj (⊤_ targetCarrier))
   /-- The lower morphism of topoi in the replacement presentation. -/
   lowerMorphism : MorphismOfTopoiIn targetTopology sourceTopology
+  /-- The lower direct image is induced by the site functor. -/
+  lowerMorphismPushforwardIso :
+    lowerMorphism.pushforward ≅
+      siteFunctor.sheafPushforwardContinuous
+        (Type (max w u₁ u₂ v₁ v₂)) targetTopology sourceTopology
   /-- The inverse-image factorization square. -/
   factorizationSquare :
     Nonempty
@@ -136,6 +135,26 @@ attribute [instance] Reduction.siteFunctorPreservesPullbacks
 
 namespace Reduction
 
+/-- The lower inverse image is the sheaf pullback induced by `siteFunctor`.
+
+This is obtained from the recorded pushforward comparison by uniqueness of left
+adjoints, so the lower morphism cannot be chosen independently of the site
+functor. -/
+noncomputable def lowerMorphismInverseImageIso
+    {f : MorphismOfTopoiIn.{u₂, u₁, v₂, v₁, max w u₁ u₂ v₁ v₂} K J}
+    {ℱ : I → Sheaf J (Type w)} {𝒢 : G → Sheaf K (Type w)}
+    (R : Reduction f ℱ 𝒢) :
+    R.lowerMorphism.inverseImageFunctor.obj ≅
+      R.siteFunctor.sheafPullback
+        (Type (max w u₁ u₂ v₁ v₂)) R.targetTopology R.sourceTopology := by
+  letI : (R.siteFunctor.sheafPushforwardContinuous
+    (Type (max w u₁ u₂ v₁ v₂)) R.targetTopology R.sourceTopology).IsRightAdjoint :=
+    inferInstance
+  exact Adjunction.leftAdjointUniq R.lowerMorphism.adjunction
+    ((R.siteFunctor.sheafAdjunctionContinuous
+      (Type (max w u₁ u₂ v₁ v₂)) R.targetTopology R.sourceTopology).ofNatIsoRight
+      R.lowerMorphismPushforwardIso.symm)
+
 /-- The site-morphism, finite-limit, terminal-object, factorization, and representability facts
 stored by a reduction. -/
 theorem spec
@@ -145,6 +164,14 @@ theorem spec
     IsMorphismOfSites R.targetTopology R.sourceTopology R.siteFunctor ∧
       PreservesLimitsOfShape WalkingCospan R.siteFunctor ∧
       Nonempty (IsTerminal (R.siteFunctor.obj (⊤_ R.targetCarrier))) ∧
+      Nonempty
+        (R.lowerMorphism.pushforward ≅
+          R.siteFunctor.sheafPushforwardContinuous
+            (Type (max w u₁ u₂ v₁ v₂)) R.targetTopology R.sourceTopology) ∧
+      Nonempty
+        (R.lowerMorphism.inverseImageFunctor.obj ≅
+          R.siteFunctor.sheafPullback
+            (Type (max w u₁ u₂ v₁ v₂)) R.targetTopology R.sourceTopology) ∧
       Nonempty
         (CatCommSq
           (R.targetFunctor.sheafPushforwardContinuous

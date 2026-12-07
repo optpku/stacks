@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.UniverseLift.Comparison
@@ -73,7 +67,7 @@ abbrev pushforwardCharts {Y Z : AlgebraicSpace S} (h : Z ⟶ Y)
 theorem toCommModules_val_obj {Y : AlgebraicSpace S} (M : Y.Modules)
     (U : (smallEtaleSite Y)ᵒᵖ) :
     ((Modules.toCommModules Y).obj M).val.obj U = M.val.obj U :=
-  sorry
+  rfl
 
 /-- View a module section as a section of its commutative presentation. -/
 def asCommSection {Y : AlgebraicSpace S} (M : Y.Modules)
@@ -118,7 +112,7 @@ theorem moduleSpacesSectionAt_eq {Y Z : AlgebraicSpace S} (h : Z ⟶ Y)
     (M : Z.Modules) (V : smallEtaleSite Y) :
     moduleSpacesSectionAt h M V =
       (moduleSpacesPushforward M).obj.obj (op ((etaleBaseChange h).obj V)) :=
-  sorry
+  rfl
 
 /-- Reidentify a forgotten `h_* M` section at `V` as a spaces-étale section at `Z ×_Y V`. -/
 def modulePushforwardSpacesSection {Y Z : AlgebraicSpace S} (h : Z ⟶ Y)
@@ -166,7 +160,7 @@ def moduleSpacesChartRestrict {Z : AlgebraicSpace S} (M : Z.Modules)
 theorem moduleUnderlying_obj {Y : AlgebraicSpace S} (M : Y.Modules)
     (U : (smallEtaleSite Y)ᵒᵖ) :
     (moduleUnderlying M).obj.obj U = M.val.obj U :=
-  sorry
+  rfl
 
 /-- Reidentify an underlying type-valued section as a module section. -/
 def ofUnderlyingSection {Y : AlgebraicSpace S} (M : Y.Modules)
@@ -207,6 +201,13 @@ def commTensorSection {Y : AlgebraicSpace S} (M N : Y.Modules)
           ((Modules.toCommModules Y).obj N).val)).app U
       (commPointwiseTensor U x y))
 
+/-- The canonical pure tensor on the actual space-module section carriers. -/
+def moduleTensorSection {Y : AlgebraicSpace S} (M N : Y.Modules)
+    {U : (smallEtaleSite Y)ᵒᵖ} (x : M.val.obj U) (y : N.val.obj U) :
+    (M ⊗ N).val.obj U :=
+  ofCommSection (M ⊗ N)
+    (commTensorSection M N (asCommSection M x) (asCommSection N y))
+
 /-- `commTensorSection` is `commTensorComparison` applied to a pointwise pure tensor. -/
 theorem commTensorSection_spec {Y : AlgebraicSpace S} (M N : Y.Modules)
     {U : (smallEtaleSite Y)ᵒᵖ}
@@ -219,7 +220,7 @@ theorem commTensorSection_spec {Y : AlgebraicSpace S} (M N : Y.Modules)
               ((Modules.toCommModules Y).obj M).val
               ((Modules.toCommModules Y).obj N).val)).app U
           (commPointwiseTensor U x y)) :=
-  sorry
+  rfl
 
 /-- Pure tensor of chartwise evaluations, as a section of `M ⊗ N` on the chart. -/
 def moduleChartTensor {Y Z : AlgebraicSpace S} (h : Z ⟶ Y)
@@ -322,8 +323,12 @@ def pullbackTensorIso {Y Z : AlgebraicSpace S} (h : Z ⟶ Y) (A B : Y.Modules) :
       (Modules.pullback h).obj A ⊗ (Modules.pullback h).obj B where
   hom := pullbackTensorOplax h A B
   inv := (Modules.PullbackTensor.tensorIso h A B).inv
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    rw [pullbackTensorOplax_eq]
+    exact (Modules.PullbackTensor.tensorIso h A B).hom_inv_id
+  inv_hom_id := by
+    rw [pullbackTensorOplax_eq]
+    exact (Modules.PullbackTensor.tensorIso h A B).inv_hom_id
 
 /-- The oplax pullback-tensor comparison is an isomorphism with the specified inverse. -/
 instance instIsIso_pullbackTensorOplax {Y Z : AlgebraicSpace S} (h : Z ⟶ Y)

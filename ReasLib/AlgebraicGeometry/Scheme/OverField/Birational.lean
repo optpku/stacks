@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -53,7 +47,7 @@ nonempty open subschemes, and a birational morphism from an open subscheme are e
 theorem birational_tfae
     (X Y : SchemeOverField k) [Variety X] [Variety Y] :
     List.TFAE
-      [ Scheme.BirationalOver X.hom Y.hom
+      [ Scheme.IsBirationalOverByDominantMaps X.hom Y.hom
       , Nonempty (functionFieldCommAlg X ≅ functionFieldCommAlg Y)
       , HasIsomorphicNonemptyOpenSubschemesOver (Spec (CommRingCat.of k)) X.left Y.left
       , HasBirationalOpenTo X Y

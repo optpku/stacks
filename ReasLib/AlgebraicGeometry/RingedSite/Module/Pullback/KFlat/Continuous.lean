@@ -1,20 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.KFlat.Stalk
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pullback.Continuous
+public import ReasLib.CategoryTheory.Sites.MorphismOfSites
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
 # K-flat pullback from a continuous presentation
 
-Enough points on the output site detect K-flatness, so the stalkwise base-change argument shows
-that continuous-presentation pullback preserves K-flat complexes.
+For a continuous presentation of a morphism of ringed topoi, enough points on the output site
+detect K-flatness. The site-morphism hypothesis ensures that the inverse image on sheaves of
+sets preserves finite limits, as required by the stalkwise base-change argument.
 -/
 
 @[expose] public section
@@ -41,10 +37,11 @@ variable (F : C ⥤ D) [F.IsContinuous JX JY]
 variable (φ : OX ⟶ (F.sheafPushforwardContinuous CommRingCat.{w} JX JY).obj OY)
 variable [(SheafOfModules.pushforward.{w} (moduleStructureMap F φ)).IsRightAdjoint]
 
-/-- Lemma 21.18.7, continuous-presentation form: when the output site has enough points,
-module pullback preserves K-flat cochain complexes. -/
+/-- Lemma 21.18.7, for a continuous presentation of a morphism of ringed topoi: when the
+output site has enough points, module pullback preserves K-flat cochain complexes. -/
 @[stacks 0DEP "continuous presentation"]
 theorem isKFlat_of_hasEnoughPoints
+    [IsMorphismOfSites JX JY F]
     {K : CochainComplex (ringedSiteModuleCategory.{uX, vX, w, w} JX OX) ℤ}
     (hK : K.IsKFlat) :
     ((modulePullbackComplex F φ).obj K).IsKFlat := sorry

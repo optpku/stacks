@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Map.Twist
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Map.AffineOpenBaseChange
 
 /-!
 # Composition of twist-compatible maps of projective spectra
@@ -351,5 +345,277 @@ theorem projMap_theta_comp :
             h_domain h_image_inclusion h_domain_inclusion n := sorry
 
 end
+
+section FullDomain
+
+variable {A B C σ τ ω : Type u}
+variable [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+variable [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
+variable [CommRing C] [SetLike ω C] [AddSubgroupClass ω C]
+variable {calA : ℕ → σ} {calB : ℕ → τ} {calC : ℕ → ω}
+variable [GradedRing calA] [GradedRing calB] [GradedRing calC]
+
+/-- Equal graded maps induce equal full-domain geometric maps, independently of domain proofs. -/
+theorem projMapOnTarget_congr {φ ψ : calA →+*ᵍ calB} (h : φ = ψ)
+    (hφ : projMapDomain φ = ⊤) (hψ : projMapDomain ψ = ⊤) :
+    projMapOnTarget φ (projMapMap φ) hφ = projMapOnTarget ψ (projMapMap ψ) hψ := by
+  subst ψ
+  rfl
+
+/-- Full-domain maps compose by the actual homogeneous-localization formulas.
+No twist presentation is part of this geometric interface. -/
+theorem projMapOnTarget_comp
+    (φ : calA →+*ᵍ calB) (ψ : calB →+*ᵍ calC)
+    (hφ : projMapDomain φ = ⊤) (hψ : projMapDomain ψ = ⊤)
+    (hcomp : projMapDomain (ψ.comp φ) = ⊤) :
+    projMapOnTarget (ψ.comp φ) (projMapMap (ψ.comp φ)) hcomp =
+      projMapOnTarget ψ (projMapMap ψ) hψ ≫ projMapOnTarget φ (projMapMap φ) hφ := by
+  have hmap : (projMapDomain (ψ.comp φ)).ι ≫
+      (projMapOnTarget ψ (projMapMap ψ) hψ ≫
+        projMapOnTarget φ (projMapMap φ) hφ) = projMapMap (ψ.comp φ) := by
+    apply projMapMap_unique
+    intro f d hd hf
+    rw [Scheme.homOfLE_ι_assoc]
+    change Proj.awayι calC (ψ (φ f)) (ψ.map_mem (φ.map_mem hf)) hd ≫
+      projMapOnTarget ψ (projMapMap ψ) hψ ≫
+        projMapOnTarget φ (projMapMap φ) hφ = _
+    erw [← (ProjMap.standardChart_isPullback ψ hψ (φ.map_mem hf) hd).w_assoc,
+      ← (ProjMap.standardChart_isPullback φ hφ hf hd).w,
+      ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      HomogeneousLocalization.Away.map_comp φ ψ f]
+    rfl
+  rw [projMapOnTarget, ← hmap]
+  simp only [← Category.assoc, projMapDomainTopInclusion_comp_ι, Category.id_comp]
+
+/-- Surjectivity in each positive homogeneous degree gives a full natural domain. -/
+theorem projMapDomain_eq_top_of_graded_surjective (φ : calA →+*ᵍ calB)
+    (hsurj : ∀ n, Function.Surjective (φ.gradedAddHom n)) :
+    projMapDomain φ = ⊤ := by
+  apply top_unique
+  intro p _
+  by_contra hp
+  apply p.not_irrelevant_le
+  apply (HomogeneousIdeal.irrelevant_le _).mpr
+  intro n hn x hx
+  obtain ⟨a, ha⟩ := hsurj n ⟨x, hx⟩
+  by_contra hmem
+  apply hp
+  exact TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨⟨a, n, hn, a.property⟩, by
+      change φ a ∉ p.asHomogeneousIdeal.toIdeal
+      have ha' : φ a = x := congrArg Subtype.val ha
+      rw [ha']
+      exact hmem⟩
+
+/-- The original glued map agrees with mathlib's map whenever the latter has full domain. -/
+theorem projMapOnTarget_eq_map (φ : calA →+*ᵍ calB)
+    (hTop : projMapDomain φ = ⊤)
+    (hφ : HomogeneousIdeal.irrelevant calB ≤ (HomogeneousIdeal.irrelevant calA).map φ) :
+    projMapOnTarget φ (projMapMap φ) hTop = Proj.map φ hφ := by
+  have hm : (projMapDomain φ).ι ≫ Proj.map φ hφ = projMapMap φ := by
+    apply projMapMap_unique
+    intro f d hd hf
+    rw [Scheme.homOfLE_ι_assoc]
+    exact Proj.awayι_comp_map φ hφ hd f hf
+  rw [projMapOnTarget, ← hm, ← Category.assoc,
+    projMapDomainTopInclusion_comp_ι, Category.id_comp]
+
+/-- The full-domain identity map is the identity morphism of the original Proj. -/
+@[simp]
+theorem projMapOnTarget_id (hTop : projMapDomain (GradedRingHom.id calA) = ⊤) :
+    projMapOnTarget (GradedRingHom.id calA) (projMapMap (GradedRingHom.id calA)) hTop =
+      𝟙 (Proj calA) := by
+  rw [projMapOnTarget_eq_map _ hTop (by simp), Proj.map_id]
+
+/-- An invertible graded ring map with surjective homogeneous parts induces an isomorphism
+of the actual projective spectra. The inverse is used only inside this property proof. -/
+theorem projMapOnTarget_isIso_of_bijective (φ : calA →+*ᵍ calB)
+    (hbij : Function.Bijective φ)
+    (hsurj : ∀ n, Function.Surjective (φ.gradedAddHom n))
+    (hTop : projMapDomain φ = ⊤) :
+    IsIso (projMapOnTarget φ (projMapMap φ) hTop) := by
+  let e := RingEquiv.ofBijective φ.toRingHom hbij
+  let ψ : calB →+*ᵍ calA :=
+    { toRingHom := e.symm.toRingHom
+      map_mem := by
+        intro n x hx
+        obtain ⟨a, ha⟩ := hsurj n ⟨x, hx⟩
+        have ha' : e a = x := congrArg Subtype.val ha
+        change e.symm x ∈ calA n
+        rw [← ha', e.symm_apply_apply]
+        exact a.property }
+  have hψφ : ψ.comp φ = GradedRingHom.id calA := by
+    apply GradedRingHom.ext
+    exact e.symm_apply_apply
+  have hφψ : φ.comp ψ = GradedRingHom.id calB := by
+    apply GradedRingHom.ext
+    exact e.apply_symm_apply
+  have hψsurj : ∀ n, Function.Surjective (ψ.gradedAddHom n) := by
+    intro n x
+    exact ⟨⟨φ x, φ.map_mem x.property⟩, Subtype.ext (e.symm_apply_apply x)⟩
+  have hψ := projMapDomain_eq_top_of_graded_surjective ψ hψsurj
+  have hIdA := projMapDomain_eq_top_of_graded_surjective (GradedRingHom.id calA)
+    (fun _ ↦ Function.surjective_id)
+  have hIdB := projMapDomain_eq_top_of_graded_surjective (GradedRingHom.id calB)
+    (fun _ ↦ Function.surjective_id)
+  refine ⟨⟨projMapOnTarget ψ (projMapMap ψ) hψ, ?_, ?_⟩⟩
+  · have hcomp : projMapDomain (φ.comp ψ) = ⊤ := hφψ.symm ▸ hIdB
+    rw [← projMapOnTarget_comp ψ φ hψ hTop hcomp]
+    exact (projMapOnTarget_congr hφψ hcomp hIdB).trans (projMapOnTarget_id hIdB)
+  · have hcomp : projMapDomain (ψ.comp φ) = ⊤ := hψφ.symm ▸ hIdA
+    rw [← projMapOnTarget_comp φ ψ hTop hψ hcomp]
+    exact (projMapOnTarget_congr hψφ hcomp hIdA).trans (projMapOnTarget_id hIdA)
+
+/-- A full natural domain has an invertible inclusion into the original Proj. -/
+theorem projMapDomain_ι_isIso (φ : calA →+*ᵍ calB) (hTop : projMapDomain φ = ⊤) :
+    IsIso (projMapDomain φ).ι := by
+  let j := (projMapDomain φ).ι
+  let k := projMapDomainTopInclusion φ hTop
+  have hkj : k ≫ j = 𝟙 _ := projMapDomainTopInclusion_comp_ι φ hTop
+  have hjk : j ≫ k = 𝟙 _ := by
+    apply (cancel_mono j).mp
+    simp [Category.assoc, hkj]
+  exact ⟨⟨k, hjk, hkj⟩⟩
+
+/-- The full-domain transport restricts back to the original glued morphism. -/
+@[reassoc]
+theorem ι_comp_projMapOnTarget (φ : calA →+*ᵍ calB) (hTop : projMapDomain φ = ⊤) :
+    (projMapDomain φ).ι ≫ projMapOnTarget φ (projMapMap φ) hTop = projMapMap φ := by
+  let j := (projMapDomain φ).ι
+  let k := projMapDomainTopInclusion φ hTop
+  have hkj : k ≫ j = 𝟙 _ := projMapDomainTopInclusion_comp_ι φ hTop
+  have hjk : j ≫ k = 𝟙 _ := by
+    apply (cancel_mono j).mp
+    simp [Category.assoc, hkj]
+  change j ≫ (k ≫ projMapMap φ) = _
+  rw [← Category.assoc, hjk, Category.id_comp]
+
+/-- Homogeneous fraction maps preserve the specified degree-zero coefficient map. -/
+theorem gradedMap_fromZeroRingHom (φ : calA →+*ᵍ calB) (f : A) :
+    (HomogeneousLocalization.Away.map φ f).comp
+        (HomogeneousLocalization.fromZeroRingHom calA (Submonoid.powers f)) =
+      (HomogeneousLocalization.fromZeroRingHom calB (Submonoid.powers (φ f))).comp
+        φ.gradedZeroRingHom := by
+  apply RingHom.ext
+  intro r
+  apply HomogeneousLocalization.val_injective
+  simp only [RingHom.comp_apply, HomogeneousLocalization.Away.map,
+    HomogeneousLocalization.fromZeroRingHom, RingHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk]
+  congr 1
+  apply Subtype.ext
+  exact map_one φ
+
+/-- The original full-domain Proj map commutes with its degree-zero structural maps. -/
+@[reassoc]
+theorem projMapOnTarget_toSpecZero (φ : calA →+*ᵍ calB) (hTop : projMapDomain φ = ⊤) :
+    projMapOnTarget φ (projMapMap φ) hTop ≫ Proj.toSpecZero calA =
+      Proj.toSpecZero calB ≫ Spec.map (CommRingCat.ofHom φ.gradedZeroRingHom) := by
+  haveI : IsIso (projMapDomain φ).ι := projMapDomain_ι_isIso φ hTop
+  apply (cancel_epi (projMapDomain φ).ι).mp
+  rw [← Category.assoc, ι_comp_projMapOnTarget]
+  apply (projMapOpenCover φ).hom_ext
+  intro i
+  change PositiveHomogeneous calA at i
+  apply (cancel_epi (Proj.basicOpenIsoSpec calB (φ i.val)
+    (φ.map_mem i.mem_degree) i.degree_pos).inv).mp
+  change (Proj.basicOpenIsoSpec calB (φ i.val) (φ.map_mem i.mem_degree) i.degree_pos).inv ≫
+      (Proj calB).homOfLE (basicOpen_le_projMapDomain φ i.degree_pos i.mem_degree) ≫
+        projMapMap φ ≫ Proj.toSpecZero calA =
+    (Proj.basicOpenIsoSpec calB (φ i.val) (φ.map_mem i.mem_degree) i.degree_pos).inv ≫
+      (Proj calB).homOfLE (basicOpen_le_projMapDomain φ i.degree_pos i.mem_degree) ≫
+        (projMapDomain φ).ι ≫ Proj.toSpecZero calB ≫ Spec.map (CommRingCat.ofHom φ.gradedZeroRingHom)
+  rw [reassoc_of% (projMapMap_basicOpenIsoSpec_inv_comp φ i.degree_pos i.mem_degree),
+    Scheme.homOfLE_ι_assoc]
+  change Spec.map (CommRingCat.ofHom (HomogeneousLocalization.Away.map φ i.val)) ≫
+      Proj.awayι calA i.val i.mem_degree i.degree_pos ≫ Proj.toSpecZero calA =
+    Proj.awayι calB (φ i.val) (φ.map_mem i.mem_degree) i.degree_pos ≫
+      Proj.toSpecZero calB ≫ Spec.map (CommRingCat.ofHom φ.gradedZeroRingHom)
+  rw [Proj.awayι_toSpecZero, ← Category.assoc, Proj.awayι_toSpecZero]
+  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+    ← CommRingCat.ofHom_comp, gradedMap_fromZeroRingHom]
+
+end FullDomain
+
+namespace NatAffineOpenSectionProj
+
+open Opposite SheafOfModules.RingedSite
+open scoped TensorProduct
+
+set_option backward.isDefEq.respectTransparency false
+
+/-- Nonnegative section algebras commute with affine-open base change whenever their actual
+section comparisons are bijective. Neither integral grading nor twist presentations occur. -/
+theorem isPullback_of_sectionBaseChange_bijective {S : Scheme.{u}}
+    (𝒜 : GradedAlgebraSheaf.{u, u} S.sheaf ℕ) [𝒜.IsCommutative]
+    {U V : S.affineOpens} (h : U.1 ≤ V.1)
+    (hbij : ∀ n, Function.Bijective (sectionBaseChange 𝒜 h n)) :
+    let hTop := domain_eq_top_of_sectionBaseChange_surjective 𝒜 h (fun n _ ↦ (hbij n).2)
+    IsPullback (projMapOnTarget (gradedRestriction 𝒜 h) (projMapMap (gradedRestriction 𝒜 h)) hTop)
+      (toAffineOpen 𝒜 U) (toAffineOpen 𝒜 V) (S.homOfLE h) := by
+  letI := (S.presheaf.map (homOfLE h).op).hom.toAlgebra
+  let φ := baseChangeGradedHom 𝒜 h
+  let ψ := tensorProductBaseChangePsi (R' := Γ(S, U.1)) (grading 𝒜 V.1)
+  have hφsurj := fun n ↦ baseChangeGradedHom_graded_surjective 𝒜 h n (hbij n).2
+  have hφ := projMapDomain_eq_top_of_graded_surjective φ hφsurj
+  have hψ := projMapDomain_tensorProductBaseChange_eq_top (R' := Γ(S, U.1)) (grading 𝒜 V.1)
+  have ht := domain_eq_top_of_sectionBaseChange_surjective 𝒜 h (fun n _ ↦ (hbij n).2)
+  have he : φ.comp ψ = gradedRestriction 𝒜 h := baseChangeGradedHom_comp_psi 𝒜 h
+  have hc : projMapDomain (φ.comp ψ) = ⊤ := he.symm ▸ ht
+  have hcomp : projMapOnTarget φ (projMapMap φ) hφ ≫
+      projMapOnTarget ψ (projMapMap ψ) hψ =
+      projMapOnTarget (gradedRestriction 𝒜 h) (projMapMap (gradedRestriction 𝒜 h)) ht :=
+    (projMapOnTarget_comp ψ φ hψ hφ hc).symm.trans (projMapOnTarget_congr he hc ht)
+  haveI : IsIso (projMapOnTarget φ (projMapMap φ) hφ) :=
+    projMapOnTarget_isIso_of_bijective φ (baseChangeRingHom_bijective 𝒜 h hbij) hφsurj hφ
+  have hcoeff : projMapOnTarget φ (projMapMap φ) hφ ≫
+      tensorProductBaseChangeProjToSpecBase (R' := Γ(S, U.1)) (grading 𝒜 V.1) =
+      Proj.toSpecZero (grading 𝒜 U.1) ≫ Spec.map (CommRingCat.ofHom (baseToZero 𝒜 U.1)) := by
+    rw [tensorProductBaseChangeProjToSpecBase, ← Category.assoc,
+      projMapOnTarget_toSpecZero, Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro r
+    apply Subtype.ext
+    change baseChangeRingHom 𝒜 h (r ⊗ₜ (1 : sectionRing 𝒜 V.1)) =
+      DirectSum.of (degree 𝒜 U.1) 0 (r • 𝒜.one (op U.1))
+    rw [baseChangeRingHom_tmul, map_one]
+    change r • DirectSum.of (degree 𝒜 U.1) 0 (𝒜.one (op U.1)) =
+      DirectSum.of (degree 𝒜 U.1) 0 (r • 𝒜.one (op U.1))
+    exact (DirectSum.of_smul (M := degree 𝒜 U.1) Γ(S, U.1) 0 r (𝒜.one (op U.1))).symm
+  haveI : IsIso (projMapDomain ψ).ι := projMapDomain_ι_isIso ψ hψ
+  have hs : IsPullback (projMapOnTarget ψ (projMapMap ψ) hψ)
+      (tensorProductBaseChangeProjToSpecBase (R' := Γ(S, U.1)) (grading 𝒜 V.1))
+      (projToSpecBase (grading 𝒜 V.1)) (Spec.map (S.presheaf.map (homOfLE h).op)) := by
+    refine (tensorProductBaseChange_naturalSquare_isPullback
+      (R' := Γ(S, U.1)) (grading 𝒜 V.1)).of_iso
+      (asIso (projMapDomain ψ).ι) (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+    · simpa using (ι_comp_projMapOnTarget ψ hψ).symm
+    · rfl
+    · simp
+    · rfl
+  let e := asIso (projMapOnTarget φ (projMapMap φ) hφ)
+  have hlocal : IsPullback
+      (projMapOnTarget (gradedRestriction 𝒜 h) (projMapMap (gradedRestriction 𝒜 h)) ht)
+      (Proj.toSpecZero (grading 𝒜 U.1) ≫ Spec.map (CommRingCat.ofHom (baseToZero 𝒜 U.1)))
+      (projToSpecBase (grading 𝒜 V.1)) (Spec.map (S.presheaf.map (homOfLE h).op)) := by
+    refine hs.of_iso e.symm (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
+    · apply (cancel_epi e.hom).mp
+      simpa [e, ← Category.assoc] using hcomp
+    · apply (cancel_epi e.hom).mp
+      simpa [e, ← Category.assoc] using hcoeff
+  have hu : Spec.map (S.presheaf.map (homOfLE h).op) ≫ V.2.isoSpec.inv =
+      U.2.isoSpec.inv ≫ S.homOfLE h := by
+    apply (cancel_mono V.1.ι).mp
+    simpa only [Category.assoc, Scheme.homOfLE_ι, IsAffineOpen.isoSpec_inv_ι] using
+      (V.2.map_fromSpec U.2 (homOfLE h).op)
+  refine hlocal.of_iso (Iso.refl _) (Iso.refl _) U.2.isoSpec.symm V.2.isoSpec.symm
+    (by simp) ?_ ?_ hu
+  · rfl
+  · simp only [projToSpecBase, algebraMap_zero_eq_baseToZero, toAffineOpen,
+      Iso.symm_hom, Iso.refl_hom, Category.id_comp, Category.assoc]
+
+end NatAffineOpenSectionProj
 
 end AlgebraicGeometry

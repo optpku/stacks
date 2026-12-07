@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample
@@ -26,7 +20,7 @@ namespace AlgebraicGeometry.Scheme
 
 /-- Compatibility spelling for a scheme admitting an ample invertible module. -/
 abbrev HasAmpleInvertibleSheaf
-    (X : Scheme.{u}) [MonoidalCategory X.Modules] : Prop :=
+    (X : Scheme.{u}) : Prop :=
   Modules.HasAmpleInvertibleModule X
 
 end AlgebraicGeometry.Scheme

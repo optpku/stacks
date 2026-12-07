@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Over.SheafCompose
@@ -79,7 +73,7 @@ theorem negativeSelfExt_iff (h_le : UnivLE.{max u v, w})
     (D : @LocallyGiven.{u, v, w, w, uB, vB} h_le X B inferInstance) :
     negativeSelfExt h_le D ↔
       ∀ (U : B) (t : ℤ), 0 < t →
-        Subsingleton ((locallyGivenObj h_le D U)⟦t⟧ ⟶ locallyGivenObj h_le D U) := sorry
+        Subsingleton ((locallyGivenObj h_le D U)⟦t⟧ ⟶ locallyGivenObj h_le D U) := Iff.rfl
 
 section CarrierUnivLE
 
@@ -263,10 +257,10 @@ def component_underlyingApp (K : FormalCoproduct.{ι} X.carrier) (i : K.I)
           (fun j : (K).I ↦ X.siteTopology.over ((K).obj j)) i))).obj
         ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K)).obj M) :=
   (fullyFaithfulSheafToPresheaf (X.siteTopology.over (K.obj i)) (Type w)).preimageIso
-    { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-      inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-      hom_inv_id := sorry
-      inv_hom_id := sorry }
+    { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+      inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+      hom_inv_id := by ext; rfl
+      inv_hom_id := by ext; rfl }
 
 /-- Underlying type-valued sheaf of slice restriction along an arrow of `X`. -/
 def sliceRestriction_underlyingApp {U V : X} (f : V ⟶ U)
@@ -277,10 +271,10 @@ def sliceRestriction_underlyingApp {U V : X} (f : V ⟶ U)
           (X.siteTopology.over V) (X.siteTopology.over U)).obj
         ((Sheaf.InternalModule.ToInternal.underlying (X.structureSheaf.over U)).obj M) :=
   (fullyFaithfulSheafToPresheaf (X.siteTopology.over V) (Type w)).preimageIso
-    { hom := { app := fun W ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-      inv := { app := fun W ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-      hom_inv_id := sorry
-      inv_hom_id := sorry }
+    { hom := { app := fun W ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+      inv := { app := fun W ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+      hom_inv_id := by ext; rfl
+      inv_hom_id := by ext; rfl }
 
 /-- Continuous-pushforward composition of `overIncl i` with `overMap` of `K.map φ.op`. -/
 def componentStageMap_inclMapComp {m n : SimplexCategory} (φ : m ⟶ n)
@@ -302,11 +296,11 @@ def componentStageMap_inclMapComp {m n : SimplexCategory} (φ : m ⟶ n)
       (fullyFaithfulSheafToPresheaf
           (X.siteTopology.over (((simplicialK h_univLE_carrier D L).obj (op n)).obj i))
           (Type w)).preimageIso
-        { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-          inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-          hom_inv_id := sorry
-          inv_hom_id := sorry })
-    sorry
+        { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+          inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+          hom_inv_id := by ext; rfl
+          inv_hom_id := by ext; rfl })
+    (by intro M N f; ext; rfl)
 
 /-- Continuous-pushforward composition of `Over.map (φ.φ i)` with `overIncl (φ.f i)`. -/
 def componentStageMap_mapInclComp {m n : SimplexCategory} (φ : m ⟶ n)
@@ -335,11 +329,11 @@ def componentStageMap_mapInclComp {m n : SimplexCategory} (φ : m ⟶ n)
       (fullyFaithfulSheafToPresheaf
           (X.siteTopology.over (((simplicialK h_univLE_carrier D L).obj (op n)).obj i))
           (Type w)).preimageIso
-        { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-          inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ sorry }
-          hom_inv_id := sorry
-          inv_hom_id := sorry })
-    sorry
+        { hom := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+          inv := { app := fun U ↦ 𝟙 _, naturality := fun {_ _} _ ↦ by rfl }
+          hom_inv_id := by ext; rfl
+          inv_hom_id := by ext; rfl })
+    (by intro M N f; ext; rfl)
 
 /-- Objectwise underlying comparison of the two restriction paths along a simplex operator. -/
 def componentStageMap_underlyingApp {m n : SimplexCategory} (φ : m ⟶ n)
@@ -540,7 +534,8 @@ theorem CompatibleRestriction.spec {E : Hom.ModuleDerived.{w} (site (simplicialK
         (sliceRestrictionDerived h_univLE_carrier
             ((locallyGivenU h_univLE_carrier D).map ((L.map φ.op).φ i))).map
             (h.iso m ((L.map φ.op).f i)).hom ≫
-          (locallyGivenIso h_univLE_carrier D ((L.map φ.op).φ i)).hom := sorry
+          (locallyGivenIso h_univLE_carrier D ((L.map φ.op).φ i)).hom :=
+  ⟨inferInstance, h.iso_comp φ i⟩
 
 /-- An isomorphism of cartesian objects is compatible with two compatible restrictions when
 its two-step restrictions intertwine the slice identifications. -/
@@ -557,7 +552,8 @@ theorem CompatibleRestriction.IsCompatibleIso.w
     {hE : CompatibleRestriction D L E} {hE' : CompatibleRestriction D L E'} {e : E ≅ E'}
     (h : CompatibleRestriction.IsCompatibleIso D L hE hE' e)
     (n : SimplexCategory) (i : (L.obj (op n)).I) :
-    (stageComponent D L n i).map e.hom ≫ (hE'.iso n i).hom = (hE.iso n i).hom := sorry
+    (stageComponent D L n i).map e.hom ≫ (hE'.iso n i).hom = (hE.iso n i).hom :=
+  h n i
 
 /-- Underived functor identifying `a^*` then `g_n^*` then the `i`-th slice with ambient
 restriction to `C / K_{n,i}`. -/
@@ -655,7 +651,7 @@ def CompatibleRestriction.ofGlobal :
 /-- The tautological compatible restriction of `globallyGiven E` uses `toSliceDerivedIso`. -/
 theorem CompatibleRestriction.ofGlobal_iso (n : SimplexCategory) (i : (L.obj (op n)).I) :
     ((CompatibleRestriction.ofGlobal E L).iso n i).hom =
-      (toSliceDerivedIso (@globallyGiven X h_univLE_carrier E) L n i).hom.app E := sorry
+      (toSliceDerivedIso (@globallyGiven X h_univLE_carrier E) L n i).hom.app E := rfl
 
 end OfGlobal
 

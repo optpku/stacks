@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -109,16 +103,7 @@ variable [(SheafOfModules.restrictScalars
 variable (E : CrisModuleSheaf (Spec (.of A)) I γS hc X x₀)
 variable [SectionsCoherent I γS hc x₀ E] [CrisModuleSheaf.IsCrystal E]
 
-variable [HasModulePullbackDerived
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-variable [HasModulePushforwardDerived
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-variable [HasModuleDerivedAdjunction
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-
-variable [HasModulePullbackDerived (relativeMorphism I γS hc x₀ s hp)]
-variable [HasModulePushforwardDerived (relativeMorphism I γS hc x₀ s hp)]
-variable [HasModuleDerivedAdjunction (relativeMorphism I γS hc x₀ s hp)]
+attribute [local instance] sigma_hasModulePushforwardDerived relative_hasModulePushforwardDerived
 
 variable [HasWeakSheafify
   (smallCrystallineTopology p (Spec (.of A)) I γS hc s X x₀ hp) AddCommGrpCat.{u}]

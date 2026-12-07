@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Refinement.Base
@@ -57,21 +51,21 @@ namespace ofRefinementStage
 theorem toRefinementStage
     (A : RefinementStage.{u, v, q, r, r'} S)
     (separates : OrderedRefinement.EssentiallySmall.Separates A.toRefinement P x y) :
-    (ofRefinementStage A separates).toRefinementStage = A := sorry
+    (ofRefinementStage A separates).toRefinementStage = A := rfl
 
 /-- The target of `ofRefinementStage` is the target of its neutral input. -/
 @[simp]
 theorem target
     (A : RefinementStage.{u, v, q, r, r'} S)
     (separates : OrderedRefinement.EssentiallySmall.Separates A.toRefinement P x y) :
-    (ofRefinementStage A separates).target = A.target := sorry
+    (ofRefinementStage A separates).target = A.target := rfl
 
 /-- The refinement of `ofRefinementStage` is the refinement of its neutral input. -/
 @[simp]
 theorem toRefinement
     (A : RefinementStage.{u, v, q, r, r'} S)
     (separates : OrderedRefinement.EssentiallySmall.Separates A.toRefinement P x y) :
-    (ofRefinementStage A separates).toRefinement = A.toRefinement := sorry
+    (ofRefinementStage A separates).toRefinement = A.toRefinement := rfl
 
 end ofRefinementStage
 
@@ -87,12 +81,12 @@ namespace base
 initial refinement stage. -/
 @[simp]
 theorem toRefinementStage (hxy : x ≠ y) :
-    (base hxy).toRefinementStage = RefinementStage.base S := sorry
+    (base hxy).toRefinementStage = RefinementStage.base S := rfl
 
 /-- The initial separating stage carries the identity refinement. -/
 @[simp]
 theorem toRefinement (hxy : x ≠ y) :
-    (base hxy).toRefinement = OrderedRefinement.id S := sorry
+    (base hxy).toRefinement = OrderedRefinement.id S := rfl
 
 end base
 
@@ -120,7 +114,7 @@ theorem toSeparatingStage
     (solved : Set (A.target.Request J))
     (solvedRealized : ∀ ⦃request : A.target.Request J⦄,
       request ∈ solved → request.is_realized) :
-    (ofSeparatingStage A solved solvedRealized).toSeparatingStage = A := sorry
+    (ofSeparatingStage A solved solvedRealized).toSeparatingStage = A := rfl
 
 /-- The solved set of `ofSeparatingStage` is the supplied solved set. -/
 @[simp]
@@ -129,7 +123,7 @@ theorem solved
     (solved : Set (A.target.Request J))
     (solvedRealized : ∀ ⦃request : A.target.Request J⦄,
       request ∈ solved → request.is_realized) :
-    (ofSeparatingStage A solved solvedRealized).solved = solved := sorry
+    (ofSeparatingStage A solved solvedRealized).solved = solved := rfl
 
 end ofSeparatingStage
 
@@ -137,7 +131,9 @@ end ofSeparatingStage
 separating stage. -/
 theorem emptySolvedRealized (A : SeparatingStage.{u, v, q, r, r'} S P x y) :
     ∀ ⦃request : A.target.Request J⦄,
-      request ∈ (∅ : Set (A.target.Request J)) → request.is_realized := sorry
+      request ∈ (∅ : Set (A.target.Request J)) → request.is_realized := by
+  intro request h
+  exact False.elim h
 
 /-- The canonical initial scheduled stage has the original target, preserves
 the chosen separation, and records no solved requests. -/
@@ -152,23 +148,23 @@ namespace base
 separating stage. -/
 @[simp]
 theorem toSeparatingStage (hxy : x ≠ y) :
-    (base (J := J) hxy).toSeparatingStage = SeparatingStage.base hxy := sorry
+    (base (J := J) hxy).toSeparatingStage = SeparatingStage.base hxy := rfl
 
 /-- Forgetting all specialized data from the initial scheduled stage gives the
 neutral initial refinement stage. -/
 @[simp]
 theorem toRefinementStage (hxy : x ≠ y) :
-    (base (J := J) hxy).toRefinementStage = RefinementStage.base S := sorry
+    (base (J := J) hxy).toRefinementStage = RefinementStage.base S := rfl
 
 /-- The initial scheduled stage records no solved requests. -/
 @[simp]
 theorem solved (hxy : x ≠ y) :
-    (base (J := J) hxy).solved = ∅ := sorry
+    (base (J := J) hxy).solved = ∅ := rfl
 
 /-- The initial scheduled stage carries the identity refinement. -/
 @[simp]
 theorem toRefinement (hxy : x ≠ y) :
-    (base (J := J) hxy).toRefinement = OrderedRefinement.id S := sorry
+    (base (J := J) hxy).toRefinement = OrderedRefinement.id S := rfl
 
 end base
 

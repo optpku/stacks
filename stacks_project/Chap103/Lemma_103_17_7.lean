@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Coherent.Serre
@@ -32,10 +26,10 @@ coherent. -/
   AlgebraicStack.IsCoherent G.obj)
 
 variable {F G : QCoh X} (φ : F ⟶ G) [AlgebraicStack.IsCoherent F.obj] in
-/- Lemma 103.17.7 (2): if `F` is coherent, then `Im(φ)` is coherent. -/
+/- Lemma 103.17.7 (2): if `F` is coherent, then the image in `QCoh` is coherent. -/
 @[stacks 0GRB]
 #check (AlgebraicGeometry.AlgebraicStack.isCoherent_image_of_qCohHom φ :
-  AlgebraicStack.IsCoherent (Abelian.image ((QCoh.inclusion X).map φ)))
+  AlgebraicStack.IsCoherent ((QCoh.inclusion X).obj (Abelian.image φ)))
 
 variable {F G : QCoh X} (φ : F ⟶ G) [AlgebraicStack.IsCoherent G.obj]
   [IsParasitic (kernel ((QCoh.inclusion X).map φ)).val] in

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Differentials.Conormal
@@ -69,7 +63,14 @@ noncomputable def differential
 /-- The presentationwise naive cotangent differential squares to zero. -/
 theorem differential_sq_zero
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) (n : ℤ) :
-    differential phi alpha n ≫ differential phi alpha (n + 1) = 0 := sorry
+    differential phi alpha n ≫ differential phi alpha (n + 1) = 0 := by
+  rcases n with n | n
+  · simp [differential]
+  · cases n with
+    | zero =>
+      change conormalMap phi alpha ≫ 0 = 0
+      exact comp_zero
+    | succ n => simp [differential]
 
 /-- The two-term complex `I / I ^ 2 ⟶ O₃ ⊗[O₂] Ω(O₂/O₁)` associated to a
 composable presentation. -/
@@ -88,11 +89,22 @@ noncomputable abbrev differentialsComplex
   (HomologicalComplex.single _ (up ℤ) 0).obj
     (relativeDifferentials (phi ≫ alpha))
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The outgoing differential of a presentationwise naive cotangent complex followed by
 the conormal-sequence projection is zero. -/
 theorem d_comp_conormalToDifferentials
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) (i : ℤ) :
-    (complex phi alpha).d i 0 ≫ conormalToDifferentials phi alpha = 0 := sorry
+    (complex phi alpha).d i 0 ≫ conormalToDifferentials phi alpha = 0 := by
+  by_cases h : i + 1 = 0
+  · have hi : i = -1 := by omega
+    subst i
+    change CochainComplex.of.d (term phi alpha) (differential phi alpha) (-1) 0 ≫ _ = _
+    simp only [CochainComplex.of.d, show (-1 : ℤ) + 1 = 0 from rfl]
+    change (conormalMap phi alpha ≫ 𝟙 _) ≫ _ = _
+    simpa only [Category.comp_id] using conormal_comp_zero phi alpha
+  · change CochainComplex.of.d (term phi alpha) (differential phi alpha) i 0 ≫ _ = _
+    rw [CochainComplex.of_d_ne _ _ h, zero_comp]
 
 /-- The canonical augmentation from a presentationwise naive cotangent complex to relative
 differentials concentrated in degree zero. -/
@@ -105,12 +117,18 @@ noncomputable def augmentation
 
 /-- The degree-zero component of the augmentation is the right map in the conormal sequence. -/
 theorem augmentation_f_zero (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) :
-    (augmentation phi alpha).f 0 = conormalToDifferentials phi alpha := sorry
+    (augmentation phi alpha).f 0 = conormalToDifferentials phi alpha := by
+  simp only [augmentation, HomologicalComplex.mkHomToSingle_f]
+  change conormalToDifferentials phi alpha ≫ 𝟙 _ = _
+  exact Category.comp_id _
 
 /-- The outgoing map in the degree-zero short complex of a presentationwise naive cotangent
 complex is zero. -/
 theorem degreeZeroSc_g (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) :
-    ((complex phi alpha).sc' (-1) 0 1).g = 0 := sorry
+    ((complex phi alpha).sc' (-1) 0 1).g = 0 := by
+  change CochainComplex.of.d (term phi alpha) (differential phi alpha) 0 1 = 0
+  simp [CochainComplex.of.d, differential]
+  rfl
 
 /-- The degree-zero homology data obtained by presenting relative differentials as the cokernel
 of the conormal map. -/
@@ -139,6 +157,26 @@ noncomputable def conormalHomologyIso
       ((CochainComplex.next ℤ 0).trans (zero_add (1 : ℤ))) ≪≫
     (degreeZeroHomologyData phi alpha).left.homologyIso
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
+/-- The cokernel homology comparison sends the homology class of a cycle to its
+image under the conormal projection. -/
+theorem homologyπ_conormalHomologyIso_hom
+    (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
+    (complex phi alpha).homologyπ 0 ≫ (conormalHomologyIso phi alpha).hom =
+      (complex phi alpha).iCycles 0 ≫ conormalToDifferentials phi alpha := by
+  simp only [conormalHomologyIso, Iso.trans_hom]
+  rw [← Category.assoc, HomologicalComplex.π_homologyIsoSc'_hom, Category.assoc,
+    ShortComplex.LeftHomologyData.homologyπ_comp_homologyIso_hom]
+  have h := (degreeZeroHomologyData phi alpha).left.cyclesIso_hom_comp_i
+  have h' : (degreeZeroHomologyData phi alpha).left.cyclesIso.hom =
+      ((complex phi alpha).sc' (-1) 0 1).iCycles := by
+    simpa [degreeZeroHomologyData, ShortComplex.HomologyData.ofIsColimitCokernelCofork,
+      ShortComplex.LeftHomologyData.ofIsColimitCokernelCofork] using h
+  change _ ≫ (degreeZeroHomologyData phi alpha).left.cyclesIso.hom ≫
+      conormalToDifferentials phi alpha = _
+  rw [h', ← Category.assoc, HomologicalComplex.cyclesIsoSc'_hom_iCycles]
+
 namespace Augmentation
 
 /-- The explicit inverse of the map induced on degree-zero homology by the presentationwise
@@ -152,14 +190,28 @@ noncomputable def homologyMapZeroInv
       (relativeDifferentials (phi ≫ alpha))).hom ≫
     (conormalHomologyIso phi alpha).inv
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The augmentation homology map followed by its explicit inverse is the identity. -/
 @[simp, stacks 08TF "augmentation homology forward-inverse law",
   stacks 08TS "augmentation homology forward-inverse law"]
 theorem homologyMap_comp_zeroInv
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
     HomologicalComplex.homologyMap (augmentation phi alpha) 0 ≫
-      homologyMapZeroInv phi alpha = 𝟙 _ := sorry
+      homologyMapZeroInv phi alpha = 𝟙 _ := by
+  rw [← cancel_epi ((complex phi alpha).homologyπ 0)]
+  simp only [homologyMapZeroInv]
+  rw [HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.homologyπ_singleObjHomologySelfIso_hom_assoc]
+  simp only [HomologicalComplex.singleObjCyclesSelfIso_hom, ← Category.assoc]
+  rw [HomologicalComplex.cyclesMap_i, augmentation_f_zero]
+  change ((complex phi alpha).iCycles 0 ≫ conormalToDifferentials phi alpha) ≫
+    𝟙 _ ≫ (conormalHomologyIso phi alpha).inv = _
+  rw [Category.id_comp, ← homologyπ_conormalHomologyIso_hom]
+  simp
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The explicit inverse of the augmentation homology map followed by that map is the
 identity. -/
 @[simp, stacks 08TF "augmentation homology inverse-forward law",
@@ -167,7 +219,22 @@ identity. -/
 theorem homologyMapZeroInv_comp
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
     homologyMapZeroInv phi alpha ≫
-      HomologicalComplex.homologyMap (augmentation phi alpha) 0 = 𝟙 _ := sorry
+      HomologicalComplex.homologyMap (augmentation phi alpha) 0 = 𝟙 _ := by
+  have h : HomologicalComplex.homologyMap (augmentation phi alpha) 0 ≫
+      (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+        (relativeDifferentials (phi ≫ alpha))).hom =
+      (conormalHomologyIso phi alpha).hom := by
+    rw [← cancel_epi ((complex phi alpha).homologyπ 0)]
+    rw [HomologicalComplex.homologyπ_naturality_assoc,
+      HomologicalComplex.homologyπ_singleObjHomologySelfIso_hom]
+    simp only [HomologicalComplex.singleObjCyclesSelfIso_hom, ← Category.assoc]
+    rw [HomologicalComplex.cyclesMap_i, augmentation_f_zero,
+      homologyπ_conormalHomologyIso_hom]
+    change (_ ≫ conormalToDifferentials phi alpha) ≫ 𝟙 _ = _
+    exact Category.comp_id _
+  rw [← cancel_mono (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+    (relativeDifferentials (phi ≫ alpha))).hom]
+  simp [homologyMapZeroInv, Category.assoc, h]
 
 /-- The literal isomorphism on degree-zero homology induced by the presentationwise
 augmentation. -/
@@ -187,7 +254,8 @@ degree-zero homology. -/
 @[stacks 08TF "degree-zero homology", stacks 08TS "degree-zero homology"]
 instance homologyMap_zero_isIso
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
-    IsIso (HomologicalComplex.homologyMap (augmentation phi alpha) 0) := sorry
+    IsIso (HomologicalComplex.homologyMap (augmentation phi alpha) 0) := by
+  exact (homologyMapZeroIso _ _).isIso_hom
 
 end Augmentation
 
@@ -213,14 +281,23 @@ noncomputable def homologyZeroInv
   stacks 08TS "degree-zero homology forward-inverse law"]
 theorem homologyZeroMap_comp_inv
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
-    homologyZeroMap phi alpha ≫ homologyZeroInv phi alpha = 𝟙 _ := sorry
+    homologyZeroMap phi alpha ≫ homologyZeroInv phi alpha = 𝟙 _ := by
+  simpa [homologyZeroMap, homologyZeroInv, Augmentation.homologyMapZeroInv,
+    Category.assoc] using Augmentation.homologyMap_comp_zeroInv phi alpha
 
 /-- The named degree-zero homology inverse followed by the forward map is the identity. -/
 @[simp, stacks 08TF "degree-zero homology inverse-forward law",
   stacks 08TS "degree-zero homology inverse-forward law"]
 theorem homologyZeroInv_comp_map
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
-    homologyZeroInv phi alpha ≫ homologyZeroMap phi alpha = 𝟙 _ := sorry
+    homologyZeroInv phi alpha ≫ homologyZeroMap phi alpha = 𝟙 _ := by
+  simpa [homologyZeroMap, homologyZeroInv, Augmentation.homologyMapZeroInv,
+    Category.assoc] using congrArg
+      (fun f ↦ (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+        (relativeDifferentials (phi ≫ alpha))).inv ≫ f ≫
+        (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+          (relativeDifferentials (phi ≫ alpha))).hom)
+      (Augmentation.homologyMapZeroInv_comp phi alpha)
 
 /-- The degree-zero homology of a locally surjective presentationwise naive cotangent complex
 is canonically the sheaf of relative differentials. -/
@@ -239,7 +316,7 @@ noncomputable def homologyZeroIso
   stacks 08TS "degree-zero homology isomorphism hom"]
 theorem homologyZeroIso_hom
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
-    (homologyZeroIso phi alpha).hom = homologyZeroMap phi alpha := sorry
+    (homologyZeroIso phi alpha).hom = homologyZeroMap phi alpha := by rfl
 
 /-- The inverse morphism of the presentationwise degree-zero homology isomorphism is
 `homologyZeroInv`. -/
@@ -247,19 +324,23 @@ theorem homologyZeroIso_hom
   stacks 08TS "degree-zero homology isomorphism inv"]
 theorem homologyZeroIso_inv
     (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) [Sheaf.IsLocallySurjective alpha] :
-    (homologyZeroIso phi alpha).inv = homologyZeroInv phi alpha := sorry
+    (homologyZeroIso phi alpha).inv = homologyZeroInv phi alpha := by rfl
 
 /-- The degree `-1` term of a presentationwise naive cotangent complex is its conormal source. -/
 theorem X_negOne (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) :
-    (complex phi alpha).X (-1) = conormalSource alpha := sorry
+    (complex phi alpha).X (-1) = conormalSource alpha := by rfl
 
 /-- The degree `0` term of a presentationwise naive cotangent complex is its tensor term. -/
 theorem X_zero (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) :
-    (complex phi alpha).X 0 = conormalTensorTerm phi alpha := sorry
+    (complex phi alpha).X 0 = conormalTensorTerm phi alpha := by rfl
 
 /-- The differential from degree `-1` to degree `0` is the conormal map. -/
 theorem d_negOne_zero (phi : O₁ ⟶ O₂) (alpha : O₂ ⟶ O₃) :
-    (complex phi alpha).d (-1) 0 = conormalMap phi alpha := sorry
+    (complex phi alpha).d (-1) 0 = conormalMap phi alpha := by
+  change CochainComplex.of.d _ _ (-1 : ℤ) 0 = _
+  simp only [CochainComplex.of.d, show (-1 : ℤ) + 1 = 0 from rfl]
+  change conormalMap phi alpha ≫ 𝟙 _ = _
+  exact Category.comp_id _
 
 /-- The conormal map of the canonical polynomial presentation has
 cokernel `Ω(B/A)`, equivalently its conormal sequence is exact. -/
@@ -268,7 +349,8 @@ cokernel `Ω(B/A)`, equivalently its conormal sequence is exact. -/
 theorem conormalSequence_exact
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     (conormalSequence (FreeAlgebra.Presentation.base A B)
-      (FreeAlgebra.Presentation.map A B)).Exact := sorry
+      (FreeAlgebra.Presentation.map A B)).Exact := by
+  exact SheafOfModules.RingedSite.conormalSequence_exact _ _
 
 end Presentation
 
@@ -315,7 +397,11 @@ theorem augmentation_f_zero
     (augmentation A B).f 0 =
       conormalToDifferentials (FreeAlgebra.Presentation.base A B)
           (FreeAlgebra.Presentation.map A B) ≫
-        (differentialsIso A B).hom := sorry
+        (differentialsIso A B).hom := by
+  simp only [augmentation, HomologicalComplex.comp_f, Presentation.augmentation_f_zero,
+    HomologicalComplex.single_map_f_self]
+  change conormalToDifferentials _ _ ≫ (𝟙 _ ≫ (differentialsIso A B).hom ≫ 𝟙 _) = _
+  simp only [Category.id_comp, Category.comp_id]
 
 namespace Augmentation
 
@@ -331,14 +417,27 @@ noncomputable def homologyMapZeroInv
     Presentation.homologyZeroInv (FreeAlgebra.Presentation.base A B)
       (FreeAlgebra.Presentation.map A B)
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The canonical augmentation homology map followed by its explicit inverse is the identity. -/
 @[simp, stacks 08TJ "augmentation homology forward-inverse law",
   stacks 08TW "augmentation homology forward-inverse law"]
 theorem homologyMap_comp_zeroInv
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     HomologicalComplex.homologyMap (augmentation A B) 0 ≫
-      homologyMapZeroInv A B = 𝟙 _ := sorry
+      homologyMapZeroInv A B = 𝟙 _ := by
+  change HomologicalComplex.homologyMap (augmentation A B) 0 ≫
+    (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+      (relativeDifferentials B.hom)).hom ≫ _ = _
+  simp only [augmentation, HomologicalComplex.homologyMap_comp, Category.assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality_assoc]
+  simp only [Iso.hom_inv_id_assoc]
+  simpa only [Presentation.homologyZeroMap, Category.assoc] using
+    Presentation.homologyZeroMap_comp_inv (FreeAlgebra.Presentation.base A B)
+      (FreeAlgebra.Presentation.map A B)
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The explicit inverse of the canonical augmentation homology map followed by that map is the
 identity. -/
 @[simp, stacks 08TJ "augmentation homology inverse-forward law",
@@ -346,7 +445,22 @@ identity. -/
 theorem homologyMapZeroInv_comp
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     homologyMapZeroInv A B ≫
-      HomologicalComplex.homologyMap (augmentation A B) 0 = 𝟙 _ := sorry
+      HomologicalComplex.homologyMap (augmentation A B) 0 = 𝟙 _ := by
+  rw [← cancel_mono (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
+    (relativeDifferentials B.hom)).hom]
+  simp only [homologyMapZeroInv, augmentation, HomologicalComplex.homologyMap_comp,
+    Category.assoc, HomologicalComplex.singleObjHomologySelfIso_hom_naturality,
+    Category.id_comp]
+  have h := Presentation.homologyZeroInv_comp_map
+    (FreeAlgebra.Presentation.base A B) (FreeAlgebra.Presentation.map A B)
+  dsimp only [Presentation.homologyZeroMap] at h
+  rw [← Category.assoc (HomologicalComplex.homologyMap
+      (Presentation.augmentation (FreeAlgebra.Presentation.base A B)
+        (FreeAlgebra.Presentation.map A B)) 0),
+    ← Category.assoc (Presentation.homologyZeroInv
+      (FreeAlgebra.Presentation.base A B) (FreeAlgebra.Presentation.map A B)),
+    h]
+  simp
 
 /-- The literal isomorphism on degree-zero homology induced by the canonical augmentation. -/
 @[stacks 08TJ "augmentation homology isomorphism",
@@ -363,7 +477,8 @@ noncomputable def homologyMapZeroIso
 @[stacks 08TJ "degree-zero homology", stacks 08TW "degree-zero homology"]
 instance homologyMap_zero_isIso
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    IsIso (HomologicalComplex.homologyMap (augmentation A B) 0) := sorry
+    IsIso (HomologicalComplex.homologyMap (augmentation A B) 0) := by
+  exact (homologyMapZeroIso _ _).isIso_hom
 
 end Augmentation
 
@@ -395,21 +510,29 @@ theorem homologyZeroMap_eq_augmentation
     homologyZeroMap A B =
       HomologicalComplex.homologyMap (augmentation A B) 0 ≫
         (HomologicalComplex.singleObjHomologySelfIso (up ℤ) 0
-          (relativeDifferentials B.hom)).hom := sorry
+          (relativeDifferentials B.hom)).hom := by
+  simp only [homologyZeroMap, Presentation.homologyZeroMap, augmentation,
+    HomologicalComplex.homologyMap_comp, Category.assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
 
 /-- The canonical degree-zero homology map followed by its named inverse is the identity. -/
 @[simp, stacks 08TJ "degree-zero homology forward-inverse law",
   stacks 08TW "degree-zero homology forward-inverse law"]
 theorem homologyZeroMap_comp_inv
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    homologyZeroMap A B ≫ homologyZeroInv A B = 𝟙 _ := sorry
+    homologyZeroMap A B ≫ homologyZeroInv A B = 𝟙 _ := by
+  simp [homologyZeroMap, homologyZeroInv, Category.assoc]
 
 /-- The named canonical degree-zero homology inverse followed by the forward map is the identity. -/
 @[simp, stacks 08TJ "degree-zero homology inverse-forward law",
   stacks 08TW "degree-zero homology inverse-forward law"]
 theorem homologyZeroInv_comp_map
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    homologyZeroInv A B ≫ homologyZeroMap A B = 𝟙 _ := sorry
+    homologyZeroInv A B ≫ homologyZeroMap A B = 𝟙 _ := by
+  dsimp only [homologyZeroMap, homologyZeroInv]
+  rw [Category.assoc, ← Category.assoc (Presentation.homologyZeroInv _ _),
+    Presentation.homologyZeroInv_comp_map]
+  simp
 
 /-- The degree-zero homology of the canonical naive cotangent complex is canonically
 `Ω(B/A)`. -/
@@ -428,7 +551,7 @@ noncomputable def homologyZeroIso
   stacks 08TW "degree-zero homology isomorphism hom"]
 theorem homologyZeroIso_hom
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    (homologyZeroIso A B).hom = homologyZeroMap A B := sorry
+    (homologyZeroIso A B).hom = homologyZeroMap A B := by rfl
 
 /-- The inverse morphism of the canonical degree-zero homology isomorphism is
 `homologyZeroInv`. -/
@@ -436,22 +559,23 @@ theorem homologyZeroIso_hom
   stacks 08TW "degree-zero homology isomorphism inv"]
 theorem homologyZeroIso_inv
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    (homologyZeroIso A B).inv = homologyZeroInv A B := sorry
+    (homologyZeroIso A B).inv = homologyZeroInv A B := by rfl
 
 /-- The degree `-1` term of the canonical naive cotangent complex is its conormal source. -/
 theorem X_negOne (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    (obj A B).X (-1) = conormalSource (FreeAlgebra.Presentation.map A B) := sorry
+    (obj A B).X (-1) = conormalSource (FreeAlgebra.Presentation.map A B) := by rfl
 
 /-- The degree `0` term of the canonical naive cotangent complex is its cotangent tensor term. -/
 theorem X_zero (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     (obj A B).X 0 = conormalTensorTerm (FreeAlgebra.Presentation.base A B)
-      (FreeAlgebra.Presentation.map A B) := sorry
+      (FreeAlgebra.Presentation.map A B) := by rfl
 
 /-- The only nonzero differential of the canonical naive cotangent complex is its conormal map. -/
 @[stacks 08TV]
 theorem d_negOne_zero (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     (obj A B).d (-1) 0 = conormalMap (FreeAlgebra.Presentation.base A B)
-      (FreeAlgebra.Presentation.map A B) := sorry
+      (FreeAlgebra.Presentation.map A B) := by
+  exact Presentation.d_negOne_zero _ _
 
 end SheafOfModules.RingedSite.NaiveCotangent
 

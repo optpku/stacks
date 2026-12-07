@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Quotient
@@ -14,10 +8,9 @@ public import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Associated Graded on Finite Filtered Derived Categories
 
-The concrete descent construction takes its inversion certificate as explicit input.  The source
-theorem establishing that certificate is a separate Prop-valued proof obligation, so no derived
-functor data is built from a deferred proof.  Bounded variants are kept in a separate module
-because they additionally depend on the standard t-structure.
+The explicit-certificate descent API is accompanied by canonical inversion isomorphisms from
+ordinary derived localization. Bounded variants are kept in a separate module because they
+additionally depend on the standard t-structure.
 -/
 
 @[expose] public section
@@ -28,7 +21,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
@@ -38,9 +31,9 @@ namespace AssociatedGraded
 /-- The finite associated-graded homotopy functor followed by ordinary derived localization. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
 noncomputable def homotopy :
-    HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
       DerivedCategory (GradedObject ℤ C) :=
-  Functor.Homotopy.toDerived (FilteredObject.Finite.AssociatedGraded.functor C)
+  Functor.Homotopy.toDerived (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)
 
 /-- The finite associated-graded homotopy-to-derived functor commutes with integer shifts. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
@@ -54,31 +47,49 @@ filtered quasi-isomorphisms.  It is an explicit input to every construction that
 functor through the finite filtered derived localization. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
 abbrev Inverts : Prop :=
-  (FilteredObject.Finite.Homotopy.quasiIso C).IsInvertedBy (homotopy C)
+  (DecreasingFilteredObject.Finite.Homotopy.quasiIso C).IsInvertedBy (homotopy C)
+
+/-- The image of a filtered quasi-isomorphism, with inverse supplied by ordinary derived
+localization. In particular, its inverse is not selected from an admitted inversion provider. -/
+noncomputable def isoOfQuasiIso
+    {X Y : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)}
+    (f : X ⟶ Y) (hf : DecreasingFilteredObject.Finite.Homotopy.quasiIso C f) :
+    (homotopy C).obj X ≅ (homotopy C).obj Y :=
+  Localization.isoOfHom DerivedCategory.Qh
+    (HomotopyCategory.quasiIso (GradedObject ℤ C) (ComplexShape.up ℤ))
+    ((DecreasingFilteredObject.Finite.AssociatedGraded.homotopy C).map f) hf
+
+@[simp]
+theorem isoOfQuasiIso_hom
+    {X Y : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)}
+    (f : X ⟶ Y) (hf : DecreasingFilteredObject.Finite.Homotopy.quasiIso C f) :
+    (isoOfQuasiIso C f hf).hom = (homotopy C).map f := rfl
 
 /-- The finite associated-graded homotopy-to-derived functor inverts finite filtered
 quasi-isomorphisms. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
-theorem inverts : Inverts C := sorry
+theorem inverts : Inverts C := by
+  intro X Y f hf
+  exact (isoOfQuasiIso C f hf).isIso_hom
 
 /-- The associated-graded functor on the finite filtered derived category, constructed from an
 explicit certificate that its homotopy-level precursor inverts finite filtered
 quasi-isomorphisms. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
 noncomputable def lift (h_inverts : Inverts C) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.Category C ⥤
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.Category C ⥤
       DerivedCategory (GradedObject ℤ C) :=
   CategoryTheory.Localization.lift (homotopy C) h_inverts
-    (_root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C)
+    (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C)
 
 /-- Derived associated graded composed with the finite filtered quotient functor is the
 associated-graded homotopy functor followed by ordinary derived localization. -/
 @[stacks 05S3 "finite filtered associated graded derived functor"]
 noncomputable def facIso (h_inverts : Inverts C) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C ⋙
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C ⋙
         lift C h_inverts ≅ homotopy C :=
   CategoryTheory.Localization.fac (homotopy C) h_inverts
-    (_root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C)
+    (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C)
 
 /-- The canonical finite associated-graded derived functor.
 
@@ -87,14 +98,14 @@ for constructions that deliberately work with a transported inversion proof.
 -/
 @[stacks 05S3 "canonical finite filtered associated graded derived functor"]
 noncomputable abbrev canonicalLift :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.Category C ⥤
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.Category C ⥤
       DerivedCategory (GradedObject ℤ C) :=
   lift C (inverts C)
 
 /-- The factorization comparison for the canonical finite associated-graded derived functor. -/
 @[stacks 05S3 "canonical finite filtered associated graded derived functor"]
 noncomputable abbrev canonicalFacIso :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C ⋙
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C ⋙
         canonicalLift C ≅ homotopy C :=
   facIso C (inverts C)
 
@@ -107,9 +118,31 @@ variable [HasDerivedCategory C]
 /-- The `p`-th finite associated-graded piece, followed by ordinary derived localization. -/
 @[stacks 05S3 "finite filtered derived graded piece"]
 noncomputable def homotopy (p : ℤ) :
-    HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤ DerivedCategory C :=
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤ DerivedCategory C :=
   Functor.Homotopy.Comp.toDerived
-    (FilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p)
+    (DecreasingFilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p)
+
+omit [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)] in
+/-- Evaluation of finite associated graded sends filtered quasi-isomorphisms to ordinary
+quasi-isomorphisms, before derived localization. -/
+theorem map_quasiIso (p : ℤ)
+    {X Y : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)}
+    (f : X ⟶ Y) (hf : DecreasingFilteredObject.Finite.Homotopy.quasiIso C f) :
+    HomotopyCategory.quasiIso C (ComplexShape.up ℤ)
+      (((DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
+          GradedObject.eval p).mapHomotopyCategory (ComplexShape.up ℤ)).map f) := by
+  obtain ⟨X, rfl⟩ := HomotopyCategory.quotient_obj_surjective X
+  obtain ⟨Y, rfl⟩ := HomotopyCategory.quotient_obj_surjective Y
+  obtain ⟨g, rfl⟩ := (HomotopyCategory.quotient _ _).map_surjective f
+  haveI := (DecreasingFilteredObject.Finite.Homotopy.quasiIso_quotient_map_iff C g).1 hf
+  change HomotopyCategory.quasiIso C (ComplexShape.up ℤ)
+    ((HomotopyCategory.quotient C _).map
+      (((DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
+          GradedObject.eval p).mapHomologicalComplex (ComplexShape.up ℤ)).map g))
+  rw [HomotopyCategory.quotient_map_mem_quasiIso_iff, HomologicalComplex.mem_quasiIso_iff]
+  change QuasiIso (((GradedObject.eval p).mapHomologicalComplex (ComplexShape.up ℤ)).map
+    ((DecreasingFilteredObject.Finite.AssociatedGraded.cochain C).map g))
+  infer_instance
 
 /-- Derived evaluation of the associated-graded homotopy functor agrees with the direct
 homotopy-level `p`-th graded-piece functor. -/
@@ -126,7 +159,7 @@ It is defined by derived evaluation after the canonical associated-graded descen
 not require a second choice of localization lift. -/
 @[stacks 05S3 "finite filtered derived graded piece"]
 noncomputable def lift (h_inverts : AssociatedGraded.Inverts C) (p : ℤ) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.Category C ⥤
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.Category C ⥤
       DerivedCategory C :=
   AssociatedGraded.lift C h_inverts ⋙ (GradedObject.eval p).mapDerivedCategory
 
@@ -135,7 +168,7 @@ functor through the finite filtered derived quotient. -/
 @[stacks 05S3 "finite filtered derived graded piece"]
 noncomputable def facIso
     (h_inverts : AssociatedGraded.Inverts C) (p : ℤ) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C ⋙
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C ⋙
         lift C h_inverts p ≅ homotopy C p :=
   (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (AssociatedGraded.facIso C h_inverts)
@@ -145,17 +178,17 @@ noncomputable def facIso
 /-- The canonical finite derived graded-piece functor. -/
 @[stacks 05S3 "canonical finite filtered derived graded piece"]
 noncomputable abbrev canonicalLift (p : ℤ) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.Category C ⥤
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.Category C ⥤
       DerivedCategory C :=
   lift C (AssociatedGraded.inverts C) p
 
 /-- The factorization comparison for the canonical finite derived graded-piece functor. -/
 @[stacks 05S3 "canonical finite filtered derived graded piece"]
 noncomputable abbrev canonicalFacIso (p : ℤ) :
-    _root_.CategoryTheory.FilteredObject.FiniteDerived.Quotient.functor C ⋙
+    _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient.functor C ⋙
         canonicalLift C p ≅ homotopy C p :=
   facIso C (AssociatedGraded.inverts C) p
 
 end GradedPiece
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

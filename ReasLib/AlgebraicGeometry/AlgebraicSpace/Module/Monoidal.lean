@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Transport
@@ -13,6 +7,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Exact
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
 public import ReasLib.Algebra.Category.Ring.Sheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StructureSheaf.CommRing
+public import ReasLib.CategoryTheory.Monoidal.Invertible
 
 /-!
 # Tensor product of modules on algebraic spaces
@@ -26,6 +21,7 @@ yields a monoidal structure on algebraic-space modules.
 
 open CategoryTheory Opposite AlgebraicGeometry AlgebraicGeometry.AlgebraicSpace
 open CategoryTheory.Monoidal
+open CategoryTheory.MonoidalCategory
 open SheafOfModules.RingedSite
 
 noncomputable section
@@ -106,6 +102,26 @@ noncomputable instance transportedSymmetricCategory {S : Scheme.{u}} (X : Algebr
     SymmetricCategory X.Modules :=
   inferInstanceAs (SymmetricCategory (CategoryTheory.Monoidal.Transported
     (commModulesEquivalence X)))
+
+/-- The specified commutative-presentation equivalence transports tensor-invertibility on
+objects by its actual monoidal functor. -/
+instance ofCommModules_isInvertibleObject {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (M : commModules X) [isInvertibleObject M] :
+    isInvertibleObject ((ofCommModules X).obj M) := by
+  letI : (ofCommModules X).Monoidal :=
+    inferInstanceAs ((CategoryTheory.Monoidal.equivalenceTransported
+      (commModulesEquivalence X)).functor.Monoidal)
+  infer_instance
+
+/-- The inverse leg of the same equivalence transports tensor-invertibility back to the
+commutative presentation. -/
+instance toCommModules_isInvertibleObject {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (M : X.Modules) [isInvertibleObject M] :
+    isInvertibleObject ((toCommModules X).obj M) := by
+  letI : (toCommModules X).Monoidal :=
+    inferInstanceAs ((CategoryTheory.Monoidal.equivalenceTransported
+      (commModulesEquivalence X)).inverse.Monoidal)
+  infer_instance
 
 end Modules
 

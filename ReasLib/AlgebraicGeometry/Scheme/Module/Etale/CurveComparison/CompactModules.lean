@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactCharacters
+public import ReasLib.Topology.Algebra.Group.CompactAbelian
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.CategoryTheory.Action.Basic
 public import Mathlib.CategoryTheory.Abelian.Transfer
@@ -19,10 +14,11 @@ noncomputable section
 
 universe u
 
-/-- Actual compact Hausdorff modules, with continuous linear maps as morphisms.
+/-- Actual compact Hausdorff left modules over an arbitrary ring, with continuous
+linear maps as morphisms. The basic category does not require commutative scalars.
 For finite coefficients these are profinite; disconnectedness is not assumed
 as a stronger replacement for the source's compact category. -/
-structure CompactModule (Λ : Type u) [CommRing Λ] where
+structure CompactModule (Λ : Type u) [Ring Λ] where
   toModule : ModuleCat.{u} Λ
   [topology : TopologicalSpace toModule]
   [compact : CompactSpace toModule]
@@ -35,7 +31,9 @@ attribute [instance] CompactModule.topology CompactModule.compact CompactModule.
 
 namespace CompactModule
 
-variable (Λ : Type u) [CommRing Λ]
+section
+
+variable (Λ : Type u) [Ring Λ]
 
 instance : Category (CompactModule Λ) where
   Hom M N := M.toModule →L[Λ] N.toModule
@@ -67,6 +65,29 @@ def forget : CompactModule Λ ⥤ ModuleCat.{u} Λ where
 instance : (forget Λ).Additive where
   map_add := by intros; rfl
 
+end
+
+/-- Finite scalar cardinality annihilates every element, including for the trivial ring. -/
+theorem card_nsmul_eq_zero (Λ : Type u) [Ring Λ] [Finite Λ]
+    (M : CompactModule Λ) (m : M.toModule) : Nat.card Λ • m = 0 := by
+  rw [← one_smul Λ m, ← smul_assoc, card_nsmul_eq_zero', zero_smul]
+
+/-- Finite coefficients force total disconnectedness of the given compact topology. -/
+instance finiteCoefficient_totallyDisconnected (Λ : Type u) [Ring Λ] [Finite Λ]
+    (M : CompactModule Λ) : TotallyDisconnectedSpace M.toModule :=
+  CompactAbelian.totallyDisconnectedSpace_of_nsmul_eq_zero M.toModule
+    (Nat.card_pos) (card_nsmul_eq_zero Λ M)
+
+/-- Open additive subgroups form a basis at zero for every finite-coefficient compact module. -/
+theorem finiteCoefficient_nhds_zero_hasBasis (Λ : Type u) [Ring Λ] [Finite Λ]
+    (M : CompactModule Λ) :
+    (nhds (0 : M.toModule)).HasBasis (fun _ : OpenAddSubgroup M.toModule => True)
+      (fun V => (V : Set M.toModule)) :=
+  CompactAbelian.nhds_zero_hasBasis_of_nsmul_eq_zero M.toModule
+    (Nat.card_pos) (card_nsmul_eq_zero Λ M)
+
+variable (Λ : Type u) [CommRing Λ]
+
 /-- Compact topology on the actual character group of a discrete module. -/
 def ofCharacter [Finite Λ] (M : ModuleCat.{u} Λ) : CompactModule Λ where
   toModule := ModuleCat.of Λ (CompactCharacters.Dual Λ M)
@@ -88,7 +109,7 @@ end CompactModule
 
 namespace CompactRepresentation
 
-variable (Λ G : Type u) [CommRing Λ] [Group G] [TopologicalSpace G]
+variable (Λ G : Type u) [Ring Λ] [Group G] [TopologicalSpace G]
 
 /-- Joint continuity of the actual linear action on a compact module. -/
 def continuousAction : ObjectProperty (Action (CompactModule Λ) G) :=

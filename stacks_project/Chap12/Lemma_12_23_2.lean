@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.SpectralSequence
@@ -26,7 +20,7 @@ noncomputable section
 universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
 /- Lemma 12.23.2 [012C]: every filtered differential object admits an associated spectral
 sequence with the stated all-page representatives and initial-page comparison. -/

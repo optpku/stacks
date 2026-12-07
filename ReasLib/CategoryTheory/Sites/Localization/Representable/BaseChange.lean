@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Localization.Representable
@@ -79,6 +73,7 @@ variable [∀ P : (Over V)ᵒᵖ ⥤ Type (max u v),
 
 variable [PreservesFiniteLimits
   ((Over.post u).sheafPullback (Type (max u v)) (JD.over V) (JC.over (u.obj V)))]
+variable [PreservesFiniteLimits (u.sheafPullback (Type (max u v)) JD JC)]
 variable [HasSheafify (JC.over U) (Type (max u v))]
 variable [∀ P : (Over U)ᵒᵖ ⥤ Type (max u v),
   (Over.forget U).op.HasLeftKanExtension P]
@@ -115,10 +110,11 @@ variable [∀ P : (Over U)ᵒᵖ ⥤ Type (max u v),
 variable [HasWeakSheafify (JD.over V) (Type (max u v))]
 variable [HasWeakSheafify (JC.over U) (Type (max u v))]
 
-/-- Sheaf pullback commutes with representable localization and pullback along the map induced
-by `c : U ⟶ u.obj V`. -/
+/-- Left exact sheaf pullback commutes with representable localization and pullback along
+the map induced by `c : U ⟶ u.obj V`. -/
 @[stacks 04J9 "underlying topos"]
-theorem sheafPullbackOverPullback :
+theorem sheafPullbackOverPullback
+    [PreservesFiniteLimits (u.sheafPullback (Type (max u v)) JD JC)] :
     IsIsomorphic
       (u.sheafPullback (Type (max u v)) JD JC ⋙
         JC.overPullback (Type (max u v)) U ⋙
@@ -145,18 +141,26 @@ variable [∀ P : (Over (u.obj V))ᵒᵖ ⥤ Type (max u v),
   (Over.forget (u.obj V)).op.HasLeftKanExtension P]
 variable [HasWeakSheafify (JD.over V) (Type (max u v))]
 variable [HasWeakSheafify (JC.over (u.obj V)) (Type (max u v))]
+variable [∀ P : (Over V)ᵒᵖ ⥤ Type (max u v),
+  (Over.post u).op.HasLeftKanExtension P]
+variable [PreservesFiniteLimits
+  ((Over.post u).sheafPullback (Type (max u v)) (JD.over V) (JC.over (u.obj V)))]
+variable [HasSheafify (JC.over (u.obj V)) (Type (max u v))]
 
-/-- The identity-object specialization of `sheafPullbackOverPullback`, stated with the canonical
-representable pullback comparison rather than a redundant identity representable map. -/
-theorem sheafPullbackAtImage :
+/-- The identity-object specialization of the localized inverse-image comparison.
+
+Unlike the ambient sheaf-pullback square, this comparison has domain the sheaves on the
+slice site `JD.over V`; hence it identifies the inverse image of every localized sheaf with
+pullback along the canonical representable base-change map. -/
+theorem sheafPullbackAtImage
+    [PreservesFiniteLimits (u.sheafPullback (Type (max u v)) JD JC)] :
     IsIsomorphic
-      (u.sheafPullback (Type (max u v)) JD JC ⋙
-        JC.overPullback (Type (max u v)) (u.obj V) ⋙
+      ((u.localizedMorphismOfTopoi (𝟙 (u.obj V))).inverseImage ⋙
         comparison JC (u.obj V))
-      (JD.overPullback (Type (max u v)) V ⋙
-        comparison JD V ⋙
+      (comparison JD V ⋙
         Over.post (u.sheafPullback (Type (max u v)) JD JC) ⋙
-        Over.pullback (Functor.SheafifiedRepresentable.pullbackComparison u JD JC V)) := sorry
+        Over.pullback (baseChangeMap u (V := V) (U := u.obj V) (𝟙 (u.obj V)))) := by
+  exact localizedInverseImage u (V := V) (U := u.obj V) (𝟙 (u.obj V))
 
 end SheafPullbackAtImage
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Contraction.Solution
@@ -24,12 +18,12 @@ namespace AlgebraicGeometry.AlgebraicSpace.ContractionSituation
 
 variable {S : Scheme.{u}} [AlgebraicGeometry.IsLocallyNoetherian S]
 
-/-- A contraction situation over a locally Noetherian scheme admits a solution
-whose structure morphism is a closed immersion if a closed subset of the base
+/-- A contraction situation with `X'` proper over a locally Noetherian base admits
+a solution whose structure morphism is a closed immersion if a closed subset of the base
 has the prescribed inverse image and the induced morphisms on the open
 complement and formal completion are closed immersions. -/
 theorem exists_solutionFor_of_closedImmersions
-    (σ : ContractionSituation S) (Z : Closeds S)
+    (σ : ContractionSituation S) [Proper (toBase σ.X')] (Z : Closeds S)
     (h_inv : σ.T' =
       (AlgebraicGeometry.FormalAlgebraicSpace.pointsCloseds (Over.mk (𝟙 S)) Z).preimage
         (Points.continuous_map (toBase σ.X')))

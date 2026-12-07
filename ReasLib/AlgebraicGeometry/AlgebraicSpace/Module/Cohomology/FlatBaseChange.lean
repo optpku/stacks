@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.HigherDirectImage.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Flat.BaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SchemeComparison.AffineBaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Cohomology.OverAffine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.HigherDirectImage
@@ -107,11 +102,12 @@ instance isIso_cohomologyBaseChangeHom {A B : Type u} [CommRing A] [CommRing B] 
     (h_cart : IsPullback g' f' f
       (ofOverHomMk (Spec.map (CommRingCat.ofHom (algebraMap A B))) hσ))
     [Flat (ofOverHomMk (Spec.map (CommRingCat.ofHom (algebraMap A B))) hσ)]
-    [Flat g'] [QuasiCompact f] [QuasiSeparated f]
+    [QuasiCompact f] [QuasiSeparated f]
     [Abelian X.Modules] [Abelian X'.Modules]
     [Abelian (ofOver (Over.mk σA)).Modules] [Abelian (ofOver (Over.mk σB)).Modules]
     [HasInjectiveResolutions X.Modules] [HasInjectiveResolutions X'.Modules]
     (ℱ : X.Modules) [ℱ.IsQuasicoherent] (i : ℕ) :
+    letI : Flat g' := Flat.of_isPullback h_cart.flip inferInstance
     IsIso (cohomologyBaseChangeHom σA σB hσ g' f' f h_cart ℱ i) :=
   sorry
 
@@ -121,10 +117,11 @@ variable {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y}
 /-- The module higher-direct-image comparison morphism is an isomorphism when `g` is flat,
 `f` is quasi-compact and quasi-separated, and `ℱ` is quasi-coherent. -/
 instance isIso_higherDirectImageBaseChangeHom (h_cart : IsPullback g' f' f g)
-    [Flat g] [Flat g'] [QuasiCompact f] [QuasiSeparated f]
+    [Flat g] [QuasiCompact f] [QuasiSeparated f]
     [Abelian X.Modules] [Abelian X'.Modules] [Abelian Y.Modules] [Abelian Y'.Modules]
     [HasInjectiveResolutions X.Modules] [HasInjectiveResolutions X'.Modules]
     (ℱ : X.Modules) [ℱ.IsQuasicoherent] (i : ℕ) :
+    letI : Flat g' := Flat.of_isPullback h_cart.flip inferInstance
     IsIso (higherDirectImageBaseChangeHom h_cart ℱ i) :=
   sorry
 

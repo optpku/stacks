@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
@@ -34,7 +28,8 @@ variable (C : Type u) [Category.{v} C] [Preadditive C] [HasZeroObject C]
 /-- A cochain complex concentrated in degree `n` is bounded below. -/
 @[stacks 015A "single cochain complexes are bounded below"]
 theorem single_obj_mem (n : ℤ) (X : C) :
-    CochainComplex.plus C ((CochainComplex.singleFunctor C n).obj X) := sorry
+    CochainComplex.plus C ((CochainComplex.singleFunctor C n).obj X) := by
+  exact ⟨n, inferInstance⟩
 
 /-- The shift-compatible family of single-object functors into bounded-below cochain
 complexes. -/

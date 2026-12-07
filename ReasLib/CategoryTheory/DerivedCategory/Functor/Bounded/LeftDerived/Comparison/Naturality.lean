@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.LeftDerived.Degree.Naturality
@@ -62,20 +56,23 @@ theorem map_app
     (map τ i).app X =
       (DerivedCategory.Minus.homologyFunctor B i).map
         (τ.app
-          ((DerivedCategory.Minus.singleFunctor.fromHomotopy A 0).obj X)) := sorry
+          ((DerivedCategory.Minus.singleFunctor.fromHomotopy A 0).obj X)) := by
+  rfl
 
 /-- Localization-model degree maps preserve identity transformations. -/
 @[simp]
 theorem map_id
     (LF : DerivedCategory.Minus A ⥤ DerivedCategory.Minus B) (i : ℤ) :
-    map (𝟙 LF) i = 𝟙 ((modelFunctor i).obj LF) := sorry
+    map (𝟙 LF) i = 𝟙 ((modelFunctor i).obj LF) := by
+  exact (modelFunctor i).map_id LF
 
 /-- Localization-model degree maps preserve composition. -/
 @[simp]
 theorem map_comp
     {LF LG LH : DerivedCategory.Minus A ⥤ DerivedCategory.Minus B}
     (τ : LF ⟶ LG) (σ : LG ⟶ LH) (i : ℤ) :
-    map (τ ≫ σ) i = map τ i ≫ map σ i := sorry
+    map (τ ≫ σ) i = map τ i ≫ map σ i := by
+  exact (modelFunctor i).map_comp τ σ
 
 /-- An isomorphism of left-derived models acts on localization-model degree
 functors. -/
@@ -92,7 +89,8 @@ the induced localization-model degree map. -/
 theorem mapIso_hom
     {LF LG : DerivedCategory.Minus A ⥤ DerivedCategory.Minus B}
     (e : LF ≅ LG) (i : ℤ) :
-    (mapIso e i).hom = map e.hom i := sorry
+    (mapIso e i).hom = map e.hom i := by
+  rfl
 
 /-- The inverse transformation of a localization-model degree isomorphism is
 the induced localization-model degree map. -/
@@ -100,22 +98,21 @@ the induced localization-model degree map. -/
 theorem mapIso_inv
     {LF LG : DerivedCategory.Minus A ⥤ DerivedCategory.Minus B}
     (e : LF ≅ LG) (i : ℤ) :
-    (mapIso e i).inv = map e.inv i := sorry
+    (mapIso e i).inv = map e.inv i := by
+  rfl
 
 /-- The localization-model comparison is natural in the chosen left-derived
 model. -/
 @[stacks 015A "natural comparison of left-derived degree models"]
 noncomputable def iso (i : ℤ) :
     modelFunctor (A := A) (B := B) i ≅
-      LeftDerived.degree.modelFunctor i where
-  hom :=
-    { app := fun LF ↦ (LeftDerived.degree.fromHomotopyIso LF i).hom
-      naturality := sorry }
-  inv :=
-    { app := fun LF ↦ (LeftDerived.degree.fromHomotopyIso LF i).inv
-      naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      LeftDerived.degree.modelFunctor i := by
+  exact Functor.isoWhiskerRight
+    ((Functor.whiskeringLeft A (DerivedCategory.Minus A)
+      (DerivedCategory.Minus B)).mapIso
+      (DerivedCategory.Minus.singleFunctor.fromHomotopy.iso A 0))
+    ((Functor.whiskeringRight A (DerivedCategory.Minus B) B).obj
+      (DerivedCategory.Minus.homologyFunctor B i))
 
 /-- The component of the natural model comparison is the original pointwise
 comparison isomorphism. -/
@@ -123,7 +120,8 @@ comparison isomorphism. -/
 theorem iso_app
     (LF : DerivedCategory.Minus A ⥤ DerivedCategory.Minus B) (i : ℤ) :
     (iso (A := A) (B := B) i).app LF =
-      LeftDerived.degree.fromHomotopyIso LF i := sorry
+      LeftDerived.degree.fromHomotopyIso LF i := by
+  rfl
 
 namespace iso
 
@@ -135,7 +133,11 @@ theorem hom_naturality
     (τ : LF ⟶ LG) (i : ℤ) :
     map τ i ≫ (LeftDerived.degree.fromHomotopyIso LG i).hom =
       (LeftDerived.degree.fromHomotopyIso LF i).hom ≫
-        LeftDerived.degree.map τ i := sorry
+        LeftDerived.degree.map τ i := by
+  change (modelFunctor i).map τ ≫ (iso (A := A) (B := B) i).hom.app LG =
+    (iso (A := A) (B := B) i).hom.app LF ≫
+      (LeftDerived.degree.modelFunctor i).map τ
+  exact (iso (A := A) (B := B) i).hom.naturality τ
 
 /-- The inverse model comparison commutes with transformations of left-derived
 models. -/
@@ -145,7 +147,11 @@ theorem inv_naturality
     (τ : LF ⟶ LG) (i : ℤ) :
     LeftDerived.degree.map τ i ≫
         (LeftDerived.degree.fromHomotopyIso LG i).inv =
-      (LeftDerived.degree.fromHomotopyIso LF i).inv ≫ map τ i := sorry
+      (LeftDerived.degree.fromHomotopyIso LF i).inv ≫ map τ i := by
+  change (LeftDerived.degree.modelFunctor i).map τ ≫
+      (iso (A := A) (B := B) i).inv.app LG =
+    (iso (A := A) (B := B) i).inv.app LF ≫ (modelFunctor i).map τ
+  exact (iso (A := A) (B := B) i).inv.naturality τ
 
 /-- Componentwise forward naturality of the left-derived model comparison. -/
 @[reassoc (attr := simp)]
@@ -155,7 +161,9 @@ theorem hom_naturality_app
     (map τ i).app X ≫
         (LeftDerived.degree.fromHomotopyIso LG i).hom.app X =
       (LeftDerived.degree.fromHomotopyIso LF i).hom.app X ≫
-        (LeftDerived.degree.map τ i).app X := sorry
+        (LeftDerived.degree.map τ i).app X := by
+  simpa only [NatTrans.comp_app] using
+    congrArg (fun η => η.app X) (hom_naturality τ i)
 
 /-- Componentwise inverse naturality of the left-derived model comparison. -/
 @[reassoc (attr := simp)]
@@ -165,7 +173,9 @@ theorem inv_naturality_app
     (LeftDerived.degree.map τ i).app X ≫
         (LeftDerived.degree.fromHomotopyIso LG i).inv.app X =
       (LeftDerived.degree.fromHomotopyIso LF i).inv.app X ≫
-        (map τ i).app X := sorry
+        (map τ i).app X := by
+  simpa only [NatTrans.comp_app] using
+    congrArg (fun η => η.app X) (inv_naturality τ i)
 
 end iso
 

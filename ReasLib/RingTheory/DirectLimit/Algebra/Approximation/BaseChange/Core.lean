@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Approximation
@@ -57,7 +51,11 @@ theorem transitionAlgHom_commutes (A : Hom f) {i j : A.index} (h : i ≤ j) :
       ((A.map j).comp (A.sourceMap i j h)).toAlgebra
     ∀ x : A.source i,
       A.targetMap i j h (algebraMap (A.source i) (A.target i) x) =
-        algebraMap (A.source i) (A.target j) x := sorry
+        algebraMap (A.source i) (A.target j) x := by
+  change ∀ x : A.source i,
+    A.targetMap i j h (A.map i x) = A.map j (A.sourceMap i j h x)
+  intro x
+  exact (RingHom.congr_fun (A.map_comm h) x).symm
 
 /-- The target transition map viewed as an algebra homomorphism over the
 earlier source stage. -/
@@ -80,7 +78,8 @@ theorem transitionAlgHom_hom (A : Hom f) {i j : A.index} (h : i ≤ j) :
     let _ : Algebra (A.source i) (A.target i) := (A.map i).toAlgebra
     let _ : Algebra (A.source i) (A.target j) :=
       ((A.map j).comp (A.sourceMap i j h)).toAlgebra
-    (A.transitionAlgHom h).toRingHom = A.targetMap i j h := sorry
+    (A.transitionAlgHom h).toRingHom = A.targetMap i j h := by
+  rfl
 
 /-- A transition algebra homomorphism evaluates as the underlying target
 transition. -/
@@ -90,7 +89,8 @@ theorem transitionAlgHom_apply (A : Hom f) {i j : A.index} (h : i ≤ j)
     let _ : Algebra (A.source i) (A.target i) := (A.map i).toAlgebra
     let _ : Algebra (A.source i) (A.target j) :=
       ((A.map j).comp (A.sourceMap i j h)).toAlgebra
-    A.transitionAlgHom h x = A.targetMap i j h x := sorry
+    A.transitionAlgHom h x = A.targetMap i j h x := by
+  rfl
 
 /-- The canonical base-change algebra homomorphism
     `target i ⊗[source i] source j →ₐ[source i] target j` attached to a
@@ -143,7 +143,8 @@ theorem baseChangeMap_tmul (A : Hom f) {i j : A.index} (h : i ≤ j)
     let _ : IsScalarTower (A.source i) (A.source j) (A.target j) :=
       IsScalarTower.of_algebraMap_eq' rfl
     A.baseChangeMap h (x ⊗ₜ[A.source i] y) =
-      A.targetMap i j h x * A.map j y := sorry
+      A.targetMap i j h x * A.map j y := by
+  rfl
 
 /-- The stage base-change map sends the canonical left generator to the later
 stage map. -/
@@ -157,7 +158,8 @@ theorem baseChangeMap_one_tmul (A : Hom f) {i j : A.index} (h : i ≤ j)
       ((A.map j).comp (A.sourceMap i j h)).toAlgebra
     let _ : IsScalarTower (A.source i) (A.source j) (A.target j) :=
       IsScalarTower.of_algebraMap_eq' rfl
-    A.baseChangeMap h (1 ⊗ₜ[A.source i] y) = A.map j y := sorry
+    A.baseChangeMap h (1 ⊗ₜ[A.source i] y) = A.map j y := by
+  simp [baseChangeMap_tmul]
 
 /-- The base-change map restricts on the left tensor factor to the target
 transition map. -/
@@ -170,7 +172,9 @@ theorem baseChangeMap_comp_includeLeft (A : Hom f) {i j : A.index} (h : i ≤ j)
     (A.baseChangeMap h).comp
         (Algebra.TensorProduct.includeLeft :
           A.target i →ₐ[A.source i] A.baseChange h).toRingHom =
-      A.targetMap i j h := sorry
+      A.targetMap i j h := by
+  ext x
+  simp [baseChangeMap, baseChangeAlgHom, RingHom.algebraMap_toAlgebra]
 
 /-- The base-change map restricts on the right tensor factor to the later
 stage map. -/
@@ -182,7 +186,9 @@ theorem baseChangeMap_comp_includeRight (A : Hom f) {i j : A.index} (h : i ≤ j
     (A.baseChangeMap h).comp
         (Algebra.TensorProduct.includeRight :
           A.source j →ₐ[A.source i] A.baseChange h).toRingHom =
-      A.map j := sorry
+      A.map j := by
+  ext y
+  simp [baseChangeMap, baseChangeAlgHom, RingHom.algebraMap_toAlgebra]
 
 /-- The left tensor inclusion is sent to the target transition pointwise. -/
 @[simp, stacks 00R0 "directed ring-hom approximation base change"]
@@ -195,7 +201,8 @@ theorem baseChangeMap_includeLeft (A : Hom f) {i j : A.index} (h : i ≤ j)
     A.baseChangeMap h
         ((Algebra.TensorProduct.includeLeft :
           A.target i →ₐ[A.source i] A.baseChange h) x) =
-      A.targetMap i j h x := sorry
+      A.targetMap i j h x := by
+  simp [baseChangeMap, baseChangeAlgHom, RingHom.algebraMap_toAlgebra]
 
 /-- The right tensor inclusion is sent to the later stage map pointwise. -/
 @[simp, stacks 00R0 "directed ring-hom approximation base change"]
@@ -207,6 +214,7 @@ theorem baseChangeMap_includeRight (A : Hom f) {i j : A.index} (h : i ≤ j)
     A.baseChangeMap h
         ((Algebra.TensorProduct.includeRight :
           A.source j →ₐ[A.source i] A.baseChange h) y) =
-      A.map j y := sorry
+      A.map j y := by
+  simp [baseChangeMap, baseChangeAlgHom, RingHom.algebraMap_toAlgebra]
 
 end Ring.DirectLimit.Algebra.Approximation.Hom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -11,6 +5,8 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.KInjectiveModel
+public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Subset.Right
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -74,6 +70,66 @@ end opensRingedSiteHom.DerivedPushforward
 abbrev moduleDerivedPushforward {X Y : RingedSpace.{u}} (f : X ⟶ Y) [(pushforward f).Additive] :
     DerivedCategory X.Modules ⥤ DerivedCategory Y.Modules :=
   Functor.RightDerived.Homotopy.functor (pushforward f)
+
+namespace moduleDerivedPushforward
+
+open CategoryTheory.Functor
+
+/-- The direct-image functor on homotopy categories is source-defined everywhere.
+
+The witness uses the canonical K-injective replacement and its augmentation.  For a
+quasi-isomorphism between K-injectives, the K-injective criterion identifies it with a
+homotopy equivalence, hence its image in the homotopy quotient is invertible.  This is the
+pointwise certificate needed by the total right-derived shift and triangulated APIs.
+-/
+theorem everywhereDefined {X Y : RingedSpace.{u}} (f : X ⟶ Y)
+    [(pushforward f).Additive] :
+    Functor.RightDerived.EverywhereDefined
+      (Functor.Homotopy.toDerived (pushforward f))
+      (HomotopyCategory.quasiIso X.Modules (ComplexShape.up ℤ)) := by
+  let q := HomotopyCategory.quotient X.Modules (ComplexShape.up ℤ)
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement X.Modules
+  let η := CochainComplex.KInjectiveResolution.Construction.augmentation X.Modules
+  let I : ObjectProperty (HomotopyCategory X.Modules (ComplexShape.up ℤ)) :=
+    fun K => CochainComplex.IsKInjective K.as
+  let r : HomotopyCategory X.Modules (ComplexShape.up ℤ) →
+      HomotopyCategory X.Modules (ComplexShape.up ℤ) := fun K ↦ q.obj (R.obj K.as)
+  let η' : ∀ K, K ⟶ r K := fun K ↦ q.map (η.app K.as)
+  have hη : ∀ K, (HomotopyCategory.quasiIso X.Modules (ComplexShape.up ℤ)) (η' K) := by
+    intro K
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mpr
+      (CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso _ K.as)
+  have hR : ∀ K, I (r K) := fun K ↦
+    CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective _ K.as
+  have hG : ∀ {K L} (α : K ⟶ L), I K → I L →
+      (HomotopyCategory.quasiIso X.Modules (ComplexShape.up ℤ)) α →
+      IsIso ((Functor.Homotopy.toDerived (RingedSpace.Hom.pushforward f)).map α) := by
+    intro K L α hK hL hα
+    change CochainComplex.IsKInjective K.as at hK
+    change CochainComplex.IsKInjective L.as at hL
+    letI : CochainComplex.IsKInjective K.as := hK
+    letI : CochainComplex.IsKInjective L.as := hL
+    have hα' : QuasiIso α.out := by
+      apply (HomotopyCategory.quotient_map_mem_quasiIso_iff α.out).mp
+      rw [HomotopyCategory.quotient_map_out α]
+      exact hα
+    obtain ⟨e, he⟩ := (CochainComplex.IsKInjective.quasiIso_iff α.out).mp hα'
+    have hi : IsIso (q.map α.out) := by
+      rw [← he]
+      exact (HomotopyCategory.isoOfHomotopyEquiv e).isIso_hom
+    letI : IsIso α := by
+      rw [← HomotopyCategory.quotient_map_out α]
+      exact hi
+    exact Functor.map_isIso (Functor.Homotopy.toDerived (pushforward f)) α
+  refine ⟨fun K ↦ ⟨?_⟩⟩
+  exact ⟨Functor.RightDerived.ObjectwiseReplacement.cocone
+      (Functor.Homotopy.toDerived (RingedSpace.Hom.pushforward f))
+      (HomotopyCategory.quasiIso X.Modules (ComplexShape.up ℤ)) I r η' hη hR hG K,
+    Functor.RightDerived.ObjectwiseReplacement.cocone_isEssentiallyConstant
+      (Functor.Homotopy.toDerived (RingedSpace.Hom.pushforward f))
+      (HomotopyCategory.quasiIso X.Modules (ComplexShape.up ℤ)) I r η' hη hR hG K⟩
+
+end moduleDerivedPushforward
 
 namespace moduleDerivedPushforward
 

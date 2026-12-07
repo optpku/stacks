@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.GlobalSections
-public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.AxiomA8
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.SchemeAxiomA8
+
+/-! Axiom A8 for the scheme-valued pre-Weil owner. -/
 
 @[expose] public section
 
@@ -16,7 +12,7 @@ noncomputable section
 open CategoryTheory
 open AlgebraicGeometry
 
-universe u v w
+universe u v w x y z
 
 #check (AlgebraicGeometry.SchemeOverField.globalSectionsSpec :
   ∀ {k : Type u} [Field k], SchemeOverField k → SchemeOverField k)
@@ -34,28 +30,42 @@ universe u v w
   ∀ {k : Type u} [Field k] (X : SchemeOverField k),
     (AlgebraicGeometry.SchemeOverField.toGlobalSectionsSpec X).left = X.left.toSpecΓ)
 
-#check (WeilCohomology.PreWeilTheory.SatisfiesAxiomA8 :
-  ∀ {k : Type u} [Field k]
-    {F : Type v} [Field F] [CharZero F]
-    {TateLine : Type w} [AddCommGroup TateLine] [Module F TateLine]
-    {H Picard Cycle : ULiftHom.{u + 1} (SchemeOverField k) → Type w}
-    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)],
-    WeilCohomology.PreWeilTheory F TateLine
-      (ULiftHom.{u + 1} (SchemeOverField k)) H Picard Cycle → Prop)
+namespace WeilCohomology.SchemePreWeilTheory
 
-#check (WeilCohomology.PreWeilTheory.satisfiesAxiomA8_iff :
-  ∀ {k : Type u} [Field k]
-    {F : Type v} [Field F] [CharZero F]
-    {TateLine : Type w} [AddCommGroup TateLine] [Module F TateLine]
-    {H Picard Cycle : ULiftHom.{u + 1} (SchemeOverField k) → Type w}
-    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)]
-    (T : WeilCohomology.PreWeilTheory F TateLine
-      (ULiftHom.{u + 1} (SchemeOverField k)) H Picard Cycle),
+#check (SatisfiesAxiomA8 :
+  ∀ {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0} {H Picard : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
+    (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard), Prop)
+
+#check (satisfiesAxiomA8_iff :
+  ∀ {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0} {H Picard : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
+    (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard),
     T.SatisfiesAxiomA8 ↔
-      ∀ Y : SchemeOverField k, T.IsSmoothProjective (ULiftHom.up.obj Y) →
-        Function.Bijective
-          (T.pullbackGrade
-            (ULiftHom.up.map
-              (AlgebraicGeometry.SchemeOverField.toGlobalSectionsSpec Y)) 0))
+      ∀ (X G : V) (g : X ⟶ G)
+        (eG : T.scheme.obj G ≅ SchemeOverField.globalSectionsSpec (T.scheme.obj X)),
+        (T.scheme.map g).left =
+            (SchemeOverField.toGlobalSectionsSpec (T.scheme.obj X)).left ≫ eG.inv.left →
+          Function.Bijective (T.pullbackGrade g 0))
+
+end WeilCohomology.SchemePreWeilTheory

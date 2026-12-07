@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Catenary.Universally
@@ -25,6 +19,6 @@ namespace UniversallyCatenaryRing
 catenary. -/
 @[stacks 032C]
 instance completeLocal (R : Type u) [CommRing R] [IsNoetherianRing R]
-    [IsCompleteLocalRing R] : UniversallyCatenaryRing.{u, v} R := sorry
+    [IsCompleteLocalRing R] : UniversallyCatenaryRing R := sorry
 
 end UniversallyCatenaryRing

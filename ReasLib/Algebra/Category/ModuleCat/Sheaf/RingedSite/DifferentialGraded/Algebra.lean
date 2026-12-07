@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplex
@@ -50,12 +44,12 @@ local notation "CpxO" => CochainComplex ModO ℤ
 /-- Transport the left Leibniz term of a differential graded algebra sheaf to degree
 `n + m + 1`. -/
 theorem differentialGradedAlgebra_leftLeibniz_index (n m : ℤ) :
-    (n + 1) + m = n + m + 1 := sorry
+    (n + 1) + m = n + m + 1 := by omega
 
 /-- Transport the right Leibniz term of a differential graded algebra sheaf to degree
 `n + m + 1`. -/
 theorem differentialGradedAlgebra_rightLeibniz_index (n m : ℤ) :
-    n + (m + 1) = n + m + 1 := sorry
+    n + (m + 1) = n + m + 1 := by omega
 
 /-- A sheaf of differential graded `𝒪`-algebras is a cochain complex of
 `𝒪`-modules equipped with degreewise multiplication, a unit, and the graded Leibniz rule. -/
@@ -142,7 +136,7 @@ abbrev toGradedObject (A : DGA(𝒪)) : GradedObject ℤ ModO :=
 /-- Evaluation of the underlying graded object recovers the corresponding homogeneous part. -/
 @[simp]
 theorem toGradedObject_apply (A : DGA(𝒪)) (n : ℤ) :
-    A.toGradedObject n = A.toComplex.X n := sorry
+    A.toGradedObject n = A.toComplex.X n := rfl
 
 /-- A differential graded algebra sheaf evaluates degreewise on its underlying cochain complex. -/
 instance instCoeFun : CoeFun DGA(𝒪) (fun _ ↦ ℤ → ModO) where
@@ -151,12 +145,12 @@ instance instCoeFun : CoeFun DGA(𝒪) (fun _ ↦ ℤ → ModO) where
 /-- Coercion of a differential graded algebra sheaf recovers its degree-`n` component. -/
 @[simp]
 theorem coe_apply (A : DGA(𝒪)) (n : ℤ) :
-    A n = A.toComplex.X n := sorry
+    A n = A.toComplex.X n := rfl
 
 /-- The underlying cochain complex evaluates to the degree-`n` component of the algebra sheaf. -/
 @[simp]
 theorem toComplex_X (A : DGA(𝒪)) (n : ℤ) :
-    A.toComplex.X n = A n := sorry
+    A.toComplex.X n = A n := rfl
 
 /-- A multiplication-preserving morphism of differential graded `𝒪`-algebra sheaves is a
 morphism of cochain complexes compatible with the homogeneous multiplication maps. -/
@@ -193,12 +187,22 @@ theorem hom_f {A B : DGA(𝒪)} (f : MulHom A B) (n : ℤ) :
 /-- The identity multiplication-preserving morphism of a differential graded algebra sheaf. -/
 def id (A : DGA(𝒪)) : MulHom A A where
   hom := 𝟙 A.toComplex
-  comm_mul := sorry
+  comm_mul := by
+    intro n m
+    simp only [HomologicalComplex.id_f, id_whiskerRight, whiskerLeft_id,
+      Category.id_comp, Category.comp_id]
 
 /-- The composite of multiplication-preserving morphisms of differential graded algebra sheaves. -/
 def comp {A B D : DGA(𝒪)} (f : MulHom A B) (g : MulHom B D) : MulHom A D where
   hom := f.hom ≫ g.hom
-  comm_mul := sorry
+  comm_mul := by
+    intro n m
+    simp only [HomologicalComplex.comp_f, ← tensorHom_def_assoc]
+    have hf := f.comm_mul n m
+    have hg := g.comm_mul n m
+    simp only [← tensorHom_def_assoc] at hf hg
+    rw [← Category.assoc, hf, Category.assoc, hg, ← Category.assoc,
+      ← tensorHom_comp_tensorHom]
 
 /-- The underlying cochain map of the identity multiplication-preserving map is the identity. -/
 @[simp]
@@ -240,36 +244,37 @@ instance instCoeFunHom {A B : DGA(𝒪)} :
 /-- Coercion of a differential graded algebra homomorphism recovers its degree-`n` component. -/
 @[simp]
 theorem hom_coe_apply {A B : DGA(𝒪)} (f : Hom A B) (n : ℤ) :
-    f n = f.hom.f n := sorry
+    f n = f.hom.f n := rfl
 
 /-- The cochain-map component of a differential graded algebra homomorphism is its degreewise
 component. -/
 @[simp]
 theorem hom_f {A B : DGA(𝒪)} (f : Hom A B) (n : ℤ) :
-    f.hom.f n = f n := sorry
+    f.hom.f n = f n := rfl
 
 namespace Hom
 
 /-- The identity homomorphism of a differential graded algebra sheaf. -/
 def id (A : DGA(𝒪)) : Hom A A where
   hom := 𝟙 A.toComplex
-  comm_one := sorry
-  comm_mul := sorry
+  comm_one := by simp only [HomologicalComplex.id_f, Category.comp_id]
+  comm_mul := (MulHom.id A).comm_mul
 
 /-- The composite of differential graded algebra homomorphisms. -/
 def comp {A B D : DGA(𝒪)} (f : Hom A B) (g : Hom B D) : Hom A D where
   hom := f.hom ≫ g.hom
-  comm_one := sorry
-  comm_mul := sorry
+  comm_one := by
+    simp only [HomologicalComplex.comp_f, ← Category.assoc, f.comm_one, g.comm_one]
+  comm_mul := (MulHom.comp ⟨f.hom, f.comm_mul⟩ ⟨g.hom, g.comm_mul⟩).comm_mul
 
 /-- The underlying cochain map of the identity homomorphism is the identity. -/
 @[simp]
-theorem id_hom (A : DGA(𝒪)) : (id A).hom = 𝟙 A.toComplex := sorry
+theorem id_hom (A : DGA(𝒪)) : (id A).hom = 𝟙 A.toComplex := rfl
 
 /-- The underlying cochain map of a composite is the composite of underlying cochain maps. -/
 @[simp]
 theorem comp_hom {A B D : DGA(𝒪)} (f : Hom A B) (g : Hom B D) :
-    (comp f g).hom = f.hom ≫ g.hom := sorry
+    (comp f g).hom = f.hom ≫ g.hom := rfl
 
 /-- Forget unit preservation while retaining the cochain map and multiplication compatibility. -/
 def toMulHom {A B : DGA(𝒪)} (f : Hom A B) : MulHom A B where
@@ -301,47 +306,58 @@ end Hom
 /-- Two differential graded algebra homomorphisms are equal when their underlying cochain maps
 agree. -/
 @[ext]
-theorem hom_ext {A B : DGA(𝒪)} (f g : Hom A B) (h : f.hom = g.hom) : f = g := sorry
+theorem hom_ext {A B : DGA(𝒪)} (f g : Hom A B) (h : f.hom = g.hom) : f = g := by
+  cases f; cases g; cases h; rfl
 
 /-- The underlying cochain map determines a differential graded algebra homomorphism. -/
-theorem hom_injective {A B : DGA(𝒪)} : Function.Injective (fun f : Hom A B ↦ f.hom) := sorry
+theorem hom_injective {A B : DGA(𝒪)} : Function.Injective (fun f : Hom A B ↦ f.hom) := by
+  intro f g h; exact hom_ext f g h
 
 /-- Differential graded algebra sheaves and their homomorphisms form a category. -/
 instance instCategory : Category DGA(𝒪) where
   Hom A B := Hom A B
   id := Hom.id
   comp f g := Hom.comp f g
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by
+    intro A B f
+    apply hom_ext
+    exact Category.id_comp f.hom
+  comp_id := by
+    intro A B f
+    apply hom_ext
+    exact Category.comp_id f.hom
+  assoc := by
+    intro A B D E f g h
+    apply hom_ext
+    exact Category.assoc f.hom g.hom h.hom
 
 /-- Forget the multiplication and unit of a differential graded algebra sheaf. -/
 def forgetToComplex : DGA(𝒪) ⥤ CpxO where
   obj A := A.toComplex
   map f := f.hom
-  map_id := sorry
-  map_comp := sorry
+  map_id := by intro A; rfl
+  map_comp := by intros; rfl
 
 /-- Forgetting a differential graded algebra sheaf recovers its underlying cochain complex. -/
 @[simp]
 theorem forgetToComplex_obj (A : DGA(𝒪)) :
-    forgetToComplex.obj A = A.toComplex := sorry
+    forgetToComplex.obj A = A.toComplex := rfl
 
 /-- Forgetting a differential graded algebra homomorphism recovers its underlying cochain map. -/
 @[simp]
 theorem forgetToComplex_map {A B : DGA(𝒪)} (f : A ⟶ B) :
-    forgetToComplex.map f = f.hom := sorry
+    forgetToComplex.map f = f.hom := rfl
 
 /-- The degree-`n` component of a forgotten differential graded algebra map is its original
 degree-`n` component. -/
 @[simp]
 theorem forgetToComplex_map_f {A B : DGA(𝒪)} (f : A ⟶ B) (n : ℤ) :
-    (forgetToComplex.map f).f n = f.hom.f n := sorry
+    (forgetToComplex.map f).f n = f.hom.f n := rfl
 
 /-- Forgetting to cochain complexes is faithful. -/
 instance forgetToComplex_faithful :
     Functor.Faithful (forgetToComplex (J := J) (𝒪 := 𝒪)) where
-  map_injective := sorry
+  map_injective := fun h ↦ hom_ext _ _ h
 
 /-- The unit of a differential graded algebra sheaf viewed as a map from the structure module,
 using its canonical identification with the ambient monoidal unit. -/
@@ -357,8 +373,44 @@ def transport (A : DifferentialGradedAlgebra (𝒪 := 𝒪))
   mul n m := (e.inv.f n ⊗ₘ e.inv.f m) ≫ A.mul n m ≫ e.hom.f (n + m)
   one := A.one ≫ e.hom.f 0
   mul_assoc := sorry
-  one_mul := sorry
-  mul_one := sorry
+  one_mul := by
+    intro n
+    have hi (i : ℤ) : e.hom.f i ≫ e.inv.f i = 𝟙 _ :=
+      (HomologicalComplex.Hom.isoApp e i).hom_inv_id
+    have ih (i : ℤ) : e.inv.f i ≫ e.hom.f i = 𝟙 _ :=
+      (HomologicalComplex.Hom.isoApp e i).inv_hom_id
+    have hu := A.one_mul n
+    rw [← tensorHom_id]
+    try simp only [Category.assoc]
+    rw [tensorHom_comp_tensorHom_assoc]
+    simp only [Category.assoc, hi, Category.comp_id, Category.id_comp]
+    rw [tensorHom_def']
+    rw [eqToHom_naturality (fun i ↦ e.hom.f i) (Int.zero_add n)]
+    calc
+      (λ_ (K.X n)).hom =
+          (𝟙_ ModO ◁ e.inv.f n) ≫ (λ_ (A.toComplex.X n)).hom ≫ e.hom.f n := by
+        simp only [id_whiskerLeft, Category.assoc, Iso.inv_hom_id_assoc, ih,
+          Category.comp_id]
+      _ = _ := by rw [hu]; simp only [Category.assoc]
+  mul_one := by
+    intro n
+    have hi (i : ℤ) : e.hom.f i ≫ e.inv.f i = 𝟙 _ :=
+      (HomologicalComplex.Hom.isoApp e i).hom_inv_id
+    have ih (i : ℤ) : e.inv.f i ≫ e.hom.f i = 𝟙 _ :=
+      (HomologicalComplex.Hom.isoApp e i).inv_hom_id
+    have hu := A.mul_one n
+    rw [← id_tensorHom]
+    try simp only [Category.assoc]
+    rw [tensorHom_comp_tensorHom_assoc]
+    simp only [Category.assoc, hi, Category.comp_id, Category.id_comp]
+    rw [tensorHom_def]
+    rw [eqToHom_naturality (fun i ↦ e.hom.f i) (Int.add_zero n)]
+    calc
+      (ρ_ (K.X n)).hom =
+          (e.inv.f n ▷ 𝟙_ ModO) ≫ (ρ_ (A.toComplex.X n)).hom ≫ e.hom.f n := by
+        simp only [whiskerRight_id, Category.assoc, Iso.inv_hom_id_assoc, ih,
+          Category.comp_id]
+      _ = _ := by rw [hu]; simp only [Category.assoc]
   d_mul := sorry
 
 end DifferentialGradedAlgebra

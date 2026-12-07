@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.ChosenPresentation
@@ -44,7 +38,11 @@ variable {X Y : ChosenBigProetaleSite.{u, v}}
 weakly étale object property of a chosen small pro-étale site. -/
 theorem smallObjects_map_post (S : X.carrier) (ι : X.carrier ⥤ Y.carrier)
     (e : ι ⋙ Y.toScheme ≅ X.toScheme) (U : smallSite X S) :
-    smallObjects Y (ι.obj S) ((smallInclusion X S ⋙ Over.post ι).obj U) := sorry
+    smallObjects Y (ι.obj S) ((smallInclusion X S ⋙ Over.post ι).obj U) := by
+  change WeaklyEtale (Y.toScheme.map (ι.map U.obj.hom))
+  exact (MorphismProperty.arrow_mk_iso_iff (@WeaklyEtale)
+    (Arrow.isoMk (e.app U.obj.left) (e.app S)
+      (e.hom.naturality U.obj.hom).symm)).mpr U.property
 
 /-- The inclusion of nested chosen small pro-étale sites induced by a
 scheme-compatible carrier functor. On objects it sends `U / S` in the smaller
@@ -61,7 +59,7 @@ small-to-big inclusion of the larger presentation. -/
 theorem smallNestedInclusion_obj (S : X.carrier) (ι : X.carrier ⥤ Y.carrier)
     (e : ι ⋙ Y.toScheme ≅ X.toScheme) (U : smallSite X S) :
     (smallInclusion Y (ι.obj S)).obj ((smallNestedInclusion S ι e).obj U) =
-      (Over.post ι).obj U.obj := sorry
+      (Over.post ι).obj U.obj := rfl
 
 /-- The nested small inclusion triangle is the identity after including into
 the larger chosen big slice. -/
@@ -78,7 +76,7 @@ theorem smallNestedInclusion_comp_smallInclusion_hom_app (S : X.carrier)
     (ι : X.carrier ⥤ Y.carrier) (e : ι ⋙ Y.toScheme ≅ X.toScheme)
     (U : smallSite X S) :
     (smallNestedInclusion_comp_smallInclusion S ι e).hom.app U =
-      𝟙 ((smallNestedInclusion S ι e ⋙ smallInclusion Y (ι.obj S)).obj U) := sorry
+      𝟙 ((smallNestedInclusion S ι e ⋙ smallInclusion Y (ι.obj S)).obj U) := rfl
 
 /-- The nested small inclusion sends `S / S` to the identity object of the
 larger small site. -/
@@ -129,25 +127,218 @@ theorem smallNestedInclusion_faithful (S : X.carrier) (ι : X.carrier ⥤ Y.carr
   exact Functor.Faithful.of_comp_iso
     (smallNestedInclusion_comp_smallInclusion S ι e)
 
+/-- The nested small inclusion preserves fibre products. -/
+theorem smallNestedInclusion_preservesPullbacks (S : X.carrier)
+    (ι : X.carrier ⥤ Y.carrier) (e : ι ⋙ Y.toScheme ≅ X.toScheme) :
+    PreservesLimitsOfShape WalkingCospan (smallNestedInclusion S ι e) := by
+  letI := X.hasPullbacks
+  letI := Y.hasPullbacks
+  letI := X.spec.toScheme_preservesPullbacks
+  letI := Y.fullyFaithful.full
+  letI := Y.fullyFaithful.faithful
+  letI : PreservesLimitsOfShape WalkingCospan (ι ⋙ Y.toScheme) :=
+    preservesLimitsOfShape_of_natIso e.symm
+  letI : PreservesLimitsOfShape WalkingCospan ι :=
+    preservesLimitsOfShape_of_reflects_of_preserves ι Y.toScheme
+  letI : PreservesLimitsOfShape WalkingCospan
+      (Over.post (X := S) ι ⋙ Over.forget (ι.obj S)) := by
+    rw [Over.post_forget_eq_forget_comp]
+    infer_instance
+  letI : PreservesLimitsOfShape WalkingCospan (Over.post (X := S) ι) :=
+    preservesLimitsOfShape_of_reflects_of_preserves _ (Over.forget (ι.obj S))
+  letI := smallInclusion_preservesFiniteLimits X S
+  letI : PreservesLimitsOfShape WalkingCospan
+      (smallNestedInclusion S ι e ⋙ smallInclusion Y (ι.obj S)) :=
+    preservesLimitsOfShape_of_natIso (smallNestedInclusion_comp_smallInclusion S ι e).symm
+  letI : (smallInclusion Y (ι.obj S)).Full :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.full
+  letI : (smallInclusion Y (ι.obj S)).Faithful :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.faithful
+  exact preservesLimitsOfShape_of_reflects_of_preserves
+    (smallNestedInclusion S ι e) (smallInclusion Y (ι.obj S))
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The nested small inclusion is continuous for the chosen small pro-étale
 topologies inherited from the scheme covering specifications. -/
 theorem smallNestedInclusion_isContinuous (S : X.carrier)
     (ι : X.carrier ⥤ Y.carrier) (e : ι ⋙ Y.toScheme ≅ X.toScheme)
     :
     (smallNestedInclusion S ι e).IsContinuous (smallTopology X S)
-      (smallTopology Y (ι.obj S)) := sorry
+      (smallTopology Y (ι.obj S)) := by
+  let F := smallNestedInclusion S ι e
+  let G := toProEt Y (ι.obj S)
+  letI := Y.fullyFaithful.full
+  letI := Y.fullyFaithful.faithful
+  letI : (smallInclusion Y (ι.obj S)).Full :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.full
+  letI : (smallInclusion Y (ι.obj S)).Faithful :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.faithful
+  let a : G ⋙ Scheme.ProEt.forget (Y.toScheme.obj (ι.obj S)) ≅
+      smallInclusion Y (ι.obj S) ⋙ Over.post Y.toScheme :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; simp; rfl)
+  letI : G.Full := Functor.Full.of_comp_faithful_iso a
+  letI : G.Faithful := Functor.Faithful.of_comp_iso a
+  have hmap {U : smallSite X S} (R : Presieve U)
+      (hR : R ∈ smallPrecoverage X S U) :
+      Sieve.generate (R.map F) ∈ smallTopology Y (ι.obj S) (F.obj U) := by
+    obtain ⟨I, V, g, rfl⟩ := R.exists_eq_ofArrows
+    have hc : Presieve.ofArrows (fun i ↦ X.toScheme.obj (V i).obj.left)
+        (fun i ↦ X.toScheme.map (g i).hom.left) ∈
+        Scheme.proetalePrecoverage (X.toScheme.obj U.obj.left) := by
+      obtain ⟨𝒰, h𝒰⟩ := X.spec.covering_exists_cover hR
+      simp only [Presieve.overEquiv_apply, Presieve.map_ofArrows,
+        smallInclusion, ObjectProperty.ι_obj, ObjectProperty.ι_map,
+        Over.forget_obj, Over.forget_map] at h𝒰
+      rw [h𝒰]
+      exact 𝒰.mem₀
+    let E : Precoverage.ZeroHypercover Scheme.proetalePrecoverage
+        (X.toScheme.obj U.obj.left) :=
+      { I₀ := I
+        X := fun i ↦ X.toScheme.obj (V i).obj.left
+        f := fun i ↦ X.toScheme.map (g i).hom.left
+        mem₀ := hc }
+    let E' := E.pushforward (e.app U.obj.left).inv
+      (Precoverage.mem_coverings_of_isIso (J := Scheme.proetalePrecoverage) _)
+    let E'' : PreZeroHypercover (Y.toScheme.obj (ι.obj U.obj.left)) :=
+      { I₀ := I
+        X := fun i ↦ Y.toScheme.obj (ι.obj (V i).obj.left)
+        f := fun i ↦ Y.toScheme.map (ι.map (g i).hom.left) }
+    let a : E'' ≅ E'.toPreZeroHypercover :=
+      PreZeroHypercover.isoMk (Equiv.refl I)
+        (fun i ↦ e.app (V i).obj.left) (by
+          intro i
+          change e.hom.app _ ≫ X.toScheme.map (g i).hom.left ≫ e.inv.app _ =
+            Y.toScheme.map (ι.map (g i).hom.left)
+          simpa only [Functor.comp_map, Category.assoc, Iso.hom_inv_id_app,
+            Category.comp_id] using
+            congrArg (fun h ↦ h ≫ e.inv.app U.obj.left)
+              (e.hom.naturality (g i).hom.left).symm)
+    have hc' : (Presieve.ofArrows V g).map (F ⋙ G) ∈
+        Scheme.ProEt.precoverage (Y.toScheme.obj (ι.obj S)) (G.obj (F.obj U)) := by
+      change ((Presieve.ofArrows V g).map (F ⋙ G)).map
+        (Scheme.ProEt.forget _ ⋙ Over.forget _) ∈ Scheme.proetalePrecoverage _
+      rw [Presieve.map_ofArrows, Presieve.map_ofArrows]
+      change E''.presieve₀ ∈ Scheme.proetalePrecoverage _
+      exact PreZeroHypercover.presieve₀_mem_of_iso a.symm E'.mem₀
+    have hc'' : ((Presieve.ofArrows V g).map F).map G ∈
+        Scheme.ProEt.precoverage (Y.toScheme.obj (ι.obj S)) (G.obj (F.obj U)) := by
+      simpa only [Presieve.map_ofArrows, Functor.comp_obj, Functor.comp_map] using hc'
+    have h := G.cover_lift (smallTopology Y (ι.obj S))
+      (Scheme.ProEt.topology _) (Precoverage.generate_mem_toGrothendieck hc'')
+    rw [Sieve.generate_map_eq_functorPushforward,
+      Sieve.functorPullback_functorPushforward_eq G] at h
+    exact h
+  letI := smallSiteHasPullbacks X S
+  letI : PreservesLimitsOfShape WalkingCospan F :=
+    smallNestedInclusion_preservesPullbacks S ι e
+  constructor
+  intro H
+  have hH := (isSheaf_iff_isSheaf_of_type _ _).mp H.property
+  change Presieve.IsSheaf (smallPrecoverage X S).toGrothendieck (F.op ⋙ H.obj)
+  rw [Precoverage.isSheaf_toGrothendieck_iff]
+  intro U V a R hR
+  rw [← Sieve.pullbackArrows_comm, ← Presieve.isSheafFor_iff_generate,
+    Presieve.IsSheafFor.comp_iff_of_preservesPairwisePullbacks]
+  apply hH.isSheafFor
+  obtain ⟨I, W, g, rfl⟩ := R.exists_eq_ofArrows
+  rw [← Presieve.ofArrows_pullback, Presieve.map_ofArrows]
+  exact Precoverage.mem_coverings_of_isPullback
+    (J := (smallTopology Y (ι.obj S)).toPrecoverage)
+    (fun i ↦ F.map (g i)) (by
+      rw [GrothendieckTopology.mem_toPrecoverage_iff]
+      simpa only [Presieve.map_ofArrows] using hmap (Presieve.ofArrows W g) hR)
+    (F.map a) (fun i ↦ F.map (pullback.snd (g i) a))
+    (fun i ↦ F.map (pullback.fst (g i) a))
+    (fun i ↦ (IsPullback.of_hasPullback (g i) a).flip.map F)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The nested small inclusion is cocontinuous for the chosen small pro-étale
-topologies. -/
+ topologies. Ambient covers are refined in the smaller presentation. -/
 theorem smallNestedInclusion_isCocontinuous (S : X.carrier)
     (ι : X.carrier ⥤ Y.carrier) (e : ι ⋙ Y.toScheme ≅ X.toScheme) :
     (smallNestedInclusion S ι e).IsCocontinuous (smallTopology X S)
-      (smallTopology Y (ι.obj S)) := sorry
-
-/-- The nested small inclusion preserves fibre products. -/
-theorem smallNestedInclusion_preservesPullbacks (S : X.carrier)
-    (ι : X.carrier ⥤ Y.carrier) (e : ι ⋙ Y.toScheme ≅ X.toScheme) :
-    PreservesLimitsOfShape WalkingCospan (smallNestedInclusion S ι e) := sorry
+      (smallTopology Y (ι.obj S)) := by
+  let F := smallNestedInclusion S ι e
+  let G := toProEt Y (ι.obj S)
+  let H := toProEt X S
+  let b : Functor.fromPUnit (Y.toScheme.obj (ι.obj S)) ≅
+      Functor.fromPUnit (X.toScheme.obj S) :=
+    NatIso.ofComponents (fun _ ↦ e.app S)
+  let E : (Y.toScheme.obj (ι.obj S)).ProEt ≌ (X.toScheme.obj S).ProEt :=
+    MorphismProperty.Comma.mapRightIso (P := @WeaklyEtale) (Q := ⊤) (W := ⊤)
+      (𝟭 Scheme) b
+  let B := E.functor
+  letI : B.IsContinuous (Scheme.ProEt.topology (Y.toScheme.obj (ι.obj S)))
+      (Scheme.ProEt.topology (X.toScheme.obj S)) := by
+    have hmap {U : (Y.toScheme.obj (ι.obj S)).ProEt} (R : Presieve U)
+        (hR : R ∈ Scheme.ProEt.precoverage _ U) :
+        Sieve.generate (R.map B) ∈ Scheme.ProEt.topology _ (B.obj U) := by
+      apply Precoverage.generate_mem_toGrothendieck
+      change (R.map B).map (Scheme.ProEt.forget _ ⋙ Over.forget _) ∈
+        Scheme.proetalePrecoverage _
+      obtain ⟨I, V, g, rfl⟩ := R.exists_eq_ofArrows
+      rw [Presieve.map_ofArrows, Presieve.map_ofArrows]
+      change Presieve.ofArrows (fun i ↦ (V i).left) (fun i ↦ (g i).left) ∈
+        Scheme.proetalePrecoverage _
+      change (Presieve.ofArrows V g).map (Scheme.ProEt.forget _ ⋙ Over.forget _) ∈
+        Scheme.proetalePrecoverage _ at hR
+      rw [Presieve.map_ofArrows] at hR
+      change Presieve.ofArrows (fun i ↦ (V i).left) (fun i ↦ (g i).left) ∈
+        Scheme.proetalePrecoverage _ at hR
+      exact hR
+    constructor
+    intro L
+    have hL := (isSheaf_iff_isSheaf_of_type _ _).mp L.property
+    change Presieve.IsSheaf (Scheme.ProEt.precoverage _).toGrothendieck (B.op ⋙ L.obj)
+    rw [Precoverage.isSheaf_toGrothendieck_iff]
+    intro U V c R hR
+    rw [← Sieve.pullbackArrows_comm, ← Presieve.isSheafFor_iff_generate,
+      Presieve.IsSheafFor.comp_iff_of_preservesPairwisePullbacks]
+    apply hL.isSheafFor
+    obtain ⟨I, W, g, rfl⟩ := R.exists_eq_ofArrows
+    rw [← Presieve.ofArrows_pullback, Presieve.map_ofArrows]
+    exact Precoverage.mem_coverings_of_isPullback
+      (J := (Scheme.ProEt.topology (X.toScheme.obj S)).toPrecoverage)
+      (fun i ↦ B.map (g i)) (by
+        rw [GrothendieckTopology.mem_toPrecoverage_iff]
+        simpa only [Presieve.map_ofArrows] using hmap (Presieve.ofArrows W g) hR)
+      (B.map c) (fun i ↦ B.map (pullback.snd (g i) c))
+      (fun i ↦ B.map (pullback.fst (g i) c))
+      (fun i ↦ (IsPullback.of_hasPullback (g i) c).flip.map B)
+  let a : F ⋙ (G ⋙ B) ≅ H :=
+    NatIso.ofComponents (fun U ↦ MorphismProperty.Over.isoMk
+      (e.app U.obj.left) (e.hom.naturality U.obj.hom).symm) (by
+        intro U V f
+        apply MorphismProperty.Over.Hom.ext
+        exact e.hom.naturality f.hom.left)
+  letI : (F ⋙ (G ⋙ B)).IsCocontinuous (smallTopology X S)
+      (Scheme.ProEt.topology (X.toScheme.obj S)) :=
+    Functor.IsCocontinuous.of_iso a.symm
+  letI := Y.fullyFaithful.full
+  letI := Y.fullyFaithful.faithful
+  letI : (smallInclusion Y (ι.obj S)).Full :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.full
+  letI : (smallInclusion Y (ι.obj S)).Faithful :=
+    (smallObjects Y (ι.obj S)).fullyFaithfulι.faithful
+  let c : G ⋙ Scheme.ProEt.forget (Y.toScheme.obj (ι.obj S)) ≅
+      smallInclusion Y (ι.obj S) ⋙ Over.post Y.toScheme :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; simp; rfl)
+  letI : G.Full := Functor.Full.of_comp_faithful_iso c
+  letI : G.Faithful := Functor.Faithful.of_comp_iso c
+  letI : (G ⋙ B).IsContinuous (smallTopology Y (ι.obj S))
+      (Scheme.ProEt.topology (X.toScheme.obj S)) :=
+    Functor.isContinuous_comp G B _ (Scheme.ProEt.topology _) _
+  constructor
+  intro U R hR
+  have h := (F ⋙ (G ⋙ B)).cover_lift (smallTopology X S)
+    (Scheme.ProEt.topology (X.toScheme.obj S))
+    ((CoverPreserving.of_isContinuous (G ⋙ B) _ _).cover_preserve hR)
+  change ((R.functorPushforward (G ⋙ B)).functorPullback (G ⋙ B)).functorPullback F ∈
+    smallTopology X S U at h
+  rw [Sieve.functorPullback_functorPushforward_eq (G ⋙ B)] at h
+  exact h
 
 /-- Continuous pullback of set-valued sheaves along the nested inclusion preserves finite limits. -/
 theorem smallNestedInclusion_sheafPullback_preservesFiniteLimits (S : X.carrier) (ι : X.carrier ⥤ Y.carrier)

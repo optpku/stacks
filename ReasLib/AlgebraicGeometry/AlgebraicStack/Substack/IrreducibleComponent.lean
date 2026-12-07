@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Reduction
@@ -60,12 +54,25 @@ theorem mem_pointsSet_irreducibleComponentSubstack {τ : TopologicalSpace (Point
   rw [(ClosedSubstackStructure.reduced_spec (irreducibleComponentClosed hτ T)).1]
   exact hx
 
-/-- A point of the reduced induced component lying over the given ambient point. -/
+/-- Lift an ambient point by restricting its field-valued representatives to
+the reduced induced component and descending to their equivalence classes. -/
 def irreducibleComponentSubstack.point {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) (T : @irreducibleComponents (Points X) τ)
     (x : Points X) (hx : x ∈ (T : Set (Points X))) :
     Points (irreducibleComponentSubstack hτ T).Y :=
-  Classical.choose (mem_pointsSet_irreducibleComponentSubstack hτ T hx)
+  Quotient.hrecOn x
+    (fun p hp => Points.mk
+      (ClosedSubstackStructure.liftFieldValuedPoint (irreducibleComponentSubstack hτ T) p hp))
+    (fun p q hpq => Function.hfunext (by rw [Quotient.sound hpq]) fun hp hq _ =>
+      heq_of_eq (by
+        apply Points.map_injective_of_mono (irreducibleComponentSubstack hτ T).ι
+        change Points.mk ((ClosedSubstackStructure.liftFieldValuedPoint
+            (irreducibleComponentSubstack hτ T) p hp).map _) =
+          Points.mk ((ClosedSubstackStructure.liftFieldValuedPoint
+            (irreducibleComponentSubstack hτ T) q hq).map _)
+        rw [ClosedSubstackStructure.liftFieldValuedPoint_map,
+          ClosedSubstackStructure.liftFieldValuedPoint_map]
+        exact Quotient.sound hpq)) hx
 
 /-- The selected point of a reduced induced component maps to the ambient point. -/
 theorem irreducibleComponentSubstack.point_map {τ : TopologicalSpace (Points X)}
@@ -73,6 +80,11 @@ theorem irreducibleComponentSubstack.point_map {τ : TopologicalSpace (Points X)
     (x : Points X) (hx : x ∈ (T : Set (Points X))) :
     Points.map (irreducibleComponentSubstack hτ T).ι
       (irreducibleComponentSubstack.point hτ T x hx) = x :=
-  Classical.choose_spec (mem_pointsSet_irreducibleComponentSubstack hτ T hx)
+  by
+    induction x using Quotient.inductionOn with
+    | h p =>
+      change Points.mk ((ClosedSubstackStructure.liftFieldValuedPoint
+        (irreducibleComponentSubstack hτ T) p hx).map _) = Points.mk p
+      rw [ClosedSubstackStructure.liftFieldValuedPoint_map]
 
 end AlgebraicGeometry.AlgebraicStack

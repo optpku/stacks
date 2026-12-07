@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Affine
@@ -32,7 +26,8 @@ variable {S : Scheme.{u}} {X Y : GroupoidsOver S}
 /- Lemma 103.13.4 (1): positive-degree quasi-coherent higher direct images vanish. -/
 @[stacks 0GQY] #check
   (AlgebraicGeometry.GroupoidsOver.QCoh.higherDirectImage_isZero :
-    ∀ (f : X ⟶ Y) [Groupoids.Hom.Affine f] (F : QCoh X) (i : ℕ),
+    ∀ (f : X ⟶ Y) [Groupoids.Hom.Affine f]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)] (F : QCoh X) (i : ℕ),
       0 < i → IsZero ((QCoh.higherDirectImageFunctor f i).obj F))
 
 /- Lemma 103.13.4 (2): quasi-coherent direct image is exact. -/

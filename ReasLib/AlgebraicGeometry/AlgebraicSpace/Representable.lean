@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
@@ -100,7 +94,7 @@ end representableByAlgebraicSpaces
 theorem representableByAlgebraicSpaces.of_hom {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) : representableByAlgebraicSpaces f := by
   intro U ξ
-  exact Obj.isAlgebraicSpace (ReasLibPullback.pullbackOver (F := ofOver U) (G := X)
+  exact Obj.isAlgebraicSpace (AlgebraicGeometry.AlgebraicSpace.pullbackOver (F := ofOver U) (G := X)
     ξ f Y.isSheaf Y.representableDiagonal)
 
 /-- The pullback of a morphism between algebraic spaces along a scheme-valued point is an algebraic space. -/

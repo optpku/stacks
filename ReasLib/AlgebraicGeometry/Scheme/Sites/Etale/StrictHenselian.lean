@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -12,6 +6,7 @@ public import Mathlib.CategoryTheory.Limits.ExactFunctor
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Restriction
 public import ReasLib.CategoryTheory.Sites.Derived.Sections
+public import ReasLib.RingTheory.Henselian.Equiv
 public import ReasLib.RingTheory.Henselian.StrictHenselian
 
 @[expose] public section
@@ -35,16 +30,46 @@ theorem strictHenselianGlobalSectionsExact
         (Scheme.smallEtaleTopology (Spec (.of R)))
         (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)) := sorry
 
-/-- For a sheaf of sets on the small étale site of the spectrum of a strictly
-henselian local ring, sections at the identity object are isomorphic to the
-stalk at the geometric point induced by the closed point. -/
+/-- For a sheaf of sets on the spectrum of a strictly henselian local ring,
+the canonical germ map from global sections to the closed geometric stalk is
+invertible (Stacks, Tag 03QO). The lift at the identity étale object is the
+residue-field morphism itself. -/
+theorem strictHenselianGlobalSectionsToClosedPointStalk_isIso
+    {R : Type u} [CommRing R] [StrictHenselianLocalRing R]
+    (F : Sheaf (Scheme.smallEtaleTopology (Spec (.of R))) (Type u)) :
+    IsIso
+      ((Scheme.pointSmallEtale
+        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).toPresheafFiber
+        (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)
+        (Over.homMk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+          (Category.comp_id _)) F.obj) := sorry
+
+/-- The existence-only form of the canonical closed-point germ isomorphism.
+See `strictHenselianGlobalSectionsToClosedPointStalk_isIso` for the comparison map. -/
 theorem strictHenselianGlobalSectionsEqClosedPointStalk
     {R : Type u} [CommRing R] [StrictHenselianLocalRing R]
     (F : Sheaf (Scheme.smallEtaleTopology (Spec (.of R))) (Type u)) :
     IsIsomorphic
       (F.obj.obj (op (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)))
       (((Scheme.pointSmallEtale
-        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).sheafFiber).obj F) := sorry
+        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).sheafFiber).obj F) := by
+  change IsIsomorphic
+    (F.obj.obj (op (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)))
+    ((Scheme.pointSmallEtale
+      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).presheafFiber.obj F.obj)
+  letI : IsIso
+      ((Scheme.pointSmallEtale
+        (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).toPresheafFiber
+        (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)
+        (Over.homMk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+          (Category.comp_id _)) F.obj) :=
+    strictHenselianGlobalSectionsToClosedPointStalk_isIso F
+  exact ⟨asIso
+    ((Scheme.pointSmallEtale
+      (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))).toPresheafFiber
+      (MorphismProperty.Over.mk _ (𝟙 (Spec (.of R))) inferInstance)
+      (Over.homMk (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+        (Category.comp_id _)) F.obj)⟩
 
 end AlgebraicGeometry.Scheme.Etale
 
@@ -59,10 +84,17 @@ theorem HasStrictlyHenselianStalks.spec (S : Scheme.{u}) [HasStrictlyHenselianSt
     (x : S) : StrictHenselianLocalRing (S.presheaf.stalk x) :=
   HasStrictlyHenselianStalks.stalks x
 
-/-- The spectrum of a strictly henselian local ring has strictly henselian stalks. -/
+/-- If every prime localization of a ring is strictly henselian, its spectrum has
+strictly henselian stalks. Strict henselianity of the ring itself does not suffice.
+This is the affine form of the local-ring hypothesis in Stacks, Tag 09AX. -/
 instance instHasStrictlyHenselianStalks_of_strictHenselianLocalRing
-    {R : Type u} [CommRing R] [StrictHenselianLocalRing R] :
-    HasStrictlyHenselianStalks (Spec (.of R)) := sorry
+    {R : Type u} [CommRing R]
+    [h : ∀ p : PrimeSpectrum R, StrictHenselianLocalRing (Localization.AtPrime p.asIdeal)] :
+    HasStrictlyHenselianStalks (Spec (.of R)) where
+  stalks x := by
+    letI := h x
+    exact StrictHenselianLocalRing.of_ringEquiv
+      (Spec.stalkIso (.of R) x).symm.commRingCatIsoToRingEquiv
 
 /-- For a scheme with strictly henselian local rings, the cohomology of every
 abelian sheaf on the small étale site is isomorphic to the cohomology of its

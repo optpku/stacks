@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.InGroupoids
@@ -296,11 +290,9 @@ instance Projection.inGroupoids (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S)
     [Functor.IsFibered.InGroupoids S.p] :
     Functor.IsFibered.InGroupoids (BasedCategory.PseudoPullback F G).p := by
   let cF : CartesianBasedFunctor X.p S.p :=
-    ⟨F, fun {_ _} α _ ↦
-      IsFibered.isStronglyCartesian_of_isCartesian S.p (S.p.map (F.map α)) (F.map α)⟩
+    CartesianBasedFunctor.ofTargetInGroupoids F
   let cG : CartesianBasedFunctor Y.p S.p :=
-    ⟨G, fun {_ _} α _ ↦
-      IsFibered.isStronglyCartesian_of_isCartesian S.p (S.p.map (G.map α)) (G.map α)⟩
+    CartesianBasedFunctor.ofTargetInGroupoids G
   exact Projection.InGroupoids.ofCartesian (X := X) (Y := Y) (S := S) cF cG
 /- The preservation certificates use the original target's Cartesian field, upgraded by
 mathlib's fibredness theorem. The bundled functors retain exactly `F` and `G`. -/

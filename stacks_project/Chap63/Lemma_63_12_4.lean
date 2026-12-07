@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Curve.CompactSupport
@@ -90,12 +84,7 @@ supported étale cohomology `H^q_c(X, F)` is a finite `Λ`-module. -/
       (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})]
     (h_dim : topologicalKrullDim X.left ≤ 1)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (h_cons :
-      Sheaf.IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((smallEtalePullback f).sheafPullback (ModuleCat.{u} Λ)
-            X.left.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (h_cons : Sheaf.IsConstructibleEtaleModule F)
     (h_torsion :
       Sheaf.IsLocallyTorsion
         ((sheafCompose X.left.smallEtaleTopology

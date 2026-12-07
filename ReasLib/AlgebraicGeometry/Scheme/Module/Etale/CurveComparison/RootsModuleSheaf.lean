@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.LinearSheafHom
@@ -22,17 +16,33 @@ variable [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u + 1}]
 
 abbrev additiveSheaf := Sheaf.rootsOfUnityAddSheaf (smallCommStructureSheaf .etale Y) n
 
+local instance : CategoryTheory.Limits.HasLimitsOfShape
+    CategoryTheory.Limits.WalkingParallelPair AddCommGrpCat.{u + 1} :=
+  AddCommGrpCat.hasLimitsOfShape
+
+local instance : CategoryTheory.Limits.HasLimitsOfShape
+    CategoryTheory.Limits.WalkingParallelPair
+    (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) := by
+  letI : CategoryTheory.CreatesLimitsOfShape
+      CategoryTheory.Limits.WalkingParallelPair
+      (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
+    Sheaf.createsLimitsOfShape
+  exact CategoryTheory.hasLimitsOfShape_of_hasLimitsOfShape_createsLimitsOfShape
+    (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1})
+
 set_option backward.isDefEq.respectTransparency false in
 /-- Roots of unity are killed by n, on the actual kernel sheaf's sections. -/
 theorem killed (U : Y.Etaleᵒᵖ) (x : (additiveSheaf Y n).obj.obj U) : n • x = 0 := by
+  let f := Sheaf.unitsNsmul (smallCommStructureSheaf .etale Y) n
+  letI : CategoryTheory.Limits.HasLimit (CategoryTheory.Limits.parallelPair f 0) :=
+    CategoryTheory.Limits.HasLimitsOfShape.has_limit _
+  let ι := CategoryTheory.Limits.kernel.ι f
+  have hc : ι ≫ (n • 𝟙 _) = 0 := CategoryTheory.Limits.kernel.condition f
   have h : n • 𝟙 (additiveSheaf Y n) = 0 := by
-    apply (cancel_mono
-      (CategoryTheory.Limits.kernel.ι
-        (Sheaf.unitsNsmul (smallCommStructureSheaf .etale Y) n))).1
-    simpa [Sheaf.unitsNsmul, CategoryTheory.Preadditive.nsmul_comp,
-      CategoryTheory.Preadditive.comp_nsmul] using
-      (CategoryTheory.Limits.kernel.condition
-        (Sheaf.unitsNsmul (smallCommStructureSheaf .etale Y) n))
+    apply (cancel_mono ι).1
+    simpa only [CategoryTheory.Preadditive.nsmul_comp,
+      CategoryTheory.Preadditive.comp_nsmul, Category.id_comp, Category.comp_id,
+      CategoryTheory.Limits.zero_comp] using hc
   have h' := congrArg
     (sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}).map h
   rw [CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_id,

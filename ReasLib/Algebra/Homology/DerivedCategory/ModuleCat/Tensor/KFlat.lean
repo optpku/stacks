@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.ModuleCat.Monoidal
-public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor.CellModel
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -25,24 +19,33 @@ open CategoryTheory
 
 noncomputable section
 
-universe u
+universe w u
 
 namespace CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor
 
 variable {R : Type u} [CommRing R]
+variable [HasDerivedCategory.{w} (ModuleCat.{u} R)]
 
 /-- A K-flat left factor makes the ordinary tensor complex compute the two-variable derived
 tensor product. -/
 @[stacks 064M "K-flat left factor computes derived tensor"]
 theorem counitAppOfComplex_isIso_of_isKFlat_left
     (K L : CochainComplex (ModuleCat.{u} R) ℤ) (hK : K.IsKFlatOver) :
-    IsIso (counitAppOfComplex K L) := sorry
+    IsIso (counitAppOfComplex K L) := by
+  apply (counitAppOfQ_isIso_iff K L).mp
+  exact ModuleCat.DerivedTensorCellModel.counitAppOfQ_isIso_of_tensorAugmentation_quasiIso
+    K L (ModuleCat.DerivedTensorCellModel.tensorAugmentation_quasiIso K L
+      ((CochainComplex.isKFlatOver_iff_isKFlat K).mp hK))
 
 /-- A K-flat right factor makes the ordinary tensor complex compute the two-variable derived
 tensor product. -/
 @[stacks 064M "K-flat right factor computes derived tensor"]
 theorem counitAppOfComplex_isIso_of_isKFlat_right
     (K L : CochainComplex (ModuleCat.{u} R) ℤ) (hL : L.IsKFlatOver) :
-    IsIso (counitAppOfComplex K L) := sorry
+    IsIso (counitAppOfComplex K L) := by
+  apply (counitAppOfQ_isIso_iff K L).mp
+  exact ModuleCat.DerivedTensorCellModel.counitAppOfQ_isIso_of_tensorAugmentation_quasiIso
+    K L (ModuleCat.DerivedTensorCellModel.tensorAugmentation_quasiIso_right K L
+      ((CochainComplex.isKFlatOver_iff_isKFlat L).mp hL))
 
 end CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor

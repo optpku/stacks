@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Height
@@ -56,7 +50,8 @@ universe u
     ¬ BddAbove (Set.range fun P : SchemeOverField.point K ⟶ X ↦
         |h (L ⊗ isInvertibleObject.inverse
             ((pullback α.left).obj L))
-          inferInstance P|))
+          (@isInvertibleObject.tensor _ _ _ L _ hL
+            (isInvertibleObject.inverseIsInvertible ((pullback α.left).obj L))) P|))
 
 /- Exercise 111.65.4 (Heights) (3) -/
 @[stacks 0GYC] #check (AlgebraicGeometry.Height.existsDegreeZeroUnbounded :

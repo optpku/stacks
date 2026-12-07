@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Pushforward.Pseudofunctor.Coherence
@@ -54,6 +48,11 @@ noncomputable def pseudofunctor
   map₂_associator := h.map₂_associator
   map₂_left_unitor := h.map₂_left_unitor
   map₂_right_unitor := h.map₂_right_unitor
+
+/-- Canonical pushforward pseudofunctor from the standard finite-limit hypotheses alone.
+Its comparisons are the extensions of the fixed source comparisons. -/
+noncomputable def canonicalPseudofunctor :=
+  pseudofunctor u (CoherentInversionChoice.canonical.{uC, uD, vC, vD, w₀, w₁} u)
 
 end FiberedCategoryOver.Pushforward
 

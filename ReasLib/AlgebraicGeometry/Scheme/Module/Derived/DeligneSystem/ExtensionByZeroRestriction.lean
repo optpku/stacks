@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.Restriction
@@ -127,6 +121,25 @@ noncomputable def extensionByZeroRestriction (i : U ⟶ X) (j : X ⟶ Z)
       (extensionByZeroRestrictionHom i j ≫
         (Pro.representedHomPrecompIso
           (restriction i) (extensionByZero (i ≫ j))).inv)).naturality
+
+/-- Precomposition with the canonical restriction component is the prescribed
+restriction on represented Hom. -/
+theorem extensionByZeroRestriction_comp (i : U ⟶ X) (j : X ⟶ Z)
+    [IsNoetherian U] [IsNoetherian X] [IsNoetherian Z]
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (K : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf])
+    (L : Dᵇ[SheafOfModules.isCoherent Z.ringCatSheaf])
+    (a : (extensionByZero j).obj K ⟶ Pro.yoneda.obj L) :
+    (extensionByZeroRestriction i j).app K ≫ a =
+      extensionByZeroRestrictionHomApp i j K L a := by
+  let e := Pro.representedHomNatTransEquiv
+    (restriction i ⋙ extensionByZero (i ≫ j)) (extensionByZero j)
+  let η := extensionByZeroRestrictionHom i j ≫
+    (Pro.representedHomPrecompIso
+      (restriction i) (extensionByZero (i ≫ j))).inv
+  change (e.symm η).app K ≫ a = _
+  rw [← Pro.representedHomNatTransEquiv_apply, Equiv.apply_symm_apply]
+  rfl
 
 /-- The component of `extensionByZeroRestriction` is the canonical map selected by
 its represented-Hom restriction transformation. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Stage.Hom
@@ -55,12 +49,17 @@ namespace Implementation
 /-- The identity refinement preserves every solved request of a saturation stage. -/
 private theorem idSolvedMono (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
     ∀ ⦃request : A.toSeparatingStage.target.Request J⦄, request ∈ A.solved →
-      (OrderedRefinement.id A.diagram).mapRequest request ∈ A.solved := sorry
+      (OrderedRefinement.id A.diagram).mapRequest request ∈ A.solved := by
+  intro request h
+  simpa only [OrderedRefinement.id.mapRequest] using h
 
 /-- A composite stage refinement carries every solved source request to a solved final request. -/
 private theorem compSolvedMono (f : Hom A B) (g : Hom B D) :
     ∀ ⦃request : A.toSeparatingStage.target.Request J⦄, request ∈ A.solved →
-      (f.toRefinement.comp g.toRefinement).mapRequest request ∈ D.solved := sorry
+      (f.toRefinement.comp g.toRefinement).mapRequest request ∈ D.solved := by
+  intro request h
+  rw [OrderedRefinement.comp.mapRequest]
+  exact g.solvedMono (f.solvedMono h)
 
 end Implementation
 
@@ -81,53 +80,69 @@ end CategoryImplementation
 morphism. -/
 @[simp]
 theorem id.toSeparatingStage (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    (id A).toSeparatingStage = SeparatingStage.Hom.id A.toSeparatingStage := sorry
+    (id A).toSeparatingStage = SeparatingStage.Hom.id A.toSeparatingStage := rfl
 
 /-- Forgetting scheduling from a composite stage morphism gives the composite separating-stage
 morphism. -/
 @[simp]
 theorem comp.toSeparatingStage (f : Hom A B) (g : Hom B D) :
     (comp f g).toSeparatingStage =
-      SeparatingStage.Hom.comp f.toSeparatingStage g.toSeparatingStage := sorry
+      SeparatingStage.Hom.comp f.toSeparatingStage g.toSeparatingStage := rfl
 
 /-- The ordered refinement underlying an identity scheduled-stage morphism is the identity
 refinement. -/
 @[simp]
 theorem id.toRefinement (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    (id A).toRefinement = OrderedRefinement.id A.diagram := sorry
+    (id A).toRefinement = OrderedRefinement.id A.diagram := rfl
 
 /-- The ordered refinement underlying a composite scheduled-stage morphism is the composite of
 the underlying refinements. -/
 @[simp]
 theorem comp.toRefinement (f : Hom A B) (g : Hom B D) :
-    (comp f g).toRefinement = f.toRefinement.comp g.toRefinement := sorry
+    (comp f g).toRefinement = f.toRefinement.comp g.toRefinement := rfl
 
 /-- Scheduled-stage morphisms are determined by their underlying ordered refinement. -/
 @[ext]
-theorem ext {f g : Hom A B} (h_refinement : f.toRefinement = g.toRefinement) : f = g := sorry
+theorem ext {f g : Hom A B} (h_refinement : f.toRefinement = g.toRefinement) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      have h : f = g := SeparatingStage.Hom.ext h_refinement
+      cases h
+      rfl
 
 /-- Mapping a request through an identity stage morphism leaves it unchanged. -/
 @[simp]
 theorem id.mapRequest
     (A : Stage.{u, v, q, r, r'} (J := J) S P x y)
     (request : A.toSeparatingStage.target.Request J) :
-    mapRequest (id A) request = request := sorry
+    mapRequest (id A) request = request := OrderedRefinement.id.mapRequest A.diagram request
 
 /-- Mapping a request through a composite stage morphism agrees with successive transport. -/
 @[simp]
 theorem comp.mapRequest (f : Hom A B) (g : Hom B D)
     (request : A.toSeparatingStage.target.Request J) :
-    mapRequest (comp f g) request = mapRequest g (mapRequest f request) := sorry
+    mapRequest (comp f g) request = mapRequest g (mapRequest f request) := OrderedRefinement.comp.mapRequest f.toRefinement g.toRefinement request
 
 /-- Composing an identity scheduled-stage morphism on the left leaves a morphism unchanged. -/
-theorem id_comp (f : Hom A B) : comp (id A) f = f := sorry
+theorem id_comp (f : Hom A B) : comp (id A) f = f := by
+  apply ext
+  exact congrArg SeparatingStage.Hom.toRefinement
+    (SeparatingStage.Hom.id_comp f.toSeparatingStage)
 
 /-- Composing an identity scheduled-stage morphism on the right leaves a morphism unchanged. -/
-theorem comp_id (f : Hom A B) : comp f (id B) = f := sorry
+theorem comp_id (f : Hom A B) : comp f (id B) = f := by
+  apply ext
+  exact congrArg SeparatingStage.Hom.toRefinement
+    (SeparatingStage.Hom.comp_id f.toSeparatingStage)
 
 /-- Composition of scheduled-stage morphisms is associative. -/
 theorem comp_assoc (f : Hom A B) (g : Hom B D) (h : Hom D E) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  apply ext
+  exact congrArg SeparatingStage.Hom.toRefinement
+    (SeparatingStage.Hom.comp_assoc f.toSeparatingStage g.toSeparatingStage h.toSeparatingStage)
 
 end Hom
 

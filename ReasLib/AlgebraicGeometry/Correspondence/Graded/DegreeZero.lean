@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.Graded
+public import ReasLib.AlgebraicGeometry.Correspondence.Category.Linear
 
 @[expose] public section
 
@@ -21,93 +16,35 @@ namespace AlgebraicGeometry.Correspondence.Graded
 
 variable {k : Type u} [Field k]
 
-/-- The degree-zero correspondence category has the same smooth projective objects. -/
-inductive DegreeZero (k : Type u) [Field k] where
-  /-- View a graded correspondence object in the degree-zero category. -/
-  | mk (X : Graded k)
+/-- Compatibility name for the canonical degree-zero correspondence category. -/
+abbrev DegreeZero (k : Type u) [Field k] := Correspondence.Category k
 
 namespace DegreeZero
 
-/-- The graded correspondence object underlying a degree-zero object. -/
-def obj : DegreeZero k → Graded k
-  | .mk X => X
+/-- The same geometric object, viewed in the total correspondence category. -/
+def obj (X : DegreeZero k) : Graded k := X
 
-/-- Composition of degree-zero correspondences. -/
-def comp {X Y Z : DegreeZero k} (f : Graded.Homogeneous X.obj Y.obj 0)
-    (g : Graded.Homogeneous Y.obj Z.obj 0) : Graded.Homogeneous X.obj Z.obj 0 :=
-  Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g
+/-- View a total correspondence object in the canonical degree-zero category. -/
+def mk (X : Graded k) : DegreeZero k := X
 
-/-- The diagonal correspondence is the identity morphism. -/
-def identity (X : DegreeZero k) : Graded.Homogeneous X.obj X.obj 0 := Graded.diagonal X.obj
+/-- Composition is the canonical composition of degree-zero correspondences. -/
+abbrev comp {X Y Z : DegreeZero k} (f : X ⟶ Y) (g : Y ⟶ Z) : X ⟶ Z :=
+  Correspondence.correspondenceComp f g
 
-/-- Degree-zero rational correspondences form a category. -/
-@[reducible]
-def category : CategoryTheory.Category (DegreeZero k) where
-  Hom := fun X Y ↦ Graded.Homogeneous X.obj Y.obj 0
-  id := identity
-  comp := comp
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+/-- The identity is the canonical diagonal correspondence. -/
+abbrev identity (X : DegreeZero k) : X ⟶ X := Correspondence.correspondenceId X
 
-/-- The canonical category structure on degree-zero rational correspondences. -/
-instance instCategory : CategoryTheory.Category (DegreeZero k) := category
+/-- The degree-zero category structure is owned by `Correspondence.Category`. -/
+abbrev category : CategoryTheory.Category (DegreeZero k) := Correspondence.instCategory
 
-/-- Degree-zero rational correspondences form a preadditive category. -/
-instance instPreadditive : Preadditive (DegreeZero k) where
-  homGroup X Y := inferInstanceAs (AddCommGroup (Graded.Homogeneous X.obj Y.obj 0))
-  add_comp := by
-    intro X Y Z f₁ f₂ g
-    letI : AddCommGroup (X ⟶ Y) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous X.obj Y.obj 0))
-    letI : AddCommGroup (Y ⟶ Z) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous Y.obj Z.obj 0))
-    letI : AddCommGroup (X ⟶ Z) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous X.obj Z.obj 0))
-    change Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0
-        (f₁ + f₂) g =
-      Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f₁ g +
-        Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f₂ g
-    simp only [map_add, LinearMap.add_apply]
-  comp_add := by
-    intro X Y Z f g₁ g₂
-    letI : AddCommGroup (X ⟶ Y) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous X.obj Y.obj 0))
-    letI : AddCommGroup (Y ⟶ Z) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous Y.obj Z.obj 0))
-    letI : AddCommGroup (X ⟶ Z) :=
-      inferInstanceAs (AddCommGroup (Graded.Homogeneous X.obj Z.obj 0))
-    change Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f
-        (g₁ + g₂) =
-      Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g₁ +
-        Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g₂
-    exact map_add (Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f) g₁ g₂
+/-- Compatibility name for the canonical category instance; no second instance is registered. -/
+abbrev instCategory : CategoryTheory.Category (DegreeZero k) := Correspondence.instCategory
 
-/-- The degree-zero correspondence category is rational-linear. -/
-instance instLinear : Linear ℚ (DegreeZero k) where
-  homModule := fun X Y ↦ inferInstanceAs (Module ℚ (Graded.Homogeneous X.obj Y.obj 0))
-  smul_comp := by
-    intro X Y Z a f g
-    letI : Module ℚ (X ⟶ Y) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous X.obj Y.obj 0))
-    letI : Module ℚ (Y ⟶ Z) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous Y.obj Z.obj 0))
-    letI : Module ℚ (X ⟶ Z) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous X.obj Z.obj 0))
-    change Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 (a • f) g =
-      a • Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g
-    simp only [map_smul, LinearMap.smul_apply]
-  comp_smul := by
-    intro X Y Z f a g
-    letI : Module ℚ (X ⟶ Y) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous X.obj Y.obj 0))
-    letI : Module ℚ (Y ⟶ Z) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous Y.obj Z.obj 0))
-    letI : Module ℚ (X ⟶ Z) :=
-      inferInstanceAs (Module ℚ (Graded.Homogeneous X.obj Z.obj 0))
-    change Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f (a • g) =
-      a • Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g
-    exact map_smul (Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f) a g
+/-- Compatibility name for the canonical preadditive instance. -/
+abbrev instPreadditive : Preadditive (DegreeZero k) := Correspondence.instPreadditive
+
+/-- Compatibility name for the canonical rational-linear instance. -/
+abbrev instLinear : Linear ℚ (DegreeZero k) := Correspondence.instLinear
 
 end DegreeZero
 

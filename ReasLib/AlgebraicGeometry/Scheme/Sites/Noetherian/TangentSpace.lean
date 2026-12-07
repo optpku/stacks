@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.TangentSpace
@@ -84,7 +78,7 @@ theorem artinianEval_obj (F : (locallyNoetherian S).FullSubcategoryᵒᵖ ⥤ Ty
     (A : ArtinianLocalAlgCat Λ k) :
     (artinianEval F openImmersion).obj A =
       F.obj (op (asLocallyNoetherian (specOver openImmersion A))) :=
-  sorry
+  rfl
 
 /-- The morphism map of `artinianEval` is restriction of `F` along `specOverMap`. -/
 theorem artinianEval_map (F : (locallyNoetherian S).FullSubcategoryᵒᵖ ⥤ Type v)
@@ -93,7 +87,7 @@ theorem artinianEval_map (F : (locallyNoetherian S).FullSubcategoryᵒᵖ ⥤ Ty
     (x : (artinianEval F openImmersion).obj A) :
     (artinianEval F openImmersion).map f x =
       F.map (op (asLocallyNoetherianMap (specOverMap openImmersion f))) x :=
-  sorry
+  rfl
 
 variable (F : (locallyNoetherian S).FullSubcategoryᵒᵖ ⥤ Type v)
 variable (openImmersion : Spec (CommRingCat.of Λ) ⟶ S) [IsOpenImmersion openImmersion]
@@ -123,7 +117,7 @@ theorem residueSection_eq :
             F.obj (op (asLocallyNoetherian (Over.mk f))))
           h_factor.symm)
         x0 :=
-  sorry
+  rfl
 
 /-- Restriction of a value of `artinianEval` along `Spec(k) ⟶ Spec(A)`. -/
 def restrictionToResidue (A : ArtinianLocalAlgCat Λ k)
@@ -131,12 +125,49 @@ def restrictionToResidue (A : ArtinianLocalAlgCat Λ k)
     F.obj (op (asLocallyNoetherian (Over.mk kToS))) :=
   F.map (op (asLocallyNoetherianMap (specOver_toResidue openImmersion kToS h_factor A))) x
 
+private theorem tangentSpace_hom_toResidue_eq {A : ArtinianLocalAlgCat Λ k}
+    (f g : A ⟶ ArtinianLocalAlgCat.residue Λ k) : f = g := by
+  suffices h : f.hom = g.hom by
+    rcases f with ⟨f, hf, hfc⟩
+    rcases g with ⟨g, hg, hgc⟩
+    change f = g at h
+    subst g
+    rfl
+  apply AlgHom.ext
+  intro a
+  have hf := congrArg
+    (fun h : IsLocalRing.ResidueField A.carrier →ₐ[Λ] k =>
+      h (IsLocalRing.residue A.carrier a)) f.residue_compat
+  have hg := congrArg
+    (fun h : IsLocalRing.ResidueField A.carrier →ₐ[Λ] k =>
+      h (IsLocalRing.residue A.carrier a)) g.residue_compat
+  change (ArtinianLocalAlgCat.residue Λ k).residueFieldIso
+    (IsLocalRing.residue k (f.hom a)) = _ at hf
+  change (ArtinianLocalAlgCat.residue Λ k).residueFieldIso
+    (IsLocalRing.residue k (g.hom a)) = _ at hg
+  exact (IsLocalRing.residue k).injective
+    ((ArtinianLocalAlgCat.residue Λ k).residueFieldIso.injective (hf.trans hg.symm))
+
 /-- Restriction to the residue point commutes with a morphism of Artinian local algebras. -/
 theorem restrictionToResidue_naturality {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B)
     (x : (artinianEval F openImmersion).obj A) :
     restrictionToResidue F openImmersion kToS h_factor B
         ((artinianEval F openImmersion).map f x) =
-      restrictionToResidue F openImmersion kToS h_factor A x := sorry
+      restrictionToResidue F openImmersion kToS h_factor A x := by
+  change F.map _ (F.map _ x) = F.map _ x
+  rw [← F.map_comp_apply]
+  apply congrArg (fun g => F.map g x)
+  apply Quiver.Hom.unop_inj
+  apply ObjectProperty.hom_ext
+  apply Over.OverMorphism.ext
+  change Spec.map (CommRingCat.ofHom (ArtinianLocalAlgCat.toResidue B).hom.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom f.hom.toRingHom) =
+    Spec.map (CommRingCat.ofHom (ArtinianLocalAlgCat.toResidue A).hom.toRingHom)
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  exact congrArg (fun g : A ⟶ ArtinianLocalAlgCat.residue Λ k =>
+    Spec.map (CommRingCat.ofHom g.hom.toRingHom))
+    (tangentSpace_hom_toResidue_eq
+      (f ≫ ArtinianLocalAlgCat.toResidue B) (ArtinianLocalAlgCat.toResidue A))
 
 /-- The pointed restriction `F_{k, x0}` of `F` to Artinian local algebras. -/
 def evalAt : ArtinianLocalAlgCat Λ k ⥤ Type v where
@@ -175,13 +206,37 @@ theorem evalAt_obj {A : ArtinianLocalAlgCat Λ k}
     (x : (evalAt F openImmersion kToS h_factor x0).obj A) :
     restrictionToResidue F openImmersion kToS h_factor A
         (evalAt.val F openImmersion kToS h_factor x0 x) = x0 :=
-  sorry
+  x.property
 
 /-- `evalAt` is a predeformation functor: its value at the residue field is a
 singleton. -/
 instance instIsPredeformationFunctor_evalAt :
     IsPredeformationFunctor (evalAt F openImmersion kToS h_factor x0) :=
-  sorry
+  by
+  cases h_factor
+  have hid : specOver_toResidue openImmersion
+      (Spec.map (CommRingCat.ofHom (algebraMap Λ k)) ≫ openImmersion) rfl
+      (ArtinianLocalAlgCat.residue Λ k) =
+      𝟙 (specOver openImmersion (ArtinianLocalAlgCat.residue Λ k)) := by
+    apply Over.OverMorphism.ext
+    change Spec.map (CommRingCat.ofHom
+      (ArtinianLocalAlgCat.toResidue (ArtinianLocalAlgCat.residue Λ k)).hom.toRingHom) = 𝟙 _
+    have h := congrArg (fun g : ArtinianLocalAlgCat.residue Λ k ⟶
+        ArtinianLocalAlgCat.residue Λ k => Spec.map (CommRingCat.ofHom g.hom.toRingHom))
+      (tangentSpace_hom_toResidue_eq
+        (ArtinianLocalAlgCat.toResidue (ArtinianLocalAlgCat.residue Λ k)) (𝟙 _))
+    exact h.trans (by
+      change Spec.map (CommRingCat.ofHom (RingHom.id k)) = 𝟙 _
+      simp only [CommRingCat.ofHom_id, Spec.map_id])
+  have hr : ∀ x : (artinianEval F openImmersion).obj (ArtinianLocalAlgCat.residue Λ k),
+      restrictionToResidue F openImmersion _ rfl (ArtinianLocalAlgCat.residue Λ k) x = x := by
+    intro x
+    unfold restrictionToResidue
+    rw [hid]
+    change F.map (𝟙 _) x = x
+    exact F.map_id_apply _ x
+  exact ⟨⟨{ default := ⟨x0, hr x0⟩,
+             uniq := fun x => Subtype.ext ((hr x.val).symm.trans x.property) }⟩⟩
 
 /-- If `F` satisfies (RS), then `evalAt` satisfies Schlessinger's (H2). -/
 instance instHasSchlessingerH2_evalAt [HasRimSchlessinger F] :
@@ -197,7 +252,7 @@ abbrev tangentSpace : Type v :=
 theorem tangentSpace_eq :
     tangentSpace F openImmersion kToS h_factor x0 =
       (evalAt F openImmersion kToS h_factor x0).obj (ArtinianLocalAlgCat.dualNumber Λ k) :=
-  sorry
+  rfl
 
 /-- A value of `F` on `Spec(k[ε])` restricting to `x0` along
 `Spec(k) ⟶ Spec(k[ε])` is a tangent vector. -/
@@ -219,6 +274,6 @@ theorem tangentSpace.restriction_eq
     (x : tangentSpace F openImmersion kToS h_factor x0) :
     restrictionToResidue F openImmersion kToS h_factor (ArtinianLocalAlgCat.dualNumber Λ k)
         (tangentSpace.val F openImmersion kToS h_factor x0 x) = x0 :=
-  sorry
+  x.property
 
 end AlgebraicGeometry.Scheme.Over

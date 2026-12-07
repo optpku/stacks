@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Deformation.Perturbation.Chart
@@ -85,10 +79,27 @@ def targetMap : ofOver (target iY) ⟶ Y :=
   (targetRep iY).fst (AtlasInput.map Y')
 
 include sqA in
+set_option backward.isDefEq.respectTransparency false in
 /-- The given reduction square puts the original source chart over the target reduction. -/
 private theorem reference_restricts :
     sourceMap iX a' ≫ a ≫ iY =
-      yoneda.map (sourceImmersion iX a' ≫ ambientReference a') ≫ AtlasInput.map Y' := sorry
+      yoneda.map (sourceImmersion iX a' ≫ ambientReference a') ≫ AtlasInput.map Y' := by
+  -- Work in the presheaf category throughout, including the supplied space morphisms.
+  let q : yoneda.obj (source iX a') ⟶ X.functorOfPoints := sourceMap iX a'
+  let q' : yoneda.obj (sourceAmbient a') ⟶ X'.functorOfPoints := sourceAmbientMap a'
+  let f : X.functorOfPoints ⟶ Y.functorOfPoints := a
+  let f' : X'.functorOfPoints ⟶ Y'.functorOfPoints := a'
+  let i : X.functorOfPoints ⟶ X'.functorOfPoints := iX
+  let j : Y.functorOfPoints ⟶ Y'.functorOfPoints := iY
+  have hA : f ≫ j = i ≫ f' := sqA.w
+  have hX : q ≫ i = yoneda.map (sourceImmersion iX a') ≫ q' :=
+    ((sourceRep iX).isPullback (sourceAmbientMap a')).w
+  have h' : q' ≫ f' = yoneda.map (ambientReference a') ≫ AtlasInput.map Y' :=
+    liftEtaleAtlas_w a' (AtlasInput.map X') (AtlasInput.map Y')
+      (AtlasInput.representableEtale Y')
+  change q ≫ f ≫ j =
+    yoneda.map (sourceImmersion iX a' ≫ ambientReference a') ≫ AtlasInput.map Y'
+  rw [hA, ← Category.assoc, hX, Category.assoc, h', ← Category.assoc, ← Functor.map_comp]
 
 /-- The reduced reference map is the actual lift into the input's target pullback scheme. -/
 def reference : source iX a' ⟶ target iY :=
@@ -101,7 +112,10 @@ def reference : source iX a' ⟶ target iY :=
 /-- The reduced chart map has the original prescribed algebraic-space map. -/
 private theorem reducedSquare :
     CommSq (sourceMap iX a') (ofOverMap (reference iX iY a a' sqA)) a (targetMap iY) :=
-  sorry
+  ⟨by
+    change sourceMap iX a' ≫ a = yoneda.map (reference iX iY a a' sqA) ≫ targetMap iY
+    simp only [reference, Functor.map_preimage]
+    exact (((targetRep iY).isPullback (AtlasInput.map Y')).lift_fst _ _ _).symm⟩
 
 /-- The source-immersion square is the original input's represented pullback. -/
 theorem sourceSquare :
@@ -111,7 +125,11 @@ theorem sourceSquare :
 /-- The actual two scheme maps restrict to their reduced reference map. -/
 private theorem schemeSquare :
     CommSq (reference iX iY a a' sqA) (sourceImmersion iX a')
-      (targetImmersion iY) (ambientReference a') := sorry
+      (targetImmersion iY) (ambientReference a') := by
+  constructor
+  apply yoneda.map_injective
+  simp only [Functor.map_comp, reference, Functor.map_preimage]
+  exact ((targetRep iY).isPullback (AtlasInput.map Y')).lift_snd _ _ _
 
 /-- First-order thickenings stay first-order on the displayed scheme source chart. -/
 private theorem sourceImmersion_isFirstOrder :
@@ -122,7 +140,12 @@ private theorem targetImmersion_isFirstOrder :
     AlgebraicGeometry.IsFirstOrderThickening (targetImmersion iY).left := sorry
 
 /-- The reduced target atlas is the base change of the supplied etale atlas. -/
-private theorem targetMap_etale : Etale (targetMap iY) := sorry
+private theorem targetMap_etale : Etale (targetMap iY) := by
+  apply etale_of_representedProperty
+  exact (MorphismProperty.relative_isStableUnderBaseChange
+    (MorphismProperty.over (@AlgebraicGeometry.Etale))).of_isPullback
+      ((targetRep iY).isPullback (AtlasInput.map Y')).flip
+      (AtlasInput.representableEtale Y')
 
 /-- The refined source atlas is locally surjective by the supplied atlas covering properties. -/
 private theorem sourceAmbientMap_isLocallySurjective :

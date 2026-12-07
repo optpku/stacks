@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.FirstOrderThickening.AlgebraExtension.InverseImage
@@ -259,6 +253,7 @@ theorem extOneRestrictEquiv_apply (G : ModuleCat.{u} (ofCommRingSheaf JD OD))
       DerivedCategory.Q.obj ((CochainComplex.singleFunctor _ 0).obj
         ((restrictionAlong (commRingStructureMap g)).obj G)))) :
     extOneRestrictEquiv f g G ξ = (derivedPullbackFactorIso f g).hom ≫
-      SheafOfModules.RingedSite.SameSite.extRestrict (commRingStructureMap g) _ G (1 : ℤ) ξ := sorry
+      SheafOfModules.RingedSite.SameSite.extRestrict (commRingStructureMap g) _ G (1 : ℤ) ξ := by
+  rfl
 
 end RingedSite.ToposHom.AlgebraExtension

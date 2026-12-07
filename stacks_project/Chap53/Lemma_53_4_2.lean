@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -28,8 +22,12 @@ variable {k : Type u} [Field k] {X : Scheme.{u}}
 variable (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
   [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
 variable (h_dimension : topologicalKrullDim X = 1)
-variable [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-  (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
+variable [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+  [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+  [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+variable
+  (H : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+    (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂))
 variable (i : ℤ) (K : DerivedQCoh X)
 
 /- Lemma 53.4.2 (1) -/

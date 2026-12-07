@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.LocallySurjective
@@ -42,7 +36,35 @@ def IsLocallyNilpotent {X : RingedSpace.{u}} (I : X.IdealSubobject) : Prop :=
 /-- Local nilpotence of an ideal sheaf is equivalent to local nilpotence of every stalk ideal. -/
 theorem isLocallyNilpotent_iff {X : RingedSpace.{u}} (I : X.IdealSubobject) :
     I.IsLocallyNilpotent ↔
-      ∀ x : X, (idealSheafStalkIdeal I x).IsLocallyNilpotent := sorry
+      ∀ x : X, (idealSheafStalkIdeal I x).IsLocallyNilpotent := by
+  have germ_image (U : Opens X) (x : X) (hx : x ∈ U)
+      (s : I.toModule.val.obj (op U)) :
+      idealSheafStalkToRing I x
+          (TopCat.Presheaf.germ I.toModule.val.presheaf U x hx s) =
+        X.presheaf.germ U x hx
+          (SheafOfModules.Subobject.inclusionApp I (op U) s) := by
+    change (unitStalkLinearMap x).hom
+      (((stalkModuleFunctor x).map I.arrow).hom
+        (TopCat.Presheaf.germ I.toModule.val.presheaf U x hx s)) = _
+    have h := SheafOfModules.stalkFunctorOfCommRing_map_germ
+      (𝒪 := X.sheaf) I.arrow U x hx s
+    exact (congrArg (fun z => (unitStalkLinearMap x).hom z) h).trans
+      (SheafOfModules.unitStalkLinearMap_germ x U hx (I.arrow.val.app (op U) s))
+  constructor
+  · intro h x
+    rw [Ideal.isLocallyNilpotent_iff]
+    intro r hr
+    obtain ⟨s, rfl⟩ := hr
+    obtain ⟨U, hx, s, rfl⟩ :=
+      TopCat.Presheaf.exists_germ_eq I.toModule.val.presheaf s
+    rw [germ_image]
+    exact h U _ (SheafOfModules.RingedSite.IdealSheaf.inclusionApp_mem_sections
+      I (op U) s) x hx
+  · intro h U s hs x hx
+    obtain ⟨t, rfl⟩ :=
+      (SheafOfModules.RingedSite.IdealSheaf.mem_sections I (op U) s).mp hs
+    apply (Ideal.isLocallyNilpotent_iff _).mp (h x)
+    exact ⟨TopCat.Presheaf.germ I.toModule.val.presheaf U x hx t, germ_image U x hx t⟩
 
 end IdealSubobject
 
@@ -62,14 +84,38 @@ theorem isThickening_iff {X X' : RingedSpace.{u}} (i : X ⟶ X') :
     IsThickening i ↔
       IsIso i.hom.base ∧
         TopCat.Presheaf.IsLocallySurjective i.hom.c ∧
-          (Hom.kernelIdealSubobject i).IsLocallyNilpotent := sorry
+          (Hom.kernelIdealSubobject i).IsLocallyNilpotent := by
+  constructor
+  · intro h
+    exact ⟨h.base_isIso, h.c_locallySurjective, h.kernel_locallyNilpotent⟩
+  · rintro ⟨hbase, hsurj, hnil⟩
+    exact ⟨hbase, hsurj, hnil⟩
 
 /-- The identity morphism of a ringed space is a thickening. -/
-instance IsThickening.id (X : RingedSpace.{u}) : IsThickening (𝟙 X) := sorry
+instance IsThickening.id (X : RingedSpace.{u}) : IsThickening (𝟙 X) := by
+  refine ⟨inferInstance, ?_, ?_⟩
+  · apply (TopCat.Presheaf.isLocallySurjective_iff ((𝟙 X : X ⟶ X).hom.c)).mpr
+    intro U t x hx
+    refine ⟨U, le_rfl, ⟨t, ?_⟩, hx⟩
+    simp
+    rfl
+  · intro U s hs x hx
+    have hk : s ∈ SheafOfModules.RingedSite.KernelIdeal.sectionIdeal
+        (Hom.commRingSheafPushforwardMap (𝟙 X)) (op U) :=
+      (congrArg (fun J : Ideal (X.presheaf.obj (op U)) => s ∈ J)
+        (SheafOfModules.RingedSite.KernelIdeal.sections_eq_sectionIdeal
+          (Hom.commRingSheafPushforwardMap (𝟙 X)) (op U))).mp hs
+    have hz : s = 0 := by
+      change ((𝟙 X : X ⟶ X).hom.c.app (op U)).hom s = 0 at hk
+      exact hk
+    rw [hz, map_zero]
+    exact ⟨1, pow_one 0⟩
 
 /-- The underlying map of a thickening of ringed spaces is a homeomorphism. -/
 theorem IsThickening.isHomeomorph_base {X X' : RingedSpace.{u}} (i : X ⟶ X')
-    [IsThickening i] : IsHomeomorph i.hom.base := sorry
+    [IsThickening i] : IsHomeomorph i.hom.base := by
+  exact (TopCat.isIso_iff_isHomeomorph i.hom.base).mp
+    (IsThickening.base_isIso (i := i))
 
 /-- The category of ringed-space thickenings, with commutative squares as morphisms. -/
 abbrev Thickening :=
@@ -84,7 +130,7 @@ def of {X X' : RingedSpace.{u}} (i : X ⟶ X') [IsThickening i] : Thickening.{u}
 
 /-- The defining morphism of a bundled thickening constructed by `Thickening.of`. -/
 theorem of_hom {X X' : RingedSpace.{u}} (i : X ⟶ X') [IsThickening i] :
-    (of i).hom = i := sorry
+    (of i).hom = i := rfl
 
 /-- Construct a morphism of thickenings from its maps on the closed spaces and ambient
 spaces, together with their commutative-square equation. -/
@@ -95,12 +141,12 @@ def homMk {T U : Thickening.{u}} (f : T.left ⟶ U.left) (f' : T.right ⟶ U.rig
 /-- The map on closed spaces of a morphism constructed by `Thickening.homMk`. -/
 theorem homMk_left {T U : Thickening.{u}} (f : T.left ⟶ U.left)
     (f' : T.right ⟶ U.right) (w : f ≫ U.hom = T.hom ≫ f') :
-    (homMk f f' w).left = f := sorry
+    (homMk f f' w).left = f := rfl
 
 /-- The map on ambient spaces of a morphism constructed by `Thickening.homMk`. -/
 theorem homMk_right {T U : Thickening.{u}} (f : T.left ⟶ U.left)
     (f' : T.right ⟶ U.right) (w : f ≫ U.hom = T.hom ≫ f') :
-    (homMk f f' w).right = f' := sorry
+    (homMk f f' w).right = f' := rfl
 
 /-- The kernel ideal sheaf of a bundled thickening: `ℐ = Ker(i^♯)` on the source and
 `𝒥 = Ker(t^♯)` on the target. -/
@@ -111,11 +157,11 @@ namespace Hom
 
 /-- The commutative-square equation satisfied by a morphism of thickenings. -/
 theorem w {T U : Thickening.{u}} (g : T ⟶ U) :
-    g.left ≫ U.hom = T.hom ≫ g.right := sorry
+    g.left ≫ U.hom = T.hom ≫ g.right := MorphismProperty.Arrow.w g
 
 /-- A morphism of thickenings is a commutative square of ringed spaces. -/
 theorem toCommSq {T U : Thickening.{u}} (g : T ⟶ U) :
-    CommSq T.hom g.left g.right U.hom := sorry
+    CommSq T.hom g.left g.right U.hom := ⟨(w g).symm⟩
 
 set_option maxHeartbeats 800000 in
 /-- The pulled-back kernel `(f')^* 𝒥` factors through `ℐ = Ker(i^♯)` as subobjects of
@@ -163,11 +209,13 @@ noncomputable def idealMap {T U : Thickening.{u}} (g : T ⟶ U) :
 /-- The comparison `(f')^* 𝒥 ⟶ ℐ` followed by the inclusion of `ℐ` recovers
 `(f')^* 𝒥 ⟶ 𝒪_{X'}`. -/
 theorem idealMap_arrow {T U : Thickening.{u}} (g : T ⟶ U) :
-    idealMap g ≫ (ker T).arrow = (ker U).pullbackMap g.right := sorry
+    idealMap g ≫ (ker T).arrow = (ker U).pullbackMap g.right :=
+  Subobject.factorThru_arrow _ _ (idealMap_factors g)
 
 /-- The inverse-image ideal `(f')^{-1} 𝒥` is contained in `ℐ = Ker(i^♯)`. -/
 theorem idealMap_le {T U : Thickening.{u}} (g : T ⟶ U) :
-    (ker U).pullback g.right ≤ ker T := sorry
+    (ker U).pullback g.right ≤ ker T := by
+  exact CategoryTheory.Limits.imageSubobject_le _ (idealMap g) (idealMap_arrow g)
 
 end Hom
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
@@ -68,15 +62,6 @@ def canonicalHom (φ : (fiberFunctor f T) ⊡ (fiberFunctor f T)) :
 /-- The inverse structural comparison is the inverse of the stored isomorphism. -/
 theorem canonicalHom_apply (φ : (fiberFunctor f T) ⊡ (fiberFunctor f T)) :
     canonicalHom f φ = φ.iso.inv :=
-  sorry
-
-/-- The inverse structural comparison of the switched triple `(b, a, α)` is
-`α.inv`, a morphism from the image of `a` to the image of `b`. -/
-@[stacks 04TG]
-theorem canonicalHom_eq_inv {S : Scheme.{u}} {X U : GroupoidsOver S} (f : U ⟶ X)
-    {T : Over S} (a b : U.p.Fiber T)
-    (α : (fiberFunctor f T).obj b ≅ (fiberFunctor f T).obj a) :
-    canonicalHom f (ofSwitchedComparison f a b α) = α.inv :=
   sorry
 
 end AlgebraicGeometry

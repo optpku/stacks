@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Determinant.RestrictScalars
 public import ReasLib.Algebra.Category.ModuleCat.Determinant.TwoTerm
+public import ReasLib.LinearAlgebra.ExteriorAlgebra.BaseChange
 
 @[expose] public section
 
@@ -23,8 +18,10 @@ namespace ModuleCat.TwoTermDeterminant
 variable {R₁ R₂ : Type u} [CommRing R₁] [CommRing R₂]
 variable {N₁ M₁ : ModuleCat.{u} R₁} {N₂ M₂ : ModuleCat.{u} R₂}
 
-/-- The underlying transport of a linear map between determinant lines across two scalar-change
-isomorphisms. -/
+/-- Transport between determinant lines by scalar change. The inverse on the source line is
+computed in the exterior algebra using the supplied module isomorphism, followed by projection
+to the source module's top exterior degree. It does not use the admitted invertibility theorem
+for the determinant scalar-change map. -/
 noncomputable def mapRestrictScalarsFun (φ : R₁ →+* R₂)
     (fN : N₁ ⟶ (ModuleCat.restrictScalars φ).obj N₂)
     (fM : M₁ ⟶ (ModuleCat.restrictScalars φ).obj M₂)
@@ -36,12 +33,23 @@ noncomputable def mapRestrictScalarsFun (φ : R₁ →+* R₂)
     [IsIso (ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ fM)]
     (a : det[R₁](N₁) →ₗ[R₁] det[R₁](M₁)) :
     det[R₂](N₂) →ₗ[R₂] det[R₂](M₂) :=
-  (inv (ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ
-        (ModuleCat.Determinant.mapRestrictScalars φ fN)) ≫
-      (ModuleCat.extendScalars φ).map (ModuleCat.ofHom a) ≫
-      ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ
-        (ModuleCat.Determinant.mapRestrictScalars φ fM)).hom
+  letI : Algebra R₁ R₂ := φ.toAlgebra
+  let n := Module.finrank R₁ N₁
+  let projection : ExteriorAlgebra R₁ N₁ →ₗ[R₁] det[R₁](N₁) :=
+    (ModuleCat.Determinant.topInv N₁ n rfl).comp
+      (ModuleCat.exteriorPower.homogeneousProjection N₁ n)
+  let inverseModuleMap :=
+    inv (ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ fN)
+  let inverseExteriorMap := ExteriorAlgebra.map inverseModuleMap.hom
+  let inverseBaseChange := (TensorProduct.isBaseChange R₁ N₁ R₂).exteriorAlgebraEquiv.symm
+  let inverseDeterminantMap := (projection.baseChange R₂).comp
+    (inverseBaseChange.toLinearMap.comp
+      (inverseExteriorMap.toLinearMap.comp (Module.Determinant.ι R₂ N₂)))
+  (ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ
+    (ModuleCat.Determinant.mapRestrictScalars φ fM)).hom.comp
+      ((a.baseChange R₂).comp inverseDeterminantMap)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Transport of maps between two-term determinant lines preserves addition. -/
 theorem mapRestrictScalarsFun_add (φ : R₁ →+* R₂)
     (fN : N₁ ⟶ (ModuleCat.restrictScalars φ).obj N₂)
@@ -54,7 +62,9 @@ theorem mapRestrictScalarsFun_add (φ : R₁ →+* R₂)
     [IsIso (ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars φ fM)]
     (a b : det[R₁](N₁) →ₗ[R₁] det[R₁](M₁)) :
     mapRestrictScalarsFun φ fN fM (a + b) =
-      mapRestrictScalarsFun φ fN fM a + mapRestrictScalarsFun φ fN fM b := sorry
+      mapRestrictScalarsFun φ fN fM a + mapRestrictScalarsFun φ fN fM b := by
+  simp only [mapRestrictScalarsFun, LinearMap.baseChange_add, LinearMap.add_comp,
+    LinearMap.comp_add]
 
 /-- Transport of maps between two-term determinant lines is semilinear over the ring map. -/
 theorem mapRestrictScalarsFun_smul (φ : R₁ →+* R₂)

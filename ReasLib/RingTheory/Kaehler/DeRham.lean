@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.DifferentialOperator.DeRham
+public import ReasLib.LinearAlgebra.ExteriorPower.RestrictScalars
 public import ReasLib.LinearAlgebra.Quotient.Descent
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Data.Fintype.Quotient
@@ -560,13 +555,81 @@ def basicSymbols (b : B →+* B') (p : ℕ) : Free B p →ₛₗ[b] Free B' p :=
   (Finsupp.lmapDomain B' B' (basicIndex b p)).comp
     (Finsupp.mapRange.linearMap b.toSemilinearMap)
 
+/-- The canonical free map applies the ring homomorphism to coefficients and entries. -/
+theorem basicSymbols_single (b : B →+* B') (p : ℕ) (x : Generator B p) (c : B) :
+    basicSymbols b p (Finsupp.single x c) =
+      Finsupp.single (basicIndex b p x) (b c) := by
+  simp [basicSymbols]
+
 /-- A commuting ring square preserves evaluation relations on basic forms. -/
 theorem basicSymbols_relations (a : A →+* A') (b : B →+* B')
     (h : (algebraMap A' B').comp a = b.comp (algebraMap A B)) (p : ℕ) :
     relations A B p ≤ (relations A' B' p).comap (basicSymbols b p) := by
-  sorry
+  letI := a.toAlgebra
+  letI := b.toAlgebra
+  letI := ((algebraMap A' B').comp a).toAlgebra
+  letI : IsScalarTower A A' B' := IsScalarTower.of_algebraMap_eq' rfl
+  letI : IsScalarTower A B B' := IsScalarTower.of_algebraMap_eq' h
+  letI : SMulCommClass A' B B' := SMulCommClass.of_commMonoid A' B B'
+  let κ := KaehlerDifferential.map A A' B B'
+  obtain ⟨F, hF⟩ : ∃ F : exteriorPower.form B Ω[B⁄A] p →ₛₗ[b]
+      exteriorPower.form B' Ω[B'⁄A'] p,
+      ∀ x : Generator B p,
+        F (DifferentialOperator.DeRham.basicForm (D A B) p x.1 x.2) =
+          DifferentialOperator.DeRham.basicForm (D A' B') p (b x.1) (fun i ↦ b (x.2 i)) := by
+    rcases p with _ | _ | p
+    · change ∃ F : B →ₛₗ[b] B', ∀ x : Generator B 0, F (x.1 * 1) = b x.1 * 1
+      refine ⟨b.toSemilinearMap, ?_⟩
+      intro x
+      simp
+    · change ∃ F : Ω[B⁄A] →ₛₗ[b] Ω[B'⁄A'], ∀ x : Generator B 1,
+        F (x.1 • D A B (x.2 0)) = b x.1 • D A' B' (b (x.2 0))
+      refine ⟨{ toFun := κ, map_add' := κ.map_add, map_smul' := ?_ }, ?_⟩
+      · intro c x
+        rw [κ.map_smul, ← IsScalarTower.algebraMap_smul B' c (κ x)]
+        rfl
+      · intro x
+        change κ (x.1 • D A B (x.2 0)) = b x.1 • D A' B' (b (x.2 0))
+        rw [κ.map_smul, ← IsScalarTower.algebraMap_smul B' x.1]
+        exact congrArg (fun ω : Ω[B'⁄A'] ↦ b x.1 • ω)
+          (KaehlerDifferential.map_D A A' B B' (x.2 0))
+    · let F₀ := exteriorPower.restrictScalarsMap (R := B) (S := B') (p + 2) κ
+      refine ⟨{ toFun := F₀, map_add' := F₀.map_add, map_smul' := F₀.map_smul }, ?_⟩
+      intro x
+      change F₀ (x.1 • exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i))) =
+        b x.1 • exteriorPower.ιMulti B' (p + 2) (fun i ↦ D A' B' (b (x.2 i)))
+      rw [F₀.map_smul]
+      change b x.1 • (show ⋀[B']^(p + 2) Ω[B'⁄A'] from
+        F₀ (exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i)))) = _
+      congr 1
+      have hι : F₀ (exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i))) =
+          (exteriorPower.ιMulti B' (p + 2) (fun i ↦ κ (D A B (x.2 i))) :
+            RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) :=
+        @exteriorPower.alternatingMapLinearEquiv_apply_ιMulti B _ (p + 2) Ω[B⁄A]
+          (RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) _ _ _
+          (RestrictScalars.module B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) _ _
+      have hκ : (fun i : Fin (p + 2) ↦ κ (D A B (x.2 i))) =
+          (fun i ↦ D A' B' (b (x.2 i))) := by
+        funext i
+        exact KaehlerDifferential.map_D A A' B B' (x.2 i)
+      exact hι.trans (congrArg (fun m ↦ (exteriorPower.ιMulti B' (p + 2) m :
+        RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A']))) hκ)
+  let E := Finsupp.linearCombination B fun x : Generator B p ↦
+    DifferentialOperator.DeRham.basicForm (D A B) p x.1 x.2
+  let E' := Finsupp.linearCombination B' fun x : Generator B' p ↦
+    DifferentialOperator.DeRham.basicForm (D A' B') p x.1 x.2
+  have heval (y : Free B p) : E' (basicSymbols b p y) = F (E y) := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add y z hy hz => simp [map_add, hy, hz]
+    | single x c => simp [E, E', basicSymbols_single, basicIndex, hF]
+  intro y hy
+  change E y = 0 at hy
+  change E' (basicSymbols b p y) = 0
+  rw [heval, hy, map_zero]
 
-/-- The actual quotient map on forms for a commuting ring square. -/
+/-- The canonical quotient map on forms for a commuting ring square.
+`DeRham.Map` re-exports this construction as `KaehlerDifferential.DeRham.formMap`. -/
 def presentedMap (a : A →+* A') (b : B →+* B')
     (h : (algebraMap A' B').comp a = b.comp (algebraMap A B)) (p : ℕ) :
     Form A B p →ₛₗ[b] Form A' B' p :=

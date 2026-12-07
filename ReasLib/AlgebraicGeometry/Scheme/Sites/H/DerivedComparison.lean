@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.AbelianComparison
@@ -61,7 +55,9 @@ def abelianSmallHExactSquare (f : X ⟶ Y) :
 instance comparisonTopologyPushforwardAb_hasRightDerivedFunctor (X : Scheme.{u}) :
     (comparisonTopologyPushforwardAb etale_le_h X).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor (hPrecoverage.toGrothendieck.over X)
+    (comparisonTopologyPushforwardAb etale_le_h X)
 
 /-- Cocontinuous direct image of abelian sheaves on big h slices. -/
 abbrev hPushforwardAb (f : X ⟶ Y) :
@@ -81,7 +77,9 @@ theorem hPushforwardAb_eq (f : X ⟶ Y) :
 instance hPushforwardAb_hasRightDerivedFunctor (f : X ⟶ Y) :
     (hPushforwardAb f).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf (hPrecoverage.toGrothendieck.over X) AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor (hPrecoverage.toGrothendieck.over X)
+    (hPushforwardAb f)
 
 /-- Bounded-below derived inverse image `π_X⁻¹` on `D⁺`. -/
 def plusPiInverseImage (X : Scheme.{u}) :
@@ -130,11 +128,12 @@ def plusSmallHPushforwardHom (f : X ⟶ Y) :
     Adjunction.Derived.Plus.right (AlgebraicGeometry.Scheme.PhComparison.smallPushforwardAb f) ⋙ plusAInverseImage Y ⟶
       plusAInverseImage X ⋙ Adjunction.Derived.Plus.right (hPushforwardAb f) :=
   DerivedBaseChange.map
-    (Adjunction.Derived.Plus.adjunction (AlgebraicGeometry.Scheme.PhComparison.smallPullbackExact f)
+    (DerivedModels.adjunction X.smallEtaleTopology
+      (AlgebraicGeometry.Scheme.PhComparison.smallPullbackExact f)
       (AlgebraicGeometry.Scheme.PhComparison.smallPushforwardAb f)
       ((smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
         Y.smallEtaleTopology X.smallEtaleTopology))
-    (Adjunction.Derived.Plus.adjunction
+    (DerivedModels.adjunction (hPrecoverage.toGrothendieck.over X)
       (hPrecoverage.toGrothendieck.overMapPullbackExact f)
       (hPushforwardAb f)
       (hPrecoverage.toGrothendieck.overMapCocontinuousAdjunction

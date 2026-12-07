@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap10.Lemma_10_75_3_Support.Core
@@ -32,7 +26,8 @@ variable {R : Type u} [Ring R]
 theorem totalToRowCokernel_quasiIso
     (A : HomologicalComplex₂ (ModuleCat R) (down ℕ) (down ℕ))
     (hrows : RowsResolve A) :
-    QuasiIso (totalToRowCokernel A) := sorry
+    QuasiIso (totalToRowCokernel A) :=
+  ModuleCat.TorBalance.totalToRowCokernel_quasiIso A hrows
 
 @[stacks 00M1 "row comparison quasi-isomorphism"]
 #check @totalToRowCokernel_quasiIso

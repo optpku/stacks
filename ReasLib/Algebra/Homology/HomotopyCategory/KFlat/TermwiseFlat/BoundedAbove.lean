@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.BoundedAbove
@@ -37,6 +31,7 @@ canonical full subcategory of K-flat termwise-flat models. -/
 theorem of_boundedAbove {K : HomotopyCategory C (ComplexShape.up ℤ)}
     (hFlat : HomologicalComplex.IsTermwiseFlat K.as)
     (hbounded : CochainComplex.minus C K.as) :
-    HomotopyCategory.KFlat.termwiseFlat C K := sorry
+    HomotopyCategory.KFlat.termwiseFlat C K := by
+  exact ⟨hFlat.isKFlat_of_boundedAbove hbounded, hFlat⟩
 
 end CategoryTheory.HomotopyCategory.KFlat.TermwiseFlat

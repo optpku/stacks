@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.CompleteLocal
@@ -50,14 +44,20 @@ def of (ideal : ℕ → Ideal R.carrier) (antitone : Antitone ideal)
 theorem spec (I : AdicIdealFiltration R) :
     Antitone I.ideal ∧ (∀ n, I.ideal n ≤ maximalIdeal R) ∧
       (∀ n, ∃ m, I.ideal m ≤ maximalIdeal R ^ (n + 1)) ∧
-      (∀ n, ∃ m, maximalIdeal R ^ (m + 1) ≤ I.ideal n) := sorry
+      (∀ n, ∃ m, maximalIdeal R ^ (m + 1) ≤ I.ideal n) := by
+  exact ⟨I.antitone, I.le_maximal, I.exists_le_pow, I.exists_pow_le⟩
 
 /-- Characterization of ideal families that define admissible filtrations. -/
 theorem spec_iff (J : ℕ → Ideal R.carrier) :
     (∃ I : AdicIdealFiltration R, I.ideal = J) ↔
       Antitone J ∧ (∀ n, J n ≤ maximalIdeal R) ∧
         (∀ n, ∃ m, J m ≤ maximalIdeal R ^ (n + 1)) ∧
-        (∀ n, ∃ m, maximalIdeal R ^ (m + 1) ≤ J n) := sorry
+        (∀ n, ∃ m, maximalIdeal R ^ (m + 1) ≤ J n) := by
+  constructor
+  · rintro ⟨I, rfl⟩
+    exact I.spec
+  · rintro ⟨hanti, hmax, hle, hpow⟩
+    exact ⟨of J hanti hmax hle hpow, rfl⟩
 
 /-- The positive maximal-adic powers form an admissible filtration. -/
 def maximalAdic (R : CompleteLocalAlgCat Λ k) : AdicIdealFiltration R where
@@ -69,7 +69,7 @@ def maximalAdic (R : CompleteLocalAlgCat Λ k) : AdicIdealFiltration R where
 
 /-- The ideals in the standard maximal-adic filtration. -/
 theorem maximalAdic_ideal (R : CompleteLocalAlgCat Λ k) (n : ℕ) :
-    (maximalAdic R).ideal n = maximalIdeal R ^ (n + 1) := sorry
+    (maximalAdic R).ideal n = maximalIdeal R ^ (n + 1) := rfl
 
 variable (I : AdicIdealFiltration R)
 
@@ -96,7 +96,13 @@ theorem quotient_isLocalRing (n : ℕ) : IsLocalRing (R.carrier ⧸ I.ideal n) :
     Ideal.Quotient.mk_surjective
 
 /-- The quotient by a filtration stage is Artinian. -/
-theorem quotient_isArtinianRing (n : ℕ) : IsArtinianRing (R.carrier ⧸ I.ideal n) := sorry
+theorem quotient_isArtinianRing (n : ℕ) : IsArtinianRing (R.carrier ⧸ I.ideal n) := by
+  obtain ⟨m, hm⟩ := I.exists_pow_le n
+  letI := R.isLocalRing
+  letI : IsArtinianRing (R.carrier ⧸ maximalIdeal R ^ (m + 1)) :=
+    @CompleteLocalAlgCat.instIsArtinianRing_quotient_maximalIdeal_pow
+      R.carrier R.carrier.commRing R.isNoetherianRing R.isLocalRing m
+  exact (Ideal.Quotient.factor_surjective hm).isArtinianRing
 
 /-- The residue-field identification of a filtration quotient with `k`. -/
 noncomputable def truncationResidueFieldIso (n : ℕ) :
@@ -125,18 +131,27 @@ noncomputable def truncation (n : ℕ) : ArtinianLocalAlgCat Λ k :=
 
 /-- The carrier of a filtration truncation is its ideal quotient. -/
 theorem truncation_carrier (n : ℕ) :
-    (I.truncation n).carrier = (R.carrier ⧸ I.ideal n) := sorry
+    (I.truncation n).carrier = (R.carrier ⧸ I.ideal n) := rfl
 
 /-- The local, Artinian, and residue-field data of a filtration truncation. -/
 theorem truncation_spec (n : ℕ) :
     IsArtinianRing (I.truncation n).carrier ∧ IsLocalRing (I.truncation n).carrier ∧
-      (I.truncation n).residueFieldIso = I.truncationResidueFieldIso n := sorry
+      (I.truncation n).residueFieldIso = I.truncationResidueFieldIso n := by
+  exact ⟨I.quotient_isArtinianRing n, I.quotient_isLocalRing n, rfl⟩
 
 /-- The factor map between successive filtration quotients is local. -/
 theorem truncationMap_isLocalHom (n : ℕ) :
     IsLocalHom (@Ideal.Quotient.factorₐ Λ R.carrier inferInstance inferInstance R.algebra
       (I.ideal (n + 1)) (I.ideal n) inferInstance inferInstance
-      (I.antitone n.le_succ)) := sorry
+      (I.antitone n.le_succ)) := by
+  letI := R.isLocalRing
+  letI := I.quotient_isLocalRing (n + 1)
+  letI := I.quotient_isLocalRing n
+  letI := I.quotient_nontrivial n
+  let h : IsLocalHom (Ideal.Quotient.factor (I.antitone n.le_succ)) :=
+    IsLocalHom.of_surjective _ (Ideal.Quotient.factor_surjective _)
+  refine ⟨fun x hx ↦ h.map_nonunit x ?_⟩
+  simpa only [Ideal.Quotient.factorₐ_apply] using hx
 
 /-- The factor map between successive filtration quotients respects residue identifications. -/
 theorem truncationMap_residue_compat (n : ℕ) :
@@ -145,7 +160,12 @@ theorem truncationMap_residue_compat (n : ℕ) :
       (@Ideal.Quotient.factorₐ Λ R.carrier inferInstance inferInstance R.algebra
         (I.ideal (n + 1)) (I.ideal n) inferInstance inferInstance
         (I.antitone n.le_succ)) (I.truncationMap_isLocalHom n) =
-      ArtinianLocalAlgCat.residueIsoHom (I.truncation (n + 1)) := sorry
+      ArtinianLocalAlgCat.residueIsoHom (I.truncation (n + 1)) := by
+  apply DFunLike.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rfl
 
 /-- The projection between successive filtration quotients. -/
 noncomputable def truncationMap (n : ℕ) :
@@ -161,7 +181,7 @@ theorem truncationMap_hom (n : ℕ) :
     (I.truncationMap n).hom =
       @Ideal.Quotient.factorₐ Λ R.carrier inferInstance inferInstance R.algebra
         (I.ideal (n + 1)) (I.ideal n) inferInstance inferInstance
-        (I.antitone n.le_succ) := sorry
+        (I.antitone n.le_succ) := rfl
 
 /-- Decidability of containment in a maximal-adic power. -/
 @[reducible] noncomputable def lePowDecidable (n : ℕ) :
@@ -192,7 +212,17 @@ theorem stageIndex_mono (n : ℕ) : I.stageIndex n ≤ I.stageIndex (n + 1) :=
 theorem truncationComparison_isLocalHom (n : ℕ) :
     IsLocalHom (@Ideal.Quotient.factorₐ Λ R.carrier inferInstance inferInstance R.algebra
       (I.ideal (I.stageIndex n)) (CompleteLocalAlgCat.maximalIdeal R ^ (n + 1))
-      inferInstance inferInstance (I.stageIndex_le n)) := sorry
+      inferInstance inferInstance (I.stageIndex_le n)) := by
+  letI := R.isLocalRing
+  letI := I.quotient_isLocalRing (I.stageIndex n)
+  letI : IsLocalRing (R.carrier ⧸ maximalIdeal R ^ (n + 1)) :=
+    CompleteLocalAlgCat.instIsLocalRing_quotient_maximalIdeal_pow R.carrier n
+  letI : Nontrivial (R.carrier ⧸ maximalIdeal R ^ (n + 1)) :=
+    CompleteLocalAlgCat.instNontrivial_quotient_maximalIdeal_pow R.carrier n
+  let h : IsLocalHom (Ideal.Quotient.factor (I.stageIndex_le n)) :=
+    IsLocalHom.of_surjective _ (Ideal.Quotient.factor_surjective _)
+  refine ⟨fun x hx ↦ h.map_nonunit x ?_⟩
+  simpa only [Ideal.Quotient.factorₐ_apply] using hx
 
 /-- The comparison to a maximal-adic quotient respects residue identifications. -/
 theorem truncationComparison_residue_compat (n : ℕ) :
@@ -202,7 +232,12 @@ theorem truncationComparison_residue_compat (n : ℕ) :
         (I.ideal (I.stageIndex n)) (CompleteLocalAlgCat.maximalIdeal R ^ (n + 1))
         inferInstance inferInstance (I.stageIndex_le n))
       (I.truncationComparison_isLocalHom n) =
-      ArtinianLocalAlgCat.residueIsoHom (I.truncation (I.stageIndex n)) := sorry
+      ArtinianLocalAlgCat.residueIsoHom (I.truncation (I.stageIndex n)) := by
+  apply DFunLike.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rfl
 
 /-- The quotient comparison from a selected filtration stage to a maximal-adic stage. -/
 noncomputable def truncationComparison (n : ℕ) :
@@ -218,7 +253,7 @@ theorem truncationComparison_hom (n : ℕ) :
     (I.truncationComparison n).hom =
       @Ideal.Quotient.factorₐ Λ R.carrier inferInstance inferInstance R.algebra
         (I.ideal (I.stageIndex n)) (CompleteLocalAlgCat.maximalIdeal R ^ (n + 1))
-        inferInstance inferInstance (I.stageIndex_le n) := sorry
+        inferInstance inferInstance (I.stageIndex_le n) := rfl
 
 end AdicIdealFiltration
 

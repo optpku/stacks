@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.RingTheory.KrullDimension.Polynomial
+public import Mathlib.RingTheory.KrullDimension.Field
 public import ReasLib.RingTheory.Ideal.AssociatedGraded.DegreeZero
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -34,6 +30,42 @@ namespace Ideal.AssociatedGraded.Presentation
 
 variable {R : Type u} [CommRing R]
 variable {ι : Type v}
+
+/-- Every coefficient of an element of the defining ideal lies one step
+further down the adic filtration. This uses the explicit quotient-Rees model,
+independently of any regularity or homogeneous-piece comparison. -/
+theorem coeff_mem_pow_succ (I : Ideal R) {p : reesAlgebra I}
+    (hp : p ∈ AssociatedGraded.definingIdeal I) (n : ℕ) :
+    p.1.coeff n ∈ I ^ (n + 1) := by
+  let J : Ideal (reesAlgebra I) :=
+    { carrier := {q | ∀ i, q.1.coeff i ∈ I ^ (i + 1)}
+      zero_mem' := by
+        intro i
+        simp
+      add_mem' := by
+        intro p q hp hq i
+        change (p.1 + q.1).coeff i ∈ I ^ (i + 1)
+        rw [Polynomial.coeff_add]
+        exact (I ^ (i + 1)).add_mem (hp i) (hq i)
+      smul_mem' := by
+        intro p q hq i
+        change (p.1 * q.1).coeff i ∈ I ^ (i + 1)
+        rw [Polynomial.coeff_mul]
+        apply Ideal.sum_mem
+        rintro ⟨j, k⟩ hjk
+        have hdeg : j + (k + 1) = i + 1 := by
+          have := Finset.mem_antidiagonal.mp hjk
+          omega
+        rw [← hdeg, pow_add]
+        exact Ideal.mul_mem_mul (p.2 j) (hq k) }
+  have hle : AssociatedGraded.definingIdeal I ≤ J := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro r hr i
+    change (Polynomial.C r).coeff i ∈ I ^ (i + 1)
+    by_cases hi : i = 0
+    · simpa [hi] using hr
+    · simp [Polynomial.coeff_C, hi]
+  exact hle hp n
 
 /-- Polynomial evaluation in the degree-one classes of a family in `I`. -/
 @[stacks 00NO "associated graded polynomial presentation map"]
@@ -85,6 +117,44 @@ theorem map_surjective {I : Ideal R} (x : ι → I)
   have hqp' : q = p := Subtype.ext hqp
   subst q
   exact hq
+
+/-- A generating family gives a presentation without zero divisors whenever
+its specified presentation map is injective and the coefficient quotient is
+a domain. This is a proposition: no inverse map is selected. -/
+theorem noZeroDivisors_of_map_injective {I : Ideal R} [IsDomain (R ⧸ I)]
+    (x : ι → I) (hI : I ≤ Ideal.span (Set.range fun i ↦ (x i : R)))
+    (hinj : Function.Injective (map x)) : NoZeroDivisors (AssociatedGraded.ring I) := by
+  constructor
+  intro a b hab
+  obtain ⟨p, rfl⟩ := map_surjective x hI a
+  obtain ⟨q, rfl⟩ := map_surjective x hI b
+  have hpq : p * q = 0 := hinj (by simpa only [map_mul, map_zero] using hab)
+  rcases eq_zero_or_eq_zero_of_mul_eq_zero hpq with hp | hq
+  · left
+    simp [hp]
+  · right
+    simp [hq]
+
+/-- The dimension comparison needed to certify a specified polynomial
+presentation. A nonzero kernel element would drop the dimension by at least
+one. The lower bound on the target is an explicit, separate obligation. -/
+theorem map_injective_of_dimension {I : Ideal R} [I.IsMaximal] {d : ℕ}
+    (x : Fin d → I) (hI : I ≤ Ideal.span (Set.range fun i ↦ (x i : R)))
+    (hdim : (d : WithBot ℕ∞) ≤ ringKrullDim (AssociatedGraded.ring I)) :
+    Function.Injective (map x) := by
+  letI : Field (R ⧸ I) := Ideal.Quotient.field I
+  apply (injective_iff_map_eq_zero (map x)).mpr
+  intro p hp
+  by_contra hne
+  have hdrop := ringKrullDim_succ_le_of_surjective (map x).toRingHom
+    (map_surjective x hI) (mem_nonZeroDivisors_iff_ne_zero.mpr hne) hp
+  have hpoly : ringKrullDim (MvPolynomial (Fin d) (R ⧸ I)) = d := by
+    simp [MvPolynomial.ringKrullDim_of_isNoetherianRing]
+  rw [hpoly] at hdrop
+  have hbad : (d : WithBot ℕ∞) + 1 ≤ d :=
+    (add_le_add hdim (le_refl (1 : WithBot ℕ∞))).trans hdrop
+  have hnat : d + 1 ≤ d := by exact_mod_cast hbad
+  exact Nat.not_succ_le_self d hnat
 
 /-- A preimage under the canonical presentation, chosen only from its proved
 surjectivity. No injectivity or regularity certificate is used to select this

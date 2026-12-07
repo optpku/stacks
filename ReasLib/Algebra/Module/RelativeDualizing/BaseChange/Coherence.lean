@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.RelativeDualizing.BaseChange
@@ -12,11 +6,13 @@ public import ReasLib.Algebra.Module.RelativeDualizing.Comparison
 @[expose] public section
 
 open AlgebraicGeometry
+open scoped Algebra.DualModule TensorProduct TensorProduct.Right
 
 universe u v
 
 namespace Algebra.RelativeDualizingModule
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Base change is natural with respect to compatible refinements of finite open models. -/
 theorem baseChangeOf_comparison
     (A A₁ : Type u) (P₀ P₁ Q₀ Q₁ B B₁ : Type v)
@@ -50,17 +46,61 @@ theorem baseChangeOf_comparison
       (IsScalarTower.toAlgHom A P₀ Q₀).toLinearMap)
     (h_finiteModel₁ : IsBaseChange A₁
       (IsScalarTower.toAlgHom A P₁ Q₁).toLinearMap)
+    (h_inj : Function.Injective (algebraMap P₁ B))
+    (h_inj₁ : Function.Injective (algebraMap Q₁ B₁))
     (i : P₀ →ₐ[A] P₁) (i₁ : Q₀ →ₐ[A₁] Q₁)
     (h_triangle : (algebraMap P₁ B).comp i.toRingHom = algebraMap P₀ B)
     (h_triangle₁ : (algebraMap Q₁ B₁).comp i₁.toRingHom = algebraMap Q₀ B₁)
     (x : RelativeDualizingModule.of A P₁ B h_quasiFinite h_openP₁) :
     baseChangeOf A A₁ P₀ B Q₀ B₁ h_quasiFinite h_quasiFinite₁
         h_openP₀ h_openQ₀ h_baseChange h_finiteModel₀
-        (comparison A P₀ P₁ B h_quasiFinite h_openP₀ h_openP₁ i h_triangle x) =
-      comparison A₁ Q₀ Q₁ B₁ h_quasiFinite₁ h_openQ₀ h_openQ₁ i₁ h_triangle₁
+        (comparison A P₀ P₁ B h_quasiFinite h_openP₀ h_openP₁ h_inj i h_triangle x) =
+      comparison A₁ Q₀ Q₁ B₁ h_quasiFinite₁ h_openQ₀ h_openQ₁ h_inj₁ i₁ h_triangle₁
         (baseChangeOf A A₁ P₁ B Q₁ B₁ h_quasiFinite h_quasiFinite₁
-          h_openP₁ h_openQ₁ h_baseChange h_finiteModel₁ x) := sorry
+          h_openP₁ h_openQ₁ h_baseChange h_finiteModel₁ x) := by
+  letI : Algebra.IsPushout A A₁ P₀ Q₀ := ⟨h_finiteModel₀⟩
+  let e := Algebra.IsPushout.equiv A A₁ P₀ Q₀
+  let j : Q₀ →ₐ[A₁] Q₁ :=
+    (Algebra.TensorProduct.lift (Algebra.ofId A₁ Q₁)
+      ((IsScalarTower.toAlgHom A P₁ Q₁).comp i) (fun _ _ ↦ mul_comm _ _)).comp
+        e.symm.toAlgHom
+  have jp (p : P₀) : j (algebraMap P₀ Q₀ p) = algebraMap P₁ Q₁ (i p) := by
+    simp [j, e, Algebra.IsPushout.equiv_symm_algebraMap_right]
+  have hj : (algebraMap Q₁ B₁).comp j.toRingHom = algebraMap Q₀ B₁ := by
+    have H : (IsScalarTower.toAlgHom A₁ Q₁ B₁).comp j =
+        IsScalarTower.toAlgHom A₁ Q₀ B₁ := by
+      apply AlgHom.toLinearMap_injective
+      apply h_finiteModel₀.algHom_ext
+      intro p
+      change algebraMap Q₁ B₁ (j (algebraMap P₀ Q₀ p)) =
+        algebraMap Q₀ B₁ (algebraMap P₀ Q₀ p)
+      rw [jp, ← IsScalarTower.algebraMap_apply P₁ Q₁ B₁,
+        IsScalarTower.algebraMap_apply P₁ B B₁,
+        ← IsScalarTower.algebraMap_apply P₀ Q₀ B₁,
+        IsScalarTower.algebraMap_apply P₀ B B₁]
+      exact congrArg (algebraMap B B₁) (congrArg (fun f : P₀ →+* B ↦ f p) h_triangle)
+    exact congrArg AlgHom.toRingHom H
+  have dual (f : Module.Dual A P₁) :
+      h_finiteModel₀.toDual (f.comp i.toLinearMap) =
+        (h_finiteModel₁.toDual f).comp j.toLinearMap := by
+    apply h_finiteModel₀.algHom_ext
+    intro p
+    change h_finiteModel₀.toDual (f.comp i.toLinearMap)
+      ((IsScalarTower.toAlgHom A P₀ Q₀).toLinearMap p) =
+        h_finiteModel₁.toDual f (j (algebraMap P₀ Q₀ p))
+    rw [h_finiteModel₀.toDual_comp_apply, jp]
+    exact (h_finiteModel₁.toDual_comp_apply f (i p)).symm
+  rw [← comparison_eq A₁ Q₀ Q₁ B₁ h_quasiFinite₁ h_openQ₀ h_openQ₁ h_inj₁ j i₁ hj h_triangle₁]
+  dsimp +instances only [RelativeDualizingModule.of, Algebra.DualModule.of, ModuleCat.of] at x ⊢
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul f b =>
+      change h_finiteModel₀.toDual (f.comp i.toLinearMap) ⊗ₜ[Q₀] algebraMap B B₁ b =
+        ((h_finiteModel₁.toDual f).comp j.toLinearMap) ⊗ₜ[Q₀] algebraMap B B₁ b
+      rw [dual]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Successive base changes agree with the direct base change under compatible
 base-change hypotheses. -/
 theorem baseChangeOf_trans
@@ -111,6 +151,28 @@ theorem baseChangeOf_trans
         (baseChangeOf A A₁ P B P₁ B₁ h_quasiFinite h_quasiFinite₁
           h_open h_open₁ h_baseChange₀₁ h_finiteModel₀₁ x) =
       baseChangeOf A A₂ P B P₂ B₂ h_quasiFinite h_quasiFinite₂
-        h_open h_open₂ h_baseChange₀₂ h_finiteModel₀₂ x := sorry
+        h_open h_open₂ h_baseChange₀₂ h_finiteModel₀₂ x := by
+  have dual (f : Module.Dual A P) :
+      h_finiteModel₁₂.toDual (h_finiteModel₀₁.toDual f) = h_finiteModel₀₂.toDual f := by
+    apply h_finiteModel₀₂.algHom_ext
+    intro p
+    change h_finiteModel₁₂.toDual (h_finiteModel₀₁.toDual f) (algebraMap P P₂ p) =
+      h_finiteModel₀₂.toDual f (algebraMap P P₂ p)
+    conv_lhs => rw [IsScalarTower.algebraMap_apply P P₁ P₂]
+    change h_finiteModel₁₂.toDual (h_finiteModel₀₁.toDual f)
+      ((IsScalarTower.toAlgHom A₁ P₁ P₂).toLinearMap
+        ((IsScalarTower.toAlgHom A P P₁).toLinearMap p)) =
+      h_finiteModel₀₂.toDual f ((IsScalarTower.toAlgHom A P P₂).toLinearMap p)
+    rw [h_finiteModel₁₂.toDual_comp_apply, h_finiteModel₀₁.toDual_comp_apply,
+      h_finiteModel₀₂.toDual_comp_apply, ← IsScalarTower.algebraMap_apply A A₁ A₂]
+  dsimp +instances only [RelativeDualizingModule.of, Algebra.DualModule.of, ModuleCat.of] at x ⊢
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul f b =>
+      change h_finiteModel₁₂.toDual (h_finiteModel₀₁.toDual f) ⊗ₜ[P₂]
+        algebraMap B₁ B₂ (algebraMap B B₁ b) =
+          h_finiteModel₀₂.toDual f ⊗ₜ[P₂] algebraMap B B₂ b
+      rw [dual, ← IsScalarTower.algebraMap_apply B B₁ B₂]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Algebra.RelativeDualizingModule

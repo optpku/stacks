@@ -1,12 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import stacks_project.Chap10.Lemma_10_127_13.Index
+public import stacks_project.Chap10.Lemma_10_127_13.TailApproximation
+public import stacks_project.Chap10.Lemma_10_127_13.MixedTargetStages
+public import stacks_project.Chap10.Lemma_10_127_13.MixedTargetColimit
+public import stacks_project.Chap10.Lemma_10_127_13.ModuleTailSystem
 public import ReasLib.RingTheory.LocalRing.ULift
 
 @[expose] public section
@@ -677,7 +674,8 @@ of finite presentation over `R`, and `M` is a finitely presented `S`-module, the
 directed approximation of `f` by local ring maps whose source stages are essentially of finite
 type over `ℤ`, whose target stages are essentially of finite type over the corresponding source
 stages, whose transition base changes are localizations at prime ideals, together with finite
-stage modules whose base changes recover the later stages and the limiting module `M`. -/
+stage modules with compatible transitions and a cocone whose colimit is `M`. The base-change
+isomorphisms are induced by these same transitions and cocone maps. -/
 @[stacks 00QX]
 theorem exists_localEssFinitePresentationModuleApproximation
     [_root_.Module.FinitePresentation S M]

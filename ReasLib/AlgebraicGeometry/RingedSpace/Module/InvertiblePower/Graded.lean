@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Graded.Algebra
@@ -45,7 +39,8 @@ noncomputable def mulSection
     (L : X.Modules) [isInvertibleObject L] (U : (Opens X)ᵒᵖ) (m n : ℤ)
     (x : (L ^⊗ m).val.obj U) (y : (L ^⊗ n).val.obj U) :
     (L ^⊗ (m + n)).val.obj U :=
-  (((addIso L m n).hom.val.app U).hom) (tensorSection X.sheaf U x y)
+  (((addIso L m n).hom.val.app U).hom)
+    (SheafOfModules.RingedSite.tensorSection X.sheaf U x y)
 
 /-- Multiplication of integral-power sections is additive in the right argument. -/
 theorem mulSection_add_right

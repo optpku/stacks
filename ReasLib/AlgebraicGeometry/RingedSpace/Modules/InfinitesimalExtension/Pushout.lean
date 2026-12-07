@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.CommSq
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
@@ -16,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.Topology.Sheaves.Functors
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Sections
+public import ReasLib.Algebra.Homology.ShortComplex.Pushout
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.UnderlyingSheaf
 public import ReasLib.AlgebraicGeometry.RingedSpace.Modules.InfinitesimalExtension
 
@@ -132,13 +128,18 @@ def pushoutAbelian {F K1 K2 : X.Modules}
     X1.carrier.Sheaf AddCommGrpCat.{u} :=
   Limits.pushout (transportedι F'2) (transportedκ κ)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The two legs of the transported extension square agree after projection to `i₁_* ℱ`. -/
 theorem transported_desc_comm {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     transportedι F'2 ≫ transportedπ F'2 =
       transportedκ κ ≫ (0 : (underlyingAbelian X1).obj ((i1 _*).obj K1) ⟶
-        (underlyingAbelian X1).obj ((i1 _*).obj F)) := sorry
+        (underlyingAbelian X1).obj ((i1 _*).obj F)) := by
+  simp [transportedι, transportedπ, underlyingAbelian, ← Category.assoc,
+    ← CategoryTheory.Functor.map_comp, F'2.w]
+  rw [(SheafOfModules.toSheaf X2.ringCatSheaf).map_zero]
+  simp
 
 /-- Projection of the abelian pushout onto `i₁_* ℱ`. -/
 def pushoutAbelianπ {F K1 K2 : X.Modules}
@@ -165,7 +166,8 @@ theorem infinitesimalMapCommSq_iff {F K1 K2 : X.Modules}
     (κ : K2 ⟶ K1) :
     infinitesimalMapCommSq c1 c2 κ ↔
       infinitesimalMap_restrict (i1 ≫ h) c2 ≫ κ =
-        tensorHom (idealMapComp i1 h) (𝟙 F) ≫ infinitesimalMap_restrict i1 c1 := sorry
+        tensorHom (idealMapComp i1 h) (𝟙 F) ≫ infinitesimalMap_restrict i1 c1 := by
+  exact ⟨fun hc ↦ hc.w, fun hc ↦ ⟨hc⟩⟩
 
 /-- The `ℱ'₂`-leg of the abelian pushout, as a map of abelian sheaves on `X'₁`. -/
 def pushoutInlSheaf {F K1 K2 : X.Modules}
@@ -278,13 +280,41 @@ def transportedSectionHomInv {F K2 : X.Modules}
     Fsheaf.obj.map (eqToHom (congrArg Opposite.op
       (isOpenEmbedding_functor_obj_eq_thickeningOpen i1 h hf U.unop)))
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Pushforward along a topological isomorphism is an equivalence of sheaf categories. -/
+theorem sheafPushforward_isEquivalence_of_iso {A : Type*} [Category* A]
+    {S T : TopCat.{u}} (H : S ≅ T) :
+    (TopCat.Sheaf.pushforward A H.hom).IsEquivalence := by
+  let E := TopCat.Presheaf.presheafEquivOfIso A H
+  let e : S.Sheaf A ≌ T.Sheaf A :=
+    CategoryTheory.Equivalence.mk (TopCat.Sheaf.pushforward A H.hom)
+      (TopCat.Sheaf.pushforward A H.inv)
+      (NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _ (E.unitIso.app M.obj)) (by
+        intro M N f
+        apply CategoryTheory.Sheaf.hom_ext
+        exact E.unitIso.hom.naturality f.hom))
+      (NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _ (E.counitIso.app M.obj)) (by
+        intro M N f
+        apply CategoryTheory.Sheaf.hom_ext
+        exact E.counitIso.hom.naturality f.hom))
+  exact e.isEquivalence_functor
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The identification of sections transported along the thickening homeomorphism is an
 isomorphism. -/
 theorem transportedSectionHom_isIso {F K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2)
     (U : (TopologicalSpace.Opens X1.carrier)ᵒᵖ) :
-    IsIso (transportedSectionHom F'2 U) := sorry
+    IsIso (transportedSectionHom F'2 U) := by
+  letI : (TopCat.Sheaf.pushforward AddCommGrpCat.{u} h.hom.base).IsEquivalence :=
+    sheafPushforward_isEquivalence_of_iso (thickeningBaseIso i1 h)
+  let η := (TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u}
+    h.hom.base).unit.app ((underlyingAbelian X2).obj F'2.module)
+  haveI : IsIso η := inferInstance
+  haveI : IsIso η.hom := (sheafToPresheaf _ _).map_isIso η
+  dsimp only [transportedSectionHom]
+  infer_instance
 
 /-- Actual action of a section of the second thickening on the transported
 middle term, conjugated by the adjunction identification along `thickeningBaseIso`. -/
@@ -312,7 +342,7 @@ def c1Correction {F K1 K2 : X.Modules}
     (s' : (transportedModule F'2).obj.obj U) :
     ((i1 _*).obj K1).val.obj U :=
   hom (c1.val.app U)
-    (tensorSection X1.sheaf U (idealSectionOfDifference U a b hb)
+    (SheafOfModules.RingedSite.tensorSection X1.sheaf U (idealSectionOfDifference U a b hb)
       (hom ((transportedπ F'2).hom.app U) s'))
 
 /-- Local action on a class from the middle term: act by the compatible lift
@@ -357,8 +387,10 @@ def generatorBiprod {F K1 K2 : X.Modules}
     ((underlyingAbelian X1).obj ((i1 _*).obj K1)).obj.obj U
   map f := biprod.map ((transportedModule F'2).obj.map f)
     (((underlyingAbelian X1).obj ((i1 _*).obj K1)).obj.map f)
-  map_id _ := sorry
-  map_comp _ _ := sorry
+  map_id U := by
+    apply biprod.hom_ext <;> simp
+  map_comp f g := by
+    apply biprod.hom_ext <;> simp [Category.assoc]
 
 /-- The canonical map from generating pairs `(s', x)` to the abelian pushout. -/
 def generatorBiprodToPushout {F K1 K2 : X.Modules}
@@ -367,16 +399,54 @@ def generatorBiprodToPushout {F K1 K2 : X.Modules}
     generatorBiprod κ F'2 ⟶ (pushoutAbelian κ F'2).obj where
   app U := biprod.desc ((pushoutInlSheaf κ F'2).hom.app U)
     ((pushoutInrSheaf κ F'2).hom.app U)
-  naturality := sorry
+  naturality := by
+    intro U V f
+    apply biprod.hom_ext' <;>
+      simp [generatorBiprod, ← NatTrans.naturality]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Classes of the abelian pushout are locally represented by pairs from the transported
 middle term and `i₁_* 𝒦₁`. -/
 theorem isLocallySurjective_generatorBiprodToPushout {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     IsLocallySurjective (Opens.grothendieckTopology X1.carrier)
-      (generatorBiprodToPushout κ F'2) := sorry
+      (generatorBiprodToPushout κ F'2) := by
+  let A := transportedModule F'2
+  let B := (underlyingAbelian X1).obj ((i1 _*).obj K1)
+  let q : A ⊞ B ⟶ pushoutAbelian κ F'2 :=
+    biprod.desc (pushoutInlSheaf κ F'2) (pushoutInrSheaf κ F'2)
+  haveI : Epi q := ⟨fun f g he ↦ by
+    apply Limits.pushout.hom_ext
+    · simpa only [q, ← Category.assoc, biprod.inl_desc, pushoutInlSheaf] using
+        congrArg (fun k ↦ (biprod.inl : A ⟶ A ⊞ B) ≫ k) he
+    · simpa only [q, ← Category.assoc, biprod.inr_desc, pushoutInrSheaf] using
+        congrArg (fun k ↦ (biprod.inr : B ⟶ A ⊞ B) ≫ k) he⟩
+  let p : (A ⊞ B).obj ⟶ generatorBiprod κ F'2 :=
+    { app := fun U ↦ biprod.lift
+        ((biprod.fst : A ⊞ B ⟶ A).hom.app U)
+        ((biprod.snd : A ⊞ B ⟶ B).hom.app U)
+      naturality := by
+        intro U V f
+        apply biprod.hom_ext
+        · simpa [generatorBiprod, A, B, Category.assoc] using
+            (biprod.fst : A ⊞ B ⟶ A).hom.naturality f
+        · simpa [generatorBiprod, A, B, Category.assoc] using
+            (biprod.snd : A ⊞ B ⟶ B).hom.naturality f }
+  have fac : p ≫ generatorBiprodToPushout κ F'2 = q.hom := by
+    apply NatTrans.ext
+    funext U
+    change biprod.lift _ _ ≫ biprod.desc _ _ =
+      ((sheafToPresheaf _ _) ⋙ (evaluation _ _).obj U).map q
+    dsimp only [q]
+    rw [biprod.lift_desc, biprod.desc_eq, Functor.map_add,
+      Functor.map_comp, Functor.map_comp]
+    rfl
+  letI : IsLocallySurjective (Opens.grothendieckTopology X1.carrier) q.hom :=
+    (TopCat.Sheaf.isLocallySurjective_iff_epi q).mpr inferInstance
+  exact isLocallySurjective_of_isLocallySurjective_fac _ fac
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `(i1 ≫ h)^♯` as a map of presheaves on `X'₁`, after identifying underlying spaces
 along the thickening homeomorphism. Defined as `i₁^♯ ∘ h^♯`, so the thickening
 triangle is definitional on sections. -/
@@ -389,7 +459,27 @@ def transportedI2Sharp (i1 : X ⟶ X1) [IsFirstOrderThickening i1]
       (X1.sheaf.obj).map
         (eqToHom (congrArg Opposite.op (thickeningOpen_preimage_eq i1 h U.unop))) ≫
       (commRingSheafPushforwardMap i1).hom.app U
-  naturality := sorry
+  naturality := by
+    intro U V f
+    let p := (Opens.map (thickeningBaseIso i1 h).inv).op.map f
+    let eU := eqToHom (congrArg Opposite.op
+      (thickeningOpen_preimage_eq i1 h U.unop))
+    let eV := eqToHom (congrArg Opposite.op
+      (thickeningOpen_preimage_eq i1 h V.unop))
+    change X2.presheaf.map p ≫
+        ((h.hom.c).app _ ≫ X1.presheaf.map eV ≫
+          (commRingSheafPushforwardMap i1).hom.app V) =
+      ((h.hom.c).app _ ≫ X1.presheaf.map eU ≫
+        (commRingSheafPushforwardMap i1).hom.app U) ≫ _
+    have he : (Opens.map h.hom.base).op.map p ≫ eV = eU ≫ f :=
+      Subsingleton.elim _ _
+    simp only [← Category.assoc, (h.hom.c).naturality]
+    change ((h.hom.c.app _ ≫ X1.presheaf.map ((Opens.map h.hom.base).op.map p)) ≫
+        X1.presheaf.map eV) ≫ (commRingSheafPushforwardMap i1).hom.app V = _
+    rw [Category.assoc (h.hom.c.app _), ← Functor.map_comp, he, Functor.map_comp]
+    simp only [Category.assoc]
+    exact congrArg (fun k ↦ h.hom.c.app _ ≫ X1.presheaf.map eU ≫ k)
+      ((i1.hom.c).naturality f)
 
 /-- On sections, transported `(i1 ≫ h)^♯` is `i₁^♯ ∘ h^♯`. -/
 theorem transportedI2Sharp_app_eq_i1Sharp_hSharp
@@ -408,10 +498,60 @@ theorem transportedI2Sharp_app_eq_i1Sharp_hSharp
         ((X1.sheaf.obj).map
           (eqToHom (congrArg Opposite.op (thickeningOpen_preimage_eq i1 h U.unop)))) b))
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Local surjectivity of `(i1 ≫ h)^♯` transports along the thickening homeomorphism. -/
 theorem isLocallySurjective_transportedI2Sharp :
     IsLocallySurjective (Opens.grothendieckTopology X1.carrier)
-      (transportedI2Sharp i1 h) := sorry
+      (transportedI2Sharp i1 h) := by
+  let H := thickeningBaseIso i1 h
+  let E := Opens.mapMapIso H
+  let K := Opens.map H.inv
+  let f := Functor.whiskerLeft K.op (i1 ≫ h).hom.c
+  haveI : IsLocallySurjective (Opens.grothendieckTopology X1.carrier) f := by
+    constructor
+    intro U s x hx
+    have hx' : H.hom x ∈ K.obj U := by
+      change (TopCat.homeoOfIso H).symm ((TopCat.homeoOfIso H) x) ∈ U
+      simpa using hx
+    obtain ⟨V, g, ⟨b, hb⟩, hxV⟩ :=
+      (IsThickening.c_locallySurjective (i := i1 ≫ h)).imageSieve_mem s (H.hom x) hx'
+    let V' := (Opens.map H.hom).obj V
+    let g' : V' ⟶ U := (Opens.map H.hom).map g ≫ E.counitIso.hom.app U
+    refine ⟨V', g', ⟨X2.presheaf.map (E.unitIso.inv.app V).op b, ?_⟩, hxV⟩
+    change (i1 ≫ h).hom.c.app _ (X2.presheaf.map (E.unitIso.inv.app V).op b) =
+      ((TopCat.Presheaf.pushforward CommRingCat (i1 ≫ h).hom.base).obj X.presheaf).map (K.map g').op s
+    refine (NatTrans.naturality_apply (i1 ≫ h).hom.c
+      (E.unitIso.inv.app V).op b).trans ?_
+    refine (congrArg
+      (fun t ↦ ((TopCat.Presheaf.pushforward CommRingCat (i1 ≫ h).hom.base).obj X.presheaf).map
+        (E.unitIso.inv.app V).op t) hb).trans ?_
+    have he : E.unitIso.inv.app V ≫ g = K.map g' := Subsingleton.elim _ _
+    have he' := congrArg (fun k ↦
+      ((TopCat.Presheaf.pushforward CommRingCat (i1 ≫ h).hom.base).obj X.presheaf).map k.op s) he
+    simp only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply] at he'
+    convert! he' using 1
+  let e : K ⋙ Opens.map (i1 ≫ h).hom.base ≅ Opens.map i1.hom.base :=
+    NatIso.ofComponents (fun U ↦ eqToIso
+      (congrArg (fun V ↦ (Opens.map i1.hom.base).obj V)
+        (thickeningOpen_preimage_eq i1 h U))) (by intros; apply Subsingleton.elim)
+  let e' := Functor.isoWhiskerRight (NatIso.op e.symm) X.presheaf
+  have fac : f ≫ e'.hom = transportedI2Sharp i1 h := by
+    apply NatTrans.ext
+    funext U
+    let eU := eqToHom (congrArg Opposite.op
+      (thickeningOpen_preimage_eq i1 h U.unop))
+    change (h.hom.c.app _ ≫ i1.hom.c.app _) ≫
+        ((TopCat.Presheaf.pushforward CommRingCat i1.hom.base).obj X.presheaf).map eU =
+      (h.hom.c.app _ ≫ X1.presheaf.map eU) ≫ i1.hom.c.app U
+    have hn := (i1.hom.c).naturality eU
+    change X1.presheaf.map eU ≫ i1.hom.c.app U =
+      i1.hom.c.app _ ≫
+        ((TopCat.Presheaf.pushforward CommRingCat i1.hom.base).obj X.presheaf).map eU at hn
+    rw [Category.assoc]
+    exact congrArg (fun k ↦ h.hom.c.app _ ≫ k) hn.symm
+  rw [← fac]
+  infer_instance
 
 /-- The image of a section of `𝒪_{X'₁}` under `i₁^♯`, as a section of `i₁_* 𝒪_X`. -/
 def i1SharpSection (i1 : X ⟶ X1) (U : (Opens X1.carrier)ᵒᵖ)
@@ -437,7 +577,12 @@ theorem pushoutActionSieve_mem {F K1 K2 : X.Modules}
     (U : (TopologicalSpace.Opens X1.carrier)ᵒᵖ)
     (a : (X1.sheaf.obj).obj U) (s : (pushoutAbelian κ F'2).obj.obj U) :
     pushoutActionSieve κ F'2 U a s ∈
-      Opens.grothendieckTopology X1.carrier U.unop := sorry
+      Opens.grothendieckTopology X1.carrier U.unop := by
+  letI := isLocallySurjective_transportedI2Sharp (i1 := i1) (h := h)
+  letI := isLocallySurjective_generatorBiprodToPushout κ F'2
+  exact (Opens.grothendieckTopology X1.carrier).intersection_covering
+    (imageSieve_mem _ (transportedI2Sharp i1 h) (i1SharpSection i1 U a))
+    (imageSieve_mem _ (generatorBiprodToPushout κ F'2) s)
 
 /-- A chosen local lift of `i₁^♯(a)` through `(i1 ≫ h)^♯` on an arrow of the action sieve. -/
 def localCompatibleLift {F K1 K2 : X.Modules}
@@ -482,7 +627,10 @@ theorem pushoutAbelian_isTypeSheaf {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     Presieve.IsSheaf (Opens.grothendieckTopology X1.carrier)
-      (pushoutAbelianType κ F'2) := sorry
+      (pushoutAbelianType κ F'2) := by
+  exact (isSheaf_iff_isSheaf_of_type _ _).mp
+    (Presheaf.isSheaf_comp_of_isSheaf _ _ (CategoryTheory.forget AddCommGrpCat.{u})
+      (pushoutAbelian κ F'2).property)
 
 /-- Local action of `a` on a generating pair, using a lift of `i₁^♯(a)` through
 `(i1 ≫ h)^♯`. -/
@@ -559,7 +707,8 @@ theorem transportedModule_desc_comm {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     transportedιModule F'2 ≫ transportedπModule F'2 =
-      transportedκModule κ ≫ (0 : (i1 _*).obj K1 ⟶ (i1 _*).obj F) := sorry
+      transportedκModule κ ≫ (0 : (i1 _*).obj K1 ⟶ (i1 _*).obj F) := by
+  simp [transportedιModule, transportedπModule, ← Category.assoc, ← Functor.map_comp, F'2.w]
 
 /-- Objectwise `𝒪_{X'₁}`-action on the abelian pushout, amalgamating the local-lift
 formula along the covering sieve supplied by local surjectivity of `(i1 ≫ h)^♯`.
@@ -631,8 +780,10 @@ theorem pushoutSMul_eq_smul {F K1 K2 : X.Modules}
     (U : (TopologicalSpace.Opens X1.carrier)ᵒᵖ)
     (r : (X1.ringCatSheaf.obj).obj U)
     (s : (pushoutModule c1 κ hc F'2).val.obj U) :
-    pushoutSMul c1 κ hc F'2 U r s = r • s := sorry
+    pushoutSMul c1 κ hc F'2 U r s = r • s := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- On an open with an explicit compatible scalar lift and an explicit pair
 representative, the local-lift action plus the kernel correction is the two-leg
 formula for the omitted `𝒪_{X'₁}`-action. -/
@@ -649,7 +800,9 @@ theorem actionOnClassFrom_add_kernel {F K1 K2 : X.Modules}
       hom ((pushoutInlSheaf κ F'2).hom.app U) (transportedSMul F'2 U b s') +
         hom ((pushoutInrSheaf κ F'2).hom.app U)
           (c1Correction c1 F'2 U a b hb s' +
-            hom (ModuleCat.smul (((i1 _*).obj K1).val.obj U) a) x) := sorry
+            hom (ModuleCat.smul (((i1 _*).obj K1).val.obj U) a) x) := by
+  dsimp only [actionOnClassFrom, actionOnKernel]
+  rw [add_assoc, AddMonoidHom.map_add]
 
 /-- The inclusion `i₁_* 𝒦₁ ⟶` the pushout module is the `𝒦₁`-leg of the abelian
 pushout, as an `𝒪_{X'₁}`-linear map. -/
@@ -678,7 +831,8 @@ theorem pushoutModule_toSheaf {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
-    (underlyingAbelian X1).obj (pushoutModule c1 κ hc F'2) = pushoutAbelian κ F'2 := sorry
+    (underlyingAbelian X1).obj (pushoutModule c1 κ hc F'2) = pushoutAbelian κ F'2 := by
+  rfl
 
 /-- The inclusion of `i₁_* 𝒦₁` forgets to the `𝒦₁`-leg of the abelian pushout. -/
 theorem pushoutι_toSheaf {F K1 K2 : X.Modules}
@@ -686,7 +840,8 @@ theorem pushoutι_toSheaf {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
-    (underlyingAbelian X1).map (pushoutι c1 κ hc F'2) = pushoutInrSheaf κ F'2 := sorry
+    (underlyingAbelian X1).map (pushoutι c1 κ hc F'2) = pushoutInrSheaf κ F'2 := by
+  rfl
 
 /-- The projection onto `i₁_* ℱ` forgets to the abelian pushout projection. -/
 theorem pushoutπ_toSheaf {F K1 K2 : X.Modules}
@@ -694,7 +849,8 @@ theorem pushoutπ_toSheaf {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
-    (underlyingAbelian X1).map (pushoutπ c1 κ hc F'2) = pushoutAbelianπ κ F'2 := sorry
+    (underlyingAbelian X1).map (pushoutπ c1 κ hc F'2) = pushoutAbelianπ κ F'2 := by
+  rfl
 
 /-- On a class coming from the transported middle term, the amalgamated action is
 the local-lift formula. -/
@@ -711,6 +867,7 @@ theorem pushoutSMul_spec {F K1 K2 : X.Modules}
     pushoutSMul c1 κ hc F'2 U a (hom ((pushoutInlSheaf κ F'2).hom.app U) s') =
       actionOnClassFrom c1 κ F'2 U a b hb s' := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The two legs of a morphism of extensions agree after transport to the abelian
 pushout of the target. -/
 theorem pushoutMapSheaf_comm {F K1 K2 : X.Modules}
@@ -720,7 +877,10 @@ theorem pushoutMapSheaf_comm {F K1 K2 : X.Modules}
     transportedι F'2 ≫
         ((pullbackAlong h).map ((underlyingAbelian X2).map φ.hom) ≫
           pushoutInlSheaf κ G'2) =
-      transportedκ κ ≫ pushoutInrSheaf κ G'2 := sorry
+      transportedκ κ ≫ pushoutInrSheaf κ G'2 := by
+  dsimp only [transportedι, underlyingAbelian]
+  rw [← Category.assoc, ← Functor.map_comp, ← Functor.map_comp, φ.comm_ι]
+  exact Limits.pushout.condition
 
 /-- The abelian comparison of pushed-out middle terms induced by a morphism of
 infinitesimal extensions. -/
@@ -750,10 +910,89 @@ theorem pushoutMapHom_toSheaf {F K1 K2 : X.Modules}
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     {F'2 G'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2} (φ : Hom F'2 G'2) :
-    (underlyingAbelian X1).map (pushoutMapHom c1 κ hc φ) = pushoutMapSheaf κ φ := sorry
+    (underlyingAbelian X1).map (pushoutMapHom c1 κ hc φ) = pushoutMapSheaf κ φ := by
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The abelian pushout remains short exact after equipping it with its descended module
+structure, since forgetting that structure preserves and reflects exactness. -/
+theorem pushout_shortExact {F K1 K2 : X.Modules}
+    (c1 : kernelIdealSheaf i1 ⊗ (i1 _*).obj F ⟶ (i1 _*).obj K1)
+    {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
+    (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
+    (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2)
+    (w : pushoutι c1 κ hc F'2 ≫ pushoutπ c1 κ hc F'2 = 0) :
+    (ShortComplex.mk (pushoutι c1 κ hc F'2) (pushoutπ c1 κ hc F'2) w).ShortExact := by
+  letI : (TopCat.Sheaf.pushforward AddCommGrpCat.{u} h.hom.base).IsEquivalence :=
+    sheafPushforward_isEquivalence_of_iso (thickeningBaseIso i1 h)
+  letI : (pullbackAlong h).IsEquivalence :=
+    Adjunction.isEquivalence_left_of_isEquivalence_right
+      (TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} h.hom.base)
+  letI (Y : RingedSpace.{u}) : (underlyingAbelian Y).Faithful := by
+    change (SheafOfModules.toSheaf Y.ringCatSheaf).Faithful
+    infer_instance
+  letI (Y : RingedSpace.{u}) : PreservesFiniteLimits (underlyingAbelian Y) := by
+    change PreservesFiniteLimits (SheafOfModules.toSheaf Y.ringCatSheaf)
+    infer_instance
+  letI (Y : RingedSpace.{u}) : PreservesFiniteColimits (underlyingAbelian Y) := by
+    change PreservesFiniteColimits (SheafOfModules.toSheaf Y.ringCatSheaf)
+    letI : PreservesColimits (SheafOfModules.toSheaf Y.ringCatSheaf) :=
+      SheafOfModules.toSheaf_preservesColimits Y.ringCatSheaf
+    infer_instance
+  let P := underlyingAbelian X2 ⋙ pullbackAlong h
+  letI : PreservesFiniteLimits P := by
+    dsimp only [P]
+    infer_instance
+  letI : PreservesFiniteColimits P := by
+    dsimp only [P]
+    infer_instance
+  let q (M : X.Modules) :=
+    (pullbackAlong h).map ((underlyingAbelian X2).map ((pushforwardCompIso i1 h).hom.app M)) ≫
+      (pullbackAlong h).map (toSheaf_pushforward ((i1 _*).obj M)) ≫
+        transportedCounit ((underlyingAbelian X1).obj ((i1 _*).obj M))
+  haveI (M : X.Modules) : IsIso (q M) := by
+    haveI : IsIso ((underlyingAbelian X2).map ((pushforwardCompIso i1 h).hom.app M)) :=
+      (underlyingAbelian X2).map_isIso _
+    haveI : IsIso ((pullbackAlong h).map
+        ((underlyingAbelian X2).map ((pushforwardCompIso i1 h).hom.app M))) :=
+      (pullbackAlong h).map_isIso _
+    haveI : IsIso (toSheaf_pushforward (h := h) ((i1 _*).obj M)) := by
+      change IsIso (𝟙 _)
+      infer_instance
+    haveI : IsIso ((pullbackAlong h).map (toSheaf_pushforward (h := h) ((i1 _*).obj M))) :=
+      (pullbackAlong h).map_isIso _
+    haveI : IsIso (transportedCounit (h := h)
+        ((underlyingAbelian X1).obj ((i1 _*).obj M))) := by
+      dsimp only [transportedCounit]
+      infer_instance
+    dsimp only [q]
+    infer_instance
+  have wi : transportedι F'2 ≫ transportedπ F'2 = 0 := by
+    simpa only [comp_zero] using transported_desc_comm (𝟙 K2) F'2
+  let R := ShortComplex.mk (transportedι F'2) (transportedπ F'2) wi
+  let S := (ShortComplex.mk F'2.ι F'2.π F'2.w).map P
+  let e : S ≅ R := ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (asIso (q F))
+    (by simp [S, R, P, transportedι])
+    (by simp [S, R, P, q, transportedπ, Category.assoc])
+  have hR : R.ShortExact :=
+    ShortComplex.shortExact_of_iso e (F'2.shortExact.map_of_exact P)
+  have wo : pushoutInrSheaf κ F'2 ≫ pushoutAbelianπ κ F'2 = 0 := by
+    exact pushout.inr_desc _ _ _
+  have hA := ShortComplex.shortExact_of_isPushout
+    (transportedι F'2) (transportedπ F'2) wi hR
+    (transportedκ κ) (pushoutInlSheaf κ F'2) (pushoutInrSheaf κ F'2)
+    (IsPushout.of_hasPushout _ _) (pushoutAbelianπ κ F'2)
+    (pushout.inl_desc _ _ _) wo
+  let S' := ShortComplex.mk (pushoutι c1 κ hc F'2) (pushoutπ c1 κ hc F'2) w
+  have hS' : (S'.map (underlyingAbelian X1)).ShortExact := hA
+  exact { exact := (S'.exact_map_iff_of_faithful (underlyingAbelian X1)).mp hS'.exact
+          mono_f := (underlyingAbelian X1).mono_of_mono_map hS'.mono_f
+          epi_g := (underlyingAbelian X1).epi_of_epi_map hS'.epi_g }
+
 
 /-! The canonical pushout extension and its functoriality. -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Push an infinitesimal extension along a compatible morphism of kernel modules and a
 morphism of first-order thickenings. The middle module has the underlying abelian sheaf
 pushout and the scalar action descended from compatible local lifts. -/
@@ -766,8 +1005,16 @@ def pushout {F K1 K2 : X.Modules}
   module := pushoutModule c1 κ hc F'2
   ι := pushoutι c1 κ hc F'2
   π := pushoutπ c1 κ hc F'2
-  w := sorry
-  shortExact := sorry
+  w := by
+    apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+    rw [Functor.map_comp, Functor.map_zero]
+    change pushoutInrSheaf κ F'2 ≫ pushoutAbelianπ κ F'2 = 0
+    exact Limits.pushout.inr_desc _ _ _
+  shortExact := pushout_shortExact c1 κ hc F'2 (by
+    apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+    rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_zero]
+    change pushoutInrSheaf κ F'2 ≫ pushoutAbelianπ κ F'2 = 0
+    exact Limits.pushout.inr_desc _ _ _)
   infMap_eq := sorry
 
 /-- The canonical map from the transported middle abelian sheaf to the pushed-out middle
@@ -790,7 +1037,8 @@ theorem isPushout_pushout {F K1 K2 : X.Modules}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     IsPushout (transportedι F'2) (transportedκ κ)
-      (pushoutInl c1 κ hc F'2) (pushoutInrSheaf κ F'2) := sorry
+      (pushoutInl c1 κ hc F'2) (pushoutInrSheaf κ F'2) := by
+  exact IsPushout.of_hasPushout _ _
 
 /-- A morphism of infinitesimal extensions gives maps on the transported middle sheaf and
 kernel module that agree on their common domain in the abelian pushout. -/
@@ -803,8 +1051,10 @@ theorem pushoutMap_desc_comm {F K1 K2 : X.Modules}
     transportedι F'2 ≫
         ((pullbackAlong h).map ((underlyingAbelian X2).map φ.hom) ≫
           pushoutInl c1 κ hc G'2) =
-      transportedκ κ ≫ pushoutInrSheaf κ G'2 := sorry
+      transportedκ κ ≫ pushoutInrSheaf κ G'2 := by
+  exact pushoutMapSheaf_comm κ φ
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The morphism of pushed-out infinitesimal extensions induced by a morphism of the
 original extensions, fixing the kernel and quotient. -/
 def pushoutMap {F K1 K2 : X.Modules}
@@ -814,17 +1064,47 @@ def pushoutMap {F K1 K2 : X.Modules}
     {F'2 G'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2} (φ : Hom F'2 G'2) :
     Hom (pushout c1 κ hc F'2) (pushout c1 κ hc G'2) where
   hom := pushoutMapHom c1 κ hc φ
-  comm_ι := sorry
-  comm_π := sorry
+  comm_ι := by
+    apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+    rw [Functor.map_comp]
+    change pushoutInrSheaf κ F'2 ≫ pushoutMapSheaf κ φ = pushoutInrSheaf κ G'2
+    exact Limits.pushout.inr_desc _ _ _
+  comm_π := by
+    apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+    rw [Functor.map_comp]
+    change pushoutMapSheaf κ φ ≫ pushoutAbelianπ κ G'2 = pushoutAbelianπ κ F'2
+    apply Limits.pushout.hom_ext
+    · simp only [pushoutMapSheaf, pushoutInlSheaf, Category.assoc,
+        Limits.pushout.inl_desc_assoc, pushoutAbelianπ, Limits.pushout.inl_desc]
+      simp [transportedπ, ← Category.assoc, ← Functor.map_comp, φ.comm_π]
+    · simp [pushoutMapSheaf, pushoutInrSheaf, pushoutAbelianπ]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Pushout of infinitesimal extensions preserves identity morphisms. -/
 theorem pushoutMap_id {F K1 K2 : X.Modules}
     (c1 : kernelIdealSheaf i1 ⊗ (i1 _*).obj F ⟶ (i1 _*).obj K1)
     {c2 : kernelIdealSheaf (i1 ≫ h) ⊗ ((i1 ≫ h) _*).obj F ⟶ ((i1 ≫ h) _*).obj K2}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
-    pushoutMap c1 κ hc (Hom.id F'2) = Hom.id (pushout c1 κ hc F'2) := sorry
+    pushoutMap c1 κ hc (Hom.id F'2) = Hom.id (pushout c1 κ hc F'2) := by
+  suffices (pushoutMap c1 κ hc (Hom.id F'2)).hom = 𝟙 _ by
+    change (pushoutMap c1 κ hc (Hom.id F'2)).hom =
+      (Hom.id (pushout c1 κ hc F'2)).hom at this
+    generalize pushoutMap c1 κ hc (Hom.id F'2) = φ at *
+    generalize Hom.id (pushout c1 κ hc F'2) = ψ at *
+    cases φ
+    cases ψ
+    congr
+  apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+  change pushoutMapSheaf κ (Hom.id F'2) = (underlyingAbelian X1).map (𝟙 (pushoutModule c1 κ hc F'2))
+  rw [(SheafOfModules.toSheaf X1.ringCatSheaf).map_id]
+  change pushoutMapSheaf κ (Hom.id F'2) = 𝟙 (pushoutAbelian κ F'2)
+  apply Limits.pushout.hom_ext <;>
+    simp [pushoutMapSheaf, pushoutInlSheaf, pushoutInrSheaf, Hom.id]
+  · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  · exact (Category.comp_id _).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Pushout of infinitesimal extensions preserves composition of morphisms. -/
 theorem pushoutMap_comp {F K1 K2 : X.Modules}
     (c1 : kernelIdealSheaf i1 ⊗ (i1 _*).obj F ⟶ (i1 _*).obj K1)
@@ -833,7 +1113,23 @@ theorem pushoutMap_comp {F K1 K2 : X.Modules}
     {F'2 G'2 H'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2}
     (φ : Hom F'2 G'2) (ψ : Hom G'2 H'2) :
     pushoutMap c1 κ hc (Hom.comp φ ψ) =
-      Hom.comp (pushoutMap c1 κ hc φ) (pushoutMap c1 κ hc ψ) := sorry
+      Hom.comp (pushoutMap c1 κ hc φ) (pushoutMap c1 κ hc ψ) := by
+  suffices (pushoutMap c1 κ hc (Hom.comp φ ψ)).hom =
+      (pushoutMap c1 κ hc φ).hom ≫ (pushoutMap c1 κ hc ψ).hom by
+    change (pushoutMap c1 κ hc (Hom.comp φ ψ)).hom =
+      (Hom.comp (pushoutMap c1 κ hc φ) (pushoutMap c1 κ hc ψ)).hom at this
+    generalize pushoutMap c1 κ hc (Hom.comp φ ψ) = α at *
+    generalize Hom.comp (pushoutMap c1 κ hc φ) (pushoutMap c1 κ hc ψ) = β at *
+    cases α
+    cases β
+    congr
+  apply (SheafOfModules.toSheaf X1.ringCatSheaf).map_injective
+  change pushoutMapSheaf κ (Hom.comp φ ψ) =
+    (underlyingAbelian X1).map ((pushoutMap c1 κ hc φ).hom ≫ (pushoutMap c1 κ hc ψ).hom)
+  rw [Functor.map_comp]
+  change pushoutMapSheaf κ (Hom.comp φ ψ) = pushoutMapSheaf κ φ ≫ pushoutMapSheaf κ ψ
+  apply Limits.pushout.hom_ext <;>
+    simp [pushoutMapSheaf, pushoutInlSheaf, pushoutInrSheaf, Hom.comp]
 
 /-- The infinitesimal map of the pushed-out extension equals the prescribed target map. -/
 theorem pushout_infinitesimalMap {F K1 K2 : X.Modules}
@@ -842,7 +1138,8 @@ theorem pushout_infinitesimalMap {F K1 K2 : X.Modules}
     (κ : K2 ⟶ K1) (hc : infinitesimalMapCommSq c1 c2 κ)
     (F'2 : InfinitesimalExtension (i1 ≫ h) F K2 c2) :
     infinitesimalMap i1 (pushout c1 κ hc F'2).ι (pushout c1 κ hc F'2).π
-        (pushout c1 κ hc F'2).w (pushout c1 κ hc F'2).shortExact = c1 := sorry
+        (pushout c1 κ hc F'2).w (pushout c1 κ hc F'2).shortExact = c1 := by
+  exact (pushout c1 κ hc F'2).infMap_eq
 
 end InfinitesimalExtension
 end AlgebraicGeometry.RingedSpace.Modules

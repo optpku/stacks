@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Functoriality.Perfect
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.TorDimension
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.InjectiveDimension
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.InternalHom.Coherent
@@ -35,10 +30,11 @@ theorem comparison_isIso_of_source_isPerfect {X : Scheme.{u}}
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]
     [KFlat.IsLocalization X.toRingedSpace]
-    (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (K L M : ModuleDerived.Quasicoherent X)
     (hM : RingedSpace.ModuleDerived.IsPerfect M.obj) :
-    IsIso (MonoidalClosed.TensorInternalHom.comparisonOf H K.obj L.obj M.obj) := sorry
+    IsIso (MonoidalClosed.TensorInternalHom.comparisonOf
+      (RingedSpace.ModuleDerived.InternalHom.monoidalClosed X.toRingedSpace)
+      K.obj L.obj M.obj) := sorry
 
 /-- The tensor-left comparison morphism is an isomorphism when its tensor factor is perfect. -/
 theorem comparison_isIso_of_tensor_isPerfect {X : Scheme.{u}}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived
@@ -71,12 +65,12 @@ def directImageCompGlobalSectionsIso :
       Hom.moduleGlobalSectionsAdditiveFunctor.{w} X ≅
     Hom.moduleGlobalSectionsAdditiveFunctor.{w} (site K.simplicial) :=
   isoWhiskerLeft (toAmbient K.simplicial).modulePushforward
-      (eqToIso (Hom.moduleGlobalSectionsForget_eq.{w} X).symm) ≪≫
+      (Hom.ModuleSections.globalSectionsForgetIso.{w} X).symm ≪≫
     isoWhiskerRight (toAmbient K.simplicial).moduleGlobalSectionsPushforwardIso
       (forget₂ (_root_.ModuleCat.{w} (Hom.globalSectionsRing X)) AddCommGrpCat.{w}) ≪≫
     isoWhiskerLeft (Hom.moduleGlobalSectionsFunctor.{w} (site K.simplicial))
       (restrictScalarsCompForget₂Iso (toAmbient K.simplicial).globalSectionsMap.hom) ≪≫
-    eqToIso (Hom.moduleGlobalSectionsForget_eq.{w} (site K.simplicial))
+    Hom.ModuleSections.globalSectionsForgetIso.{w} (site K.simplicial)
 
 /-- Homotopy-level identification of `a_* ⋙ Γ(C, -)` with `Γ((C / K)_total, -)`. -/
 def rGammaDirectImageHomotopyIso :

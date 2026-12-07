@@ -1,19 +1,18 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.SupportTriangle
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Acyclicity
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ExtensionByZero
 public import ReasLib.CategoryTheory.Functor.Derived.Model
+public import stacks_project.Chap59.Lemma_59_79_1_DirectImage
 
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Functor AlgebraicGeometry
+
+-- Use the canonical Abelian parent structures consistently in derived functors.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe u
 
@@ -59,11 +58,6 @@ abbrev EtaleRightDerivedModel {X Y : Scheme.{u}}
 abbrev etaleComplementInclusion {X Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] :
     (closedImmersionComplement i).toScheme ⟶ X :=
   (closedImmersionComplement i).ι
-
-/-- Direct image on small-universe abelian étale sheaves. -/
-noncomputable abbrev etaleDirectImage {X Z : Scheme.{u}} (i : Z ⟶ X) :
-    EtaleSheaf Z ⥤ EtaleSheaf X :=
-  Scheme.etaleAbelianPushforward i
 
 /- Compatibility check for the shared étale support-triangle construction. -/
 #check (Scheme.Etale.Support.triangle :

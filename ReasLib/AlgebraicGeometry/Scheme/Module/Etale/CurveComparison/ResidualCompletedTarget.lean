@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactCompletedModules
@@ -19,6 +13,20 @@ noncomputable section
 universe u
 
 namespace ActualResidualCompletedTarget
+
+set_option backward.isDefEq.respectTransparency false
+/-- Joint continuity is preserved by conjugation with a compact-module isomorphism. -/
+private theorem continuous_conjugate_action {R G : Type u} [Ring R] [Group G]
+    [TopologicalSpace G] (M : CompactRepresentation.Cat R G) (N : CompactModule R)
+    (e : M.obj.V ≅ N) :
+    Continuous (fun gm : G × N.toModule ↦
+      CompactModule.linear R (e.conj (M.obj.ρ gm.1)) gm.2) := by
+  change Continuous (fun gm : G × N.toModule ↦
+    CompactModule.linear R e.hom
+      (CompactModule.linear R (M.obj.ρ gm.1) (CompactModule.linear R e.inv gm.2)))
+  exact e.hom.cont.comp
+    (M.property.comp (continuous_fst.prodMk (e.inv.cont.comp continuous_snd)))
+
 variable {k : Type u} [Field k]
 variable (Λ : Type (u + 1)) [CommRing Λ] [Finite Λ]
 variable (X : SchemeOverField k)
@@ -44,7 +52,9 @@ def toGaloisModules : CompactRepresentation.Cat Λ (residualGroup X ηbar) ⥤
     completedGroupRing.restrictScalars Λ (residualEquiv X ηbar)
       (residualEquiv_continuous X ηbar) (residualEquiv_inverse_continuous X ηbar)
 
-instance toGaloisModules_additive : (toGaloisModules Λ X ηbar).Additive := sorry
+instance toGaloisModules_additive : (toGaloisModules Λ X ηbar).Additive := by
+  unfold toGaloisModules
+  infer_instance
 
 /-- Native compact arithmetic projective resolution, with no finite-category
 resolution instance and no hypothesis that restriction preserves projectives. -/
@@ -59,6 +69,7 @@ def galoisCochain (K : CompactRepresentation.Cat Λ
   (((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar ⋙ toGaloisModules Λ X ηbar).mapHomologicalComplex
     (ComplexShape.down ℕ)).obj (resolution Λ X ηbar K).complex).extend CompactRepresentation.curveDegreeEmbedding
 
+set_option maxHeartbeats 1200000 in
 /-- The tensor carrier is the independently defined inverse limit of finite
 balanced quotients. Its residual action uses only the actual compact
 coinvariant/tensor map, never the geometric trace comparison. -/
@@ -69,8 +80,14 @@ def tensorObj (K : CompactRepresentation.Cat Λ
           ((CompactResidual.restriction Λ X ηbar).obj K)
      ρ := ((CompactRepresentation.completedTensorComparison Λ (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
           ((CompactResidual.restriction Λ X ηbar).obj K)).conj.toMonoidHom).comp
-        ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K).obj.ρ }, by sorry⟩
+        ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K).obj.ρ }, by
+    exact continuous_conjugate_action
+      ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K) _
+      (CompactRepresentation.completedTensorComparison Λ
+        (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+        ((CompactResidual.restriction Λ X ηbar).obj K))⟩
 
+set_option maxHeartbeats 1200000 in
 def tensorFunctor : CompactRepresentation.Cat Λ
     (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X ηbar))) ⥤
     CompactRepresentation.Cat Λ (residualGroup X ηbar) where
@@ -81,16 +98,70 @@ def tensorFunctor : CompactRepresentation.Cat Λ
         ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map f).hom.hom ≫
         (CompactRepresentation.completedTensorComparison Λ (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
           ((CompactResidual.restriction Λ X ηbar).obj L)).hom
-      comm := fun _ ↦ sorry }
-  map_id := sorry
-  map_comp := sorry
+      comm := fun g ↦ by
+        let eK := CompactRepresentation.completedTensorComparison Λ
+          (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+          ((CompactResidual.restriction Λ X ηbar).obj K)
+        let eL := CompactRepresentation.completedTensorComparison Λ
+          (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+          ((CompactResidual.restriction Λ X ηbar).obj L)
+        change eK.conj (((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K).obj.ρ g) ≫
+            (eK.inv ≫ ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map f).hom.hom ≫ eL.hom) =
+          (eK.inv ≫ ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map f).hom.hom ≫ eL.hom) ≫
+            eL.conj (((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj L).obj.ρ g)
+        simp only [Iso.conj_apply, Category.assoc, Iso.hom_inv_id_assoc]
+        rw [Action.Hom.comm_assoc] }
+  map_id := by
+    intro K
+    apply ObjectProperty.hom_ext
+    apply Action.hom_ext
+    let e := CompactRepresentation.completedTensorComparison Λ
+      (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+      ((CompactResidual.restriction Λ X ηbar).obj K)
+    change e.inv ≫ ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map (𝟙 K)).hom.hom ≫ e.hom = 𝟙 _
+    rw [CategoryTheory.Functor.map_id]
+    change e.inv ≫ (𝟙 _) ≫ e.hom = 𝟙 _
+    simpa only [Category.id_comp] using e.inv_hom_id
+  map_comp := by
+    intro K L M f g
+    apply ObjectProperty.hom_ext
+    apply Action.hom_ext
+    simp [CategoryTheory.Functor.map_comp, Category.assoc]
 
-instance tensorFunctor_additive : (tensorFunctor Λ X ηbar).Additive := sorry
+instance tensorFunctor_additive : (tensorFunctor Λ X ηbar).Additive where
+  map_add := by
+    intro K L f g
+    apply ObjectProperty.hom_ext
+    apply Action.hom_ext
+    change _ ≫ ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map (f + g)).hom.hom ≫ _ = _
+    simp only [CategoryTheory.Functor.map_add]
+    change _ ≫ (_ + _) ≫ _ = _
+    simp only [Preadditive.comp_add, Preadditive.add_comp]
+    rfl
 
 def coinvariantsTensorIso : CompactResidual.geometricCoinvariantsFunctor Λ X ηbar ≅ tensorFunctor Λ X ηbar :=
   NatIso.ofComponents (fun K ↦ ObjectProperty.isoMk _
     (Action.mkIso (CompactRepresentation.completedTensorComparison Λ (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
-      ((CompactResidual.restriction Λ X ηbar).obj K)) (fun _ ↦ sorry))) (fun _ ↦ sorry)
+      ((CompactResidual.restriction Λ X ηbar).obj K)) (fun g ↦ by
+        let e := CompactRepresentation.completedTensorComparison Λ
+          (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+          ((CompactResidual.restriction Λ X ηbar).obj K)
+        change ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K).obj.ρ g ≫ e.hom =
+          e.hom ≫ e.inv ≫
+            ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).obj K).obj.ρ g ≫ e.hom
+        exact (e.hom_inv_id_assoc _).symm))) (fun {K L} f ↦ by
+      apply ObjectProperty.hom_ext
+      apply Action.hom_ext
+      let eK := CompactRepresentation.completedTensorComparison Λ
+        (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+        ((CompactResidual.restriction Λ X ηbar).obj K)
+      let eL := CompactRepresentation.completedTensorComparison Λ
+        (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
+        ((CompactResidual.restriction Λ X ηbar).obj L)
+      change ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map f).hom.hom ≫ eL.hom =
+        eK.hom ≫ eK.inv ≫
+          ((CompactResidual.geometricCoinvariantsFunctor Λ X ηbar).map f).hom.hom ≫ eL.hom
+      exact (eK.hom_inv_id_assoc _).symm)
 
 def tensorGaloisCochain (K : CompactRepresentation.Cat Λ
     (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X ηbar)))) :
@@ -107,7 +178,13 @@ def tensorCochainIso (K : CompactRepresentation.Cat Λ
     (HomologicalComplex.Hom.isoOfComponents
       (fun i ↦ (toGaloisModules Λ X ηbar).mapIso
         ((coinvariantsTensorIso Λ X ηbar).app ((resolution Λ X ηbar K).complex.X i)))
-      (fun _ _ _ ↦ sorry))
+      (fun i j _ ↦ by
+        change (toGaloisModules Λ X ηbar).map _ ≫ (toGaloisModules Λ X ηbar).map _ =
+          (toGaloisModules Λ X ηbar).map _ ≫ (toGaloisModules Λ X ηbar).map _
+        simp only [← CategoryTheory.Functor.map_comp]
+        exact congrArg (fun f ↦ (toGaloisModules Λ X ηbar).map f)
+          ((coinvariantsTensorIso Λ X ηbar).hom.naturality
+            ((resolution Λ X ηbar K).complex.d i j)).symm))
 
 variable [Finite k]
 

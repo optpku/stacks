@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
@@ -21,7 +15,7 @@ variable (R : Type uR) [CommRing R]
 
 /-- The tensor product and ULift unit give the usual monoidal data on modules
 whose universe is at least the universe of the coefficient ring. -/
-instance instMonoidalCategoryStructMax :
+local instance instMonoidalCategoryStructMax :
     MonoidalCategoryStruct (ModuleCat.{max uR uM} R) where
   tensorObj M N := of R (TensorProduct R M N)
   whiskerLeft M _ _ f := ofHom <| f.hom.lTensor M
@@ -122,7 +116,7 @@ end MonoidalCategoryMax
 
 /-- Modules at the maximum of the ring and carrier universes form a monoidal category
 with ordinary tensor products and a universe-lifted regular module as unit. -/
-instance instMonoidalCategoryMax : MonoidalCategory (ModuleCat.{max uR uM} R) where
+local instance instMonoidalCategoryMax : MonoidalCategory (ModuleCat.{max uR uM} R) where
   tensorHom_def := MonoidalCategoryMax.tensorHom_def R
   id_tensorHom_id := MonoidalCategoryMax.id_tensorHom_id R
   tensorHom_comp_tensorHom := MonoidalCategoryMax.tensorHom_comp_tensorHom R
@@ -160,13 +154,22 @@ theorem hom_whiskerRight {M N : ModuleCat.{max uR uM} R}
     (f ▷ P).hom = f.hom.rTensor P := rfl
 
 /-- Tensoring modules is additive in both variables. -/
-instance monoidalPreadditive : MonoidalPreadditive (ModuleCat.{max uR uM} R) := by
+local instance monoidalPreadditive : MonoidalPreadditive (ModuleCat.{max uR uM} R) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   all_goals
     intros
     ext : 1
     refine TensorProduct.ext (LinearMap.ext fun x => LinearMap.ext fun y => ?_)
     simp [hom_whiskerLeft, hom_whiskerRight]
+
+end MonoidalCategoryMax
+
+-- Keep Mathlib's same-universe tensor unit and symmetric structure as the default.
+-- Opt in to the lifted unit with `open scoped ModuleCat.MonoidalCategoryMax`.
+namespace MonoidalCategoryMax
+
+attribute [scoped instance] instMonoidalCategoryStructMax instMonoidalCategoryMax
+  monoidalPreadditive
 
 end MonoidalCategoryMax
 

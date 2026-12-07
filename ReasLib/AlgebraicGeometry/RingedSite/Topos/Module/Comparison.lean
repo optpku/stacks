@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings.Small
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
 
 /-!
@@ -109,3 +104,32 @@ def modulePullbackIdIso :
   Adjunction.leftAdjointIdIso (ToposHom.id X).moduleAdjunction modulePushforwardIdIso
 
 end CategoryTheory.SimplicialSites
+
+namespace RingedSite.ToposHom
+
+variable {X' X Y' Y : RingedSite.{u, v, w}}
+variable [UnivLE.{max u v, w}]
+variable [X'.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable [X.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable [Y'.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable [Y.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable (g' : ToposHom X' X) (f' : ToposHom X' Y')
+variable (f : ToposHom X Y) (g : ToposHom Y' Y)
+variable [(SheafOfModules.restrictScalars.{w} g'.structureMap).IsRightAdjoint]
+variable [(SheafOfModules.restrictScalars.{w} f'.structureMap).IsRightAdjoint]
+variable [(SheafOfModules.restrictScalars.{w} f.structureMap).IsRightAdjoint]
+variable [(SheafOfModules.restrictScalars.{w} g.structureMap).IsRightAdjoint]
+
+/-- The pullback square of a commutative square of ringed topoi. Its inverse is obtained
+from the same direct-image comparison by the adjunction equivalence. -/
+noncomputable def modulePullbackSquareIso
+    (hcomm : g'.comp f = f'.comp g) :
+    g.modulePullback ⋙ f'.modulePullback ≅ f.modulePullback ⋙ g'.modulePullback :=
+  ((conjugateIsoEquiv
+    (f.moduleAdjunction.comp g'.moduleAdjunction)
+    (g.moduleAdjunction.comp f'.moduleAdjunction)).symm
+      (CategoryTheory.SimplicialSites.modulePushforwardCompIso g' f ≪≫
+        eqToIso (congrArg (fun h : ToposHom X' Y ↦ h.modulePushforward) hcomm) ≪≫
+        (CategoryTheory.SimplicialSites.modulePushforwardCompIso f' g).symm))
+
+end RingedSite.ToposHom

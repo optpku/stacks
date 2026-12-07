@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.RingHom.Perfect.Presentation
@@ -38,4 +32,4 @@ The polynomial-presentation criterion for perfect ring maps is owned by
     (algebraMap A B).IsPerfectRingMap ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) A →ₐ[A] B), Function.Surjective α ∧
         let _ : Module (MvPolynomial (Fin n) A) B := Module.compHom B α.toRingHom
-        (ModuleCat.of (MvPolynomial (Fin n) A) B).IsPerfect)
+        (ModuleCat.of (MvPolynomial (Fin n) A) (ULift.{u, v} B)).IsPerfect)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -32,6 +26,10 @@ noncomputable section
 universe u w
 
 namespace AlgebraicGeometry.Scheme.ProEt
+
+-- Match the abelian preadditive structure used by derived reduction and constructibility.
+attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory
+attribute [-instance] Preadditive.fullSubcategory
 
 variable {X : Scheme.{u}} {Λ : Type w} [CommRing Λ] [IsNoetherianRing Λ]
 variable [∀ {Y : Scheme.{u}}, HasSheafify (topology Y) (ModuleCat.{w} Λ)]
@@ -81,9 +79,9 @@ variable [∀ {Y : Scheme.{u}}, HasTerminal Y.ProEt]
 variable (I : Ideal Λ)
 variable [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ (1 : ℕ)))]
 variable [HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ (1 : ℕ))))]
-variable [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (1 : ℕ))) X).Additive]
+variable [(proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk (I ^ (1 : ℕ))) X).Additive]
 variable [(Functor.Homotopy.toDerived
-    (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (1 : ℕ))) X)).HasLeftDerivedFunctor
+    (proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk (I ^ (1 : ℕ))) X)).HasLeftDerivedFunctor
   (HomotopyCategory.quasiIso (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (ComplexShape.up ℤ))]
 variable [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ (1 : ℕ))),
   (ProEt.baseChange f).op.HasLeftKanExtension P]
@@ -96,7 +94,7 @@ variable (K : ProetaleDerived X Λ)
 /-- Every constructible pro-étale derived object on a Noetherian scheme with coefficients
 in a Noetherian ring is adic constructible with respect to the coefficient ideal. -/
 instance instIsAdicConstructible_of_isConstructible
-    [IsNoetherian X] [ProetaleDerived.IsConstructible I K] :
+    [IsNoetherian X] [ProetaleDerived.IsConstructible.{u, w, 0} I K] :
     Derived.IsAdicConstructible I K :=
   sorry
 

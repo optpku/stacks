@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaves.Abelian.Over
@@ -39,7 +33,6 @@ instance opensMap_isContinuous (f : X ⟶ Y) :
 
 /-- The inverse-image functor on opens is final. Naming this canonical instance avoids repeatedly
 reconstructing its right-adjoint presentation when module-sheaf pullback APIs require finality. -/
-@[stacks 03DF "inverse image on opens is final"]
 instance opensMap_final (f : X ⟶ Y) :
   (Opens.map f.hom.base).Final :=
   final_of_representablyFlat (Opens.map f.hom.base)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.RelativeDualizing.BaseChange.Coherence
@@ -49,14 +43,16 @@ of the chosen finite factorizations agree after applying the canonical compariso
       (IsScalarTower.toAlgHom A P₀ Q₀).toLinearMap)
     (h_finiteModel₁ : IsBaseChange A₁
       (IsScalarTower.toAlgHom A P₁ Q₁).toLinearMap)
+    (h_inj : Function.Injective (algebraMap P₁ B))
+    (h_inj₁ : Function.Injective (algebraMap Q₁ B₁))
     (i : P₀ →ₐ[A] P₁) (i₁ : Q₀ →ₐ[A₁] Q₁)
     (h_triangle : (algebraMap P₁ B).comp i.toRingHom = algebraMap P₀ B)
     (h_triangle₁ : (algebraMap Q₁ B₁).comp i₁.toRingHom = algebraMap Q₀ B₁)
     (x : Algebra.RelativeDualizingModule.of A P₁ B h_quasiFinite h_openP₁),
     Algebra.RelativeDualizingModule.baseChangeOf A A₁ P₀ B Q₀ B₁ h_quasiFinite h_quasiFinite₁
         h_openP₀ h_openQ₀ h_baseChange h_finiteModel₀
-        (Algebra.RelativeDualizingModule.comparison A P₀ P₁ B h_quasiFinite h_openP₀ h_openP₁ i h_triangle x) =
-      Algebra.RelativeDualizingModule.comparison A₁ Q₀ Q₁ B₁ h_quasiFinite₁ h_openQ₀ h_openQ₁ i₁ h_triangle₁
+        (Algebra.RelativeDualizingModule.comparison A P₀ P₁ B h_quasiFinite h_openP₀ h_openP₁ h_inj i h_triangle x) =
+      Algebra.RelativeDualizingModule.comparison A₁ Q₀ Q₁ B₁ h_quasiFinite₁ h_openQ₀ h_openQ₁ h_inj₁ i₁ h_triangle₁
         (Algebra.RelativeDualizingModule.baseChangeOf A A₁ P₁ B Q₁ B₁ h_quasiFinite h_quasiFinite₁
           h_openP₁ h_openQ₁ h_baseChange h_finiteModel₁ x))
 

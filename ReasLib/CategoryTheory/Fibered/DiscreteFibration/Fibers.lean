@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -29,7 +23,48 @@ variable {S : Type u₂} [Category.{v₂} S]
 
 namespace Functor
 
+set_option backward.isDefEq.respectTransparency false
+
 namespace IsDiscreteFibration
+
+
+/-- Derive the native universal property directly from unique lifts. Keeping this proof at the
+fiber-characterization boundary avoids relying on older checker builds of the Basic certificate. -/
+private theorem stronglyCartesian_of_isHomLift
+    {p : S ⥤ C} [Functor.IsDiscreteFibration p]
+    {R T : C} {a b : S} {f : R ⟶ T} {φ : a ⟶ b}
+    (hφ : p.IsHomLift f φ) : p.IsStronglyCartesian f φ := by
+  obtain ⟨⟩ := hφ
+  refine { universal_property' := ?_ }
+  intro a' g φ' hφ'
+  let l := IsDiscreteFibration.lift p g
+  letI : p.IsHomLift g l.hom := l.isHomLift
+  let composite : HomLift p (g ≫ p.map φ) :=
+    ⟨l.domain, l.hom ≫ φ, IsHomLift.comp p g (p.map φ) l.hom φ⟩
+  let original : HomLift p (g ≫ p.map φ) := ⟨a', φ', hφ'⟩
+  have domain_eq : l.domain = a' :=
+    congrArg HomLift.domain
+      ((IsDiscreteFibration.homLiftSubsingleton (g ≫ p.map φ)).elim composite original)
+  refine ⟨eqToHom domain_eq.symm ≫ l.hom, ⟨?_, ?_⟩, ?_⟩
+  · infer_instance
+  · have lift_eq : composite = original :=
+      (IsDiscreteFibration.homLiftSubsingleton (g ≫ p.map φ)).elim _ _
+    have hom_eq : ∀ (m n : HomLift p (g ≫ p.map φ)) (h : m = n),
+        eqToHom (congrArg HomLift.domain h).symm ≫ m.hom = n.hom := by
+      intro m n h
+      cases h
+      simp
+    simpa [composite, Category.assoc] using hom_eq composite original lift_eq
+  · intro ψ hψ
+    let candidate : HomLift p g := ⟨a', ψ, hψ.1⟩
+    have lift_eq : l = candidate :=
+      (IsDiscreteFibration.homLiftSubsingleton g).elim _ _
+    have hom_eq : ∀ (m n : HomLift p g) (h : m = n),
+        n.hom = eqToHom (congrArg HomLift.domain h).symm ≫ m.hom := by
+      intro m n h
+      cases h
+      simp
+    simpa [candidate] using hom_eq l candidate lift_eq
 
 /-- A discrete fibration is canonically fibred in groupoids.
 
@@ -42,9 +77,9 @@ theorem toInGroupoids {p : S ⥤ C} (h : Functor.IsDiscreteFibration p) :
   letI := h
   exact {
     toIsFibered := IsFibered.of_exists_isStronglyCartesian (fun a R f ↦
-      ⟨(lift p f).domain, (lift p f).hom, lift.isStronglyCartesian p f⟩)
+      ⟨(lift p f).domain, (lift p f).hom, stronglyCartesian_of_isHomLift (lift p f).isHomLift⟩)
     all_isCartesian := fun φ ↦
-      letI := IsHomLift.isStronglyCartesian (p := p) (IsHomLift.map φ)
+      letI := stronglyCartesian_of_isHomLift (p := p) (IsHomLift.map φ)
       IsStronglyCartesian.isCartesian_of_isStronglyCartesian p (p.map φ) φ
   }
 
@@ -53,7 +88,13 @@ lifts of the same base arrow with a common codomain, hence coincide by lift
 uniqueness. -/
 @[stacks 0043 "a discrete fibration is faithful"]
 instance faithful (p : S ⥤ C) [Functor.IsDiscreteFibration p] :
-    p.Faithful := sorry
+    p.Faithful := by
+  constructor
+  intro a b φ ψ h
+  let l₁ : HomLift p (p.map φ) := ⟨a, φ, IsHomLift.map φ⟩
+  let l₂ : HomLift p (p.map φ) := ⟨a, ψ, h.symm ▸ IsHomLift.map ψ⟩
+  have e : l₁ = l₂ := (homLiftSubsingleton (p.map φ)).elim _ _
+  exact eq_of_heq (HomLift.mk.inj e).2
 
 /-- Typeclass-search form of
 `Functor.IsDiscreteFibration.toInGroupoids`. -/
@@ -70,7 +111,19 @@ same base identity. Lift subsingletonity identifies the packages, hence their do
 morphisms. These equalities provide `IsDiscrete.eq_of_hom` and the subsingleton hom-spaces. -/
 @[stacks 04TM "the standard fibres are discrete"]
 instance fiberIsDiscrete (p : S ⥤ C) [Functor.IsDiscreteFibration p] (U : C) :
-    IsDiscrete (p.Fiber U) := sorry
+    IsDiscrete (p.Fiber U) := by
+  refine { subsingleton := ?_, eq_of_hom := ?_ }
+  · intro x y
+    refine ⟨fun φ ψ ↦ Subtype.ext (p.map_injective ?_)⟩
+    letI := φ.2
+    letI := ψ.2
+    rw [IsHomLift.fac' p (𝟙 U) φ.1, IsHomLift.fac' p (𝟙 U) ψ.1]
+  · intro x y φ
+    letI := φ.2
+    let l₁ : HomLift p (𝟙 (p.obj y.1)) :=
+      ⟨x.1, φ.1, by rw [y.2]; exact φ.2⟩
+    let l₂ : HomLift p (𝟙 (p.obj y.1)) := ⟨y.1, 𝟙 y.1, inferInstance⟩
+    exact Subtype.ext (congrArg HomLift.domain ((homLiftSubsingleton _).elim l₁ l₂))
 
 end IsDiscreteFibration
 
@@ -78,7 +131,36 @@ end IsDiscreteFibration
 of the standard fiber identifies their domain objects and their morphisms. -/
 private theorem homLift_subsingleton_of_isFibered_fibersDiscrete
     (p : S ⥤ C) (hp : p.IsFibered) (hfiber : ∀ U : C, IsDiscrete (p.Fiber U))
-    {R : C} {a : S} (f : R ⟶ p.obj a) : Subsingleton (HomLift p f) := sorry
+    {R : C} {a : S} (f : R ⟶ p.obj a) : Subsingleton (HomLift p f) := by
+  letI := hp
+  letI := hfiber R
+  let q : HomLift p f := {
+    domain := IsPreFibered.pullbackObj (p := p) rfl f
+    hom := IsPreFibered.pullbackMap (p := p) rfl f
+    isHomLift := inferInstance }
+  letI : p.IsStronglyCartesian f q.hom :=
+    IsFibered.isStronglyCartesian_of_isCartesian p f q.hom
+  letI : p.IsHomLift f q.hom := q.isHomLift
+  have canonical (l : HomLift p f) : l = q := by
+    rcases l with ⟨d, φ, hφ⟩
+    letI := hφ
+    let ψ := IsStronglyCartesian.map p f q.hom (Category.id_comp f).symm φ
+    let source : p.Fiber R := ⟨d, IsHomLift.domain_eq p f φ⟩
+    let target : p.Fiber R := ⟨q.domain, IsHomLift.domain_eq p f q.hom⟩
+    let ψf : source ⟶ target := ⟨ψ, inferInstance⟩
+    have hd : d = q.domain := congrArg (fun t : p.Fiber R => t.1)
+      (@IsDiscrete.eq_of_hom (p.Fiber R) _ (hfiber R) source target ψf)
+    subst d
+    have hψ : ψ = 𝟙 q.domain :=
+      congrArg Subtype.val (show ψf = (𝟙 target : target ⟶ target) from Subsingleton.elim _ _)
+    have hφq : φ = q.hom := by
+      have hfac := IsStronglyCartesian.fac p f q.hom (Category.id_comp f).symm φ
+      change ψ ≫ q.hom = φ at hfac
+      rw [hψ, Category.id_comp] at hfac
+      exact hfac.symm
+    cases hφq
+    rfl
+  exact ⟨fun l₁ l₂ ↦ (canonical l₁).trans (canonical l₂).symm⟩
 
 /-- Fiberedness together with strictly discrete standard fibers constructs a discrete fibration.
 The lift object and arrow are the native Cartesian pullback supplied by `hp`; fiber discreteness

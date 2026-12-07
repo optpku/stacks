@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory
@@ -14,75 +8,81 @@ public import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Natural isomorphisms on homotopy categories
 
-Mathlib provides the action of a natural transformation on homotopy categories.  This
-file packages the action of a natural isomorphism, with explicit forward and inverse data,
-so restrictions and localizations can reuse it without rebuilding the inverse laws.
+The natural-isomorphism construction below is vendored from
+`Mathlib.Algebra.Homology.HomotopyCategory` at commit `d0207795ac79`, with the same
+binders, hypotheses and definition body. It stays here because this migration's scope
+does not include a new Compat module; register this exact copy in the vendored allowlist.
+At the next mathlib bump, remove the vendored declaration (including its generated simp
+lemmas) and turn this module into an import/alias facade for the upstream owner.
 -/
 
 open CategoryTheory
 
-universe v₁ v₂ u₁ u₂ u₃
+universe v u
 
-namespace CategoryTheory.NatIso
+namespace CategoryTheory
 
-variable {C : Type u₁} {D : Type u₂}
-  [Category.{v₁} C] [Category.{v₂} D]
-  [Preadditive C] [Preadditive D]
-  {ι : Type u₃}
+variable {ι : Type*} {V : Type u} [Category.{v} V] [Preadditive V]
+  {W : Type*} [Category* W] [Preadditive W]
 
-/-- A natural isomorphism of additive functors induces a natural isomorphism on
-homotopy categories. -/
-@[stacks 014X "naturality of the induced homotopy-category functor"]
-def mapHomotopyCategory {F G : C ⥤ D} [F.Additive] [G.Additive]
-    (e : F ≅ G) (c : ComplexShape ι) :
-    F.mapHomotopyCategory c ≅ G.mapHomotopyCategory c where
-  hom := NatTrans.mapHomotopyCategory e.hom c
-  inv := NatTrans.mapHomotopyCategory e.inv c
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+/-- A natural isomorphism induces a natural isomorphism between
+  the induced functors on the homotopy category. -/
+@[stacks 014X "naturality of the induced homotopy-category functor", simps!]
+def NatIso.mapHomotopyCategory {F G : V ⥤ W} [F.Additive] [G.Additive] (e : F ≅ G)
+    (c : ComplexShape ι) : F.mapHomotopyCategory c ≅ G.mapHomotopyCategory c :=
+  Quotient.natIsoLift _ (Functor.isoWhiskerRight (NatIso.mapHomologicalComplex e c)
+    (HomotopyCategory.quotient W c))
 
-namespace mapHomotopyCategory
+namespace NatIso.mapHomotopyCategory
 
 /-- The forward map of `NatIso.mapHomotopyCategory` is induced by the forward ambient
 natural transformation. -/
 @[simp]
-theorem hom {F G : C ⥤ D} [F.Additive] [G.Additive]
+theorem hom {F G : V ⥤ W} [F.Additive] [G.Additive]
     (e : F ≅ G) (c : ComplexShape ι) :
     (NatIso.mapHomotopyCategory e c).hom =
-      NatTrans.mapHomotopyCategory e.hom c := sorry
+      NatTrans.mapHomotopyCategory e.hom c := by
+  apply NatTrans.ext
+  funext K
+  cases K
+  rfl
 
 /-- The inverse map of `NatIso.mapHomotopyCategory` is induced by the inverse ambient
 natural transformation. -/
 @[simp]
-theorem inv {F G : C ⥤ D} [F.Additive] [G.Additive]
+theorem inv {F G : V ⥤ W} [F.Additive] [G.Additive]
     (e : F ≅ G) (c : ComplexShape ι) :
     (NatIso.mapHomotopyCategory e c).inv =
-      NatTrans.mapHomotopyCategory e.inv c := sorry
+      NatTrans.mapHomotopyCategory e.inv c := by
+  apply NatTrans.ext
+  funext K
+  cases K
+  rfl
 
 /-- The forward component of `NatIso.mapHomotopyCategory` is the corresponding component
 of `NatTrans.mapHomotopyCategory`. -/
 @[simp]
-theorem hom_app {F G : C ⥤ D} [F.Additive] [G.Additive]
+theorem hom_app {F G : V ⥤ W} [F.Additive] [G.Additive]
     (e : F ≅ G) (c : ComplexShape ι)
-    (K : HomologicalComplex C c) :
+    (K : HomologicalComplex V c) :
     (NatIso.mapHomotopyCategory e c).hom.app
-        ((HomotopyCategory.quotient C c).obj K) =
+        ((HomotopyCategory.quotient V c).obj K) =
       (NatTrans.mapHomotopyCategory e.hom c).app
-        ((HomotopyCategory.quotient C c).obj K) := sorry
+        ((HomotopyCategory.quotient V c).obj K) := rfl
 
 /-- The inverse component of `NatIso.mapHomotopyCategory` is the corresponding component
 of `NatTrans.mapHomotopyCategory`. -/
 @[simp]
-theorem inv_app {F G : C ⥤ D} [F.Additive] [G.Additive]
+theorem inv_app {F G : V ⥤ W} [F.Additive] [G.Additive]
     (e : F ≅ G) (c : ComplexShape ι)
-    (K : HomologicalComplex C c) :
+    (K : HomologicalComplex V c) :
     (NatIso.mapHomotopyCategory e c).inv.app
-        ((HomotopyCategory.quotient C c).obj K) =
+        ((HomotopyCategory.quotient V c).obj K) =
       (NatTrans.mapHomotopyCategory e.inv c).app
-        ((HomotopyCategory.quotient C c).obj K) := sorry
+        ((HomotopyCategory.quotient V c).obj K) := rfl
 
-end mapHomotopyCategory
+end NatIso.mapHomotopyCategory
 
 
 
-end CategoryTheory.NatIso
+end CategoryTheory

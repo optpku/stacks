@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -62,7 +56,7 @@ structure Point (π : Z ⟶ U) (f : W ⟶ ofOver (Over.mk π)) (T : Over U) : Ty
   value : W.functorOfPoints.obj (op (zOver π T))
   /-- The represented morphism is a section over `Z`. -/
   is_section : (yonedaEquiv.symm value : ofOver (zOver π T) ⟶ W) ≫ f =
-    SchemeRealization.ofOverMap (zProj π T)
+    ofOverMap (zProj π T)
 
 /-- The morphism `Z_T ⟶ W` represented by a section. -/
 def Point.σ {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
@@ -72,7 +66,7 @@ def Point.σ {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
 /-- Construct a section from a morphism `Z_T ⟶ W` over `Z`. -/
 def Point.of {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
     (σ : ofOver (zOver π T) ⟶ W)
-    (h : σ ≫ f = SchemeRealization.ofOverMap (zProj π T)) : Point π f T where
+    (h : σ ≫ f = ofOverMap (zProj π T)) : Point π f T where
   value := yonedaEquiv (σ : yoneda.obj (zOver π T) ⟶ W.functorOfPoints)
   is_section := by
     change (yonedaEquiv.symm (yonedaEquiv σ) : ofOver (zOver π T) ⟶ W) ≫ f = _
@@ -81,7 +75,7 @@ def Point.of {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
 
 /-- The morphism represented by a section lies over `Z`. -/
 theorem Point.spec {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
-    (p : Point π f T) : p.σ ≫ f = SchemeRealization.ofOverMap (zProj π T) :=
+    (p : Point π f T) : p.σ ≫ f = ofOverMap (zProj π T) :=
   p.is_section
 
 /-- The functor-of-points element underlying a section. -/
@@ -92,14 +86,14 @@ def Point.asHom {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T : Over U}
 /-- Precomposition with the pullback comparison preserves the section equation. -/
 theorem Point.restrict_is_section {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)}
     {T T' : Over U} (p : Point π f T) (h : T' ⟶ T) :
-    (SchemeRealization.ofOverMap (zOverMap π h) ≫ p.σ) ≫ f =
-      SchemeRealization.ofOverMap (zProj π T') :=
+    (ofOverMap (zOverMap π h) ≫ p.σ) ≫ f =
+      ofOverMap (zProj π T') :=
   sorry
 
 /-- Restriction of a section along `h : T' ⟶ T` by precomposition with `Z_T' ⟶ Z_T`. -/
 def Point.restrict {π : Z ⟶ U} {f : W ⟶ ofOver (Over.mk π)} {T T' : Over U}
     (p : Point π f T) (h : T' ⟶ T) : Point π f T' :=
-  Point.of (SchemeRealization.ofOverMap (zOverMap π h) ≫ p.σ)
+  Point.of (ofOverMap (zOverMap π h) ≫ p.σ)
     (Point.restrict_is_section p h)
 
 /-- Restricting a section along the identity leaves it unchanged. -/

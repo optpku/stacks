@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Additive
@@ -53,7 +47,25 @@ theorem obj_X.{z, uX, vX, uY, vY, w}
     {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
     (f : Hom X Y) [(f.modulePushforward.{z}).IsRightAdjoint]
     (K : CochainComplex (ModuleCat.{z} Y) ℤ) (n : ℤ) :
-    ((f.modulePullbackComplex.{z}).obj K).X n = f.modulePullback.{z}.obj (K.X n) := sorry
+    ((f.modulePullbackComplex.{z}).obj K).X n = f.modulePullback.{z}.obj (K.X n) := rfl
+
+/-- Complex pullback applies module pullback to the actual differential. -/
+@[simp]
+theorem obj_d.{z, uX, vX, uY, vY, w}
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : Hom X Y) [(f.modulePushforward.{z}).IsRightAdjoint]
+    (K : CochainComplex (ModuleCat.{z} Y) ℤ) (i j : ℤ) :
+    ((f.modulePullbackComplex.{z}).obj K).d i j =
+      f.modulePullback.{z}.map (K.d i j) := rfl
+
+/-- The component of a pulled-back chain map is module pullback of its component. -/
+@[simp]
+theorem map_f.{z, uX, vX, uY, vY, w}
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : Hom X Y) [(f.modulePushforward.{z}).IsRightAdjoint]
+    {K L : CochainComplex (ModuleCat.{z} Y) ℤ} (φ : K ⟶ L) (n : ℤ) :
+    ((f.modulePullbackComplex.{z}).map φ).f n =
+      f.modulePullback.{z}.map (φ.f n) := rfl
 
 end modulePullbackComplex
 
@@ -67,7 +79,19 @@ theorem obj_as.{z, uX, vX, uY, vY, w}
     (f : Hom X Y) [(f.modulePushforward.{z}).IsRightAdjoint]
     (K : HomotopyCategory (ModuleCat.{z} Y) (up ℤ)) :
     ((f.modulePullbackHomotopy.{z}).obj K).as =
-      (f.modulePullbackComplex.{z}).obj K.as := sorry
+      (f.modulePullbackComplex.{z}).obj K.as := rfl
+
+/-- On a represented chain map, homotopy pullback is the quotient of the degreewise
+pullback.  Descent is Mathlib's proved transport of homotopies, not a selected lift. -/
+@[simp]
+theorem map_quotient.{z, uX, vX, uY, vY, w}
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : Hom X Y) [(f.modulePushforward.{z}).IsRightAdjoint]
+    {K L : CochainComplex (ModuleCat.{z} Y) ℤ} (φ : K ⟶ L) :
+    (f.modulePullbackHomotopy.{z}).map
+        ((HomotopyCategory.quotient (ModuleCat.{z} Y) (up ℤ)).map φ) =
+      (HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).map
+        ((f.modulePullbackComplex.{z}).map φ) := rfl
 
 end modulePullbackHomotopy
 end RingedSite.Hom

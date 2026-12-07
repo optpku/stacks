@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.Separable
@@ -20,7 +14,8 @@ public import ReasLib.RingTheory.Regular.RingMap
 
 The five laws are independent typeclasses so reusable arguments can require
 exactly the permanence principles they use.  `FormalFiberLaws` is the bundled
-convenience interface for results needing all five.
+convenience interface for results needing all five, together with invariance
+under compatible isomorphisms of the ground field and the algebra.
 
 @stack 0BIR
 -/
@@ -31,6 +26,29 @@ open scoped TensorProduct
 universe u v
 
 namespace FieldAlgebraProperty
+
+/-- A field-algebra property is independent of the chosen models of both the
+field and the algebra.  The compatibility equation retains the structural map;
+a ring equivalence of the algebra alone need not suffice. -/
+class RespectsIso (P : FieldAlgebraProperty.{u, v}) : Prop where
+  /-- Compatible ring equivalences of the field and algebra preserve `P`. -/
+  iff_of_equiv {k k' : Type u} {A A' : Type v}
+      [Field k] [Field k'] [CommRing A] [CommRing A']
+      [Algebra k A] [Algebra k' A']
+      (e : k ≃+* k') (f : A ≃+* A')
+      (h : f.toRingHom.comp (algebraMap k A) =
+        (algebraMap k' A').comp e.toRingHom) :
+      P k A ↔ P k' A'
+
+/-- In particular, an algebra equivalence over a fixed field preserves `P`. -/
+theorem RespectsIso.iff_of_algEquiv
+    (P : FieldAlgebraProperty.{u, v}) [P.RespectsIso]
+    {k : Type u} {A A' : Type v} [Field k] [CommRing A] [CommRing A']
+    [Algebra k A] [Algebra k A'] (f : A ≃ₐ[k] A') :
+    P k A ↔ P k A' := by
+  apply RespectsIso.iff_of_equiv (RingEquiv.refl k) f.toRingEquiv
+  ext x
+  exact f.commutes x
 
 /-- The property is preserved by extending the ground field along an
 essentially finite type field extension. -/
@@ -97,16 +115,17 @@ class SeparableExtension (P : FieldAlgebraProperty.{u, v}) : Prop where
 
 /-- The complete collection of permanence laws used by the formal-fiber
 machine.  Each law remains independently available for theorems that need
-only part of the package. -/
+only part of the package.  Model changes additionally use `RespectsIso`. -/
 @[stacks 0BIR "formal-fiber permanence laws"]
 class FormalFiberLaws (P : FieldAlgebraProperty.{u, u}) : Prop
-    extends P.EssFiniteTypeBaseChange, P.IsLocal, P.RegularFiberAscent,
+    extends P.RespectsIso, P.EssFiniteTypeBaseChange, P.IsLocal, P.RegularFiberAscent,
       P.FaithfullyFlatDescent, P.SeparableExtension
 
 /-- The five independent permanence principles bundled by `FormalFiberLaws`. -/
 @[stacks 0BIR "formal-fiber permanence laws specification"]
 theorem FormalFiberLaws.spec (P : FieldAlgebraProperty.{u, u}) [P.FormalFiberLaws] :
     P.EssFiniteTypeBaseChange ∧ P.IsLocal ∧ P.RegularFiberAscent ∧
-      P.FaithfullyFlatDescent ∧ P.SeparableExtension := sorry
+      P.FaithfullyFlatDescent ∧ P.SeparableExtension :=
+  ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
 
 end FieldAlgebraProperty

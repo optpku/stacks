@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf.DirectImage
@@ -41,7 +35,7 @@ variable {S : Scheme.{u}}
 instance spacesEtaleTopology_hasSheafCompose_forget₂_commRing (X : AlgebraicSpace S) :
     (spacesEtaleTopology X).HasSheafCompose
       (forget₂ CommRingCat.{u} RingCat.{u}) :=
-  sorry
+  inferInstance
 
 /-- Forgetting commutativity commutes with small étale direct image of commutative-ring
 sheaves. -/
@@ -129,8 +123,8 @@ the coborder structure map. -/
 theorem idealSheafι_app_mem_sectionIdeal (U : (smallEtaleSite (Hom.coborder i))ᵒᵖ)
     (x : (Hom.idealSheaf (IsImmersion.liftCoborder i)).val.obj U) :
     (Hom.idealSheafι (IsImmersion.liftCoborder i)).val.app U x ∈
-      KernelIdeal.sectionIdeal (coborderKernelMap i) U :=
-  sorry
+      KernelIdeal.sectionIdeal (coborderKernelMap i) U := by
+  exact KernelIdeal.ιApp_mem_sectionIdeal (coborderKernelMap i) U x
 
 /-- On an étale object of the coborder, the associated ideal sheaf maps to the restricted unit
 of the pushed total conormal algebra by placing a section in degree one. -/
@@ -180,7 +174,7 @@ def restrictionUnitCarrierToForget
             (forget₂ CommRingCat.{u} RingCat.{u})).obj A) :=
   InducedCategory.homMk
     { app := fun U ↦ 𝟙 _
-      naturality := fun {_ _} _ ↦ sorry }
+      naturality := fun {_ _} _ ↦ rfl }
 
 /-- The ordinary forgetful type sheaf of a commutative-ring sheaf maps to the type-valued sheaf
 underlying the restricted unit module of that ring sheaf. -/
@@ -194,7 +188,7 @@ def forgetToRestrictionUnitCarrier
         (Modules.ofComm ((restrictionAlong α).obj (unitModule (smallEtaleTopology Y) A))) :=
   InducedCategory.homMk
     { app := fun U ↦ 𝟙 _
-      naturality := fun {_ _} _ ↦ sorry }
+      naturality := fun {_ _} _ ↦ rfl }
 
 /-- Identifying the restricted unit of `j_*` of the total conormal algebra with the module
 pushforward of the total conormal module. -/
@@ -310,15 +304,18 @@ theorem symmetricToTotal_comp_degreeOne (U : (smallEtaleSite Z)ᵒᵖ)
     (SymmetricAlgebra.liftApp (Hom.conormalSheaf i) (total i) (degreeOneToTotal i) U).hom
         (_root_.SymmetricAlgebra.ι ((commStructureSheaf Z).obj.obj U)
           ((Modules.toComm (Hom.conormalSheaf i)).val.obj U) x) =
-      (degreeOneToTotal i).val.app U x :=
-  sorry
+      (degreeOneToTotal i).val.app U x := by
+    letI : Algebra ((commStructureSheaf Z).obj.obj U)
+      ((total i).obj.right.obj.obj U) :=
+      (InducedCategory.Hom.hom (total i).obj.hom).app U |>.hom.toAlgebra
+    exact _root_.SymmetricAlgebra.lift_ι_apply _ x
 
 /-- In degree zero, the symmetric-to-total comparison is the identity on structure sheaves. -/
 theorem symmetricToTotal_degreeZero :
     SymmetricAlgebra.structureMap (Hom.conormalSheaf i) ≫
         (symmetricToTotal i).hom.right =
       structureMap i :=
-  sorry
+  by exact SymmetricAlgebra.lift_comp_structureMap _ _ _
 
 /-- The underlying commutative-ring sheaf map of the canonical comparison
 `Sym^*(C_{Z/X}) ⟶ C_{Z/X,*}` is locally surjective. -/

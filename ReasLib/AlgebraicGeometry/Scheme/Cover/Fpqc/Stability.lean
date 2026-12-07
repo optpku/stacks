@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.Fpqc
@@ -51,11 +45,11 @@ theorem fpqcCovering_of_flat_of_exists_refinement {T : Scheme.{u}} {ι : Type v}
     (X : ι → Over T) (hflat : ∀ i : ι, Flat (X i).hom)
     (hrefines :
       ∃ (κ : Type w) (Y : κ → Over T),
-        IsFpqcCovering Y ∧
+        Scheme.FpqcCovering Y ∧
           Refines
             (ofArrows (fun j ↦ (Y j).left) fun j ↦ (Y j).hom)
             (ofArrows (fun i ↦ (X i).left) fun i ↦ (X i).hom)) :
-    IsFpqcCovering X := sorry
+    Scheme.FpqcCovering X := sorry
 
 /-- A pointwise flat family is fpqc-covering if it becomes fpqc-covering after
 base change along every member of some fpqc-covering family. -/

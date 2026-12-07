@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -27,7 +21,7 @@ open CategoryTheory.Functor
 open Opposite
 open scoped CategoryTheory
 
-universe uC vC uI vI uJ vJ
+universe uC vC uI vI uJ vJ uD uK vK
 
 namespace CategoryTheory
 
@@ -156,6 +150,129 @@ noncomputable def limHomEquiv
           isoWhiskerLeft G.op.op qF)).symm
   ((opEquiv _ _).trans
     (Ind.limHomEquiv ((eJ.inverse ⋙ G).op) ((eI.inverse ⋙ F).op))).trans q.toEquiv
+
+section Postcomposition
+
+variable {D : Type uD} [Category.{vC} D]
+
+/-- Apply a functor to arrows in the represented Hom presheaf. -/
+noncomputable def homPostcompose (H : C ⥤ D) (c : Cᵒᵖ) :
+    yoneda.obj c ⟶ H.op.op ⋙ yoneda.obj (H.op.obj c) where
+  app X := ↾fun f ↦ (H.map f.unop).op
+  naturality X Y f := by
+    ext g
+    change (H.map (g.unop ≫ f.unop.unop)).op =
+      (H.map f.unop.unop).op ≫ (H.map g.unop).op
+    rw [H.map_comp]
+    rfl
+
+/-- Apply a functor to a colimit of represented Hom presheaves, by its universal property.
+No representatives of colimit classes are chosen. -/
+noncomputable def colimitYonedaPostcompose (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] (F : I ⥤ C) :
+    colimit (F.op ⋙ yoneda) ⟶
+      H.op.op ⋙ colimit ((F ⋙ H).op ⋙ yoneda) :=
+  colimit.desc (F.op ⋙ yoneda)
+    { pt := H.op.op ⋙ colimit ((F ⋙ H).op ⋙ yoneda)
+      ι :=
+        { app := fun i => homPostcompose H (F.op.obj i) ≫
+            Functor.whiskerLeft H.op.op (colimit.ι ((F ⋙ H).op ⋙ yoneda) i)
+          naturality := by
+            intro i j f
+            ext X g
+            have w := congrArg
+              (fun t => t.app (H.op.op.obj X) ((H.map g.unop).op))
+              (colimit.w ((F ⋙ H).op ⋙ yoneda) f)
+            change ((colimit.ι ((F ⋙ H).op ⋙ yoneda) j).app (H.op.op.obj X))
+                (H.map (F.map f.unop ≫ g.unop)).op =
+              ((colimit.ι ((F ⋙ H).op ⋙ yoneda) i).app (H.op.op.obj X))
+                (H.map g.unop).op
+            rw [H.map_comp]
+            exact w } }
+
+/-- The canonical action of a functor on morphisms between presented pro-objects.
+It applies the functor inside the limit-colimit Hom formula. -/
+noncomputable def mapPresentedHom (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J] (F : I ⥤ C) (G : J ⥤ C)
+    (f : (Pro.lim I).obj F ⟶ (Pro.lim J).obj G) :
+    (Pro.lim I).obj (F ⋙ H) ⟶ (Pro.lim J).obj (G ⋙ H) :=
+  (limHomEquiv (F ⋙ H) (G ⋙ H)).symm
+    ((lim.map (Functor.whiskerLeft G.op.op (colimitYonedaPostcompose H F)))
+      (limHomEquiv F G f))
+/-- On a colimit injection, postcomposition applies the given functor to the arrow. -/
+@[reassoc]
+theorem colimitYonedaPostcompose_ι (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] (F : I ⥤ C) (i : Iᵒᵖ) :
+    colimit.ι (F.op ⋙ yoneda) i ≫ colimitYonedaPostcompose H F =
+      homPostcompose H (F.op.obj i) ≫
+        Functor.whiskerLeft H.op.op (colimit.ι ((F ⋙ H).op ⋙ yoneda) i) := by
+  unfold colimitYonedaPostcompose
+  exact colimit.ι_desc _ _
+
+/-- The action on pro-morphisms has the specified limit-colimit formula. -/
+theorem mapPresentedHom_formula (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J] (F : I ⥤ C) (G : J ⥤ C)
+    (f : (Pro.lim I).obj F ⟶ (Pro.lim J).obj G) :
+    limHomEquiv (F ⋙ H) (G ⋙ H) (mapPresentedHom H F G f) =
+      (lim.map (Functor.whiskerLeft G.op.op (colimitYonedaPostcompose H F)))
+        (limHomEquiv F G f) :=
+  (limHomEquiv (F ⋙ H) (G ⋙ H)).apply_symm_apply _
+
+theorem mapPresentedHom_id (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] (F : I ⥤ C) :
+    mapPresentedHom H F F (𝟙 _) = 𝟙 _ := by
+  sorry
+
+theorem mapPresentedHom_comp (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J]
+    {K : Type uK} [Category.{vK} K] [Small.{vC} K] [LocallySmall.{vC} K]
+    [IsCofiltered K] (F : I ⥤ C) (G : J ⥤ C) (L : K ⥤ C)
+    (f : (Pro.lim I).obj F ⟶ (Pro.lim J).obj G)
+    (g : (Pro.lim J).obj G ⟶ (Pro.lim K).obj L) :
+    mapPresentedHom H F L (f ≫ g) = mapPresentedHom H F G f ≫ mapPresentedHom H G L g := by
+  sorry
+
+/-- Transport a supplied pro-isomorphism by explicitly transporting both arrows.
+The inverse is the image of the supplied inverse, not a choice from an invertibility proof. -/
+noncomputable def mapPresentedIso (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J] (F : I ⥤ C) (G : J ⥤ C)
+    (e : (Pro.lim I).obj F ≅ (Pro.lim J).obj G) :
+    (Pro.lim I).obj (F ⋙ H) ≅ (Pro.lim J).obj (G ⋙ H) where
+  hom := mapPresentedHom H F G e.hom
+  inv := mapPresentedHom H G F e.inv
+  hom_inv_id := by
+    rw [← mapPresentedHom_comp, e.hom_inv_id, mapPresentedHom_id]
+  inv_hom_id := by
+    rw [← mapPresentedHom_comp, e.inv_hom_id, mapPresentedHom_id]
+
+@[simp]
+theorem mapPresentedIso_hom (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J] (F : I ⥤ C) (G : J ⥤ C)
+    (e : (Pro.lim I).obj F ≅ (Pro.lim J).obj G) :
+    (mapPresentedIso H F G e).hom = mapPresentedHom H F G e.hom := rfl
+
+@[simp]
+theorem mapPresentedIso_inv (H : C ⥤ D)
+    {I : Type uI} [Category.{vI} I] [Small.{vC} I] [LocallySmall.{vC} I]
+    [IsCofiltered I] {J : Type uJ} [Category.{vJ} J] [Small.{vC} J]
+    [LocallySmall.{vC} J] [IsCofiltered J] (F : I ⥤ C) (G : J ⥤ C)
+    (e : (Pro.lim I).obj F ≅ (Pro.lim J).obj G) :
+    (mapPresentedIso H F G e).inv = mapPresentedHom H G F e.inv := rfl
+
+end Postcomposition
 
 end Pro
 

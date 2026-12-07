@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Perfect
@@ -17,9 +11,8 @@ import StacksCheckRecall
 
 @stack 0DHW
 
-The reusable owner is `DerivedCategory.IsPerfectOver.tensorBaseChange`. It only assumes that
-`R → A` is flat: the finite-presentation hypothesis in the source is part of the section setup,
-but is unnecessary for preservation of relative perfectness.
+The reusable owner is `DerivedCategory.IsPerfectOver.tensorBaseChange`. It uses the flat finite-presentation domain of the source definition; the base-changed
+algebra has the same two properties.
 -/
 
 open CategoryTheory
@@ -38,7 +31,7 @@ is a ring map, and `K : D(A)` is `R`-perfect, then
     ((ModuleCat.derivedExtensionOfScalars
       (algebraMap A (A ⊗[R] R'))).obj K).IsPerfectOver R')
 
-/- The canonical owner does not retain the redundant finite-presentation assumption. -/
+/- The canonical owner retains the source domain conditions. -/
 #check @DerivedCategory.IsPerfectOver.tensorBaseChange
 
 /- The pushout form supports base-change rings presented independently of a tensor-product model. -/

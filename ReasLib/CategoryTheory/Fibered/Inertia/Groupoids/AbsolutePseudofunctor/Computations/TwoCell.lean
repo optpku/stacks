@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Groupoids.AbsolutePseudofunctor.Computations.Action
@@ -37,28 +31,29 @@ inertia transformation. -/
 @[simp] theorem map₂.toNatTrans {F G : X ⟶ Y} (τ : F ⟶ G) :
     FiberedCategoryOver.Groupoids.toNatTrans ((strictPseudofunctor C).map₂ τ) =
       FiberedCategoryOver.Groupoids.toNatTrans
-        (FiberedCategoryOver.Groupoids.Inertia.map₂ τ) := sorry
+        (FiberedCategoryOver.Groupoids.Inertia.map₂ τ) := by rfl
 
 /-- A strict packaged `2`-cell evaluates to the neutral inertia component. -/
 @[simp] theorem map₂.app {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     (FiberedCategoryOver.Groupoids.toNatTrans
       ((strictPseudofunctor C).map₂ τ)).app A =
       BasedCategory.Inertia.map₂.component
-        (FiberedCategoryOver.Groupoids.toBasedNatTrans τ) A := sorry
+        (FiberedCategoryOver.Groupoids.toBasedNatTrans τ) A := by rfl
 
 /-- The underlying arrow of a strict packaged component is the original total component. -/
 @[simp] theorem map₂.app.underlying {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     RelativeInertia.hom
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((strictPseudofunctor C).map₂ τ)).app A) =
-      (FiberedCategoryOver.Groupoids.toNatTrans τ).app A.obj := sorry
+      (FiberedCategoryOver.Groupoids.toNatTrans τ).app A.obj := by rfl
 
 /-- Every strict packaged component is vertical over the identity on its base object. -/
 theorem map₂.app.isHomLift {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     (FiberedCategoryOver.Groupoids.inertia Y).p.IsHomLift
       (𝟙 ((FiberedCategoryOver.Groupoids.inertia X).p.obj A))
       ((FiberedCategoryOver.Groupoids.toNatTrans
-        ((strictPseudofunctor C).map₂ τ)).app A) := sorry
+        ((strictPseudofunctor C).map₂ τ)).app A) := by
+  exact Inertia.map₂.app.isHomLift τ A
 
 /-- Strict packaged components are natural in total-category arrows. -/
 @[reassoc] theorem map₂.naturality {F G : X ⟶ Y} (τ : F ⟶ G)
@@ -70,7 +65,9 @@ theorem map₂.app.isHomLift {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total
       (FiberedCategoryOver.Groupoids.toNatTrans
         ((strictPseudofunctor C).map₂ τ)).app A ≫
         (FiberedCategoryOver.Groupoids.toFunctor
-          ((strictPseudofunctor C).map G)).map f := sorry
+          ((strictPseudofunctor C).map G)).map f := by
+  exact (FiberedCategoryOver.Groupoids.toNatTrans
+    ((strictPseudofunctor C).map₂ τ)).naturality f
 
 /-- Two strict packaged `2`-cells agree when all total-category components agree. -/
 theorem map₂.ext {F G : X ⟶ Y} {τ σ : F ⟶ G}
@@ -79,7 +76,8 @@ theorem map₂.ext {F G : X ⟶ Y} {τ σ : F ⟶ G}
         ((strictPseudofunctor C).map₂ τ)).app A =
         (FiberedCategoryOver.Groupoids.toNatTrans
           ((strictPseudofunctor C).map₂ σ)).app A) :
-    (strictPseudofunctor C).map₂ τ = (strictPseudofunctor C).map₂ σ := sorry
+    (strictPseudofunctor C).map₂ τ = (strictPseudofunctor C).map₂ σ := by
+  exact Inertia.map₂.ext h
 
 end strictPseudofunctor
 
@@ -90,28 +88,29 @@ typed inertia transformation. -/
 @[simp] theorem map₂.toNatTrans {F G : X ⟶ Y} (τ : F ⟶ G) :
     FiberedCategoryOver.Groupoids.toNatTrans ((pseudofunctor C).map₂ τ) =
       FiberedCategoryOver.Groupoids.toNatTrans
-        (FiberedCategoryOver.Groupoids.Inertia.map₂ τ) := sorry
+        (FiberedCategoryOver.Groupoids.Inertia.map₂ τ) := by rfl
 
 /-- An ordinary packaged `2`-cell evaluates to the neutral inertia component. -/
 @[simp] theorem map₂.app {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     (FiberedCategoryOver.Groupoids.toNatTrans
       ((pseudofunctor C).map₂ τ)).app A =
       BasedCategory.Inertia.map₂.component
-        (FiberedCategoryOver.Groupoids.toBasedNatTrans τ) A := sorry
+        (FiberedCategoryOver.Groupoids.toBasedNatTrans τ) A := by rfl
 
 /-- The underlying arrow of an ordinary packaged component is the original total component. -/
 @[simp] theorem map₂.app.underlying {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     RelativeInertia.hom
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((pseudofunctor C).map₂ τ)).app A) =
-      (FiberedCategoryOver.Groupoids.toNatTrans τ).app A.obj := sorry
+      (FiberedCategoryOver.Groupoids.toNatTrans τ).app A.obj := by rfl
 
 /-- Every ordinary packaged component is vertical over the identity on its base object. -/
 theorem map₂.app.isHomLift {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total) :
     (FiberedCategoryOver.Groupoids.inertia Y).p.IsHomLift
       (𝟙 ((FiberedCategoryOver.Groupoids.inertia X).p.obj A))
       ((FiberedCategoryOver.Groupoids.toNatTrans
-        ((pseudofunctor C).map₂ τ)).app A) := sorry
+        ((pseudofunctor C).map₂ τ)).app A) := by
+  exact Inertia.map₂.app.isHomLift τ A
 
 /-- Ordinary packaged components are natural in total-category arrows. -/
 @[reassoc] theorem map₂.naturality {F G : X ⟶ Y} (τ : F ⟶ G)
@@ -121,7 +120,9 @@ theorem map₂.app.isHomLift {F G : X ⟶ Y} (τ : F ⟶ G) (A : X.inertia.total
           ((pseudofunctor C).map₂ τ)).app B =
       (FiberedCategoryOver.Groupoids.toNatTrans
         ((pseudofunctor C).map₂ τ)).app A ≫
-        (FiberedCategoryOver.Groupoids.toFunctor ((pseudofunctor C).map G)).map f := sorry
+        (FiberedCategoryOver.Groupoids.toFunctor ((pseudofunctor C).map G)).map f := by
+  exact (FiberedCategoryOver.Groupoids.toNatTrans
+    ((pseudofunctor C).map₂ τ)).naturality f
 
 /-- Two ordinary packaged `2`-cells agree when all total-category components agree. -/
 theorem map₂.ext {F G : X ⟶ Y} {τ σ : F ⟶ G}
@@ -130,7 +131,8 @@ theorem map₂.ext {F G : X ⟶ Y} {τ σ : F ⟶ G}
         ((pseudofunctor C).map₂ τ)).app A =
         (FiberedCategoryOver.Groupoids.toNatTrans
           ((pseudofunctor C).map₂ σ)).app A) :
-    (pseudofunctor C).map₂ τ = (pseudofunctor C).map₂ σ := sorry
+    (pseudofunctor C).map₂ τ = (pseudofunctor C).map₂ σ := by
+  exact Inertia.map₂.ext h
 
 end pseudofunctor
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.SpacePoint
@@ -370,7 +364,7 @@ subspaces over `X_T`. -/
 theorem Rel_iff_overIso {f : X ⟶ B} {σ : SchemeOver B}
     (p q : Point f σ) :
     Rel p q ↔ Nonempty (Over.mk p.subspace.ι ≅ Over.mk q.subspace.ι) :=
-  sorry
+  (ClosedSubspace.overIso_iff_idealSheaf_eq p.subspace q.subspace).symm
 
 /-- Ideal-sheaf equality is an equivalence relation on Hilbert points. -/
 theorem rel_isEquivalence (f : X ⟶ B) (σ : SchemeOver B) :
@@ -395,6 +389,18 @@ theorem setoid_rel_pullback (f : X ⟶ B)
   exact SpacePoint.rel_pullbackOver (h' := τ.hom) p.toSpacePoint q.toSpacePoint hpq
     ((ofOverFunctor S).map h.left) (CostructuredArrow.w h)
 
+/-- Two closed subspaces with the same pullback universal property have equal ideals. -/
+private theorem idealSheaf_eq_of_isPullback {Y A C : AlgebraicSpace S}
+    (V W : ClosedSubspace Y) {a : Y ⟶ C} {i : A ⟶ C}
+    {v : V.X ⟶ A} {w : W.X ⟶ A}
+    (hV : IsPullback V.ι v a i) (hW : IsPullback W.ι w a i) :
+    V.idealSheaf = W.idealSheaf := by
+  apply le_antisymm
+  · exact (ClosedSubspace.idealSheaf_le_iff W V).mpr
+      ⟨hV.lift W.ι w hW.w, hV.lift_fst W.ι w hW.w⟩
+  · exact (ClosedSubspace.idealSheaf_le_iff V W).mpr
+      ⟨hW.lift V.ι v hV.w, hW.lift_fst V.ι v hV.w⟩
+
 /-- Pullback along the identity induces the identity on identified Hilbert
 classes. -/
 theorem hilbert_map_id (f : X ⟶ B)
@@ -402,8 +408,19 @@ theorem hilbert_map_id (f : X ⟶ B)
     TypeCat.ofHom
       (_root_.Quotient.map (fun p : Point f σ.unop ↦ p.pullback (𝟙 σ).unop)
         (setoid_rel_pullback f (𝟙 σ).unop)) =
-      𝟙 (_root_.Quotient (setoid f σ.unop)) :=
-  sorry
+      𝟙 (_root_.Quotient (setoid f σ.unop)) := by
+  apply ConcreteCategory.hom_ext
+  intro q
+  refine _root_.Quotient.inductionOn q ?_
+  intro p
+  apply _root_.Quotient.sound
+  change Rel (p.pullback (𝟙 σ).unop) p
+  rw [Rel_iff_idealSheaf, Point.pullback_subspace]
+  change (p.subspace.inverseImageSubspace (SchemeOver.fiberMap f (𝟙 σ.unop))).idealSheaf = _
+  rw [SchemeOver.fiberMap_id_eq]
+  letI := p.subspace.isClosedImmersion
+  exact idealSheaf_eq_of_isPullback _ _
+    (inverseImage_isPullback (𝟙 _) p.subspace.ι) (IsPullback.of_id_snd (f := p.subspace.ι))
 
 /-- Pullback along a composite induces the composite of the pullback maps on
 Hilbert classes. -/
@@ -417,8 +434,27 @@ theorem hilbert_map_comp (f : X ⟶ B)
             (setoid_rel_pullback f h.unop)) ≫
         TypeCat.ofHom
           (_root_.Quotient.map (fun p : Point f τ.unop ↦ p.pullback k.unop)
-            (setoid_rel_pullback f k.unop)) :=
-  sorry
+            (setoid_rel_pullback f k.unop)) := by
+  apply ConcreteCategory.hom_ext
+  intro q
+  refine _root_.Quotient.inductionOn q ?_
+  intro p
+  apply _root_.Quotient.sound
+  change Rel (p.pullback (h ≫ k).unop) ((p.pullback h.unop).pullback k.unop)
+  rw [Rel_iff_idealSheaf, Point.pullback_subspace, Point.pullback_subspace,
+    Point.pullback_subspace]
+  change (p.subspace.inverseImageSubspace
+    (SchemeOver.fiberMap f (k.unop ≫ h.unop))).idealSheaf =
+      ((p.subspace.inverseImageSubspace (SchemeOver.fiberMap f h.unop)).inverseImageSubspace
+        (SchemeOver.fiberMap f k.unop)).idealSheaf
+  rw [SchemeOver.fiberMap_comp_eq]
+  letI := p.subspace.isClosedImmersion
+  letI := (p.subspace.inverseImageSubspace (SchemeOver.fiberMap f h.unop)).isClosedImmersion
+  exact idealSheaf_eq_of_isPullback _ _
+    (inverseImage_isPullback _ p.subspace.ι)
+    ((inverseImage_isPullback _
+      (p.subspace.inverseImageSubspace (SchemeOver.fiberMap f h.unop)).ι).paste_vert
+        (inverseImage_isPullback _ p.subspace.ι))
 
 /-- The Grothendieck Hilbert functor `Hilb_{X/B}` of closed subspaces of
 `X_T` that are of finite presentation, flat, and proper over the test scheme,
@@ -453,7 +489,7 @@ def hilbert (f : X ⟶ B) [FinitePresentation f] :
 equal ideal sheaves. -/
 theorem hilbert_obj (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
     (hilbert f).obj (op σ) = _root_.Quotient (setoid f σ) :=
-  sorry
+  rfl
 
 /-- The Hilbert functor acts on a morphism by pullback of Hilbert points. -/
 theorem hilbert_map (f : X ⟶ B) [FinitePresentation f]
@@ -462,6 +498,6 @@ theorem hilbert_map (f : X ⟶ B) [FinitePresentation f]
       TypeCat.ofHom
         (_root_.Quotient.map (fun p : Point f σ.unop ↦ p.pullback h.unop)
           (setoid_rel_pullback f h.unop)) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Hilbert

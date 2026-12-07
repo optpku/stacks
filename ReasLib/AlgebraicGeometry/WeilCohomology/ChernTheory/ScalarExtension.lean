@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FieldExtension.Over
@@ -158,13 +152,21 @@ structure ScalarExtension
   cohomologyGradeEquiv_coe : ∀ X p (a : T.Hgrade X p) (s : F'),
     (cohomologyGradeEquiv X p (s ⊗ₜ[F] a) : H' (baseChange.obj X)) =
       cohomologyEquiv X (s ⊗ₜ[F] (a : H X))
+  /-- Supplied external D2' data on the source. -/
+  firstChernClass : T.ExternalFirstChernClass
+  /-- Supplied external D2' data on the target. -/
+  firstChernClass' : T'.ExternalFirstChernClass
+  /-- The source data agree with the stored legacy coordinates. -/
+  firstChernClass_coordinates : T.ExternalFirstChernClassCoordinates firstChernClass
+  /-- The target data agree with the stored legacy coordinates. -/
+  firstChernClass'_coordinates : T'.ExternalFirstChernClassCoordinates firstChernClass'
   /-- The first-Chern square uses the canonical Picard pullback along
   `X_k' ⟶ X`. -/
   firstChernClass_commutes : ∀ X
       (L : (geometry.scheme.obj X).left.PicardGroup),
     Tate.twistBaseChangeEquiv T.tateLine_rank tateEquiv (cohomologyGradeEquiv X 2) 1
-        ((1 : F') ⊗ₜ[F] T.twistedFirstChernClass X L) =
-      T'.twistedFirstChernClass (baseChange.obj X)
+        ((1 : F') ⊗ₜ[F] T.twistedFirstChernClass firstChernClass X L) =
+      T'.twistedFirstChernClass firstChernClass' (baseChange.obj X)
         (Scheme.Hom.picardPullback
           ((baseChangeIso.app X).inv.left ≫ FieldExtension.Over.toSource k k'
             (geometry.scheme.obj X)) L)
@@ -242,6 +244,10 @@ noncomputable def refl
     cohomologyGradeEquiv := fun X p ↦ TensorProduct.lid F (T.Hgrade X p)
     naturality := sorry
     cohomologyGradeEquiv_coe := sorry
+    firstChernClass := T.coordinateFirstChernClass
+    firstChernClass' := T.coordinateFirstChernClass
+    firstChernClass_coordinates := (T.externalFirstChernClassCoordinates_iff _).mpr rfl
+    firstChernClass'_coordinates := (T.externalFirstChernClassCoordinates_iff _).mpr rfl
     firstChernClass_commutes := sorry }
 
 /-- The naturality field evaluated on a pure tensor. -/
@@ -278,7 +284,145 @@ theorem naturality_apply
     (e : T.ScalarExtension T' baseChange) {X Y : V}
     (f : X ⟶ Y) (a : H Y) (s : F') :
     e.cohomologyEquiv X (s ⊗ₜ[F] T.pullback f a) =
-      T'.pullback (baseChange.map f) (e.cohomologyEquiv Y (s ⊗ₜ[F] a)) := sorry
+      T'.pullback (baseChange.map f) (e.cohomologyEquiv Y (s ⊗ₜ[F] a)) :=
+  e.naturality f a s
+
+section Naturality
+
+variable
+    {k : Type u} [Field k] {k' : Type u} [Field k'] [Algebra k k']
+    {F : Type v} [Field F] [CharZero F]
+    {F' : Type v} [Field F'] [CharZero F'] [Algebra F F']
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {TateLine' : Type x'} [AddCommGroup TateLine'] [Module F' TateLine']
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0}
+    {geometry : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle}
+    {H : V → Type q} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    {V' : Type w'} [Category.{z'} V']
+    {dimension' : V' → ℕ} {product' : V' → V' → V'}
+    {fst' : ∀ X Y, product' X Y ⟶ X} {snd' : ∀ X Y, product' X Y ⟶ Y}
+    {point' : V'} {CH' : V' → Type y'} [∀ X, CommRing (CH' X)]
+    {CHgrade' : ∀ X, ℤ → Submodule ℤ (CH' X)} [∀ X, GradedAlgebra (CHgrade' X)]
+    {cyclePullback' : ∀ {X Y : V'}, (X ⟶ Y) → CHgrade' Y →ₐᵍ[ℤ] CHgrade' X}
+    {cyclePushforward' : ∀ {X Y : V'}, (X ⟶ Y) → CH' X →+ CH' Y}
+    {pointCycle' : CHgrade' point' 0}
+    {geometry' : SmoothProjectiveContext k' V' dimension' product' fst' snd' point'
+      CH' CHgrade' cyclePullback' cyclePushforward' pointCycle'}
+    {H' : V' → Type q'} [∀ X, Ring (H' X)] [∀ X, Algebra F' (H' X)]
+    {T : ChernTheory F TateLine geometry H}
+    {T' : ChernTheory F' TateLine' geometry' H'} {baseChange : V ⥤ V'}
+    (e : T.ScalarExtension T' baseChange)
+
+/-- Scalar extension of total externally twisted cohomology. This uses the
+specified cohomology and line comparisons, with no choice of line coordinates. -/
+def cohomologyTwistedTotalEquiv (X : V) (n : ℤ) :
+    F' ⊗[F] Tate.Twist F TateLine (H X) n ≃ₗ[F']
+      Tate.Twist F' TateLine' (H' (baseChange.obj X)) n :=
+  Tate.twistBaseChangeEquiv T.tateLine_rank e.tateEquiv
+    (e.cohomologyEquiv X).toLinearEquiv n
+
+/-- The graded comparison is natural because its inclusion into the total
+comparison is compatible with pullback. -/
+theorem cohomologyGradeEquiv_naturality_apply {X Y : V}
+    (f : X ⟶ Y) (i : ℤ) (a : T.Hgrade Y i) (s : F') :
+    e.cohomologyGradeEquiv X i (s ⊗ₜ[F] T.pullbackGrade f i a) =
+      T'.pullbackGrade (baseChange.map f) i
+        (e.cohomologyGradeEquiv Y i (s ⊗ₜ[F] a)) := by
+  apply Subtype.ext
+  change (e.cohomologyGradeEquiv X i
+      (s ⊗ₜ[F] T.pullbackGrade f i a) : H' (baseChange.obj X)) =
+    T'.pullback (baseChange.map f)
+      (e.cohomologyGradeEquiv Y i (s ⊗ₜ[F] a))
+  rw [e.cohomologyGradeEquiv_coe, e.cohomologyGradeEquiv_coe]
+  exact e.naturality f (a : H Y) s
+
+/-- The full scalar-extension square commutes, not only its pure tensors. -/
+theorem cohomologyEquiv_naturality {X Y : V} (f : X ⟶ Y) :
+    (e.cohomologyEquiv X).toLinearEquiv.toLinearMap.comp
+        ((T.pullback f).toLinearMap.baseChange F') =
+      (T'.pullback (baseChange.map f)).toLinearMap.comp
+        (e.cohomologyEquiv Y).toLinearEquiv.toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  induction z using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s a => exact e.naturality f a s
+  | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+
+/-- Computation on generators of the actual external comparison, valid also
+for negative Tate powers. -/
+theorem cohomologyTwistedEquiv_tmul (X : V) (i n : ℤ) (s : F')
+    (a : T.Hgrade X i) (t : Tate.Power F TateLine n) :
+    e.cohomologyTwistedEquiv X i n (s ⊗ₜ[F] (a ⊗ₜ[F] t)) =
+      e.cohomologyGradeEquiv X i (s ⊗ₜ[F] a) ⊗ₜ[F']
+        Tate.powerBaseChangeEquiv T.tateLine_rank e.tateEquiv n (1 ⊗ₜ[F] t) := by
+  simp [cohomologyTwistedEquiv, Tate.twistBaseChangeEquiv]
+
+/-- Naturality on an arbitrary external twist is tensorial pullback tensored
+with the identity on the Tate power, on both sides of scalar extension. -/
+theorem cohomologyTwistedEquiv_naturality {X Y : V}
+    (f : X ⟶ Y) (i n : ℤ) :
+    (e.cohomologyTwistedEquiv X i n).toLinearMap.comp
+        ((TensorProduct.map (T.pullbackGrade f i) LinearMap.id).baseChange F') =
+      (TensorProduct.map (T'.pullbackGrade (baseChange.map f) i) LinearMap.id).comp
+        (e.cohomologyTwistedEquiv Y i n).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  induction z using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s a =>
+    induction a using TensorProduct.induction_on with
+    | zero => simp
+    | tmul a t =>
+      simp [cohomologyTwistedEquiv_tmul, cohomologyGradeEquiv_naturality_apply]
+    | add a b ha hb =>
+      simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ (· + ·) ha hb
+  | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+
+/-- Total externally twisted pullback commutes with scalar extension. -/
+theorem cohomologyTwistedTotalEquiv_naturality {X Y : V}
+    (f : X ⟶ Y) (n : ℤ) :
+    (e.cohomologyTwistedTotalEquiv X n).toLinearMap.comp
+        ((TensorProduct.map (T.pullback f).toLinearMap LinearMap.id).baseChange F') =
+      (TensorProduct.map (T'.pullback (baseChange.map f)).toLinearMap LinearMap.id).comp
+        (e.cohomologyTwistedTotalEquiv Y n).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  induction z using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s a =>
+    induction a using TensorProduct.induction_on with
+    | zero => simp
+    | tmul a t =>
+      simp [cohomologyTwistedTotalEquiv, Tate.twistBaseChangeEquiv, e.naturality]
+    | add a b ha hb =>
+      simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ (· + ·) ha hb
+  | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+
+/-- Transport actual external cycle data through the specified scalar-extension
+isomorphism. The source is the existing external-cycle owner; no new model or
+choice of coordinates is introduced. -/
+def externalCycleClassMap (gamma : T.ExternalCycleClass) (X : V) (i : ℤ) :
+    CHgrade X i →+ T'.twistedGrade (baseChange.obj X) (2 * i) i :=
+  (e.cohomologyTwistedEquiv X (2 * i) i).toLinearMap.toAddMonoidHom.comp
+    (((TensorProduct.mk F F' (T.twistedGrade X (2 * i) i)) (1 : F')).toAddMonoidHom.comp
+      (gamma X i))
+
+/-- Computation of scalar extension on any supplied external cycle class. -/
+theorem externalCycleClassMap_apply (gamma : T.ExternalCycleClass)
+    (X : V) (i : ℤ) (z : CHgrade X i) :
+    e.externalCycleClassMap gamma X i z =
+      e.cohomologyTwistedEquiv X (2 * i) i ((1 : F') ⊗ₜ[F] gamma X i z) := rfl
+
+end Naturality
 
 /-- The comparison carries a first Chern class to the first Chern class of its
 canonical base change. -/
@@ -314,12 +458,56 @@ theorem firstChernClass_commutes_apply
     {T' : ChernTheory F' TateLine' geometry' H'} {baseChange : V ⥤ V'}
     (e : T.ScalarExtension T' baseChange) (X : V)
     (L : (geometry.scheme.obj X).left.PicardGroup) :
-    e.cohomologyTwistedEquiv X 2 1 ((1 : F') ⊗ₜ[F] T.twistedFirstChernClass X L) =
-      T'.twistedFirstChernClass (baseChange.obj X)
+    e.cohomologyTwistedEquiv X 2 1 ((1 : F') ⊗ₜ[F] T.twistedFirstChernClass e.firstChernClass X L) =
+      T'.twistedFirstChernClass e.firstChernClass' (baseChange.obj X)
         (Scheme.Hom.picardPullback
           ((e.baseChangeIso.app X).inv.left ≫ FieldExtension.Over.toSource k k'
             (geometry.scheme.obj X)) L) :=
   e.firstChernClass_commutes X L
+
+/-- The external square recovers the legacy coordinate square using both
+explicit coordinate compatibility proofs. -/
+theorem coordinateFirstChernClass_commutes_apply
+    {k : Type u} [Field k] {k' : Type u} [Field k'] [Algebra k k']
+    {F : Type v} [Field F] [CharZero F]
+    {F' : Type v} [Field F'] [CharZero F'] [Algebra F F']
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {TateLine' : Type x'} [AddCommGroup TateLine'] [Module F' TateLine']
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0}
+    {geometry : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle}
+    {H : V → Type q} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    {V' : Type w'} [Category.{z'} V']
+    {dimension' : V' → ℕ} {product' : V' → V' → V'}
+    {fst' : ∀ X Y, product' X Y ⟶ X} {snd' : ∀ X Y, product' X Y ⟶ Y}
+    {point' : V'} {CH' : V' → Type y'} [∀ X, CommRing (CH' X)]
+    {CHgrade' : ∀ X, ℤ → Submodule ℤ (CH' X)} [∀ X, GradedAlgebra (CHgrade' X)]
+    {cyclePullback' : ∀ {X Y : V'}, (X ⟶ Y) → CHgrade' Y →ₐᵍ[ℤ] CHgrade' X}
+    {cyclePushforward' : ∀ {X Y : V'}, (X ⟶ Y) → CH' X →+ CH' Y}
+    {pointCycle' : CHgrade' point' 0}
+    {geometry' : SmoothProjectiveContext k' V' dimension' product' fst' snd' point'
+      CH' CHgrade' cyclePullback' cyclePushforward' pointCycle'}
+    {H' : V' → Type q'} [∀ X, Ring (H' X)] [∀ X, Algebra F' (H' X)]
+    {T : ChernTheory F TateLine geometry H}
+    {T' : ChernTheory F' TateLine' geometry' H'} {baseChange : V ⥤ V'}
+    (e : T.ScalarExtension T' baseChange) (X : V)
+    (L : (geometry.scheme.obj X).left.PicardGroup) :
+    e.cohomologyTwistedEquiv X 2 1 ((1 : F') ⊗ₜ[F] T.coordinateFirstChernClass X L) =
+      T'.coordinateFirstChernClass (baseChange.obj X)
+        (Scheme.Hom.picardPullback
+          ((e.baseChangeIso.app X).inv.left ≫ FieldExtension.Over.toSource k k'
+            (geometry.scheme.obj X)) L) := by
+  have h := e.firstChernClass_commutes_apply X L
+  have hc := (T.externalFirstChernClassCoordinates_iff _).mp e.firstChernClass_coordinates
+  have hc' := (T'.externalFirstChernClassCoordinates_iff _).mp e.firstChernClass'_coordinates
+  simpa only [twistedFirstChernClass, hc, hc'] using h
 
 /-- Cycle classes commute with scalar extension under (A1)--(A4) on both sides.
 
@@ -365,6 +553,47 @@ theorem cycleClass_commutes
       gamma'.twistedMap (baseChange.obj X) i
         ⟨e.chowBaseChange X z, (e.chowBaseChange X).map_mem z.property⟩ := by
   sorry
+
+/-- Scalar extension of external cycle data agrees with the cycle class of
+the genuine Chow base change. The bundled cycle data supply Cartier and
+multiplicative compatibility; the proof uses the existing Chern comparison. -/
+theorem externalCycleClass_commutes
+    {k : Type u} [Field k] {k' : Type u} [Field k'] [Algebra k k']
+    {F : Type v} [Field F] [CharZero F]
+    {F' : Type v} [Field F'] [CharZero F'] [Algebra F F']
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {TateLine' : Type x'} [AddCommGroup TateLine'] [Module F' TateLine']
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0}
+    {geometry : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle}
+    {H : V → Type q} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    {V' : Type w'} [Category.{z'} V']
+    {dimension' : V' → ℕ} {product' : V' → V' → V'}
+    {fst' : ∀ X Y, product' X Y ⟶ X} {snd' : ∀ X Y, product' X Y ⟶ Y}
+    {point' : V'} {CH' : V' → Type y'} [∀ X, CommRing (CH' X)]
+    {CHgrade' : ∀ X, ℤ → Submodule ℤ (CH' X)} [∀ X, GradedAlgebra (CHgrade' X)]
+    {cyclePullback' : ∀ {X Y : V'}, (X ⟶ Y) → CHgrade' Y →ₐᵍ[ℤ] CHgrade' X}
+    {cyclePushforward' : ∀ {X Y : V'}, (X ⟶ Y) → CH' X →+ CH' Y}
+    {pointCycle' : CHgrade' point' 0}
+    {geometry' : SmoothProjectiveContext k' V' dimension' product' fst' snd' point'
+      CH' CHgrade' cyclePullback' cyclePushforward' pointCycle'}
+    {H' : V' → Type q'} [∀ X, Ring (H' X)] [∀ X, Algebra F' (H' X)]
+    {T : ChernTheory F TateLine geometry H}
+    {T' : ChernTheory F' TateLine' geometry' H'} {baseChange : V ⥤ V'}
+    (e : T.ScalarExtension T' baseChange) (h : T.InitialAxioms)
+    (h' : T'.InitialAxioms) (gamma : T.CycleClass)
+    (gamma' : T'.CycleClass) (X : V) (i : ℤ) (z : CHgrade X i) :
+    e.externalCycleClassMap (show T.ExternalCycleClass from gamma.twistedMap) X i z =
+      gamma'.twistedMap (baseChange.obj X) i
+        ⟨e.chowBaseChange X z, (e.chowBaseChange X).map_mem z.property⟩ :=
+  e.cycleClass_commutes h h' gamma gamma' X i z
 
 /-- The cycle-class comparison evaluated on a Chow class. -/
 theorem cycleClass_commutes_apply

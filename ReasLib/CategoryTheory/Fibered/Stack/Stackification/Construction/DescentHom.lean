@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.DescentObjects
@@ -55,14 +49,26 @@ theorem homFlattenCover_left {U : C} (R : J.Cover U) {a b : Object J F U}
       (fun I : (R : Sieve U).arrows.category ↦ I.obj.hom)).obj a ⟶
       ((presheaf J F).toPseudofunctor'.toDescentData
         (fun I : (R : Sieve U).arrows.category ↦ I.obj.hom)).obj b) :
-    homFlattenCover J F R φ ≤ a.cover := sorry
+    homFlattenCover J F R φ ≤ a.cover := by
+  intro V f hf
+  let K : (homFlattenCover J F R φ).Arrow := ⟨V, f, hf⟩
+  have h := (homRepresentative J F R φ K.fromMiddle).left K.toMiddle.f K.toMiddle.hf
+  change a.cover K.f
+  rw [← K.middle_spec]
+  exact h
 
 theorem homFlattenCover_right {U : C} (R : J.Cover U) {a b : Object J F U}
     (φ : ((presheaf J F).toPseudofunctor'.toDescentData
       (fun I : (R : Sieve U).arrows.category ↦ I.obj.hom)).obj a ⟶
       ((presheaf J F).toPseudofunctor'.toDescentData
         (fun I : (R : Sieve U).arrows.category ↦ I.obj.hom)).obj b) :
-    homFlattenCover J F R φ ≤ b.cover := sorry
+    homFlattenCover J F R φ ≤ b.cover := by
+  intro V f hf
+  let K : (homFlattenCover J F R φ).Arrow := ⟨V, f, hf⟩
+  have h := (homRepresentative J F R φ K.fromMiddle).right K.toMiddle.f K.toMiddle.hf
+  change b.cover K.f
+  rw [← K.middle_spec]
+  exact h
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.RepresentablePresheaf.RelativelyRepresentable
@@ -24,7 +18,10 @@ variable (X : AlgebraicGeometry.ChosenBigSite.{u, v} AlgebraicGeometry.Scheme.fp
 representability of every Yoneda section, and representability of every pairwise section pullback
 are equivalent. -/
 @[stacks 025W] #check (CategoryTheory.Functor.relativelyRepresentable.diag_tfae
-      (C := Over S) (hasBinaryProducts := X.sliceHasBinaryProducts S) (F := F) :
+      (C := Over S) (hasBinaryProducts := X.sliceHasBinaryProducts S)
+      (hasPullbacks := by
+        letI := X.hasPullbacks
+        infer_instance) (F := F) :
     [yoneda.relativelyRepresentable (diag F),
       ∀ (U : Over S) (ξ : yoneda.obj U ⟶ F),
         yoneda.relativelyRepresentable ξ,

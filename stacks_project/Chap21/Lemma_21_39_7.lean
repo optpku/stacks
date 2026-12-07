@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Colimit.Evaluation
@@ -28,3 +22,12 @@ abelian-group and module-valued forms. The reusable statements are owned by
 
 @[stacks 08Q9 "abelian and module derived lower-shriek evaluation"]
 #check @CategoryTheory.DerivedColimit.single_isomorphic_to_evaluation_module
+
+@[stacks 08Q9 "canonical comparison from total evaluation to restricted derived colimit"]
+#check @CategoryTheory.DerivedColimit.boundedEvaluationToDerivedColimit
+
+@[stacks 08Q9 "comparison composed with the derived counit is the total augmentation"]
+#check @CategoryTheory.DerivedColimit.boundedEvaluationToDerivedColimit_fac
+
+@[stacks 08Q9 "degree-zero isomorphism from the canonical comparison"]
+#check @CategoryTheory.DerivedColimit.singleDerivedColimitIsoEvaluation

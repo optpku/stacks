@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Map.Identity
@@ -43,7 +37,8 @@ theorem Map.reindexAssociationCompatible
     (h : f = g) (m : Map F f S T) :
     FilteredComplex.Association.IsCompatible S.association T.association
       (modelMap F (KInjectiveResolution.Map.reindex h m.resolutionMap))
-      m.sequenceMap := sorry
+      m.sequenceMap := by
+  exact m.associationMap.compatible
 
 /-- The association component obtained by reindexing a realization map leaves the
 spectral-sequence morphism unchanged. -/
@@ -76,7 +71,7 @@ theorem Map.reindex_resolutionMap
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
     (Map.reindex F h m).resolutionMap =
-      KInjectiveResolution.Map.reindex h m.resolutionMap := sorry
+      KInjectiveResolution.Map.reindex h m.resolutionMap := rfl
 
 /-- Reindexing retains the comparison-compatibility proof after changing the source-morphism
 index. -/
@@ -86,7 +81,7 @@ theorem Map.reindex_comparisonCompatible
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
     (Map.reindex F h m).comparisonCompatible =
-      Model.Comparison.IsCompatible.reindex F h m.comparisonCompatible := sorry
+      Model.Comparison.IsCompatible.reindex F h m.comparisonCompatible := rfl
 
 /-- Reindexing retains the association component, up to its dependent filtered-map index. -/
 @[stacks 0BKK "association component of a reindexed right-derived realization map"]
@@ -94,7 +89,7 @@ theorem Map.reindex_associationMap
     {K L : FilteredComplex A} {f g : K ⟶ L}
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
-    (Map.reindex F h m).associationMap = Map.reindexAssociationMap F h m := sorry
+    (Map.reindex F h m).associationMap = Map.reindexAssociationMap F h m := rfl
 
 /-- Reindexing preserves the filtered-model morphism of a realization map. -/
 @[simp, stacks 0BKK "reindexing maps of filtered right-derived spectral sequences"]
@@ -102,7 +97,7 @@ theorem Map.reindex_filteredMap
     {K L : FilteredComplex A} {f g : K ⟶ L}
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
-    (Map.reindex F h m).filteredMap = m.filteredMap := sorry
+    (Map.reindex F h m).filteredMap = m.filteredMap := rfl
 
 /-- Reindexing preserves the spectral-sequence morphism of a realization map. -/
 @[simp, stacks 0BKK "reindexing maps of filtered right-derived spectral sequences"]
@@ -110,7 +105,7 @@ theorem Map.reindex_sequenceMap
     {K L : FilteredComplex A} {f g : K ⟶ L}
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
-    (Map.reindex F h m).sequenceMap = m.sequenceMap := sorry
+    (Map.reindex F h m).sequenceMap = m.sequenceMap := rfl
 
 /-- Reindexing a right-derived realization map preserves its association morphism after
 transporting the dependent filtered-map index. -/
@@ -120,14 +115,14 @@ theorem Map.toAssociationHom_reindex
     {S : Realization F K} {T : Realization F L}
     (h : f = g) (m : Map F f S T) :
     ((Map.reindex_filteredMap F h m) ▸
-      (Map.reindex F h m).toAssociationHom) = m.toAssociationHom := sorry
+      (Map.reindex F h m).toAssociationHom) = m.toAssociationHom := rfl
 
 /-- Reindexing a realization map along reflexivity leaves it unchanged. -/
 @[simp, stacks 0BKK "reindexing maps of filtered right-derived spectral sequences"]
 theorem Map.reindex_rfl
     {K L : FilteredComplex A} {f : K ⟶ L}
     {S : Realization F K} {T : Realization F L} (m : Map F f S T) :
-    Map.reindex F rfl m = m := sorry
+    Map.reindex F rfl m = m := rfl
 
 /-- Successive reindexings of a realization map combine by transitivity. -/
 @[simp, stacks 0BKK "transitivity of filtered realization-map transport"]
@@ -135,7 +130,7 @@ theorem Map.reindex_trans
     {K L : FilteredComplex A} {f f' f'' : K ⟶ L}
     {S : Realization F K} {T : Realization F L}
     (e : f = f') (e' : f' = f'') (m : Map F f S T) :
-    Map.reindex F e' (Map.reindex F e m) = Map.reindex F (e.trans e') m := sorry
+    Map.reindex F e' (Map.reindex F e m) = Map.reindex F (e.trans e') m := rfl
 
 /-- Reindexing along an equality and its inverse recovers a realization map. -/
 @[simp, stacks 0BKK "inverse filtered realization-map transport"]
@@ -143,7 +138,7 @@ theorem Map.reindex_symm
     {K L : FilteredComplex A} {f f' : K ⟶ L}
     {S : Realization F K} {T : Realization F L}
     (e : f = f') (m : Map F f S T) :
-    Map.reindex F e.symm (Map.reindex F e m) = m := sorry
+    Map.reindex F e.symm (Map.reindex F e m) = m := rfl
 
 /-- Reindexing the left factor of a composite realization map commutes with composition. -/
 @[simp, stacks 0BKK "left-factor filtered realization-map transport"]
@@ -152,7 +147,7 @@ theorem Map.reindex_comp_left
     {S : Realization F K} {T : Realization F L} {U : Realization F M}
     (e : f = f') (m : Map F f S T) (n : Map F g T U) :
     Map.reindex F (congrArg (fun k : K ⟶ L => k ≫ g) e) (Map.comp F m n) =
-      Map.comp F (Map.reindex F e m) n := sorry
+      Map.comp F (Map.reindex F e m) n := rfl
 
 /-- Reindexing the right factor of a composite realization map commutes with composition. -/
 @[simp, stacks 0BKK "right-factor filtered realization-map transport"]
@@ -161,7 +156,7 @@ theorem Map.reindex_comp_right
     {S : Realization F K} {T : Realization F L} {U : Realization F M}
     (e : g = g') (m : Map F f S T) (n : Map F g T U) :
     Map.reindex F (congrArg (fun k : L ⟶ M => f ≫ k) e) (Map.comp F m n) =
-      Map.comp F m (Map.reindex F e n) := sorry
+      Map.comp F m (Map.reindex F e n) := rfl
 
 /-- Reindexing both factors of a composite realization map commutes with composition. -/
 @[simp, stacks 0BKK "two-factor filtered realization-map transport"]
@@ -171,21 +166,40 @@ theorem Map.reindex_comp
     (e : f = f') (e' : g = g') (m : Map F f S T) (n : Map F g T U) :
     Map.reindex F (congrArg₂ (fun (a : K ⟶ L) (b : L ⟶ M) => a ≫ b) e e')
         (Map.comp F m n) =
-      Map.comp F (Map.reindex F e m) (Map.reindex F e' n) := sorry
+      Map.comp F (Map.reindex F e m) (Map.reindex F e' n) := rfl
+
+private theorem Map.reindex_ext_components
+    {K L : FilteredComplex A} {f : K ⟶ L}
+    {S : Realization F K} {T : Realization F L} {m n : Map F f S T}
+    (hResolution : m.resolutionMap.hom = n.resolutionMap.hom)
+    (hSequence : m.sequenceMap = n.sequenceMap) : m = n := by
+  rcases m with ⟨⟨r, hr⟩, c, ⟨φ, hφ⟩⟩
+  rcases n with ⟨⟨r', hr'⟩, c', ⟨ψ, hψ⟩⟩
+  change r = r' at hResolution
+  cases hResolution
+  change φ = ψ at hSequence
+  cases hSequence
+  rfl
 
 /-- The identity realization map is a left identity after reindexing the source morphism. -/
 @[stacks 0BKK "left identity for maps of filtered right-derived spectral sequences"]
 theorem Map.id_comp
     {K L : FilteredComplex A} {f : K ⟶ L}
     {S : Realization F K} {T : Realization F L} (m : Map F f S T) :
-    Map.reindex F (Category.id_comp f) (Map.comp F (Map.id F S) m) = m := sorry
+    Map.reindex F (Category.id_comp f) (Map.comp F (Map.id F S) m) = m := by
+  apply Map.reindex_ext_components F
+  · exact Category.id_comp m.resolutionMap.hom
+  · exact Category.id_comp m.sequenceMap
 
 /-- The identity realization map is a right identity after reindexing the source morphism. -/
 @[stacks 0BKK "right identity for maps of filtered right-derived spectral sequences"]
 theorem Map.comp_id
     {K L : FilteredComplex A} {f : K ⟶ L}
     {S : Realization F K} {T : Realization F L} (m : Map F f S T) :
-    Map.reindex F (Category.comp_id f) (Map.comp F m (Map.id F T)) = m := sorry
+    Map.reindex F (Category.comp_id f) (Map.comp F m (Map.id F T)) = m := by
+  apply Map.reindex_ext_components F
+  · exact Category.comp_id m.resolutionMap.hom
+  · exact Category.comp_id m.sequenceMap
 
 /-- Composition of realization maps is associative after reindexing the source morphism. -/
 @[stacks 0BKK "associativity of maps of filtered right-derived spectral sequences"]
@@ -195,7 +209,10 @@ theorem Map.assoc
     {U : Realization F M} {V : Realization F N}
     (m : Map F f S T) (n : Map F g T U) (k : Map F h U V) :
     Map.reindex F (Category.assoc f g h) (Map.comp F (Map.comp F m n) k) =
-      Map.comp F m (Map.comp F n k) := sorry
+      Map.comp F m (Map.comp F n k) := by
+  apply Map.reindex_ext_components F
+  · exact Category.assoc m.resolutionMap.hom n.resolutionMap.hom k.resolutionMap.hom
+  · exact Category.assoc m.sequenceMap n.sequenceMap k.sequenceMap
 
 end SpectralSequence.Realization
 

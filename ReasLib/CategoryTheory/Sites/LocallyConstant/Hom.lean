@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.SheafHom
 public import ReasLib.CategoryTheory.Sites.LocallyConstant.FinitePresentation
@@ -42,14 +37,20 @@ variable (F G : Sheaf J (ModuleCat.{max u v w} Λ))
 theorem restrict_add {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (φ ψ : F.over X.unop ⟶ G.over X.unop) :
     (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map (φ + ψ) =
-      (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ +
-        (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map ψ := sorry
+        (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ +
+        (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map ψ := by
+  ext U
+  change (φ.hom.app _).hom _ + (ψ.hom.app _).hom _ = _
+  rfl
 
 /-- Restriction of local morphisms commutes with scalar multiplication. -/
 theorem restrict_smul {X Y : Cᵒᵖ} (f : X ⟶ Y) (r : Λ)
     (φ : F.over X.unop ⟶ G.over X.unop) :
     (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map (r • φ) =
-      r • (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ := sorry
+      r • (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ := by
+  ext U
+  change (r • φ.hom.app _) _ = _
+  rfl
 
 /-- The linear restriction map between modules of local morphisms. -/
 @[stacks 093T "local Hom restriction"]
@@ -65,23 +66,34 @@ noncomputable def restrict {X Y : Cᵒᵖ} (f : X ⟶ Y) :
 theorem restrict_apply {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (φ : F.over X.unop ⟶ G.over X.unop) :
     restrict F G f φ =
-      (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ := sorry
+      (J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ := rfl
 
 /-- A component of a restricted local morphism is obtained by reindexing the slice object. -/
 theorem restrict_app {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (φ : F.over X.unop ⟶ G.over X.unop) (U : (Over Y.unop)ᵒᵖ) :
     (restrict F G f φ).hom.app U =
-      φ.hom.app (op ((Over.map f.unop).obj U.unop)) := sorry
+      φ.hom.app (op ((Over.map f.unop).obj U.unop)) := by
+  rfl
 
 /-- The bundled local-Hom restriction map respects identity morphisms. -/
 theorem map_id (X : Cᵒᵖ) :
     ModuleCat.ofHom (restrict F G (𝟙 X)) =
-      𝟙 (ModuleCat.of Λ (F.over X.unop ⟶ G.over X.unop)) := sorry
+      𝟙 (ModuleCat.of Λ (F.over X.unop ⟶ G.over X.unop)) := by
+  apply ConcreteCategory.hom_ext
+  intro φ
+  change (J.overMapPullback (ModuleCat.{max u v w} Λ) (𝟙 X).unop).map φ = φ
+  exact ConcreteCategory.congr_hom ((sheafHom' F G).map_id X) φ
 
 /-- The bundled local-Hom restriction maps respect composition. -/
 theorem map_comp {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
     ModuleCat.ofHom (restrict F G (f ≫ g)) =
-      ModuleCat.ofHom (restrict F G f) ≫ ModuleCat.ofHom (restrict F G g) := sorry
+      ModuleCat.ofHom (restrict F G f) ≫ ModuleCat.ofHom (restrict F G g) := by
+  apply ConcreteCategory.hom_ext
+  intro φ
+  change (J.overMapPullback (ModuleCat.{max u v w} Λ) (f ≫ g).unop).map φ =
+    (J.overMapPullback (ModuleCat.{max u v w} Λ) g.unop).map
+      ((J.overMapPullback (ModuleCat.{max u v w} Λ) f.unop).map φ)
+  exact ConcreteCategory.congr_hom ((sheafHom' F G).map_comp f g) φ
 
 /-- The presheaf of modules of local morphisms between `F` and `G`. -/
 @[stacks 093T "local Hom presheaf"]
@@ -94,10 +106,18 @@ noncomputable def presheaf : Cᵒᵖ ⥤ ModuleCat.{max u v w} Λ where
 /-- Forgetting the module structure on the local-Hom presheaf recovers Mathlib's canonical
 type-valued local-Hom presheaf. -/
 theorem presheaf_comp_forget :
-    presheaf F G ⋙ forget (ModuleCat.{max u v w} Λ) = sheafHom' F G := sorry
+    presheaf F G ⋙ forget (ModuleCat.{max u v w} Λ) = sheafHom' F G := by
+  rfl
 
 /-- The module-valued local-Hom presheaf satisfies the sheaf condition. -/
-theorem presheaf_isSheaf : Presheaf.IsSheaf J (presheaf F G) := sorry
+theorem presheaf_isSheaf : Presheaf.IsSheaf J (presheaf F G) := by
+  letI : Limits.HasLimitsOfSize.{v, max u v} (ModuleCat.{max u v w} Λ) :=
+    ModuleCat.hasLimitsOfSize.{v, max u v, max u v w, w}
+  letI : Limits.ReflectsLimitsOfSize.{v, max u v}
+      (forget (ModuleCat.{max u v w} Λ)) :=
+    Limits.reflectsLimits_of_reflectsIsomorphisms
+  exact Presheaf.isSheaf_of_isSheaf_comp J (presheaf F G)
+    (forget (ModuleCat.{max u v w} Λ)) (sheafHom F G).property
 
 /-- The sheaf of modules of local morphisms between `F` and `G`. -/
 @[stacks 093T "local Hom sheaf"]
@@ -106,7 +126,7 @@ noncomputable def sheaf : Sheaf J (ModuleCat.{max u v w} Λ) :=
 
 /-- Sections of the local-Hom sheaf at `X` are morphisms between the restrictions to `J.over X`. -/
 theorem sheaf_obj (X : Cᵒᵖ) :
-    (sheaf F G).1.obj X = ModuleCat.of Λ (F.over X.unop ⟶ G.over X.unop) := sorry
+    (sheaf F G).1.obj X = ModuleCat.of Λ (F.over X.unop ⟶ G.over X.unop) := rfl
 
 end LocalHom
 
@@ -133,35 +153,44 @@ noncomputable def restrict {X Y : Cᵒᵖ} (f : X ⟶ Y) :
 @[simp]
 theorem restrict_apply {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (e : F.over X.unop ≅ G.over X.unop) :
-    restrict F G f e = restrictFun F G f e := sorry
+    restrict F G f e = restrictFun F G f e := rfl
 
 /-- The forward morphism of a restricted local isomorphism is the restricted forward morphism. -/
 @[simp]
 theorem restrict_hom {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (e : F.over X.unop ≅ G.over X.unop) :
     (restrict F G f e).hom =
-      (J.overMapPullback D f.unop).map e.hom := sorry
+      (J.overMapPullback D f.unop).map e.hom := rfl
 
 /-- The inverse morphism of a restricted local isomorphism is the restricted inverse morphism. -/
 @[simp]
 theorem restrict_inv {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (e : F.over X.unop ≅ G.over X.unop) :
     (restrict F G f e).inv =
-      (J.overMapPullback D f.unop).map e.inv := sorry
+      (J.overMapPullback D f.unop).map e.inv := rfl
 
 /-- A component of the forward map of a restricted local isomorphism is obtained by reindexing
 the slice object. -/
 theorem restrict_hom_app {X Y : Cᵒᵖ} (f : X ⟶ Y)
     (e : F.over X.unop ≅ G.over X.unop) (U : (Over Y.unop)ᵒᵖ) :
     (restrict F G f e).hom.hom.app U =
-      e.hom.hom.app (op ((Over.map f.unop).obj U.unop)) := sorry
+      e.hom.hom.app (op ((Over.map f.unop).obj U.unop)) := by
+  rfl
 
 /-- Restriction of local isomorphisms respects identity morphisms. -/
-theorem map_id (X : Cᵒᵖ) : restrict F G (𝟙 X) = 𝟙 _ := sorry
+theorem map_id (X : Cᵒᵖ) : restrict F G (𝟙 X) = 𝟙 _ := by
+  apply ConcreteCategory.hom_ext
+  intro e
+  apply Iso.ext
+  exact ConcreteCategory.congr_hom ((sheafHom' F G).map_id X) e.hom
 
 /-- Restriction of local isomorphisms respects composition. -/
 theorem map_comp {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    restrict F G (f ≫ g) = restrict F G f ≫ restrict F G g := sorry
+    restrict F G (f ≫ g) = restrict F G f ≫ restrict F G g := by
+  apply ConcreteCategory.hom_ext
+  intro e
+  apply Iso.ext
+  exact ConcreteCategory.congr_hom ((sheafHom' F G).map_comp f g) e.hom
 
 /-- The presheaf of local isomorphisms between two category-valued sheaves. -/
 @[stacks 093T "local isomorphism presheaf"]
@@ -172,7 +201,44 @@ noncomputable def presheaf : Cᵒᵖ ⥤ Type (max u v z) where
   map_comp := map_comp F G
 
 /-- The presheaf of local isomorphisms satisfies the sheaf condition. -/
-theorem presheaf_isSheaf : Presheaf.IsSheaf J (presheaf F G) := sorry
+theorem presheaf_isSheaf : Presheaf.IsSheaf J (presheaf F G) := by
+  rw [isSheaf_iff_isSheaf_of_type]
+  intro X S hS x hx
+  let xh : Presieve.FamilyOfElements (sheafHom' F G) S.arrows :=
+    fun _ f hf => (x f hf).hom
+  let xi : Presieve.FamilyOfElements (sheafHom' G F) S.arrows :=
+    fun _ f hf => (x f hf).inv
+  have hxh : xh.Compatible := by
+    intro Y₁ Y₂ Z g₁ g₂ f₁ f₂ h₁ h₂ h
+    exact congrArg Iso.hom (hx g₁ g₂ h₁ h₂ h)
+  have hxi : xi.Compatible := by
+    intro Y₁ Y₂ Z g₁ g₂ f₁ f₂ h₁ h₂ h
+    exact congrArg Iso.inv (hx g₁ g₂ h₁ h₂ h)
+  obtain ⟨φ, hφ, _⟩ := (sheafHom F G).property.isSheafFor S hS xh hxh
+  obtain ⟨ψ, hψ, _⟩ := (sheafHom G F).property.isSheafFor S hS xi hxi
+  have hφψ : φ ≫ ψ = 𝟙 _ := by
+    apply ((sheafHom F F).property.isSheafFor S hS).isSeparatedFor.ext
+    intro Y f hf
+    change (J.overMapPullback D f).map (φ ≫ ψ) =
+      (J.overMapPullback D f).map (𝟙 _)
+    rw [Functor.map_comp, Functor.map_id]
+    exact (congrArg₂ (· ≫ ·) (hφ f hf) (hψ f hf)).trans (x f hf).hom_inv_id
+  have hψφ : ψ ≫ φ = 𝟙 _ := by
+    apply ((sheafHom G G).property.isSheafFor S hS).isSeparatedFor.ext
+    intro Y f hf
+    change (J.overMapPullback D f).map (ψ ≫ φ) =
+      (J.overMapPullback D f).map (𝟙 _)
+    rw [Functor.map_comp, Functor.map_id]
+    exact (congrArg₂ (· ≫ ·) (hψ f hf) (hφ f hf)).trans (x f hf).inv_hom_id
+  refine ⟨⟨φ, ψ, hφψ, hψφ⟩, ?_, ?_⟩
+  · intro Y f hf
+    apply Iso.ext
+    exact hφ f hf
+  · intro e he
+    apply Iso.ext
+    apply ((sheafHom F G).property.isSheafFor S hS).isSeparatedFor.ext
+    intro Y f hf
+    exact (congrArg Iso.hom (he f hf)).trans (hφ f hf).symm
 
 /-- The sheaf of local isomorphisms between two category-valued sheaves. -/
 @[stacks 093T "local isomorphism sheaf"]
@@ -182,7 +248,7 @@ noncomputable def sheaf : Sheaf J (Type (max u v z)) :=
 /-- Sections of the local-isomorphism sheaf at `X` are isomorphisms between the restrictions to
 `J.over X`. -/
 theorem sheaf_obj (X : Cᵒᵖ) :
-    (sheaf F G).1.obj X = (F.over X.unop ≅ G.over X.unop) := sorry
+    (sheaf F G).1.obj X = (F.over X.unop ≅ G.over X.unop) := rfl
 
 end LocalIso
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.GroupTheory.PGroup
@@ -105,7 +99,7 @@ noncomputable def tameRootIndex (m : Ideal (integralClosure A L)) [m.IsMaximal] 
 /-- Membership in the tame index set is witnessed by a finite Galois level. -/
 theorem mem_tameRootIndex_iff (m : Ideal (integralClosure A L)) [m.IsMaximal] (n : ℕ) :
     n ∈ tameRootIndex K m ↔
-      ∃ level : FiniteGaloisIntermediateField K L, finiteTameOrder K m level = n := sorry
+      ∃ level : FiniteGaloisIntermediateField K L, finiteTameOrder K m level = n := Iff.rfl
 
 /-- The trivial finite Galois level contributes the tame order one. -/
 theorem one_mem_tameRootIndex (m : Ideal (integralClosure A L)) [m.IsMaximal] :
@@ -168,7 +162,7 @@ noncomputable def thetaCan (m : Ideal (integralClosure A L)) [m.IsMaximal] :
 theorem thetaCan_apply (m : Ideal (integralClosure A L)) [m.IsMaximal]
     (σ : m.inertia Gal(L/K)) :
     (thetaCan K m σ : (n : tameRootIndex K m) → rootsOfUnity n.1 m.ResidueField) =
-      thetaCanPi K m σ := sorry
+      thetaCanPi K m σ := rfl
 
 /-- Profinite wild inertia consists of elements whose restrictions are wild at every finite level. -/
 noncomputable def profiniteWildInertia (m : Ideal (integralClosure A L)) [m.IsMaximal] :
@@ -228,7 +222,7 @@ noncomputable def tameQuotientHom (m : Ideal (integralClosure A L)) [m.IsMaximal
 /-- Evaluation of the tame quotient homomorphism on an inertia representative. -/
 theorem tameQuotientHom_mk (m : Ideal (integralClosure A L)) [m.IsMaximal]
     (σ : m.inertia Gal(L/K)) :
-    tameQuotientHom K m (QuotientGroup.mk σ) = thetaCan K m σ := sorry
+    tameQuotientHom K m (QuotientGroup.mk σ) = thetaCan K m σ := rfl
 
 /-- Wild inertia is trivial in residue characteristic zero. -/
 theorem wildInertia_eq_bot_of_char_zero

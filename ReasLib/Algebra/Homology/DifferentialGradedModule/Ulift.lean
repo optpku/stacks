@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Forget
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.DifferentialGraded
 public import ReasLib.Algebra.Category.DifferentialGraded.Functor
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
+public import ReasLib.Algebra.Homology.CochainDGAlgebra.Ulift
+public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom.Restriction
 
 /-!
 # Universe Lifts of Differential Graded Modules
@@ -500,5 +496,163 @@ theorem ulift_toCochainComplex (M : DifferentialGradedModule.{u, v} A) :
     𝟙 _ ≫ (ModuleCat.uliftFunctor R).map (CochainComplex.of.d _ _ i (i + 1))
   rw [Category.comp_id, Category.id_comp, CochainComplex.of_d, CochainComplex.of_d]
   rfl
+
+/-- Lift both the module carriers and the scalar DGA.  The action is restriction along the
+explicit DGA lowering map, after the existing carrier lift.  Taking `l = max v w` places
+both the module and its scalar algebra in the same universe. -/
+def uliftWithAlgebra (M : DifferentialGradedModule.{u, v} A) :
+    DifferentialGradedModule.{u, max v l} (CochainDGAlgebra.ulift.{u, w, l} A) :=
+  (CochainDGAlgebra.down.{u, w, l} A).restrictModule (ulift.{u, v, w, l} M)
+
+@[simp] theorem uliftWithAlgebra_smul (M : DifferentialGradedModule.{u, v} A)
+    (p i : ℤ) (x : (uliftWithAlgebra.{u, v, w, l} M).X p)
+    (a : (CochainDGAlgebra.ulift.{u, w, l} A).X i) :
+    (uliftWithAlgebra.{u, v, w, l} M).smul p i x a =
+      ULift.up (M.smul p i x.down a.down) := rfl
+
+/-- Lift a module morphism while also lifting the scalar DGA. -/
+def uliftWithAlgebraHom {M N : DifferentialGradedModule.{u, v} A} (f : M ⟶ N) :
+    uliftWithAlgebra.{u, v, w, l} M ⟶ uliftWithAlgebra.{u, v, w, l} N :=
+  (CochainDGAlgebra.down.{u, w, l} A).restrictHom (uliftHom.{u, v, w, l} f)
+
+/-- Lower a morphism between the specified simultaneous lifts. -/
+def downWithAlgebraHom {M N : DifferentialGradedModule.{u, v} A}
+    (f : uliftWithAlgebra.{u, v, w, l} M ⟶ uliftWithAlgebra.{u, v, w, l} N) :
+    M ⟶ N where
+  hom n := (ULift.moduleEquiv (R := R)).arrowCongr
+    (ULift.moduleEquiv (R := R)) (f.hom n)
+  comm_d := by
+    intro n x
+    exact congrArg ULift.down (f.comm_d n (ULift.up x))
+  comm_smul := by
+    intro p i x a
+    exact congrArg ULift.down (f.comm_smul p i (ULift.up x) (ULift.up a))
+
+@[simp] theorem uliftWithAlgebraHom_apply {M N : DifferentialGradedModule.{u, v} A}
+    (f : M ⟶ N) (n : ℤ) (x : (uliftWithAlgebra.{u, v, w, l} M).X n) :
+    (uliftWithAlgebraHom.{u, v, w, l} f).hom n x = ULift.up (f.hom n x.down) := rfl
+
+@[simp] theorem downWithAlgebraHom_apply {M N : DifferentialGradedModule.{u, v} A}
+    (f : uliftWithAlgebra.{u, v, w, l} M ⟶ uliftWithAlgebra.{u, v, w, l} N)
+    (n : ℤ) (x : M.X n) :
+    (downWithAlgebraHom.{u, v, w, l} f).hom n x =
+      (f.hom n (ULift.up x)).down := rfl
+
+@[simp] theorem downWithAlgebraHom_uliftWithAlgebraHom
+    {M N : DifferentialGradedModule.{u, v} A} (f : M ⟶ N) :
+    downWithAlgebraHom.{u, v, w, l} (uliftWithAlgebraHom.{u, v, w, l} f) = f := by
+  apply ulift_hom_ext
+  intros
+  rfl
+
+@[simp] theorem uliftWithAlgebraHom_downWithAlgebraHom
+    {M N : DifferentialGradedModule.{u, v} A}
+    (f : uliftWithAlgebra.{u, v, w, l} M ⟶ uliftWithAlgebra.{u, v, w, l} N) :
+    uliftWithAlgebraHom.{u, v, w, l} (downWithAlgebraHom.{u, v, w, l} f) = f := by
+  apply ulift_hom_ext
+  intros
+  rfl
+
+/-- Restrict the simultaneous lift along the explicit algebra raising map.  Both comparison
+maps are the identity on the lifted module carriers. -/
+def uliftWithAlgebraRestrictIso (M : DifferentialGradedModule.{u, v} A) :
+    (CochainDGAlgebra.up.{u, w, l} A).restrictModule (uliftWithAlgebra.{u, v, w, l} M) ≅
+      ulift.{u, v, w, l} M where
+  hom :=
+    { hom := fun _ ↦ LinearMap.id
+      comm_d := by intros; rfl
+      comm_smul := by intros; rfl }
+  inv :=
+    { hom := fun _ ↦ LinearMap.id
+      comm_d := by intros; rfl
+      comm_smul := by intros; rfl }
+  hom_inv_id := by apply ulift_hom_ext; intros; rfl
+  inv_hom_id := by apply ulift_hom_ext; intros; rfl
+
+private theorem ulift_castCurried {P X Y : ModuleCat.{v} R} {Q : ModuleCat.{w} R}
+    (h : X = Y) (f : P →ₗ[R] Q →ₗ[R] X) (x : P) (a : Q) :
+    ModuleCat.castLinearMap
+        (congrArg (fun Z : ModuleCat.{v} R ↦ ModuleCat.of R (Q →ₗ[R] Z)) h) f x a =
+      cast (congrArg (fun Z : ModuleCat.{v} R ↦ (Z : Type v)) h) (f x a) := by
+  cases h
+  rfl
+
+/-- Carrier lifting commutes with the differential of an integer shift, including its sign. -/
+theorem ulift_shift_d_apply (M : DifferentialGradedModule.{u, v} A) (k n : ℤ)
+    (x : (ulift.{u, v, w, l} (shift M k)).X n) :
+    (ulift.{u, v, w, l} (shift M k)).d n x =
+      (shift (ulift.{u, v, w, l} M) k).d n x := by
+  change ULift.up (ModuleCat.castLinearMap (congrArg M.X (shift_d_index n k))
+      ((k.negOnePow : R) • M.d (n + k)) x.down) =
+    ModuleCat.castLinearMap
+      (congrArg (fun n ↦ (ModuleCat.uliftFunctor.{l} R).obj (M.X n))
+        (shift_d_index n k))
+      (((ModuleCat.uliftFunctor.{l} R).map
+        (ModuleCat.ofHom ((k.negOnePow : R) • M.d (n + k)))).hom) x
+  rw [ulift_castLinearMap (congrArg M.X (shift_d_index n k))]
+
+/-- Carrier lifting commutes with the right action of an integer shift. -/
+theorem ulift_shift_smul_apply (M : DifferentialGradedModule.{u, v} A) (k p i : ℤ)
+    (x : (ulift.{u, v, w, l} (shift M k)).X p) (a : A.X i) :
+    (ulift.{u, v, w, l} (shift M k)).smul p i x a =
+      (shift (ulift.{u, v, w, l} M) k).smul p i x a := by
+  change ULift.up (ModuleCat.castLinearMap
+      (congrArg (fun n : ℤ ↦ ModuleCat.of R (A.X i →ₗ[R] M.X n))
+        (shift_smul_index p i k)) (M.smul (p + k) i) x.down a) =
+    ModuleCat.castLinearMap
+      (congrArg (fun n : ℤ ↦ ModuleCat.of R
+        (A.X i →ₗ[R] (ModuleCat.uliftFunctor.{l} R).obj (M.X n)))
+        (shift_smul_index p i k)) (uliftSmul (M.smul (p + k) i)) x a
+  erw [ulift_castCurried (congrArg M.X (shift_smul_index p i k)),
+    ulift_castCurried (congrArg
+      (fun n ↦ (ModuleCat.uliftFunctor.{l} R).obj (M.X n)) (shift_smul_index p i k))]
+  erw [ulift_cast (congrArg (fun n : ℤ ↦ (M.X n : Type v))
+    (shift_smul_index p i k))]
+  rfl
+
+/-- Simultaneous lifting commutes with the right action of an integer shift. -/
+theorem uliftWithAlgebra_shift_smul_apply (M : DifferentialGradedModule.{u, v} A)
+    (k p i : ℤ) (x : (uliftWithAlgebra.{u, v, w, l} (shift M k)).X p)
+    (a : (CochainDGAlgebra.ulift.{u, w, l} A).X i) :
+    (uliftWithAlgebra.{u, v, w, l} (shift M k)).smul p i x a =
+      (shift (uliftWithAlgebra.{u, v, w, l} M) k).smul p i x a := by
+  change ULift.up (ModuleCat.castLinearMap
+      (congrArg (fun n : ℤ ↦ ModuleCat.of R (A.X i →ₗ[R] M.X n))
+        (shift_smul_index p i k)) (M.smul (p + k) i) x.down a.down) =
+    ModuleCat.castLinearMap
+      (congrArg (fun n : ℤ ↦ ModuleCat.of R
+        ((CochainDGAlgebra.ulift.{u, w, l} A).X i →ₗ[R]
+          (ModuleCat.uliftFunctor.{l} R).obj (M.X n)))
+        (shift_smul_index p i k)) ((uliftWithAlgebra.{u, v, w, l} M).smul (p + k) i) x a
+  erw [ulift_castCurried (congrArg M.X (shift_smul_index p i k)),
+    ulift_castCurried (congrArg
+      (fun n ↦ (ModuleCat.uliftFunctor.{l} R).obj (M.X n)) (shift_smul_index p i k))]
+  erw [ulift_cast (congrArg (fun n : ℤ ↦ (M.X n : Type v))
+    (shift_smul_index p i k))]
+  rfl
+
+/-- Simultaneous lifting commutes with integer shifts.  Both maps are the identity on the
+specified `ULift` carriers; no inverse is selected from an isomorphism assertion. -/
+def uliftWithAlgebraShiftIso (M : DifferentialGradedModule.{u, v} A) (k : ℤ) :
+    uliftWithAlgebra.{u, v, w, l} (shift M k) ≅
+      shift (uliftWithAlgebra.{u, v, w, l} M) k where
+  hom :=
+    { hom := fun _ ↦ LinearMap.id
+      comm_d := by
+        intro n x
+        exact ulift_shift_d_apply M k n x
+      comm_smul := by
+        intro p i x a
+        exact uliftWithAlgebra_shift_smul_apply M k p i x a }
+  inv :=
+    { hom := fun _ ↦ LinearMap.id
+      comm_d := by
+        intro n x
+        exact (ulift_shift_d_apply M k n x).symm
+      comm_smul := by
+        intro p i x a
+        exact (uliftWithAlgebra_shift_smul_apply M k p i x a).symm }
+  hom_inv_id := by apply ulift_hom_ext; intros; rfl
+  inv_hom_id := by apply ulift_hom_ext; intros; rfl
 
 end DifferentialGradedModule

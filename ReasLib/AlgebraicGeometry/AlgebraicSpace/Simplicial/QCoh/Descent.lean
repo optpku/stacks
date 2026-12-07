@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.QCoh.Pullback
@@ -75,7 +69,7 @@ module sheaf. -/
 theorem qcohUnitIso_hom_app_hom (ha : IsFppfHypercovering a)
     (F : (spacesQuasiCoherentModuleProperty X).FullSubcategory) :
     ((qcohUnitIso a ha).hom.app F).hom = (moduleAdjunction a).unit.app F.obj :=
-  sorry
+  rfl
 
 /-- The adjunction counit at a quasi-coherent module is an isomorphism in the
 quasi-coherent full subcategory for an fppf hypercovering. -/
@@ -102,7 +96,7 @@ def qcohCounitIso (ha : IsFppfHypercovering a) :
 module sheaf. -/
 theorem qcohCounitIso_hom_app_hom (ha : IsFppfHypercovering a) (G : QCoh U) :
     ((qcohCounitIso a ha).hom.app G).hom = (moduleAdjunction a).counit.app G.obj :=
-  sorry
+  rfl
 
 /-- If `a` is an fppf hypercovering of `X`, then `a^*` implements an equivalence
 between quasi-coherent modules on `X_spaces,étale` and quasi-coherent modules on
@@ -115,12 +109,12 @@ def qcohDescent (ha : IsFppfHypercovering a) :
 /-- The forward functor of `qcohDescent` is `a^*` on quasi-coherent modules. -/
 theorem qcohDescent_functor (ha : IsFppfHypercovering a) :
     (qcohDescent a ha).functor = QCoh.pullback a :=
-  sorry
+  rfl
 
 /-- The inverse functor of `qcohDescent` is `a_*` on quasi-coherent modules. -/
 theorem qcohDescent_inverse (ha : IsFppfHypercovering a) :
     (qcohDescent a ha).inverse = QCoh.pushforward a ha :=
-  sorry
+  rfl
 
 namespace QCoh
 

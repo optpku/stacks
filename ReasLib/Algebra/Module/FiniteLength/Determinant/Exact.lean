@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.FiniteLength.Determinant.Dimension
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Additivity of the finite-length determinant line
@@ -82,7 +79,8 @@ theorem exactSymbol_of_ne_zero (S : ShortComplex (ModuleCat.{v} R))
     exactSymbol S h₁ h₂ h₃ hS e₁ e₃ =
       symbol R S.X₂ h₂
         ⟨exactSequence S h₁ h₂ h₃ e₁ e₃,
-          exactSequence_isAdmissible S h₁ h₂ h₃ hS e₁ he₁ e₃⟩ := sorry
+          exactSequence_isAdmissible S h₁ h₂ h₃ hS e₁ he₁ e₃⟩ := by
+  simp only [exactSymbol, dif_neg he₁]
 
 /-- For a fixed left symbol, the short-exact concatenation kills every defining relation in
 the right determinant line. -/
@@ -114,7 +112,10 @@ theorem exactRightMap_symbol (S : ShortComplex (ModuleCat.{v} R))
     (h₃ : IsFiniteLength R S.X₃) (hS : S.ShortExact)
     (e₁ : Symbol R S.X₁ h₁) (e₃ : Symbol R S.X₃ h₃) :
     exactRightMap S h₁ h₂ h₃ hS e₁ (symbol R S.X₃ h₃ e₃) =
-      exactSymbol S h₁ h₂ h₃ hS e₁ e₃ := sorry
+      exactSymbol S h₁ h₂ h₃ hS e₁ e₃ := by
+  change Finsupp.linearCombination (IsLocalRing.ResidueField R)
+    (fun e₃ ↦ exactSymbol S h₁ h₂ h₃ hS e₁ e₃) (Finsupp.single e₃ 1) = _
+  simp only [Finsupp.linearCombination_single, one_smul]
 
 /-- The left linear extension of the family of right-linear short-exact concatenation maps
 kills every defining relation in the left determinant line. -/
@@ -144,7 +145,10 @@ theorem exactBilinear_symbol (S : ShortComplex (ModuleCat.{v} R))
     (h₃ : IsFiniteLength R S.X₃) (hS : S.ShortExact)
     (e₁ : Symbol R S.X₁ h₁) :
     exactBilinear S h₁ h₂ h₃ hS (symbol R S.X₁ h₁ e₁) =
-      exactRightMap S h₁ h₂ h₃ hS e₁ := sorry
+      exactRightMap S h₁ h₂ h₃ hS e₁ := by
+  change Finsupp.linearCombination (IsLocalRing.ResidueField R)
+    (fun e₁ ↦ exactRightMap S h₁ h₂ h₃ hS e₁) (Finsupp.single e₁ 1) = _
+  simp only [Finsupp.linearCombination_single, one_smul]
 
 /-- The forward determinant-line map associated to a short exact sequence. -/
 def exactHom (S : ShortComplex (ModuleCat.{v} R))
@@ -164,7 +168,10 @@ theorem exactHom_tmul_symbol (S : ShortComplex (ModuleCat.{v} R))
     exactHom S h₁ h₂ h₃ hS
         (symbol R S.X₁ h₁ e₁ ⊗ₜ[IsLocalRing.ResidueField R]
           symbol R S.X₃ h₃ e₃) =
-      exactSymbol S h₁ h₂ h₃ hS e₁ e₃ := sorry
+      exactSymbol S h₁ h₂ h₃ hS e₁ e₃ := by
+  change exactBilinear S h₁ h₂ h₃ hS (symbol R S.X₁ h₁ e₁)
+    (symbol R S.X₃ h₃ e₃) = _
+  rw [exactBilinear_symbol, exactRightMap_symbol]
 
 /-- The inverse function selected from the concrete short-exact determinant map is a left
 inverse. -/
@@ -180,7 +187,17 @@ theorem exactHom_invFun_right (S : ShortComplex (ModuleCat.{v} R))
     (h₁ : IsFiniteLength R S.X₁) (h₂ : IsFiniteLength R S.X₂)
     (h₃ : IsFiniteLength R S.X₃) (hS : S.ShortExact) :
     Function.RightInverse (Function.invFun (exactHom S h₁ h₂ h₃ hS))
-      (exactHom S h₁ h₂ h₃ hS) := sorry
+      (exactHom S h₁ h₂ h₃ hS) := by
+  apply Function.rightInverse_invFun
+  have hdim : Module.finrank (IsLocalRing.ResidueField R)
+      (Module.FiniteLengthDeterminant R S.X₁ h₁ ⊗[IsLocalRing.ResidueField R]
+        Module.FiniteLengthDeterminant R S.X₃ h₃) =
+      Module.finrank (IsLocalRing.ResidueField R)
+        (Module.FiniteLengthDeterminant R S.X₂ h₂) := by
+    rw [Module.finrank_tensorProduct, finrank_eq_one S.X₁ h₁,
+      finrank_eq_one S.X₃ h₃, finrank_eq_one S.X₂ h₂, mul_one]
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp
+    (exactHom_invFun_left S h₁ h₂ h₃ hS).injective
 
 /-- The canonical determinant-line equivalence associated to a short exact sequence of
 finite-length modules. -/
@@ -207,6 +224,10 @@ theorem exactEquiv_tmul_symbol (S : ShortComplex (ModuleCat.{v} R))
           symbol R S.X₃ h₃ e₃) =
       symbol R S.X₂ h₂
         ⟨exactSequence S h₁ h₂ h₃ e₁ e₃,
-          exactSequence_isAdmissible S h₁ h₂ h₃ hS e₁ he₁ e₃⟩ := sorry
+          exactSequence_isAdmissible S h₁ h₂ h₃ hS e₁ he₁ e₃⟩ := by
+  change exactHom S h₁ h₂ h₃ hS
+    (symbol R S.X₁ h₁ e₁ ⊗ₜ[IsLocalRing.ResidueField R]
+      symbol R S.X₃ h₃ e₃) = _
+  rw [exactHom_tmul_symbol, exactSymbol_of_ne_zero S h₁ h₂ h₃ hS e₁ he₁ e₃]
 
 end Module.FiniteLengthDeterminant

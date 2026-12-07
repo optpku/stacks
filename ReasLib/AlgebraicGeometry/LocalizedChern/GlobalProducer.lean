@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.ComplexChart.GlobalEtaComparison
 public import ReasLib.AlgebraicGeometry.LocalizedChern.ClosedCover.Constructed
-public import ReasLib.AlgebraicGeometry.LocalizedChern.DerivedEnvelopeCaps
+public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Derived.EnvelopeDescent
 public import ReasLib.AlgebraicGeometry.LocalizedChern.Situation
 public import ReasLib.AlgebraicGeometry.BivariantClass.GysinAtInfinity
 
@@ -157,7 +151,7 @@ theorem centerInput_defined :
 /-- The degree-`q` Newton or Chern class of the graph complex on the inverse-image center,
 constructed by envelope descent. -/
 def ambient : BivariantClass δ (𝟙 (center δ X i E q mode situation)) (q : ℤ) :=
-  EnvelopeCaps.derivedClass δ (classes.reanchor (center δ X i E q mode situation))
+  ChernClass.Derived.EnvelopeCaps.derivedClass δ (classes.reanchor (center δ X i E q mode situation))
     (centerInput δ X i E q mode situation) (centerInput_perfect δ X i E q mode situation)
     (centerInput_defined δ X i E q mode situation) mode.isRankBound q
 

@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TorDimension.Morphism
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Pullback
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.PseudoCoherent.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.Comparison
@@ -192,9 +187,10 @@ theorem cohomologyBaseChange_internalHom_of_isPerfect
           (derivedQCoh_of_perfect H_X E K hE)
           (internalHomTarget_mem_of_isPerfect g' H_X' E K' hE)) x' i) := sorry
 
-/-- If `K` is bounded below, pointwise cohomology base change is preserved by derived
-internal Hom from a pseudo-coherent ambient derived module. -/
+/-- If `g` has finite Tor dimension and `K` is bounded below, pointwise cohomology base
+change is preserved by derived internal Hom from a pseudo-coherent ambient derived module. -/
 theorem cohomologyBaseChange_internalHom_of_isPseudoCoherent_of_boundedBelow
+    [RingedSpace.Hom.HasFiniteTorDimension g.toShHom]
     (H_X : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (H_X' : MonoidalClosed (RingedSpace.ModuleDerived X'.toRingedSpace))
     (K : ModuleDerived.Quasicoherent X) (K' : ModuleDerived.Quasicoherent X')

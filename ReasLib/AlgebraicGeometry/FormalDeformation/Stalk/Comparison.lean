@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Stalk
@@ -39,7 +33,7 @@ variable {ι : Type u}
 /-- The slice projection of `Def_X` is cofibered in groupoids. -/
 instance instInGroupoids_deformationForget :
     IsFibered.InGroupoids (deformationForget Λ k X hX).op :=
-  sorry
+  IsPredeformationCategory.isCofiberedInGroupoids
 
 /-- Stalk at each named point, as a based functor into the product of the local
 deformation categories. -/
@@ -54,7 +48,7 @@ def stalkPiBasedFunctor (p : ι → X) :
 theorem stalkPiBasedFunctor_obj_base (p : ι → X) (ξ : deformationCategory Λ k X hX) :
     ((stalkPiBasedFunctor Λ k X hX p).toFunctor.obj ξ).1 =
       (deformationForget Λ k X hX).obj ξ :=
-  sorry
+  rfl
 
 /-- The `i`-th factor of `stalkPiBasedFunctor` is `stalkAlgebraBasedFunctor` at
 `p i`. -/
@@ -62,7 +56,7 @@ theorem stalkPiBasedFunctor_eval (p : ι → X) (ξ : deformationCategory Λ k X
     (FlatAlgebraCat.evalBasedFunctor Λ k (fun j ↦ structureStalk X hX (p j)) i).toFunctor.obj
         ((stalkPiBasedFunctor Λ k X hX p).toFunctor.obj ξ) =
       (stalkAlgebraBasedFunctor Λ k X hX (p i)).toFunctor.obj ξ :=
-  sorry
+  rfl
 
 variable [henselianPairInclusion.IsRightAdjoint]
 
@@ -82,7 +76,7 @@ base. -/
 theorem henselizationPiBasedFunctor_obj_base [IsLocallyNoetherian X] (p : ι → X)
     (x : FlatAlgebraCat.deformationPi Λ k fun i ↦ structureStalk X hX (p i)) :
     ((henselizationPiBasedFunctor Λ k X hX p).toFunctor.obj x).1 = x.1 :=
-  sorry
+  rfl
 
 /-- The `i`-th factor of `henselizationPiBasedFunctor` is pair henselization of
 `structureStalk` along its maximal ideal. -/
@@ -92,7 +86,7 @@ theorem henselizationPiBasedFunctor_eval [IsLocallyNoetherian X] (p : ι → X)
         ((henselizationPiBasedFunctor Λ k X hX p).toFunctor.obj x) =
       (FlatAlgebraCat.henselizationLocalBasedFunctor Λ k (structureStalk X hX (p i))).toFunctor.obj
         (Fiber.fiberInclusion.obj (x.2 i)) :=
-  sorry
+  rfl
 
 /-- Adic completion of each henselian local stalk, as a based functor of
 deformation products landing in `∏ Def_{O_{X, p i}^∧}`. -/
@@ -109,7 +103,7 @@ def completionPiBasedFunctor [IsLocallyNoetherian X] (p : ι → X) :
 theorem completionPiBasedFunctor_obj_base [IsLocallyNoetherian X] (p : ι → X)
     (x : FlatAlgebraCat.deformationPi Λ k fun i ↦ henselStalk X hX (p i)) :
     ((completionPiBasedFunctor Λ k X hX p).toFunctor.obj x).1 = x.1 :=
-  sorry
+  rfl
 
 /-- The `i`-th factor of `completionPiBasedFunctor` is the henselization-to-completion
 transport `completionFromHenselLocalBasedFunctor`. -/
@@ -120,7 +114,7 @@ theorem completionPiBasedFunctor_eval [IsLocallyNoetherian X] (p : ι → X)
       (FlatAlgebraCat.completionFromHenselLocalBasedFunctor Λ k
           (structureStalk X hX (p i))).toFunctor.obj
         (Fiber.fiberInclusion.obj (x.2 i)) :=
-  sorry
+  rfl
 
 end FlatSchemeCat
 

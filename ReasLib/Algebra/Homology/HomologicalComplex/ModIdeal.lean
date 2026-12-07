@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -22,6 +16,7 @@ naturally with extension of scalars along the quotient map.
 @[expose] public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 noncomputable section
 
@@ -53,18 +48,35 @@ differential. -/
 theorem d_mk (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (i j : ι) (x : K.X i) :
     (d I K i j).hom (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((K.d i j).hom x) := sorry
+      Submodule.Quotient.mk ((K.d i j).hom x) := by
+  exact LinearMap.IdealQuotient.map_mk (K.d i j).hom I x
 
 /-- The quotient differential vanishes outside the shape of the original complex. -/
 theorem d_shape (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c)
-    (i j : ι) (hij : ¬c.Rel i j) : d I K i j = 0 := sorry
+    (i j : ι) (hij : ¬c.Rel i j) : d I K i j = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (d I K i j).hom (Submodule.Quotient.mk x) = 0
+  simp [d_mk, K.shape i j hij]
+  rfl
 
 /-- Two successive quotient differentials compose to zero. -/
 theorem d_comp_d (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c)
-    (i j k : ι) : d I K i j ≫ d I K j k = 0 := sorry
+    (i j k : ι) : d I K i j ≫ d I K j k = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (d I K j k).hom ((d I K i j).hom (Submodule.Quotient.mk x)) = 0
+  rw [d_mk, d_mk]
+  have h := congrArg (fun f : K.X i ⟶ K.X k => f x) (K.d_comp_d i j k)
+  change (K.d j k).hom ((K.d i j).hom x) = 0 at h
+  rw [h]
+  rfl
 
 /-- The explicit homological complex obtained by quotienting every term by the multiples of `I`. -/
-@[stacks 00DV "homological complexes modulo an ideal"]
 def complex (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
     HomologicalComplex (ModuleCat.{v} (A ⧸ I)) c where
   X i := term I K i
@@ -75,12 +87,12 @@ def complex (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 /-- The degree-`i` object of the quotient complex is the corresponding module quotient. -/
 @[simp]
 theorem complex_X (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) (i : ι) :
-    (complex I K).X i = term I K i := sorry
+    (complex I K).X i = term I K i := rfl
 
 /-- The differential of the quotient complex is the induced quotient map. -/
 @[simp]
 theorem complex_d (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) (i j : ι) :
-    (complex I K).d i j = d I K i j := sorry
+    (complex I K).d i j = d I K i j := rfl
 
 /-- The degree-`i` map induced modulo `I` by a morphism of homological complexes. -/
 def mapLinear (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c}
@@ -91,10 +103,18 @@ def mapLinear (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c}
 theorem map_comm (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c}
     (φ : K ⟶ L) (i j : ι) (hij : c.Rel i j) :
     ModuleCat.ofHom (mapLinear I φ i) ≫ (complex I L).d i j =
-      (complex I K).d i j ≫ ModuleCat.ofHom (mapLinear I φ j) := sorry
+      (complex I K).d i j ≫ ModuleCat.ofHom (mapLinear I φ j) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (d I L i j).hom (mapLinear I φ i (Submodule.Quotient.mk x)) =
+    mapLinear I φ j ((d I K i j).hom (Submodule.Quotient.mk x))
+  simp only [mapLinear, d_mk]
+  exact congrArg (Submodule.Quotient.mk (p := I • (⊤ : Submodule A (L.X j))))
+    (congrArg (fun f : K.X i ⟶ L.X j => f x) (φ.comm' i j hij))
 
 /-- The morphism induced after quotienting a homological complex termwise by `I`. -/
-@[stacks 00DV "maps of homological complexes modulo an ideal"]
 def map (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
     complex I K ⟶ complex I L where
   f i := ModuleCat.ofHom (mapLinear I φ i)
@@ -105,20 +125,39 @@ def map (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶
 theorem map_mk (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c}
     (φ : K ⟶ L) (i : ι) (x : K.X i) :
     (map I φ).f i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (φ.f i x) := sorry
+      Submodule.Quotient.mk (φ.f i x) := by
+  exact LinearMap.IdealQuotient.map_mk (φ.f i).hom I x
 
 /-- Termwise quotienting preserves identity morphisms of homological complexes. -/
 @[simp]
 theorem map_id (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
-    map I (𝟙 K) = 𝟙 (complex I K) := sorry
+    map I (𝟙 K) = 𝟙 (complex I K) := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (map I (𝟙 K)).f i (Submodule.Quotient.mk x) = Submodule.Quotient.mk x
+  rw [map_mk]
+  rfl
 
 /-- Termwise quotienting preserves composition of morphisms of homological complexes. -/
 @[simp]
 theorem map_comp (I : Ideal A) {K L M : HomologicalComplex (ModuleCat.{v} A) c}
-    (φ : K ⟶ L) (ψ : L ⟶ M) : map I (φ ≫ ψ) = map I φ ≫ map I ψ := sorry
+    (φ : K ⟶ L) (ψ : L ⟶ M) : map I (φ ≫ ψ) = map I φ ≫ map I ψ := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (map I (φ ≫ ψ)).f i (Submodule.Quotient.mk x) =
+    (map I ψ).f i ((map I φ).f i (Submodule.Quotient.mk x))
+  rw [map_mk, map_mk, map_mk]
+  rfl
 
 /-- The functor that quotients homological complexes termwise by the multiples of `I`. -/
-@[stacks 00DV "termwise quotient functor on homological complexes"]
 def functor (I : Ideal A) :
     HomologicalComplex (ModuleCat.{v} A) c ⥤
       HomologicalComplex (ModuleCat.{v} (A ⧸ I)) c where
@@ -141,7 +180,6 @@ abbrev restrictedMap (I : Ideal A) {K L : HomologicalComplex (ModuleCat.{v} A) c
   ((ModuleCat.restrictScalars (Ideal.Quotient.mk I)).mapHomologicalComplex c).map (map I φ)
 
 /-- Termwise quotienting followed by restriction from `A ⧸ I` to `A`. -/
-@[stacks 00DV "scalar-restricted termwise quotient functor"]
 abbrev restrictedFunctor (I : Ideal A) :
     HomologicalComplex (ModuleCat.{v} A) c ⥤ HomologicalComplex (ModuleCat.{v} A) c :=
   functor I ⋙
@@ -160,11 +198,16 @@ theorem projection_comm (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) 
           (projectionLinear I K i) ≫
         (restrictedComplex I K).d i j =
       K.d i j ≫ ModuleCat.ofHom (X := K.X j) (Y := (restrictedComplex I K).X j)
-        (projectionLinear I K j) := sorry
+        (projectionLinear I K j) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change (d I K i j).hom (Submodule.Quotient.mk x) =
+    Submodule.Quotient.mk ((K.d i j).hom x)
+  exact d_mk I K i j x
 
 /-- The canonical morphism from a homological complex to its termwise quotient by `I`, regarded
 as a complex over the original ring. -/
-@[stacks 00DV "projection to a termwise quotient complex"]
 def projection (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
     K ⟶ restrictedComplex I K where
   f i := ModuleCat.ofHom (X := K.X i) (Y := (restrictedComplex I K).X i)
@@ -175,19 +218,27 @@ def projection (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 @[simp]
 theorem projection_apply (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (i : ι) (x : K.X i) :
-    (projection I K).f i x = Submodule.Quotient.mk x := sorry
+    (projection I K).f i x = Submodule.Quotient.mk x := rfl
 
 /-- Every component of the termwise quotient projection is surjective. -/
 theorem projection_surjective (I : Ideal A) (K : HomologicalComplex (ModuleCat.{v} A) c)
-    (i : ι) : Function.Surjective ((projection I K).f i) := sorry
+    (i : ι) : Function.Surjective ((projection I K).f i) := by
+  exact Submodule.mkQ_surjective (I • (⊤ : Submodule A (K.X i)))
 
 /-- Projection to a termwise quotient is natural in the homological complex. -/
 theorem projection_naturality (I : Ideal A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
-    φ ≫ projection I L = projection I K ≫ restrictedMap I φ := sorry
+    φ ≫ projection I L = projection I K ≫ restrictedMap I φ := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change Submodule.Quotient.mk (φ.f i x) =
+    (map I φ).f i (Submodule.Quotient.mk x)
+  exact (map_mk I φ i x).symm
 
 /-- Projection to the termwise quotient is natural in the homological complex. -/
-@[stacks 00DV "natural projection to a termwise quotient complex"]
 def projectionNatTrans (I : Ideal A) :
     𝟭 (HomologicalComplex (ModuleCat.{v} A) c) ⟶ restrictedFunctor I where
   app K := projection I K
@@ -210,7 +261,14 @@ theorem extensionTermIso_hom_comm (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) (i j : ι) (hij : c.Rel i j) :
     (extensionTermIso.{u, v, w} I K i).hom ≫ (complex I K).d i j =
       ((extension.{u, v, w} I).obj K).d i j ≫
-        (extensionTermIso.{u, v, w} I K j).hom := sorry
+        (extensionTermIso.{u, v, w} I K j).hom := by
+  apply ModuleCat.ExtendScalars.hom_ext
+  intro x
+  change (d I K i j).hom (Ideal.Quotient.tensorModuleEquiv I (K.X i)
+      ((1 : A ⧸ I) ⊗ₜ[A] x)) =
+    Ideal.Quotient.tensorModuleEquiv I (K.X j)
+      ((1 : A ⧸ I) ⊗ₜ[A] ((K.d i j).hom x))
+  simp only [Ideal.Quotient.tensorModuleEquiv_one_tmul, d_mk]
 
 /-- The canonical comparison from scalar extension to the explicit quotient-complex model. -/
 def extensionComparison (I : Ideal A)
@@ -223,7 +281,11 @@ def extensionComparison (I : Ideal A)
 theorem extensionTermIso_inv_comm (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) (i j : ι) (hij : c.Rel i j) :
     (extensionTermIso.{u, v, w} I K i).inv ≫ ((extension.{u, v, w} I).obj K).d i j =
-      (complex I K).d i j ≫ (extensionTermIso.{u, v, w} I K j).inv := sorry
+      (complex I K).d i j ≫ (extensionTermIso.{u, v, w} I K j).inv := by
+  apply (cancel_mono (extensionTermIso.{u, v, w} I K j).hom).mp
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [← extensionTermIso_hom_comm I K i j hij]
+  simp
 
 /-- The inverse comparison from the explicit quotient complex to scalar extension. -/
 def extensionComparisonInv (I : Ideal A)
@@ -236,17 +298,26 @@ def extensionComparisonInv (I : Ideal A)
 theorem extensionComparison_hom_inv_id (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) :
     extensionComparison.{u, v, w} I K ≫ extensionComparisonInv.{u, v, w} I K =
-      𝟙 ((extension.{u, v, w} I).obj K) := sorry
+      𝟙 ((extension.{u, v, w} I).obj K) := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  change (extensionTermIso.{u, v, w} I K i).hom ≫
+    (extensionTermIso.{u, v, w} I K i).inv = 𝟙 _
+  exact (extensionTermIso.{u, v, w} I K i).hom_inv_id
 
 /-- The explicit inverse followed by the scalar-extension comparison is the identity. -/
 theorem extensionComparison_inv_hom_id (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) :
     extensionComparisonInv.{u, v, w} I K ≫ extensionComparison.{u, v, w} I K =
-      𝟙 (complex I K) := sorry
+      𝟙 (complex I K) := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  change (extensionTermIso.{u, v, w} I K i).inv ≫
+    (extensionTermIso.{u, v, w} I K i).hom = 𝟙 _
+  exact (extensionTermIso.{u, v, w} I K i).inv_hom_id
 
 /-- Scalar extension to `A ⧸ I` is canonically isomorphic to the explicit termwise quotient
 complex. -/
-@[stacks 00DV "scalar extension as a termwise quotient complex"]
 def extensionIso (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) :
     (extension.{u, v, w} I).obj K ≅ complex I K where
@@ -259,7 +330,15 @@ def extensionIso (I : Ideal A)
 theorem extensionComparison_naturality (I : Ideal A)
     {K L : HomologicalComplex (ModuleCat.{max u v} A) c} (φ : K ⟶ L) :
     (extension.{u, v, w} I).map φ ≫ extensionComparison.{u, v, w} I L =
-      extensionComparison.{u, v, w} I K ≫ map I φ := sorry
+      extensionComparison.{u, v, w} I K ≫ map I φ := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.ExtendScalars.hom_ext
+  intro x
+  change Ideal.Quotient.tensorModuleEquiv I (L.X i)
+      ((1 : A ⧸ I) ⊗ₜ[A] (φ.f i x)) =
+    (map I φ).f i (Ideal.Quotient.tensorModuleEquiv I (K.X i) ((1 : A ⧸ I) ⊗ₜ[A] x))
+  simp only [Ideal.Quotient.tensorModuleEquiv_one_tmul, map_mk]
 
 /-- The scalar-extension comparisons assemble into a natural transformation. -/
 def extensionNatTrans (I : Ideal A) :
@@ -271,7 +350,17 @@ def extensionNatTrans (I : Ideal A) :
 theorem extensionComparisonInv_naturality (I : Ideal A)
     {K L : HomologicalComplex (ModuleCat.{max u v} A) c} (φ : K ⟶ L) :
     map I φ ≫ extensionComparisonInv.{u, v, w} I L =
-      extensionComparisonInv.{u, v, w} I K ≫ (extension.{u, v, w} I).map φ := sorry
+      extensionComparisonInv.{u, v, w} I K ≫ (extension.{u, v, w} I).map φ := by
+  apply (cancel_mono (extensionIso.{u, v, w} I L).hom).mp
+  change (map I φ ≫ (extensionIso.{u, v, w} I L).inv) ≫
+      (extensionIso.{u, v, w} I L).hom =
+    ((extensionIso.{u, v, w} I K).inv ≫ (extension.{u, v, w} I).map φ) ≫
+      (extensionIso.{u, v, w} I L).hom
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [show (extension.{u, v, w} I).map φ ≫ (extensionIso.{u, v, w} I L).hom =
+      (extensionIso.{u, v, w} I K).hom ≫ map I φ from
+    extensionComparison_naturality I φ]
+  simp
 
 /-- The inverse scalar-extension comparisons assemble into a natural transformation. -/
 def extensionNatTransInv (I : Ideal A) :
@@ -283,17 +372,22 @@ def extensionNatTransInv (I : Ideal A) :
 theorem extensionNatTrans_hom_inv_id (I : Ideal A) :
     extensionNatTrans.{u, v, w} (c := c) I ≫
         extensionNatTransInv.{u, v, w} (c := c) I =
-      𝟙 (extension.{u, v, w} (c := c) I) := sorry
+      𝟙 (extension.{u, v, w} (c := c) I) := by
+  apply NatTrans.ext
+  funext K
+  exact extensionComparison_hom_inv_id I K
 
 /-- The inverse and comparison natural transformations compose to the identity. -/
 theorem extensionNatTrans_inv_hom_id (I : Ideal A) :
     extensionNatTransInv.{u, v, w} (c := c) I ≫
         extensionNatTrans.{u, v, w} (c := c) I =
-      𝟙 (functor.{u, max u v, w} (c := c) I) := sorry
+      𝟙 (functor.{u, max u v, w} (c := c) I) := by
+  apply NatTrans.ext
+  funext K
+  exact extensionComparison_inv_hom_id I K
 
 /-- Termwise quotienting by `I` is naturally isomorphic to extension of scalars along the quotient
 map `A ⟶ A ⧸ I`. -/
-@[stacks 00DV "termwise quotient is extension of scalars"]
 def extensionNatIso (I : Ideal A) :
     extension.{u, v, w} (c := c) I ≅ functor.{u, max u v, w} (c := c) I where
   hom := extensionNatTrans.{u, v, w} (c := c) I
@@ -307,7 +401,7 @@ comparison map. -/
 theorem extensionNatIso_hom_app (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) :
     (extensionNatIso.{u, v, w} (c := c) I).hom.app K =
-      extensionComparison.{u, v, w} I K := sorry
+      extensionComparison.{u, v, w} I K := rfl
 
 /-- The inverse component of the extension-quotient natural isomorphism is the explicit inverse
 comparison map. -/
@@ -315,6 +409,6 @@ comparison map. -/
 theorem extensionNatIso_inv_app (I : Ideal A)
     (K : HomologicalComplex (ModuleCat.{max u v} A) c) :
     (extensionNatIso.{u, v, w} (c := c) I).inv.app K =
-      extensionComparisonInv.{u, v, w} I K := sorry
+      extensionComparisonInv.{u, v, w} I K := rfl
 
 end HomologicalComplex.ModIdeal

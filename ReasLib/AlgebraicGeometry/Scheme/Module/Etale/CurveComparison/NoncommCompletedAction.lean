@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommCompactTensor
@@ -43,15 +37,55 @@ def atStage (U : Index R G M) (r : completedGroupRing R G)
 def compatible : Submodule R (∀ U : Index R G M, Index.quotient U) where
   carrier := {x | ∀ (U V : Index R G M) (h : U ≤ V),
     U.submodule.mapQ V.submodule LinearMap.id h (x U) = x V}
-  zero_mem' := by sorry
-  add_mem' := by sorry
-  smul_mem' := by sorry
+  zero_mem' := by
+    intro U V h
+    exact map_zero _
+  add_mem' := by
+    intro x y hx hy U V h
+    change U.submodule.mapQ V.submodule LinearMap.id h (x U + y U) = x V + y V
+    rw [map_add, hx U V h, hy U V h]
+  smul_mem' := by
+    intro a x hx U V h
+    change U.submodule.mapQ V.submodule LinearMap.id h (a • x U) = a • x V
+    rw [map_smul, hx U V h]
 
 /-- The canonical finite-quotient comparison has its specified projections. -/
 def toLimit : M.obj.V.toModule →ₗ[R] compatible R G M where
-  toFun m := ⟨fun U ↦ U.submodule.mkQ m, by sorry⟩
+  toFun m := ⟨fun U ↦ U.submodule.mkQ m, by intro U V h; rfl⟩
   map_add' := by intros; rfl
   map_smul' := by intros; rfl
+
+omit [Finite R] [IsTopologicalGroup G] in
+/-- Compactness gives a representative for any compatible quotient family.
+Only injectivity of the comparison needs the invariant neighbourhood basis. -/
+theorem toLimit_surjective : Function.Surjective (toLimit R G M) := by
+  letI : Nonempty (Index R G M) := ⟨⟨⊤, isOpen_univ, fun _ ↦ le_top⟩⟩
+  intro x
+  let fibers (U : Index R G M) : Set M.obj.V.toModule :=
+    {m | U.submodule.mkQ m = x.val U}
+  have hc (U : Index R G M) : IsClosed (fibers U) := by
+    letI : DiscreteTopology (Index.quotient U) :=
+      QuotientAddGroup.discreteTopology (N := U.submodule.toAddSubgroup) U.isOpen
+    exact isClosed_eq U.submodule.continuous_mkQ continuous_const
+  have hmono {U V : Index R G M} (h : U ≤ V) : fibers U ⊆ fibers V := by
+    intro m hm
+    have hx := x.property U V h
+    rw [← hm] at hx
+    exact hx
+  have hd : Directed (· ⊇ ·) fibers := by
+    intro U V
+    let W : Index R G M :=
+      ⟨U.submodule ⊓ V.submodule, U.isOpen.inter V.isOpen, by
+        intro g m hm
+        exact ⟨U.stable g hm.1, V.stable g hm.2⟩⟩
+    have hWU : W ≤ U := show U.submodule ⊓ V.submodule ≤ U.submodule from inf_le_left
+    have hWV : W ≤ V := show U.submodule ⊓ V.submodule ≤ V.submodule from inf_le_right
+    exact ⟨W, hmono hWU, hmono hWV⟩
+  obtain ⟨m, hm⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
+    fibers hd (fun U ↦ U.submodule.mkQ_surjective (x.val U))
+    (fun U ↦ (hc U).isCompact) hc
+  refine ⟨m, Subtype.ext ?_⟩
+  exact funext (Set.mem_iInter.mp hm)
 
 /-- Compact G supplies the invariant open-submodule basis required here. -/
 theorem toLimit_bijective [CompactSpace G] : Function.Bijective (toLimit R G M) := by sorry

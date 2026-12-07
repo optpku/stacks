@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Connected.Clopen
@@ -22,7 +16,7 @@ namespace Topology.ConnectedComponents.ClopenCounterexample
 
 open Set
 
-/-- Remark 5.7.4: the points of the explicit counterexample space. -/
+/-- The points of the explicit counterexample space. -/
 @[stacks 0FIY]
 inductive Point where
   /-- The distinguished point whose connected component is computed. -/
@@ -56,19 +50,19 @@ def yTail (n : ℕ) : Set Point := insert y (zTail n)
 instance : TopologicalSpace Point :=
   TopologicalSpace.generateFrom (range zSingleton ∪ range xTail ∪ range yTail)
 
-/-- Remark 5.7.4 (2): the connected component of `x` is its singleton. -/
+/-- The connected component of `x` is its singleton. -/
 @[stacks 0FIY "the connected component of x in the explicit space"]
 theorem connectedComponent_x :
     connectedComponent x = ({x} : Set Point) := sorry
 
-/-- Remark 5.7.4 (3): the intersection of all clopen neighborhoods of `x` is
+/-- The intersection of all clopen neighborhoods of `x` is
 the two-point subset `{x, y}`. -/
 @[stacks 0FIY "the clopen-neighborhood intersection of x in the explicit space"]
 theorem iInter_isClopen_x :
     (⋂ Z : {Z : Set Point // IsClopen Z ∧ x ∈ Z}, (Z : Set Point)) =
       ({x, y} : Set Point) := sorry
 
-/-- Remark 5.7.4 (4): the canonical connected-component inclusion is strict
+/-- The canonical connected-component inclusion is strict
 in this explicit space. -/
 @[stacks 0FIY "strictness of the clopen-neighborhood inclusion"]
 theorem connectedComponent_x_ssubset_iInter_isClopen :

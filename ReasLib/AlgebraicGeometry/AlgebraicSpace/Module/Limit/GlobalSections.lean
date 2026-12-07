@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Order.Directed
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Absolute
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.QuasiCompact
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Affine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.GlobalSections
@@ -156,14 +150,14 @@ theorem limitPullbackModuleGlobalSectionsColimitMap_ι
 
 end
 
-/-- Under a directed inverse limit of quasi-compact, quasi-separated algebraic spaces with affine
+/-- Under a directed inverse limit of quasi-compact, absolutely quasi-separated algebraic spaces with affine
 transition maps, global sections of a quasi-coherent pullback module commute with the canonical
 over-category colimit comparison. -/
 theorem limitPullbackModuleGlobalSectionsColimitMap_isIso
     {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
     (D : OrderDual I ⥤ AlgebraicSpace S) (c : Cone D) (hc : IsLimit c)
     [∀ j : OrderDual I, IsQuasiCompact (D.obj j)]
-    [∀ j : OrderDual I, IsQuasiSeparated (D.obj j)]
+    [∀ j : OrderDual I, IsAbsolutelyQuasiSeparated (D.obj j)]
     [∀ {j j' : OrderDual I} (f : j ⟶ j'), Affine (D.map f)]
     (i₀ : OrderDual I) (ℱ₀ : (D.obj i₀).Modules) [ℱ₀.IsQuasicoherent] :
     IsIso (limitPullbackModuleGlobalSectionsColimitMap D c i₀ ℱ₀) := sorry

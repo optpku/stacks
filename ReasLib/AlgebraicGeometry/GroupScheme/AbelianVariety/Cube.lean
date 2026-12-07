@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.TheoremOfCube
@@ -242,6 +236,60 @@ theorem cubeIso {k : Type u} [Field k] (A : SchemeOverField k) [GrpObj A]
       (pullbackModule m₁ ⊗ (pullbackModule m₂ ⊗ pullbackModule m₃))
   let rhs :=
     pullbackModule m₁₂ ⊗ (pullbackModule m₁₃ ⊗ pullbackModule m₂₃)
+  have h₁ : Scheme.Modules.Invertible (pullbackModule m₁) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₂ : Scheme.Modules.Invertible (pullbackModule m₂) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₃ : Scheme.Modules.Invertible (pullbackModule m₃) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₁₂ : Scheme.Modules.Invertible (pullbackModule m₁₂) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₁₃ : Scheme.Modules.Invertible (pullbackModule m₁₃) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₂₃ : Scheme.Modules.Invertible (pullbackModule m₂₃) := by
+    dsimp [pullbackModule]
+    infer_instance
+  have h₁₂₃ : Scheme.Modules.Invertible (pullbackModule m₁₂₃) := by
+    dsimp [pullbackModule]
+    infer_instance
+  -- Make the invertibility witnesses for the let-bound tensor expressions explicit.  The
+  -- generic tensor-invertibility instance is intentionally a theorem-level API, so unfolding
+  -- the large expressions during typeclass search is both expensive and brittle.
+  have hLhs : Scheme.Modules.Invertible lhs := by
+    dsimp [lhs]
+    exact ObjectProperty.prop_tensor (P₁ := MonoidalCategory.isInvertibleObject)
+      (P₂ := MonoidalCategory.isInvertibleObject) (Q := MonoidalCategory.isInvertibleObject)
+      h₁₂₃
+      (ObjectProperty.prop_tensor (P₁ := MonoidalCategory.isInvertibleObject)
+        (P₂ := MonoidalCategory.isInvertibleObject) (Q := MonoidalCategory.isInvertibleObject)
+        h₁ (ObjectProperty.prop_tensor (P₁ := MonoidalCategory.isInvertibleObject)
+          (P₂ := MonoidalCategory.isInvertibleObject) (Q := MonoidalCategory.isInvertibleObject)
+          h₂ h₃))
+  have hRhs : Scheme.Modules.Invertible rhs := by
+    dsimp [rhs]
+    exact ObjectProperty.prop_tensor (P₁ := MonoidalCategory.isInvertibleObject)
+      (P₂ := MonoidalCategory.isInvertibleObject) (Q := MonoidalCategory.isInvertibleObject)
+      h₁₂
+      (ObjectProperty.prop_tensor (P₁ := MonoidalCategory.isInvertibleObject)
+        (P₂ := MonoidalCategory.isInvertibleObject) (Q := MonoidalCategory.isInvertibleObject)
+        h₁₃ h₂₃)
+  letI : Scheme.Modules.Invertible lhs := hLhs
+  letI : Scheme.Modules.Invertible rhs := hRhs
+  letI : Closed rhs := MonoidalCategory.isInvertibleObject.closed rhs
+  have hDual : Scheme.Modules.Invertible ((ihom rhs).obj (𝟙_ T.left.Modules)) := by
+    let j : MonoidalCategory.isInvertibleObject.inverse rhs ≅
+        ((ihom rhs).obj (𝟙_ T.left.Modules)) :=
+      MonoidalClosed.RightInverse.isoIhomUnit rhs
+        (MonoidalCategory.isInvertibleObject.inverse rhs)
+        (MonoidalCategory.isInvertibleObject.tensorInverseIso rhs)
+    exact MonoidalCategory.isInvertibleObject.of_iso j
+      (MonoidalCategory.isInvertibleObject.inverseIsInvertible rhs)
+  letI : Scheme.Modules.Invertible ((ihom rhs).obj (𝟙_ T.left.Modules)) := hDual
   have hInvCube : Scheme.Modules.Invertible (lhs ⊗ ((ihom rhs).obj (𝟙_ T.left.Modules))) := by
     -- The cube bundle is a tensor product of invertible modules.
     exact MonoidalCategory.isInvertibleObject.tensor lhs

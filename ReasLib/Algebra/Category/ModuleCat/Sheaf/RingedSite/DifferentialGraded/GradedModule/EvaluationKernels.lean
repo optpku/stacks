@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Limits
@@ -40,7 +34,7 @@ def kernelAction (i j : ℤ) :
     MonoidalCategory.tensorObj (kernel (f.hom i)) (A.toComplex.X j) ⟶ kernel (f.hom (i+j)) :=
   kernel.lift _ ((kernel.ι (f.hom i) ▷ A.toComplex.X j) ≫ M.smul i j) (by
     rw [Category.assoc, f.comm, ← Category.assoc, ← MonoidalCategory.comp_whiskerRight]
-    simp)
+    simp only [kernel.condition, MonoidalPreadditive.zero_whiskerRight, zero_comp])
 
 @[reassoc (attr := simp)] theorem kernelAction_ι (i j : ℤ) :
     kernelAction f i j ≫ kernel.ι (f.hom (i+j)) =

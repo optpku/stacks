@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Elements
@@ -138,7 +132,7 @@ private def compareDiagIsoOver (𝒢 : Sheaf X.etaleTopology (Type u))
     AlgebraicSpace.compareIndexMap (moduleComparisonSpaceMorphism f eX eY) V ⋙
         compareBigDiagOver eX eY f 𝒢 V ≅
       compareSmallDiagOver eX eY f 𝒢 V :=
-  NatIso.ofComponents (fun _ => Iso.refl _) sorry
+  NatIso.ofComponents (fun _ => Iso.refl _) (by aesop_cat)
 
 /-- Restriction of compatible families from the CFG Kan comma category to the
 small-étale Kan comma category. -/
@@ -153,7 +147,67 @@ private def compareLimitHomOver (𝒢 : Sheaf X.etaleTopology (Type u))
             limit.π (compareBigDiagOver eX eY f 𝒢 V)
                 ((AlgebraicSpace.compareIndexMap (moduleComparisonSpaceMorphism f eX eY) V).obj k) ≫
               (compareDiagIsoOver eX eY f 𝒢 V).hom.app k
-          naturality := sorry } }
+          naturality := by
+            intro j j' τ
+            change
+              limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                  ((AlgebraicSpace.compareIndexMap (moduleComparisonSpaceMorphism f eX eY) V).obj j') ≫
+                (compareDiagIsoOver eX eY f 𝒢 V).hom.app j' =
+              (limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                  ((AlgebraicSpace.compareIndexMap (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                (compareDiagIsoOver eX eY f 𝒢 V).hom.app j) ≫
+                (compareSmallDiagOver eX eY f 𝒢 V).map τ
+            calc
+              limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).obj j') ≫
+                  (compareDiagIsoOver eX eY f 𝒢 V).hom.app j' =
+                (limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                  (compareBigDiagOver eX eY f 𝒢 V).map
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).map τ)) ≫
+                  (compareDiagIsoOver eX eY f 𝒢 V).hom.app j' := by
+                    rw [limit.w]
+              _ = limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                  ((compareBigDiagOver eX eY f 𝒢 V).map
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).map τ) ≫
+                    (compareDiagIsoOver eX eY f 𝒢 V).hom.app j') := by
+                    simp [Category.assoc]
+              _ = limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                  ((compareDiagIsoOver eX eY f 𝒢 V).hom.app j ≫
+                    (compareSmallDiagOver eX eY f 𝒢 V).map τ) := by
+                    change
+                      limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                          ((AlgebraicSpace.compareIndexMap
+                            (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                        (((AlgebraicSpace.compareIndexMap
+                            (moduleComparisonSpaceMorphism f eX eY) V) ⋙
+                            compareBigDiagOver eX eY f 𝒢 V).map τ ≫
+                          (compareDiagIsoOver eX eY f 𝒢 V).hom.app j') =
+                      limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                          ((AlgebraicSpace.compareIndexMap
+                            (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                        ((compareDiagIsoOver eX eY f 𝒢 V).hom.app j ≫
+                          (compareSmallDiagOver eX eY f 𝒢 V).map τ)
+                    convert congrArg
+                        (fun q ↦ limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                          ((AlgebraicSpace.compareIndexMap
+                            (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫ q)
+                        ((compareDiagIsoOver eX eY f 𝒢 V).hom.naturality τ) using 1 <;>
+                      rfl
+              _ = (limit.π (compareBigDiagOver eX eY f 𝒢 V)
+                    ((AlgebraicSpace.compareIndexMap
+                      (moduleComparisonSpaceMorphism f eX eY) V).obj j) ≫
+                  (compareDiagIsoOver eX eY f 𝒢 V).hom.app j) ≫
+                (compareSmallDiagOver eX eY f 𝒢 V).map τ := by
+                    simp [Category.assoc] } }
 
 /-- Restriction of a small-étale compatible family to the atlas cover `U₀`. -/
 private def compareCoverSectionOver (𝒢 : Sheaf X.etaleTopology (Type u))
@@ -261,8 +315,8 @@ private def compareConjIndexMap (V : AlgebraicSpace.smallEtaleSite G) :
   obj j := StructuredArrow.mk (compareConjArrow eX eY f α V j)
   map {j j'} τ :=
     StructuredArrow.homMk ((toFunctor eX.hom).map τ.right.unop).op sorry
-  map_id _ := sorry
-  map_comp _ _ := sorry
+  map_id _ := by aesop_cat
+  map_comp _ _ := by aesop_cat
 
 /-- After restriction along `compareConjIndexMap`, the conjugated diagram is the
 identity-presentation CFG diagram. -/
@@ -270,7 +324,7 @@ private def compareConjDiagIso (𝒢 : Sheaf X.etaleTopology (Type u))
     (V : AlgebraicSpace.smallEtaleSite G) :
     compareConjIndexMap eX eY f α V ⋙ compareConjBigDiag eX eY f 𝒢 V ≅
       compareBigDiagOver eX eY f 𝒢 V :=
-  NatIso.ofComponents (fun _ => Iso.refl _) sorry
+  NatIso.ofComponents (fun _ => Iso.refl _) (by aesop_cat)
 
 /-- Transport of a comma arrow to the recovered space morphism using the
 inverse source presentation and the target presentation. -/
@@ -308,8 +362,8 @@ private def compareConjIndexMapInv (V : AlgebraicSpace.smallEtaleSite G) :
   obj k := StructuredArrow.mk (compareConjInvHom eX eY f α V k).op
   map {k k'} τ :=
     StructuredArrow.homMk ((toFunctor eX.inv).map τ.right.unop).op sorry
-  map_id _ := sorry
-  map_comp _ _ := sorry
+  map_id _ := by aesop_cat
+  map_comp _ _ := by aesop_cat
 
 /-- Restriction along `eX.counit` after evaluating the restricted sheaf at `eX.inv(W)`. -/
 private def compareConjInvπ (𝒢 : Sheaf X.etaleTopology (Type u))
@@ -339,7 +393,46 @@ private def compareConjLimitIso (𝒢 : Sheaf X.etaleTopology (Type u))
               limit.π (compareConjBigDiag eX eY f 𝒢 V)
                   ((compareConjIndexMap eX eY f α V).obj j) ≫
                 (compareConjDiagIso eX eY f α 𝒢 V).hom.app j
-            naturality := sorry } }
+            naturality := by
+              intro j j' τ
+              change
+                limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                    ((compareConjIndexMap eX eY f α V).obj j') ≫
+                  (compareConjDiagIso eX eY f α 𝒢 V).hom.app j' =
+                (limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                    ((compareConjIndexMap eX eY f α V).obj j) ≫
+                  (compareConjDiagIso eX eY f α 𝒢 V).hom.app j) ≫
+                (compareBigDiagOver eX eY f 𝒢 V).map τ
+              calc
+                limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                      ((compareConjIndexMap eX eY f α V).obj j') ≫
+                    (compareConjDiagIso eX eY f α 𝒢 V).hom.app j' =
+                  (limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                      ((compareConjIndexMap eX eY f α V).obj j) ≫
+                    (compareConjBigDiag eX eY f 𝒢 V).map
+                      ((compareConjIndexMap eX eY f α V).map τ)) ≫
+                    (compareConjDiagIso eX eY f α 𝒢 V).hom.app j' := by
+                      rw [limit.w]
+                _ = limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                      ((compareConjIndexMap eX eY f α V).obj j) ≫
+                    ((compareConjBigDiag eX eY f 𝒢 V).map
+                      ((compareConjIndexMap eX eY f α V).map τ) ≫
+                      (compareConjDiagIso eX eY f α 𝒢 V).hom.app j') := by
+                      simp [Category.assoc]
+                _ = limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                      ((compareConjIndexMap eX eY f α V).obj j) ≫
+                    ((compareConjDiagIso eX eY f α 𝒢 V).hom.app j ≫
+                      (compareBigDiagOver eX eY f 𝒢 V).map τ) := by
+                      convert congrArg
+                        (fun q ↦ limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                          ((compareConjIndexMap eX eY f α V).obj j) ≫ q)
+                        ((compareConjDiagIso eX eY f α 𝒢 V).hom.naturality τ) using 1 <;>
+                        rfl
+                _ = (limit.π (compareConjBigDiag eX eY f 𝒢 V)
+                      ((compareConjIndexMap eX eY f α V).obj j) ≫
+                    (compareConjDiagIso eX eY f α 𝒢 V).hom.app j) ≫
+                  (compareBigDiagOver eX eY f 𝒢 V).map τ := by
+                      simp [Category.assoc] } }
   inv :=
     limit.lift (compareConjBigDiag eX eY f 𝒢 V)
       { pt := limit (compareBigDiagOver eX eY f 𝒢 V)
@@ -424,8 +517,8 @@ private def compareMorphismIso_obj (𝒢 : Sheaf X.etaleTopology (Type u)) :
   {
     hom := CategoryTheory.ObjectProperty.homMk (compareMorphismIsoPresheaf eX eY f α 𝒢).hom
     inv := CategoryTheory.ObjectProperty.homMk (compareMorphismIsoPresheaf eX eY f α 𝒢).inv
-    hom_inv_id := sorry
-    inv_hom_id := sorry }
+    hom_inv_id := by aesop_cat
+    inv_hom_id := by aesop_cat }
 
 /-- The canonical Type-`u` identification `π_{G,*} f_* ≅ f_small,* π_{F,*}` of
 direct images of ringed topoi. -/
@@ -468,7 +561,8 @@ theorem compareMorphism_spec :
       (compareMorphism eX eY f α).lower =
         AlgebraicSpace.ringedToposHom (moduleComparisonSpaceMorphism f eX eY) ∧
       (compareMorphism eX eY f α).cell.homIso = compareMorphismIso eX eY f α :=
-  sorry
+  by
+    simp [compareMorphism]
 
 /-- The étale ringed-topos morphisms of represented categories fibred in groupoids
 commute with restriction to the small étale ringed topoi of their representing spaces. -/

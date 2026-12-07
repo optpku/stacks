@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Targets.Value
@@ -21,7 +15,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.PageOne
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.PageOne
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -30,32 +24,32 @@ variable {A : Type u₁} {B : Type u₂}
 /-- The `(p, q)` first-page target, functorial in the bounded-below finite filtered complex. -/
 @[stacks 015W "functorial first page of a finite filtered right-derived spectral sequence"]
 noncomputable abbrev functor (T : A ⥤ₗ B) [EnoughInjectives A] (p q : ℤ) :
-    CochainComplex.Plus (FilteredObject.Finite.category A) ⥤ B :=
+    CochainComplex.Plus (DecreasingFilteredObject.Finite.category A) ⥤ B :=
   GradedPiece.functor T p ⋙ DerivedCategory.Plus.homologyFunctor B (p + q)
 
 /-- The `(p, q)` first-page target attached to a bounded-below finite filtered complex. -/
 @[stacks 015W "first-page target of a finite filtered right-derived spectral sequence"]
 noncomputable abbrev obj (T : A ⥤ₗ B) [EnoughInjectives A]
-    (K : CochainComplex.Plus (FilteredObject.Finite.category A)) (p q : ℤ) : B :=
+    (K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)) (p q : ℤ) : B :=
   (DerivedCategory.Plus.homologyFunctor B (p + q)).obj (gradedPiece T K p)
 
 /-- The first-page target map induced by a map of bounded-below finite filtered complexes. -/
 @[stacks 015W "first-page map of a finite filtered right-derived spectral sequence"]
 noncomputable abbrev map (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} (f : K ⟶ L)
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (f : K ⟶ L)
     (p q : ℤ) : obj T K p q ⟶ obj T L p q :=
   (DerivedCategory.Plus.homologyFunctor B (p + q)).map (gradedPieceMap T f p)
 
 /-- Object computation for the functorial first-page target. -/
 @[simp, stacks 015W "functorial first page of a finite filtered right-derived spectral sequence"]
 theorem functor_obj (T : A ⥤ₗ B) [EnoughInjectives A]
-    (p q : ℤ) (K : CochainComplex.Plus (FilteredObject.Finite.category A)) :
+    (p q : ℤ) (K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)) :
     (functor T p q).obj K = obj T K p q := sorry
 
 /-- Morphism computation for the functorial first-page target. -/
 @[simp, stacks 015W "functorial first page of a finite filtered right-derived spectral sequence"]
 theorem functor_map (T : A ⥤ₗ B) [EnoughInjectives A]
-    (p q : ℤ) {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} (f : K ⟶ L) :
+    (p q : ℤ) {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (f : K ⟶ L) :
     (functor T p q).map f = map T f p q := sorry
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.PageOne
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.PageOne

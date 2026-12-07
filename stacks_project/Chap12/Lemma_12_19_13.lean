@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Finite
@@ -26,12 +20,12 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {A B : FilteredObject C} (f : A ⟶ B)
+variable {A B : DecreasingFilteredObject C} (f : A ⟶ B)
 variable (hA : IsFinite A) (hB : IsFinite B)
 
 /- Lemma 12.19.13 [0127]: strictness, invertibility of the filtered and associated-graded
@@ -54,4 +48,4 @@ degreewise five-term exactness condition are equivalent. -/
           (0 : (cokernel f).gradedPiece p ⟶ 0)).Exact
     ])
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

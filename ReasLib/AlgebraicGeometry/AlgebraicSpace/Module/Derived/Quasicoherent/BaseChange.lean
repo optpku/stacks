@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.BaseChange
@@ -58,7 +52,7 @@ theorem map_app_hom
         (Modules.moduleDerivedPushforward f').map
           ((pullback.inclusionIso g').inv.app E) ≫
         (pushforwardCohomologyIn.inclusionIso f').inv.app ((pullback g').obj E) :=
-  sorry
+  rfl
 
 /-- Tor independence makes the canonical base-change transformation on `DerivedQCoh`
 invertible. -/
@@ -67,7 +61,19 @@ theorem map_isIso_of_torIndependent
     [QuasiCompact f] [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f']
     (sq : IsPullback g' f' f g)
     (hTor : TorIndependentOver (Over.mk f) (Over.mk g)) :
-    IsIso (map g' f' f g sq.toCommSq) :=
-  sorry
+    IsIso (map g' f' f g sq.toCommSq) := by
+  letI (E : DerivedQCoh X) : IsIso ((map g' f' f g sq.toCommSq).app E) := by
+    apply (ObjectProperty.isIso_hom_iff _).mp
+    rw [map_app_hom]
+    refine IsIso.comp_isIso' ((pullback.inclusionIso g).app _).isIso_hom
+      (IsIso.comp_isIso' ?_ (IsIso.comp_isIso'
+        (TorIndependentBaseChange.map_app_isIso g' f' f g sq hTor E)
+        (IsIso.comp_isIso' ?_
+          ((pushforwardCohomologyIn.inclusionIso f').app _).isIso_inv)))
+    · exact ((Functor.LeftDerived.Homotopy.functor (Modules.pullback g)).mapIso
+        ((pushforwardCohomologyIn.inclusionIso f).app E)).isIso_hom
+    · exact ((Modules.moduleDerivedPushforward f').mapIso
+        ((pullback.inclusionIso g').app E).symm).isIso_hom
+  exact NatIso.isIso_of_isIso_app _
 
 end AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.BaseChange

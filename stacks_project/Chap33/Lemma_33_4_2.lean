@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -26,7 +20,7 @@ subschemes over `k`, and existence of a birational `k`-morphism from an open sub
       (X Y : AlgebraicGeometry.SchemeOverField k)
       [AlgebraicGeometry.Variety X] [AlgebraicGeometry.Variety Y],
       List.TFAE
-        [ AlgebraicGeometry.Scheme.BirationalOver X.hom Y.hom
+        [ AlgebraicGeometry.Scheme.IsBirationalOverByDominantMaps X.hom Y.hom
         , Nonempty
             (AlgebraicGeometry.SchemeOverField.functionFieldCommAlg X ≅
               AlgebraicGeometry.SchemeOverField.functionFieldCommAlg Y)

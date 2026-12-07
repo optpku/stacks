@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Hom.Construction
+import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Hom.Computations
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -48,13 +43,15 @@ def ofCospanTransform
 @[simp]
 theorem ofCospanTransform.toCospanTransform
     (ψ : CospanTransform S.fst S.snd T.fst T.snd) :
-    Hom.toCospanTransform (Hom.ofCospanTransform ψ) = ψ := sorry
+    Hom.toCospanTransform (Hom.ofCospanTransform ψ) = ψ := by
+  rfl
 
 /-- Lifting the underlying transformation of a bundled-cospan morphism recovers the
 original morphism. -/
 @[simp]
 theorem toCospanTransform.ofCospanTransform (ψ : S ⟶ T) :
-    Hom.ofCospanTransform (Hom.toCospanTransform ψ) = ψ := sorry
+    Hom.ofCospanTransform (Hom.toCospanTransform ψ) = ψ := by
+  rfl
 
 /-- Morphisms of bundled cospans are equivalent to strong transformations between their
 canonical walking-cospan diagrams. -/
@@ -68,13 +65,15 @@ def homEquiv :
 /-- The forward map of `homEquiv` forgets the induced-bicategory wrapper. -/
 @[simp]
 theorem homEquiv_apply (ψ : S ⟶ T) :
-    homEquiv ψ = toCospanTransform ψ := sorry
+    homEquiv ψ = toCospanTransform ψ := by
+  rfl
 
 /-- The inverse map of `homEquiv` inserts the induced-bicategory wrapper. -/
 @[simp]
 theorem homEquiv_symm_apply
     (ψ : CospanTransform S.fst S.snd T.fst T.snd) :
-    homEquiv.symm ψ = ofCospanTransform ψ := sorry
+    homEquiv.symm ψ = ofCospanTransform ψ := by
+  rfl
 
 /-- The left-endpoint map of a morphism of bundled cospans. -/
 abbrev left (ψ : S ⟶ T) : S.left ⟶ T.left :=
@@ -117,7 +116,8 @@ theorem mk_left
     (base : S.base ⟶ T.base)
     (leftIso : left ≫ T.fst ≅ S.fst ≫ base)
     (rightIso : right ≫ T.snd ≅ S.snd ≫ base) :
-    Hom.left (mk left right base leftIso rightIso) = left := sorry
+    Hom.left (mk left right base leftIso rightIso) = left := by
+  rfl
 
 /-- The right component of `mk` is the supplied map. -/
 @[simp]
@@ -126,7 +126,8 @@ theorem mk_right
     (base : S.base ⟶ T.base)
     (leftIso : left ≫ T.fst ≅ S.fst ≫ base)
     (rightIso : right ≫ T.snd ≅ S.snd ≫ base) :
-    Hom.right (mk left right base leftIso rightIso) = right := sorry
+    Hom.right (mk left right base leftIso rightIso) = right := by
+  rfl
 
 /-- The common-target component of `mk` is the supplied map. -/
 @[simp]
@@ -135,7 +136,8 @@ theorem mk_base
     (base : S.base ⟶ T.base)
     (leftIso : left ≫ T.fst ≅ S.fst ≫ base)
     (rightIso : right ≫ T.snd ≅ S.snd ≫ base) :
-    Hom.base (mk left right base leftIso rightIso) = base := sorry
+    Hom.base (mk left right base leftIso rightIso) = base := by
+  rfl
 
 /-- The left generating comparison of `mk` is the supplied isomorphism. -/
 @[simp]
@@ -144,7 +146,8 @@ theorem mk_leftIso
     (base : S.base ⟶ T.base)
     (leftIso : left ≫ T.fst ≅ S.fst ≫ base)
     (rightIso : right ≫ T.snd ≅ S.snd ≫ base) :
-    Hom.leftIso (mk left right base leftIso rightIso) = leftIso := sorry
+    Hom.leftIso (mk left right base leftIso rightIso) = leftIso := by
+  rfl
 
 /-- The right generating comparison of `mk` is the supplied isomorphism. -/
 @[simp]
@@ -153,27 +156,32 @@ theorem mk_rightIso
     (base : S.base ⟶ T.base)
     (leftIso : left ≫ T.fst ≅ S.fst ≫ base)
     (rightIso : right ≫ T.snd ≅ S.snd ≫ base) :
-    Hom.rightIso (mk left right base leftIso rightIso) = rightIso := sorry
+    Hom.rightIso (mk left right base leftIso rightIso) = rightIso := by
+  rfl
 
 /-- Morphisms of bundled cospans are determined by their underlying strong transformations. -/
 @[ext]
 theorem ext
     (ψ φ : S ⟶ T)
     (transformEq : toCospanTransform ψ = toCospanTransform φ) :
-    ψ = φ := sorry
+    ψ = φ := by
+  exact InducedBicategory.hom_ext transformEq
 
 /-- Reconstructing a bundled-cospan morphism from its five generator-level projections
 recovers the original morphism. -/
 @[simp]
 theorem mk_components (ψ : S ⟶ T) :
-    mk (left ψ) (right ψ) (base ψ) (leftIso ψ) (rightIso ψ) = ψ := sorry
+    mk (left ψ) (right ψ) (base ψ) (leftIso ψ) (rightIso ψ) = ψ := by
+  apply ext
+  exact CospanTransform.mk_components (toCospanTransform ψ)
 
 /-- Forgetting an identity bundled-cospan morphism gives the canonical identity
 transformation. -/
 @[simp]
 theorem toCospanTransform_id (S : Cospan B) :
     toCospanTransform (𝟙 S) =
-      CospanTransform.id S.fst S.snd := sorry
+      CospanTransform.id S.fst S.snd := by
+  rfl
 
 /-- Forgetting a composite bundled-cospan morphism gives the composite of the underlying
 transformations. -/
@@ -181,52 +189,61 @@ transformations. -/
 theorem toCospanTransform_comp (ψ : S ⟶ T) (φ : T ⟶ U) :
     toCospanTransform (ψ ≫ φ) =
       CospanTransform.comp (toCospanTransform ψ)
-        (toCospanTransform φ) := sorry
+        (toCospanTransform φ) := by
+  rfl
 
 /-- The left component of an identity bundled-cospan morphism is an identity. -/
 @[simp]
 theorem id_left (S : Cospan B) :
-    left (𝟙 S) = 𝟙 S.left := sorry
+    left (𝟙 S) = 𝟙 S.left := by
+  rfl
 
 /-- The right component of an identity bundled-cospan morphism is an identity. -/
 @[simp]
 theorem id_right (S : Cospan B) :
-    right (𝟙 S) = 𝟙 S.right := sorry
+    right (𝟙 S) = 𝟙 S.right := by
+  rfl
 
 /-- The common-target component of an identity bundled-cospan morphism is an identity. -/
 @[simp]
 theorem id_base (S : Cospan B) :
-    base (𝟙 S) = 𝟙 S.base := sorry
+    base (𝟙 S) = 𝟙 S.base := by
+  rfl
 
 /-- The left comparison of an identity bundled-cospan morphism is the canonical unitor
 composite. -/
 @[simp]
 theorem id_leftIso (S : Cospan B) :
-    leftIso (𝟙 S) = λ_ S.fst ≪≫ (ρ_ S.fst).symm := sorry
+    leftIso (𝟙 S) = λ_ S.fst ≪≫ (ρ_ S.fst).symm := by
+  rfl
 
 /-- The right comparison of an identity bundled-cospan morphism is the canonical unitor
 composite. -/
 @[simp]
 theorem id_rightIso (S : Cospan B) :
-    rightIso (𝟙 S) = λ_ S.snd ≪≫ (ρ_ S.snd).symm := sorry
+    rightIso (𝟙 S) = λ_ S.snd ≪≫ (ρ_ S.snd).symm := by
+  rfl
 
 /-- The left component of a composite bundled-cospan morphism is the composite of its left
 components. -/
 @[simp]
 theorem comp_left (ψ : S ⟶ T) (φ : T ⟶ U) :
-    left (ψ ≫ φ) = left ψ ≫ left φ := sorry
+    left (ψ ≫ φ) = left ψ ≫ left φ := by
+  rfl
 
 /-- The right component of a composite bundled-cospan morphism is the composite of its right
 components. -/
 @[simp]
 theorem comp_right (ψ : S ⟶ T) (φ : T ⟶ U) :
-    right (ψ ≫ φ) = right ψ ≫ right φ := sorry
+    right (ψ ≫ φ) = right ψ ≫ right φ := by
+  rfl
 
 /-- The common-target component of a composite bundled-cospan morphism is the composite of
 its common-target components. -/
 @[simp]
 theorem comp_base (ψ : S ⟶ T) (φ : T ⟶ U) :
-    base (ψ ≫ φ) = base ψ ≫ base φ := sorry
+    base (ψ ≫ φ) = base ψ ≫ base φ := by
+  rfl
 
 /-- The left comparison of a composite bundled-cospan morphism is the canonical pasting of
 the two left comparisons. -/
@@ -237,7 +254,8 @@ theorem comp_leftIso (ψ : S ⟶ T) (φ : T ⟶ U) :
         whiskerLeftIso (left ψ) (leftIso φ) ≪≫
         (α_ (left ψ) T.fst (base φ)).symm ≪≫
         whiskerRightIso (leftIso ψ) (base φ) ≪≫
-        α_ S.fst (base ψ) (base φ) := sorry
+        α_ S.fst (base ψ) (base φ) := by
+  exact CospanTransform.comp_leftIso (toCospanTransform ψ) (toCospanTransform φ)
 
 /-- The right comparison of a composite bundled-cospan morphism is the canonical pasting of
 the two right comparisons. -/
@@ -248,27 +266,31 @@ theorem comp_rightIso (ψ : S ⟶ T) (φ : T ⟶ U) :
         whiskerLeftIso (right ψ) (rightIso φ) ≪≫
         (α_ (right ψ) T.snd (base φ)).symm ≪≫
         whiskerRightIso (rightIso ψ) (base φ) ≪≫
-        α_ S.snd (base ψ) (base φ) := sorry
+        α_ S.snd (base ψ) (base φ) := by
+  exact CospanTransform.comp_rightIso (toCospanTransform ψ) (toCospanTransform φ)
 
 end Hom
 
 /-- The cospan inclusion sends a bundled cospan to its canonical walking-cospan diagram. -/
 @[simp]
 theorem inclusion_obj (S : Cospan B) :
-    (inclusion B).obj S = S.diagram := sorry
+    (inclusion B).obj S = S.diagram := by
+  rfl
 
 /-- The cospan inclusion forgets a bundled-cospan morphism to its underlying strong
 transformation. -/
 @[simp]
 theorem inclusion_map {S T : Cospan B} (ψ : S ⟶ T) :
-    (inclusion B).map ψ = Hom.toCospanTransform ψ := sorry
+    (inclusion B).map ψ = Hom.toCospanTransform ψ := by
+  rfl
 
 /- Data and axiom audit (mathlib 4.32):
 
 `#print axioms` reports `[propext, sorryAx, Classical.choice, Quot.sound]` for
 `ofCospanTransform`, `homEquiv`, and `mk`. Source inspection shows that they reuse the
 induced-bicategory wrapper and canonical `CospanTransform.mk`, with all five generator-level
-data explicit. Thus `sorryAx` is inherited from diagram/transformation coherence and wrapper
-equalities and cannot choose a component or comparison. -/
+data explicit. The wrapper equalities and all computation theorems above are proved. Inherited
+`sorryAx` comes from the diagram/transformation coherence laws and cannot choose a component
+or comparison. -/
 
 end CategoryTheory.Bicategory.Cospan

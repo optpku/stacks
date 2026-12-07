@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -15,6 +9,7 @@ public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction.
 noncomputable section
 
 open CategoryTheory Limits
+open scoped ChangeOfRings
 universe u
 
 namespace CategoryTheory.Action.ModuleCat.DiscreteModuleCat
@@ -25,7 +20,9 @@ variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- Restriction of scalars preserves the open-stabilizer condition. -/
 theorem restrictScalars_mem (f : R →+* S) :
     openStabilizer S G ≤
-      (openStabilizer R G).inverseImage ((ModuleCat.restrictScalars f).mapAction G) := sorry
+      (openStabilizer R G).inverseImage ((ModuleCat.restrictScalars f).mapAction G) := by
+  intro X hX x
+  exact hX x
 
 /-- Restriction of scalars for discrete continuous module actions. -/
 def restrictScalars (f : R →+* S) :
@@ -36,13 +33,13 @@ def restrictScalars (f : R →+* S) :
 /-- On objects, restriction of scalars is induced by the corresponding `ModuleCat` functor. -/
 theorem restrictScalars_obj (f : R →+* S) (X : DiscreteModuleCat S G) :
     ((restrictScalars f).obj X).obj =
-      ((ModuleCat.restrictScalars f).mapAction G).obj X.obj := sorry
+      ((ModuleCat.restrictScalars f).mapAction G).obj X.obj := by rfl
 
 /-- On morphisms, restriction of scalars is induced by the corresponding `ModuleCat` functor. -/
 theorem restrictScalars_map (f : R →+* S) {X Y : DiscreteModuleCat S G}
     (g : X ⟶ Y) :
     ((restrictScalars f).map g).hom =
-      ((ModuleCat.restrictScalars f).mapAction G).map g.hom := sorry
+      ((ModuleCat.restrictScalars f).mapAction G).map g.hom := by rfl
 
 /-- Extension of scalars preserves the open-stabilizer condition. -/
 theorem extendScalars_mem (f : R →+* S) :
@@ -58,13 +55,13 @@ def extendScalars (f : R →+* S) :
 /-- On objects, extension of scalars is induced by the corresponding `ModuleCat` functor. -/
 theorem extendScalars_obj (f : R →+* S) (X : DiscreteModuleCat R G) :
     ((extendScalars f).obj X).obj =
-      ((ModuleCat.extendScalars f).mapAction G).obj X.obj := sorry
+      ((ModuleCat.extendScalars f).mapAction G).obj X.obj := by rfl
 
 /-- On morphisms, extension of scalars is induced by the corresponding `ModuleCat` functor. -/
 theorem extendScalars_map (f : R →+* S) {X Y : DiscreteModuleCat R G}
     (g : X ⟶ Y) :
     ((extendScalars f).map g).hom =
-      ((ModuleCat.extendScalars f).mapAction G).map g.hom := sorry
+      ((ModuleCat.extendScalars f).mapAction G).map g.hom := by rfl
 
 /-- The module morphism underlying the forward action-level adjunction equivalence. -/
 def actionHomEquivToModule (f : R →+* S)
@@ -78,7 +75,20 @@ theorem actionHomEquivToModule_comm (f : R →+* S)
     {X : Action (ModuleCat R) G} {Y : Action (ModuleCat S) G}
     (g : ((ModuleCat.extendScalars f).mapAction G).obj X ⟶ Y) (a : G) :
     X.ρ a ≫ actionHomEquivToModule f g =
-      actionHomEquivToModule f g ≫ (ModuleCat.restrictScalars f).map (Y.ρ a) := sorry
+      actionHomEquivToModule f g ≫ (ModuleCat.restrictScalars f).map (Y.ρ a) := by
+  dsimp [actionHomEquivToModule]
+  calc
+    X.ρ a ≫ (ModuleCat.extendRestrictScalarsAdj f).homEquiv X.V Y.V g.hom =
+        (ModuleCat.extendRestrictScalarsAdj f).homEquiv X.V Y.V
+          ((ModuleCat.extendScalars f).map (X.ρ a) ≫ g.hom) :=
+      ((ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_left
+        (X.ρ a) g.hom).symm
+    _ = (ModuleCat.extendRestrictScalarsAdj f).homEquiv X.V Y.V (g.hom ≫ Y.ρ a) := by
+      congr 1
+      exact g.comm a
+    _ = (ModuleCat.extendRestrictScalarsAdj f).homEquiv X.V Y.V g.hom ≫
+          (ModuleCat.restrictScalars f).map (Y.ρ a) :=
+      (ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_right g.hom (Y.ρ a)
 
 /-- The forward action morphism in the extension-restriction adjunction. -/
 def actionHomEquivTo (f : R →+* S)
@@ -114,13 +124,21 @@ def actionHomEquivInv (f : R →+* S)
 theorem actionHomEquiv_left_inv (f : R →+* S)
     {X : Action (ModuleCat R) G} {Y : Action (ModuleCat S) G}
     (g : ((ModuleCat.extendScalars f).mapAction G).obj X ⟶ Y) :
-    actionHomEquivInv f (actionHomEquivTo f g) = g := sorry
+    actionHomEquivInv f (actionHomEquivTo f g) = g := by
+  apply Action.hom_ext
+  dsimp [actionHomEquivInv, actionHomEquivInvModule, actionHomEquivTo,
+    actionHomEquivToModule]
+  simp
 
 /-- The inverse action-level adjunction map is a right inverse. -/
 theorem actionHomEquiv_right_inv (f : R →+* S)
     {X : Action (ModuleCat R) G} {Y : Action (ModuleCat S) G}
     (g : X ⟶ ((ModuleCat.restrictScalars f).mapAction G).obj Y) :
-    actionHomEquivTo f (actionHomEquivInv f g) = g := sorry
+    actionHomEquivTo f (actionHomEquivInv f g) = g := by
+  apply Action.hom_ext
+  dsimp [actionHomEquivTo, actionHomEquivToModule, actionHomEquivInv,
+    actionHomEquivInvModule]
+  simp
 
 /-- The hom-set equivalence induced by extension and restriction of scalars on actions. -/
 def actionHomEquiv (f : R →+* S)
@@ -138,7 +156,11 @@ theorem actionHomEquiv_naturality_left_symm (f : R →+* S)
     (g : X' ⟶ X) (h : X ⟶ ((ModuleCat.restrictScalars f).mapAction G).obj Y) :
     (actionHomEquiv f X' Y).symm (g ≫ h) =
       ((ModuleCat.extendScalars f).mapAction G).map g ≫
-        (actionHomEquiv f X Y).symm h := sorry
+        (actionHomEquiv f X Y).symm h := by
+  apply Action.hom_ext
+  dsimp [actionHomEquiv, actionHomEquivInv, actionHomEquivInvModule]
+  exact (ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_left_symm
+    g.hom h.hom
 
 /-- The action-level hom-set equivalence is natural in the target. -/
 theorem actionHomEquiv_naturality_right (f : R →+* S)
@@ -146,7 +168,11 @@ theorem actionHomEquiv_naturality_right (f : R →+* S)
     (g : ((ModuleCat.extendScalars f).mapAction G).obj X ⟶ Y) (h : Y ⟶ Y') :
     actionHomEquiv f X Y' (g ≫ h) =
       actionHomEquiv f X Y g ≫
-        ((ModuleCat.restrictScalars f).mapAction G).map h := sorry
+        ((ModuleCat.restrictScalars f).mapAction G).map h := by
+  apply Action.hom_ext
+  dsimp [actionHomEquiv, actionHomEquivTo, actionHomEquivToModule]
+  exact (ModuleCat.extendRestrictScalarsAdj f).homEquiv_naturality_right
+    g.hom h.hom
 
 /-- Extension and restriction of scalars are adjoint on categories of module actions. -/
 def actionExtendRestrictAdjunction (f : R →+* S) :
@@ -170,7 +196,7 @@ def extendRestrictAdjunction (f : R →+* S) :
 theorem extendRestrictAdjunction_unit_app (f : R →+* S)
     (X : DiscreteModuleCat R G) :
     ((extendRestrictAdjunction f).unit.app X).hom.hom =
-      (ModuleCat.extendRestrictScalarsAdj f).unit.app X.obj.V := sorry
+      (ModuleCat.extendRestrictScalarsAdj f).unit.app X.obj.V := by rfl
 
 /-- The counit of the discrete extension-restriction adjunction is the underlying module counit. -/
 theorem extendRestrictAdjunction_counit_app (f : R →+* S)
@@ -186,7 +212,12 @@ instance restrictScalarsPreservesFiniteColimits (f : R →+* S) :
 /-- The trivial regular action has open stabilizers. -/
 theorem trivialCoefficient_mem (R G : Type u) [CommRing R] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] :
-    openStabilizer R G (Action.trivial G (ModuleCat.of R R)) := sorry
+    openStabilizer R G (Action.trivial G (ModuleCat.of R R)) := by
+  intro x
+  apply Subgroup.isOpen_mono (H₁ := ⊤) _ isOpen_univ
+  intro g hg
+  change x = x
+  rfl
 
 /-- The regular coefficient module with the trivial `G`-action. -/
 def trivialCoefficient (R G : Type u) [CommRing R] [Group G]
@@ -196,7 +227,7 @@ def trivialCoefficient (R G : Type u) [CommRing R] [Group G]
 /-- The underlying action of `trivialCoefficient` is the trivial regular action. -/
 theorem trivialCoefficient_obj (R G : Type u) [CommRing R] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] :
-    (trivialCoefficient R G).obj = Action.trivial G (ModuleCat.of R R) := sorry
+    (trivialCoefficient R G).obj = Action.trivial G (ModuleCat.of R R) := by rfl
 
 /-- The integral scalar map into the restricted regular `R`-module. -/
 def intCastModuleHom (R : Type) [CommRing R] :
@@ -217,7 +248,12 @@ theorem extendTrivialModuleHom_comm (R G : Type) [CommRing R] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] (a : G) :
     (((ModuleCat.extendScalars (Int.castRingHom R)).mapAction G).obj
         (Action.trivial G (ModuleCat.of ℤ ℤ))).ρ a ≫ extendTrivialModuleHom R =
-      extendTrivialModuleHom R ≫ (Action.trivial G (ModuleCat.of R R)).ρ a := sorry
+      extendTrivialModuleHom R ≫ (Action.trivial G (ModuleCat.of R R)).ρ a := by
+  change ((ModuleCat.extendScalars (Int.castRingHom R)).map
+      (𝟙 (ModuleCat.of ℤ ℤ)) ≫ extendTrivialModuleHom R) =
+    (extendTrivialModuleHom R ≫ 𝟙 (ModuleCat.of R R))
+  rw [Functor.map_id]
+  simp
 
 /-- The canonical equivariant map from the extended integral trivial coefficient to the
 `R`-linear trivial coefficient. -/
@@ -243,7 +279,7 @@ theorem extendTrivialHom_apply (R G : Type) [CommRing R] [Group G]
     (x : ((extendScalars (Int.castRingHom R)).obj (trivialCoefficient ℤ G)).obj.V) :
     (extendTrivialHom R G).hom.hom x =
       ((ModuleCat.extendRestrictScalarsAdj (Int.castRingHom R)).homEquiv
-        (ModuleCat.of ℤ ℤ) (ModuleCat.of R R)).symm (intCastModuleHom R) x := sorry
+        (ModuleCat.of ℤ ℤ) (ModuleCat.of R R)).symm (intCastModuleHom R) x := by rfl
 
 /-- The canonical comparison on trivial coefficients is an isomorphism. -/
 instance instIsIsoExtendTrivialHom (R G : Type) [CommRing R] [Group G]

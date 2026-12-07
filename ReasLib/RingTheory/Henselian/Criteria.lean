@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -96,7 +90,15 @@ def coprimeLift : Prop :=
         h'.map (residue R) = h
 
 /-- Stacks Lemma 10.153.3 (tag `04GG`): arbitrary coprime factorization
-lifting can preserve the degree of a selected nonzero residue factor. -/
+lifting can preserve the degree of a selected nonzero residue factor.
+
+This corrects an omitted hypothesis in clause (6) of the source: the selected
+residue factor `g` must be nonzero. With `Polynomial.degree 0 = ⊥`, the literal
+source statement is false. For example, over the henselian local ring `ℤ/4ℤ`,
+take `f = C 2`, `g = 0`, and `h = 1` over the residue field. These residue
+factors are coprime, but degree preservation forces `g' = 0`, contradicting
+`f = g' * h'`. The source proof's normalization of `g` to a monic polynomial
+also requires `g ≠ 0`. -/
 @[stacks 04GG "coprime factorization lifting with degree"]
 def coprimeLiftWithDegree : Prop :=
   ∀ f : R[X],
@@ -187,7 +189,10 @@ end QuasiFinite
 
 /-- Stacks Lemma 10.153.3 (tag `04GG`): henselianity, arbitrary simple-root
 lifting, coprime-factorization lifting, etale-neighborhood retractions, and
-the finite and finite-type splitting criteria are equivalent. -/
+the finite and finite-type splitting criteria are equivalent.
+
+The sixth entry uses the corrected nonzero-factor hypothesis explained in
+`Factorization.coprimeLiftWithDegree`, which is omitted from source clause (6). -/
 @[stacks 04GG "henselian local ring criteria"]
 theorem tfae :
     List.TFAE

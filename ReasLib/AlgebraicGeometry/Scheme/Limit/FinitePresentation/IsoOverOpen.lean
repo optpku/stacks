@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Limit.CofinalOpenNeighborhood
@@ -30,7 +24,8 @@ namespace AlgebraicGeometry.FinitePresentationIsoOverOpen
 
 /-- Let `T` be a closed subset of a scheme `S`, and let `U = Tᶜ`. Suppose a directed
 inverse system consists of open neighborhoods of `T`, cofinal among all such neighborhoods,
-with quasi-compact complements and affine transition maps. Base change from `S` to a scheme
+with complements that are quasi-compact as spaces and affine transition maps.
+Base change from `S` to a scheme
 limit of this system is an equivalence on finite-presentation morphisms that are isomorphisms
 over `U`. -/
 theorem baseChange_isEquivalence_of_cofinalOpenLimit
@@ -46,7 +41,7 @@ theorem baseChange_isEquivalence_of_cofinalOpenLimit
       (SetLike.coe (ι.app i).opensRange : Set S))
     (hι_cofinal : ∀ W : S.Opens, T ⊆ (W : Set S) →
       ∃ i : OrderDual I, (ι.app i).opensRange ≤ W)
-    [∀ i : OrderDual I, QuasiCompact (((ι.app i) ⁻¹ᵁ U).ι)]
+    (hcompact : ∀ i : OrderDual I, IsCompact ((ι.app i) ⁻¹ᵁ U : Set (D.obj i)))
     [∀ {i i' : I} (hii' : i ≤ i'), IsAffineHom (D.map (homOfLE hii'))] :
     Functor.IsEquivalence (baseChange s U) := sorry
 

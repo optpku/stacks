@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.MayerVietoris
@@ -109,6 +103,14 @@ torsion-cohomology complexes or on all complexes for torsion coefficients. -/
       ((etaleDerivedRestriction (U ⊓ V).ι Λ).obj K)
     let F_U := etaleDerivedExtensionByZeroRestrict U.ι Λ ⋙ etaleDerivedLowerShriek X P
     let F_V := etaleDerivedExtensionByZeroRestrict V.ι Λ ⋙ etaleDerivedLowerShriek X P
+    letI : HasBinaryBiproduct
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_U)
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_V) :=
+      HasBinaryBiproducts.has_binary_biproduct _ _
     ∃ δ,
       Triangle.mk
           (eI.inv ≫ (mayerVietorisToBiprod X P U V Λ).app K ≫

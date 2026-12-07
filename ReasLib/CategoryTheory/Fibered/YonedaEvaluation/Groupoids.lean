@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Hom
@@ -21,7 +15,7 @@ the concrete section data needed by slice base-change constructions.
 
 @[expose] public section
 
-universe u v
+universe u v w vY
 
 namespace CategoryTheory
 
@@ -30,13 +24,21 @@ variable {Y : FiberedCategoryOver.Groupoids C}
 
 namespace FiberedCategoryOver.Groupoids.YonedaSlice
 
+/-- The chosen-cleavage Yoneda representative as a based functor. Its target
+Hom universe is independent of the base Hom universe. -/
+noncomputable def representativeBasedFunctor
+    {Z : FiberedCategoryOver.Groupoids.{u, v, w, vY} C} {U : C}
+    (y : Z.p.Fiber U) :
+    (FiberedCategoryOver.Groupoids.slice U).toBasedCategory ⥤ᵇ Z.toBasedCategory :=
+  ((CartesianBasedFunctor.Yoneda.Chosen.functor Z.p U).obj y).toBasedFunctor
+
 /-- The canonical slice morphism representing `y : Y.p.Fiber U`, built from the cleavage
 selected by the bundled fibredness witness of `Y`. -/
 @[stacks 0GWI "groupoid-fibred Yoneda representative"]
 noncomputable def representative {U : C} (y : Y.p.Fiber U) :
     FiberedCategoryOver.Groupoids.slice U ⟶ Y :=
   FiberedCategoryOver.Groupoids.ofBasedFunctor
-    ((CartesianBasedFunctor.Yoneda.Chosen.functor Y.p U).obj y).toBasedFunctor
+    (representativeBasedFunctor y)
 
 /-- Forgetting a canonical groupoid-fibred representative recovers its selected-cleavage based
 slice section. -/

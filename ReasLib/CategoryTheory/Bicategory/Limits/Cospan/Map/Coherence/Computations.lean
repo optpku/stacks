@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Map.Coherence.Construction
@@ -34,32 +28,32 @@ variable {f'' : x'' ⟶ z''} {g'' : y'' ⟶ z''}
 /-- The forward left component of `map.idIso` is the ambient identity comparison. -/
 @[simp]
 theorem map.idIso.hom.left (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.left (map.idIso f g P).hom = (P.mapId x).hom := sorry
+    Hom.left (map.idIso f g P).hom = (P.mapId x).hom := by rfl
 
 /-- The forward right component of `map.idIso` is the ambient identity comparison. -/
 @[simp]
 theorem map.idIso.hom.right (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.right (map.idIso f g P).hom = (P.mapId y).hom := sorry
+    Hom.right (map.idIso f g P).hom = (P.mapId y).hom := by rfl
 
 /-- The forward base component of `map.idIso` is the ambient identity comparison. -/
 @[simp]
 theorem map.idIso.hom.base (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.base (map.idIso f g P).hom = (P.mapId z).hom := sorry
+    Hom.base (map.idIso f g P).hom = (P.mapId z).hom := by rfl
 
 /-- The inverse left component of `map.idIso` is the inverse ambient identity comparison. -/
 @[simp]
 theorem map.idIso.inv.left (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.left (map.idIso f g P).inv = (P.mapId x).inv := sorry
+    Hom.left (map.idIso f g P).inv = (P.mapId x).inv := by rfl
 
 /-- The inverse right component of `map.idIso` is the inverse ambient identity comparison. -/
 @[simp]
 theorem map.idIso.inv.right (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.right (map.idIso f g P).inv = (P.mapId y).inv := sorry
+    Hom.right (map.idIso f g P).inv = (P.mapId y).inv := by rfl
 
 /-- The inverse base component of `map.idIso` is the inverse ambient identity comparison. -/
 @[simp]
 theorem map.idIso.inv.base (f : x ⟶ z) (g : y ⟶ z) (P : B ⥤ᵖ B') :
-    Hom.base (map.idIso f g P).inv = (P.mapId z).inv := sorry
+    Hom.base (map.idIso f g P).inv = (P.mapId z).inv := by rfl
 
 /-- The forward left component of `map.compIso` is the ambient composition comparison. -/
 @[simp]
@@ -67,7 +61,7 @@ theorem map.compIso.hom.left
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.left (map.compIso ψ φ P).hom =
-      (P.mapComp ψ.left φ.left).hom := sorry
+      (P.mapComp ψ.left φ.left).hom := by rfl
 
 /-- The forward right component of `map.compIso` is the ambient composition comparison. -/
 @[simp]
@@ -75,7 +69,7 @@ theorem map.compIso.hom.right
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.right (map.compIso ψ φ P).hom =
-      (P.mapComp ψ.right φ.right).hom := sorry
+      (P.mapComp ψ.right φ.right).hom := by rfl
 
 /-- The forward base component of `map.compIso` is the ambient composition comparison. -/
 @[simp]
@@ -83,7 +77,7 @@ theorem map.compIso.hom.base
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.base (map.compIso ψ φ P).hom =
-      (P.mapComp ψ.base φ.base).hom := sorry
+      (P.mapComp ψ.base φ.base).hom := by rfl
 
 /-- The inverse left component of `map.compIso` is the inverse ambient composition
 comparison. -/
@@ -92,7 +86,7 @@ theorem map.compIso.inv.left
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.left (map.compIso ψ φ P).inv =
-      (P.mapComp ψ.left φ.left).inv := sorry
+      (P.mapComp ψ.left φ.left).inv := by rfl
 
 /-- The inverse right component of `map.compIso` is the inverse ambient composition
 comparison. -/
@@ -101,7 +95,7 @@ theorem map.compIso.inv.right
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.right (map.compIso ψ φ P).inv =
-      (P.mapComp ψ.right φ.right).inv := sorry
+      (P.mapComp ψ.right φ.right).inv := by rfl
 
 /-- The inverse base component of `map.compIso` is the inverse ambient composition
 comparison. -/
@@ -110,6 +104,6 @@ theorem map.compIso.inv.base
     (ψ : CospanTransform f g f' g')
     (φ : CospanTransform f' g' f'' g'') (P : B ⥤ᵖ B') :
     Hom.base (map.compIso ψ φ P).inv =
-      (P.mapComp ψ.base φ.base).inv := sorry
+      (P.mapComp ψ.base φ.base).inv := by rfl
 
 end CategoryTheory.Bicategory.CospanTransform

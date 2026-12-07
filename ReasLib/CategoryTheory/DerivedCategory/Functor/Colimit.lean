@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerived
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Adjunction.Additive
+public import ReasLib.CategoryTheory.Functor.Additive.Constant
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Induced
 public import ReasLib.CategoryTheory.Functor.Derived.Model
 
@@ -37,7 +33,8 @@ namespace CategoryTheory.Functor
 instance colim_additive
     (C : Type u) [Category.{v} C] (A : Type w) [Category A] [Abelian A]
     [HasColimitsOfShape C A] :
-    (colim : (C ⥤ A) ⥤ A).Additive := sorry
+    (colim : (C ⥤ A) ⥤ A).Additive :=
+  (Limits.colimConstAdj (J := C) (C := A)).left_adjoint_additive
 
 /-- The homotopy-to-derived functor induced by colimit on `A`-valued `C`-diagrams. -/
 abbrev colimitToDerived
@@ -72,6 +69,16 @@ abbrev ColimitModel
       HomotopyCategory (C ⥤ A) (up ℤ) ⥤ DerivedCategory (C ⥤ A))
     (HomotopyCategory.quasiIso (C ⥤ A) (up ℤ))
 
+/-- An explicit model supplies existence, without selecting a functor from that existence. -/
+theorem ColimitModel.hasLeftDerivedFunctor
+    (C : Type u) [Category.{v} C] (A : Type w) [Category A] [Abelian A]
+    [HasDerivedCategory A] [HasDerivedCategory (C ⥤ A)] [HasColimitsOfShape C A]
+    (M : ColimitModel C A) :
+    Functor.HasLeftDerivedFunctor (colimitToDerived C A)
+      (HomotopyCategory.quasiIso (C ⥤ A) (up ℤ)) := by
+  letI := M.isLeftDerived
+  exact Functor.HasLeftDerivedFunctor.mk' M.functor M.counit
+
 /-- The canonical explicit colimit model obtained from a left-derived-functor instance. -/
 @[stacks 05SA "canonical derived colimit model"]
 noncomputable def derivedColimitModel
@@ -87,7 +94,7 @@ noncomputable def derivedColimitModel
       (DerivedCategory.Qh :
         HomotopyCategory (C ⥤ A) (up ℤ) ⥤ DerivedCategory (C ⥤ A))
       (HomotopyCategory.quasiIso (C ⥤ A) (up ℤ))
-  isLeftDerived := sorry
+  isLeftDerived := inferInstance
 
 /-- Any explicit colimit model is canonically identified with the total left-derived colimit.
 The comparison is obtained from the universal property, so downstream code can transport along a

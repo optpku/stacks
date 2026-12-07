@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.Algebra.Homology.DifferentialGradedModule.Graded
+public import ReasLib.Algebra.Homology.DifferentialGradedModule.MappingCone
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Homotopy.Shift
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.PontryaginDual.Right
 
@@ -142,6 +138,72 @@ def gradedHomOfCharacter (M : DifferentialGradedModule.{u, v} A) (k : ℤ)
     (c : CharacterModule (M.X (-k))) : GradedHom A M A.dualRegularModule k :=
   ⟨fun n ↦ ModuleCat.castLinearMap rfl (pairingHom M k n c),
     sorry⟩
+
+section GoodSub
+
+set_option backward.isDefEq.respectTransparency false
+
+set_option allowUnsafeReducibility true in
+attribute [local reducible] toGraded
+
+private theorem castAction {N : ℤ → ModuleCat.{v} R} {P Q : ModuleCat.{v} R}
+    {i j : ℤ} (h : i = j) (f : P →ₗ[R] Q →ₗ[R] N i) (x : P) (a : Q) :
+    ModuleCat.castLinearMap
+        (congrArg (fun n ↦ ModuleCat.of R (Q →ₗ[R] N n)) h) f x a =
+      cast (congrArg (fun n ↦ (N n : Type v)) h) (f x a) := by
+  cases h
+  rfl
+
+/-- A character gives a graded map into the corresponding shift of the dual regular module.
+This is the same action-pairing formula, without imposing closedness. -/
+def gradedMapOfCharacter (M : DifferentialGradedModule.{u, v} A) (k : ℤ)
+    (c : CharacterModule (M.X (-k))) :
+    Graded.Hom M.toGraded (Aᵛ[k]).toGraded where
+  hom n := gradedHomOfCharacter M k c n
+  comm_smul p i x a := by
+    change gradedHomOfCharacter M k c (p + i) (M.smul p i x a) =
+      ModuleCat.castLinearMap
+        (congrArg (fun n ↦ ModuleCat.of R (A.X i →ₗ[R] A.dualRegularModule.X n))
+          (shift_smul_index p i k)) (A.dualRegularModule.smul (p + k) i) _ a
+    rw [castAction (shift_smul_index p i k)]
+    exact (gradedHomOfCharacter M k c).property p i x a
+
+/-- Coordinates of the canonical lift of a graded map to the identity cone. -/
+def identityConeLiftLinear {M N : DifferentialGradedModule.{u, v} A}
+    (f : Graded.Hom M.toGraded N.toGraded) (n : ℤ) :
+    M.X n →ₗ[R] (mappingCone (𝟙 N)).X n :=
+  (f.hom n).prod (((f.hom (n + 1)).comp (M.d n)) - (N.d n).comp (f.hom n))
+
+/-- The differential defect of a degree-zero graded map is graded `A`-linear of degree one;
+together with the original map it respects the diagonal identity-cone action. -/
+theorem identityConeLift_comm_smul {M N : DifferentialGradedModule.{u, v} A}
+    (f : Graded.Hom M.toGraded N.toGraded) (p i : ℤ) (x : M.X p) (a : A.X i) :
+    identityConeLiftLinear f (p + i) (M.smul p i x a) =
+      (mappingCone (𝟙 N)).smul p i (identityConeLiftLinear f p x) a := sorry
+
+/-- Lift an arbitrary graded map `h` to the DG map `x ↦ (h x, h (d x) - d (h x))`.
+The identity cone is the dual two-generator disk used in the good-sub construction. -/
+def identityConeLift {M N : DifferentialGradedModule.{u, v} A}
+    (f : Graded.Hom M.toGraded N.toGraded) : M ⟶ mappingCone (𝟙 N) where
+  hom := identityConeLiftLinear f
+  comm_d n x := by
+    apply Prod.ext
+    · change f.hom (n + 1) (M.d n x) =
+        N.d n (f.hom n x) + (f.hom (n + 1) (M.d n x) - N.d n (f.hom n x))
+      abel
+    · change f.hom (n + 1 + 1) (M.d (n + 1) (M.d n x)) -
+          N.d (n + 1) (f.hom (n + 1) (M.d n x)) =
+        0 + -(N.d (n + 1) (f.hom (n + 1) (M.d n x) - N.d n (f.hom n x)))
+      rw [zero_add, M.d_sq, map_zero, map_sub, N.d_sq]
+      abel
+  comm_smul := identityConeLift_comm_smul f
+
+@[simp] theorem identityConeLift_apply {M N : DifferentialGradedModule.{u, v} A}
+    (f : Graded.Hom M.toGraded N.toGraded) (n : ℤ) (x : M.X n) :
+    (identityConeLift f).hom n x =
+      (f.hom n x, f.hom (n + 1) (M.d n x) - N.d n (f.hom n x)) := rfl
+
+end GoodSub
 
 /-- Extension along the action is additive in the character. -/
 theorem gradedHomOfCharacter_add (M : DifferentialGradedModule.{u, v} A) (k : ℤ)

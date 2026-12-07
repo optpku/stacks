@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Functoriality.Comparison
@@ -63,7 +57,9 @@ theorem map₂.component.fst.isHomLift
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     X₂.p.IsHomLift (𝟙 (baseObj P))
-      (Γ.left.toNatTrans.app (fstObj P)) := sorry
+      (Γ.left.toNatTrans.app (fstObj P)) := by
+  rw [← (fiberObj P).fst.2]
+  exact Γ.left.isHomLift' (fstObj P)
 
 /-- The right component of a cospan modification is vertical over the common base object of a
 pseudo-pullback object. -/
@@ -72,7 +68,9 @@ theorem map₂.component.snd.isHomLift
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     Y₂.p.IsHomLift (𝟙 (baseObj P))
-      (Γ.right.toNatTrans.app (sndObj P)) := sorry
+      (Γ.right.toNatTrans.app (sndObj P)) := by
+  rw [← (fiberObj P).snd.2]
+  exact Γ.right.isHomLift' (sndObj P)
 
 /-- The endpoint components of a modification between cospan transformations commute with the
 two mapped pseudo-pullback comparisons. -/
@@ -109,7 +107,14 @@ theorem map₂.component.naturality
     (Γ : BasedCospanTransform.Hom ψ φ)
     {P Q : (PseudoPullback F₁ G₁).obj} (χ : P ⟶ Q) :
     (map ψ).map χ ≫ map₂.component Γ Q =
-      map₂.component Γ P ≫ (map φ).map χ := sorry
+      map₂.component Γ P ≫ (map φ).map χ := by
+  apply PseudoPullback.hom_ext
+  · change ψ.left.map (fstMap χ) ≫ Γ.left.toNatTrans.app (fstObj Q) =
+      Γ.left.toNatTrans.app (fstObj P) ≫ φ.left.map (fstMap χ)
+    exact Γ.left.toNatTrans.naturality (fstMap χ)
+  · change ψ.right.map (sndMap χ) ≫ Γ.right.toNatTrans.app (sndObj Q) =
+      Γ.right.toNatTrans.app (sndObj P) ≫ φ.right.map (sndMap χ)
+    exact Γ.right.toNatTrans.naturality (sndMap χ)
 
 /-- The natural transformation between explicit pseudo-pullback maps induced by a modification
 of cospans. -/
@@ -127,7 +132,10 @@ theorem map₂.component.isHomLift
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     (PseudoPullback F₂ G₂).p.IsHomLift
-      (𝟙 ((PseudoPullback F₁ G₁).p.obj P)) (map₂.component Γ P) := sorry
+      (𝟙 ((PseudoPullback F₁ G₁).p.obj P)) (map₂.component Γ P) := by
+  change (PseudoPullback F₂ G₂).p.IsHomLift
+    ((PseudoPullback F₂ G₂).p.map (map₂.component Γ P)) (map₂.component Γ P)
+  infer_instance
 
 /-- A modification between cospan transformations induces a based natural transformation
 between the corresponding explicit pseudo-pullback maps. -/
@@ -145,7 +153,7 @@ construction. -/
 theorem map₂.toNatTrans
     {ψ φ : BasedCospanTransform F₁ G₁ F₂ G₂}
     (Γ : BasedCospanTransform.Hom ψ φ) :
-    (map₂ Γ).toNatTrans = map₂.natTrans Γ := sorry
+    (map₂ Γ).toNatTrans = map₂.natTrans Γ := by rfl
 
 /-- The component of the induced based natural transformation is the explicit
 cospan-modification component. -/
@@ -154,7 +162,7 @@ theorem map₂.app
     {ψ φ : BasedCospanTransform F₁ G₁ F₂ G₂}
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
-    (map₂ Γ).toNatTrans.app P = map₂.component Γ P := sorry
+    (map₂ Γ).toNatTrans.app P = map₂.component Γ P := by rfl
 
 /-- The base component of the induced pseudo-pullback `2`-morphism is the identity. -/
 @[simp]
@@ -163,7 +171,8 @@ theorem map₂.base
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     baseMap ((map₂ Γ).toNatTrans.app P) =
-      𝟙 (baseObj P) := sorry
+      𝟙 (baseObj P) := by
+  rfl
 
 /-- The first component of the induced pseudo-pullback `2`-morphism is the left component of the
 cospan modification. -/
@@ -173,7 +182,8 @@ theorem map₂.fst
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     fstMap ((map₂ Γ).toNatTrans.app P) =
-      Γ.left.toNatTrans.app (fstObj P) := sorry
+      Γ.left.toNatTrans.app (fstObj P) := by
+  rfl
 
 /-- The second component of the induced pseudo-pullback `2`-morphism is the right component of
 the cospan modification. -/
@@ -183,7 +193,8 @@ theorem map₂.snd
     (Γ : BasedCospanTransform.Hom ψ φ)
     (P : (PseudoPullback F₁ G₁).obj) :
     sndMap ((map₂ Γ).toNatTrans.app P) =
-      Γ.right.toNatTrans.app (sndObj P) := sorry
+      Γ.right.toNatTrans.app (sndObj P) := by
+  rfl
 
 /-- Naturality of the induced `2`-morphism, exposed at the explicit pseudo-pullback owner. -/
 @[reassoc]
@@ -192,7 +203,8 @@ theorem map₂.naturality
     (Γ : BasedCospanTransform.Hom ψ φ)
     {P Q : (PseudoPullback F₁ G₁).obj} (χ : P ⟶ Q) :
     (map ψ).map χ ≫ (map₂ Γ).toNatTrans.app Q =
-      (map₂ Γ).toNatTrans.app P ≫ (map φ).map χ := sorry
+      (map₂ Γ).toNatTrans.app P ≫ (map φ).map χ := by
+  simpa only [map₂.app] using map₂.component.naturality Γ χ
 
 /-- The first projection comparison is `2`-natural in modifications of cospan
 transformations. -/
@@ -204,7 +216,27 @@ theorem map₂.fstCommutes
         (map.fstIso φ).hom =
       (map.fstIso ψ).hom ≫
         BasedCategory.whiskerLeft (CategoryTheory.BasedCategory.PseudoPullback.fst F₁ G₁)
-          Γ.left := sorry
+          Γ.left := by
+  apply BasedNatTrans.ext
+  apply NatTrans.ext
+  funext P
+  have hψ := map.obj.fst ψ P
+  have hφ := map.obj.fst φ P
+  have hψ' : (map ψ ⋙ CategoryTheory.BasedCategory.PseudoPullback.fst F₂ G₂).obj P =
+      ψ.left.obj (fstObj P) := by simpa using hψ
+  have hφ' : (map φ ⋙ CategoryTheory.BasedCategory.PseudoPullback.fst F₂ G₂).obj P =
+      φ.left.obj (fstObj P) := by simpa using hφ
+  cases hψ
+  cases hφ
+  cases hψ'
+  cases hφ'
+  change fstMap ((map₂ Γ).toNatTrans.app P) ≫
+      (map.fstIso φ).hom.toNatTrans.app P =
+    (map.fstIso ψ).hom.toNatTrans.app P ≫ Γ.left.toNatTrans.app (fstObj P)
+  rw [map₂.fst, map.fstIso.hom.app, map.fstIso.hom.app]
+  change Γ.left.toNatTrans.app (fstObj P) ≫ 𝟙 (φ.left.obj (fstObj P)) =
+    𝟙 (ψ.left.obj (fstObj P)) ≫ Γ.left.toNatTrans.app (fstObj P)
+  simp
 
 /-- The second projection comparison is `2`-natural in modifications of cospan
 transformations. -/
@@ -216,14 +248,44 @@ theorem map₂.sndCommutes
         (map.sndIso φ).hom =
       (map.sndIso ψ).hom ≫
         BasedCategory.whiskerLeft (CategoryTheory.BasedCategory.PseudoPullback.snd F₁ G₁)
-          Γ.right := sorry
+          Γ.right := by
+  apply BasedNatTrans.ext
+  apply NatTrans.ext
+  funext P
+  have hψ := map.obj.snd ψ P
+  have hφ := map.obj.snd φ P
+  have hψ' : (map ψ ⋙ CategoryTheory.BasedCategory.PseudoPullback.snd F₂ G₂).obj P =
+      ψ.right.obj (sndObj P) := by simpa using hψ
+  have hφ' : (map φ ⋙ CategoryTheory.BasedCategory.PseudoPullback.snd F₂ G₂).obj P =
+      φ.right.obj (sndObj P) := by simpa using hφ
+  cases hψ
+  cases hφ
+  cases hψ'
+  cases hφ'
+  change sndMap ((map₂ Γ).toNatTrans.app P) ≫
+      (map.sndIso φ).hom.toNatTrans.app P =
+    (map.sndIso ψ).hom.toNatTrans.app P ≫ Γ.right.toNatTrans.app (sndObj P)
+  rw [map₂.snd, map.sndIso.hom.app, map.sndIso.hom.app]
+  change Γ.right.toNatTrans.app (sndObj P) ≫ 𝟙 (φ.right.obj (sndObj P)) =
+    𝟙 (ψ.right.obj (sndObj P)) ≫ Γ.right.toNatTrans.app (sndObj P)
+  simp
 
 /-- The explicit pseudo-pullback action sends the identity cospan modification to the identity
 based natural transformation. -/
 @[simp]
 theorem map₂.id
     (ψ : BasedCospanTransform F₁ G₁ F₂ G₂) :
-    map₂ (BasedCospanTransform.Hom.id ψ) = 𝟙 (map ψ) := sorry
+    map₂ (BasedCospanTransform.Hom.id ψ) = 𝟙 (map ψ) := by
+  apply BasedNatTrans.ext
+  apply NatTrans.ext
+  funext P
+  apply PseudoPullback.hom_ext
+  · change (BasedCospanTransform.Hom.id ψ).left.toNatTrans.app (fstObj P) = 𝟙 _
+    rw [BasedCospanTransform.Hom.id.left]
+    simp
+  · change (BasedCospanTransform.Hom.id ψ).right.toNatTrans.app (sndObj P) = 𝟙 _
+    rw [BasedCospanTransform.Hom.id.right]
+    simp
 
 /-- The explicit pseudo-pullback action preserves vertical composition of cospan
 modifications. -/
@@ -233,7 +295,19 @@ theorem map₂.comp
     (Γ : BasedCospanTransform.Hom ψ φ)
     (Δ : BasedCospanTransform.Hom φ χ) :
     map₂ (BasedCospanTransform.Hom.comp Γ Δ) =
-      map₂ Γ ≫ map₂ Δ := sorry
+      map₂ Γ ≫ map₂ Δ := by
+  apply BasedNatTrans.ext
+  apply NatTrans.ext
+  funext P
+  apply PseudoPullback.hom_ext
+  · change (BasedCospanTransform.Hom.comp Γ Δ).left.toNatTrans.app (fstObj P) =
+      Γ.left.toNatTrans.app (fstObj P) ≫ Δ.left.toNatTrans.app (fstObj P)
+    rw [BasedCospanTransform.Hom.comp.left]
+    rfl
+  · change (BasedCospanTransform.Hom.comp Γ Δ).right.toNatTrans.app (sndObj P) =
+      Γ.right.toNatTrans.app (sndObj P) ≫ Δ.right.toNatTrans.app (sndObj P)
+    rw [BasedCospanTransform.Hom.comp.right]
+    rfl
 
 end
 

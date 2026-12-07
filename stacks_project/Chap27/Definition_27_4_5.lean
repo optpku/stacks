@@ -1,27 +1,36 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.Construction
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.UniversalMap
 import StacksCheckRecall
 
 /-!
 # Definition 27.4.5 compatibility entry point
 
-ReasLib models a relative spectrum by explicit scheme and universal-map data,
-with its representability and realization conditions kept proposition-valued.
+The relative spectrum is the existing glued scheme with its universal algebra map,
+certified by proposition-valued representability and realization conditions.
+Explicit candidate models and their data projections remain available separately.
 -/
 
 @[expose] public section
 
 universe u
 
-/- Definition 27.4.5: an explicit chosen model of `underline Spec_S(A)`. -/
-@[stacks 01LW] #check (AlgebraicGeometry.Scheme.relativeSpec :
+/- Definition 27.4.5: the glued model represents the relative-spectrum functor and
+has the required affine-local realization. -/
+@[stacks 01LW] #check
+  (AlgebraicGeometry.Scheme.relativeSpectrumOver_isRelativeSpectrumOver :
+    ∀ {S : AlgebraicGeometry.Scheme.{u}} (A : S.QcAlgebraUnder),
+      AlgebraicGeometry.Scheme.IsRelativeSpectrumOver
+        (AlgebraicGeometry.Scheme.relativeSpectrumOver A))
+
+/- The existing glued scheme, structural morphism, and universal family. -/
+#check
+  (AlgebraicGeometry.Scheme.relativeSpectrumOver :
+    ∀ {S : AlgebraicGeometry.Scheme.{u}} (A : S.QcAlgebraUnder),
+      AlgebraicGeometry.Scheme.RelativeSpectrumOver A)
+
+/- The scheme projection of a candidate; certification is a separate condition. -/
+#check (AlgebraicGeometry.Scheme.relativeSpec :
     ∀ {S : AlgebraicGeometry.Scheme.{u}} {A : S.QcAlgebraUnder}
       (P : AlgebraicGeometry.Scheme.RelativeSpectrumOver A),
       AlgebraicGeometry.Scheme.{u})

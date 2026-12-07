@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Noetherian
@@ -31,11 +25,7 @@ constructible sheaf of sets on `Xₑₜ` eventually stabilizes. -/
 @[stacks 09YV]
 #check (CategoryTheory.Sheaf.IsConstructibleEtaleSet.stabilizes_subobject_chain (X := X) :
     ∀ {F : Sheaf X.smallEtaleTopology (Type (u + 1))},
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstant G) F →
+      IsConstructibleEtaleSet F →
       ∀ f : ℕ →o Subobject F, ∃ n, ∀ m, n ≤ m → f n = f m)
 
 end SetValued
@@ -52,11 +42,7 @@ constructible sheaf of abelian groups on `Xₑₜ` eventually stabilizes. -/
 @[stacks 09YV]
 #check (CategoryTheory.Sheaf.IsConstructibleEtaleAddCommGrp.stabilizes_subobject_chain (X := X) :
     ∀ {F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}},
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F →
+      IsConstructibleEtaleAddCommGrp.{u, u + 1} F →
       ∀ f : ℕ →o Subobject F, ∃ n, ∀ m, n ≤ m → f n = f m)
 
 end AbelianGroups
@@ -76,12 +62,7 @@ constructible sheaf of `Λ`-modules on `Xₑₜ` eventually stabilizes. -/
 @[stacks 09YV]
 #check (CategoryTheory.Sheaf.IsConstructibleEtaleModule.stabilizes_subobject_chain (X := X) (Λ := Λ) :
     ∀ {F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)},
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule G) F →
+      IsConstructibleEtaleModule F →
       ∀ f : ℕ →o Subobject F, ∃ n, ∀ m, n ≤ m → f n = f m)
 
 end Modules

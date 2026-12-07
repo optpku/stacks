@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Kaehler.DeRham.DividedPowers
@@ -73,7 +67,30 @@ private def forwardKaehlerMap (e : ℕ+) :
 private theorem forwardRelations (e : ℕ+) :
     -- Local instance justification (defeq pin): the relation submodule and the Kähler map use f.toAlgebra.
     letI : Algebra A D := f.toAlgebra
-    dividedPowerRelations f γ ≤ LinearMap.ker (forwardKaehlerMap f γ p n hpow e) := sorry
+    dividedPowerRelations f γ ≤ LinearMap.ker (forwardKaehlerMap f γ p n hpow e) := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  apply Submodule.span_le.mpr
+  rintro _ ⟨m, x, hx, hm, rfl⟩
+  change (dividedPowerRelations ((stageQuotient p n e).comp f)
+      (stageDividedPowers γ p n hpow e)).mkQ
+    (KaehlerDifferential.map A A D (D ⧸ stageIdeal p n e)
+      (KaehlerDifferential.D A D (γ.dpow m x) -
+        γ.dpow (m - 1) x • KaehlerDifferential.D A D x)) = 0
+  rw [map_sub, map_smul, KaehlerDifferential.map_D, KaehlerDifferential.map_D]
+  change (dividedPowerRelations ((stageQuotient p n e).comp f)
+      (stageDividedPowers γ p n hpow e)).mkQ
+    (KaehlerDifferential.D A (D ⧸ stageIdeal p n e) (stageQuotient p n e (γ.dpow m x)) -
+      stageQuotient p n e (γ.dpow (m - 1) x) •
+        KaehlerDifferential.D A (D ⧸ stageIdeal p n e) (stageQuotient p n e x)) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  have hγ (k : ℕ) : stageQuotient p n e (γ.dpow k x) =
+      (stageDividedPowers γ p n hpow e).dpow k (stageQuotient p n e x) :=
+    (DividedPowers.Quotient.dpow_apply γ
+      (DividedPowers.isStableUnderPowers_principal γ (p : D) n hpow (e : ℕ)) hx).symm
+  rw [hγ m, hγ (m - 1)]
+  exact Submodule.subset_span
+    ⟨m, stageQuotient p n e x, Ideal.mem_map_of_mem _ hx, hm, rfl⟩
 
 /-- The induced map from divided-power differentials to a stable quotient-ring stage. -/
 private def stageDifferentialMap (e : ℕ+) :
@@ -86,7 +103,20 @@ private def stageDifferentialMap (e : ℕ+) :
 /-- The stable quotient-ring differential map annihilates the corresponding ideal multiple. -/
 private theorem forwardPower (e : ℕ+) :
     stageIdeal (D := D) p n e • (⊤ : Submodule D (dividedPowerDifferential f γ)) ≤
-      LinearMap.ker (stageDifferentialMap f γ p n hpow e) := sorry
+      LinearMap.ker (stageDifferentialMap f γ p n hpow e) := by
+  letI : Module (D ⧸ stageIdeal p n e) (actualStage f γ p n hpow e) :=
+    inferInstanceAs (Module (D ⧸ stageIdeal p n e)
+      (dividedPowerDifferential ((stageQuotient p n e).comp f)
+        (stageDividedPowers γ p n hpow e)))
+  apply Submodule.smul_le.mpr
+  intro r hr x _
+  rw [LinearMap.mem_ker, map_smul]
+  change stageQuotient p n e r •
+    (stageDifferentialMap f γ p n hpow e x :
+      dividedPowerDifferential ((stageQuotient p n e).comp f)
+        (stageDividedPowers γ p n hpow e)) = 0
+  rw [show stageQuotient p n e r = 0 from Ideal.Quotient.eq_zero_iff_mem.mpr hr,
+    zero_smul]
 
 /-- The explicit map from a power quotient of differentials to quotient-ring differentials. -/
 def actualStageComparisonInv (e : ℕ+) :
@@ -102,7 +132,20 @@ private theorem quotientDerivation_wellDefined (e : ℕ+) (left right : D)
     (stageIdeal (D := D) p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
         (dividedPowerDifferentialDerivation f γ left) =
       (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
-        (dividedPowerDifferentialDerivation f γ right) := sorry
+        (dividedPowerDifferentialDerivation f γ right) := by
+  letI : Algebra A D := f.toAlgebra
+  apply (Submodule.Quotient.eq _).mpr
+  rw [← map_sub]
+  have hmem : left - right ∈ stageIdeal (D := D) p n e :=
+    (Submodule.quotientRel_def _).mp hrel
+  rw [stageIdeal, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
+  obtain ⟨r, hr⟩ := hmem
+  rw [hr]
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, Derivation.map_natCast,
+    smul_zero, add_zero]
+  exact Submodule.smul_mem_smul
+    (by rw [stageIdeal, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _)
+    Submodule.mem_top
 
 /-- The projected differential function on the quotient ring, defined by quotient descent. -/
 private def quotientDerivationFn (e : ℕ+) (value : D ⧸ stageIdeal p n e) :
@@ -117,7 +160,14 @@ private def quotientDerivationFn (e : ℕ+) (value : D ⧸ stageIdeal p n e) :
 /-- The descended differential function is additive. -/
 private theorem quotientDerivation_add (e : ℕ+) (left right : D ⧸ stageIdeal p n e) :
     quotientDerivationFn f γ p n e (left + right) =
-      quotientDerivationFn f γ p n e left + quotientDerivationFn f γ p n e right := sorry
+      quotientDerivationFn f γ p n e left + quotientDerivationFn f γ p n e right := by
+  letI : Algebra A D := f.toAlgebra
+  refine Quotient.inductionOn₂' left right ?_
+  intro left right
+  change (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (dividedPowerDifferentialDerivation f γ (left + right)) = _
+  rw [map_add]
+  rfl
 
 /-- The descended differential function respects scalars from the base ring. -/
 private theorem quotientDerivation_smul (e : ℕ+) (scalar : A)
@@ -127,17 +177,40 @@ private theorem quotientDerivation_smul (e : ℕ+) (scalar : A)
     -- Local instance justification (defeq pin): the quotient-ring scalar action must match the ring-hom-based target differential module.
     letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
     quotientDerivationFn f γ p n e (scalar • value) =
-      scalar • quotientDerivationFn f γ p n e value := sorry
+      scalar • quotientDerivationFn f γ p n e value := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  refine Quotient.inductionOn' value ?_
+  intro value
+  change (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (dividedPowerDifferentialDerivation f γ (scalar • value)) = _
+  rw [Derivation.map_smul]
+  rfl
 
 /-- The descended differential function vanishes at one. -/
 private theorem quotientDerivation_one (e : ℕ+) :
-    quotientDerivationFn f γ p n e 1 = 0 := sorry
+    quotientDerivationFn f γ p n e 1 = 0 := by
+  letI : Algebra A D := f.toAlgebra
+  change (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (dividedPowerDifferentialDerivation f γ 1) = 0
+  rw [Derivation.map_one_eq_zero]
+  simpa using Submodule.Quotient.mk_zero
 
 /-- The descended differential function satisfies the Leibniz rule for the canonical quotient action. -/
 private theorem quotientDerivation_leibniz (e : ℕ+) (left right : D ⧸ stageIdeal p n e) :
     quotientDerivationFn f γ p n e (left * right) =
       left • quotientDerivationFn f γ p n e right +
-        right • quotientDerivationFn f γ p n e left := sorry
+        right • quotientDerivationFn f γ p n e left := by
+  letI : Algebra A D := f.toAlgebra
+  refine Quotient.inductionOn₂' left right ?_
+  intro left right
+  change (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (dividedPowerDifferentialDerivation f γ (left * right)) =
+    (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (left • dividedPowerDifferentialDerivation f γ right) +
+    (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+      (right • dividedPowerDifferentialDerivation f γ left)
+  rw [Derivation.leibniz, map_add]
 
 /-- The module-valued derivation on the quotient ring obtained by projecting original differentials. -/
 private def quotientDerivation (e : ℕ+) :
@@ -167,7 +240,38 @@ private theorem inverseRelations (e : ℕ+) :
     letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
     dividedPowerRelations ((stageQuotient p n e).comp f)
         (stageDividedPowers γ p n hpow e) ≤
-      LinearMap.ker (quotientDerivation f γ p n e).liftKaehlerDifferential := sorry
+      LinearMap.ker (quotientDerivation f γ p n e).liftKaehlerDifferential := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  apply Submodule.span_le.mpr
+  rintro _ ⟨m, x, hx, hm, rfl⟩
+  obtain ⟨x, hxJ, rfl⟩ :=
+    (Ideal.mem_map_iff_of_surjective (stageQuotient p n e)
+      Ideal.Quotient.mk_surjective).mp hx
+  change (quotientDerivation f γ p n e).liftKaehlerDifferential
+    (KaehlerDifferential.D A (D ⧸ stageIdeal p n e)
+      ((stageDividedPowers γ p n hpow e).dpow m (stageQuotient p n e x)) -
+    (stageDividedPowers γ p n hpow e).dpow (m - 1) (stageQuotient p n e x) •
+      KaehlerDifferential.D A (D ⧸ stageIdeal p n e) (stageQuotient p n e x)) = 0
+  rw [map_sub, map_smul, Derivation.liftKaehlerDifferential_comp_D,
+    Derivation.liftKaehlerDifferential_comp_D]
+  rw [show (stageDividedPowers γ p n hpow e).dpow m (stageQuotient p n e x) =
+      stageQuotient p n e (γ.dpow m x) from
+    DividedPowers.Quotient.dpow_apply γ
+      (DividedPowers.isStableUnderPowers_principal γ (p : D) n hpow (e : ℕ)) hxJ,
+    show (stageDividedPowers γ p n hpow e).dpow (m - 1) (stageQuotient p n e x) =
+      stageQuotient p n e (γ.dpow (m - 1) x) from
+    DividedPowers.Quotient.dpow_apply γ
+      (DividedPowers.isStableUnderPowers_principal γ (p : D) n hpow (e : ℕ)) hxJ]
+  change (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+    ((dividedPowerRelations f γ).mkQ
+      (KaehlerDifferential.D A D (γ.dpow m x) -
+        γ.dpow (m - 1) x • KaehlerDifferential.D A D x)) = 0
+  rw [show (dividedPowerRelations f γ).mkQ
+      (KaehlerDifferential.D A D (γ.dpow m x) -
+        γ.dpow (m - 1) x • KaehlerDifferential.D A D x) = 0 from
+    (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span ⟨m, x, hxJ, hm, rfl⟩),
+    map_zero]
 
 /-- The explicit map from quotient-ring differentials to a power quotient of original differentials. -/
 def actualStageComparisonHom (e : ℕ+) :
@@ -183,15 +287,95 @@ def actualStageComparisonHom (e : ℕ+) :
     (quotientDerivation f γ p n e).liftKaehlerDifferential
     (inverseRelations f γ p n hpow e)).restrictScalars D
 
+/-- The stage comparison sends the differential of a quotient representative to the projected original differential. -/
+private theorem actualStageComparisonHom_d (e : ℕ+) (value : D) :
+    (actualStageComparisonHom f γ p n hpow e)
+        (dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
+          (stageDividedPowers γ p n hpow e) (stageQuotient p n e value)) =
+      (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+        (dividedPowerDifferentialDerivation f γ value) := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  change (quotientDerivation f γ p n e).liftKaehlerDifferential
+    (KaehlerDifferential.D A (D ⧸ stageIdeal p n e) (stageQuotient p n e value)) = _
+  rw [Derivation.liftKaehlerDifferential_comp_D]
+  rfl
+
+/-- The inverse stage comparison sends a projected original differential to the quotient-ring differential. -/
+private theorem actualStageComparisonInv_mk_d (e : ℕ+) (value : D) :
+    (actualStageComparisonInv f γ p n hpow e)
+        ((stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
+          (dividedPowerDifferentialDerivation f γ value)) =
+      dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
+        (stageDividedPowers γ p n hpow e) (stageQuotient p n e value) := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  change (dividedPowerRelations ((stageQuotient p n e).comp f)
+      (stageDividedPowers γ p n hpow e)).mkQ
+    (KaehlerDifferential.map A A D (D ⧸ stageIdeal p n e)
+      (KaehlerDifferential.D A D value)) = _
+  rw [KaehlerDifferential.map_D]
+  rfl
+
 /-- Composing the stage comparison with its explicit inverse is the identity on the actual stage. -/
 private theorem actualStageComparison_hom_inv_id (e : ℕ+) :
     (actualStageComparisonInv f γ p n hpow e).comp
-        (actualStageComparisonHom f γ p n hpow e) = LinearMap.id := sorry
+        (actualStageComparisonHom f γ p n hpow e) = LinearMap.id := by
+  letI : Algebra A D := f.toAlgebra
+  letI : Algebra A (D ⧸ stageIdeal p n e) := ((stageQuotient p n e).comp f).toAlgebra
+  have h : ((actualStageComparisonInv f γ p n hpow e).comp
+      (actualStageComparisonHom f γ p n hpow e)).comp
+        (forwardKaehlerMap f γ p n hpow e) = forwardKaehlerMap f γ p n hpow e := by
+    apply LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation A D)
+    intro value
+    change actualStageComparisonInv f γ p n hpow e
+      (actualStageComparisonHom f γ p n hpow e
+        ((dividedPowerRelations ((stageQuotient p n e).comp f)
+          (stageDividedPowers γ p n hpow e)).mkQ
+          (KaehlerDifferential.map A A D (D ⧸ stageIdeal p n e)
+            (KaehlerDifferential.D A D value)))) =
+      (dividedPowerRelations ((stageQuotient p n e).comp f)
+        (stageDividedPowers γ p n hpow e)).mkQ
+          (KaehlerDifferential.map A A D (D ⧸ stageIdeal p n e)
+            (KaehlerDifferential.D A D value))
+    rw [KaehlerDifferential.map_D]
+    change actualStageComparisonInv f γ p n hpow e
+      (actualStageComparisonHom f γ p n hpow e
+        (dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
+          (stageDividedPowers γ p n hpow e) (stageQuotient p n e value))) =
+      dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
+        (stageDividedPowers γ p n hpow e) (stageQuotient p n e value)
+    rw [actualStageComparisonHom_d, actualStageComparisonInv_mk_d]
+  apply LinearMap.ext
+  intro x
+  obtain ⟨ω, rfl⟩ := (dividedPowerRelations ((stageQuotient p n e).comp f)
+    (stageDividedPowers γ p n hpow e)).mkQ_surjective x
+  obtain ⟨ω, rfl⟩ := KaehlerDifferential.map_surjective_of_surjective A A D
+    (D ⧸ stageIdeal p n e) Ideal.Quotient.mk_surjective ω
+  exact congrArg (fun g => g ω) h
 
 /-- Composing the inverse stage comparison with the comparison is the identity on the quotient stage. -/
 private theorem actualStageComparison_inv_hom_id (e : ℕ+) :
     (actualStageComparisonHom f γ p n hpow e).comp
-        (actualStageComparisonInv f γ p n hpow e) = LinearMap.id := sorry
+        (actualStageComparisonInv f γ p n hpow e) = LinearMap.id := by
+  letI : Algebra A D := f.toAlgebra
+  let projection := (stageIdeal (D := D) p n e • (⊤ : Submodule D
+    (dividedPowerDifferential f γ))).mkQ
+  have h : (((actualStageComparisonHom f γ p n hpow e).comp
+      (actualStageComparisonInv f γ p n hpow e)).comp projection).comp
+        (dividedPowerRelations f γ).mkQ = projection.comp (dividedPowerRelations f γ).mkQ := by
+    apply LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation A D)
+    intro value
+    change actualStageComparisonHom f γ p n hpow e
+      (actualStageComparisonInv f γ p n hpow e
+        (projection (dividedPowerDifferentialDerivation f γ value))) =
+      projection (dividedPowerDifferentialDerivation f γ value)
+    rw [actualStageComparisonInv_mk_d, actualStageComparisonHom_d]
+  apply LinearMap.ext
+  intro x
+  obtain ⟨ω, rfl⟩ := (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ_surjective x
+  obtain ⟨ω, rfl⟩ := (dividedPowerRelations f γ).mkQ_surjective ω
+  exact congrArg (fun g => g ω) h
 
 /-- Stable quotient-ring divided-power differentials are canonically isomorphic to the matching power quotient. -/
 def actualStageComparison (e : ℕ+) :
@@ -209,7 +393,8 @@ theorem actualStageComparison_hom_d (e : ℕ+) (value : D) :
         (dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
           (stageDividedPowers γ p n hpow e) (stageQuotient p n e value)) =
       (stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
-        (dividedPowerDifferentialDerivation f γ value) := sorry
+        (dividedPowerDifferentialDerivation f γ value) := by
+  exact actualStageComparisonHom_d f γ p n hpow e value
 
 /-- The inverse stage comparison sends a projected original differential to the quotient-ring differential. -/
 theorem actualStageComparison_inv_mk_d (e : ℕ+) (value : D) :
@@ -217,7 +402,8 @@ theorem actualStageComparison_inv_mk_d (e : ℕ+) (value : D) :
         ((stageIdeal p n e • (⊤ : Submodule D (dividedPowerDifferential f γ))).mkQ
           (dividedPowerDifferentialDerivation f γ value)) =
       dividedPowerDifferentialDerivation ((stageQuotient p n e).comp f)
-        (stageDividedPowers γ p n hpow e) (stageQuotient p n e value) := sorry
+        (stageDividedPowers γ p n hpow e) (stageQuotient p n e value) := by
+  exact actualStageComparisonInv_mk_d f γ p n hpow e value
 
 /-- The transition between actual stages obtained by transporting the canonical quotient-module transition. -/
 def actualStageMap {i j : ℕ+} (hij : i ≤ j) :
@@ -233,16 +419,62 @@ theorem actualStageMap_d {i j : ℕ+} (hij : i ≤ j) (value : D) :
         (dividedPowerDifferentialDerivation ((stageQuotient p n j).comp f)
           (stageDividedPowers γ p n hpow j) (stageQuotient p n j value)) =
       dividedPowerDifferentialDerivation ((stageQuotient p n i).comp f)
-        (stageDividedPowers γ p n hpow i) (stageQuotient p n i value) := sorry
+        (stageDividedPowers γ p n hpow i) (stageQuotient p n i value) := by
+  change (actualStageComparison f γ p n hpow i).inv
+    (AdicCompletion.transitionMap (Ideal.span {(p : D)})
+      (dividedPowerDifferential f γ) (Nat.add_le_add_right hij (2 * n))
+      ((actualStageComparison f γ p n hpow j).hom
+        (dividedPowerDifferentialDerivation ((stageQuotient p n j).comp f)
+          (stageDividedPowers γ p n hpow j) (stageQuotient p n j value)))) = _
+  rw [actualStageComparison_hom_d]
+  exact actualStageComparison_inv_mk_d f γ p n hpow i value
 
 /-- The transported actual-stage transition at equal indices is the identity. -/
 private theorem actualSystem_map_id (e : ℕ+) :
-    actualStageMap f γ p n hpow (le_refl e) = 𝟙 (actualStage f γ p n hpow e) := sorry
+    actualStageMap f γ p n hpow (le_refl e) = 𝟙 (actualStage f γ p n hpow e) := by
+  ext x
+  change (actualStageComparison f γ p n hpow e).inv
+      ((AdicCompletion.transitionMap (Ideal.span {(p : D)})
+        (dividedPowerDifferential f γ) (Nat.add_le_add_right (le_refl (e : ℕ)) (2 * n)))
+        ((actualStageComparison f γ p n hpow e).hom x)) = x
+  rw [show AdicCompletion.transitionMap (Ideal.span {(p : D)})
+      (dividedPowerDifferential f γ) (Nat.add_le_add_right (le_refl (e : ℕ)) (2 * n)) =
+      LinearMap.id by
+    ext y
+    rfl]
+  exact congrArg (fun g => g x)
+    (actualStageComparison_hom_inv_id f γ p n hpow e)
 
 /-- Transported actual-stage transitions compose along inequalities. -/
 private theorem actualSystem_map_comp {i j k : ℕ+} (hij : i ≤ j) (hjk : j ≤ k) :
     actualStageMap f γ p n hpow (hij.trans hjk) =
-      actualStageMap f γ p n hpow hjk ≫ actualStageMap f γ p n hpow hij := sorry
+      actualStageMap f γ p n hpow hjk ≫ actualStageMap f γ p n hpow hij := by
+  ext x
+  change (actualStageComparison f γ p n hpow i).inv
+      (AdicCompletion.transitionMap (Ideal.span {(p : D)})
+        (dividedPowerDifferential f γ) (Nat.add_le_add_right (hij.trans hjk) (2 * n))
+        ((actualStageComparison f γ p n hpow k).hom x)) =
+    (actualStageComparison f γ p n hpow i).inv
+      (AdicCompletion.transitionMap (Ideal.span {(p : D)})
+        (dividedPowerDifferential f γ) (Nat.add_le_add_right hij (2 * n))
+        ((actualStageComparison f γ p n hpow j).hom
+          ((actualStageComparison f γ p n hpow j).inv
+            (AdicCompletion.transitionMap (Ideal.span {(p : D)})
+              (dividedPowerDifferential f γ) (Nat.add_le_add_right hjk (2 * n))
+              ((actualStageComparison f γ p n hpow k).hom x)))))
+  rw [show (actualStageComparison f γ p n hpow j).hom
+      ((actualStageComparison f γ p n hpow j).inv _) = _ from
+    congrArg (fun g => g
+      (AdicCompletion.transitionMap (Ideal.span {(p : D)})
+        (dividedPowerDifferential f γ) (Nat.add_le_add_right hjk (2 * n))
+        ((actualStageComparison f γ p n hpow k).hom x)))
+      (actualStageComparison_inv_hom_id f γ p n hpow j)]
+  congr 1
+  exact (Submodule.factor_comp_apply
+    (Submodule.smul_mono_left
+      (Ideal.pow_le_pow_right (Nat.add_le_add_right hjk (2 * n))))
+    (Submodule.smul_mono_left
+      (Ideal.pow_le_pow_right (Nat.add_le_add_right hij (2 * n)))) _).symm
 
 /-- The positive inverse system of actual quotient-ring divided-power differential modules on a stable tail. -/
 def actualSystem : PNatInverseSystem (ModuleCat.{v} D) where

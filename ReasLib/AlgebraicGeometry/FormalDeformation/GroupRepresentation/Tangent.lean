@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.GroupRepresentation.DualNumber
@@ -26,7 +20,7 @@ For a finite-dimensional residue representation, `T Def_{V, ρ0}` identifies wit
 @[expose] public section
 
 open CategoryTheory Functor
-open scoped DualNumber
+open scoped DualNumber ChangeOfRings
 
 noncomputable section
 
@@ -146,9 +140,92 @@ theorem infAutOfInvariants_map_add (ρ0 : Γ →* LinearMap.GeneralLinearGroup k
     infAutOfInvariants Γ Λ k ρ0 (ψ + φ) =
       infAutOfInvariants Γ Λ k ρ0 ψ * infAutOfInvariants Γ Λ k ρ0 φ := sorry
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The coefficient of `ε` on the trivial scalar extension: `(a + bε) ⊗ v ↦ b • v`.
+This uses the tensor-product universal map, without selecting a preimage. -/
+def trivialEpsCoeff : trivialModule Λ k V →+ V := by
+  let p : ((ModuleCat.restrictScalars
+      (ArtinianLocalAlgCat.residueToDualNumber Λ k).hom.toRingHom).obj
+      (ModuleCat.of (DualNumber k) (DualNumber k))) →ₗ[k] k :=
+    { toFun := TrivSqZeroExt.snd
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := by
+        change ∀ (a : k) (b : DualNumber k),
+          ((TrivSqZeroExt.inl a : DualNumber k) * b).snd = a * b.snd
+        intro a b
+        simp [TrivSqZeroExt.snd_mul] }
+  exact (TensorProduct.lift ((LinearMap.lsmul k V).comp p)).toAddMonoidHom
+
+omit [Module.Finite k V] in
+/-- Computing the coefficient of `ε` on a pure tensor. -/
+theorem trivialEpsCoeff_tmul (a : DualNumber k) (v : V) :
+    trivialEpsCoeff Λ k (a ⊗ₜ[k,
+      (ArtinianLocalAlgCat.residueToDualNumber Λ k).hom.toRingHom] v) = a.snd • v := rfl
+
+/-- The infinitesimal coordinate of `φ` is the coefficient of `ε` in
+`φ (1 ⊗ v) − 1 ⊗ v`. -/
+def infinitesimalCoefficient (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (φ : infinitesimalAutomorphismsAt (forget Γ Λ k) (residueObj Γ Λ k ρ0)
+      (trivialDeformation Γ Λ k ρ0) (trivialPushforward Γ Λ k ρ0)) (v : V) : V :=
+  let f : trivialModule Λ k V → trivialModule Λ k V :=
+    (Fiber.fiberInclusion.map φ.val.hom).toFun
+  trivialEpsCoeff Λ k (f (trivialIncl Λ k V v) - trivialIncl Λ k V v)
+
+/-- The explicit infinitesimal coordinate is linear, commutes with the residue action,
+and characterizes the perturbation `id + εψ`. -/
+theorem infinitesimalCoefficient_spec (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (φ : infinitesimalAutomorphismsAt (forget Γ Λ k) (residueObj Γ Λ k ρ0)
+      (trivialDeformation Γ Λ k ρ0) (trivialPushforward Γ Λ k ρ0)) :
+    IsLinearMap k (infinitesimalCoefficient Γ Λ k ρ0 φ) ∧
+      (∀ γ v, infinitesimalCoefficient Γ Λ k ρ0 φ ((ρ0 γ).val v) =
+        (ρ0 γ).val (infinitesimalCoefficient Γ Λ k ρ0 φ v)) ∧
+      (∀ ψ : (endRepresentation Γ Λ k ρ0).invariants,
+        (∀ v, infinitesimalCoefficient Γ Λ k ρ0 φ v = ψ.val v) ↔
+          φ = infAutOfInvariants Γ Λ k ρ0 ψ) := by
+  sorry
+
+/-- Recover the invariant endomorphism by taking the coefficient of `ε` in `φ − id`. -/
+def invariantsOfInfAut (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (φ : infinitesimalAutomorphismsAt (forget Γ Λ k) (residueObj Γ Λ k ρ0)
+      (trivialDeformation Γ Λ k ρ0) (trivialPushforward Γ Λ k ρ0)) :
+    (endRepresentation Γ Λ k ρ0).invariants :=
+  ⟨IsLinearMap.mk' _ (infinitesimalCoefficient_spec Γ Λ k ρ0 φ).1,
+    (mem_endRepresentation_invariants_iff Γ Λ k ρ0 _).2
+      (fun γ ↦ LinearMap.ext ((infinitesimalCoefficient_spec Γ Λ k ρ0 φ).2.1 γ))⟩
+
+/-- The recovered endomorphism computes by the coefficient formula. -/
+theorem invariantsOfInfAut_apply (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (φ : infinitesimalAutomorphismsAt (forget Γ Λ k) (residueObj Γ Λ k ρ0)
+      (trivialDeformation Γ Λ k ρ0) (trivialPushforward Γ Λ k ρ0)) (v : V) :
+    (invariantsOfInfAut Γ Λ k ρ0 φ).val v =
+      infinitesimalCoefficient Γ Λ k ρ0 φ v := rfl
+
+/-- Coefficient extraction recovers the original invariant endomorphism. -/
+theorem invariantsOfInfAut_infAutOfInvariants (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (ψ : (endRepresentation Γ Λ k ρ0).invariants) :
+    invariantsOfInfAut Γ Λ k ρ0 (infAutOfInvariants Γ Λ k ρ0 ψ) = ψ := by
+  apply Subtype.ext
+  exact LinearMap.ext (((infinitesimalCoefficient_spec Γ Λ k ρ0
+    (infAutOfInvariants Γ Λ k ρ0 ψ)).2.2 ψ).mpr rfl)
+
+/-- An infinitesimal automorphism is reconstructed from its explicit coefficient. -/
+theorem infAutOfInvariants_invariantsOfInfAut (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V)
+    (φ : infinitesimalAutomorphismsAt (forget Γ Λ k) (residueObj Γ Λ k ρ0)
+      (trivialDeformation Γ Λ k ρ0) (trivialPushforward Γ Λ k ρ0)) :
+    infAutOfInvariants Γ Λ k ρ0 (invariantsOfInfAut Γ Λ k ρ0 φ) = φ :=
+  (((infinitesimalCoefficient_spec Γ Λ k ρ0 φ).2.2
+    (invariantsOfInfAut Γ Λ k ρ0 φ)).mp (fun _ ↦ rfl)).symm
+
 /-- Invariant endomorphisms biject with infinitesimal automorphisms via `ψ ↦ id + εψ`. -/
 theorem infAutOfInvariants_bijective (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V) :
-    Function.Bijective (infAutOfInvariants Γ Λ k ρ0) := sorry
+    Function.Bijective (infAutOfInvariants Γ Λ k ρ0) := by
+  constructor
+  · intro ψ χ h
+    simpa only [invariantsOfInfAut_infAutOfInvariants] using
+      congrArg (invariantsOfInfAut Γ Λ k ρ0) h
+  · intro φ
+    exact ⟨invariantsOfInfAut Γ Λ k ρ0 φ,
+      infAutOfInvariants_invariantsOfInfAut Γ Λ k ρ0 φ⟩
 
 /-- Infinitesimal automorphisms of the trivial dual-number representation, viewed additively. -/
 abbrev infinitesimalSpace (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V) :=
@@ -165,8 +242,12 @@ def invariantsToInfinitesimal (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V) :
 through `ψ ↦ id + εψ`. -/
 def invariantsInfinitesimalAddEquiv (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V) :
     (endRepresentation Γ Λ k ρ0).invariants ≃+ infinitesimalSpace Γ Λ k ρ0 :=
-  AddEquiv.ofBijective (invariantsToInfinitesimal Γ Λ k ρ0)
-    (infAutOfInvariants_bijective Γ Λ k ρ0)
+  { toFun := invariantsToInfinitesimal Γ Λ k ρ0
+    invFun := fun φ ↦ invariantsOfInfAut Γ Λ k ρ0 φ.toMul
+    left_inv := invariantsOfInfAut_infAutOfInvariants Γ Λ k ρ0
+    right_inv := fun φ ↦ congrArg Additive.ofMul
+      (infAutOfInvariants_invariantsOfInfAut Γ Λ k ρ0 φ.toMul)
+    map_add' := (invariantsToInfinitesimal Γ Λ k ρ0).map_add }
 
 /-- Infinitesimal representation automorphisms commute under composition. -/
 instance instAddCommGroupInfinitesimalSpace (ρ0 : Γ →* LinearMap.GeneralLinearGroup k V) :

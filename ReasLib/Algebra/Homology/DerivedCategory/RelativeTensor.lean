@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.ObjectProperty.Basic
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.LeftDerived
 public import ReasLib.Algebra.Module.Bimodule.RelativeTensor
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalLeftDerived
 
@@ -53,7 +48,14 @@ theorem tensorWithRightLinear_relations (N : ModuleCat.{u} Rᵐᵒᵖ)
     {K L : ModuleCat.{u} R} (f : K ⟶ L) :
     relativeTensorRelations N K ≤
       Submodule.comap (TensorProduct.map LinearMap.id (f.hom.restrictScalars ℤ))
-        (relativeTensorRelations N L) := sorry
+        (relativeTensorRelations N L) := by
+  apply Submodule.span_le.mpr
+  rintro z ⟨n, r, k, rfl⟩
+  change TensorProduct.map LinearMap.id (f.hom.restrictScalars ℤ)
+    (RelativeTensor.balanceGenerator n r k) ∈ relativeTensorRelations N L
+  simp only [RelativeTensor.balanceGenerator, map_sub, TensorProduct.map_tmul,
+    LinearMap.id_apply, LinearMap.restrictScalars_apply, map_smul]
+  exact Submodule.subset_span ⟨n, r, f.hom k, rfl⟩
 
 /-- The ℤ-linear map on relative tensors induced by a left `R`-linear map in the second
 factor. -/
@@ -67,19 +69,31 @@ def tensorWithRightLinear (N : ModuleCat.{u} Rᵐᵒᵖ) {K L : ModuleCat.{u} R}
 theorem tensorWithRightLinear_tmul (N : ModuleCat.{u} Rᵐᵒᵖ) {K L : ModuleCat.{u} R}
     (f : K ⟶ L) (n : N) (k : K) :
     tensorWithRightLinear N f (relativeTmul N K n k) =
-      relativeTmul N L n (f.hom k) := sorry
+      relativeTmul N L n (f.hom k) := by
+  rfl
 
 /-- Relative tensor with a fixed right module preserves identity morphisms. -/
 theorem tensorWithRight_map_id (N : ModuleCat.{u} Rᵐᵒᵖ) (K : ModuleCat.{u} R) :
     ModuleCat.ofHom (tensorWithRightLinear N (𝟙 K)) =
-      𝟙 (ModuleCat.of ℤ (relativeTensor N K)) := sorry
+      𝟙 (ModuleCat.of ℤ (relativeTensor N K)) := by
+  apply ModuleCat.hom_ext
+  apply RelativeTensor.hom_ext
+  intro n k
+  exact tensorWithRightLinear_tmul N (𝟙 K) n k
 
 /-- Relative tensor with a fixed right module preserves composition of morphisms. -/
 theorem tensorWithRight_map_comp (N : ModuleCat.{u} Rᵐᵒᵖ)
     {K L M : ModuleCat.{u} R} (f : K ⟶ L) (g : L ⟶ M) :
     ModuleCat.ofHom (tensorWithRightLinear N (f ≫ g)) =
       ModuleCat.ofHom (tensorWithRightLinear N f) ≫
-        ModuleCat.ofHom (tensorWithRightLinear N g) := sorry
+        ModuleCat.ofHom (tensorWithRightLinear N g) := by
+  apply ModuleCat.hom_ext
+  apply RelativeTensor.hom_ext
+  intro n k
+  change tensorWithRightLinear N (f ≫ g) (relativeTmul N K n k) =
+    tensorWithRightLinear N g (tensorWithRightLinear N f (relativeTmul N K n k))
+  simp only [tensorWithRightLinear_tmul]
+  rfl
 
 /-- Relative tensor with a fixed right `R`-module, as a functor on left `R`-modules valued in
 abelian groups. -/
@@ -92,22 +106,35 @@ def tensorWithRight (N : ModuleCat.{u} Rᵐᵒᵖ) :
 
 /-- On objects, `tensorWithRight N` is the relative tensor abelian group. -/
 theorem tensorWithRight_obj (N : ModuleCat.{u} Rᵐᵒᵖ) (K : ModuleCat.{u} R) :
-    (tensorWithRight N).obj K = ModuleCat.of ℤ (relativeTensor N K) := sorry
+    (tensorWithRight N).obj K = ModuleCat.of ℤ (relativeTensor N K) := by
+  rfl
 
 /-- On morphisms, `tensorWithRight N` is `tensorWithRightLinear`. -/
 theorem tensorWithRight_map (N : ModuleCat.{u} Rᵐᵒᵖ) {K L : ModuleCat.{u} R}
     (f : K ⟶ L) :
-    (tensorWithRight N).map f = ModuleCat.ofHom (tensorWithRightLinear N f) := sorry
+    (tensorWithRight N).map f = ModuleCat.ofHom (tensorWithRightLinear N f) := by
+  rfl
 
 /-- Relative tensor with a fixed right module is an additive functor. -/
 instance tensorWithRight.instAdditive (N : ModuleCat.{u} Rᵐᵒᵖ) :
-    (tensorWithRight N).Additive := sorry
+    (tensorWithRight N).Additive := by
+  constructor
+  intro K L f g
+  apply ModuleCat.hom_ext
+  apply RelativeTensor.hom_ext
+  intro n k
+  change tensorWithRightLinear N (f + g) (relativeTmul N K n k) =
+    tensorWithRightLinear N f (relativeTmul N K n k) +
+      tensorWithRightLinear N g (relativeTmul N K n k)
+  simp only [tensorWithRightLinear_tmul]
+  exact (RelativeTensor.tmulRight (R := ℤ) (A := R) n).map_add (f.hom k) (g.hom k)
 
 /-- The homotopy-to-derived functor of `tensorWithRight N` admits a total left derived
 functor. -/
 instance tensorWithRight.instHasLeftDerivedFunctor (N : ModuleCat.{u} Rᵐᵒᵖ) :
     (Functor.Homotopy.toDerived (tensorWithRight N)).HasLeftDerivedFunctor
-      (HomotopyCategory.quasiIso (ModuleCat.{u} R) (up ℤ)) := sorry
+      (HomotopyCategory.quasiIso (ModuleCat.{u} R) (up ℤ)) := by
+  exact CategoryTheory.Functor.ModuleCatCellModel.hasLeftDerivedFunctor (tensorWithRight N)
 
 /-- Total left derived functor of relative tensor with a fixed right `R`-module. -/
 def derivedTensorWithRight (N : ModuleCat.{u} Rᵐᵒᵖ) :
@@ -124,7 +151,8 @@ def derivedTensorRight (N : ModuleCat.{u} Rᵐᵒᵖ)
 /-- Objectwise form of the total left derived relative tensor. -/
 theorem derivedTensorRight_obj (N : ModuleCat.{u} Rᵐᵒᵖ)
     (K : DerivedCategory (ModuleCat.{u} R)) :
-    derivedTensorRight N K = (derivedTensorWithRight N).obj K := sorry
+    derivedTensorRight N K = (derivedTensorWithRight N).obj K := by
+  rfl
 
 /-- An object of `DerivedCategory (ModuleCat R)` has Tor-amplitude in `Set.Icc a b` when
 `derivedTensorRight N K` has vanishing homology outside that interval for every right
@@ -140,7 +168,8 @@ def torAmplitudeIn (a b : ℤ) : ObjectProperty (DerivedCategory (ModuleCat.{u} 
 
 /-- Membership in `torAmplitudeIn a b` is `HasTorAmplitudeIn`. -/
 theorem torAmplitudeIn_iff (K : DerivedCategory (ModuleCat.{u} R)) (a b : ℤ) :
-    torAmplitudeIn a b K ↔ HasTorAmplitudeIn K a b := sorry
+    torAmplitudeIn a b K ↔ HasTorAmplitudeIn K a b := by
+  rfl
 
 /-- `HasTorAmplitudeIn K a b` is homology vanishing of `derivedTensorRight N K` outside
 `Set.Icc a b`. -/
@@ -149,7 +178,8 @@ theorem hasTorAmplitudeIn_iff_homology (K : DerivedCategory (ModuleCat.{u} R))
     HasTorAmplitudeIn K a b ↔
       ∀ (N : ModuleCat.{u} Rᵐᵒᵖ) (i : ℤ), i ∉ Set.Icc a b →
         IsZero ((DerivedCategory.homologyFunctor (ModuleCat.{u} ℤ) i).obj
-          (derivedTensorRight N K)) := sorry
+          (derivedTensorRight N K)) := by
+  rfl
 
 /-- The object property of having some finite Tor-amplitude interval. -/
 def finiteTorDimension : ObjectProperty (DerivedCategory (ModuleCat.{u} R)) :=
@@ -162,25 +192,33 @@ abbrev HasFiniteTorDimension (K : DerivedCategory (ModuleCat.{u} R)) : Prop :=
 
 /-- Finite Tor-dimension is the existence of a finite Tor-amplitude interval. -/
 theorem hasFiniteTorDimension_iff (K : DerivedCategory (ModuleCat.{u} R)) :
-    HasFiniteTorDimension K ↔ ∃ a b : ℤ, HasTorAmplitudeIn K a b := sorry
+    HasFiniteTorDimension K ↔ ∃ a b : ℤ, HasTorAmplitudeIn K a b := by
+  rfl
 
 /-- Tor-amplitude in a fixed interval implies finite Tor-dimension. -/
 theorem HasTorAmplitudeIn.hasFiniteTorDimension
     {K : DerivedCategory (ModuleCat.{u} R)} {a b : ℤ}
     (hK : HasTorAmplitudeIn K a b) :
-    HasFiniteTorDimension K := sorry
+    HasFiniteTorDimension K := by
+  exact ⟨a, b, hK⟩
 
 /-- Tor-amplitude in a fixed interval is invariant under isomorphism in
 `DerivedCategory (ModuleCat R)`. -/
 theorem HasTorAmplitudeIn.ofIso {K L : DerivedCategory (ModuleCat.{u} R)} {a b : ℤ}
     (hK : HasTorAmplitudeIn K a b) (e : K ≅ L) :
-    HasTorAmplitudeIn L a b := sorry
+    HasTorAmplitudeIn L a b := by
+  intro N i hi
+  exact (hK N i hi).of_iso
+    ((DerivedCategory.homologyFunctor (ModuleCat.{u} ℤ) i).mapIso
+      ((derivedTensorWithRight N).mapIso e)).symm
 
 /-- Finite Tor-dimension is invariant under isomorphism in
 `DerivedCategory (ModuleCat R)`. -/
 theorem HasFiniteTorDimension.ofIso {K L : DerivedCategory (ModuleCat.{u} R)}
     (hK : HasFiniteTorDimension K) (e : K ≅ L) :
-    HasFiniteTorDimension L := sorry
+    HasFiniteTorDimension L := by
+  obtain ⟨a, b, hab⟩ := hK
+  exact ⟨a, b, hab.ofIso e⟩
 
 /-- Finite Tor-dimension implies there are `a, b : ℤ` with `K.IsGE a` and `K.IsLE b`. -/
 theorem HasFiniteTorDimension.exists_isGE_isLE

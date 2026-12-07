@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.Pullback
@@ -126,3 +120,10 @@ Zariski or étale site commutes with the associated-module functor. -/
           ((AlgebraicGeometry.Scheme.AssociatedModule.smallFunctor σ T).obj F))
         ((AlgebraicGeometry.Scheme.AssociatedModule.smallFunctor σ S).obj
           ((AlgebraicGeometry.Scheme.QCoh.pushforward f).obj F)))
+
+/- The canonical layer morphism assembled from the objectwise base-change maps. -/
+#check
+  @AlgebraicGeometry.Scheme.AssociatedModule.smallPushforwardComparison
+
+#check
+  @AlgebraicGeometry.Scheme.AssociatedModule.smallPushforwardComparison_isIso

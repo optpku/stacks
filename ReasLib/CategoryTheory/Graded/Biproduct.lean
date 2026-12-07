@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Graded.DegreeZero
@@ -71,30 +65,38 @@ def degreeZeroBicone (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
   snd := ⟨q, hds.q_mem_homDegree_zero⟩
   inl := ⟨i, hds.i_mem_homDegree_zero⟩
   inr := ⟨j, hds.j_mem_homDegree_zero⟩
-  inl_fst := sorry
-  inl_snd := sorry
-  inr_fst := sorry
-  inr_snd := sorry
+  inl_fst := by
+    apply InducedWideCategory.Hom.ext
+    exact hds.i_comp_p
+  inl_snd := by
+    apply InducedWideCategory.Hom.ext
+    exact hds.i_comp_q
+  inr_fst := by
+    apply InducedWideCategory.Hom.ext
+    exact hds.j_comp_p
+  inr_snd := by
+    apply InducedWideCategory.Hom.ext
+    exact hds.j_comp_q
 
 /-- The first projection of the degree-zero bicone is the supplied projection. -/
 @[simp]
 theorem degreeZeroBicone_fst (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (degreeZeroBicone hds).fst.hom = p := sorry
+    (degreeZeroBicone hds).fst.hom = p := rfl
 
 /-- The second projection of the degree-zero bicone is the supplied projection. -/
 @[simp]
 theorem degreeZeroBicone_snd (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (degreeZeroBicone hds).snd.hom = q := sorry
+    (degreeZeroBicone hds).snd.hom = q := rfl
 
 /-- The first injection of the degree-zero bicone is the supplied injection. -/
 @[simp]
 theorem degreeZeroBicone_inl (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (degreeZeroBicone hds).inl.hom = i := sorry
+    (degreeZeroBicone hds).inl.hom = i := rfl
 
 /-- The second injection of the degree-zero bicone is the supplied injection. -/
 @[simp]
 theorem degreeZeroBicone_inr (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (degreeZeroBicone hds).inr.hom = j := sorry
+    (degreeZeroBicone hds).inr.hom = j := rfl
 
 /-- The product comparison map into the degree-zero bicone of a graded direct sum. -/
 def degreeZeroLift (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q)
@@ -124,13 +126,71 @@ def degreeZeroDesc (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q)
 def degreeZeroIsBilimit (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
     (degreeZeroBicone hds).IsBilimit where
   isLimit :=
-    { lift := fun s => degreeZeroLift hds s
-      fac := sorry
-      uniq := sorry }
+    BinaryFan.IsLimit.mk (degreeZeroBicone hds).toCone
+      (fun f g => degreeZeroLift hds (BinaryFan.mk f g))
+      (fun f g => by
+        apply InducedWideCategory.Hom.ext
+        dsimp [degreeZeroLift, degreeZeroBicone]
+        change (f.hom ≫ i + g.hom ≫ j) ≫ p = f.hom
+        rw [Preadditive.add_comp, Category.assoc, Category.assoc,
+          hds.i_comp_p, hds.j_comp_p]
+        simp)
+      (fun f g => by
+        apply InducedWideCategory.Hom.ext
+        dsimp [degreeZeroLift, degreeZeroBicone]
+        change (f.hom ≫ i + g.hom ≫ j) ≫ q = g.hom
+        rw [Preadditive.add_comp, Category.assoc, Category.assoc,
+          hds.i_comp_q, hds.j_comp_q]
+        simp)
+      (fun f g m h₁ h₂ => by
+        apply InducedWideCategory.Hom.ext
+        have h₁' := congrArg (fun k => k.hom) h₁
+        have h₂' := congrArg (fun k => k.hom) h₂
+        dsimp [degreeZeroBicone] at h₁' h₂' ⊢
+        change m.hom ≫ p = f.hom at h₁'
+        change m.hom ≫ q = g.hom at h₂'
+        change m.hom = f.hom ≫ i + g.hom ≫ j
+        have e₁ : m.hom ≫ p ≫ i = f.hom ≫ i := by
+          rw [← Category.assoc, h₁']
+        have e₂ : m.hom ≫ q ≫ j = g.hom ≫ j := by
+          rw [← Category.assoc, h₂']
+        calc
+          m.hom = m.hom ≫ 𝟙 z := (Category.comp_id _).symm
+          _ = m.hom ≫ (p ≫ i + q ≫ j) := by rw [hds.total]
+          _ = m.hom ≫ (p ≫ i) + m.hom ≫ (q ≫ j) := by
+            exact Preadditive.comp_add _ _ _ m.hom (p ≫ i) (q ≫ j)
+          _ = f.hom ≫ i + g.hom ≫ j := by rw [e₁, e₂])
   isColimit :=
-    { desc := fun s => degreeZeroDesc hds s
-      fac := sorry
-      uniq := sorry }
+    BinaryCofan.IsColimit.mk (degreeZeroBicone hds).toCocone
+      (fun f g => degreeZeroDesc hds (BinaryCofan.mk f g))
+      (fun f g => by
+        apply InducedWideCategory.Hom.ext
+        dsimp [degreeZeroDesc, degreeZeroBicone]
+        change i ≫ (p ≫ f.hom + q ≫ g.hom) = f.hom
+        rw [Preadditive.comp_add, ← Category.assoc, ← Category.assoc,
+          hds.i_comp_p, hds.i_comp_q]
+        simp)
+      (fun f g => by
+        apply InducedWideCategory.Hom.ext
+        dsimp [degreeZeroDesc, degreeZeroBicone]
+        change j ≫ (p ≫ f.hom + q ≫ g.hom) = g.hom
+        rw [Preadditive.comp_add, ← Category.assoc, ← Category.assoc,
+          hds.j_comp_p, hds.j_comp_q]
+        simp)
+      (fun f g m h₁ h₂ => by
+        apply InducedWideCategory.Hom.ext
+        have h₁' := congrArg (fun k => k.hom) h₁
+        have h₂' := congrArg (fun k => k.hom) h₂
+        dsimp [degreeZeroBicone] at h₁' h₂' ⊢
+        change i ≫ m.hom = f.hom at h₁'
+        change j ≫ m.hom = g.hom at h₂'
+        change m.hom = p ≫ f.hom + q ≫ g.hom
+        calc
+          m.hom = 𝟙 z ≫ m.hom := (Category.id_comp _).symm
+          _ = (p ≫ i + q ≫ j) ≫ m.hom := by rw [hds.total]
+          _ = p ≫ (i ≫ m.hom) + q ≫ (j ≫ m.hom) := by
+            rw [Preadditive.add_comp, ← Category.assoc, ← Category.assoc]
+          _ = p ≫ f.hom + q ≫ g.hom := by rw [h₁', h₂'])
 
 /-- The degree-zero bicone of a graded direct sum is a limit cone. -/
 def degreeZeroIsLimit (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
@@ -166,27 +226,29 @@ def bicone (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) : BinaryBicone 
 /-- The first projection of the ambient bicone is the supplied projection. -/
 @[simp]
 theorem bicone_fst (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (bicone hds).fst = p := sorry
+    (bicone hds).fst = p := rfl
 
 /-- The second projection of the ambient bicone is the supplied projection. -/
 @[simp]
 theorem bicone_snd (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (bicone hds).snd = q := sorry
+    (bicone hds).snd = q := rfl
 
 /-- The first injection of the ambient bicone is the supplied injection. -/
 @[simp]
 theorem bicone_inl (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (bicone hds).inl = i := sorry
+    (bicone hds).inl = i := rfl
 
 /-- The second injection of the ambient bicone is the supplied injection. -/
 @[simp]
 theorem bicone_inr (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
-    (bicone hds).inr = j := sorry
+    (bicone hds).inr = j := rfl
 
 /-- The ambient bicone of a graded direct sum satisfies the binary-biproduct total identity. -/
 theorem bicone_total (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :
     (bicone hds).fst ≫ (bicone hds).inl + (bicone hds).snd ≫ (bicone hds).inr =
-      𝟙 (bicone hds).pt := sorry
+      𝟙 (bicone hds).pt := by
+        change p ≫ i + q ≫ j = 𝟙 z
+        exact hds.total
 
 /-- The ambient bicone of a graded direct sum is a binary bilimit. -/
 def isBilimit (hds : IsGradedDirectSum (R := R) (ι := ι) i j p q) :

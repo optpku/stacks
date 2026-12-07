@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.Single.Object
@@ -49,7 +43,14 @@ simplex operator. -/
 theorem mapApp.naturality (k : ℕ) {B D : A} (f : B ⟶ D)
     {X Y : (SimplexCategory.Truncated k)ᵒᵖ} (φ : X ⟶ Y) :
     (concentrated B k).map φ ≫ mapApp k f Y =
-      mapApp k f X ≫ (concentrated D k).map φ := sorry
+      mapApp k f X ≫ (concentrated D k).map φ := by
+  classical
+  by_cases hX : X.unop.1.len = k <;> by_cases hY : Y.unop.1.len = k
+  · by_cases hφ : raw.topEndomorphism φ hX hY = 𝟙 ⦋k⦌ <;>
+      simp [concentrated, raw.map, mapApp, hX, hY, hφ, Category.assoc, eqToHom_trans]
+  · simp [concentrated, raw.map, mapApp, hX, hY]
+  · simp [concentrated, raw.map, mapApp, hX, hY]
+  · simp [concentrated, raw.map, mapApp, hX, hY]
 
 /-- A morphism of top-degree values induces a morphism of concentrated truncated simplicial
 objects. -/
@@ -63,17 +64,31 @@ noncomputable def map (k : ℕ) {B D : A} (f : B ⟶ D) :
 @[simp, stacks 018Y "concentrated object morphism component formula"]
 theorem map_app (k : ℕ) {B D : A} (f : B ⟶ D)
     (X : (SimplexCategory.Truncated k)ᵒᵖ) :
-    (map k f).app X = mapApp k f X := sorry
+    (map k f).app X = mapApp k f X := by
+  rfl
 
 /-- The concentrated morphism induced by an identity is the identity. -/
 @[stacks 018Y "concentrated functorial morphism identity law"]
 theorem map.id (B : A) (k : ℕ) :
-    map k (𝟙 B) = 𝟙 (concentrated B k) := sorry
+    map k (𝟙 B) = 𝟙 (concentrated B k) := by
+  classical
+  ext X
+  by_cases hX : X.unop.1.len = k
+  · simp [map, mapApp, hX, eqToHom_trans]
+  · have hz : IsZero ((concentrated B k).obj X) := by
+      change IsZero (if X.unop.1.len = k then B else ⊥_ A)
+      rw [if_neg hX]
+      exact initialIsInitial.isZero
+    exact hz.eq_of_src _ _
 
 /-- Concentrated morphisms preserve composition of their top-degree maps. -/
 @[stacks 018Y "concentrated functorial morphism composition law"]
 theorem map.comp (k : ℕ) {B D E : A} (f : B ⟶ D) (g : D ⟶ E) :
-    map k (f ≫ g) = map k f ≫ map k g := sorry
+    map k (f ≫ g) = map k f ≫ map k g := by
+  classical
+  ext X
+  by_cases hX : X.unop.1.len = k <;>
+    simp [map, mapApp, hX, Category.assoc]
 
 /-- Concentrated `k`-truncated simplicial objects depend functorially on their unique nonzero
 value. -/
@@ -87,12 +102,14 @@ noncomputable def functor (k : ℕ) : A ⥤ SimplicialObject.Truncated A k where
 /-- The concentrated-object functor sends `B` to `concentrated B k`. -/
 @[simp, stacks 018Y "concentrated functor object formula"]
 theorem functor_obj (k : ℕ) (B : A) :
-    (functor (A := A) k).obj B = concentrated B k := sorry
+    (functor (A := A) k).obj B = concentrated B k := by
+  rfl
 
 /-- The concentrated-object functor sends `f` to the corresponding degreewise morphism. -/
 @[simp, stacks 018Y "concentrated functor map formula"]
 theorem functor_map (k : ℕ) {B D : A} (f : B ⟶ D) :
-    (functor (A := A) k).map f = map k f := sorry
+    (functor (A := A) k).map f = map k f := by
+  rfl
 
 /-- The forward map from `B` to the top value of `concentrated B k`. -/
 /- no direct Stacks tag: explicit comparison helpers for the concentrated setup. -/
@@ -105,12 +122,14 @@ def topInv (B : A) (k : ℕ) : (concentrated B k).obj (op (top k)) ⟶ B :=
 
 /-- The two explicit top comparison maps compose to the identity of `B`. -/
 theorem topHom_comp_topInv (B : A) (k : ℕ) :
-    topHom B k ≫ topInv B k = 𝟙 B := sorry
+    topHom B k ≫ topInv B k = 𝟙 B := by
+  simp [topHom, topInv, eqToHom_trans]
 
 /-- The two explicit top comparison maps compose to the identity of the concentrated top value. -/
 theorem topInv_comp_topHom (B : A) (k : ℕ) :
     topInv B k ≫ topHom B k =
-      𝟙 ((concentrated B k).obj (op (top k))) := sorry
+      𝟙 ((concentrated B k).obj (op (top k))) := by
+  simp [topHom, topInv, eqToHom_trans]
 
 /-- The explicit isomorphism from `B` to the top value of `concentrated B k`. -/
 def topIso (B : A) (k : ℕ) : B ≅ (concentrated B k).obj (op (top k)) where
@@ -122,12 +141,14 @@ def topIso (B : A) (k : ℕ) : B ≅ (concentrated B k).obj (op (top k)) where
 /-- The forward map of the concentrated top isomorphism is `topHom`. -/
 @[simp]
 theorem topIso_hom (B : A) (k : ℕ) :
-    (topIso B k).hom = topHom B k := sorry
+    (topIso B k).hom = topHom B k := by
+  rfl
 
 /-- The inverse map of the concentrated top isomorphism is `topInv`. -/
 @[simp]
 theorem topIso_inv (B : A) (k : ℕ) :
-    (topIso B k).inv = topInv B k := sorry
+    (topIso B k).inv = topInv B k := by
+  rfl
 
 end concentrated
 

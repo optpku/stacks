@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.Composition
@@ -43,8 +37,13 @@ theorem compFunctorIso.naturality
     {F F' : A ⥤ₑ B} (α : F ⟶ F') {G G' : B ⥤ₑ C} (β : G ⟶ G') :
     map (ExactFunctor.hcomp α β) ≫ (compFunctorIso F' G').hom =
       (compFunctorIso F G).hom ≫
-        NatTrans.hcomp (map α) (map β) := sorry
-
+        NatTrans.hcomp (map α) (map β) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality α β) X.obj
 /-- The inverse bounded-below composition comparison is natural in both
 exact functors. -/
 @[reassoc]
@@ -53,8 +52,13 @@ theorem compFunctorIso.inv_naturality
     NatTrans.hcomp (map α) (map β) ≫
         (compFunctorIso F' G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.hcomp α β) := sorry
-
+        map (ExactFunctor.hcomp α β) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality α β) X.obj
 /-- The bounded-below composition comparison is natural in its first exact
 functor. -/
 @[reassoc]
@@ -63,8 +67,13 @@ theorem compFunctorIso.naturality_left
     map (ExactFunctor.whiskerRight α G) ≫
         (compFunctorIso F' G).hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerRight (map α) (functor G) := sorry
-
+        Functor.whiskerRight (map α) (functor G) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_left α G) X.obj
 /-- The bounded-below composition comparison is natural in its second exact
 functor. -/
 @[reassoc]
@@ -73,8 +82,13 @@ theorem compFunctorIso.naturality_right
     map (ExactFunctor.whiskerLeft F β) ≫
         (compFunctorIso F G').hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerLeft (functor F) (map β) := sorry
-
+        Functor.whiskerLeft (functor F) (map β) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_right F β) X.obj
 /-- The inverse bounded-below composition comparison is natural in its
 first exact functor. -/
 @[reassoc]
@@ -83,8 +97,13 @@ theorem compFunctorIso.inv_naturality_left
     Functor.whiskerRight (map α) (functor G) ≫
         (compFunctorIso F' G).inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerRight α G) := sorry
-
+        map (ExactFunctor.whiskerRight α G) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_left α G) X.obj
 /-- The inverse bounded-below composition comparison is natural in its
 second exact functor. -/
 @[reassoc]
@@ -93,7 +112,13 @@ theorem compFunctorIso.inv_naturality_right
     Functor.whiskerLeft (functor F) (map β) ≫
         (compFunctorIso F G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerLeft F β) := sorry
+        map (ExactFunctor.whiskerLeft F β) := by
+  ext X
+  dsimp [Plus.map, Plus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Plus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_right F β) X.obj
 
 end Plus
 
@@ -106,8 +131,13 @@ theorem compFunctorIso.naturality
     {F F' : A ⥤ₑ B} (α : F ⟶ F') {G G' : B ⥤ₑ C} (β : G ⟶ G') :
     map (ExactFunctor.hcomp α β) ≫ (compFunctorIso F' G').hom =
       (compFunctorIso F G).hom ≫
-        NatTrans.hcomp (map α) (map β) := sorry
-
+        NatTrans.hcomp (map α) (map β) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality α β) X.obj
 /-- The inverse bounded-above composition comparison is natural in both
 exact functors. -/
 @[reassoc]
@@ -116,8 +146,13 @@ theorem compFunctorIso.inv_naturality
     NatTrans.hcomp (map α) (map β) ≫
         (compFunctorIso F' G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.hcomp α β) := sorry
-
+        map (ExactFunctor.hcomp α β) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality α β) X.obj
 /-- The bounded-above composition comparison is natural in its first exact
 functor. -/
 @[reassoc]
@@ -126,8 +161,13 @@ theorem compFunctorIso.naturality_left
     map (ExactFunctor.whiskerRight α G) ≫
         (compFunctorIso F' G).hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerRight (map α) (functor G) := sorry
-
+        Functor.whiskerRight (map α) (functor G) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_left α G) X.obj
 /-- The bounded-above composition comparison is natural in its second exact
 functor. -/
 @[reassoc]
@@ -136,8 +176,13 @@ theorem compFunctorIso.naturality_right
     map (ExactFunctor.whiskerLeft F β) ≫
         (compFunctorIso F G').hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerLeft (functor F) (map β) := sorry
-
+        Functor.whiskerLeft (functor F) (map β) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_right F β) X.obj
 /-- The inverse bounded-above composition comparison is natural in its
 first exact functor. -/
 @[reassoc]
@@ -146,8 +191,13 @@ theorem compFunctorIso.inv_naturality_left
     Functor.whiskerRight (map α) (functor G) ≫
         (compFunctorIso F' G).inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerRight α G) := sorry
-
+        map (ExactFunctor.whiskerRight α G) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_left α G) X.obj
 /-- The inverse bounded-above composition comparison is natural in its
 second exact functor. -/
 @[reassoc]
@@ -156,7 +206,13 @@ theorem compFunctorIso.inv_naturality_right
     Functor.whiskerLeft (functor F) (map β) ≫
         (compFunctorIso F G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerLeft F β) := sorry
+        map (ExactFunctor.whiskerLeft F β) := by
+  ext X
+  dsimp [Minus.map, Minus.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Minus.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_right F β) X.obj
 
 end Minus
 
@@ -168,8 +224,13 @@ theorem compFunctorIso.naturality
     {F F' : A ⥤ₑ B} (α : F ⟶ F') {G G' : B ⥤ₑ C} (β : G ⟶ G') :
     map (ExactFunctor.hcomp α β) ≫ (compFunctorIso F' G').hom =
       (compFunctorIso F G).hom ≫
-        NatTrans.hcomp (map α) (map β) := sorry
-
+        NatTrans.hcomp (map α) (map β) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality α β) X.obj
 /-- The inverse bounded composition comparison is natural in both exact
 functors. -/
 @[reassoc]
@@ -178,8 +239,13 @@ theorem compFunctorIso.inv_naturality
     NatTrans.hcomp (map α) (map β) ≫
         (compFunctorIso F' G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.hcomp α β) := sorry
-
+        map (ExactFunctor.hcomp α β) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality α β) X.obj
 /-- The bounded composition comparison is natural in its first exact
 functor. -/
 @[reassoc]
@@ -188,8 +254,13 @@ theorem compFunctorIso.naturality_left
     map (ExactFunctor.whiskerRight α G) ≫
         (compFunctorIso F' G).hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerRight (map α) (functor G) := sorry
-
+        Functor.whiskerRight (map α) (functor G) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_left α G) X.obj
 /-- The bounded composition comparison is natural in its second exact
 functor. -/
 @[reassoc]
@@ -198,8 +269,13 @@ theorem compFunctorIso.naturality_right
     map (ExactFunctor.whiskerLeft F β) ≫
         (compFunctorIso F G').hom =
       (compFunctorIso F G).hom ≫
-        Functor.whiskerLeft (functor F) (map β) := sorry
-
+        Functor.whiskerLeft (functor F) (map β) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.hom_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.naturality_right F β) X.obj
 /-- The inverse bounded composition comparison is natural in its first
 exact functor. -/
 @[reassoc]
@@ -208,8 +284,13 @@ theorem compFunctorIso.inv_naturality_left
     Functor.whiskerRight (map α) (functor G) ≫
         (compFunctorIso F' G).inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerRight α G) := sorry
-
+        map (ExactFunctor.whiskerRight α G) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_left α G) X.obj
 /-- The inverse bounded composition comparison is natural in its second
 exact functor. -/
 @[reassoc]
@@ -218,7 +299,13 @@ theorem compFunctorIso.inv_naturality_right
     Functor.whiskerLeft (functor F) (map β) ≫
         (compFunctorIso F G').inv =
       (compFunctorIso F G).inv ≫
-        map (ExactFunctor.whiskerLeft F β) := sorry
+        map (ExactFunctor.whiskerLeft F β) := by
+  ext X
+  dsimp [Bounded.map, Bounded.functor]
+  simp only [ObjectProperty.FullSubcategory.restrict.natTrans_app_hom,
+    Bounded.compFunctorIso.inv_app_hom, NatTrans.hcomp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
+  exact congr_app (ExactFunctor.MapDerivedCategory.compFunctorIso.inv_naturality_right F β) X.obj
 
 end Bounded
 

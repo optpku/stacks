@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Sections.Chaotic
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension
+public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Approximation
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalLeftDerived.Composition.ExactFirst
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Homotopy.Exact
@@ -139,7 +134,100 @@ theorem chaoticComparison_fac {U V : C} (f : U ⟶ V) :
         (ModuleCat.{max (max u v) w} (𝒪.1.obj (op U))) inferInstance inferInstance inferInstance
         (chaoticSectionsExact 𝒪 V) (ModuleCat.extendScalars ((𝒪.1.map f.op).hom))
         (chaoticSectionsExact 𝒪 U) inferInstance inferInstance
-        (SheafOfModules.RingedSite.BaseChange.natTrans 𝒪 f) := sorry
+        (SheafOfModules.RingedSite.BaseChange.natTrans 𝒪 f) := by
+  apply Functor.LeftDerived.Homotopy.Composition.ExactFirst.comparison_fac
+
+/-- Restriction of a complex of module sheaves, retaining the actual section maps.
+This is the cochain arrow to which the single-arrow approximation applies. -/
+def chaoticRestrictionComplex {U V : C} (f : U ⟶ V)
+    (K : CochainComplex
+      (ringedSiteModuleCategory.{u, v, max (max u v) w, max (max u v) w}
+        (⊥ : GrothendieckTopology C) 𝒪) ℤ) :
+    ((chaoticSectionsExact 𝒪 V).obj.mapHomologicalComplex (ComplexShape.up ℤ)).obj K ⟶
+      (ModuleCat.DerivedExtension.restrictionComplex ((𝒪.val.map f.op).hom)).obj
+        (((chaoticSectionsExact 𝒪 U).obj.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) where
+  f i := (K.X i).val.map f.op
+  comm' i j _ := (K.d i j).val.naturality f.op
+
+/-- Restriction in degree `i` is the original restriction of sections. -/
+@[simp]
+theorem chaoticRestrictionComplex_f {U V : C} (f : U ⟶ V)
+    (K : CochainComplex
+      (ringedSiteModuleCategory.{u, v, max (max u v) w, max (max u v) w}
+        (⊥ : GrothendieckTopology C) 𝒪) ℤ) (i : ℤ) :
+    (chaoticRestrictionComplex 𝒪 f K).f i = (K.X i).val.map f.op := rfl
+
+/-- The ordinary tensor transpose of cochain restriction is the specified section
+base-change transformation, with the canonical composition identification. -/
+theorem chaoticRestrictionComplex_transpose {U V : C} (f : U ⟶ V)
+    (K : CochainComplex
+      (ringedSiteModuleCategory.{u, v, max (max u v) w, max (max u v) w}
+        (⊥ : GrothendieckTopology C) 𝒪) ℤ) :
+    ((Adjunction.mapHomologicalComplexAdjunction
+      (ModuleCat.extendRestrictScalarsAdj ((𝒪.val.map f.op).hom))
+        (ComplexShape.up ℤ)).homEquiv _ _).symm (chaoticRestrictionComplex 𝒪 f K) =
+      (Functor.mapHomologicalComplexCompIso
+        (Iso.refl ((chaoticSectionsExact 𝒪 V).obj ⋙
+          ModuleCat.extendScalars ((𝒪.val.map f.op).hom)))
+        (ComplexShape.up ℤ)).hom.app K ≫
+      (NatTrans.mapHomologicalComplex (SheafOfModules.RingedSite.BaseChange.natTrans.{u, v, max (max u v) w, 0} 𝒪 f)
+        (ComplexShape.up ℤ)).app K := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  change ((ModuleCat.extendRestrictScalarsAdj ((𝒪.val.map f.op).hom)).homEquiv _ _).symm
+    ((K.X i).val.map f.op) =
+      𝟙 _ ≫ SheafOfModules.RingedSite.BaseChange.map 𝒪 (K.X i) f
+  rw [Category.id_comp]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On any cochain representative, the chaotic derived comparison is the single-arrow
+comparison conjugated by the canonical evaluation/localization isomorphisms. -/
+theorem chaoticComparison_app_Q {U V : C} (f : U ⟶ V)
+    (K : CochainComplex
+      (ringedSiteModuleCategory.{u, v, max (max u v) w, max (max u v) w}
+        (⊥ : GrothendieckTopology C) 𝒪) ℤ) :
+    (chaoticComparison 𝒪 f).app (DerivedCategory.Q.obj K) =
+      (chaoticDerivedRestrict 𝒪 f).map
+        ((chaoticSectionsExact 𝒪 V).obj.mapDerivedCategoryFactors.hom.app K) ≫
+      ModuleCat.DerivedExtension.comparison ((𝒪.val.map f.op).hom)
+        (chaoticRestrictionComplex 𝒪 f K) ≫
+      (chaoticSectionsExact 𝒪 U).obj.mapDerivedCategoryFactors.inv.app K := by
+  change (chaoticComparison 𝒪 f).app
+    (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ (ComplexShape.up ℤ)).obj K)) = _
+  rw [ModuleCat.DerivedExtension.comparison, chaoticRestrictionComplex_transpose,
+    Functor.map_comp]
+  simp [chaoticComparison,
+    Functor.LeftDerived.Homotopy.Composition.ExactFirst.comparison,
+    Functor.LeftDerived.Homotopy.Composition.ExactFirst.comparisonOnHomotopy,
+    Functor.LeftDerived.Homotopy.Composition.ExactFirst.counit,
+    ModuleCat.derivedExtensionComplexCounit, Functor.LeftDerived.Homotopy.cochainCounit,
+    Functor.LeftDerived.Homotopy.Composition.toDerivedIso,
+    Functor.Homotopy.cochainIso, ExactFunctor.mapDerivedCategory,
+    Functor.mapDerivedCategoryFactorsh, Functor.mapHomologicalComplexUpToQuasiIsoFactorsh,
+    Category.assoc]
+  let L := chaoticDerivedRestrict 𝒪 f
+  let α := (chaoticSectionsExact 𝒪 V).obj.mapDerivedCategoryFactors.hom.app K
+  let ε := (Functor.LeftDerived.Homotopy.counit
+    (ModuleCat.extendScalars ((𝒪.val.map f.op).hom))).app
+      ((HomotopyCategory.quotient _ (ComplexShape.up ℤ)).obj
+        (((chaoticSectionsExact 𝒪 V).obj.mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj K))
+  let τ := DerivedCategory.Q.map
+    ((NatTrans.mapHomologicalComplex
+      (SheafOfModules.RingedSite.BaseChange.natTrans.{u, v, max (max u v) w, 0} 𝒪 f)
+      (ComplexShape.up ℤ)).app K)
+  let β := (chaoticSectionsExact 𝒪 U).obj.mapDerivedCategoryFactors.inv.app K
+  let T := ((ModuleCat.extendScalars ((𝒪.val.map f.op).hom)).mapHomologicalComplex
+    (ComplexShape.up ℤ)).obj
+      (((chaoticSectionsExact 𝒪 V).obj.mapHomologicalComplex (ComplexShape.up ℤ)).obj K)
+  let qT := (HomotopyCategory.quotient _ (ComplexShape.up ℤ)).obj T
+  change L.map α ≫ ε ≫ 𝟙 _ ≫ DerivedCategory.Qh.map (𝟙 qT) ≫ τ ≫ β =
+    L.map α ≫ L.map (𝟙 _) ≫ 𝟙 _ ≫ ε ≫ 𝟙 _ ≫
+      DerivedCategory.Qh.map (𝟙 qT) ≫ 𝟙 _ ≫ DerivedCategory.Q.map (𝟙 T) ≫ τ ≫ β
+  simp
+  exact congrArg (fun t ↦ L.map α ≫ ε ≫ 𝟙 (DerivedCategory.Qh.obj qT) ≫ t)
+    (Category.id_comp (τ ≫ β)).symm
 
 end Derived
 
@@ -164,13 +252,13 @@ comparison. -/
 theorem mem_iff (K : RingedSite.Hom.ModuleDerived.{max (max u v) w}
     (RingedSite.ofCommRingSheaf (⊥ : GrothendieckTopology C) 𝒪)) :
     isQuasiCoherent 𝒪 K ↔
-      ∀ ⦃U V : C⦄ (f : U ⟶ V), IsIso ((chaoticComparison 𝒪 f).app K) := sorry
+      ∀ ⦃U V : C⦄ (f : U ⟶ V), IsIso ((chaoticComparison 𝒪 f).app K) := Iff.rfl
 
 /-- Every canonical derived base-change map of an object of `Chaotic.QC 𝒪` is an
 isomorphism. -/
 @[stacks 0GYV "canonical quasi-coherent comparison isomorphism"]
 theorem comparison_isIso (K : QC 𝒪) {U V : C} (f : U ⟶ V) :
-    IsIso ((chaoticComparison 𝒪 f).app K.obj) := sorry
+    IsIso ((chaoticComparison 𝒪 f).app K.obj) := K.property f
 
 end Chaotic
 

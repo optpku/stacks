@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek.LocallyQuasiFinite.Constructible
@@ -46,51 +40,11 @@ variable [HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))]
 morphism of finite presentation preserves complexes with constructible
 cohomology over a Noetherian coefficient ring. -/
 @[stacks 0GK3]
-#check (AlgebraicGeometry.Scheme.Etale.lowerShriekModuleDerived_mem_constructibleCategory f Λ :
-    ∀ (K : DerivedCategory.CohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            X.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))),
-    DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
-      ((lowerShriekModuleDerived f Λ).obj K.obj))
+#check @AlgebraicGeometry.Scheme.Etale.lowerShriekModuleDerived_mem_constructibleCategory
 
-#check (AlgebraicGeometry.Scheme.Etale.lowerShriekModuleDerived_homology_isConstructibleEtaleModule f Λ :
-    ∀ (K : DerivedCategory.CohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            X.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)))
-    (n : ℤ),
-    Sheaf.IsConstructibleEtaleModule
-      (fun {Z} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-      (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)
-      ((DerivedCategory.homologyFunctor
-        (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) n).obj
-        ((lowerShriekModuleDerived f Λ).obj K.obj)))
+#check @AlgebraicGeometry.Scheme.Etale.lowerShriekModuleDerived_homology_isConstructibleEtaleModule
 
-#check (AlgebraicGeometry.Scheme.Etale.lowerShriekModule_isConstructibleEtaleModule f Λ :
-    ∀ (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Z} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          X.smallEtaleTopology Z.smallEtaleTopology).obj)
-      (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F),
-    Sheaf.IsConstructibleEtaleModule
-      (fun {Z} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-      (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)
-      ((lowerShriekModule f Λ).obj F))
+#check @AlgebraicGeometry.Scheme.Etale.lowerShriekModule_isConstructibleEtaleModule
 
 end AlgebraicGeometry.Scheme.Etale
 

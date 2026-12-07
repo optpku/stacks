@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Preadditive
@@ -61,6 +55,13 @@ def residueGeometricPoint {S : Scheme.{u}} (x : S) : GeometricPoint S :=
           (AlgebraicClosure (S.residueField x)))) ≫
       S.fromSpecResidueField x)
 
+/-- The residue-field geometric point lies over the original point. -/
+@[simp]
+theorem residueGeometricPoint_image {S : Scheme.{u}} (x : S) :
+    (residueGeometricPoint x).image = x := by
+  change S.fromSpecResidueField x _ = x
+  exact Scheme.fromSpecResidueField_apply _ _
+
 /-- The comparison from the stalk of a constant integer presheaf to `integerCoeff`. -/
 def constantPresheafFiberToCoeff (S : Scheme.{u})
     (Φ : GrothendieckTopology.Point.{u} S.smallEtaleTopology) :
@@ -97,6 +98,27 @@ def integerSectionValue {S : Scheme.{u}}
     (x : U.left) : ℤ :=
   integerGermValue U σ (residueGeometricPoint x)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- A nonzero integer value can only occur in the support of the section. -/
+theorem integerSectionValue_ne_zero_mem_support {S : Scheme.{u}}
+    [HasWeakSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
+    (U : S.Etale) (σ : (constantIntegerSheaf S.smallEtaleTopology).obj.obj (op U))
+    (x : U.left) (hx : integerSectionValue U σ x ≠ 0) :
+    x ∈ abelianSheafSectionSupport (constantIntegerSheaf S.smallEtaleTopology) U σ := by
+  have hn : geometricGerm U (constantIntegerSheaf S.smallEtaleTopology) σ
+      (residueGeometricPoint x) ≠ 0 := by
+    intro hz
+    apply hx
+    unfold integerSectionValue integerGermValue
+    change (((toSmallEtalePoint (etaleGeometricPoint U (residueGeometricPoint x))).toPresheafFiber
+      U (Over.homMk (residueGeometricPoint x).hom)
+      (constantIntegerSheaf S.smallEtaleTopology).obj).hom σ) = 0 at hz
+    rw [hz, map_zero, map_zero]
+    rfl
+  simpa only [residueGeometricPoint_image] using
+    (mem_abelianSheafSectionSupport_iff
+      (constantIntegerSheaf S.smallEtaleTopology) U σ (residueGeometricPoint x)).mpr hn
+
 /-- The clopen level set of a locally constant integer-valued function on an
 étale `Y`-scheme. -/
 def locallyConstantLevelOpen (V : Y.Etale) (φ : V.left → ℤ)
@@ -113,13 +135,15 @@ def locallyConstantLevelEtale (V : Y.Etale) (φ : V.left → ℤ)
 def locallyConstantLevelHom (V : Y.Etale) (φ : V.left → ℤ)
     (hφ : IsLocallyConstant φ) (n : ℤ) :
     locallyConstantLevelEtale V φ hφ n ⟶ V :=
-  MorphismProperty.Over.homMk (locallyConstantLevelOpen V φ hφ n).ι sorry
+  MorphismProperty.Over.homMk (locallyConstantLevelOpen V φ hφ n).ι (by rfl)
 
 /-- The family of level-set morphisms covers `V` in the small étale topology. -/
 private theorem locallyConstantLevel_covers (V : Y.Etale) (φ : V.left → ℤ)
     (hφ : IsLocallyConstant φ) :
-    Sieve.ofArrows _ (locallyConstantLevelHom V φ hφ) ∈ Y.smallEtaleTopology V :=
-  sorry
+    Sieve.ofArrows _ (locallyConstantLevelHom V φ hφ) ∈ Y.smallEtaleTopology V := by
+  rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+  intro x
+  exact Set.mem_iUnion.mpr ⟨φ x, ⟨x, rfl⟩, rfl⟩
 
 /-- Constant integer sections on the level sets of `φ`, as a compatible family
 out of `integerCoeff`. -/
@@ -141,8 +165,34 @@ private theorem locallyConstantLevelFamily_compatible (V : Y.Etale) (φ : V.left
     locallyConstantLevelFamily V φ hφ i ≫
         (constantIntegerSheaf Y.smallEtaleTopology).obj.map a.op =
       locallyConstantLevelFamily V φ hφ j ≫
-        (constantIntegerSheaf Y.smallEtaleTopology).obj.map b.op :=
-  sorry
+        (constantIntegerSheaf Y.smallEtaleTopology).obj.map b.op := by
+  have restrict (n : ℤ) (c : W ⟶ locallyConstantLevelEtale V φ hφ n) :
+      constantIntegerToSheafify (locallyConstantLevelEtale V φ hφ n) ≫
+          (constantIntegerSheaf Y.smallEtaleTopology).obj.map c.op =
+        constantIntegerToSheafify W := by
+    have hc := (toSheafify Y.smallEtaleTopology
+      ((Functor.const Y.Etaleᵒᵖ).obj integerCoeff)).naturality c.op
+    change 𝟙 integerCoeff ≫ constantIntegerToSheafify W =
+      constantIntegerToSheafify (locallyConstantLevelEtale V φ hφ n) ≫
+        (constantIntegerSheaf Y.smallEtaleTopology).obj.map c.op at hc
+    rw [Category.id_comp] at hc
+    exact hc.symm
+  by_cases hij : i = j
+  · subst j
+    simp only [locallyConstantLevelFamily, Category.assoc, restrict]
+  · have empty (x : W.left) : False := by
+      have heq := congrArg (fun g : W ⟶ V ↦ g.left x) hab
+      change (locallyConstantLevelOpen V φ hφ i).ι (a.left x) =
+        (locallyConstantLevelOpen V φ hφ j).ι (b.left x) at heq
+      exact hij ((a.left x).property.symm.trans
+        ((congrArg φ heq).trans (b.left x).property))
+    apply (constantIntegerSheaf Y.smallEtaleTopology).property.hom_ext_ofArrows
+      (fun _ : Fin 0 ↦ 𝟙 W)
+    · rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+      intro x
+      exact (empty x).elim
+    · intro k
+      exact Fin.elim0 k
 
 /-- The section of `underline ℤ` on `V` associated to a locally constant
 integer-valued function, obtained by amalgamating constant sections on the
@@ -172,7 +222,13 @@ support point. -/
 def supportAmbientPoint {V : Y.Etale} (A : Admissible f V)
     (u : supportOpen f A) :
     (mk (A.ambient.ι ≫ baseChangeToSource f V)).left :=
-  ⟨(pullbackSymmetry V.hom f).inv ((supportOpen f A).ι u), sorry⟩
+  ⟨(pullbackSymmetry V.hom f).inv ((supportOpen f A).ι u), by
+    rcases u.property with ⟨x, hx, hxu⟩
+    change (pullbackSymmetry V.hom f).inv u.val ∈ A.ambient
+    have heq : (pullbackSymmetry V.hom f).inv u.val = x :=
+      (congrArg (fun z ↦ (pullbackSymmetry V.hom f).inv z) hxu).symm.trans
+        (Scheme.hom_inv_apply (pullbackSymmetry V.hom f) x)
+    exact heq.symm ▸ hx⟩
 
 /-- Pointwise product of the integer values of a supported section of
 `underline ℤ` with a weighting, on a transported admissible support. -/
@@ -192,11 +248,42 @@ def integerFiberSupport {V : Y.Etale} (A : Admissible f V)
     integerSectionValue (mk (A.ambient.ι ≫ baseChangeToSource f V)) σ.1
       (supportAmbientPoint f A u) ≠ 0}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A supported section vanishes outside the admissible closed subset, whose
 map to `V` is finite. Thus its nonzero support in each fibre is finite. -/
 theorem integerFiberSupport_finite {V : Y.Etale} (A : Admissible f V)
     (σ : sections f (constantIntegerSheaf X.smallEtaleTopology) A) (y : V.left) :
-    (integerFiberSupport f A σ y).Finite := sorry
+    (integerFiberSupport f A σ y).Finite := by
+  let g : supportOpen f A → baseChangeScheme f V :=
+    fun u ↦ (pullbackSymmetry V.hom f).inv u.val
+  have hg : Function.Injective g := by
+    intro u v huv
+    apply Subtype.ext
+    have h := congrArg (fun z ↦ (pullbackSymmetry V.hom f).hom z) huv
+    simpa only [g, Scheme.inv_hom_apply] using h
+  let q := LocallyClosedReduction.ι A.subset ≫ baseChangeToBase f V
+  letI : IsFinite q := A.toBase_isFinite
+  have hfinite := (q.finite_preimage_singleton y).image
+    (LocallyClosedReduction.ι A.subset)
+  refine (hfinite.preimage hg.injOn).subset ?_
+  intro u hu
+  have hsupport : supportAmbientPoint f A u ∈
+      abelianSheafSectionSupport (constantIntegerSheaf X.smallEtaleTopology)
+        (mk (A.ambient.ι ≫ baseChangeToSource f V)) σ.val :=
+    integerSectionValue_ne_zero_mem_support _ σ.val (supportAmbientPoint f A u) hu.2
+  have hsubset : g u ∈ (A.subset : Set (baseChangeScheme f V)) :=
+    (mem_abelianSheafSectionsSupportedIn_iff
+      (constantIntegerSheaf X.smallEtaleTopology)
+      (mk (A.ambient.ι ≫ baseChangeToSource f V))
+      (A.ambient.ι ⁻¹' (A.subset : Set (baseChangeScheme f V))) σ.val).mp σ.property hsupport
+  rw [← LocallyClosedReduction.range_ι A.subset] at hsubset
+  obtain ⟨z, hz⟩ := hsubset
+  refine ⟨z, ?_, hz⟩
+  change baseChangeToBase f V ((LocallyClosedReduction.ι A.subset) z) = y
+  rw [hz]
+  change ((pullbackSymmetry V.hom f).inv ≫ pullback.fst V.hom f) u.val = y
+  rw [pullbackSymmetry_inv_comp_fst]
+  exact hu.1
 
 /-- Sum a contribution over a section's finite nonzero fibre support. Neither
 the ambient fibres nor the global range of the section need be finite. -/
@@ -233,6 +320,51 @@ theorem integerFiberIntegral_eq {V : Y.Etale} (A : Admissible f V)
       (integerFiberSupport_finite f A σ y).toFinset.sum
         (integerFiberContribution f A σ w) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Fibre integration is additive, even when the nonzero supports differ. -/
+theorem integerFiberIntegral_add {V : Y.Etale} (A : Admissible f V)
+    (σ τ : sections f (constantIntegerSheaf X.smallEtaleTopology) A) (w : X → ℤ) :
+    integerFiberIntegral f A (σ + τ) w =
+      fun y ↦ integerFiberIntegral f A σ w y + integerFiberIntegral f A τ w y := by
+  classical
+  funext y
+  let S (ρ : sections f (constantIntegerSheaf X.smallEtaleTopology) A) :=
+    (integerFiberSupport_finite f A ρ y).toFinset
+  let T := (S (σ + τ) ∪ S σ) ∪ S τ
+  have hfiber (u : supportOpen f A) (hu : u ∈ T) :
+      ((supportOpen f A).ι ≫ pullback.snd f V.hom) u = y := by
+    simp only [T, Finset.mem_union, S, Set.Finite.mem_toFinset] at hu
+    rcases hu with ((h | h) | h) <;> exact h.1
+  have sum_eq (ρ : sections f (constantIntegerSheaf X.smallEtaleTopology) A)
+      (hρ : S ρ ⊆ T) :
+      integerFiberIntegral f A ρ w y = T.sum (integerFiberContribution f A ρ w) := by
+    apply Finset.sum_subset hρ
+    intro u hu hn
+    have hz : integerSectionValue (mk (A.ambient.ι ≫ baseChangeToSource f V)) ρ.val
+        (supportAmbientPoint f A u) = 0 := by
+      by_contra hz
+      exact hn ((Set.Finite.mem_toFinset _).mpr ⟨hfiber u hu, hz⟩)
+    simp [integerFiberContribution, integerWeightedRestriction, hz]
+  have hsum : S (σ + τ) ⊆ T :=
+    Finset.Subset.trans Finset.subset_union_left Finset.subset_union_left
+  have hσ : S σ ⊆ T :=
+    Finset.Subset.trans Finset.subset_union_right Finset.subset_union_left
+  rw [sum_eq (σ + τ) hsum, sum_eq σ hσ, sum_eq τ Finset.subset_union_right]
+  trans T.sum (fun u ↦ integerFiberContribution f A σ w u + integerFiberContribution f A τ w u)
+  · apply Finset.sum_congr rfl
+    intro u hu
+    have hval : integerSectionValue (mk (A.ambient.ι ≫ baseChangeToSource f V))
+          (σ + τ).val (supportAmbientPoint f A u) =
+        integerSectionValue (mk (A.ambient.ι ≫ baseChangeToSource f V))
+          σ.val (supportAmbientPoint f A u) +
+        integerSectionValue (mk (A.ambient.ι ≫ baseChangeToSource f V))
+          τ.val (supportAmbientPoint f A u) := by
+      change integerSectionValue _ (σ.val + τ.val) _ = _
+      simp only [integerSectionValue, integerGermValue, map_add]
+      rfl
+    simp only [integerFiberContribution, integerWeightedRestriction, hval, add_mul]
+  · exact Finset.sum_add_distrib
+
 /-- The fibre integral of a supported integer section against a weighting is
 locally constant. -/
 theorem integerFiberIntegral_isLocallyConstant {V : Y.Etale}
@@ -241,11 +373,107 @@ theorem integerFiberIntegral_isLocallyConstant {V : Y.Etale}
     IsLocallyConstant (integerFiberIntegral f A σ w) :=
   sorry
 
+/-- Gluing the constant zero function gives the zero section. -/
+private theorem locallyConstantIntegerSection_zero (V : Y.Etale)
+    (hφ : IsLocallyConstant (fun _ : V.left ↦ (0 : ℤ))) :
+    locallyConstantIntegerSection V (fun _ ↦ 0) hφ = 0 := by
+  have hcover : Sieve.ofArrows _
+      (fun _ : Unit ↦ locallyConstantLevelHom V (fun _ ↦ 0) hφ 0) ∈
+        Y.smallEtaleTopology V := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+    intro x
+    exact Set.mem_iUnion.mpr ⟨(), ⟨x, rfl⟩, rfl⟩
+  have hzero : (constantIntegerSheaf Y.smallEtaleTopology).property.amalgamateOfArrows
+      (locallyConstantLevelHom V (fun _ ↦ 0) hφ)
+      (locallyConstantLevel_covers V (fun _ ↦ 0) hφ)
+      (locallyConstantLevelFamily V (fun _ ↦ 0) hφ)
+      (locallyConstantLevelFamily_compatible V (fun _ ↦ 0) hφ) = 0 := by
+    apply (constantIntegerSheaf Y.smallEtaleTopology).property.hom_ext_ofArrows
+      (fun _ : Unit ↦ locallyConstantLevelHom V (fun _ ↦ 0) hφ 0) hcover
+    intro k
+    rw [Presheaf.IsSheaf.amalgamateOfArrows_map]
+    simp [locallyConstantLevelFamily]
+  unfold locallyConstantIntegerSection
+  rw [hzero]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Gluing locally constant integer functions preserves addition. -/
+theorem locallyConstantIntegerSection_add (V : Y.Etale) (φ ψ : V.left → ℤ) (hφ : IsLocallyConstant φ)
+    (hψ : IsLocallyConstant ψ) (hs : IsLocallyConstant (fun x ↦ φ x + ψ x)) :
+    locallyConstantIntegerSection V (fun x ↦ φ x + ψ x) hs =
+      locallyConstantIntegerSection V φ hφ + locallyConstantIntegerSection V ψ hψ := by
+  let F := constantIntegerSheaf Y.smallEtaleTopology
+  let glue (θ : V.left → ℤ) (hθ : IsLocallyConstant θ) : integerCoeff ⟶ F.obj.obj (op V) :=
+    F.property.amalgamateOfArrows (locallyConstantLevelHom V θ hθ)
+      (locallyConstantLevel_covers V θ hθ) (locallyConstantLevelFamily V θ hθ)
+      (locallyConstantLevelFamily_compatible V θ hθ)
+  have restrict (θ : V.left → ℤ) (hθ : IsLocallyConstant θ)
+      (U : V.left.Opens) (n : ℤ) (hn : U ≤ locallyConstantLevelOpen V θ hθ n) :
+      glue θ hθ ≫ F.obj.map
+          (MorphismProperty.Over.homMk U.ι : mk (U.ι ≫ V.hom) ⟶ V).op =
+        n • constantIntegerToSheafify (mk (U.ι ≫ V.hom)) := by
+    let r := homOfLE V.hom hn
+    have hr : r ≫ locallyConstantLevelHom V θ hθ n =
+        (MorphismProperty.Over.homMk U.ι : mk (U.ι ≫ V.hom) ⟶ V) := by
+      apply MorphismProperty.Over.Hom.ext
+      exact Scheme.homOfLE_ι V.left hn
+    have hc : constantIntegerToSheafify (locallyConstantLevelEtale V θ hθ n) ≫
+        F.obj.map r.op = constantIntegerToSheafify (mk (U.ι ≫ V.hom)) := by
+      have h := (toSheafify Y.smallEtaleTopology
+        ((Functor.const Y.Etaleᵒᵖ).obj integerCoeff)).naturality r.op
+      change 𝟙 integerCoeff ≫ constantIntegerToSheafify (mk (U.ι ≫ V.hom)) =
+        constantIntegerToSheafify (locallyConstantLevelEtale V θ hθ n) ≫ F.obj.map r.op at h
+      rw [Category.id_comp] at h
+      exact h.symm
+    calc
+      _ = (glue θ hθ ≫ F.obj.map (locallyConstantLevelHom V θ hθ n).op) ≫
+          F.obj.map r.op := by
+        rw [Category.assoc, ← Functor.map_comp, ← op_comp, hr]
+      _ = locallyConstantLevelFamily V θ hθ n ≫ F.obj.map r.op := by
+        rw [show glue θ hθ ≫ F.obj.map (locallyConstantLevelHom V θ hθ n).op =
+          locallyConstantLevelFamily V θ hθ n from
+          F.property.amalgamateOfArrows_map _ _ _ _ n]
+      _ = _ := by
+        rw [locallyConstantLevelFamily, Category.assoc, hc,
+          Preadditive.zsmul_comp, Category.id_comp]
+  let U (a : ℤ × ℤ) := locallyConstantLevelOpen V φ hφ a.1 ⊓
+    locallyConstantLevelOpen V ψ hψ a.2
+  let i (a : ℤ × ℤ) : mk ((U a).ι ≫ V.hom) ⟶ V :=
+    MorphismProperty.Over.homMk (U a).ι
+  have hcover : Sieve.ofArrows _ i ∈ Y.smallEtaleTopology V := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+    intro x
+    exact Set.mem_iUnion.mpr ⟨(φ x, ψ x), ⟨x, ⟨rfl, rfl⟩⟩, rfl⟩
+  have heq : glue (fun x ↦ φ x + ψ x) hs = glue φ hφ + glue ψ hψ := by
+    apply F.property.hom_ext_ofArrows i hcover
+    intro a
+    have ha : U a ≤ locallyConstantLevelOpen V (fun x ↦ φ x + ψ x) hs (a.1 + a.2) := by
+      intro x hx
+      exact congrArg₂ (· + ·) hx.1 hx.2
+    rw [Preadditive.add_comp, restrict _ _ _ _ ha,
+      restrict φ hφ (U a) a.1 inf_le_left,
+      restrict ψ hψ (U a) a.2 inf_le_right, add_zsmul]
+  exact ConcreteCategory.congr_hom heq (ULift.up (1 : ℤ))
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Integrating the zero supported section gives the zero integer section. -/
 private theorem integerSectionsHom_map_zero {V : Y.Etale} (A : Admissible f V)
     {w : X → ℤ} (hw : f.IsWeighting w) :
     locallyConstantIntegerSection V (integerFiberIntegral f A 0 w)
-        (integerFiberIntegral_isLocallyConstant f A 0 hw) = 0 := sorry
+        (integerFiberIntegral_isLocallyConstant f A 0 hw) = 0 := by
+  have hz : (0 : sections f (constantIntegerSheaf X.smallEtaleTopology) A).val = 0 := rfl
+  have hIntegral : integerFiberIntegral f A 0 w = fun _ ↦ 0 := by
+    funext y
+    apply Finset.sum_eq_zero
+    intro u hu
+    simp [integerFiberContribution, integerWeightedRestriction, hz,
+      integerSectionValue, integerGermValue]
+  have zero_of_eq (φ : V.left → ℤ) (hφ : IsLocallyConstant φ)
+      (hzero : φ = fun _ ↦ 0) : locallyConstantIntegerSection V φ hφ = 0 := by
+    subst φ
+    exact locallyConstantIntegerSection_zero V hφ
+  exact zero_of_eq _ _ hIntegral
 
 /-- Integration of supported integer sections is additive. -/
 private theorem integerSectionsHom_map_add {V : Y.Etale} (A : Admissible f V)
@@ -256,7 +484,17 @@ private theorem integerSectionsHom_map_add {V : Y.Etale} (A : Admissible f V)
       locallyConstantIntegerSection V (integerFiberIntegral f A σ w)
         (integerFiberIntegral_isLocallyConstant f A σ hw) +
       locallyConstantIntegerSection V (integerFiberIntegral f A τ w)
-        (integerFiberIntegral_isLocallyConstant f A τ hw) := sorry
+        (integerFiberIntegral_isLocallyConstant f A τ hw) := by
+  have add_of_eq (θ : V.left → ℤ) (hθ : IsLocallyConstant θ)
+      (h : θ = fun y ↦ integerFiberIntegral f A σ w y + integerFiberIntegral f A τ w y) :
+      locallyConstantIntegerSection V θ hθ =
+        locallyConstantIntegerSection V (integerFiberIntegral f A σ w)
+          (integerFiberIntegral_isLocallyConstant f A σ hw) +
+        locallyConstantIntegerSection V (integerFiberIntegral f A τ w)
+          (integerFiberIntegral_isLocallyConstant f A τ hw) := by
+    subst θ
+    exact locallyConstantIntegerSection_add V _ _ _ _ hθ
+  exact add_of_eq _ _ (integerFiberIntegral_add f A σ τ w)
 
 /-- The map `H_Z(underline ℤ) ⟶ underline ℤ(V)` sending a supported section `s`
 to the fibre-integral section of the product of the values of `s` with `w`,
@@ -280,7 +518,7 @@ theorem integerSectionsHom_apply {V : Y.Etale} (A : Admissible f V)
     (integerSectionsHom f A hw).hom σ =
       locallyConstantIntegerSection V (integerFiberIntegral f A σ w)
         (integerFiberIntegral_isLocallyConstant f A σ hw) :=
-  sorry
+  rfl
 
 /-- Cocone of fibre-integral maps out of the finite-support diagram of
 `underline ℤ` on `X_V`. -/
@@ -310,7 +548,7 @@ theorem integerTracePresheaf_app (V : Y.Etale) {w : X → ℤ}
     (hw : f.IsWeighting w) :
     (integerTracePresheaf f hw).app (op V) =
       integerTraceApp f V hw :=
-  sorry
+  rfl
 
 /-- The sheaf-level integer trace `Tr_{f, w, underline ℤ} : f_! underline ℤ ⟶ underline ℤ`. -/
 def integerTrace {w : X → ℤ} (hw : f.IsWeighting w) :

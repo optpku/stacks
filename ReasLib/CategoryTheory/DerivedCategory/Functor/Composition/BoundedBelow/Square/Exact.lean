@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Composition.BoundedBelow.Square
@@ -129,6 +123,20 @@ noncomputable def map
     source F G ⟶ target I H :=
   mapOfIso τ (@asIso _ _ _ _ (sourceComparison (F := F) (G := G)) h)
 
+/-- A concrete source isomorphism gives the canonical square map precisely when its forward
+map is the canonical source comparison. This identifies constructions without unfolding the
+chosen inverse of a natural isomorphism. -/
+theorem mapOfIso_eq_map
+    (τ : F ⋙ G.obj ⟶ I.obj ⋙ H)
+    (e : Functor.RightDerived.Bounded.functor (F ⋙ G.obj) ≅ source F G)
+    (h : IsIso (sourceComparison (F := F) (G := G)))
+    (he : e.hom = sourceComparison (F := F) (G := G)) :
+    mapOfIso τ e = map τ h := by
+  have hIso : e = @asIso _ _ _ _ (sourceComparison (F := F) (G := G)) h :=
+    Iso.ext he
+  rw [hIso]
+  rfl
+
 /-- Specification of an exact-horizontal square map relative to a concrete source comparison
 isomorphism. -/
 @[stacks 015M "bounded-below exact-horizontal square specification from an isomorphism"]
@@ -151,19 +159,24 @@ def IsMapAt (τ : F ⋙ G.obj ⟶ I.obj ⋙ H) (K : DerivedCategory.Plus A)
   sourceComparison.app K ≫ η =
     (Functor.RightDerived.Bounded.map τ).app K ≫ targetComparison.app K
 
+omit [G.obj.toBoundedBelowDerived.HasRightDerivedFunctor
+  (HomotopyCategory.Plus.quasiIso B)] in
 /-- The map built from a concrete source isomorphism satisfies its defining equation. -/
 @[stacks 015M "bounded-below exact-horizontal map-from-iso specification"]
 theorem mapOfIso_isMapOfIso
     (τ : F ⋙ G.obj ⟶ I.obj ⋙ H)
     (e : Functor.RightDerived.Bounded.functor (F ⋙ G.obj) ≅ source F G) :
-    IsMapOfIso τ e (mapOfIso τ e) := sorry
+    IsMapOfIso τ e (mapOfIso τ e) := by
+  dsimp only [IsMapOfIso, mapOfIso]
+  simp only [← Category.assoc, Iso.hom_inv_id, Category.id_comp]
 
 /-- The canonical exact-horizontal map satisfies its defining equation. -/
 @[stacks 015M "bounded-below exact-horizontal map specification"]
 theorem map_isMap
     (τ : F ⋙ G.obj ⟶ I.obj ⋙ H)
     (h : IsIso (sourceComparison (F := F) (G := G))) :
-    IsMap τ (map τ h) := sorry
+    IsMap τ (map τ h) :=
+  mapOfIso_isMapOfIso τ (@asIso _ _ _ _ (sourceComparison (F := F) (G := G)) h)
 
 /- The comparison data are kept explicit: invertibility of the source and target comparison
 maps is a hypothesis of this bridge, not an ambient instance synthesized by the library. -/
@@ -183,8 +196,11 @@ theorem map_isMapAt
     (τ : F ⋙ G.obj ⟶ I.obj ⋙ H)
     (h : IsIso (sourceComparison (F := F) (G := G)))
     (K : DerivedCategory.Plus A) :
-    IsMapAt τ K ((map τ h).app K) := sorry
+    IsMapAt τ K ((map τ h).app K) :=
+  NatTrans.congr_app (map_isMap τ h) K
 
+omit [G.obj.toBoundedBelowDerived.HasRightDerivedFunctor
+  (HomotopyCategory.Plus.quasiIso B)] in
 /-- The concrete-source-iso specification determines the exact-horizontal map uniquely. -/
 @[stacks 015M "uniqueness of exact-horizontal maps from an isomorphism"]
 theorem IsMapOfIso.eq_mapOfIso
@@ -192,7 +208,9 @@ theorem IsMapOfIso.eq_mapOfIso
     (e : Functor.RightDerived.Bounded.functor (F ⋙ G.obj) ≅ source F G)
     {η : source F G ⟶ target I H}
     (hη : IsMapOfIso τ e η) :
-    η = mapOfIso τ e := sorry
+    η = mapOfIso τ e := by
+  apply (cancel_epi e.hom).mp
+  exact hη.trans (mapOfIso_isMapOfIso τ e).symm
 
 /-- The canonical comparison equation determines the exact-horizontal square map uniquely. -/
 @[stacks 015M "uniqueness of exact-horizontal square maps"]
@@ -201,7 +219,9 @@ theorem IsMap.eq_map
     (h : IsIso (sourceComparison (F := F) (G := G)))
     {η : source F G ⟶ target I H}
     (hη : IsMap τ η) :
-    η = map τ h := sorry
+    η = map τ h :=
+  IsMapOfIso.eq_mapOfIso τ
+    (@asIso _ _ _ _ (sourceComparison (F := F) (G := G)) h) hη
 
 /-- The objectwise comparison equation determines the corresponding component uniquely. -/
 @[stacks 015M "uniqueness of exact-horizontal square components"]
@@ -211,6 +231,9 @@ theorem IsMapAt.eq_app
     (K : DerivedCategory.Plus A)
     {η : (source F G).obj K ⟶ (target I H).obj K}
     (hη : IsMapAt τ K η) :
-    η = (map τ h).app K := sorry
+    η = (map τ h).app K := by
+  letI := h
+  apply (cancel_epi ((sourceComparison (F := F) (G := G)).app K)).mp
+  exact hη.trans (map_isMapAt τ h K).symm
 
 end CategoryTheory.Functor.RightDerived.Composition.BoundedBelow.Square.Exact

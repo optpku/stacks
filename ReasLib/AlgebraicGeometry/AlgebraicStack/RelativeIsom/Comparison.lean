@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
@@ -306,6 +300,11 @@ private theorem Implementation.twoCell_ext {S : Scheme.{u}} {A W : GroupoidsOver
   rw [IsHomLift.fac' W.p (𝟙 (A.p.obj p)) ((toNatTrans a).app p),
     IsHomLift.fac' W.p (𝟙 (A.p.obj p)) ((toNatTrans b).app p)]
 
+private theorem Implementation.base_projection_faithful {S : Scheme.{u}} :
+    (FiberedCategoryOver.Groupoids.base.{u + 1, u, u + 1} (Over S)).p.Faithful := by
+  change (Cat.ObjULift.down (Over S)).Faithful
+  exact Functor.IsDiscreteFibration.faithful _
+
 /-- The common-base projection of a product of faithful fibrations is faithful. -/
 private theorem Implementation.pullbackFaithful {S : Scheme.{u}}
     {L R W : GroupoidsOver S} (l : L ⟶ W) (r : R ⟶ W)
@@ -369,12 +368,16 @@ private def Implementation.toSelfIso {S : Scheme.{u}} {A X : GroupoidsOver S}
     (e2 : b ≫ TwoFibreProduct.snd x1 x2 ≅ a) :
     a ≫ diagonal.{u + 1, u, u + 1} Z.toGroupoids ≅ b ≫ toSelfProduct x1 x2 :=
   Implementation.pullbackIso
-    (Functor.IsDiscreteFibration.faithful (Cat.ObjULift.down.{u + 1, u, u + 1} (Over S))) _ _
-    ((α_ _ _ _ ≪≫ whiskerLeftIso a (Hom.diagonal.fstIso _) ≪≫ ρ_ a) ≪≫
+    (Implementation.base_projection_faithful (S := S)) _ _
+    ((α_ _ _ _ ≪≫ whiskerLeftIso a
+      (FiberedCategoryOver.Groupoids.Hom.relativeDiagonal.fstIso
+        (FiberedCategoryOver.Groupoids.baseProjection Z.toGroupoids)) ≪≫ ρ_ a) ≪≫
       (α_ _ _ _ ≪≫
         whiskerLeftIso b (TwoFibreProduct.map.fstIso (toSelfCospan x1 x2)) ≪≫
         whiskerLeftIso b (ρ_ _) ≪≫ e1).symm)
-    ((α_ _ _ _ ≪≫ whiskerLeftIso a (Hom.diagonal.sndIso _) ≪≫ ρ_ a) ≪≫
+    ((α_ _ _ _ ≪≫ whiskerLeftIso a
+      (FiberedCategoryOver.Groupoids.Hom.relativeDiagonal.sndIso
+        (FiberedCategoryOver.Groupoids.baseProjection Z.toGroupoids)) ≪≫ ρ_ a) ≪≫
       (α_ _ _ _ ≪≫
         whiskerLeftIso b (TwoFibreProduct.map.sndIso (toSelfCospan x1 x2)) ≪≫
         whiskerLeftIso b (ρ_ _) ≪≫ e2).symm)

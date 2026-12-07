@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -16,6 +10,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.CohomologicalDimensio
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Pullback
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor
+public import ReasLib.CategoryTheory.Sites.ConstantSheaf.DerivedTensor
 
 @[expose] public section
 
@@ -68,23 +63,33 @@ variable [Functor.HasRightDerivedFunctor
     (HomologicalComplex.quasiIso
       (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) (ComplexShape.up ℤ))]
 
-/-- The derived global sections of a tensor with a constant module complex satisfy the projection
-formula for a quasi-compact quasi-separated scheme of finite étale cohomological dimension. -/
+/-- The normalized canonical projection-formula arrow of Stacks 0F12 is invertible.
+The witnesses remain in `Prop`: this theorem does not select an adjunction, tensorator or inverse
+from an unfinished existence proof. Normalization fixes the ordinary constant-sheaf tensorator,
+the derived adjunction counit, and the tensor comparison on localized complexes. -/
 theorem rGamma_tensor_constant_module
     (hcd : cohomologicalDimension X ≠ ⊤)
     (hΛ : AddMonoid.IsTorsion Λ)
     (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)))
     (K : DerivedCategory (ModuleCat.{v} Λ)) :
-    Nonempty
-      ((RightDerived.Cochain.functor
-            ((sheafSections X.smallEtaleTopology (ModuleCat.{v} Λ)).obj
-              (op (globalEtale X)))).obj
-          (E ⊗ᴸ
-            ((constantSheaf X.smallEtaleTopology (ModuleCat.{v} Λ)).mapDerivedCategory.obj K)) ≅
-        ((RightDerived.Cochain.functor
-            ((sheafSections X.smallEtaleTopology (ModuleCat.{v} Λ)).obj
-              (op (globalEtale X)))).obj E) ⊗ᴸ
-          K) := sorry
+    let F := constantSheaf X.smallEtaleTopology (ModuleCat.{v} Λ)
+    let G := (sheafSections X.smallEtaleTopology (ModuleCat.{v} Λ)).obj
+      (op (globalEtale X))
+    ∃ (hT : IsTerminal (globalEtale X))
+      (fm : F.Monoidal)
+      (htot : Functor.Cochain.HasMappedTensorTotals F)
+      (adj : F.mapDerivedCategory ⊣ RightDerived.Cochain.functor G)
+      (t : ∀ M K : DerivedCategory (ModuleCat.{v} Λ),
+        F.mapDerivedCategory.obj (M ⊗ᴸ K) ⟶
+          F.mapDerivedCategory.obj M ⊗ᴸ F.mapDerivedCategory.obj K),
+      (∀ M N, @Functor.LaxMonoidal.μ _ _ _ _ _ _ F fm.toLaxMonoidal M N =
+        CategoryTheory.ConstantSheaf.constantTensorator X.smallEtaleTopology M N) ∧
+      CategoryTheory.ConstantSheaf.DerivedTensor.IsDerivedAdjunction F G
+        (constantSheafAdj X.smallEtaleTopology (ModuleCat.{v} Λ) hT) adj ∧
+      (letI := fm
+       letI := htot
+       CategoryTheory.ConstantSheaf.DerivedTensor.IsCanonicalTensorComparison F t) ∧
+      IsIso (CategoryTheory.ConstantSheaf.DerivedTensor.mapOf F G adj t E K) := sorry
 
 end AlgebraicGeometry.Scheme.Etale
 

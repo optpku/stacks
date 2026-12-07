@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -47,3 +41,6 @@ principal divisors on the irreducible components of the source. -/
                   (AlgebraicGeometry.Scheme.Hom.flatComponent_mapsGenericPoint f.left η) g))
           (AlgebraicGeometry.CycleGroup.principalComponents_locallyFinite
             δ X Y k hY f r g))
+
+/- Pointwise facade for the same general-source formula. -/
+#check AlgebraicGeometry.CycleGroup.flatPullback_principal_apply_components

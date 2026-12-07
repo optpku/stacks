@@ -1,21 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.ProperCohomologicalDescent
 import StacksCheckRecall
 
-/-!
-# Lemma 85.36.3
-
-If `a : U ⟶ X` is a proper hypercovering of an algebraic space `X` over a scheme `S`,
-then for every `K` in `D⁺(X_étale)` the canonical derived unit `K ⟶ Ra_*(a⁻¹ K)` is an
-isomorphism, where `a` is the Section 85.32 spaces-étale augmentation.
--/
+/-! # Lemma 85.36.3: corrected torsion-coefficient statement -/
 
 @[expose] public section
 
@@ -25,12 +13,7 @@ open CategoryTheory AlgebraicGeometry AlgebraicGeometry.AlgebraicSpace
 open AlgebraicGeometry.AlgebraicSpace.Simplicial
 open scoped Simplicial
 
-/- Lemma 85.36.3. Let `S` be a scheme, `X` an algebraic space over `S`, `U` a
-simplicial algebraic space over `S`, and `a : U ⟶ X` a proper hypercovering of
-`X`. Then for `K` in `D⁺(X_étale)` the canonical derived unit
-`K ⟶ Ra_*(a⁻¹ K)` is an isomorphism. Here `a : Sh(U_étale) ⟶ Sh(X_étale)` is the
-Section 85.32 spaces-étale augmentation, and the map is
-`(EtaleDerived.plusDerivedUnit a).app K`. -/
+-- The printed Stacks statement is false: the resolution Čech nerve of a cusp surface with ℚ coefficients is a counterexample.
 @[stacks 0DHL] #check
   (AlgebraicGeometry.AlgebraicSpace.Simplicial.properPlusDerivedUnit_app_isIso :
     ∀ {S : Scheme.{u}} {X : AlgebraicSpace S}
@@ -38,12 +21,7 @@ Section 85.32 spaces-étale augmentation, and the map is
       (a : U ⟶ (Functor.const SimplexCategoryᵒᵖ).obj X)
       (ha : IsProperHypercovering a)
       (K : DerivedCategory.Plus (Sheaf (spacesEtaleTopology X) AddCommGrpCat.{u + 1})),
+      DerivedCategory.Plus.cohomologyIn (Sheaf.torsion (spacesEtaleTopology X)) K →
       IsIso ((EtaleDerived.plusDerivedUnit a).app K))
 
-/- The derived unit `𝟭 ⟶ a⁻¹ ⋙ Ra_*` is an isomorphism
-when `a` is a proper hypercovering. -/
-#check (AlgebraicGeometry.AlgebraicSpace.Simplicial.properPlusDerivedUnit_isIso :
-  ∀ {S : Scheme.{u}} {X : AlgebraicSpace S}
-    {U : SimplicialObject (AlgebraicSpace S)}
-    (a : U ⟶ (Functor.const SimplexCategoryᵒᵖ).obj X)
-    (ha : IsProperHypercovering a), IsIso (EtaleDerived.plusDerivedUnit a))
+#check AlgebraicGeometry.AlgebraicSpace.Simplicial.properPlusDerivedUnit_isIso

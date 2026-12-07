@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Morphism.PageRepresentatives
@@ -17,7 +11,7 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u uR uM
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 variable (p : ℤ)
 
 namespace StacksEquation012H
@@ -25,8 +19,8 @@ namespace StacksEquation012H
 /-- The displayed union lies in the intrinsic image representative whenever that union exists. -/
 theorem union_le_image (B : Subobject (K.X PUnit.unit).obj)
     (hB : IsLUB (Set.range fun r : ℕ ↦
-      FilteredObject.Hom.boundaryRepresentative (K.d PUnit.unit PUnit.unit) r p) B) :
-    B ≤ FilteredObject.Hom.imageRepresentative (K.d PUnit.unit PUnit.unit) p := by
+      DecreasingFilteredObject.Hom.boundaryRepresentative (K.d PUnit.unit PUnit.unit) r p) B) :
+    B ≤ DecreasingFilteredObject.Hom.imageRepresentative (K.d PUnit.unit PUnit.unit) p := by
   apply hB.2
   rintro _ ⟨r, rfl⟩
   apply sup_le_sup_right
@@ -54,7 +48,7 @@ variable [LocallySmall.{v} C] [WellPowered.{v} C] [HasCoproducts.{v} C]
 /- 12.23.5.2: the supremum of the finite-page boundary representatives is contained
 in the intrinsic image representative, retaining the filtration-negligible summand. -/
 #check
-  (FilteredObject.Hom.Representative.Boundary.eventual_le_image
+  (DecreasingFilteredObject.Hom.Representative.Boundary.eventual_le_image
       (K.d PUnit.unit PUnit.unit) p :
     Subobject.sSup.{v} (Set.range fun r : ℕ ↦ ((K.X PUnit.unit).filtration.stage p ⊓
       imageSubobject (((K.X PUnit.unit).filtration.stage (p - r + 1)).arrow ≫

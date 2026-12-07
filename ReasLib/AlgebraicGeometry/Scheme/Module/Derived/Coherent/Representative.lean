@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Coherent.Comparison
@@ -31,11 +25,12 @@ instance coherentHasDerivedCategory :
     HasDerivedCategory.{u + 1} (SheafOfModules.isCoherent X.ringCatSheaf).FullSubcategory :=
   HasDerivedCategory.standard _
 
-/-- The bounded coherent comparison is an equivalence on a Noetherian scheme. -/
-instance comparisonIsEquivalence :
+/-- The bounded coherent comparison has the essential-surjectivity certificate used to select
+representatives. -/
+instance comparisonIsEssSurj :
     (DerivedCategory.Bounded.CohomologyIn.Comparison.functor
-      (SheafOfModules.isCoherent X.ringCatSheaf)).IsEquivalence :=
-  Scheme.coherentBoundedComparisonIsEquivalence X
+      (SheafOfModules.isCoherent X.ringCatSheaf)).EssSurj :=
+  Scheme.coherentBoundedComparisonEssSurj X
 
 /-- The chosen coherent derived model is the preimage under the named comparison. -/
 def coherentModel (K : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]) :
@@ -59,7 +54,12 @@ def homotopyModel (K : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]) :
 def complex (K : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]) :
     CochainComplex.BoundedTermsIn (SheafOfModules.isCoherent X.ringCatSheaf) :=
   ⟨((SheafOfModules.isCoherent X.ringCatSheaf).ι.mapHomologicalComplex (ComplexShape.up ℤ)).obj
-    (homotopyModel X K).obj.as, sorry⟩
+    (homotopyModel X K).obj.as, by
+      refine ⟨?_, ?_⟩
+      · obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := (homotopyModel X K).property
+        exact ⟨⟨a, by infer_instance⟩, ⟨b, by infer_instance⟩⟩
+      · intro i
+        exact ((homotopyModel X K).obj.as.X i).property⟩
 
 /-- The localization comparison is obtained from the chosen comparison
 preimages and the canonical cochain/homotopy/derived factors. -/

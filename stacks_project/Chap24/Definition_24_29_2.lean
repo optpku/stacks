@@ -1,27 +1,19 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.InternalHom.Derived
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.Derived.KInjective.RightDerived
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.DifferentialGraded.Module.Derived.Pushforward
 import StacksCheckRecall
+import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.Derived
 
 @[expose] public section
 
 /-!
 # Definition 24.29.2
 
-The algebraic DG-module library owns derived fixed-source internal Hom.  Independently, the
-intrinsic sheaf-DG K-injective API owns total right derivation for any exact homotopy-level
-functor, hence also the derived pushforward once its concrete underived functor is supplied.
-
-The concrete ringed-site internal-Hom and pushforward functors are not yet modeled as shared
-owners; these checks deliberately expose that remaining specialization boundary instead of
-installing chapter-local stand-ins.
+The algebraic DG-module library owns derived fixed-source internal Hom.  The ringed-topos
+DG-module direct image is concrete and degreewise. Its specialization bridge identifies the
+generic right-derived extension with derived pushforward, including the comparison unit,
+the right-derived universal property, and computation on graded-injective K-injectives.
 -/
 
 open SheafOfModules.RingedSite.DifferentialGradedModule
@@ -30,6 +22,15 @@ open SheafOfModules.RingedSite.DifferentialGradedModule
 #check @DifferentialGradedBimodule.InternalHom.derivedFunctor
 #check @DifferentialGradedBimodule.InternalHom.derivedUnit
 
-@[stacks 0FTP "derived pushforward"] #check @Functor.RightDerived.functor
-#check @Functor.RightDerived.unit
-#check @Functor.RightDerived.isRightDerived
+#check @RingedSite.ToposHom.dgModulePushforward
+#check @RingedSite.ToposHom.dgModulePushforward_obj_toComplex
+#check @RingedSite.ToposHom.dgModulePushforward_map_toCochainMap
+#check @RingedSite.ToposHom.dgModulePushforwardHomotopy
+#check @RingedSite.ToposHom.dgModulePushforwardHomotopy_map_rep
+#check @RingedSite.ToposHom.dgModulePushforwardToDerivedFactors
+#check @RingedSite.ToposHom.dgModulePushforward_isRightDerived_iff
+@[stacks 0FTP "derived pushforward"]
+#check @RingedSite.Hom.DGModule.derivedPushforward
+
+-- The older existence statement remains available as an auxiliary specification check.
+#check @RingedSite.ToposHom.exists_dgModulePushforward_rightDerived

@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
 public import ReasLib.RingTheory.Sequence.Koszul.Power
+public import ReasLib.RingTheory.Sequence.Koszul.BaseChange
+public import ReasLib.Algebra.Category.ModuleCat.ChangeOfRings.Additive
 public import ReasLib.RingTheory.Ideal.FiniteGeneration.PowerFamily
 public import ReasLib.CategoryTheory.InverseSystem.Sequential
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
@@ -124,11 +120,65 @@ omit [Finite ι] in
 @[stacks 0BKC "powered Koszul differential and quotient"]
 theorem firstDifferential_zeroQuotientMap
     {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
-    (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0 := sorry
+    (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0 := by
+  classical
+  letI := Fintype.ofFinite κ
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change (⋀[R]^(0 + 1) (κ → R)) at x
+  change (Ideal.Quotient.mkₐ R (Ideal.powerSpan f (n + 1))).toLinearMap
+      ((exteriorPower.zeroEquiv R (κ → R))
+        ((koszulDifferentialLinearMap (powerLinearForm f n) 0) x)) = 0
+  have hx := KoszulDifferential.zero_oneEquiv (powerLinearForm f n)
+    ((exteriorPower.oneEquiv R (κ → R)) x)
+  have hx' : (exteriorPower.zeroEquiv R (κ → R))
+      ((koszulDifferentialLinearMap (powerLinearForm f n) 0) x) =
+      (powerLinearForm f n) ((exteriorPower.oneEquiv R (κ → R)) x) := by
+    simpa only [LinearEquiv.symm_apply_apply] using hx
+  rw [hx']
+  change (Ideal.Quotient.mk (Ideal.powerSpan f (n + 1))
+    ((powerLinearForm f n) ((exteriorPower.oneEquiv R (κ → R)) x))) = 0
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  unfold powerLinearForm
+  rw [Module.piEquiv_apply_apply]
+  apply Ideal.sum_mem
+  intro i hi
+  rw [smul_eq_mul]
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
+
+omit [Finite ι] in
+/-- The degree-zero quotient maps commute with adjacent powered Koszul transitions. -/
+theorem zeroQuotientMap_naturality
+    {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
+    (KoszulComplex.powerStep f n).f 0 ≫ zeroQuotientMap f n =
+      zeroQuotientMap f (n + 1) ≫ quotientStep f n := by
+  classical
+  letI := Fintype.ofFinite κ
+  let iso := ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))
+  have hmap : (KoszulComplex.powerStep f n).f 0 = 𝟙 _ := by
+    change ModuleCat.exteriorPower.map
+      (ModuleCat.ofHom (KoszulComplex.powerStepLinearMap f)) 0 = 𝟙 _
+    apply (cancel_mono iso.hom).1
+    rw [ModuleCat.exteriorPower.iso₀_hom_naturality]
+    simp
+    rfl
+  rw [hmap, Category.id_comp]
+  apply (cancel_epi iso.inv).1
+  simp only [zeroQuotientMap]
+  dsimp [iso]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change (Ideal.Quotient.mkₐ R (Ideal.powerSpan f (n + 1))).toLinearMap
+      (x) = _
+  simp [quotientStep, Ideal.powerQuotientMap_mk]
 
 omit [Finite ι] in
 /-- In a nonnegatively graded chain complex, degree one precedes degree zero. -/
-theorem chainPrev_zero : (ComplexShape.down ℕ).prev 0 = 1 := sorry
+theorem chainPrev_zero : (ComplexShape.down ℕ).prev 0 = 1 := by
+  simpa using ChainComplex.prev ℕ 0
 
 omit [Finite ι] in
 /-- The degree-zero quotient map descended to zeroth opcycles. -/
@@ -156,7 +206,76 @@ theorem homologyZeroToQuotient_naturality
     (homologyZeroSystem f).map (homOfLE (Nat.le_succ n)).op ≫
         homologyZeroToQuotient f n =
       homologyZeroToQuotient f (n + 1) ≫
-        (quotientSystem f).map (homOfLE (Nat.le_succ n)).op := sorry
+        (quotientSystem f).map (homOfLE (Nat.le_succ n)).op := by
+  classical
+  letI := Fintype.ofFinite κ
+  have hzero := zeroQuotientMap_naturality f n
+  simp only [homologyZeroSystem, quotientSystem, Functor.comp_map,
+    Functor.ofOpSequence_map_homOfLE_succ]
+  change HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom ≫
+        opcyclesToQuotient f n =
+    (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+      opcyclesToQuotient f (n + 1) ≫ quotientStep f n
+  have hnat : HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom =
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 := by
+    apply (cancel_mono (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).inv).1
+    simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
+      Iso.inv_hom_id_assoc, Category.comp_id] using
+      congrArg (fun q ↦
+        (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫ q)
+        (ChainComplex.isoHomologyι₀_inv_naturality (KoszulComplex.powerStep f n)
+          (K := KoszulComplex.powerComplex f (n + 1))
+          (L := KoszulComplex.powerComplex f n))
+  have hzero' : HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+      opcyclesToQuotient f n =
+      opcyclesToQuotient f (n + 1) ≫ quotientStep f n := by
+    change HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+        (KoszulComplex.powerComplex f n).descOpcycles (zeroQuotientMap f n) 1 chainPrev_zero
+          (firstDifferential_zeroQuotientMap f n) = _
+    calc
+      HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+          (KoszulComplex.powerComplex f n).descOpcycles (zeroQuotientMap f n) 1 chainPrev_zero
+            (firstDifferential_zeroQuotientMap f n) =
+        (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          ((KoszulComplex.powerStep f n).f 0 ≫ zeroQuotientMap f n) 1 chainPrev_zero
+            (by
+              rw [← (KoszulComplex.powerStep f n).comm_assoc 1 0 (zeroQuotientMap f n)]
+              change (KoszulComplex.powerStep f n).f 1 ≫
+                (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0
+              rw [firstDifferential_zeroQuotientMap]
+              simp) := by
+          rw [HomologicalComplex.opcyclesMap_comp_descOpcycles]
+      _ = (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          (zeroQuotientMap f (n + 1) ≫ quotientStep f n) 1 chainPrev_zero _ := by
+          have hdesc {k₁ k₂ : (KoszulComplex.powerComplex f (n + 1)).X 0 ⟶ quotientStage f n}
+              (hk₁ : (KoszulComplex.powerComplex f (n + 1)).d 1 0 ≫ k₁ = 0)
+              (hk₂ : (KoszulComplex.powerComplex f (n + 1)).d 1 0 ≫ k₂ = 0)
+              (h : k₁ = k₂) :
+              (KoszulComplex.powerComplex f (n + 1)).descOpcycles k₁ 1 chainPrev_zero hk₁ =
+                (KoszulComplex.powerComplex f (n + 1)).descOpcycles k₂ 1 chainPrev_zero hk₂ := by
+            subst k₂
+            rfl
+          apply hdesc
+          exact hzero
+      _ = (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          (zeroQuotientMap f (n + 1)) 1 chainPrev_zero
+            (firstDifferential_zeroQuotientMap f (n + 1)) ≫ quotientStep f n := by
+          symm
+          apply HomologicalComplex.descOpcycles_comp
+  calc
+    (HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+        (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom) ≫
+        opcyclesToQuotient f n =
+      ((ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0) ≫
+        opcyclesToQuotient f n := by rw [hnat]
+    _ = (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        (opcyclesToQuotient f (n + 1) ≫ quotientStep f n) := by
+      rw [Category.assoc, hzero']
+    _ = _ := by rfl
 
 omit [Finite ι] in
 /-- The canonical natural comparison from the zeroth homology tower to the powered-family
@@ -173,7 +292,65 @@ omit [Finite ι] in
 @[simp, stacks 0BKC "powered Koszul zeroth-homology comparison component"]
 theorem homologyZeroComparison_app
     {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
-    (homologyZeroComparison f).app (op n) = homologyZeroToQuotient f n := sorry
+    (homologyZeroComparison f).app (op n) = homologyZeroToQuotient f n := by
+  rfl
+
+omit [Finite ι] in
+/-- The finite-family power linear form has the expected image ideal. -/
+private theorem range_powerLinearForm {κ : Type v} [Finite κ] (f : κ → R) (n : ℕ) :
+    LinearMap.range (powerLinearForm f n) = Ideal.powerSpan f (n + 1) := by
+  exact Module.range_piEquiv κ R R (fun i ↦ f i ^ (n + 1))
+
+omit [Finite ι] in
+/-- The quotient by the image of a Koszul linear form is its degree-zero cokernel. -/
+private theorem koszul_descOpcycles_isIso
+    {E : Type u} [AddCommGroup E] [Module R E] (φ : E →ₗ[R] R) (I : Ideal R)
+    (hI : LinearMap.range φ = I)
+    (hk : (koszulComplex φ).d 1 0 ≫
+      (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R E)).hom ≫
+        ModuleCat.ofHom ((Ideal.Quotient.mkₐ R I).toLinearMap) = 0) :
+    IsIso ((koszulComplex φ).descOpcycles
+      ((ModuleCat.exteriorPower.iso₀ (ModuleCat.of R E)).hom ≫
+        ModuleCat.ofHom ((Ideal.Quotient.mkₐ R I).toLinearMap)) 1 chainPrev_zero hk) := by
+  let K := koszulComplex φ
+  let g : K.X 0 ⟶ ModuleCat.of R (R ⧸ I) :=
+    (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R E)).hom ≫
+      ModuleCat.ofHom ((Ideal.Quotient.mkₐ R I).toLinearMap)
+  have hd (x : ⋀[R]^1 E) :
+      exteriorPower.zeroEquiv R E (koszulDifferentialLinearMap φ 0 x) =
+        φ (exteriorPower.oneEquiv R E x) := by
+    simpa only [LinearEquiv.symm_apply_apply] using
+      KoszulDifferential.zero_oneEquiv φ (exteriorPower.oneEquiv R E x)
+  have hexact : Function.Exact (K.d 1 0).hom g.hom := by
+    intro x
+    change Ideal.Quotient.mk I (exteriorPower.zeroEquiv R E x) = 0 ↔ _
+    rw [Ideal.Quotient.eq_zero_iff_mem, ← hI]
+    constructor
+    · rintro ⟨v, hv⟩
+      refine ⟨(exteriorPower.oneEquiv R E).symm v, ?_⟩
+      apply (exteriorPower.zeroEquiv R E).injective
+      change exteriorPower.zeroEquiv R E
+        (koszulDifferentialLinearMap φ 0 ((exteriorPower.oneEquiv R E).symm v)) = _
+      rw [KoszulDifferential.zero_oneEquiv, hv]
+    · rintro ⟨y, rfl⟩
+      exact ⟨exteriorPower.oneEquiv R E y, (hd y).symm⟩
+  have hsurj : Function.Surjective g.hom := by
+    intro q
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+    refine ⟨(exteriorPower.zeroEquiv R E).symm r, ?_⟩
+    change Ideal.Quotient.mk I
+      (exteriorPower.zeroEquiv R E ((exteriorPower.zeroEquiv R E).symm r)) = _
+    rw [LinearEquiv.apply_symm_apply]
+  let h := ModuleCat.isColimitCokernelCofork (K.d 1 0) g hexact hsurj
+  let e := (K.opcyclesIsCokernel 1 0 chainPrev_zero).coconePointUniqueUpToIso h
+  have he : K.descOpcycles g 1 chainPrev_zero hk = e.hom := by
+    apply (cancel_epi (K.pOpcycles 0)).1
+    rw [HomologicalComplex.p_descOpcycles]
+    exact (Limits.IsColimit.comp_coconePointUniqueUpToIso_hom
+      (K.opcyclesIsCokernel 1 0 chainPrev_zero) h Limits.WalkingParallelPair.one).symm
+  change IsIso (K.descOpcycles g 1 chainPrev_zero hk)
+  rw [he]
+  infer_instance
 
 omit [Finite ι] in
 /-- The canonical comparison identifies zeroth homology of the powered Koszul tower with the
@@ -181,7 +358,16 @@ inverse system of quotients by the powered-family ideals. -/
 @[stacks 0BKC "powered Koszul degree-zero comparison"]
 theorem homologyZeroComparison_isIso
     {κ : Type u} [Finite κ] (f : κ → R) :
-    IsIso (homologyZeroComparison f) := sorry
+    IsIso (homologyZeroComparison f) := by
+  haveI : ∀ n, IsIso ((homologyZeroComparison f).app n) := by
+    intro n
+    change IsIso ((ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n.unop)).hom ≫
+      opcyclesToQuotient f n.unop)
+    haveI : IsIso (opcyclesToQuotient f n.unop) :=
+      koszul_descOpcycles_isIso (powerLinearForm f n.unop) _
+        (range_powerLinearForm f n.unop) (firstDifferential_zeroQuotientMap f n.unop)
+    infer_instance
+  exact NatIso.isIso_of_isIso_app _
 
 omit [Finite ι] in
 /-- Extending a powered Koszul chain complex to its integer-graded cochain model preserves
@@ -189,7 +375,17 @@ degree-zero homology throughout the inverse system. -/
 @[stacks 0BKC "chain-cochain degree-zero comparison"]
 theorem cochainHomologyZeroSystem_isIsomorphic_homologyZeroSystem
     {κ : Type u} [Finite κ] (f : κ → R) :
-    IsIsomorphic (cochainHomologyZeroSystem f) (homologyZeroSystem f) := sorry
+    IsIsomorphic (cochainHomologyZeroSystem f) (homologyZeroSystem f) := by
+  let e (n : ℕ) := (KoszulComplex.powerComplex f n).extendHomologyIso
+    ComplexShape.embeddingDownNat (j := 0) (j' := 0) rfl
+  let α : cochainHomologyZeroSystem f ⟶ homologyZeroSystem f :=
+    NatTrans.ofOpSequence (fun n ↦ (e n).hom) (by
+      intro n
+      simp only [cochainHomologyZeroSystem, homologyZeroSystem, Functor.comp_map,
+        cochainSystem, KoszulComplex.powerSystem, Functor.ofOpSequence_map_homOfLE_succ]
+      exact HomologicalComplex.extendHomologyIso_hom_naturality
+        (KoszulComplex.powerStep f n) ComplexShape.embeddingDownNat rfl)
+  exact ⟨NatIso.ofComponents (fun n ↦ e n.unop) (fun {_ _} h ↦ α.naturality h)⟩
 
 omit [Finite ι] in
 /-- Degree-zero cohomology of the powered Koszul cochain inverse system is the inverse
@@ -197,7 +393,10 @@ system of quotients by the powered-family ideals. -/
 @[stacks 0BKC "powered Koszul cochain degree-zero comparison"]
 theorem cochainHomologyZeroSystem_isIsomorphic_quotientSystem
     {κ : Type u} [Finite κ] (f : κ → R) :
-    IsIsomorphic (cochainHomologyZeroSystem f) (quotientSystem f) := sorry
+    IsIsomorphic (cochainHomologyZeroSystem f) (quotientSystem f) := by
+  letI := homologyZeroComparison_isIso f
+  obtain ⟨e⟩ := cochainHomologyZeroSystem_isIsomorphic_homologyZeroSystem f
+  exact ⟨e ≪≫ asIso (homologyZeroComparison f)⟩
 
 /-- The powered-family quotient stage placed in cohomological degree zero. -/
 @[stacks 0BKC "derived powered Koszul quotient stage"]
@@ -251,7 +450,27 @@ omit [Finite ι] in
 @[stacks 0BKC "naturality of powered Koszul units"]
 theorem unitComponent_naturality {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
     𝟙 unitSource ≫ unitComponent f n =
-      unitComponent f (n + 1) ≫ cochainStep f n := sorry
+      unitComponent f (n + 1) ≫ cochainStep f n := by
+  let E := ComplexShape.embeddingDownNat.extendFunctor (ModuleCat R)
+  have hchain :
+      𝟙 ((ChainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R R)) ≫
+          chainUnitComponent f n =
+        chainUnitComponent f (n + 1) ≫ KoszulComplex.powerStep f n := by
+    apply (ChainComplex.fromSingle₀Equiv
+      (KoszulComplex.powerComplex f n) (ModuleCat.of R R)).injective
+    change (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))).inv =
+      (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))).inv ≫
+        (KoszulComplex.powerStep f n).f 0
+    change (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))).inv =
+      (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))).inv ≫
+        ModuleCat.exteriorPower.map (ModuleCat.ofHom (KoszulComplex.powerStepLinearMap f)) 0
+    apply (cancel_mono (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (κ → R))).hom).1
+    rw [Category.assoc, ModuleCat.exteriorPower.iso₀_hom_naturality, Iso.inv_hom_id]
+  change 𝟙 (E.obj ((ChainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R R))) ≫
+      E.map (chainUnitComponent f n) =
+    E.map (chainUnitComponent f (n + 1)) ≫ E.map (KoszulComplex.powerStep f n)
+  simpa only [Functor.map_id, Functor.map_comp, Category.id_comp] using
+    congrArg E.map hchain
 
 omit [Finite ι] in
 /-- The unit components satisfy the successor equation in the form consumed by
@@ -259,7 +478,10 @@ omit [Finite ι] in
 theorem unit_naturality {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
     unitSourceSystem.map (homOfLE (Nat.le_succ n)).op ≫ unitComponent f n =
       unitComponent f (n + 1) ≫
-        (cochainSystem f).map (homOfLE (Nat.le_succ n)).op := sorry
+        (cochainSystem f).map (homOfLE (Nat.le_succ n)).op := by
+  simp only [unitSourceSystem, Functor.ofOpSequence_map_homOfLE_succ,
+    cochainSystem]
+  exact unitComponent_naturality f n
 
 /-- The unit maps from `R` into the powered Koszul cochain complexes form a morphism from
 the constant unit-source system to the powered Koszul inverse system. -/
@@ -272,7 +494,8 @@ omit [Finite ι] in
 /-- The component of the powered Koszul unit is its explicit stage map. -/
 @[simp, stacks 0BKC "powered Koszul unit component formula"]
 theorem unit_app {κ : Type u} [Finite κ] (f : κ → R) (n : ℕ) :
-    (unit f).app (op n) = unitComponent f n := sorry
+    (unit f).app (op n) = unitComponent f n := by
+  rfl
 
 namespace Fin
 
@@ -306,7 +529,32 @@ abbrev zeroQuotientMap (f : Fin r → R) (n : ℕ) :
 map. -/
 @[stacks 0BKC "finite-tuple powered Koszul differential and quotient"]
 theorem firstDifferential_zeroQuotientMap (f : Fin r → R) (n : ℕ) :
-    (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0 := sorry
+    (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0 := by
+  classical
+  letI := Fintype.ofFinite (Fin r)
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change (⋀[R]^(0 + 1) (Fin r → R)) at x
+  change (Ideal.Quotient.mkₐ R (Ideal.powerSpan f (n + 1))).toLinearMap
+      ((exteriorPower.zeroEquiv R (Fin r → R))
+        ((koszulDifferentialLinearMap (powerLinearForm f n) 0) x)) = 0
+  have hx := KoszulDifferential.zero_oneEquiv (powerLinearForm f n)
+    ((exteriorPower.oneEquiv R (Fin r → R)) x)
+  have hx' : (exteriorPower.zeroEquiv R (Fin r → R))
+      ((koszulDifferentialLinearMap (powerLinearForm f n) 0) x) =
+      (powerLinearForm f n) ((exteriorPower.oneEquiv R (Fin r → R)) x) := by
+    simpa only [LinearEquiv.symm_apply_apply] using hx
+  rw [hx']
+  change (Ideal.Quotient.mk (Ideal.powerSpan f (n + 1))
+    ((powerLinearForm f n) ((exteriorPower.oneEquiv R (Fin r → R)) x))) = 0
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  unfold powerLinearForm
+  rw [Module.piEquiv_apply_apply]
+  apply Ideal.sum_mem
+  intro i hi
+  rw [smul_eq_mul]
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
 
 /-- The finite-tuple degree-zero quotient map descended to zeroth opcycles. -/
 @[stacks 0BKC "finite-tuple powered Koszul opcycles quotient map"]
@@ -331,7 +579,95 @@ theorem homologyZeroToQuotient_naturality (f : Fin r → R) (n : ℕ) :
     (homologyZeroSystem f).map (homOfLE (Nat.le_succ n)).op ≫
         homologyZeroToQuotient f n =
       homologyZeroToQuotient f (n + 1) ≫
-        (quotientSystem f).map (homOfLE (Nat.le_succ n)).op := sorry
+        (quotientSystem f).map (homOfLE (Nat.le_succ n)).op := by
+  classical
+  letI := Fintype.ofFinite (Fin r)
+  have hzero : (KoszulComplex.powerStep f n).f 0 ≫ zeroQuotientMap f n =
+      zeroQuotientMap f (n + 1) ≫ quotientStep f n := by
+    let iso := ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))
+    have hmap : (KoszulComplex.powerStep f n).f 0 = 𝟙 _ := by
+      change ModuleCat.exteriorPower.map
+        (ModuleCat.ofHom (KoszulComplex.powerStepLinearMap f)) 0 = 𝟙 _
+      apply (cancel_mono iso.hom).1
+      rw [ModuleCat.exteriorPower.iso₀_hom_naturality]
+      simp
+      rfl
+    rw [hmap, Category.id_comp]
+    apply (cancel_epi iso.inv).1
+    simp only [zeroQuotientMap]
+    dsimp [iso]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    change (Ideal.Quotient.mkₐ R (Ideal.powerSpan f (n + 1))).toLinearMap x = _
+    simp [quotientStep, Ideal.powerQuotientMap_mk]
+  simp only [homologyZeroSystem, quotientSystem, Functor.comp_map,
+    Functor.ofOpSequence_map_homOfLE_succ]
+  change HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom ≫
+        opcyclesToQuotient f n =
+    (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+      opcyclesToQuotient f (n + 1) ≫ quotientStep f n
+  have hnat : HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom =
+      (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 := by
+    apply (cancel_mono (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).inv).1
+    simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
+      Iso.inv_hom_id_assoc, Category.comp_id] using
+      congrArg (fun q ↦
+        (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫ q)
+        (ChainComplex.isoHomologyι₀_inv_naturality (KoszulComplex.powerStep f n)
+          (K := KoszulComplex.powerComplex f (n + 1))
+          (L := KoszulComplex.powerComplex f n))
+  have hzero' : HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+      opcyclesToQuotient f n =
+      opcyclesToQuotient f (n + 1) ≫ quotientStep f n := by
+    change HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+        (KoszulComplex.powerComplex f n).descOpcycles (zeroQuotientMap f n) 1 chainPrev_zero
+          (firstDifferential_zeroQuotientMap f n) = _
+    calc
+      HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0 ≫
+          (KoszulComplex.powerComplex f n).descOpcycles (zeroQuotientMap f n) 1 chainPrev_zero
+            (firstDifferential_zeroQuotientMap f n) =
+        (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          ((KoszulComplex.powerStep f n).f 0 ≫ zeroQuotientMap f n) 1 chainPrev_zero
+            (by
+              rw [← (KoszulComplex.powerStep f n).comm_assoc 1 0 (zeroQuotientMap f n)]
+              change (KoszulComplex.powerStep f n).f 1 ≫
+                (KoszulComplex.powerComplex f n).d 1 0 ≫ zeroQuotientMap f n = 0
+              rw [firstDifferential_zeroQuotientMap]
+              simp) := by
+          rw [HomologicalComplex.opcyclesMap_comp_descOpcycles]
+      _ = (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          (zeroQuotientMap f (n + 1) ≫ quotientStep f n) 1 chainPrev_zero _ := by
+          have hdesc {k₁ k₂ : (KoszulComplex.powerComplex f (n + 1)).X 0 ⟶ quotientStage f n}
+              (hk₁ : (KoszulComplex.powerComplex f (n + 1)).d 1 0 ≫ k₁ = 0)
+              (hk₂ : (KoszulComplex.powerComplex f (n + 1)).d 1 0 ≫ k₂ = 0)
+              (h : k₁ = k₂) :
+              (KoszulComplex.powerComplex f (n + 1)).descOpcycles k₁ 1 chainPrev_zero hk₁ =
+                (KoszulComplex.powerComplex f (n + 1)).descOpcycles k₂ 1 chainPrev_zero hk₂ := by
+            subst k₂
+            rfl
+          apply hdesc
+          exact hzero
+      _ = (KoszulComplex.powerComplex f (n + 1)).descOpcycles
+          (zeroQuotientMap f (n + 1)) 1 chainPrev_zero
+            (firstDifferential_zeroQuotientMap f (n + 1)) ≫ quotientStep f n := by
+          symm
+          apply HomologicalComplex.descOpcycles_comp
+  calc
+    (HomologicalComplex.homologyMap (KoszulComplex.powerStep f n) 0 ≫
+        (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n)).hom) ≫
+        opcyclesToQuotient f n =
+      ((ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        HomologicalComplex.opcyclesMap (KoszulComplex.powerStep f n) 0) ≫
+        opcyclesToQuotient f n := by rw [hnat]
+    _ = (ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f (n + 1))).hom ≫
+        (opcyclesToQuotient f (n + 1) ≫ quotientStep f n) := by
+      rw [Category.assoc, hzero']
+    _ = _ := by rfl
 
 /-- The natural comparison from finite-tuple powered Koszul zeroth homology to the
 powered-family quotient tower. -/
@@ -345,18 +681,41 @@ noncomputable def homologyZeroComparison (f : Fin r → R) :
 map. -/
 @[simp, stacks 0BKC "finite-tuple powered Koszul comparison component"]
 theorem homologyZeroComparison_app (f : Fin r → R) (n : ℕ) :
-    (homologyZeroComparison f).app (op n) = homologyZeroToQuotient f n := sorry
+    (homologyZeroComparison f).app (op n) = homologyZeroToQuotient f n := by
+  rfl
 
 /-- The finite-tuple zeroth-homology comparison is an isomorphism of inverse systems. -/
 @[stacks 0BKC "finite-tuple powered Koszul degree-zero comparison"]
 theorem homologyZeroComparison_isIso (f : Fin r → R) :
-    IsIso (homologyZeroComparison f) := sorry
+    IsIso (homologyZeroComparison f) := by
+  haveI : ∀ n, IsIso ((homologyZeroComparison f).app n) := by
+    intro n
+    change IsIso ((ChainComplex.isoHomologyι₀ (KoszulComplex.powerComplex f n.unop)).hom ≫
+      opcyclesToQuotient f n.unop)
+    haveI : IsIso (opcyclesToQuotient f n.unop) :=
+      koszul_descOpcycles_isIso (powerLinearForm f n.unop) _
+        (range_powerLinearForm f n.unop) (firstDifferential_zeroQuotientMap f n.unop)
+    infer_instance
+  exact NatIso.isIso_of_isIso_app _
 
 /-- Degree-zero cohomology of the finite-tuple powered Koszul cochain tower is the
 powered-family quotient tower. -/
 @[stacks 0BKC "finite-tuple powered Koszul cochain degree-zero comparison"]
 theorem cochainHomologyZeroSystem_isIsomorphic_quotientSystem (f : Fin r → R) :
-    IsIsomorphic (cochainHomologyZeroSystem f) (quotientSystem f) := sorry
+    IsIsomorphic (cochainHomologyZeroSystem f) (quotientSystem f) := by
+  let e (n : ℕ) := (KoszulComplex.powerComplex f n).extendHomologyIso
+    ComplexShape.embeddingDownNat (j := 0) (j' := 0) rfl
+  let α : cochainHomologyZeroSystem f ⟶ homologyZeroSystem f :=
+    NatTrans.ofOpSequence (fun n ↦ (e n).hom) (by
+      intro n
+      simp only [cochainHomologyZeroSystem, homologyZeroSystem, Functor.comp_map,
+        cochainSystem, KoszulComplex.powerSystem, Functor.ofOpSequence_map_homOfLE_succ]
+      exact HomologicalComplex.extendHomologyIso_hom_naturality
+        (KoszulComplex.powerStep f n) ComplexShape.embeddingDownNat rfl)
+  letI := homologyZeroComparison_isIso f
+  let β : cochainHomologyZeroSystem f ≅ homologyZeroSystem f :=
+    NatIso.ofComponents (fun n ↦ e n.unop) (fun {_ _} h ↦ α.naturality h)
+  exact ⟨β ≪≫ asIso (homologyZeroComparison f)⟩
 
 /-- The unit map from the base ring in degree zero to a finite-tuple powered Koszul chain
 stage. -/
@@ -380,14 +739,37 @@ abbrev unitComponent (f : Fin r → R) (n : ℕ) :
 @[stacks 0BKC "naturality of finite-tuple powered Koszul units"]
 theorem unitComponent_naturality (f : Fin r → R) (n : ℕ) :
     𝟙 unitSource ≫ unitComponent f n =
-      unitComponent f (n + 1) ≫ cochainStep f n := sorry
+      unitComponent f (n + 1) ≫ cochainStep f n := by
+  let E := ComplexShape.embeddingDownNat.extendFunctor (ModuleCat R)
+  have hchain :
+      𝟙 ((ChainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R R)) ≫
+          chainUnitComponent f n =
+        chainUnitComponent f (n + 1) ≫ KoszulComplex.powerStep f n := by
+    apply (ChainComplex.fromSingle₀Equiv
+      (KoszulComplex.powerComplex f n) (ModuleCat.of R R)).injective
+    change (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))).inv =
+      (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))).inv ≫
+        (KoszulComplex.powerStep f n).f 0
+    change (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))).inv =
+      (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))).inv ≫
+        ModuleCat.exteriorPower.map (ModuleCat.ofHom (KoszulComplex.powerStepLinearMap f)) 0
+    apply (cancel_mono (ModuleCat.exteriorPower.iso₀ (ModuleCat.of R (Fin r → R))).hom).1
+    rw [Category.assoc, ModuleCat.exteriorPower.iso₀_hom_naturality, Iso.inv_hom_id]
+  change 𝟙 (E.obj ((ChainComplex.single₀ (ModuleCat R)).obj (ModuleCat.of R R))) ≫
+      E.map (chainUnitComponent f n) =
+    E.map (chainUnitComponent f (n + 1)) ≫ E.map (KoszulComplex.powerStep f n)
+  simpa only [Functor.map_id, Functor.map_comp, Category.id_comp] using
+    congrArg E.map hchain
 
 /-- The finite-tuple unit components satisfy the successor equation consumed by
 `NatTrans.ofOpSequence`. -/
 theorem unit_naturality (f : Fin r → R) (n : ℕ) :
     unitSourceSystem.map (homOfLE (Nat.le_succ n)).op ≫ unitComponent f n =
       unitComponent f (n + 1) ≫
-        (cochainSystem f).map (homOfLE (Nat.le_succ n)).op := sorry
+        (cochainSystem f).map (homOfLE (Nat.le_succ n)).op := by
+  simp only [unitSourceSystem, Functor.ofOpSequence_map_homOfLE_succ,
+    cochainSystem]
+  exact unitComponent_naturality f n
 
 /-- The finite-tuple unit maps into the powered Koszul cochain stages define a morphism of
 inverse systems. -/
@@ -399,7 +781,8 @@ noncomputable def unit (f : Fin r → R) :
 /-- The component of the finite-tuple powered Koszul unit is its explicit stage map. -/
 @[simp, stacks 0BKC "finite-tuple powered Koszul unit component formula"]
 theorem unit_app (f : Fin r → R) (n : ℕ) :
-    (unit f).app (op n) = unitComponent f n := sorry
+    (unit f).app (op n) = unitComponent f n := by
+  rfl
 
 end Fin
 
@@ -444,65 +827,375 @@ abbrev derivedIdealSystem (f : ι → R) :
 /-- The object formula for the powered Koszul cochain system. -/
 @[simp, stacks 0BKC "powered Koszul cochain system object"]
 theorem cochainSystem_obj (f : ι → R) (n : ℕ) :
-    (cochainSystem f).obj (op n) = cochainStage f n := sorry
+    (cochainSystem f).obj (op n) = cochainStage f n := by
+  rfl
 
 /-- The successor-map formula for the powered Koszul cochain system. -/
 @[simp, stacks 0BKC "powered Koszul cochain system transition"]
 theorem cochainSystem_stepMap (f : ι → R) (n : ℕ) :
-    (cochainSystem f).stepMap n = cochainStep f n := sorry
+    (cochainSystem f).stepMap n = cochainStep f n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ (cochainStep f) n
 
 /-- The object formula for the derived powered Koszul system. -/
 @[simp, stacks 0BKC "derived powered Koszul system object"]
 theorem derivedSystem_obj (f : ι → R) (n : ℕ) :
-    (derivedSystem f).obj (op n) = derivedStage f n := sorry
+    (derivedSystem f).obj (op n) = derivedStage f n := by
+  rfl
 
 /-- The successor-map formula for the derived powered Koszul system. -/
 @[simp, stacks 0BKC "derived powered Koszul system transition"]
 theorem derivedSystem_stepMap (f : ι → R) (n : ℕ) :
-    (derivedSystem f).stepMap n = derivedStep f n := sorry
+    (derivedSystem f).stepMap n = derivedStep f n := by
+  change (cochainSystem f ⋙ DerivedCategory.Q).map (homOfLE (Nat.le_succ n)).op =
+    DerivedCategory.Q.map (cochainStep f n)
+  rw [Functor.comp_map, Functor.ofOpSequence_map_homOfLE_succ]
+  rfl
 
 omit [Finite ι] in
 /-- The object formula for the powered-family quotient system. -/
 @[simp, stacks 0BKC "powered Koszul quotient system object"]
 theorem quotientSystem_obj (f : ι → R) (n : ℕ) :
-    (quotientSystem f).obj (op n) = quotientStage f n := sorry
+    (quotientSystem f).obj (op n) = quotientStage f n := by
+  rfl
 
 omit [Finite ι] in
 /-- The successor-map formula for the powered-family quotient system. -/
 @[simp, stacks 0BKC "powered Koszul quotient system transition"]
 theorem quotientSystem_stepMap (f : ι → R) (n : ℕ) :
-    (quotientSystem f).stepMap n = quotientStep f n := sorry
+    (quotientSystem f).stepMap n = quotientStep f n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ (quotientStep f) n
 
 omit [Finite ι] in
 /-- The object formula for the derived powered-family quotient system. -/
 @[simp, stacks 0BKC "derived powered Koszul quotient system object"]
 theorem derivedQuotientSystem_obj (f : ι → R) (n : ℕ) :
-    (derivedQuotientSystem f).obj (op n) = derivedQuotientStage f n := sorry
+    (derivedQuotientSystem f).obj (op n) = derivedQuotientStage f n := by
+  rfl
 
 omit [Finite ι] in
 /-- The successor-map formula for the derived powered-family quotient system. -/
 @[simp, stacks 0BKC "derived powered Koszul quotient system transition"]
 theorem derivedQuotientSystem_stepMap (f : ι → R) (n : ℕ) :
-    (derivedQuotientSystem f).stepMap n = derivedQuotientStep f n := sorry
+    (derivedQuotientSystem f).stepMap n = derivedQuotientStep f n := by
+  change (quotientSystem f ⋙ DerivedCategory.singleFunctor (ModuleCat R) (0 : ℤ)).map
+      (homOfLE (Nat.le_succ n)).op =
+    (DerivedCategory.singleFunctor (ModuleCat R) (0 : ℤ)).map (quotientStep f n)
+  rw [Functor.comp_map, Functor.ofOpSequence_map_homOfLE_succ]
+  rfl
 
 /-- The object formula for the powered Koszul ideal-complex system. -/
 @[simp, stacks 0G3J "powered Koszul ideal-complex system object"]
 theorem idealSystem_obj (f : ι → R) (n : ℕ) :
-    (idealSystem f).obj (op n) = idealStage f n := sorry
+    (idealSystem f).obj (op n) = idealStage f n := by
+  rfl
 
 /-- The successor-map formula for the powered Koszul ideal-complex system. -/
 @[simp, stacks 0G3J "powered Koszul ideal-complex system transition"]
 theorem idealSystem_stepMap (f : ι → R) (n : ℕ) :
-    (idealSystem f).stepMap n = idealStep f n := sorry
+    (idealSystem f).stepMap n = idealStep f n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ (idealStep f) n
 
 /-- The object formula for the derived powered Koszul ideal-complex system. -/
 @[simp, stacks 0G3J "derived powered Koszul ideal-complex system object"]
 theorem derivedIdealSystem_obj (f : ι → R) (n : ℕ) :
-    (derivedIdealSystem f).obj (op n) = derivedIdealStage f n := sorry
+    (derivedIdealSystem f).obj (op n) = derivedIdealStage f n := by
+  rfl
 
 /-- The successor-map formula for the derived powered Koszul ideal-complex system. -/
 @[simp, stacks 0G3J "derived powered Koszul ideal-complex system transition"]
 theorem derivedIdealSystem_stepMap (f : ι → R) (n : ℕ) :
-    (derivedIdealSystem f).stepMap n = derivedIdealStep f n := sorry
+    (derivedIdealSystem f).stepMap n = derivedIdealStep f n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ (derivedIdealStep f) n
+
+namespace Principal
+
+/-- The degree-one coordinate of the one-element Koszul complex, evaluated at its sole basis
+vector. This specifies the generator coordinate used by `derivedBoundary`. -/
+def boundaryComponent (f : R) (n : ℕ) :
+    (KoszulComplex.powerComplex (fun _ : Fin 1 => f) n).X 1 ⟶ ModuleCat.of R R :=
+  (ModuleCat.exteriorPower.iso₁ (ModuleCat.of R (Fin 1 → R))).hom ≫
+    ModuleCat.ofHom (LinearMap.proj (0 : Fin 1))
+
+/-- The incoming differential is zero above degree one in a one-element Koszul complex. -/
+theorem differential_boundaryComponent (f : R) (n i : ℕ)
+    (hi : (ComplexShape.down ℕ).Rel i 1) :
+    (KoszulComplex.powerComplex (fun _ : Fin 1 => f) n).d i 1 ≫
+      boundaryComponent f n = 0 := by
+  classical
+  have hi' : i = 2 := by
+    change 1 + 1 = i at hi
+    omega
+  subst i
+  apply ModuleCat.hom_ext
+  apply exteriorPower.linearMap_ext
+  apply (Pi.basisFun R (Fin 1)).ext_alternating
+  intro v hv
+  have hcard := Fintype.card_le_of_injective v hv
+  simp at hcard
+
+/-- Projection of the principal Koszul chain complex onto its degree-one generator. -/
+def chainBoundary (f : R) (n : ℕ) :
+    KoszulComplex.powerComplex (fun _ : Fin 1 => f) n ⟶
+      (HomologicalComplex.single (ModuleCat R) (ComplexShape.down ℕ) 1).obj
+        (ModuleCat.of R R) :=
+  HomologicalComplex.mkHomToSingle (boundaryComponent f n)
+    (differential_boundaryComponent f n)
+
+/-- Projection of the principal powered Koszul cochain complex to `R[1]`, before localization.
+The degree-one chain generator is in cochain degree `-1`. -/
+def cochainBoundary (f : R) (n : ℕ) :
+    cochainStage (fun _ : Fin 1 => f) n ⟶
+      (CochainComplex.singleFunctor (ModuleCat R) (-1 : ℤ)).obj (ModuleCat.of R R) :=
+  (ComplexShape.embeddingDownNat.extendFunctor (ModuleCat R)).map (chainBoundary f n) ≫
+    (HomologicalComplex.extendSingleIso ComplexShape.embeddingDownNat
+      (ModuleCat.of R R) (1 : ℕ) (-1 : ℤ) rfl).hom
+
+/-- Adjacent powered transitions multiply the principal degree-one coordinate by `f`. -/
+theorem chainBoundary_step (f : R) (n : ℕ) :
+    KoszulComplex.powerStep (fun _ : Fin 1 => f) n ≫ chainBoundary f n =
+      chainBoundary f (n + 1) ≫
+        (HomologicalComplex.single (ModuleCat R) (ComplexShape.down ℕ) 1).map
+          (f • 𝟙 (ModuleCat.of R R)) := by
+  apply HomologicalComplex.to_single_hom_ext
+  simp only [HomologicalComplex.comp_f, chainBoundary, HomologicalComplex.mkHomToSingle_f,
+    HomologicalComplex.single_map_f_self, boundaryComponent, Category.assoc,
+    Iso.inv_hom_id_assoc]
+  change ModuleCat.exteriorPower.map
+      (ModuleCat.ofHom (KoszulComplex.powMapLinear (fun _ : Fin 1 => f) (n + 1) (n + 2))) 1 ≫
+        (ModuleCat.exteriorPower.iso₁ (ModuleCat.of R (Fin 1 → R))).hom ≫
+          ModuleCat.ofHom (LinearMap.proj (0 : Fin 1)) ≫ _ = _
+  rw [ModuleCat.exteriorPower.iso₁_hom_naturality_assoc]
+  congr 1
+  ext x
+  simpa [KoszulComplex.powMapLinear_apply, smul_eq_mul] using
+    (HomologicalComplex.singleObjXSelf (ComplexShape.down ℕ) 1
+      (ModuleCat.of R R)).inv.hom.map_smul f ((Pi.single x (1 : R) : Fin 1 → R) 0)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The principal Koszul boundary is multiplied by `f` under the adjacent power transition. -/
+theorem cochainBoundary_step (f : R) (n : ℕ) :
+    cochainStep (fun _ : Fin 1 => f) n ≫ cochainBoundary f n =
+      cochainBoundary f (n + 1) ≫
+        (CochainComplex.singleFunctor (ModuleCat R) (-1 : ℤ)).map
+          (f • 𝟙 (ModuleCat.of R R)) := by
+  let E := ComplexShape.embeddingDownNat.extendFunctor (ModuleCat R)
+  let e := HomologicalComplex.extendSingleIso ComplexShape.embeddingDownNat
+    (ModuleCat.of R R) (1 : ℕ) (-1 : ℤ) rfl
+  change E.map (KoszulComplex.powerStep (fun _ : Fin 1 => f) n) ≫
+      (E.map (chainBoundary f n) ≫ e.hom) =
+    (E.map (chainBoundary f (n + 1)) ≫ e.hom) ≫ _
+  rw [← Category.assoc, ← Functor.map_comp, chainBoundary_step, Functor.map_comp,
+    Category.assoc, Category.assoc]
+  congr 1
+  apply HomologicalComplex.to_single_hom_ext
+  dsimp only [E, e, HomologicalComplex.comp_f, ComplexShape.Embedding.extendFunctor]
+  rw [HomologicalComplex.extendMap_f _ _ (i := 1) (i' := (-1 : ℤ)) rfl]
+  simp [HomologicalComplex.extendSingleIso_hom_f,
+    HomologicalComplex.single_map_f_self, Category.assoc,
+    Linear.comp_smul, Linear.smul_comp]
+  rfl
+
+/-- The principal Koszul boundary in the derived category. The minus sign agrees with
+mathlib's standard cone triangle, whose last map is `-mappingCone.fst`. -/
+def derivedBoundary (f : R) (n : ℕ) :
+    derivedStage (fun _ : Fin 1 => f) n ⟶
+      ((DerivedCategory.singleFunctor (ModuleCat R) (0 : ℤ)).obj
+        (ModuleCat.of R R))⟦(1 : ℤ)⟧ :=
+  -(DerivedCategory.Q.map (cochainBoundary f n) ≫
+    ((DerivedCategory.singleFunctors (ModuleCat R)).shiftIso
+      (1 : ℤ) (-1 : ℤ) 0 (by decide)).inv.app (ModuleCat.of R R))
+
+/-- The boundary chain map recovers the specified degree-one coordinate. -/
+theorem chainBoundary_f_one (f : R) (n : ℕ) :
+    (chainBoundary f n).f 1 = boundaryComponent f n ≫
+      (HomologicalComplex.singleObjXSelf (ComplexShape.down ℕ) 1
+        (ModuleCat.of R R)).inv := by
+  apply HomologicalComplex.mkHomToSingle_f
+
+end Principal
+
+namespace BaseChange
+
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
+
+open CategoryTheory.Limits
+
+section MapExtend
+
+variable {C D : Type*} [Category C] [Category D]
+  [HasZeroMorphisms C] [HasZeroObject C] [HasZeroMorphisms D] [HasZeroObject D]
+  {α β : Type*} {c : ComplexShape α} {c' : ComplexShape β}
+  (F : C ⥤ D) [F.PreservesZeroMorphisms]
+  (K : HomologicalComplex C c) (e : c.Embedding c')
+
+/-- A zero-preserving functor commutes with the specified option-indexed
+zero extension. This construction has no proof-dependent branches. -/
+def mapExtendOptionXIso (i : Option α) :
+    F.obj (HomologicalComplex.extend.X K i) ≅
+      HomologicalComplex.extend.X ((F.mapHomologicalComplex c).obj K) i :=
+  match i with
+  | none => IsZero.iso (F.map_isZero (isZero_zero C)) (isZero_zero D)
+  | some _ => Iso.refl _
+
+/-- Computation on a retained option coordinate. -/
+theorem mapExtendOptionXIso_hom {i : Option α} {k : α} (h : i = some k) :
+    (mapExtendOptionXIso F K i).hom =
+      F.map (HomologicalComplex.extend.XIso K h).hom ≫
+        (HomologicalComplex.extend.XIso ((F.mapHomologicalComplex c).obj K) h).inv := by
+  subst i
+  simp [mapExtendOptionXIso, HomologicalComplex.extend.XIso]
+  rfl
+
+/-- A zero-preserving functor commutes with extension by zero in every degree.
+The coordinate is indexed by the embedding's specified partial inverse. -/
+def mapExtendXIso (p : β) :
+    F.obj ((K.extend e).X p) ≅ (((F.mapHomologicalComplex c).obj K).extend e).X p :=
+  mapExtendOptionXIso F K (e.r p)
+
+/-- The degree comparison on the image is exactly the original component comparison. -/
+theorem mapExtendXIso_hom {k : α} {p : β} (h : e.f k = p) :
+    (mapExtendXIso F K e p).hom =
+      F.map (K.extendXIso e h).hom ≫
+        (((F.mapHomologicalComplex c).obj K).extendXIso e h).inv :=
+  mapExtendOptionXIso_hom F K (e.r_eq_some h)
+
+/-- Extension by zero uses the same differentials after applying the functor. -/
+theorem mapExtendXIso_comm (p q : β) :
+    (mapExtendXIso F K e p).hom ≫
+        (((F.mapHomologicalComplex c).obj K).extend e).d p q =
+      F.map ((K.extend e).d p q) ≫ (mapExtendXIso F K e q).hom := by
+  cases hp : e.r p with
+  | none => exact (F.map_isZero (K.isZero_extend_X' e p hp)).eq_of_src _ _
+  | some a =>
+    cases hq : e.r q with
+    | none => exact (((F.mapHomologicalComplex c).obj K).isZero_extend_X' e q hq).eq_of_tgt _ _
+    | some b =>
+      have ha := e.f_eq_of_r_eq_some hp
+      have hb := e.f_eq_of_r_eq_some hq
+      rw [mapExtendXIso_hom F K e ha, mapExtendXIso_hom F K e hb,
+        K.extend_d_eq e ha hb, ((F.mapHomologicalComplex c).obj K).extend_d_eq e ha hb]
+      simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_assoc]
+      rw [← F.map_comp_assoc (K.extendXIso e hb).inv (K.extendXIso e hb).hom]
+      simp only [Iso.inv_hom_id, F.map_id, Category.id_comp,
+        Functor.mapHomologicalComplex_obj_d]
+
+/-- The canonical comparison between the two actual extended complexes. -/
+def mapExtendIso :
+    ((F.mapHomologicalComplex c').obj (K.extend e)) ≅
+      (((F.mapHomologicalComplex c).obj K).extend e) :=
+  HomologicalComplex.Hom.isoOfComponents (mapExtendXIso F K e)
+    (fun p q _ ↦ mapExtendXIso_comm F K e p q)
+
+variable (L : HomologicalComplex C c') [e.IsRelIff]
+
+/-- The functor comparison for the actual stupid truncation. -/
+def mapStupidTruncIso :
+    ((F.mapHomologicalComplex c').obj (L.stupidTrunc e)) ≅
+      (((F.mapHomologicalComplex c').obj L).stupidTrunc e) :=
+  mapExtendIso F (L.restriction e) e
+
+/-- The truncation comparison is the identity on every retained coordinate. -/
+theorem mapStupidTruncIso_hom_f {k : α} {p : β} (h : e.f k = p) :
+    (mapStupidTruncIso F e L).hom.f p ≫
+        (((F.mapHomologicalComplex c').obj L).stupidTruncXIso e h).hom =
+      F.map (L.stupidTruncXIso e h).hom := by
+  subst p
+  change (mapExtendXIso F (L.restriction e) e (e.f k)).hom ≫ _ = _
+  rw [mapExtendXIso_hom F (L.restriction e) e rfl]
+  simp only [HomologicalComplex.stupidTruncXIso, Functor.mapHomologicalComplex_obj_X,
+    HomologicalComplex.restriction_X, Iso.trans_hom, eqToIso_refl, Iso.refl_hom,
+    Category.comp_id, Functor.map_comp, Functor.map_id, Category.assoc]
+  change F.map ((L.restriction e).extendXIso e (rfl : e.f k = e.f k)).hom ≫
+    (((F.mapHomologicalComplex c).obj (L.restriction e)).extendXIso e rfl).inv ≫
+    (((F.mapHomologicalComplex c).obj (L.restriction e)).extendXIso e rfl).hom = _
+  exact (congrArg (fun z ↦
+      F.map ((L.restriction e).extendXIso e (rfl : e.f k = e.f k)).hom ≫ z)
+        ((((F.mapHomologicalComplex c).obj (L.restriction e)).extendXIso e rfl).inv_hom_id)).trans
+    (Category.comp_id _)
+
+end MapExtend
+
+section MapShift
+
+variable {C D : Type*} [Category C] [Category D] [Preadditive C] [Preadditive D]
+    (F : C ⥤ D) [F.Additive]
+
+/-- The shift comparison preserves the specified identification of a shifted coordinate. -/
+theorem mapShiftXIso_hom (K : CochainComplex C ℤ) (n i p : ℤ) (h : p = i + n) :
+    ((F.mapCochainComplexShiftIso n).app K).hom.f i ≫
+        (CochainComplex.shiftFunctorObjXIso
+          ((F.mapHomologicalComplex (.up ℤ)).obj K) n i p h).hom =
+      F.map (CochainComplex.shiftFunctorObjXIso K n i p h).hom := by
+  subst p
+  simp [Functor.mapCochainComplexShiftIso, CochainComplex.shiftFunctorObjXIso,
+    HomologicalComplex.XIsoOfEq]
+
+end MapShift
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- Scalar extension of the actual chain-to-cochain powered stage. -/
+def poweredCochainIso {r : ℕ} (f : Fin r → A) (n : ℕ) :
+    ((ModuleCat.extendScalars (algebraMap A B)).mapHomologicalComplex (.up ℤ)).obj
+        (cochainStage f n) ≅
+      cochainStage (fun j ↦ algebraMap A B (f j)) n :=
+  mapExtendIso (ModuleCat.extendScalars (algebraMap A B))
+      (KoszulComplex.powerComplex f n) ComplexShape.embeddingDownNat ≪≫
+    (ComplexShape.embeddingDownNat.extendFunctor (ModuleCat B)).mapIso
+      (KoszulComplex.BaseChange.poweredChainIso (B := B) f n)
+
+/-- On every retained degree, the cochain comparison is the specified chain comparison. -/
+theorem poweredCochainIso_hom_f {r : ℕ} (f : Fin r → A) (n k : ℕ) (p : ℤ)
+    (hp : ComplexShape.embeddingDownNat.f k = p) :
+    (poweredCochainIso (B := B) f n).hom.f p ≫
+        ((KoszulComplex.powerComplex (fun j ↦ algebraMap A B (f j)) n).extendXIso
+          ComplexShape.embeddingDownNat hp).hom =
+      (ModuleCat.extendScalars (algebraMap A B)).map
+          ((KoszulComplex.powerComplex f n).extendXIso
+            ComplexShape.embeddingDownNat hp).hom ≫
+        (KoszulComplex.BaseChange.poweredChainIso (B := B) f n).hom.f k := by
+  change ((mapExtendXIso (ModuleCat.extendScalars (algebraMap A B))
+      (KoszulComplex.powerComplex f n) ComplexShape.embeddingDownNat p).hom ≫
+    (HomologicalComplex.extendMap
+      (KoszulComplex.BaseChange.poweredChainIso (B := B) f n).hom
+      ComplexShape.embeddingDownNat).f p) ≫ _ = _
+  rw [mapExtendXIso_hom _ _ _ hp, HomologicalComplex.extendMap_f _ _ hp]
+  simp [Category.assoc]
+
+/-- Scalar extension of the actual shifted, stupid-truncated ideal stage. -/
+def poweredIdealIso {r : ℕ} (f : Fin r → A) (n : ℕ) :
+    ((ModuleCat.extendScalars (algebraMap A B)).mapHomologicalComplex (.up ℤ)).obj
+        (idealStage f n) ≅
+      idealStage (fun j ↦ algebraMap A B (f j)) n :=
+  ((ModuleCat.extendScalars (algebraMap A B)).mapCochainComplexShiftIso (-1)).app
+      ((cochainStage f n).stupidTrunc (ComplexShape.embeddingUpIntLE (-1))) ≪≫
+    (shiftFunctor (CochainComplex (ModuleCat B) ℤ) (-1 : ℤ)).mapIso
+      (mapStupidTruncIso (ModuleCat.extendScalars (algebraMap A B))
+          (ComplexShape.embeddingUpIntLE (-1)) (cochainStage f n) ≪≫
+        ((ComplexShape.embeddingUpIntLE (-1)).stupidTruncFunctor
+          (ModuleCat B)).mapIso (poweredCochainIso (B := B) f n))
+
+/-- The canonical scalar-extension comparison for the regular module. -/
+def regularModuleIso :
+    (ModuleCat.extendScalars (algebraMap A B)).obj (ModuleCat.of A A) ≅
+      ModuleCat.of B B :=
+  ModuleCat.ExtendScalars.tensorIso _ ≪≫
+    (TensorProduct.AlgebraTensorModule.rid A B B).toModuleIso
+
+/-- The canonical comparison for the actual degree-zero unit complex. -/
+def unitIso :
+    ((ModuleCat.extendScalars (algebraMap A B)).mapHomologicalComplex (.up ℤ)).obj
+        (unitSource (R := A)) ≅ unitSource (R := B) :=
+  mapExtendIso (ModuleCat.extendScalars (algebraMap A B))
+      ((ChainComplex.single₀ (ModuleCat A)).obj (ModuleCat.of A A))
+        ComplexShape.embeddingDownNat ≪≫
+    (ComplexShape.embeddingDownNat.extendFunctor (ModuleCat B)).mapIso
+      (((HomologicalComplex.singleMapHomologicalComplex
+        (ModuleCat.extendScalars (algebraMap A B)) (.down ℕ) 0).app
+          (ModuleCat.of A A)) ≪≫
+        (ChainComplex.single₀ (ModuleCat B)).mapIso (regularModuleIso (A := A) (B := B)))
+
+end BaseChange
 
 end KoszulComplex.PowerTower

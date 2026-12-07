@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
@@ -33,8 +27,8 @@ namespace SheafOfModules
 abbrev adequateProperty (S : Scheme.{u}) (τ : StandardTopology) :
     ObjectProperty
       (RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ S)) :=
-  @IsAdequateWith S τ ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-    (@affineEvaluationUnderlyingLifted S τ)
+  @IsAdequateWith S τ ModuleValuedFunctor.tensorExtensionLifted
+    (@affineEvaluationLifted S τ)
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Adequacy is invariant under isomorphisms of module sheaves. -/
@@ -43,14 +37,77 @@ theorem adequateProperty_of_iso (S : Scheme.{u}) (τ : StandardTopology)
     (e : F ≅ G) (hF : adequateProperty S τ F) : adequateProperty S τ G := by
   rcases hF with ⟨ι, A, f, hcover, h⟩
   refine ⟨ι, A, f, hcover, fun i ↦ ?_⟩
+  letI : Category (ModuleValuedFunctor.{u, u + 1} (A i)) :=
+    ModuleValuedFunctor.category
   rcases h i with ⟨M, N, g, ⟨a⟩⟩
-  let e' := (SheafOfModules.forget _ ⋙ PresheafOfModules.toPresheaf _).mapIso e
-  let evalIso : affineEvaluationUnderlyingLifted F (A i) (f i) ≅
-      affineEvaluationUnderlyingLifted G (A i) (f i) :=
-    NatIso.ofComponents
-      (fun B ↦ ((CategoryTheory.evaluation _ AddCommGrpCat.{u + 1}).obj
-        (Opposite.op (affineObject (f i) B))).mapIso e')
-      (fun g ↦ e'.hom.naturality (affineObjectMap (f i) g).op)
+  let e' := (SheafOfModules.forget _).mapIso e
+  let evalIso : affineEvaluationLifted F (A i) (f i) ≅
+      affineEvaluationLifted G (A i) (f i) := by
+    let hom : ModuleValuedFunctor.Hom
+        (affineEvaluationLifted F (A i) (f i))
+        (affineEvaluationLifted G (A i) (f i)) :=
+      { app := fun B ↦
+          (ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+            ((PresheafOfModules.evaluation _
+              (Opposite.op (affineObject (f i) B))).map e'.hom)
+        naturality := by
+          intro B B' k x
+          exact (congrArg (fun q ↦ q x)
+            (e'.hom.naturality (affineObjectMap (f i) k).op)).symm }
+    let inv : ModuleValuedFunctor.Hom
+        (affineEvaluationLifted G (A i) (f i))
+        (affineEvaluationLifted F (A i) (f i)) :=
+      { app := fun B ↦
+          (ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+            ((PresheafOfModules.evaluation _
+              (Opposite.op (affineObject (f i) B))).map e'.inv)
+        naturality := by
+          intro B B' k x
+          exact (congrArg (fun q ↦ q x)
+            (e'.inv.naturality (affineObjectMap (f i) k).op)).symm }
+    exact
+      { hom := hom
+        inv := inv
+        hom_inv_id := by
+          apply ModuleValuedFunctor.hom_ext
+          intro B
+          ext x
+          change
+            ((ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+                ((PresheafOfModules.evaluation _
+                  (Opposite.op (affineObject (f i) B))).map e'.hom) ≫
+              (ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+                ((PresheafOfModules.evaluation _
+                  (Opposite.op (affineObject (f i) B))).map e'.inv)) x = x
+          have hcomp := congrArg
+            (fun q ↦ q.app (Opposite.op (affineObject (f i) B)) x)
+            e'.hom_inv_id
+          change
+            (ConcreteCategory.hom
+                (e'.inv.app (Opposite.op (affineObject (f i) B))))
+                (ConcreteCategory.hom
+                  (e'.hom.app (Opposite.op (affineObject (f i) B))) x) = x at hcomp
+          exact hcomp
+        inv_hom_id := by
+          apply ModuleValuedFunctor.hom_ext
+          intro B
+          ext x
+          change
+            ((ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+                ((PresheafOfModules.evaluation _
+                  (Opposite.op (affineObject (f i) B))).map e'.inv) ≫
+              (ModuleCat.restrictScalars (affineObjectRingHom (f i) B).hom).map
+                ((PresheafOfModules.evaluation _
+                  (Opposite.op (affineObject (f i) B))).map e'.hom)) x = x
+          have hcomp := congrArg
+            (fun q ↦ q.app (Opposite.op (affineObject (f i) B)) x)
+            e'.inv_hom_id
+          change
+            (ConcreteCategory.hom
+                (e'.hom.app (Opposite.op (affineObject (f i) B))))
+                (ConcreteCategory.hom
+                  (e'.inv.app (Opposite.op (affineObject (f i) B))) x) = x at hcomp
+          exact hcomp }
   exact ⟨M, N, g, ⟨evalIso.symm ≪≫ a⟩⟩
 
 /-- The degreewise adequate object property on the unbounded derived module category. -/
@@ -73,8 +130,8 @@ namespace DerivedAdeq
 /-- Every homology module of an object of `DerivedAdeq S τ` is adequate. -/
 theorem homology_isAdequate (S : Scheme.{u}) (τ : StandardTopology)
     (K : DerivedAdeq S τ) (n : ℤ) :
-    IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-      affineEvaluationUnderlyingLifted
+    IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+      affineEvaluationLifted
       ((@DerivedCategory.homologyFunctor
         (RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ S)) _ _
         (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
@@ -240,7 +297,7 @@ noncomputable def toFppfHom_isFlat (τ : StandardTopology) (S : Scheme.{u}) :
     @RingedSite.Hom.IsFlat.{u + 1, u + 1, u, u + 1, u, u} _ _
       (toFppfHom τ S) (toFppfHom_modulePushforwardIsRightAdjoint τ S) := by
   letI := toFppfHom_modulePushforwardIsRightAdjoint τ S
-  exact ⟨toFppfHom_pullback_exact τ S⟩
+  exact ⟨inferInstance, toFppfHom_pullback_exact τ S⟩
 
 end AlgebraicGeometry.StandardTopology.Big
 

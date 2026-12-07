@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Adjunction.ProjectionFormula
@@ -74,7 +68,8 @@ theorem of_spec
         ((tensorC.obj (L₀.obj K)).obj (H₀.obj M))
         ((tensorD.obj K).obj M)).symm
         (of supportAdj tensorC tensorD K M ambient) =
-      ambient := sorry
+      ambient := by
+  exact (supportAdj.homEquiv _ _).symm_apply_apply ambient
 
 /-- Apply the supporting left adjoint to the pointwise support mate and recover the ambient map. -/
 @[stacks 0G75 "pointwise tensor support mate counit square"]
@@ -88,7 +83,10 @@ theorem of_comp_counit
         (tensorD.obj K).obj M) :
     P₀.map (of supportAdj tensorC tensorD K M ambient) ≫
         supportAdj.counit.app ((tensorD.obj K).obj M) =
-      ambient := sorry
+      ambient := by
+  change (supportAdj.homEquiv _ _).symm
+      ((supportAdj.homEquiv _ _) ambient) = ambient
+  exact (supportAdj.homEquiv _ _).symm_apply_apply ambient
 
 end SupportTensor
 
@@ -124,7 +122,8 @@ theorem supportTensorOfFunctors_spec
         ((tensorC.obj (L₀.obj K)).obj (H₀.obj M))
         ((tensorD.obj K).obj M)).symm
         (supportTensorOfFunctors supportAdj tensorC tensorD ambient K M) =
-      ambient K M := sorry
+      ambient K M := by
+  exact (supportAdj.homEquiv _ _).symm_apply_apply (ambient K M)
 
 /-- The counit square for `supportTensorOfFunctors`. -/
 @[stacks 0G75 "explicit tensor support counit square"]
@@ -140,7 +139,13 @@ theorem supportTensorOfFunctors_commSq
       (P₀.map (supportTensorOfFunctors supportAdj tensorC tensorD ambient K M))
       (ambient K M)
       (supportAdj.counit.app ((tensorD.obj K).obj M))
-      (𝟙 ((tensorD.obj K).obj M)) := sorry
+      (𝟙 ((tensorD.obj K).obj M)) := by
+  constructor
+  change P₀.map (SupportTensor.of supportAdj tensorC tensorD K M (ambient K M)) ≫
+      supportAdj.counit.app ((tensorD.obj K).obj M) =
+    ambient K M ≫ 𝟙 ((tensorD.obj K).obj M)
+  rw [Category.comp_id]
+  exact SupportTensor.of_comp_counit supportAdj tensorC tensorD K M (ambient K M)
 
 /-- The equality form of `supportTensorOfFunctors_commSq`. -/
 @[stacks 0G75 "explicit tensor support counit equation"]
@@ -154,7 +159,10 @@ theorem supportTensorOfFunctors_comp_counit
     (K M : D₀) :
     P₀.map (supportTensorOfFunctors supportAdj tensorC tensorD ambient K M) ≫
         supportAdj.counit.app ((tensorD.obj K).obj M) =
-      ambient K M := sorry
+      ambient K M := by
+  change (supportAdj.homEquiv _ _).symm
+      ((supportAdj.homEquiv _ _) (ambient K M)) = ambient K M
+  exact (supportAdj.homEquiv _ _).symm_apply_apply (ambient K M)
 
 namespace supportTensorOfFunctors
 
@@ -172,7 +180,9 @@ noncomputable def natTrans
       Functor.uncurry.obj tensorD ⋙ H₀ where
   app KM := SupportTensor.of supportAdj tensorC tensorD KM.1 KM.2
     (ambient.app (KM.1, KM.2))
-  naturality := sorry
+  naturality X Y f := by
+    apply supportAdj.homEquiv_naturality_left_square
+    exact ambient.naturality f
 
 /-- The component of `supportTensorOfFunctors.natTrans` is the pointwise explicit tensor mate. -/
 @[stacks 0G75 "explicit tensor support natural transformation component"]
@@ -212,7 +222,8 @@ theorem ofMonoidal_spec
     (K M : D)
     (ambient : P.obj ((L.obj K) ⊗ (H.obj M)) ⟶ K ⊗ M) :
     (supportAdj.homEquiv ((L.obj K) ⊗ (H.obj M)) (K ⊗ M)).symm
-        (ofMonoidal supportAdj K M ambient) = ambient := sorry
+        (ofMonoidal supportAdj K M ambient) = ambient := by
+  exact (supportAdj.homEquiv _ _).symm_apply_apply ambient
 
 /-- Applying the supporting left adjoint to the pointwise monoidal support mate recovers its map. -/
 @[stacks 0G75 "pointwise tensor support mate counit equation"]
@@ -220,7 +231,10 @@ theorem ofMonoidal_comp_counit
     (supportAdj : P ⊣ H)
     (K M : D)
     (ambient : P.obj ((L.obj K) ⊗ (H.obj M)) ⟶ K ⊗ M) :
-    P.map (ofMonoidal supportAdj K M ambient) ≫ supportAdj.counit.app (K ⊗ M) = ambient := sorry
+    P.map (ofMonoidal supportAdj K M ambient) ≫ supportAdj.counit.app (K ⊗ M) = ambient := by
+  change (supportAdj.homEquiv _ _).symm
+      ((supportAdj.homEquiv _ _) ambient) = ambient
+  exact (supportAdj.homEquiv _ _).symm_apply_apply ambient
 
 end SupportTensor
 
@@ -246,7 +260,8 @@ theorem supportTensorOf_spec
       P.obj ((L.obj K) ⊗ (H.obj M)) ⟶ K ⊗ M)
     (K M : D) :
     (supportAdj.homEquiv ((L.obj K) ⊗ (H.obj M)) (K ⊗ M)).symm
-        (supportTensorOf supportAdj ambient K M) = ambient K M := sorry
+        (supportTensorOf supportAdj ambient K M) = ambient K M := by
+  exact (supportAdj.homEquiv _ _).symm_apply_apply (ambient K M)
 
 /-- Applying the supporting left adjoint to the mate of an ambient map and then the counit
 recovers that ambient map. -/
@@ -260,7 +275,12 @@ theorem supportTensorOf_commSq
       (P.map (supportTensorOf supportAdj ambient K M))
       (ambient K M)
       (supportAdj.counit.app (K ⊗ M))
-      (𝟙 (K ⊗ M)) := sorry
+      (𝟙 (K ⊗ M)) := by
+  constructor
+  change P.map (SupportTensor.ofMonoidal supportAdj K M (ambient K M)) ≫
+      supportAdj.counit.app (K ⊗ M) = ambient K M ≫ 𝟙 (K ⊗ M)
+  rw [Category.comp_id]
+  exact SupportTensor.ofMonoidal_comp_counit supportAdj K M (ambient K M)
 
 /-- Equality form of `supportTensorOf_commSq`. -/
 @[stacks 0G75 "tensor product with support from an ambient map counit equation"]
@@ -270,7 +290,10 @@ theorem supportTensorOf_comp_counit
       P.obj ((L.obj K) ⊗ (H.obj M)) ⟶ K ⊗ M)
     (K M : D) :
     P.map (supportTensorOf supportAdj ambient K M) ≫ supportAdj.counit.app (K ⊗ M) =
-      ambient K M := sorry
+      ambient K M := by
+  change (supportAdj.homEquiv _ _).symm
+      ((supportAdj.homEquiv _ _) (ambient K M)) = ambient K M
+  exact (supportAdj.homEquiv _ _).symm_apply_apply (ambient K M)
 
 section
 
@@ -296,7 +319,60 @@ noncomputable def supportTensorPushNatTrans :
     (Functor.prod L H ⋙ MonoidalCategory.tensor C) ⋙ P ⟶
       MonoidalCategory.tensor D where
   app KM := supportTensorPush pullAdj supportAdj KM.1 KM.2
-  naturality _ _ _ := sorry
+  naturality X Y f := by
+    change P.map (L.map f.1 ⊗ₘ H.map f.2) ≫
+        ((pullAdj.projectionFormulaIso Y.1 (H.obj Y.2)).inv ≫
+          (𝟙 Y.1 ⊗ₘ supportAdj.counit.app Y.2)) =
+      ((pullAdj.projectionFormulaIso X.1 (H.obj X.2)).inv ≫
+          (𝟙 X.1 ⊗ₘ supportAdj.counit.app X.2)) ≫
+        (f.1 ⊗ₘ f.2)
+    have hK :
+        P.map (L.map f.1 ⊗ₘ 𝟙 (H.obj X.2)) ≫
+            (pullAdj.projectionFormulaIso Y.1 (H.obj X.2)).inv =
+          (pullAdj.projectionFormulaIso X.1 (H.obj X.2)).inv ≫
+            (f.1 ⊗ₘ 𝟙 (P.obj (H.obj X.2))) := by
+      apply (cancel_mono (pullAdj.projectionFormulaIso Y.1 (H.obj X.2)).hom).1
+      rw [Category.assoc, Category.assoc]
+      rw [CategoryTheory.Adjunction.projectionFormulaIso_hom pullAdj Y.1 (H.obj X.2)]
+      rw [pullAdj.projectionFormulaMate_natural_left]
+      rw [← CategoryTheory.Adjunction.projectionFormulaIso_hom pullAdj X.1 (H.obj X.2)]
+      simp
+      rw [← Category.assoc, pullAdj.projectionFormulaMateInv_comp]
+      simp
+    have hM :
+        P.map (𝟙 (L.obj Y.1) ⊗ₘ H.map f.2) ≫
+            (pullAdj.projectionFormulaIso Y.1 (H.obj Y.2)).inv =
+          (pullAdj.projectionFormulaIso Y.1 (H.obj X.2)).inv ≫
+            (𝟙 Y.1 ⊗ₘ P.map (H.map f.2)) := by
+      apply (cancel_mono (pullAdj.projectionFormulaIso Y.1 (H.obj Y.2)).hom).1
+      rw [Category.assoc, Category.assoc]
+      rw [CategoryTheory.Adjunction.projectionFormulaIso_hom pullAdj Y.1 (H.obj Y.2)]
+      rw [pullAdj.projectionFormulaMate_natural_right]
+      rw [← CategoryTheory.Adjunction.projectionFormulaIso_hom pullAdj Y.1 (H.obj X.2)]
+      simp
+      rw [← Category.assoc, pullAdj.projectionFormulaMateInv_comp]
+      simp
+    rw [← tensor_id_comp_id_tensor (H.map f.2) (L.map f.1)]
+    rw [Functor.map_comp]
+    simp only [Category.assoc]
+    slice_lhs 2 3 => rw [hM]
+    slice_lhs 1 2 => rw [hK]
+    simp only [Category.assoc]
+    slice_lhs 2 3 => rw [tensor_id_comp_id_tensor]
+    have hc := supportAdj.counit.naturality f.2
+    simp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj, Functor.id_map] at hc
+    have hTensor :
+        (f.1 ⊗ₘ P.map (H.map f.2)) ≫
+            (𝟙 Y.1 ⊗ₘ supportAdj.counit.app Y.2) =
+          (f.1 ⊗ₘ supportAdj.counit.app X.2) ≫ (𝟙 Y.1 ⊗ₘ f.2) := by
+      rw [tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
+      simp only [Category.comp_id, Category.id_comp]
+      exact congrArg (fun q => f.1 ⊗ₘ q) hc
+    slice_lhs 2 3 => rw [hTensor]
+    slice_lhs 2 3 => rw [tensorHom_comp_tensorHom]
+    slice_rhs 2 3 => rw [tensorHom_comp_tensorHom]
+    simp only [Category.comp_id, Category.id_comp]
+    rfl
 
 /-- Tensor products with support form a natural transformation in both ambient arguments. -/
 @[stacks 0G75 "tensor product with support natural transformation"]
@@ -304,7 +380,9 @@ noncomputable def supportTensorNatTrans :
     Functor.prod L H ⋙ MonoidalCategory.tensor C ⟶
       MonoidalCategory.tensor D ⋙ H where
   app KM := supportTensor pullAdj supportAdj KM.1 KM.2
-  naturality _ _ _ := sorry
+  naturality X Y f := by
+    apply supportAdj.homEquiv_naturality_left_square
+    exact (supportTensorPushNatTrans pullAdj supportAdj).naturality f
 
 /-- For a fixed ambient left factor, tensor products with support are natural in the supported
 right factor. -/
@@ -312,7 +390,23 @@ right factor. -/
 noncomputable def supportTensorLeftNatTrans (K : D) :
     H ⋙ tensorLeft (L.obj K) ⟶ tensorLeft K ⋙ H where
   app M := supportTensor pullAdj supportAdj K M
-  naturality _ _ _ := sorry
+  naturality M M' f := by
+    refine supportAdj.homEquiv_naturality_left_square
+      (f := L.obj K ◁ H.map f)
+      (g := supportTensorPush pullAdj supportAdj K M')
+      (h := supportTensorPush pullAdj supportAdj K M)
+      (k := K ◁ f) ?_
+    have h' := (supportTensorPushNatTrans pullAdj supportAdj).naturality
+      (Prod.mkHom (𝟙 K) f)
+    dsimp [supportTensorPushNatTrans] at h'
+    have hw :
+        P.map (𝟙 (L.obj K) ⊗ₘ H.map f) ≫
+            supportTensorPush pullAdj supportAdj K M' =
+          supportTensorPush pullAdj supportAdj K M ≫ (𝟙 K ⊗ₘ f) := by
+      convert h' using 1 <;>
+        simp only [Functor.prod_map, MonoidalCategory.tensor_map, L.map_id,
+          Functor.comp_obj, MonoidalCategory.tensor_obj, Functor.prod_obj] <;> rfl
+    simpa only [id_tensorHom] using hw
 
 /-- For a fixed supported right factor, tensor products with support are natural in the ambient
 left factor. -/
@@ -320,38 +414,61 @@ left factor. -/
 noncomputable def supportTensorRightNatTrans (M : D) :
     L ⋙ tensorRight (H.obj M) ⟶ tensorRight M ⋙ H where
   app K := supportTensor pullAdj supportAdj K M
-  naturality _ _ _ := sorry
+  naturality K K' f := by
+    refine supportAdj.homEquiv_naturality_left_square
+      (f := L.map f ▷ H.obj M)
+      (g := supportTensorPush pullAdj supportAdj K' M)
+      (h := supportTensorPush pullAdj supportAdj K M)
+      (k := f ▷ M) ?_
+    have h' := (supportTensorPushNatTrans pullAdj supportAdj).naturality
+      (Prod.mkHom f (𝟙 M))
+    dsimp [supportTensorPushNatTrans] at h'
+    have hw :
+        P.map (L.map f ⊗ₘ 𝟙 (H.obj M)) ≫
+            supportTensorPush pullAdj supportAdj K' M =
+          supportTensorPush pullAdj supportAdj K M ≫ (f ⊗ₘ 𝟙 M) := by
+      convert h' using 1 <;>
+        simp only [Functor.prod_map, MonoidalCategory.tensor_map, H.map_id,
+          Functor.comp_obj, MonoidalCategory.tensor_obj, Functor.prod_obj] <;> rfl
+    simpa only [tensorHom_id] using hw
 
 /-- The component of `supportTensorPushNatTrans` is the ambient tensor map. -/
 @[simp, stacks 0G75 "pushforward-side tensor map component"]
 theorem supportTensorPushNatTrans_app (K M : D) :
     (supportTensorPushNatTrans pullAdj supportAdj).app (K, M) =
-      supportTensorPush pullAdj supportAdj K M := sorry
+      supportTensorPush pullAdj supportAdj K M := by
+  rfl
 
 /-- The component of `supportTensorNatTrans` is the tensor product with support. -/
 @[simp, stacks 0G75 "tensor product with support component"]
 theorem supportTensorNatTrans_app (K M : D) :
     (supportTensorNatTrans pullAdj supportAdj).app (K, M) =
-      supportTensor pullAdj supportAdj K M := sorry
+      supportTensor pullAdj supportAdj K M := by
+  rfl
 
 /-- The component of the fixed-left tensor-with-support transformation is `supportTensor`. -/
 @[simp, stacks 0G75 "fixed-left tensor product with support component"]
 theorem supportTensorLeftNatTrans_app (K M : D) :
     (supportTensorLeftNatTrans pullAdj supportAdj K).app M =
-      supportTensor pullAdj supportAdj K M := sorry
+      supportTensor pullAdj supportAdj K M := by
+  rfl
 
 /-- The component of the fixed-right tensor-with-support transformation is `supportTensor`. -/
 @[simp, stacks 0G75 "fixed-right tensor product with support component"]
 theorem supportTensorRightNatTrans_app (K M : D) :
     (supportTensorRightNatTrans pullAdj supportAdj M).app K =
-      supportTensor pullAdj supportAdj K M := sorry
+      supportTensor pullAdj supportAdj K M := by
+  rfl
 
 /-- The mate specification for `supportTensor`. -/
 @[stacks 0G75 "tensor product with support mate specification"]
 theorem supportTensor_spec (K M : D) :
     (supportAdj.homEquiv ((L.obj K) ⊗ (H.obj M)) (K ⊗ M)).symm
         (supportTensor pullAdj supportAdj K M) =
-      supportTensorPush pullAdj supportAdj K M := sorry
+      supportTensorPush pullAdj supportAdj K M := by
+  simpa only [supportTensor] using
+    (SupportTensor.ofMonoidal_spec supportAdj K M
+      (supportTensorPush pullAdj supportAdj K M))
 
 /-- Applying the supporting left adjoint to `supportTensor` and then its counit recovers the
 ambient tensor map. -/
@@ -361,14 +478,26 @@ theorem supportTensor_commSq (K M : D) :
       (P.map (supportTensor pullAdj supportAdj K M))
       (supportTensorPush pullAdj supportAdj K M)
       (supportAdj.counit.app (K ⊗ M))
-      (𝟙 (K ⊗ M)) := sorry
+      (𝟙 (K ⊗ M)) := by
+  constructor
+  change P.map (SupportTensor.ofMonoidal supportAdj K M
+      (supportTensorPush pullAdj supportAdj K M)) ≫
+      supportAdj.counit.app (K ⊗ M) =
+    supportTensorPush pullAdj supportAdj K M ≫ 𝟙 (K ⊗ M)
+  rw [Category.comp_id]
+  exact SupportTensor.ofMonoidal_comp_counit supportAdj K M
+    (supportTensorPush pullAdj supportAdj K M)
 
 /-- Equality form of the counit square for `supportTensor`. -/
 @[stacks 0G75 "tensor product with support counit equation"]
 theorem supportTensor_comp_counit (K M : D) :
     P.map (supportTensor pullAdj supportAdj K M) ≫
         supportAdj.counit.app (K ⊗ M) =
-      supportTensorPush pullAdj supportAdj K M := sorry
+      supportTensorPush pullAdj supportAdj K M := by
+  change (supportAdj.homEquiv _ _).symm
+      ((supportAdj.homEquiv _ _) (supportTensorPush pullAdj supportAdj K M)) =
+        supportTensorPush pullAdj supportAdj K M
+  exact (supportAdj.homEquiv _ _).symm_apply_apply (supportTensorPush pullAdj supportAdj K M)
 
 end
 

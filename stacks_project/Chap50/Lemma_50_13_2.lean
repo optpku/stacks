@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.LerayHirsch.Absolute
@@ -38,11 +32,6 @@ every residue-field fiber induce, in every degree, the isomorphism
         (modulePushforwardToDerived.{u} (Cohomology.coefficientHom (fiberSquare sq y)))
         (ModuleQis.{u} (RingedSpace.DeRham.coefficientSite
           (f.fiberToSpecResidueField y).toLRSHom.toShHom))]
-      [MonoidalCategory (coefficientDerived a)]
-      [(DerivedCategory.Qh :
-        HomotopyCategory (coefficientModules a) (ComplexShape.up ℤ) ⥤
-          coefficientDerived a).Monoidal]
-      [CoefficientGlobalLaxMonoidal a]
       {N : ℕ} (n : Fin N → ℕ) (ξ : ∀ i, cohomology a (n i : ℤ))
       (hξ : IsAbsoluteFiberwiseBasis sq n ξ),
       ∀ q : ℤ, IsIso (cohomologyMap sq n ξ q))

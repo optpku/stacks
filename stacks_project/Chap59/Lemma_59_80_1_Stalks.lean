@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.StrictHenselian
@@ -22,8 +16,10 @@ namespace AlgebraicGeometry.Scheme
   ∀ (S : Scheme.{u}) [HasStrictlyHenselianStalks S] (x : S),
     StrictHenselianLocalRing (S.presheaf.stalk x))
 
+-- Tag 09AX requires strict henselianity at every local ring of the spectrum.
 #check (AlgebraicGeometry.Scheme.instHasStrictlyHenselianStalks_of_strictHenselianLocalRing :
-  ∀ {R : Type u} [CommRing R] [StrictHenselianLocalRing R],
+  ∀ {R : Type u} [CommRing R]
+    [∀ p : PrimeSpectrum R, StrictHenselianLocalRing (Localization.AtPrime p.asIdeal)],
     HasStrictlyHenselianStalks (Spec (.of R)))
 
 end AlgebraicGeometry.Scheme

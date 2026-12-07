@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.VanishingCycles.Cospecialization
@@ -37,7 +31,8 @@ def fiberToStrictHenselization :
 /-- The geometric-fibre inclusion preserves projection to the original scheme. -/
 theorem fiberToStrictHenselization_fst :
     fiberToStrictHenselization f s t point point_over ≫
-        pullback.fst f (StrictHenselization.toScheme S s) = pullback.fst f t.hom := sorry
+        pullback.fst f (StrictHenselization.toScheme S s) = pullback.fst f t.hom := by
+  exact pullback.lift_fst _ _ _
 
 /-- Iterated restriction through the strict-henselian base change identifies with
 restriction to the direct geometric fibre. -/
@@ -112,7 +107,7 @@ theorem cospecialization_eq (K : DerivedCategory.Plus (Coefficients X))
               (cospecializationBeta f s t point point_over K.obj))
           (closedFiberBeta_isIso f s t point point_over K)).inv ≫
           (fiberInverseImageIso f s s (StrictHenselization.closedPoint s)
-            (StrictHenselization.closedPoint_over s)).hom.app K.obj) := sorry
+            (StrictHenselization.closedPoint_over s)).hom.app K.obj) := rfl
 
 end AlgebraicGeometry.Scheme.Etale.Cohomology
 

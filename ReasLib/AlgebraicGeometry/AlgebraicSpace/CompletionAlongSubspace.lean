@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -52,7 +46,7 @@ theorem factorsThroughNeighbourhood_iff {S : Scheme.{u}} {X Z : AlgebraicSpace S
     factorsThroughNeighbourhood i n x ↔
       ∃ y : (Hom.InfinitesimalNeighbourhood.space i n).functorOfPoints.obj U,
         (Hom.InfinitesimalNeighbourhood.toAmbient i n).app U y = x :=
-  sorry
+  Iff.rfl
 
 /-- The image of a section of the `n`th infinitesimal neighbourhood under
 `Hom.InfinitesimalNeighbourhood.toAmbient i n` factors through that
@@ -63,15 +57,17 @@ theorem factorsThroughNeighbourhood_toAmbient {S : Scheme.{u}}
     (y : (Hom.InfinitesimalNeighbourhood.space i n).functorOfPoints.obj U) :
     factorsThroughNeighbourhood i n
       ((Hom.InfinitesimalNeighbourhood.toAmbient i n).app U y) :=
-  sorry
+  ⟨y, rfl⟩
 
 /-- Factoring through an infinitesimal neighbourhood is stable under
 precomposition with a morphism of schemes over `S`. -/
 theorem factorsThroughNeighbourhood_map {S : Scheme.{u}} {X Z : AlgebraicSpace S}
     (i : Z ⟶ X) [IsClosedImmersion i] (n : ℕ) {U V : (Over S)ᵒᵖ} (φ : U ⟶ V)
     {x : X.functorOfPoints.obj U} (hx : factorsThroughNeighbourhood i n x) :
-    factorsThroughNeighbourhood i n (X.functorOfPoints.map φ x) :=
-  sorry
+    factorsThroughNeighbourhood i n (X.functorOfPoints.map φ x) := by
+  obtain ⟨y, rfl⟩ := hx
+  exact ⟨(Hom.InfinitesimalNeighbourhood.space i n).functorOfPoints.map φ y,
+    (Hom.InfinitesimalNeighbourhood.toAmbient i n).naturality_apply φ y⟩
 
 /-- A Yoneda section of `X` fppf-locally factors through some infinitesimal
 neighbourhood of `i` when it does so after restriction along an fppf cover. -/
@@ -93,15 +89,20 @@ theorem fppfLocallyFactorsThroughNeighbourhood_iff {S : Scheme.{u}}
         Sieve.ofArrows cover π ∈ Scheme.fppfTopology.over S U.unop ∧
           ∀ j, ∃ n, factorsThroughNeighbourhood i n
             (X.functorOfPoints.map (π j).op x) :=
-  sorry
+  Iff.rfl
 
 /-- A section that factors through some infinitesimal neighbourhood fppf-locally
 factors through a neighbourhood. -/
 theorem fppfLocallyFactorsThroughNeighbourhood.of_stage {S : Scheme.{u}}
     {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i] {U : (Over S)ᵒᵖ}
     {x : X.functorOfPoints.obj U} (hx : ∃ n, factorsThroughNeighbourhood i n x) :
-    fppfLocallyFactorsThroughNeighbourhood i x :=
-  sorry
+    fppfLocallyFactorsThroughNeighbourhood i x := by
+  refine ⟨PUnit, fun _ => U.unop, fun _ => 𝟙 _, ?_, ?_⟩
+  · apply (Scheme.fppfTopology.over S).covering_of_eq_top
+    apply Sieve.id_mem_iff_eq_top.mp
+    exact Sieve.ofArrows_mk _ _ PUnit.unit
+  · intro j
+    simpa using hx
 
 /-- Fppf-local factoring through an infinitesimal neighbourhood is stable under
 precomposition with a morphism of schemes over `S`. -/
@@ -109,8 +110,26 @@ theorem fppfLocallyFactorsThroughNeighbourhood_map {S : Scheme.{u}}
     {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i]
     {U V : (Over S)ᵒᵖ} (φ : U ⟶ V) {x : X.functorOfPoints.obj U}
     (hx : fppfLocallyFactorsThroughNeighbourhood i x) :
-    fppfLocallyFactorsThroughNeighbourhood i (X.functorOfPoints.map φ x) :=
-  sorry
+    fppfLocallyFactorsThroughNeighbourhood i (X.functorOfPoints.map φ x) := by
+  obtain ⟨ι, cover, π, hcover, hstage⟩ := hx
+  refine ⟨ι, fun j => pullback φ.unop (π j),
+    fun j => pullback.fst φ.unop (π j), ?_, ?_⟩
+  · rw [Sieve.ofArrows_eq_pullback_of_isPullback π
+      (fun j => IsPullback.of_hasPullback φ.unop (π j))]
+    exact (Scheme.fppfTopology.over S).pullback_stable φ.unop hcover
+  · intro j
+    obtain ⟨n, hn⟩ := hstage j
+    refine ⟨n, ?_⟩
+    have he : (π j).op ≫ (pullback.snd φ.unop (π j)).op =
+        φ ≫ (pullback.fst φ.unop (π j)).op := by
+      simpa only [op_comp, Quiver.Hom.op_unop] using
+        congrArg Quiver.Hom.op
+          (pullback.condition (f := φ.unop) (g := π j)).symm
+    have h := factorsThroughNeighbourhood_map i n
+      (pullback.snd φ.unop (π j)).op hn
+    rw [← X.functorOfPoints.map_comp_apply, he,
+      X.functorOfPoints.map_comp_apply] at h
+    exact h
 
 /-- The completion of an algebraic space `X` along a closed subspace given by a
 closed immersion `i : Z ⟶ X`, as the fppf sheaf of morphisms into `X` that
@@ -147,13 +166,82 @@ theorem completionAlongSubspace_eq {S : Scheme.{u}} {X Z : AlgebraicSpace S}
     (completionAlongSubspace i).obj U =
       { x : X.functorOfPoints.obj U //
         fppfLocallyFactorsThroughNeighbourhood i x } :=
-  sorry
+  rfl
+
+/-- Membership in a subfunctor's fppf sheafification can be witnessed by a
+covering family indexed in the scheme universe. -/
+theorem mem_sheafify_iff_small_fppf_family {S : Scheme.{u}}
+    {F : (Over S)ᵒᵖ ⥤ Type u} (G : Subfunctor F) {U : (Over S)ᵒᵖ}
+    (x : F.obj U) :
+    x ∈ (G.sheafify (Scheme.fppfTopology.over S)).obj U ↔
+      ∃ (ι : Type u) (cover : ι → Over S) (π : (j : ι) → cover j ⟶ U.unop),
+        Sieve.ofArrows cover π ∈ Scheme.fppfTopology.over S U.unop ∧
+          ∀ j, F.map (π j).op x ∈ G.obj (op (cover j)) := by
+  constructor
+  · intro hx
+    change G.sieveOfSection x ∈ (Scheme.fppfTopology.over S) U.unop at hx
+    rw [GrothendieckTopology.mem_over_iff] at hx
+    obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology hx
+    refine ⟨𝒰.I₀, fun j => Over.mk (𝒰.f j ≫ U.unop.hom),
+      fun j => Over.homMk (𝒰.f j), ?_, ?_⟩
+    · rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+      exact 𝒰.mem_grothendieckTopology
+    · intro j
+      exact (Sieve.overEquiv_iff _ _).1 (h𝒰 _ _ (Presieve.ofArrows.mk j))
+  · rintro ⟨ι, cover, π, hcover, hmem⟩
+    change G.sieveOfSection x ∈ (Scheme.fppfTopology.over S) U.unop
+    apply (Scheme.fppfTopology.over S).superset_covering ?_ hcover
+    rw [Sieve.ofArrows, Sieve.generate_le_iff]
+    rintro V f ⟨j⟩
+    exact hmem j
+
+/-- The local neighbourhood predicate is membership in the sheafification of
+the union of the images of the named neighbourhood inclusions. -/
+theorem fppfLocallyFactorsThroughNeighbourhood_iff_mem_range_sheafify
+    {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i]
+    {U : (Over S)ᵒᵖ} (x : X.functorOfPoints.obj U) :
+    fppfLocallyFactorsThroughNeighbourhood i x ↔
+      x ∈ ((⨆ n, Subfunctor.range (Hom.InfinitesimalNeighbourhood.toAmbient i n)).sheafify
+        (Scheme.fppfTopology.over S)).obj U := by
+  rw [mem_sheafify_iff_small_fppf_family]
+  simp only [Subfunctor.iSup_obj, Set.mem_iUnion]
+  rfl
 
 /-- The completion along a closed subspace is an fppf sheaf on schemes over `S`. -/
 theorem isSheaf_completionAlongSubspace {S : Scheme.{u}}
     {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i] :
-    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (completionAlongSubspace i) :=
-  sorry
+    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (completionAlongSubspace i) := by
+  let G := (⨆ n, Subfunctor.range (Hom.InfinitesimalNeighbourhood.toAmbient i n)).sheafify
+    (Scheme.fppfTopology.over S)
+  let e : completionAlongSubspace i ≅ G.toFunctor :=
+    { hom :=
+        { app := fun U => ofHom fun x =>
+            ⟨x.val, (fppfLocallyFactorsThroughNeighbourhood_iff_mem_range_sheafify i x.val).1
+              x.property⟩
+          naturality := by intros; rfl }
+      inv :=
+        { app := fun U => ofHom fun x =>
+            ⟨x.val, (fppfLocallyFactorsThroughNeighbourhood_iff_mem_range_sheafify i x.val).2
+              x.property⟩
+          naturality := by intros; rfl }
+      hom_inv_id := by
+        apply NatTrans.ext
+        funext U
+        apply ConcreteCategory.hom_ext
+        intro x
+        apply Subtype.ext
+        rfl
+      inv_hom_id := by
+        apply NatTrans.ext
+        funext U
+        apply ConcreteCategory.hom_ext
+        intro x
+        apply Subtype.ext
+        rfl }
+  apply (Presheaf.isSheaf_of_iso_iff e).2
+  rw [isSheaf_iff_isSheaf_of_type]
+  exact Subfunctor.sheafify_isSheaf _
+    ((isSheaf_iff_isSheaf_of_type _ _).1 X.isSheaf)
 
 /-- The completion of an algebraic space along a closed subspace is a formal
 algebraic space. -/
@@ -171,7 +259,7 @@ theorem exists_presentation_completionAlongSubspace {S : Scheme.{u}}
       (σ : yoneda.obj R ⟶ pullback π π),
         Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) π ∧
           Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) σ :=
-  sorry
+  FormalAlgebraicSpace.IsFormalAlgebraicSpace.exists_presentation
 
 namespace completionAlongSubspace
 
@@ -181,21 +269,36 @@ def ι {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
     [IsClosedImmersion i] :
     completionAlongSubspace i ⟶ X.functorOfPoints where
   app _ := ofHom Subtype.val
-  naturality := sorry
+  naturality := by
+    intro U V φ
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- Components of `ι i` are the subtype projections of
 `completionAlongSubspace i`. -/
 theorem ι_app {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
     [IsClosedImmersion i] (U : (Over S)ᵒᵖ) :
     (ι i).app U = ofHom Subtype.val :=
-  sorry
+  rfl
+
+/-- The inclusion of the completion into its ambient functor is a monomorphism. -/
+theorem mono_ι {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
+    [IsClosedImmersion i] : Mono (ι i) := by
+  letI : ∀ U, Mono ((ι i).app U) := fun U =>
+    (CategoryTheory.mono_iff_injective _).2 Subtype.val_injective
+  exact NatTrans.mono_of_mono_app (ι i)
 
 /-- A Yoneda section of `X` fppf-locally factors through some infinitesimal
 neighbourhood of `i` if and only if it lifts through `ι i`. -/
 theorem exists_lift {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
     [IsClosedImmersion i] {U : (Over S)ᵒᵖ} (x : X.functorOfPoints.obj U) :
-    fppfLocallyFactorsThroughNeighbourhood i x ↔ ∃ y, (ι i).app U y = x :=
-  sorry
+    fppfLocallyFactorsThroughNeighbourhood i x ↔ ∃ y, (ι i).app U y = x := by
+  constructor
+  · intro hx
+    exact ⟨⟨x, hx⟩, rfl⟩
+  · rintro ⟨y, rfl⟩
+    exact y.property
 
 /-- The canonical morphism from the `n`th infinitesimal neighbourhood of a closed
 immersion into the formal completion along that closed subspace. -/
@@ -208,22 +311,40 @@ def fromStage {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
       ⟨(Hom.InfinitesimalNeighbourhood.toAmbient i n).app U y,
         fppfLocallyFactorsThroughNeighbourhood.of_stage i
           ⟨n, factorsThroughNeighbourhood_toAmbient i n y⟩⟩
-  naturality := sorry
+  naturality := by
+    intro U V φ
+    apply ConcreteCategory.hom_ext
+    intro y
+    apply Subtype.ext
+    exact (Hom.InfinitesimalNeighbourhood.toAmbient i n).naturality_apply φ y
 
 /-- Postcomposing `fromStage i n` with `ι i` recovers the neighbourhood inclusion
 into `X`. -/
 theorem fromStage_comp {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
     [IsClosedImmersion i] (n : ℕ) :
-    fromStage i n ≫ ι i = Hom.InfinitesimalNeighbourhood.toAmbient i n :=
-  sorry
+    fromStage i n ≫ ι i = Hom.InfinitesimalNeighbourhood.toAmbient i n := by
+  apply NatTrans.ext
+  funext U
+  apply ConcreteCategory.hom_ext
+  intro y
+  rfl
 
 /-- Neighbourhood transitions are compatible with the cocone maps
 `fromStage i n`. -/
 theorem fromStage_comp_transition {S : Scheme.{u}} {X Z : AlgebraicSpace S}
     (i : Z ⟶ X) [IsClosedImmersion i] {n m : ℕ} (h : n ≤ m) :
     NatTrans.vcomp (Hom.InfinitesimalNeighbourhood.transition i h)
-      (fromStage i m) = fromStage i n :=
-  sorry
+      (fromStage i m) = fromStage i n := by
+  letI := mono_ι i
+  apply (cancel_mono (ι i)).1
+  exact (Category.assoc (obj := (Over S)ᵒᵖ ⥤ Type u)
+      (Hom.InfinitesimalNeighbourhood.transition i h) (fromStage i m) (ι i)).trans
+    ((congrArg
+      (fun τ : (Hom.InfinitesimalNeighbourhood.space i m).functorOfPoints ⟶
+        X.functorOfPoints => NatTrans.vcomp (Hom.InfinitesimalNeighbourhood.transition i h) τ)
+      (fromStage_comp i m)).trans
+      ((Hom.InfinitesimalNeighbourhood.transition_comp_toAmbient i h).trans
+        (fromStage_comp i n).symm))
 
 end completionAlongSubspace
 
@@ -261,7 +382,7 @@ theorem neighbourhoodSystem_obj {S : Scheme.{u}} {X Z : AlgebraicSpace S}
     (i : Z ⟶ X) [IsClosedImmersion i] (n : ℕ) :
     (neighbourhoodSystem i).obj n =
       (Hom.InfinitesimalNeighbourhood.space i n).functorOfPoints :=
-  sorry
+  rfl
 
 /-- The cocone of infinitesimal neighbourhoods with vertex
 `completionAlongSubspace i`. -/
@@ -270,14 +391,22 @@ def fromStageCocone {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X)
   pt := completionAlongSubspace i
   ι :=
     { app := fun n ↦ completionAlongSubspace.fromStage i n
-      naturality := sorry }
+      naturality := by
+        intro n m f
+        apply NatTrans.ext
+        funext U
+        apply ConcreteCategory.hom_ext
+        intro y
+        exact ConcreteCategory.congr_hom
+          (NatTrans.congr_app
+            (completionAlongSubspace.fromStage_comp_transition i (leOfHom f)) U) y }
 
 /-- Components of `fromStageCocone i` are the morphisms
 `completionAlongSubspace.fromStage i n`. -/
 theorem fromStageCocone_ι {S : Scheme.{u}} {X Z : AlgebraicSpace S}
     (i : Z ⟶ X) [IsClosedImmersion i] (n : ℕ) :
     (fromStageCocone i).ι.app n = completionAlongSubspace.fromStage i n :=
-  sorry
+  rfl
 
 /-- A morphism from `completionAlongSubspace i` to an fppf sheaf is uniquely
 determined by a compatible family of morphisms from the infinitesimal
@@ -302,7 +431,7 @@ theorem completionAlongSubspace.fromStage_app {S : Scheme.{u}} {X Z : AlgebraicS
     (y : (Hom.InfinitesimalNeighbourhood.space i n).functorOfPoints.obj U) :
     (completionAlongSubspace.ι i).app U ((completionAlongSubspace.fromStage i n).app U y) =
       (Hom.InfinitesimalNeighbourhood.toAmbient i n).app U y :=
-  sorry
+  rfl
 
 
 
@@ -321,7 +450,11 @@ theorem fppfLocallyFactorsThroughNeighbourhood_iff_mem_completion
     {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i]
     {U : (Over S)ᵒᵖ} (x : X.functorOfPoints.obj U) :
     fppfLocallyFactorsThroughNeighbourhood i x ↔
-      x ∈ (Completion.subfunctor (i : Z.functorOfPoints ⟶ X.functorOfPoints)).obj U := sorry
+      x ∈ (Completion.subfunctor (i : Z.functorOfPoints ⟶ X.functorOfPoints)).obj U := by
+  rw [Completion.subfunctor, mem_sheafify_iff_small_fppf_family]
+  simp only [Subfunctor.iSup_obj, Set.mem_iUnion, Completion.mem_stage_iff,
+    ← factorsThroughNeighbourhood_iff_inStage]
+  rfl
 
 /-- The two presentations of completion have the same underlying ambient sections.
 Both directions preserve the section and only transport its membership proof. -/

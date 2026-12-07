@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Dedekind.Fundamental
@@ -39,14 +33,14 @@ universe u
     ∀ {S : Scheme.{u}} [UniversallyCatenary S]
     (δ : S → ℤ) [IsDimensionFunction δ]
     (X : Over S) [LocallyOfFiniteType X.hom] (d p : ℤ),
-    capFundamental δ X d p (ChowCohomology.zeroClass δ X.hom p) = 0)
+    capFundamental δ X d p (0 : ChowCohomology.degree δ X.hom p) = 0)
 
 #check (AlgebraicGeometry.BivariantClass.Dedekind.capFundamental_add :
     ∀ {S : Scheme.{u}} [UniversallyCatenary S]
     (δ : S → ℤ) [IsDimensionFunction δ]
     (X : Over S) [LocallyOfFiniteType X.hom] (d p : ℤ)
     (c c' : ChowCohomology.degree δ X.hom p),
-    capFundamental δ X d p (ChowCohomology.addClass δ X.hom c c') =
+    capFundamental δ X d p (c + c') =
       capFundamental δ X d p c + capFundamental δ X d p c')
 
 /- Lemma 42.64.2 (2): under the fundamental-class cap identification, composition

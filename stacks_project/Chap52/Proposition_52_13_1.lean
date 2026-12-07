@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.AffineAlgebraization.DepthComparison
@@ -48,7 +42,9 @@ universe u
       coherentSatisfiesSerreConditionS
         ((coherentRestrictFunctor
           (idealOnOpen S).openComplement.ι).obj F) (s + 1) ∨
-        ringKrullDim (A ⧸ S.a) ≤ 2),
+        (∃ δ : PrimeSpectrum A → ℤ, IsDimensionFunction δ ∧
+          ∀ p ∈ PrimeSpectrum.zeroLocus (S.a : Set A),
+            ∀ q ∈ PrimeSpectrum.zeroLocus (S.a : Set A), δ p - δ q ≤ 2)),
     ∀ i : ℕ, i < s → IsIso (Scheme.Hom.IdealPowerCohomology.Quotient.toLimit S.I S.U.ι F.obj i))
 
 /- Proposition 52.13.1 -/
@@ -79,5 +75,7 @@ universe u
       coherentSatisfiesSerreConditionS
         ((coherentRestrictFunctor
           (idealOnOpen S).openComplement.ι).obj F) (s + 1) ∨
-        ringKrullDim (A ⧸ S.a) ≤ 2),
+        (∃ δ : PrimeSpectrum A → ℤ, IsDimensionFunction δ ∧
+          ∀ p ∈ PrimeSpectrum.zeroLocus (S.a : Set A),
+            ∀ q ∈ PrimeSpectrum.zeroLocus (S.a : Set A), δ p - δ q ≤ 2)),
     IsIso (neighborhoodCohomologyComparison S F.obj s))

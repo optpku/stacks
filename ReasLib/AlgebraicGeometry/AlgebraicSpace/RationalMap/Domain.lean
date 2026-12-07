@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Basic
@@ -283,7 +277,7 @@ theorem dense_domainSite {S : Scheme.{u}} {X Y : AlgebraicSpace S} (φ : Rationa
   intro V hV
   apply (g.dense_domain V hV).map
   apply Points.map
-  refine ReasLibPullback.pullbackLift g.toRationalMap.domainι V.hom
+  refine AlgebraicGeometry.AlgebraicSpace.pullbackLift g.toRationalMap.domainι V.hom
     (domainInfFst g.domain.hom V.hom ≫ t) (domainInfSnd g.domain.hom V.hom) ?_
   rw [Category.assoc, ht]
   exact domainInf_condition g.domain.hom V.hom

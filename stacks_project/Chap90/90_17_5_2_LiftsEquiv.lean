@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.SelfPullback
@@ -30,13 +24,13 @@ variable (a : Functor.ObjectLift p f x)
 #check (CategoryTheory.Functor.ObjectLift.congr_hom h a :
   (Functor.ObjectLift.congr h a).hom = a.hom)
 
-variable [Functor.IsFibered.InGroupoids p.op]
+variable (χ : p.op.Cleavage)
 variable (projection : R ⟶ S) (baseMap : S ⟶ T) {baseObject : p.Fiber T}
 variable (lift : Functor.ObjectLift p (projection ≫ baseMap) baseObject)
 
-#check (CategoryTheory.Functor.ObjectLift.pushforwardAlong_spec projection baseMap lift :
-  p.IsHomLift baseMap (Functor.ObjectLift.pushforwardAlong projection baseMap lift).hom ∧
-    p.obj (Functor.ObjectLift.pushforwardAlong projection baseMap lift).left = S)
+#check (CategoryTheory.Functor.ObjectLift.pushforwardAlong_spec χ projection baseMap lift :
+  p.IsHomLift baseMap (Functor.ObjectLift.pushforwardAlong χ projection baseMap lift).hom ∧
+    p.obj (Functor.ObjectLift.pushforwardAlong χ projection baseMap lift).left = S)
 
 end LiftTransport
 

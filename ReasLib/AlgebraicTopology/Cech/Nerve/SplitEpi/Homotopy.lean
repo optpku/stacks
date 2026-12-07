@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.Cech.Nerve.SplitEpi.Section
@@ -47,7 +41,9 @@ by the chosen section. -/
 theorem map.eq_extraDegeneracySource (S : SplitEpi f) :
     sectionEndomorphism.map (f := f) S =
       (Arrow.mk f).augmentedCechNerve.hom ≫
-        (Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).section_ := sorry
+        (Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).section_ := by
+  rw [← sectionMap.hom.eq_extraDegeneracy (f := f) S]
+  exact (augmentation.comp_section (f := f) S).symm
 
 namespace homotopy
 
@@ -68,34 +64,40 @@ theorem zero_comp (S : SplitEpi f) (n : ℕ) :
     component S 0 ≫ (Arrow.mk f).cechNerve.δ 0 =
       (𝟙 ((Arrow.mk f).cechNerve) :
         (Arrow.mk f).cechNerve ⟶ (Arrow.mk f).cechNerve).app
-          (Opposite.op ⦋n⦌) := sorry
+          (Opposite.op ⦋n⦌) := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_zero_comp_δ_zero n
 
 /-- The last face of the last contraction component is the section-endomorphism endpoint. -/
 @[stacks 019P "split Cech contraction last-face component"]
 theorem last_comp (S : SplitEpi f) (n : ℕ) :
     component S (Fin.last n) ≫ (Arrow.mk f).cechNerve.δ (Fin.last (n + 1)) =
-      (sectionEndomorphism.map (f := f) S).app (Opposite.op ⦋n⦌) := sorry
+      (sectionEndomorphism.map (f := f) S).app (Opposite.op ⦋n⦌) := by
+  rw [map.eq_extraDegeneracySource (f := f) S]
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_last_comp_δ_last n
 
 /-- The contraction components satisfy the first interior coface identity. -/
 @[stacks 019P "split Cech contraction first interior coface"]
 theorem succ_comp_castSucc_of_lt (S : SplitEpi f)
     {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) (hij : i ≤ j.castSucc) :
     component S j.succ ≫ (Arrow.mk f).cechNerve.δ i.castSucc =
-      (Arrow.mk f).cechNerve.δ i ≫ component S j := sorry
+      (Arrow.mk f).cechNerve.δ i ≫ component S j := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_succ_comp_δ_castSucc_of_lt i j hij
 
 /-- The contraction components satisfy the adjacent coface identity. -/
 @[stacks 019P "split Cech contraction adjacent coface"]
 theorem succ_comp_castSucc_succ (S : SplitEpi f)
     {n : ℕ} (j : Fin (n + 1)) :
     component S j.succ ≫ (Arrow.mk f).cechNerve.δ j.castSucc.succ =
-      component S j.castSucc ≫ (Arrow.mk f).cechNerve.δ j.castSucc.succ := sorry
+      component S j.castSucc ≫ (Arrow.mk f).cechNerve.δ j.castSucc.succ := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_succ_comp_δ_castSucc_succ j
 
 /-- The contraction components satisfy the second interior coface identity. -/
 @[stacks 019P "split Cech contraction second interior coface"]
 theorem castSucc_comp_succ_of_lt (S : SplitEpi f)
     {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) (hji : j.castSucc < i) :
     component S j.castSucc ≫ (Arrow.mk f).cechNerve.δ i.succ =
-      (Arrow.mk f).cechNerve.δ i ≫ component S j := sorry
+      (Arrow.mk f).cechNerve.δ i ≫ component S j := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_castSucc_comp_δ_succ_of_lt i j hji
 
 end face
 
@@ -106,14 +108,16 @@ namespace degeneracy
 theorem comp_castSucc_of_le (S : SplitEpi f)
     {n : ℕ} (i j : Fin (n + 1)) (hij : i ≤ j) :
     component S j ≫ (Arrow.mk f).cechNerve.σ i.castSucc =
-      (Arrow.mk f).cechNerve.σ i ≫ component S j.succ := sorry
+      (Arrow.mk f).cechNerve.σ i ≫ component S j.succ := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_comp_σ_castSucc_of_le i j hij
 
 /-- The contraction components satisfy the second codegeneracy identity. -/
 @[stacks 019P "split Cech contraction second codegeneracy"]
 theorem comp_succ_of_lt (S : SplitEpi f)
     {n : ℕ} (i j : Fin (n + 1)) (hji : j ≤ i) :
     component S j ≫ (Arrow.mk f).cechNerve.σ i.succ =
-      (Arrow.mk f).cechNerve.σ i ≫ component S j.castSucc := sorry
+      (Arrow.mk f).cechNerve.σ i ≫ component S j.castSucc := by
+  exact ((Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy).h_comp_σ_succ_of_lt i j hji
 
 end degeneracy
 
@@ -139,14 +143,16 @@ canonical extra-degeneracy homotopy. -/
 theorem homotopy.hom (S : SplitEpi f)
     {n : ℕ} (i : Fin (n + 1)) :
     (homotopy (f := f) S).h i =
-      (Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy.h i := sorry
+      (Arrow.AugmentedCechNerve.extraDegeneracy (Arrow.mk f) S).homotopy.h i := by
+  apply SimplicialObject.Homotopy.cast.h
 
 /-- The section-induced endomorphism of a split Čech nerve is homotopic to the identity. -/
 @[stacks 019P "split Čech-nerve contraction relation"]
 theorem homotopic_id (S : SplitEpi f) :
     SimplicialObject.Homotopic
       (sectionEndomorphism.map (f := f) S)
-      (𝟙 (Arrow.mk f).cechNerve) := sorry
+      (𝟙 (Arrow.mk f).cechNerve) := by
+  exact SimplicialObject.Homotopic.of_homotopy (homotopy (f := f) S)
 
 end sectionEndomorphism
 
@@ -157,7 +163,8 @@ namespace sectionMap.comp_augmentation
 theorem homotopic_id (S : SplitEpi f) :
     SimplicialObject.Homotopic
       (sectionMap.hom (f := f) S ≫ (Arrow.mk f).augmentedCechNerve.hom)
-      (𝟙 ((SimplicialObject.const C).obj Y)) := sorry
+      (𝟙 ((SimplicialObject.const C).obj Y)) := by
+  rw [sectionMap.comp_augmentation S]
 
 end sectionMap.comp_augmentation
 
@@ -168,7 +175,9 @@ namespace augmentation
 theorem comp_section.homotopic_id (S : SplitEpi f) :
     SimplicialObject.Homotopic
       ((Arrow.mk f).augmentedCechNerve.hom ≫ sectionMap.hom (f := f) S)
-      (𝟙 (Arrow.mk f).cechNerve) := sorry
+      (𝟙 (Arrow.mk f).cechNerve) := by
+  rw [augmentation.comp_section S]
+  exact sectionEndomorphism.homotopic_id S
 
 /-- The Čech-nerve augmentation of a split epimorphism, together with its canonical section,
 forms a simplicial homotopy equivalence. -/
@@ -184,19 +193,20 @@ def homotopyEquiv (S : SplitEpi f) :
 /-- The forward map of the split Čech-nerve homotopy equivalence is its augmentation. -/
 @[simp, stacks 019P "forward map of the split Čech-nerve homotopy equivalence"]
 theorem homotopyEquiv.hom (S : SplitEpi f) :
-    (homotopyEquiv S).hom = (Arrow.mk f).augmentedCechNerve.hom := sorry
+    (homotopyEquiv S).hom = (Arrow.mk f).augmentedCechNerve.hom := rfl
 
 /-- The inverse map of the split Čech-nerve homotopy equivalence is the canonical section. -/
 @[simp, stacks 019P "inverse map of the split Čech-nerve homotopy equivalence"]
 theorem homotopyEquiv.inv (S : SplitEpi f) :
-    (homotopyEquiv S).inv = sectionMap.hom (f := f) S := sorry
+    (homotopyEquiv S).inv = sectionMap.hom (f := f) S := rfl
 
 /-- The augmentation of the Čech nerve of a split epimorphism is a simplicial homotopy
 equivalence. -/
 @[stacks 019P "split Čech-nerve augmentation equivalence property"]
 theorem isHomotopyEquivalence (S : SplitEpi f) :
     SimplicialObject.IsHomotopyEquivalence
-      (Arrow.mk f).augmentedCechNerve.hom := sorry
+      (Arrow.mk f).augmentedCechNerve.hom := by
+  exact (homotopyEquiv S).isHomotopyEquivalence
 
 end augmentation
 

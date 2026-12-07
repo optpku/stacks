@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -55,7 +49,8 @@ theorem quotientMap_apply_mk (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime] (I : 
           (Ideal.map (algebraMap R (Localization.AtPrime p)) I) x) =
       Ideal.Quotient.mk
         (Ideal.map (algebraMap R (Localization (Submonoid.map f.toRingHom p.primeCompl))) I)
-        (map f p x) := sorry
+        (map f p x) := by
+  rfl
 
 /-- Tag `087P`: on a localized coefficient, the prime-localized quotient map sends the class of
 `algebraMap A x` to the class of `algebraMap B (f x)`. -/
@@ -68,7 +63,8 @@ theorem quotientMap_apply_algebraMap (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrim
           (algebraMap A (Localization.AtPrime p) x)) =
       Ideal.Quotient.mk
         (Ideal.map (algebraMap R (Localization (Submonoid.map f.toRingHom p.primeCompl))) I)
-        (algebraMap B (Localization (Submonoid.map f.toRingHom p.primeCompl)) (f x)) := sorry
+        (algebraMap B (Localization (Submonoid.map f.toRingHom p.primeCompl)) (f x)) := by
+  rw [quotientMap_apply_mk, map_apply_algebraMap]
 
 /-- Tag `087P`: bijectivity of a base-ideal quotient map is preserved by passing
 to the prime-complement localization.  The statement is deliberately about

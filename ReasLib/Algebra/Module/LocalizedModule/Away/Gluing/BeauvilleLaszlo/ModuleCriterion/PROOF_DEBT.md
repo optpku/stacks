@@ -1,0 +1,10 @@
+# Module Beauville-Laszlo criterion proof-unit manifest
+
+The following theorem bodies are exactly `:= sorry`.
+
+1. `beauvilleLaszloModuleCechRightMap_surjective_of_principalPowerQuotientMapBijective`
+2. `beauvilleLaszloModuleCechLeftMap_injective_iff_fPowerTorsionToTensor_injective`
+3. `beauvilleLaszloModuleCech_exact_iff_fPowerTorsionToTensor_surjective`
+4. `isBeauvilleLaszloGlueableAlong_iff_bijective_fPowerTorsionToTensor`
+5. `isBeauvilleLaszloGlueableAlong_iff_injective_fPowerTorsionToTensor_of_glueingPair`
+6. `isBeauvilleLaszloGlueableAlong_principalAdicCompletion_iff_injective_fPowerTorsionToTensor_of_glueingPair`

@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.FormComparison
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Kunneth.Complex
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Map
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Wedge
@@ -355,7 +350,7 @@ theorem comparison_f (n : ℤ) :
     (comparison a b T hT).f n =
       ((FiniteOrderDifferentialOperatorCat.toCoefficientComplex
         (pullback.fst a b ≫ a)).map (operatorComparison a b T hT)).f n ≫
-        (operatorDeRhamIso (pullback.fst a b ≫ a)).hom.f n := sorry
+        (operatorDeRhamIso (pullback.fst a b ≫ a)).hom.f n := rfl
 
 /-- The bundled isomorphism underlying the canonical de Rham Kunneth comparison. -/
 noncomputable def comparisonIso [IsIso (comparison a b T hT)] :
@@ -366,7 +361,7 @@ noncomputable def comparisonIso [IsIso (comparison a b T hT)] :
 
 /-- The forward map of `comparisonIso` is the canonical comparison. -/
 theorem comparisonIso_hom [IsIso (comparison a b T hT)] :
-    (comparisonIso a b T hT).hom = comparison a b T hT := sorry
+    (comparisonIso a b T hT).hom = comparison a b T hT := rfl
 
 /-- The canonical de Rham Kunneth comparison is an isomorphism. -/
 theorem comparison_isIso : IsIso (comparison a b T hT) := sorry

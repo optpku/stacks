@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -47,6 +41,7 @@ variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w, (ofStage C n).op.HasLeftKan
 variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w, (ofStage C n).op.HasPointwiseRightKanExtension P]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 
 /-- Pullback from the total ringed site to a stage preserves finite limits. -/
@@ -120,6 +115,7 @@ variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C' J' O' n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [hTotal : HasModulePushforwardDerived (toToposHom f)]
 variable [hComponent : ∀ n, HasModulePushforwardDerived (topos f n)]
@@ -268,6 +264,7 @@ variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ �
     ((F.map φ.op).toFunctor).op.HasPointwiseRightKanExtension P]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F J O n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 
 /-- Pullback from the total ringed site to a stage preserves finite limits. -/
@@ -349,6 +346,7 @@ variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F J O n).structureMap).IsRightAdjoint]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F' J' O' n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [hTotal : HasModulePushforwardDerived (toToposHom f)]
 variable [hComponent : ∀ n, HasModulePushforwardDerived (topos f n)]

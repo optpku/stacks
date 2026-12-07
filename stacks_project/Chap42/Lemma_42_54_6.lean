@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -45,7 +39,7 @@ and `O_{Y, ξ}` is Cohen–Macaulay at every point `ξ` of the fibre product wit
       (pW.relativeDimensionFunction δ η.1 : EInt)) ≤ (n - (r : ℤ) : EInt))
     (hCM : ∀ ξ : W, pW.relativeDimensionFunction δ ξ = n - (r : ℤ) →
       CohenMacaulayRing (Y.presheaf.stalk (i' ξ))),
-    (globalClassOfRank δ pZ pX i hi V D r).cap
+    (globalClassOfRankWithDeformation δ pZ pX i hi V D r).cap
       (Over.homMk j hj : Over.mk pW ⟶ Over.mk pZ)
       (Over.homMk i' hi' : Over.mk pW ⟶ Over.mk pY)
       (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX)

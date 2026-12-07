@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -96,6 +90,28 @@ theorem no_rational_tail_no_rational_bridge_iff_relativeDualizing_ample
       ∃ U : S.Opens, s ∈ U ∧
         RelativelyAmple (f ∣_ U)
           (restrictToBasePreimage f (relativeDualizingSheaf f) U) :=
-  sorry
+  ⟨relativeDualizing_ample_of_no_rational_tail_no_rational_bridge f h_unit s hgenus,
+    no_rational_tail_no_rational_bridge_of_relativeDualizing_ample f h_unit s hgenus⟩
+
+/-- The 0E74 equivalence with existence of the right-adjoint witness included in the
+conclusion, so it applies over an arbitrary base without an adjoint hypothesis. -/
+theorem exists_no_rational_tail_no_rational_bridge_iff_relativeDualizing_ample
+    {X S : Scheme.{u}} (f : X ⟶ S) [AtWorstNodal f] [IsProper f]
+    (h_unit : ∀ {S' : Scheme.{u}} (g : S' ⟶ S),
+      IsIso (commRingSheafPushforwardMap (pullback.snd f g).toShHom))
+    (s : S)
+    (hgenus : 2 ≤ cohomologyFinrank (f.fiberToSpecResidueField s)
+        (unit (f.fiber s).ringCatSheaf : (f.fiber s).Modules) 1) :
+    ∃ h : (pushforwardCohomologyIn f).IsLeftAdjoint,
+      letI := h
+      (¬ Nonempty (RationalTail (Over.mk (f.fiberToSpecResidueField s))) ∧
+          ¬ Nonempty (RationalBridge (Over.mk (f.fiberToSpecResidueField s))) ↔
+        ∃ U : S.Opens, s ∈ U ∧
+          RelativelyAmple (f ∣_ U)
+            (restrictToBasePreimage f (relativeDualizingSheaf f) U)) := by
+  let h := pushforwardIsLeftAdjoint_of_proper_flat f
+  refine ⟨h, ?_⟩
+  letI := h
+  exact no_rational_tail_no_rational_bridge_iff_relativeDualizing_ample f h_unit s hgenus
 
 end AlgebraicGeometry

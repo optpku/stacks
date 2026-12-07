@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Sheafification.CommRing
@@ -107,14 +101,49 @@ instance instIsLocallySurjective_fst (ℱ : X.Modules) :
 /-- The projection `𝒪_X ⊕ ℱ ⟶ 𝒪_X` is a square-zero extension. -/
 theorem isSquareZero_fst (ℱ : X.Modules) :
     KernelIdeal.IsSquareZero (fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)) :=
-  sorry
+  by
+    let π := fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)
+    change KernelIdeal.IsSquareZero π
+    rw [KernelIdeal.isSquareZero_iff π]
+    intro U x y
+    have hx := KernelIdeal.ιApp_mem_sectionIdeal
+      (fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)) U x
+    have hy := KernelIdeal.ιApp_mem_sectionIdeal
+      (fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)) U y
+    change (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+      ((toCommModules X).obj ℱ)) U x).1 = 0 at hx
+    change (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+      ((toCommModules X).obj ℱ)) U y).1 = 0 at hy
+    change (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+      ((toCommModules X).obj ℱ)) U x *
+      KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+        ((toCommModules X).obj ℱ)) U y) = 0
+    apply Prod.ext
+    · change (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+        ((toCommModules X).obj ℱ)) U x).1 *
+        (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+          ((toCommModules X).obj ℱ)) U y).1 = 0
+      rw [hx, hy, zero_mul]
+    · change (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+        ((toCommModules X).obj ℱ)) U x).1 •
+        (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+          ((toCommModules X).obj ℱ)) U y).2 +
+        MulOpposite.op (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+          ((toCommModules X).obj ℱ)) U y).1 •
+          (KernelIdeal.ιApp (fst.{u + 1, u, u} (commStructureSheaf X)
+            ((toCommModules X).obj ℱ)) U x).2 = 0
+      rw [hx, hy]
+      simp
 
 /-- The inclusion `inr : ℱ ⟶ 𝒪_X ⊕ ℱ` lands in the kernel of `fst`. -/
 private theorem inr_mem_sectionIdeal (ℱ : X.Modules) (U : (smallEtaleSite X)ᵒᵖ)
     (m : ((toCommModules X).obj ℱ).val.obj U) :
     inr.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ) m ∈
       KernelIdeal.sectionIdeal (fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)) U :=
-  sorry
+  by
+    change (fst.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U
+      (inr.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ) m) = 0
+    rfl
 
 /-- The split middle ring sheaf 𝒪_X ⊕ ℱ. -/
 abbrev trivialMiddle (ℱ : X.Modules) :
@@ -148,13 +177,82 @@ private def kernelIso_fst_invApp (ℱ : X.Modules) (U : (smallEtaleSite X)ᵒᵖ
                         ⟨inr.{u + 1, u, u} (commStructureSheaf X) ((toCommModules X).obj ℱ) n,
                           inr_mem_sectionIdeal ℱ U n⟩)
 
+set_option maxHeartbeats 1000000 in
+set_option backward.isDefEq.respectTransparency false in
+private theorem kernelIso_fst_invApp_ι (ℱ : X.Modules) (U : (smallEtaleSite X)ᵒᵖ)
+    (n : ((toCommModules X).obj ℱ).val.obj U) :
+    KernelIdeal.ιApp (trivialProj ℱ) U
+      (((isSquareZero_fst ℱ).targetModuleForgetIso
+        (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).hom.hom.app U
+          (kernelIso_fst_invApp ℱ U n)) =
+      inr (commStructureSheaf X) ((toCommModules X).obj ℱ) n := by
+  let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+  have he (z : (KernelIdeal.sheaf (trivialProj ℱ)).val.obj U) :
+      e.hom.hom.app U (e.inv.hom.app U z) = z :=
+    congrArg (fun f ↦ f.hom.app U z) e.inv_hom_id
+  change KernelIdeal.ιApp (trivialProj ℱ) U
+    (e.hom.hom.app U (e.inv.hom.app U _)) = _
+  rw [he]
+  exact (KernelIdeal.sectionsIso_hom_coe (trivialProj ℱ) U _).symm.trans
+    (congrArg Subtype.val (Iso.inv_hom_id_apply (KernelIdeal.sectionsIso (trivialProj ℱ) U)
+      ⟨inr (commStructureSheaf X) ((toCommModules X).obj ℱ) n,
+        inr_mem_sectionIdeal ℱ U n⟩))
+
+set_option backward.isDefEq.respectTransparency false in
 private theorem kernelIso_fst_hom_laws (ℱ : X.Modules) :
     (∀ U (x y : ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj U), kernelIso_fst_homApp ℱ U (x + y) = kernelIso_fst_homApp ℱ U x + kernelIso_fst_homApp ℱ U y) ∧
     (∀ {U V} (g : U ⟶ V) (x : ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj U),
       kernelIso_fst_homApp ℱ V (((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.map g x) = ((toCommModules X).obj ℱ).val.map g (kernelIso_fst_homApp ℱ U x)) ∧
     (∀ U (r : (commStructureSheaf X).obj.obj U) (x : ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj U),
       kernelIso_fst_homApp ℱ U (r • x) = r • kernelIso_fst_homApp ℱ U x) := by
-  sorry
+  refine ⟨?_, ?_, ?_⟩
+  · intro U x y
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    unfold kernelIso_fst_homApp
+    rw [((isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).hom.hom.app U |>.hom.map_add]
+    exact congrArg (snd (commStructureSheaf X) ((toCommModules X).obj ℱ))
+      (((KernelIdeal.ι (trivialProj ℱ)).val.app U).hom.map_add _ _)
+  · intro U V g x
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    change snd (commStructureSheaf X) ((toCommModules X).obj ℱ)
+        (KernelIdeal.ιApp (trivialProj ℱ) V
+          (e.hom.hom.app V (((isSquareZero_fst ℱ).targetModule
+            (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.map g x))) =
+      ((toCommModules X).obj ℱ).val.map g
+        (snd (commStructureSheaf X) ((toCommModules X).obj ℱ)
+          (KernelIdeal.ιApp (trivialProj ℱ) U (e.hom.hom.app U x)))
+    have he := CategoryTheory.congr_fun (e.hom.hom.naturality g) x
+    change e.hom.hom.app V (_) = (KernelIdeal.sheaf (trivialProj ℱ)).val.map g
+      (e.hom.hom.app U x) at he
+    erw [he]
+    have hι := PresheafOfModules.naturality_apply (KernelIdeal.ι (trivialProj ℱ)).val g
+      (e.hom.hom.app U x)
+    exact (congrArg (snd (commStructureSheaf X) ((toCommModules X).obj ℱ)) hι).trans
+      (SheafOfModules.RingedSite.TrivSqZeroExt.snd_naturality
+        (commStructureSheaf X) ((toCommModules X).obj ℱ) g _)
+  · intro U r x
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    have hs := (isSquareZero_fst ℱ).targetModuleRestrictHom_smul
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ)) U
+      ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r) x
+    change e.hom.hom.app U (r • x) =
+      ((KernelIdeal.sheaf (trivialProj ℱ)).val.obj U).isModule.smul
+        ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r)
+        (e.hom.hom.app U x) at hs
+    unfold kernelIso_fst_homApp
+    rw [hs]
+    have hι := ((KernelIdeal.ι (trivialProj ℱ)).val.app U).hom.map_smul
+      ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r)
+      (show (KernelIdeal.sheaf (trivialProj ℱ)).val.obj U from e.hom.hom.app U x)
+    refine (congrArg (snd (commStructureSheaf X) ((toCommModules X).obj ℱ)) hι).trans ?_
+    change r • _ + MulOpposite.op (_) • (0 : ((toCommModules X).obj ℱ).val.obj U) = r • _
+    simp only [smul_zero, add_zero]
+    rfl
 
 private def kernelIso_fst_hom (ℱ : X.Modules) : ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))) ⟶ ((toCommModules X).obj ℱ) where
   val := PresheafOfModules.homMk
@@ -165,13 +263,94 @@ private def kernelIso_fst_hom (ℱ : X.Modules) : ((isSquareZero_fst ℱ).target
         exact (kernelIso_fst_hom_laws ℱ).2.1 g x }
     (fun U r x ↦ (kernelIso_fst_hom_laws ℱ).2.2 U r x)
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem kernelIso_fst_inv_laws (ℱ : X.Modules) :
     (∀ U (x y : ((toCommModules X).obj ℱ).val.obj U), kernelIso_fst_invApp ℱ U (x + y) = kernelIso_fst_invApp ℱ U x + kernelIso_fst_invApp ℱ U y) ∧
     (∀ {U V} (g : U ⟶ V) (x : ((toCommModules X).obj ℱ).val.obj U),
       kernelIso_fst_invApp ℱ V (((toCommModules X).obj ℱ).val.map g x) = ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.map g (kernelIso_fst_invApp ℱ U x)) ∧
     (∀ U (r : (commStructureSheaf X).obj.obj U) (x : ((toCommModules X).obj ℱ).val.obj U),
       kernelIso_fst_invApp ℱ U (r • x) = r • kernelIso_fst_invApp ℱ U x) := by
-  sorry
+  refine ⟨?_, ?_, ?_⟩
+  · intro U x y
+    unfold kernelIso_fst_invApp
+    rw [show (⟨inr (commStructureSheaf X) ((toCommModules X).obj ℱ) (x + y),
+        inr_mem_sectionIdeal ℱ U (x + y)⟩ :
+        KernelIdeal.sectionIdeal (trivialProj ℱ) U) =
+        ⟨inr (commStructureSheaf X) ((toCommModules X).obj ℱ) x,
+          inr_mem_sectionIdeal ℱ U x⟩ +
+          ⟨inr (commStructureSheaf X) ((toCommModules X).obj ℱ) y,
+            inr_mem_sectionIdeal ℱ U y⟩ from
+      Subtype.ext (_root_.TrivSqZeroExt.inr_add _ x y)]
+    rw [map_add, map_add]
+  · intro U V g x
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    have he (z : ((isSquareZero_fst ℱ).targetModule
+        (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj V) :
+        e.inv.hom.app V (e.hom.hom.app V z) = z :=
+      congrArg (fun f ↦ f.hom.app V z) e.hom_inv_id
+    have hinj : Function.Injective (e.hom.hom.app V) := by
+      intro a b h
+      simpa only [he] using congrArg (e.inv.hom.app V) h
+    apply hinj
+    apply KernelIdeal.ιApp_injective (trivialProj ℱ) V
+    change KernelIdeal.ιApp (trivialProj ℱ) V
+        (e.hom.hom.app V (kernelIso_fst_invApp ℱ V
+          (((toCommModules X).obj ℱ).val.map g x))) =
+      KernelIdeal.ιApp (trivialProj ℱ) V (e.hom.hom.app V
+        (((isSquareZero_fst ℱ).targetModule
+          (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.map g
+            (kernelIso_fst_invApp ℱ U x)))
+    have hn := CategoryTheory.congr_fun (e.hom.hom.naturality g)
+      (kernelIso_fst_invApp ℱ U x)
+    change e.hom.hom.app V (_) =
+      (KernelIdeal.sheaf (trivialProj ℱ)).val.map g
+        (e.hom.hom.app U (kernelIso_fst_invApp ℱ U x)) at hn
+    erw [kernelIso_fst_invApp_ι, hn]
+    have hι := PresheafOfModules.naturality_apply (KernelIdeal.ι (trivialProj ℱ)).val g
+      (e.hom.hom.app U (kernelIso_fst_invApp ℱ U x))
+    have hc := hι.trans (congrArg ((trivialMiddle ℱ).obj.map g)
+      (kernelIso_fst_invApp_ι ℱ U x))
+    refine Eq.trans ?_ hc.symm
+    apply Prod.ext
+    · change 0 = (commStructureSheaf X).obj.map g 0
+      simp
+    · rfl
+  · intro U r x
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    have he (z : ((isSquareZero_fst ℱ).targetModule
+        (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj U) :
+        e.inv.hom.app U (e.hom.hom.app U z) = z :=
+      congrArg (fun f ↦ f.hom.app U z) e.hom_inv_id
+    have hinj : Function.Injective (e.hom.hom.app U) := by
+      intro a b h
+      simpa only [he] using congrArg (e.inv.hom.app U) h
+    apply hinj
+    apply KernelIdeal.ιApp_injective (trivialProj ℱ) U
+    have hs := (isSquareZero_fst ℱ).targetModuleRestrictHom_smul
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ)) U
+      ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r)
+      (kernelIso_fst_invApp ℱ U x)
+    change e.hom.hom.app U (r • kernelIso_fst_invApp ℱ U x) =
+      ((KernelIdeal.sheaf (trivialProj ℱ)).val.obj U).isModule.smul
+        ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r)
+        (e.hom.hom.app U (kernelIso_fst_invApp ℱ U x)) at hs
+    rw [kernelIso_fst_invApp_ι, hs]
+    have hι := ((KernelIdeal.ι (trivialProj ℱ)).val.app U).hom.map_smul
+      ((inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r)
+      (show (KernelIdeal.sheaf (trivialProj ℱ)).val.obj U from
+        e.hom.hom.app U (kernelIso_fst_invApp ℱ U x))
+    have hc := hι.trans (congrArg (fun z ↦
+      (inl (commStructureSheaf X) ((toCommModules X).obj ℱ)).hom.app U r * z)
+      (kernelIso_fst_invApp_ι ℱ U x))
+    refine Eq.trans ?_ hc.symm
+    apply Prod.ext
+    · change 0 = r * 0
+      simp
+    · change r • x = r • x + MulOpposite.op (0 : (commStructureSheaf X).obj.obj U) •
+        (0 : ((toCommModules X).obj ℱ).val.obj U)
+      simp
 
 private def kernelIso_fst_inv (ℱ : X.Modules) : ((toCommModules X).obj ℱ) ⟶ ((isSquareZero_fst ℱ).targetModule (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))) where
   val := PresheafOfModules.homMk
@@ -185,7 +364,34 @@ private def kernelIso_fst_inv (ℱ : X.Modules) : ((toCommModules X).obj ℱ) �
 private theorem kernelIso_fst_inverse_laws (ℱ : X.Modules) :
     kernelIso_fst_hom ℱ ≫ kernelIso_fst_inv ℱ = 𝟙 _ ∧
     kernelIso_fst_inv ℱ ≫ kernelIso_fst_hom ℱ = 𝟙 _ := by
-  sorry
+  constructor
+  · apply SheafOfModules.hom_ext
+    ext U x
+    change kernelIso_fst_invApp ℱ U (kernelIso_fst_homApp ℱ U x) = x
+    let e := (isSquareZero_fst ℱ).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))
+    have he (z : ((isSquareZero_fst ℱ).targetModule
+        (KernelIdeal.quotientComparison_isIso (trivialProj ℱ))).val.obj U) :
+        e.inv.hom.app U (e.hom.hom.app U z) = z :=
+      congrArg (fun f ↦ f.hom.app U z) e.hom_inv_id
+    have hinj : Function.Injective (e.hom.hom.app U) := by
+      intro a b h
+      simpa only [he] using congrArg (e.inv.hom.app U) h
+    apply hinj
+    apply KernelIdeal.ιApp_injective (trivialProj ℱ) U
+    rw [kernelIso_fst_invApp_ι]
+    apply Prod.ext
+    · have hx := KernelIdeal.ιApp_mem_sectionIdeal (trivialProj ℱ) U
+        (e.hom.hom.app U x)
+      change 0 = (KernelIdeal.ιApp (trivialProj ℱ) U (e.hom.hom.app U x)).1
+      exact hx.symm
+    · rfl
+  · apply SheafOfModules.hom_ext
+    ext U n
+    change kernelIso_fst_homApp ℱ U (kernelIso_fst_invApp ℱ U n) = n
+    unfold kernelIso_fst_homApp
+    rw [kernelIso_fst_invApp_ι]
+    rfl
 
 /-- The kernel of the split projection is linearly identified with its coefficient module. -/
 def kernelIso_fst (ℱ : X.Modules) :
@@ -262,7 +468,23 @@ private theorem kernelHomApp_mem {E₁ E₂ : Obj f ℱ}
       (KernelIdeal.ιApp E₁.proj U
         ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)) ∈
       KernelIdeal.sectionIdeal E₂.proj U := by
-  sorry
+  change E₂.proj.hom.app U (hom.hom.app U
+      (KernelIdeal.ιApp E₁.proj U
+        ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x))) = 0
+  have h := congrArg (fun k ↦ k.hom.app U
+      (KernelIdeal.ιApp E₁.proj U
+        ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x))) hcomm
+  change E₂.proj.hom.app U (hom.hom.app U
+      (KernelIdeal.ιApp E₁.proj U
+        ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x))) =
+    E₁.proj.hom.app U (KernelIdeal.ιApp E₁.proj U
+      ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)) at h
+  rw [h]
+  have hz := KernelIdeal.ιApp_mem_sectionIdeal E₁.proj U
+    ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)
+  change E₁.proj.hom.app U (KernelIdeal.ιApp E₁.proj U
+    ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)) = 0 at hz
+  exact hz
 
 /-- The 𝒪_X-module map on kernels induced by a ring-sheaf map over 𝒪_X. -/
 private def kernelHomApp {E₁ E₂ : Obj f ℱ}
@@ -276,6 +498,26 @@ private def kernelHomApp {E₁ E₂ : Obj f ℱ}
           (KernelIdeal.ιApp E₁.proj U
             ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)),
         kernelHomApp_mem hom hcomm U x⟩)
+
+private theorem kernelHomApp_coe {E₁ E₂ : Obj f ℱ}
+    (hom : E₁.middle ⟶ E₂.middle) (hcomm : hom ≫ E₂.proj = E₁.proj)
+    (U : (smallEtaleSite X)ᵒᵖ)
+    (x : (E₁.proj_squareZero.targetModule E₁.proj_quotient_isIso).val.obj U) :
+    KernelIdeal.ιApp E₂.proj U
+      ((E₂.proj_squareZero.targetModuleForgetIso E₂.proj_quotient_isIso).hom.hom.app U
+        (kernelHomApp hom hcomm U x)) =
+      hom.hom.app U (KernelIdeal.ιApp E₁.proj U
+        ((E₁.proj_squareZero.targetModuleForgetIso E₁.proj_quotient_isIso).hom.hom.app U x)) := by
+  let e := E₂.proj_squareZero.targetModuleForgetIso E₂.proj_quotient_isIso
+  have he (z : (KernelIdeal.sheaf E₂.proj).val.obj U) :
+      e.hom.hom.app U (e.inv.hom.app U z) = z :=
+    congrArg (fun k ↦ k.hom.app U z) e.inv_hom_id
+  change KernelIdeal.ιApp E₂.proj U
+    (e.hom.hom.app U (e.inv.hom.app U ((KernelIdeal.sectionsIso E₂.proj U).inv ⟨_, _⟩))) = _
+  rw [he]
+  exact (KernelIdeal.sectionsIso_hom_coe E₂.proj U _).symm.trans
+    (congrArg Subtype.val
+      (CategoryTheory.Iso.inv_hom_id_apply (KernelIdeal.sectionsIso E₂.proj U) _))
 
 private theorem kernelHom_laws {E₁ E₂ : Obj f ℱ}
     (hom : E₁.middle ⟶ E₂.middle) (hcomm : hom ≫ E₂.proj = E₁.proj) :
@@ -317,14 +559,58 @@ def Hom (E₁ E₂ : Obj f ℱ) :=
 
 private theorem kernelHom_id (E : Obj f ℱ) :
     kernelHom (𝟙 E.middle) (Category.id_comp E.proj) = 𝟙 _ := by
-  sorry
+  apply SheafOfModules.hom_ext
+  ext U x
+  change kernelHomApp (𝟙 E.middle) (Category.id_comp E.proj) U x = x
+  let e := E.proj_squareZero.targetModuleForgetIso E.proj_quotient_isIso
+  have he (z : (E.proj_squareZero.targetModule E.proj_quotient_isIso).val.obj U) :
+      e.inv.hom.app U (e.hom.hom.app U z) = z :=
+    congrArg (fun k ↦ k.hom.app U z) e.hom_inv_id
+  have hinj : Function.Injective (fun z :
+      (E.proj_squareZero.targetModule E.proj_quotient_isIso).val.obj U ↦
+      KernelIdeal.ιApp E.proj U (e.hom.hom.app U z)) := by
+    intro a b h
+    have h' : e.hom.hom.app U a = e.hom.hom.app U b :=
+      KernelIdeal.ιApp_injective E.proj U h
+    have h'' := congrArg (e.inv.hom.app U) h'
+    exact (congrArg (fun k ↦ k.hom.app U a) e.hom_inv_id).symm.trans
+      (h''.trans (congrArg (fun k ↦ k.hom.app U b) e.hom_inv_id))
+  apply hinj
+  change KernelIdeal.ιApp E.proj U
+      (e.hom.hom.app U (kernelHomApp (𝟙 E.middle) (Category.id_comp E.proj) U x)) =
+    KernelIdeal.ιApp E.proj U (e.hom.hom.app U x)
+  rw [kernelHomApp_coe]
+  rfl
 
 private theorem kernelHom_comp {E₁ E₂ E₃ : Obj f ℱ}
     (a : E₁.middle ⟶ E₂.middle) (b : E₂.middle ⟶ E₃.middle)
     (ha : a ≫ E₂.proj = E₁.proj) (hb : b ≫ E₃.proj = E₂.proj) :
     kernelHom (a ≫ b) (by rw [Category.assoc, hb, ha]) =
       kernelHom a ha ≫ kernelHom b hb := by
-  sorry
+  apply SheafOfModules.hom_ext
+  ext U x
+  change kernelHomApp (a ≫ b) (by rw [Category.assoc, hb, ha]) U x =
+    kernelHomApp b hb U (kernelHomApp a ha U x)
+  let e := E₃.proj_squareZero.targetModuleForgetIso E₃.proj_quotient_isIso
+  have he (z : (E₃.proj_squareZero.targetModule E₃.proj_quotient_isIso).val.obj U) :
+      e.inv.hom.app U (e.hom.hom.app U z) = z :=
+    congrArg (fun k ↦ k.hom.app U z) e.hom_inv_id
+  have hinj : Function.Injective (fun z :
+      (E₃.proj_squareZero.targetModule E₃.proj_quotient_isIso).val.obj U ↦
+      KernelIdeal.ιApp E₃.proj U (e.hom.hom.app U z)) := by
+    intro c d h
+    have h' : e.hom.hom.app U c = e.hom.hom.app U d :=
+      KernelIdeal.ιApp_injective E₃.proj U h
+    have h'' := congrArg (e.inv.hom.app U) h'
+    exact (congrArg (fun k ↦ k.hom.app U c) e.hom_inv_id).symm.trans
+      (h''.trans (congrArg (fun k ↦ k.hom.app U d) e.hom_inv_id))
+  apply hinj
+  change KernelIdeal.ιApp E₃.proj U
+      (e.hom.hom.app U (kernelHomApp (a ≫ b) (by rw [Category.assoc, hb, ha]) U x)) =
+    KernelIdeal.ιApp E₃.proj U
+      (e.hom.hom.app U (kernelHomApp b hb U (kernelHomApp a ha U x)))
+  rw [kernelHomApp_coe, kernelHomApp_coe, kernelHomApp_coe]
+  rfl
 
 namespace Hom
 

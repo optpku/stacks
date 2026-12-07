@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.Functor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ClosedSubspace.Support
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Support
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Support.Proper
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FinitePresentation
 
 /-!
@@ -34,16 +29,16 @@ namespace AlgebraicGeometry.AlgebraicSpace.Quot
 
 variable {S : Scheme.{u}} {X B : AlgebraicSpace S}
 
-/-- A module on `Y` has proper support over `g : Y ⟶ Z` when some closed
-subspace containing the module support is proper over `Z`. -/
-def supportProperOver {Y Z : AlgebraicSpace S} (g : Y ⟶ Z) (F : Y.Modules) : Prop :=
-  ∃ W : ClosedSubspace Y, Proper (W.ι ≫ g) ∧ Modules.moduleSupport F ⊆ W.pointsSet
+/-- Compatibility name for the public proper-support property of a module. -/
+abbrev supportProperOver {Y Z : AlgebraicSpace S} (g : Y ⟶ Z) (F : Y.Modules) : Prop :=
+  Modules.HasProperSupportOver g F
 
 /-- Proper support over `g` means some closed subspace containing the module
 support is proper over the target. -/
 theorem supportProperOver_iff {Y Z : AlgebraicSpace S} (g : Y ⟶ Z) (F : Y.Modules) :
     supportProperOver g F ↔
-      ∃ W : ClosedSubspace Y, Proper (W.ι ≫ g) ∧ Modules.moduleSupport F ⊆ W.pointsSet := sorry
+      ∃ W : ClosedSubspace Y, Proper (W.ι ≫ g) ∧ Modules.moduleSupport F ⊆ W.pointsSet :=
+  ⟨fun h ↦ h.exists_closedSubspace, fun h ↦ ⟨h⟩⟩
 
 /-- A finitely presented quasi-coherent quotient of `F_T` that is flat over an
 algebraic space `T` and has support proper over `T`. -/

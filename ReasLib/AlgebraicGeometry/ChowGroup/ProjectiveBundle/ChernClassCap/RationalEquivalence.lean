@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.FlatPullback
@@ -42,31 +36,7 @@ def IsChernClassCap
       CycleGroup X (p.relativeDimensionFunction δ) k →+
         @ChowGroup X (LocallyOfFiniteType.isLocallyNoetherian p)
           (p.relativeDimensionFunction δ) inferInstance (k - (j : ℕ))) : Prop :=
-  ∀ α,
-    c 0 α = @reindex X (LocallyOfFiniteType.isLocallyNoetherian p)
-        (p.relativeDimensionFunction δ) inferInstance k (k - (0 : ℕ))
-        (sub_zero k).symm
-        (@chowClass X (LocallyOfFiniteType.isLocallyNoetherian p)
-          (p.relativeDimensionFunction δ) inferInstance k α) ∧
-      match r, hE with
-      | 0, hE =>
-          @Formula.formulaMap S X P inferInstance δ inferInstance p inferInstance
-            E 0 hE π hπ k (fun i ↦ Fin.elim0 i) = 0
-      | q + 1, hE =>
-          ∑ i : Fin (q + 2),
-            (-1 : ℤ) ^ (i : ℕ) •
-              @reindex P
-                (@LocallyOfFiniteType.isLocallyNoetherian _ _ (π ≫ p)
-                  (Formula.locallyOfFiniteTypeComp hπ p (q + 1)) inferInstance)
-                (@Scheme.Hom.relativeDimensionFunction _ _ (π ≫ p)
-                  (Formula.locallyOfFiniteTypeComp hπ p (q + 1)) δ)
-                (@instIsDimensionFunctionRelativeDimensionFunction _ _ (π ≫ p)
-                  inferInstance (Formula.locallyOfFiniteTypeComp hπ p (q + 1)) δ inferInstance)
-                ((k - (i.rev : ℕ)) + (q : ℤ) - (i : ℕ)) (k - 1)
-                (chernRelationGrade k q i)
-                (@Formula.pullbackThenC1PowerCap S X P inferInstance δ inferInstance
-                  p inferInstance E q hE π hπ
-                  (k - (i.rev : ℕ)) (i : ℕ) (c i.rev α)) = 0
+  ∀ α, IsChernClassCapValue δ p E r π hπ k α (fun j ↦ c j α)
 
 /-- A family is a Chern-cap family exactly when each cycle satisfies the zeroth
 component condition and the signed projective-bundle Chern relation. -/
@@ -104,7 +74,8 @@ theorem isChernClassCap_iff
                     (chernRelationGrade k q i)
                     (@Formula.pullbackThenC1PowerCap S X P inferInstance δ inferInstance
                       p inferInstance E q hE π hπ
-                      (k - (i.rev : ℕ)) (i : ℕ) (c i.rev α)) = 0 := sorry
+                      (k - (i.rev : ℕ)) (i : ℕ) (c i.rev α)) = 0 := by
+  cases r <;> rfl
 
 /-- A Chern-cap family kills rational-equivalence boundaries in every component. -/
 theorem IsChernClassCap.boundaries_le_ker

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.MvPolynomial.Cone
@@ -55,10 +49,10 @@ theorem reciprocal_apply (point : punctured) : reciprocal point = 1 / point.val 
 theorem isCone_line : MvPolynomial.IsCone line := sorry
 
 /-- The reciprocal of the first coordinate is regular on the punctured complex x-axis. -/
-theorem isRegular_reciprocal : MvPolynomial.IsRegular reciprocal := sorry
+theorem isRegular_reciprocal : MvPolynomial.IsRegularFunction reciprocal := sorry
 
 /-- The reciprocal of the first coordinate on the punctured complex x-axis is not the
 restriction of any polynomial on the complex affine plane. -/
-theorem not_isPolynomial_reciprocal : ¬ MvPolynomial.IsPolynomial reciprocal := sorry
+theorem not_isPolynomial_reciprocal : ¬ MvPolynomial.IsPolynomialFunction reciprocal := sorry
 
 end MvPolynomial.LineCone

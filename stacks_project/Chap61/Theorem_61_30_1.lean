@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ProEtale.Derived.ProperBaseChange
@@ -166,9 +160,16 @@ variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient 
 variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient f' Λ)]
 variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient g Λ)]
 
+-- Use the quotient's supplied sheafification instead of searching for an adjoint.
+local instance theorem61_30_1_quotientHasWeakSheafify (I : Ideal Λ) (n : ℕ)
+    [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n))] :
+    HasWeakSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n)) :=
+  HasSheafify.isRightAdjoint
+
 /- Theorem 61.30.1: Proper base change for derived-complete complexes on small pro-étale sites. -/
 @[stacks 09C9] #check
-  (AlgebraicGeometry.Scheme.ProEt.completedDerivedBaseChange_isIso_of_isProper_withReflectors f g f' g' :
+  ((fun [IsNoetherianRing Λ] [IsProper f] =>
+    AlgebraicGeometry.Scheme.ProEt.completedDerivedBaseChange_isIso_of_isProper_withReflectors f g f' g') :
   ∀ [IsNoetherianRing Λ] [IsProper f] (h_cart : IsPullback g' f' f g) (I : Ideal Λ)
     (RX : ObjectProperty.Reflector
       (derivedCompleteObjectProperty (coefficientIdeal X' Λ I)))
@@ -176,7 +177,7 @@ variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient 
       (derivedCompleteObjectProperty (coefficientIdeal Y' Λ I)))
     (_ : AddMonoid.IsTorsion (Λ ⧸ I))
     (_ : ∀ n, ModuleCat.IsPerfect (ModuleCat.of Λ (Λ ⧸ I ^ n)))
-    (K : ProetaleDerived X Λ)
+    (K : ProetaleDerived.{u, u + 1, 0} X Λ)
     (hK : IsDerivedCompleteWithRespectTo K I)
     [(coefficientIdeal X Λ I :
         SheafOfModules.RingedSite.ringedSiteModuleCategory
@@ -192,9 +193,9 @@ variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient 
     [∀ n : ℕ, HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n))]
     [∀ n : ℕ,
       HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n)))]
-    [∀ n : ℕ, (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [∀ n : ℕ, (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ n)) X).Additive]
     [∀ n : ℕ, (Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (ComplexShape.up ℤ))]
     [∀ n : ℕ, HasSheafify X.smallEtaleTopology (ModuleCat.{u + 1} (Λ ⧸ I ^ n))]
@@ -202,9 +203,9 @@ variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient 
       HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} (Λ ⧸ I ^ n)))]
     [∀ (n : ℕ) (F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} (Λ ⧸ I ^ n)),
       (etaleToProEt X).op.HasLeftKanExtension F]
-    (_ : ∀ n : ℕ, IsBoundedBelow (proEtReduction I n K))
+    (_ : ∀ n : ℕ, IsBoundedBelow (proEtReduction.{u, u + 1, 0} I n K))
     (_ : ∀ n : ℕ,
-      cohomologyIn (etaleToProEtModuleEssImage X (Λ ⧸ I ^ n)) (proEtReduction I n K)),
+      cohomologyIn (etaleToProEtModuleEssImage X (Λ ⧸ I ^ n)) (proEtReduction.{u, u + 1, 0} I n K)),
     IsIso
       (AlgebraicGeometry.Scheme.ProEt.completedDerivedBaseChangeHomWithReflectors f g f' g' h_cart I RX RY
         (toConstantComplete Λ I K hK)))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.ResidueChange
@@ -41,7 +35,8 @@ def residueChangeResidueIsoInvHom :
   let f := (IsScalarTower.toAlgHom Λ k l).prod (AlgHom.id Λ k)
   have laws : ∀ x : k, f x ∈
       AlgHom.pullback (toResidue (residue Λ l)).hom (IsScalarTower.toAlgHom Λ k l) := by
-    sorry
+    intro x
+    rfl
   exact AlgHom.codRestrict f _ laws
 
 /-- The identification `l ×_l k ≅ k` in `C_{Λ, k}`, comparing residue change of the residue
@@ -56,7 +51,24 @@ def residueChangeResidueIso :
         g ≫ Hom.of f h hc = 𝟙 (residueChange k (residue Λ l))) ∧
       (∀ (h : IsLocalHom f) (hc : residueCompat f h = residueIsoHom (residue Λ k)),
         Hom.of f h hc ≫ g = 𝟙 (residue Λ k)) := by
-    sorry
+    refine ⟨⟨fun x hx => ?_⟩, ?_, ?_, ?_⟩
+    · exact hx.map g.hom.toMonoidHom
+    · intro h
+      apply AlgHom.ext
+      intro x
+      obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+      rfl
+    · intro h hc
+      apply Hom.ext
+      apply AlgHom.ext
+      intro x
+      apply Subtype.ext
+      exact Prod.ext x.property.symm rfl
+    · intro h hc
+      apply Hom.ext
+      apply AlgHom.ext
+      intro x
+      rfl
   exact
     { hom := g
       inv := Hom.of f laws.1 (laws.2.1 laws.1)

@@ -1,10 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+
+public import Mathlib.Tactic
 
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Topos.Composition
@@ -34,6 +30,9 @@ noncomputable section
 
 namespace CategoryTheory.SemiRepresentableFamily
 
+set_option backward.isDefEq.respectTransparency false
+set_option backward.defeqAttrib.useBackward true
+
 variable {C : Type u} [Category.{v} C]
 variable (J : GrothendieckTopology C)
 variable (K : SimplicialObject (FormalCoproduct.{w} C))
@@ -51,12 +50,29 @@ theorem overSiteTotalTopology_eq_toGrothendieck :
       (Grothendieck.precoverage (overSiteDiagram K) (overSitePrecoverage J K)).toGrothendieck :=
   rfl
 
+private theorem overMap_forget_inv_app_eq_id {L M : FormalCoproduct.{w} C}
+    (φ : L ⟶ M) (X : OverSite L) :
+    (overMap_forget φ).inv.app X = 𝟙 ((forget L).obj X) := by
+  rcases X with ⟨i, X⟩
+  simp [overMap_forget, overMap_comp_incl, forget_comp_incl, Over.mapForget]
+  rfl
+
+private theorem forget_overMap_map {L M : FormalCoproduct.{w} C}
+    (φ : L ⟶ M) {X Y : OverSite L} (f : X ⟶ Y) :
+    (forget M).map ((overMap φ).map f) = (forget L).map f := by
+  have h := (overMap_forget φ).inv.naturality f
+  simpa only [Functor.comp_map, overMap_forget_inv_app_eq_id,
+    Category.id_comp, Category.comp_id] using h.symm
+
 /-- The total localization arrow assigned to an identity is an identity. -/
 theorem totalForget_map_id (X : Grothendieck (overSiteDiagram K)) :
     (overMap_forget (K.map (Grothendieck.Hom.base (𝟙 X)))).inv.app X.fiber ≫
         (forget (K.obj X.base)).map (Grothendieck.Hom.fiber (𝟙 X)) =
       𝟙 ((forget (K.obj X.base)).obj X.fiber) :=
-  sorry
+  by
+    rw [overMap_forget_inv_app_eq_id]
+    simp only [Category.id_comp, Grothendieck.id_fiber, eqToHom_map]
+    rfl
 
 /-- The total localization arrow assignment preserves composition. -/
 theorem totalForget_map_comp {X Y Z : Grothendieck (overSiteDiagram K)}
@@ -67,7 +83,12 @@ theorem totalForget_map_comp {X Y Z : Grothendieck (overSiteDiagram K)}
         (forget (K.obj Y.base)).map f.fiber) ≫
       ((overMap_forget (K.map g.base)).inv.app Y.fiber ≫
         (forget (K.obj Z.base)).map g.fiber) :=
-  sorry
+  by
+    simp only [overMap_forget_inv_app_eq_id, Category.id_comp,
+      Grothendieck.comp_fiber, Functor.map_comp, eqToHom_map]
+    change (𝟙 _) ≫ (forget (K.obj Z.base)).map
+      ((overMap (K.map g.base)).map f.fiber) ≫ _ = _
+    rw [Category.id_comp, forget_overMap_map]
 
 /-- The localization functor `j_total : (C / K)_total ⥤ C`, sending a degree-`n` object
 to its image under `forget (K.obj n)`. -/
@@ -99,7 +120,13 @@ theorem augmentationTotalForget_map_id (X : Grothendieck (overSiteDiagram K)) :
         (totalForget K).map (𝟙 X) ≫
         (stageForget_iso_forget K X.base.unop).inv.app X.fiber =
       𝟙 ((stageForget K X.base.unop).obj X.fiber) :=
-  sorry
+  by
+    rcases X with ⟨Xbase, Xfiber⟩
+    cases Xbase
+    rw [(totalForget K).map_id]
+    dsimp [totalForget]
+    rw [Category.id_comp]
+    exact (stageForget_iso_forget K _).hom_inv_id_app Xfiber
 
 /-- The total augmentation arrow assignment preserves composition. -/
 theorem augmentationTotalForget_map_comp {X Y Z : Grothendieck (overSiteDiagram K)}
@@ -113,7 +140,12 @@ theorem augmentationTotalForget_map_comp {X Y Z : Grothendieck (overSiteDiagram 
       ((stageForget_iso_forget K Y.base.unop).hom.app Y.fiber ≫
         (totalForget K).map g ≫
         (stageForget_iso_forget K Z.base.unop).inv.app Z.fiber) :=
-  sorry
+  by
+    rcases X with ⟨⟨Xbase⟩, Xfiber⟩
+    rcases Y with ⟨⟨Ybase⟩, Yfiber⟩
+    rcases Z with ⟨⟨Zbase⟩, Zfiber⟩
+    rw [(totalForget K).map_comp]
+    simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
 
 /-- The augmentation presenting functor sends a degree-`n` object `U` to `u_n(U)`. -/
 def augmentationTotalForget : Grothendieck (overSiteDiagram K) ⥤ C where
@@ -137,7 +169,13 @@ theorem augmentationTotalForget_iso_totalForget_naturality
         (stageForget_iso_forget K Y.base.unop).hom.app Y.fiber =
       (stageForget_iso_forget K X.base.unop).hom.app X.fiber ≫
         (totalForget K).map f :=
-  sorry
+  by
+    rcases X with ⟨⟨Xbase⟩, Xfiber⟩
+    rcases Y with ⟨⟨Ybase⟩, Yfiber⟩
+    change (_ ≫ _ ≫ _) ≫ _ = _
+    simp only [Category.assoc, Iso.inv_hom_id_app]
+    dsimp only [totalForget]
+    simp only [Category.comp_id]
 
 /-- `augmentationTotalForget` is isomorphic to `totalForget` via `overMap_forget` on each
 fiber. -/
@@ -147,6 +185,15 @@ def augmentationTotalForget_iso_totalForget :
     (fun X ↦ (stageForget_iso_forget K X.base.unop).app X.fiber)
     (fun f ↦ augmentationTotalForget_iso_totalForget_naturality K f)
 
+private theorem totalForget_fiber_map (n : SimplexCategoryᵒᵖ)
+    {X Y : OverSite (K.obj n)} (f : X ⟶ Y) :
+    (totalForget K).map ((Grothendieck.ι (overSiteDiagram K) n).map f) =
+      (forget (K.obj n)).map f := by
+  simp only [totalForget, Grothendieck.ι, overMap_forget_inv_app_eq_id,
+    Category.id_comp, Functor.map_comp, eqToHom_map]
+  change (𝟙 _) ≫ _ = _
+  exact Category.id_comp _
+
 /-- The localization `j_total` is continuous for the total topology. -/
 instance totalForget_isContinuous :
     (totalForget K).IsContinuous (overSiteTotalTopology J K) J :=
@@ -155,34 +202,69 @@ instance totalForget_isContinuous :
 /-- The localization `j_total` is cocontinuous for the total topology. -/
 instance totalForget_isCocontinuous :
     (totalForget K).IsCocontinuous (overSiteTotalTopology J K) J :=
-  sorry
+  by
+    constructor
+    intro X S hS
+    let R := S.functorPullback (forget (K.obj X.base))
+    have hR : R ∈ overTopology J (K.obj X.base) X.fiber :=
+      (forget (K.obj X.base)).cover_lift (overTopology J (K.obj X.base)) J hS
+    obtain ⟨I, U, f, hf⟩ := R.arrows.exists_eq_ofArrows
+    have hcov : Grothendieck.ofFiber (overSiteDiagram K) X U f ∈
+        Grothendieck.precoverage (overSiteDiagram K) (overSitePrecoverage J K) X := by
+      refine ⟨I, U, f, rfl, ?_⟩
+      change Sieve.generate (Presieve.ofArrows U f) ∈
+        overTopology J (K.obj X.base) X.fiber
+      rw [← hf, Sieve.generate_sieve]
+      exact hR
+    refine (overSiteTotalTopology J K).superset_covering ?_
+      (Precoverage.generate_mem_toGrothendieck hcov)
+    rw [Sieve.generate_le_iff]
+    intro Y g hg
+    obtain ⟨i⟩ := hg
+    change S ((totalForget K).map ((Grothendieck.ι (overSiteDiagram K) X.base).map (f i)))
+    rw [totalForget_fiber_map K X.base (f i)]
+    have hi : R.arrows (f i) := by
+      rw [hf]
+      exact ⟨i⟩
+    exact hi
 
 /-- The stage composite `u_n` is continuous. -/
 instance stageForget_isContinuous (n : SimplexCategory) :
     (stageForget K n).IsContinuous (overTopology J (K.obj (op n))) J :=
-  sorry
+  Functor.isContinuous_comp (overMap (K.map (SimplexCategory.const ⦋0⦌ n 0).op))
+    (forget (K.obj (op ⦋0⦌))) (overTopology J (K.obj (op n)))
+    (overTopology J (K.obj (op ⦋0⦌))) J
 
 /-- The stage composite `u_n` is cocontinuous. -/
 instance stageForget_isCocontinuous (n : SimplexCategory) :
     (stageForget K n).IsCocontinuous (overTopology J (K.obj (op n))) J :=
-  sorry
+  isCocontinuous_comp (overMap (K.map (SimplexCategory.const ⦋0⦌ n 0).op))
+    (forget (K.obj (op ⦋0⦌))) (overTopology J (K.obj (op n)))
+    (overTopology J (K.obj (op ⦋0⦌)))
 
 /-- The total augmentation presenting functor is continuous. -/
 instance augmentationTotalForget_isContinuous :
     (augmentationTotalForget K).IsContinuous (overSiteTotalTopology J K) J :=
-  sorry
+  Functor.isContinuous_of_iso (augmentationTotalForget_iso_totalForget K).symm
+    (overSiteTotalTopology J K) J
 
 /-- The total augmentation presenting functor is cocontinuous. -/
 instance augmentationTotalForget_isCocontinuous :
     (augmentationTotalForget K).IsCocontinuous (overSiteTotalTopology J K) J :=
-  sorry
+  Functor.IsCocontinuous.of_iso (augmentationTotalForget_iso_totalForget K).symm
 
 /-- Forgetting after relocalization gives the same composite for any two
 zero-simplex operators. -/
 theorem forget_comp_overMap_eq {n : SimplexCategory} (φ ψ : ⦋0⦌ ⟶ n) :
     overMap (K.map φ.op) ⋙ forget (K.obj (op ⦋0⦌)) =
       overMap (K.map ψ.op) ⋙ forget (K.obj (op ⦋0⦌)) :=
-  sorry
+  by
+    refine Functor.hext (fun X ↦ ?_) (fun X Y f ↦ ?_)
+    · rfl
+    · cases X
+      cases Y
+      cases f
+      rfl
 
 /-- Degree-zero localization is an augmentation for the selected localization covers. -/
 instance forget_isAugmentation (P : Precoverage C) [P.IsSite] :
@@ -190,7 +272,15 @@ instance forget_isAugmentation (P : Precoverage C) [P.IsSite] :
       (forget (K.obj (op ⦋0⦌))) where
   isCocontinuous := by
     have h_lifts := forget_hasCoverLifts P (K.obj (op ⦋0⦌))
-    sorry
+    letI : (forget (K.obj (op ⦋0⦌))).IsCocontinuous
+        (localizationPrecoverage P (K.obj (op ⦋0⦌))).toGrothendieck P.toGrothendieck :=
+      Functor.Precoverage.HasCoverLifts.toCocontinuous h_lifts
+    exact Functor.Precoverage.IsCocontinuous.ofGrothendieckOfCoverBasis
+      (P := localizationPrecoverage P (K.obj (op ⦋0⦌))) (Q := P)
+      (u := forget (K.obj (op ⦋0⦌)))
+      (hP := fun h ↦
+        (Precoverage.IsSite.mem_toGrothendieck_iff
+          (localizationPrecoverage P (K.obj (op ⦋0⦌)))).mp h)
   map_eq φ ψ := forget_comp_overMap_eq K φ ψ
 
 /-- The stage localization composite is the stage functor of the degree-zero augmentation. -/

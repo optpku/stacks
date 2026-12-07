@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Depth.OpenComplement
@@ -48,14 +42,16 @@ theorem unit {X U : Scheme.{u}} [IsNoetherian X] [IsNoetherian U]
     IsDepthTwoExtension j F ((pushforward j).obj ((pullback j).obj F))
       ((pullbackPushforwardAdjunction j).unit.app F) := sorry
 
-/-- A depth-two extension morphism into the coherent pushforward of a restriction equals the
-adjunction unit. -/
+/-- A depth-two extension morphism into the coherent pushforward of a restriction is uniquely
+identified with the adjunction unit by an isomorphism of targets. -/
 theorem unit_unique {X U : Scheme.{u}} [IsNoetherian X] [IsNoetherian U]
     (j : U ⟶ X) [IsOpenImmersion j] (F : X.Modules) [F.IsCoherent]
     [((pushforward j).obj ((pullback j).obj F)).IsCoherent]
     (φ : F ⟶ (pushforward j).obj ((pullback j).obj F))
     (hφ : IsDepthTwoExtension j F ((pushforward j).obj ((pullback j).obj F)) φ) :
-    φ = (pullbackPushforwardAdjunction j).unit.app F := sorry
+    ∃! e : (pushforward j).obj ((pullback j).obj F) ≅
+        (pushforward j).obj ((pullback j).obj F),
+      φ ≫ e.hom = (pullbackPushforwardAdjunction j).unit.app F := sorry
 
 /-- Flat pullback carries the canonical depth-two extension to the corresponding extension across
 the inverse-image open immersion. -/

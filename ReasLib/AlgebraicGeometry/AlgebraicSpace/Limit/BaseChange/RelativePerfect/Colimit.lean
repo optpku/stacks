@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
@@ -31,20 +25,20 @@ noncomputable section
 
 universe u
 
-namespace AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+namespace AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit
 
 variable {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
 variable {S : Scheme.{u}} {D : OrderDual I ⥤ AlgebraicSpace S}
 
 section
 
-variable [∀ i, IsQuasiCompact (D.obj i)] [∀ i, IsQuasiSeparated (D.obj i)]
+variable [∀ i, IsQuasiCompact (D.obj i)] [∀ i, IsAbsolutelyQuasiSeparated (D.obj i)]
 variable [∀ {i i' : I} (h : i ≤ i'), Affine (D.map (homOfLE h))]
 
 /-- The relative structure morphism from a base-changed stage to its stage of the base
 diagram. -/
 noncomputable abbrev stageRelative
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     pullback (D.map j.unop.hom) x₀ ⟶ D.obj j.unop.left :=
@@ -52,7 +46,7 @@ noncomputable abbrev stageRelative
 
 /-- The stage-relative morphism forms the canonical pullback square. -/
 theorem stageRelative_comp
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     s.stageRelative x₀ j ≫ D.map j.unop.hom =
@@ -61,7 +55,7 @@ theorem stageRelative_comp
 /-- The relative structure morphism from the base-changed limit to the limiting algebraic
 space. -/
 noncomputable abbrev limitRelative
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) :
     pullback (s.limitCone.cone.π.app (OrderDual.toDual s.base)) x₀ ⟶
       s.limitCone.cone.pt :=
@@ -69,7 +63,7 @@ noncomputable abbrev limitRelative
 
 /-- The limit-relative morphism forms the canonical pullback square. -/
 theorem limitRelative_comp
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) :
     s.limitRelative x₀ ≫
         s.limitCone.cone.π.app (OrderDual.toDual s.base) =
@@ -78,7 +72,7 @@ theorem limitRelative_comp
 
 /-- The canonical morphism from the base-changed limit to a stage in the cofinal tail. -/
 noncomputable abbrev limitToStage
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     (baseChangeOverCone D s.limitCone.cone
@@ -89,7 +83,7 @@ noncomputable abbrev limitToStage
 
 /-- The limit-to-stage morphism commutes with the relative structure morphisms. -/
 theorem limitToStage_relative
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     s.limitToStage x₀ j ≫ s.stageRelative x₀ j =
@@ -100,7 +94,7 @@ relative-perfect object on the base-changed limit descends, up to isomorphism, f
 relative-perfect object at a stage, and at every stage the canonical diagram of morphism
 types between arbitrary relative-perfect objects is a filtered colimit. -/
 def IsPerfectOverCategoryColimit
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     [Flat x₀] [LocallyOfFinitePresentation x₀] : Prop :=
   (∀ (K : (ModuleDerived.perfectRelativeTo
@@ -122,7 +116,7 @@ namespace IsPerfectOverCategoryColimit
 /-- The object-descent clause and the all-stage morphism-colimit clause defining the
 operational relative-perfect category colimit. -/
 theorem spec
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     [Flat x₀] [LocallyOfFinitePresentation x₀] :
     s.IsPerfectOverCategoryColimit x₀ ↔
@@ -143,7 +137,7 @@ theorem spec
 /-- A relative-perfect object on the limit descends from a relative-perfect object at some
 stage, up to isomorphism after derived pullback. -/
 theorem exists_stage
-    {s : QcqsAffineLimit D} {X₀ : AlgebraicSpace S}
+    {s : AbsolutelyQcqsAffineLimit D} {X₀ : AlgebraicSpace S}
     {x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)}
     [Flat x₀] [LocallyOfFinitePresentation x₀]
     (h : s.IsPerfectOverCategoryColimit x₀)
@@ -158,7 +152,7 @@ theorem exists_stage
 /-- At every stage, the canonical Hom diagram for two arbitrary relative-perfect objects is
 a filtered colimit after rebasing the specified limiting cone at that stage. -/
 theorem hom_isColimit
-    {s : QcqsAffineLimit D} {X₀ : AlgebraicSpace S}
+    {s : AbsolutelyQcqsAffineLimit D} {X₀ : AlgebraicSpace S}
     {x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)}
     [Flat x₀] [LocallyOfFinitePresentation x₀]
     (h : s.IsPerfectOverCategoryColimit x₀)
@@ -180,9 +174,9 @@ variable [∀ {i i' : I} (h : i ≤ i'), Affine (D.map (homOfLE h))]
 with affine transitions, a flat finitely presented base change has relative-perfect
 objects and morphisms satisfying the filtered-category-colimit property. -/
 theorem isPerfectOverCategoryColimit
-    (s : QcqsAffineLimit D) (X₀ : AlgebraicSpace S)
+    (s : AbsolutelyQcqsAffineLimit D) (X₀ : AlgebraicSpace S)
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     [Flat x₀] [FinitePresentation x₀] :
     s.IsPerfectOverCategoryColimit x₀ := sorry
 
-end AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+end AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit

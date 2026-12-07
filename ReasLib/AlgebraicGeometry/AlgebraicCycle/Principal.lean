@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AlgebraicCycle.Basic
@@ -31,16 +25,17 @@ noncomputable def principal (f : X.functionFieldˣ) : AlgebraicCycle X ℤ :=
 
 /-- The coefficient of a principal algebraic cycle is the corresponding order of vanishing. -/
 theorem principal_apply (f : X.functionFieldˣ) (x : X) :
-    principal X f x = X.ord f x := sorry
+    principal X f x = X.ord f x := rfl
 
 /-- A principal algebraic cycle vanishes away from points of codimension one. -/
 theorem principal_apply_eq_zero_of_coheight_ne_one
     (f : X.functionFieldˣ) (x : X) (hx : coheight x ≠ 1) :
-    principal X f x = 0 := sorry
+    principal X f x = 0 :=
+  X.ord_eq_zero_of_coheight_neq_one hx f
 
 /-- At the generic point of a prime divisor, the principal-cycle coefficient agrees with the
 coefficient of the corresponding principal Weil divisor. -/
 theorem principal_apply_primeDivisor (f : X.functionFieldˣ) (Z : PrimeDivisor X) :
-    principal X f Z.genericPoint = (X.principalWeilDivisor f).coeff Z := sorry
+    principal X f Z.genericPoint = (X.principalWeilDivisor f).coeff Z := rfl
 
 end AlgebraicGeometry.AlgebraicCycle

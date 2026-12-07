@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.Model
@@ -47,7 +41,21 @@ def extensionLiftOnInput (G : D ⥤ H) (β : L ⋙ G ⟶ F) (A : C) :
 theorem extensionLiftOnInput_naturality (G : D ⥤ H) (β : L ⋙ G ⟶ F)
     {A B : C} (a : A ⟶ B) :
     (L ⋙ G).map a ≫ extensionLiftOnInput L W R η hη F T e G β B =
-      extensionLiftOnInput L W R η hη F T e G β A ≫ (L ⋙ T).map a := sorry
+      extensionLiftOnInput L W R η hη F T e G β A ≫ (L ⋙ T).map a := by
+  let j (X : C) := Localization.isoOfHom L W (η.app X) (hη X)
+  have hηa : R.map a ≫ η.app B = η.app A ≫ a := η.naturality a
+  have hj : L.map a ≫ (j B).inv = (j A).inv ≫ L.map (R.map a) := by
+    apply (cancel_epi (j A).hom).mp
+    simp only [← Category.assoc, j, Localization.isoOfHom_hom]
+    rw [← L.map_comp, ← hηa, L.map_comp]
+    simp
+  change G.map (L.map a) ≫ (G.map (j B).inv ≫ β.app (R.obj B) ≫ e.inv.app B) =
+    (G.map (j A).inv ≫ β.app (R.obj A) ≫ e.inv.app A) ≫ T.map (L.map a)
+  rw [← Category.assoc, ← G.map_comp, hj, G.map_comp]
+  simp only [Category.assoc]
+  erw [β.naturality_assoc (R.map a)]
+  erw [e.inv.naturality a]
+  rfl
 
 /-- Localization descent of the specified augmentation-based extension maps. -/
 def extensionLift (G : D ⥤ H) (β : L ⋙ G ⟶ F) : G ⟶ T :=
@@ -59,7 +67,22 @@ def extensionLift (G : D ⥤ H) (β : L ⋙ G ⟶ F) : G ⟶ T :=
 /-- The descended extension maps recover the given comparison after composition with the counit. -/
 theorem extensionLift_fac (G : D ⥤ H) (β : L ⋙ G ⟶ F) :
     whiskerLeft L (extensionLift L W R η hη F T e G β) ≫
-      counit L R η F T e = β := sorry
+      counit L R η F T e = β := by
+  ext A
+  have happ : (extensionLift L W R η hη F T e G β).app (L.obj A) =
+      extensionLiftOnInput L W R η hη F T e G β A := by
+    simp [extensionLift, Localization.liftNatTrans_app]
+  change (extensionLift L W R η hη F T e G β).app (L.obj A) ≫
+    (counit L R η F T e).app A = β.app A
+  rw [happ]
+  change (G.map (Localization.isoOfHom L W (η.app A) (hη A)).inv ≫
+    β.app (R.obj A) ≫ e.inv.app A) ≫
+      (e.hom.app A ≫ F.map (η.app A) ≫ 𝟙 _) = β.app A
+  simp only [Category.comp_id, Category.assoc, Iso.inv_hom_id_app_assoc]
+  erw [← β.naturality (η.app A)]
+  simp only [comp_map, ← Category.assoc, ← G.map_comp,
+    Localization.isoOfHom_inv_hom_id, G.map_id, Category.id_comp]
+  rfl
 
 /-- The right-extension arrow whose underlying map is the specified localization lift. -/
 def terminalExtensionLift (E : RightExtension L F) :
@@ -73,7 +96,28 @@ include hAug in
 /-- Acyclicity on replacement objects makes every right-extension arrow equal to the specified lift. -/
 theorem terminalExtensionLift_unique (E : RightExtension L F)
     (m : E ⟶ RightExtension.mk T (counit L R η F T e)) :
-    m = terminalExtensionLift L W R η hη F T e E := sorry
+    m = terminalExtensionLift L W R η hη F T e E := by
+  apply CostructuredArrow.hom_ext
+  apply Localization.natTrans_ext L W
+  intro A
+  let δ := extensionLift L W R η hη F T e E.left E.hom
+  have h (X : C) : m.left.app (L.obj X) ≫ (counit L R η F T e).app X =
+      δ.app (L.obj X) ≫ (counit L R η F T e).app X := by
+    exact (NatTrans.congr_app (CostructuredArrow.w m) X).trans
+      (NatTrans.congr_app (extensionLift_fac L W R η hη F T e E.left E.hom) X).symm
+  have hR : m.left.app (L.obj (R.obj A)) = δ.app (L.obj (R.obj A)) := by
+    letI := hAug A
+    haveI : IsIso ((counit L R η F T e).app (R.obj A)) := by
+      change IsIso (e.hom.app (R.obj A) ≫ F.map (η.app (R.obj A)) ≫ 𝟙 _)
+      infer_instance
+    exact (cancel_mono ((counit L R η F T e).app (R.obj A))).mp (h (R.obj A))
+  let j := Localization.isoOfHom L W (η.app A) (hη A)
+  apply (cancel_epi (E.left.map j.hom)).mp
+  change E.left.map (L.map (η.app A)) ≫ m.left.app (L.obj A) =
+    E.left.map (L.map (η.app A)) ≫ δ.app (L.obj A)
+  erw [m.left.naturality, δ.naturality]
+  rw [hR]
+  rfl
 
 /-- The terminal witness stores the augmentation-based maps and their universal laws. -/
 def terminalWitness : (RightExtension.mk T (counit L R η F T e)).IsUniversal :=

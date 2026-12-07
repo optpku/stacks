@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleCartesian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleDerived
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
 public import ReasLib.CategoryTheory.ObjectProperty.WeakSerre
+public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Torsion
 
 /-! # Cartesian cohomology and total étale derived functors
 
@@ -36,6 +31,12 @@ variable {U : SimplicialObject (AlgebraicSpace S)}
 instance EtaleCartesian.isWeakSerreClass (U : SimplicialObject (AlgebraicSpace S)) :
     ObjectProperty.IsWeakSerreClass (EtaleCartesian.IsCartesianAbelian U) :=
   sorry
+
+/-- Cartesian, locally torsion abelian sheaves on the total étale site. -/
+abbrev EtaleCartesian.IsCartesianTorsionAbelian
+    (U : SimplicialObject (AlgebraicSpace S)) :
+    ObjectProperty (Sheaf (spacesEtaleTotalTopology U) AddCommGrpCat.{u + 1}) :=
+  fun F ↦ EtaleCartesian.IsCartesianAbelian U F ∧ F.IsLocallyTorsion
 
 namespace EtaleDerived
 

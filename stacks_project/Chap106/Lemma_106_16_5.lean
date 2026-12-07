@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.DirectImage.Kunneth
@@ -17,7 +11,8 @@ open scoped Bicategory
 noncomputable section
 universe u
 
-/- Lemma 106.16.5: the canonical Künneth morphism is an isomorphism. -/
+/- Lemma 106.16.5, corrected by requiring `a` affine. -/
+-- The printed statement is false: the two punctured planes in Spec k[x,y,z,w]/(xz,xw,yz,yw) give source k ≠ 0 and target 0.
 @[stacks 0GRN] #check (AlgebraicGeometry.GroupoidsOver.QCoh.kunnethMap_isIso :
   ∀ {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
@@ -25,7 +20,7 @@ universe u
     (ha : FiberedCategoryOver.Groupoids.relativelyRepresentable a)
     (hb : FiberedCategoryOver.Groupoids.relativelyRepresentable b)
     [AlgebraicStack.QuasiCompact a] [AlgebraicStack.QuasiSeparated a]
-    [AlgebraicStack.Flat a]
+    [Groupoids.Hom.Affine a] [AlgebraicStack.Flat a]
     [AlgebraicStack.QuasiCompact b] [AlgebraicStack.QuasiSeparated b]
     [AlgebraicStack.Flat b]
     [AlgebraicStack (TwoFibreProduct.apex.{u + 1, u, u + 1, u} a b)]

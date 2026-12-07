@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Approximation.BaseChange.Core
@@ -42,7 +36,8 @@ def baseChange_surjective (A : Hom f) : Prop :=
 @[stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChange_surjective_at (A : Hom f)
     (hA : A.baseChange_surjective) {i j : A.index} (h : i ≤ j) :
-    Function.Surjective (A.baseChangeMap h) := sorry
+    Function.Surjective (A.baseChangeMap h) := by
+  exact hA h
 
 /-- Every transition base-change map in a directed approximation is
 bijective. -/
@@ -54,7 +49,8 @@ def baseChange_bijective (A : Hom f) : Prop :=
 @[stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChange_bijective_at (A : Hom f)
     (hA : A.baseChange_bijective) {i j : A.index} (h : i ≤ j) :
-    Function.Bijective (A.baseChangeMap h) := sorry
+    Function.Bijective (A.baseChangeMap h) := by
+  exact hA h
 
 /-- Every transition base-change map in a directed approximation is
 injective. -/
@@ -66,18 +62,23 @@ def baseChange_injective (A : Hom f) : Prop :=
 @[stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChange_injective_at (A : Hom f)
     (hA : A.baseChange_injective) {i j : A.index} (h : i ≤ j) :
-    Function.Injective (A.baseChangeMap h) := sorry
+    Function.Injective (A.baseChangeMap h) := by
+  exact hA h
 
 /-- A bijective transition base-change property supplies surjectivity. -/
 @[stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChange_surjective_of_bijective (A : Hom f)
-    (hA : A.baseChange_bijective) : A.baseChange_surjective := sorry
+    (hA : A.baseChange_bijective) : A.baseChange_surjective := by
+  intro i j h
+  exact (hA h).2
 
 /-- A bijective transition base-change property supplies injectivity. -/
 @[stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChange_injective_of_bijective (A : Hom f)
     (hA : A.baseChange_bijective) :
-    A.baseChange_injective := sorry
+    A.baseChange_injective := by
+  intro i j h
+  exact (hA h).1
 
 /-- The base-change map at a comparable pair of stages, packaged as a ring
 equivalence from an approximation with bijective base change. -/
@@ -91,7 +92,8 @@ noncomputable def baseChangeEquiv (A : Hom f)
 @[simp, stacks 00R0 "directed ring-hom approximation base change"]
 theorem baseChangeEquiv_hom (A : Hom f)
     (h_bijective : A.baseChange_bijective) {i j : A.index} (h : i ≤ j) :
-    (A.baseChangeEquiv h_bijective h).toRingHom = A.baseChangeMap h := sorry
+    (A.baseChangeEquiv h_bijective h).toRingHom = A.baseChangeMap h := by
+  rfl
 
 /-- The stage base-change equivalence evaluates on a pure tensor. -/
 @[simp, stacks 00R0 "directed ring-hom approximation base change"]
@@ -106,7 +108,11 @@ theorem baseChangeEquiv_tmul (A : Hom f)
     let _ : IsScalarTower (A.source i) (A.source j) (A.target j) :=
       IsScalarTower.of_algebraMap_eq' rfl
     A.baseChangeEquiv h_bijective h (x ⊗ₜ[A.source i] y) =
-      A.targetMap i j h x * A.map j y := sorry
+      A.targetMap i j h x * A.map j y := by
+  letI : Algebra (A.source i) (A.target i) := (A.map i).toAlgebra
+  letI : Algebra (A.source i) (A.source j) := (A.sourceMap i j h).toAlgebra
+  change A.baseChangeMap h (x ⊗ₜ[A.source i] y) = _
+  exact A.baseChangeMap_tmul h x y
 
 /-- The stage base-change equivalence sends the canonical left generator to the
 later stage map. -/
@@ -121,7 +127,11 @@ theorem baseChangeEquiv_one_tmul (A : Hom f)
       ((A.map j).comp (A.sourceMap i j h)).toAlgebra
     let _ : IsScalarTower (A.source i) (A.source j) (A.target j) :=
       IsScalarTower.of_algebraMap_eq' rfl
-    A.baseChangeEquiv h_bijective h (1 ⊗ₜ[A.source i] y) = A.map j y := sorry
+    A.baseChangeEquiv h_bijective h (1 ⊗ₜ[A.source i] y) = A.map j y  := by
+  letI : Algebra (A.source i) (A.target i) := (A.map i).toAlgebra
+  letI : Algebra (A.source i) (A.source j) := (A.sourceMap i j h).toAlgebra
+  change A.baseChangeMap h (1 ⊗ₜ[A.source i] y) = _
+  exact A.baseChangeMap_one_tmul h y
 
 /-- The source-oriented form of the stage base-change map.  The standard
 `baseChangeMap` has domain `target i ⊗[source i] source j`; this bridge uses
@@ -150,7 +160,8 @@ theorem baseChangeCommMap_tmul (A : Hom f) {i j : A.index} (h : i ≤ j)
     let _ : IsScalarTower (A.source i) (A.source j) (A.target j) :=
       IsScalarTower.of_algebraMap_eq' rfl
     A.baseChangeCommMap h (x ⊗ₜ[A.source i] y) =
-      A.targetMap i j h y * A.map j x := sorry
+      A.targetMap i j h y * A.map j x := by
+  simp [baseChangeCommMap, baseChangeMap_tmul, RingHom.algebraMap_toAlgebra]
 
 /-- The source-oriented base-change equivalence obtained from a bijective
 stage comparison. -/

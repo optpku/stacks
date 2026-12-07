@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.FlatAlgebra
@@ -86,7 +80,15 @@ instance instAlgebra_objHenselizationRing (x : deformationCategory Λ k P) :
 /-- `Q^h` is flat over `A`, as a composite of the flats `A → Q` and `Q → Q^h`. -/
 instance instModuleFlat_objHenselizationRing (x : deformationCategory Λ k P) :
     Module.Flat x.left.base.carrier (objHenselizationRing Λ k P J x) :=
-  sorry
+  by
+    letI : Algebra x.left.algebra (objHenselizationRing Λ k P J x) :=
+      (toHenselization (pairOfIdeal (comapIdeal Λ k P J x))).toAlgebra
+    have hQ : Module.Flat x.left.algebra (objHenselizationRing Λ k P J x) := by
+      exact RingPairCat.toHenselization_flat (pairOfIdeal (comapIdeal Λ k P J x))
+    letI : IsScalarTower x.left.base.carrier x.left.algebra
+        (objHenselizationRing Λ k P J x) := IsScalarTower.of_algebraMap_eq' rfl
+    exact Module.Flat.trans x.left.base.carrier x.left.algebra
+      (objHenselizationRing Λ k P J x)
 
 /-- The object `(A, Q^h)` of `F` attached to a deformation of `P`. -/
 def objHenselization (x : deformationCategory Λ k P) : FlatAlgebraCat Λ k :=
@@ -110,7 +112,15 @@ private theorem objHenselizationMap_commutes (x : deformationCategory Λ k P) :
       (algebraMap
           (ofResidue Λ k (henselizationRing (pairOfIdeal J) : Type u)).base.carrier
           (ofResidue Λ k (henselizationRing (pairOfIdeal J) : Type u)).algebra).comp
-        (x.hom.baseHom).hom.toRingHom := sorry
+        (x.hom.baseHom).hom.toRingHom := by
+  apply RingHom.ext
+  intro a
+  have hn0 := RingPairCat.toHenselization_naturality (objPairHom Λ k P J x)
+  have hn := congrArg (fun h => h ((algebraMap x.left.base.carrier x.left.algebra) a)) hn0
+  have hf := congrArg (fun h => h a) x.hom.commutes
+  convert hn.symm.trans (congrArg
+      (fun z => toHenselization (pairOfIdeal J) z) hf) using 1 <;>
+    rfl
 
 /-- The canonical tensor lift of the induced henselization map is bijective. -/
 private theorem objHenselizationMap_isIsoTensor (x : deformationCategory Λ k P) :
@@ -152,7 +162,14 @@ theorem objHenselizationHom_isIso_tensor (x : deformationCategory Λ k P) :
 /-- A morphism of deformations carries inverse-image ideals into inverse-image ideals. -/
 theorem mapPairHom_ideal_le {x y : deformationCategory Λ k P} (f : x ⟶ y) :
     comapIdeal Λ k P J x ≤ Ideal.comap f.left.toRingHom (comapIdeal Λ k P J y) :=
-  sorry
+  by
+    intro q hq
+    change f.left.toRingHom q ∈ comapIdeal Λ k P J y
+    change y.hom.toRingHom (f.left.toRingHom q) ∈ J
+    have hw := congrArg (fun h : x.left ⟶ ofResidue Λ k P => h.toRingHom q) (Over.w f)
+    change y.hom.toRingHom (f.left.toRingHom q) = x.hom.toRingHom q at hw
+    rw [hw]
+    exact hq
 
 /-- Pair morphism `(Q, J_Q) ⟶ (Q', J_{Q'})` induced by a morphism of deformations. -/
 def mapPairHom {x y : deformationCategory Λ k P} (f : x ⟶ y) :
@@ -177,7 +194,15 @@ private theorem mapHenselizationMap_commutes {x y : deformationCategory Λ k P} 
           (objHenselization Λ k P J x).algebra) =
       (algebraMap (objHenselization Λ k P J y).base.carrier
           (objHenselization Λ k P J y).algebra).comp
-        (f.left.baseHom).hom.toRingHom := sorry
+        (f.left.baseHom).hom.toRingHom := by
+  apply RingHom.ext
+  intro a
+  have hn0 := RingPairCat.toHenselization_naturality (mapPairHom Λ k P J f)
+  have hn := congrArg (fun h => h ((algebraMap x.left.base.carrier x.left.algebra) a)) hn0
+  have hf := congrArg (fun h => h a) f.left.commutes
+  convert hn.symm.trans (congrArg
+      (fun z => toHenselization (pairOfIdeal (comapIdeal Λ k P J y)) z) hf) using 1 <;>
+    rfl
 
 /-- The canonical tensor lift of the induced henselization map is bijective. -/
 private theorem mapHenselizationMap_isIsoTensor {x y : deformationCategory Λ k P} (f : x ⟶ y) :
@@ -215,21 +240,73 @@ theorem mapHenselizationHom_isIso_tensor {x y : deformationCategory Λ k P} (f :
         (mapHenselizationHom Λ k P J f).commutes) :=
   Hom.isIso_tensor (mapHenselizationHom Λ k P J f)
 
+/-- Flat-algebra morphisms are determined by their base and ring maps. -/
+private theorem henselizationHom_ext {Q R : FlatAlgebraCat Λ k} {f g : Q ⟶ R}
+    (hb : f.baseHom = g.baseHom) (hr : f.toRingHom = g.toRingHom) : f = g := by
+  rcases f with ⟨fb, fr, fc⟩
+  rcases g with ⟨gb, gr, gc⟩
+  change fb = gb at hb
+  cases hb
+  change fr = gr at hr
+  cases hr
+  have hc : fc = gc := Subsingleton.elim _ _
+  cases hc
+  rfl
+
+/-- The underlying ring maps of pair henselization preserve composition. -/
+private theorem henselizationRingMap_comp {X Y Z : RingPairCat.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) :
+    henselizationRingMap (f ≫ g) =
+      (henselizationRingMap g).comp (henselizationRingMap f) := by
+  exact congrArg (fun h => ringHom (henselianPairInclusion.map h))
+    (henselianPairInclusion.leftAdjoint.map_comp f g)
+
+/-- The underlying ring maps of pair henselization preserve identities. -/
+private theorem henselizationRingMap_id (X : RingPairCat.{u}) :
+    henselizationRingMap (𝟙 X) = RingHom.id (henselizationRing X) := by
+  exact congrArg (fun h => ringHom (henselianPairInclusion.map h))
+    (henselianPairInclusion.leftAdjoint.map_id X)
+
 /-- Henselized morphisms commute with the structure maps to `(k, P^h)`. -/
 theorem mapHenselizationHom_w {x y : deformationCategory Λ k P} (f : x ⟶ y) :
     mapHenselizationHom Λ k P J f ≫ objHenselizationHom Λ k P J y =
-      objHenselizationHom Λ k P J x :=
-  sorry
+      objHenselizationHom Λ k P J x := by
+  have hw := Over.w f
+  apply henselizationHom_ext Λ k
+  · change f.left.baseHom ≫ y.hom.baseHom = x.hom.baseHom
+    exact congrArg Hom.baseHom hw
+  · change (henselizationRingMap (objPairHom Λ k P J y)).comp
+        (henselizationRingMap (mapPairHom Λ k P J f)) =
+      henselizationRingMap (objPairHom Λ k P J x)
+    rw [← henselizationRingMap_comp]
+    congr 1
+    apply RingPairCat.hom_ext
+    exact congrArg Hom.toRingHom hw
 
 /-- Henselization preserves identity morphisms of deformations. -/
 private theorem mapHenselizationHom_id (x : deformationCategory Λ k P) :
-    mapHenselizationHom Λ k P J (𝟙 x) = 𝟙 (objHenselization Λ k P J x) := sorry
+    mapHenselizationHom Λ k P J (𝟙 x) = 𝟙 (objHenselization Λ k P J x) := by
+  apply henselizationHom_ext Λ k
+  · rfl
+  · change henselizationRingMap (mapPairHom Λ k P J (𝟙 x)) =
+      RingHom.id (objHenselizationRing Λ k P J x)
+    have hp : mapPairHom Λ k P J (𝟙 x) =
+        𝟙 (pairOfIdeal (comapIdeal Λ k P J x)) := RingPairCat.hom_ext rfl
+    rw [hp, henselizationRingMap_id]
 
 /-- Henselization preserves composites of deformation morphisms. -/
 private theorem mapHenselizationHom_comp {x y z : deformationCategory Λ k P}
     (f : x ⟶ y) (g : y ⟶ z) :
     mapHenselizationHom Λ k P J (f ≫ g) =
-      mapHenselizationHom Λ k P J f ≫ mapHenselizationHom Λ k P J g := sorry
+      mapHenselizationHom Λ k P J f ≫ mapHenselizationHom Λ k P J g := by
+  apply henselizationHom_ext Λ k
+  · rfl
+  · change henselizationRingMap (mapPairHom Λ k P J (f ≫ g)) =
+      (henselizationRingMap (mapPairHom Λ k P J g)).comp
+        (henselizationRingMap (mapPairHom Λ k P J f))
+    have hp : mapPairHom Λ k P J (f ≫ g) =
+        mapPairHom Λ k P J f ≫ mapPairHom Λ k P J g := RingPairCat.hom_ext rfl
+    rw [hp, henselizationRingMap_comp]
 
 /-- The natural functor `Def_P ⥤ Def_{P^h}` induced by pair henselization of `(P, J)`. -/
 def henselizationFunctor :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Abelian.GrothendieckAxioms.BoundedObjects
@@ -28,11 +22,12 @@ namespace CategoryTheory
 at most `kappa` copies of a chosen generator. -/
 @[stacks 079E "bounded coproduct quotient"] #check
   fun (C : Type u) [Category.{v} C] [Abelian C]
-      [IsGrothendieckAbelian.{max u v} C]
+      [IsGrothendieckAbelian.{w} C]
       (U M : C) (hU : IsSeparator U) (kappa : Cardinal.{max u v})
       (hM : ObjectProperty.subobjectCardinalLE kappa M) ↦
     (IsSeparator.existsEpiFromCoproduct hU M kappa hM :
-      ∃ (alpha : Type (max u v)) (_ : Cardinal.mk alpha ≤ kappa)
+      ∃ (alpha : Type w)
+        (_ : Cardinal.lift.{max u v} (Cardinal.mk alpha) ≤ Cardinal.lift.{w} kappa)
         (f : (∐ fun _ : alpha ↦ U) ⟶ M), Epi f)
 
 /- Lemma 19.11.4 (2): the objects with at most `kappa` subobjects form an essentially small

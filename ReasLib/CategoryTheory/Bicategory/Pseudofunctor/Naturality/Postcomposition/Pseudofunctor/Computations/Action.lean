@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.Postcomposition.Pseudofunctor.Basic
@@ -42,7 +36,7 @@ pseudofunctor. -/
 @[simp]
 theorem postcomp.obj
     (K : Pseudofunctor B D) (F : Pseudofunctor A B) :
-    (postcomp A K).obj F = F.comp K := sorry
+    (postcomp A K).obj F = F.comp K := by rfl
 
 /-- The `1`-morphism action of functor-bicategory postcomposition is postcomposition of strong
 transformations. -/
@@ -50,7 +44,7 @@ transformations. -/
 theorem postcomp.map
     (K : Pseudofunctor B D) {F G : Pseudofunctor A B}
     (η : F ⟶ G) :
-    (postcomp A K).map η = η.postcomp K := sorry
+    (postcomp A K).map η = η.postcomp K := by rfl
 
 /-- The `2`-morphism action of functor-bicategory postcomposition is postcomposition of
 modifications. -/
@@ -59,14 +53,14 @@ theorem postcomp.map₂
     (K : Pseudofunctor B D) {F G : Pseudofunctor A B}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) :
     (postcomp A K).map₂ Γ =
-      StrongTrans.Hom.postcomp Γ K := sorry
+      StrongTrans.Hom.postcomp Γ K := by rfl
 
 /-- A postcomposed pseudofunctor acts on objects by applying the two pseudofunctors in
 sequence. -/
 @[simp]
 theorem postcomp.composite.obj
     (K : Pseudofunctor B D) (F : Pseudofunctor A B) (a : A) :
-    ((postcomp A K).obj F).obj a = K.obj (F.obj a) := sorry
+    ((postcomp A K).obj F).obj a = K.obj (F.obj a) := by rfl
 
 /-- A postcomposed pseudofunctor acts on `1`-morphisms by applying the two pseudofunctors in
 sequence. -/
@@ -74,7 +68,7 @@ sequence. -/
 theorem postcomp.composite.map
     (K : Pseudofunctor B D) (F : Pseudofunctor A B)
     {a b : A} (f : a ⟶ b) :
-    ((postcomp A K).obj F).map f = K.map (F.map f) := sorry
+    ((postcomp A K).obj F).map f = K.map (F.map f) := by rfl
 
 /-- A postcomposed pseudofunctor acts on `2`-morphisms by applying the two pseudofunctors in
 sequence. -/
@@ -83,7 +77,7 @@ theorem postcomp.composite.map₂
     (K : Pseudofunctor B D) (F : Pseudofunctor A B)
     {a b : A} {f g : a ⟶ b} (γ : f ⟶ g) :
     ((postcomp A K).obj F).map₂ γ =
-      K.map₂ (F.map₂ γ) := sorry
+      K.map₂ (F.map₂ γ) := by rfl
 
 /-- The hom-functor of a postcomposed pseudofunctor is the composite of the two
 hom-functors. -/
@@ -92,7 +86,7 @@ theorem postcomp.composite.mapFunctor
     (K : Pseudofunctor B D) (F : Pseudofunctor A B) (a b : A) :
     ((postcomp A K).obj F).mapFunctor a b =
       F.mapFunctor a b ⋙
-        K.mapFunctor (F.obj a) (F.obj b) := sorry
+        K.mapFunctor (F.obj a) (F.obj b) := by rfl
 
 /-- The unit comparison of a postcomposed pseudofunctor is the image of the first unit
 comparison followed by the second unit comparison. -/
@@ -100,7 +94,7 @@ comparison followed by the second unit comparison. -/
 theorem postcomp.composite.mapId
     (K : Pseudofunctor B D) (F : Pseudofunctor A B) (a : A) :
     ((postcomp A K).obj F).mapId a =
-      K.map₂Iso (F.mapId a) ≪≫ K.mapId (F.obj a) := sorry
+      K.map₂Iso (F.mapId a) ≪≫ K.mapId (F.obj a) := by rfl
 
 /-- The composition comparison of a postcomposed pseudofunctor is the image of the first
 composition comparison followed by the second composition comparison. -/
@@ -110,7 +104,7 @@ theorem postcomp.composite.mapComp
     {a b c : A} (f : a ⟶ b) (g : b ⟶ c) :
     ((postcomp A K).obj F).mapComp f g =
       K.map₂Iso (F.mapComp f g) ≪≫
-        K.mapComp (F.map f) (F.map g) := sorry
+        K.mapComp (F.map f) (F.map g) := by rfl
 
 /-- A postcomposed strong transformation has the image under the fixed pseudofunctor of the
 original component. -/
@@ -119,7 +113,7 @@ theorem postcomp.map.app
     (K : Pseudofunctor B D) {F G : Pseudofunctor A B}
     (η : F ⟶ G) (a : A) :
     ((postcomp A K).map η).app a =
-      K.map (η.app a) := sorry
+      K.map (η.app a) := by rfl
 
 /-- Naturality of a postcomposed strong transformation is the mapped naturality isomorphism
 conjugated by the fixed pseudofunctor's composition comparisons. -/
@@ -130,7 +124,7 @@ theorem postcomp.map.naturality
     ((postcomp A K).map η).naturality f =
       (K.mapComp (F.map f) (η.app b)).symm ≪≫
         K.map₂Iso (η.naturality f) ≪≫
-          K.mapComp (η.app a) (G.map f) := sorry
+          K.mapComp (η.app a) (G.map f) := by rfl
 
 /-- A postcomposed modification has the image under the fixed pseudofunctor of the original
 component. -/
@@ -139,7 +133,7 @@ theorem postcomp.map₂.app
     (K : Pseudofunctor B D) {F G : Pseudofunctor A B}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) (a : A) :
     ((postcomp A K).map₂ Γ).as.app a =
-      K.map₂ (Γ.as.app a) := sorry
+      K.map₂ (Γ.as.app a) := by rfl
 
 /-- The naturality square of a postcomposed modification is the naturality square of the
 explicitly postcomposed underlying modification. -/
@@ -148,7 +142,7 @@ theorem postcomp.map₂.naturality
     (K : Pseudofunctor B D) {F G : Pseudofunctor A B}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) {a b : A} (f : a ⟶ b) :
     ((postcomp A K).map₂ Γ).as.naturality f =
-      (Γ.as.postcomp K).naturality f := sorry
+      (Γ.as.postcomp K).naturality f := by rfl
 
 end Postcomposition
 

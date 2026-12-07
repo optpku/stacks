@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -69,12 +63,19 @@ namespace AffineBlowupChart
 /-- The canonical map from the base ring to an affine blowup chart has central image. -/
 theorem algebraMap_commutes (a : I) (r : R) (x : R[I / a]) :
     AffineBlowupChart.algebraMap I a r * x =
-      x * AffineBlowupChart.algebraMap I a r := sorry
+      x * AffineBlowupChart.algebraMap I a r := mul_comm _ _
 
 /-- Scalar multiplication on an affine blowup chart is multiplication by the canonical image of
 the scalar. -/
 theorem algebraMap_smul_def (a : I) (r : R) (x : R[I / a]) :
-    r • x = AffineBlowupChart.algebraMap I a r * x := sorry
+    r • x = AffineBlowupChart.algebraMap I a r * x := by
+  apply HomogeneousLocalization.val_injective
+  rw [HomogeneousLocalization.val_smul, HomogeneousLocalization.val_mul]
+  change r • x.val =
+    algebraMap (reesAlgebra I) (Localization.Away (ReesAlgebra.Grading.degreeOne I a))
+      (algebraMap R (reesAlgebra I) r) * x.val
+  rw [← IsScalarTower.algebraMap_apply R (reesAlgebra I)
+    (Localization.Away (ReesAlgebra.Grading.degreeOne I a)), Algebra.smul_def]
 
 /-- The affine blowup chart carries the `R`-algebra structure induced from its
 degree-zero Rees piece. -/
@@ -146,7 +147,9 @@ noncomputable def AffineBlowupChart.reesMap (a : I) :
 from `a`. -/
 @[stacks 07Z3 "Rees algebra localization parameter is a unit"]
 theorem AffineBlowupChart.reesMap_parameter_isUnit (a : I) :
-    IsUnit (AffineBlowupChart.reesMap I a (ReesAlgebra.Grading.degreeOne I a)) := sorry
+    IsUnit (AffineBlowupChart.reesMap I a (ReesAlgebra.Grading.degreeOne I a)) := by
+  simpa [AffineBlowupChart.reesMap, ReesAlgebra.Grading.degreeOne] using
+    (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a.1) a.1)
 
 /-- The canonical comparison map from `R[I / a]` to the ordinary localization
 `Localization.Away a`. -/
@@ -170,14 +173,23 @@ instance instAlgebraLocalizationAway (a : I) :
 @[stacks 07Z3 "affine blowup chart localization map", simp]
 theorem toLocalizationAway_algebraMap (I : Ideal R) (a : I) (r : R) :
     toLocalizationAway I a (AffineBlowupChart.algebraMap I a r) =
-      algebraMap R (Localization.Away a.1) r := sorry
+      algebraMap R (Localization.Away a.1) r := by
+  change IsLocalization.Away.lift (ReesAlgebra.Grading.degreeOne I a)
+    (reesMap_parameter_isUnit I a)
+    (algebraMap (reesAlgebra I) (Localization.Away (ReesAlgebra.Grading.degreeOne I a))
+      (algebraMap R (reesAlgebra I) r)) = _
+  rw [IsLocalization.Away.lift_eq]
+  change Polynomial.eval₂ (algebraMap R (Localization.Away a.1)) 1 (Polynomial.C r) = _
+  simp
 
 /-- As ring homomorphisms, the chart-to-localization comparison map composed with
 `R → R[I / a]` is the ordinary localization map. -/
 @[stacks 07Z3 "affine blowup chart localization map on scalars", simp]
 theorem toLocalizationAway_comp_algebraMap (I : Ideal R) (a : I) :
     (toLocalizationAway I a).comp (AffineBlowupChart.algebraMap I a) =
-      algebraMap R (Localization.Away a.1) := sorry
+      algebraMap R (Localization.Away a.1) := by
+  ext r
+  exact toLocalizationAway_algebraMap I a r
 
 end AffineBlowupChart
 

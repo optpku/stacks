@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Differentials.Basic
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Fiber.Stalk
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Fiber.StalkQuotient
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.TangentSpace.Basic
 
 /-!
@@ -112,11 +106,77 @@ noncomputable def fiberToRelativeTangentLinearMap
     map_add' := sorry
     map_smul' := sorry }
 
+/-- A relative derivation is constant on classes modulo the extended base maximal ideal:
+it vanishes on base scalars, and that ideal acts trivially on the residue field. -/
+theorem relativeTangent_respects_quotient
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+    (D : relativeTangentSpaceAt f x) (a b : X.presheaf.stalk x)
+    (h : Submodule.quotientRel (sourceStalkBaseMaximalIdeal f x) a b) :
+    D a = D b := sorry
+
+/-- Descend a relative derivation to the source-stalk quotient, then pull it back along
+the explicit map from the fibre stalk supplied by the quotient spectrum. -/
+def relativeToFiberTangentFun
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+    (D : relativeTangentSpaceAt f x) (b : fiberStalkAt f x) : X.residueField x :=
+  Quotient.lift (fun a ↦ D a) (relativeTangent_respects_quotient f x D)
+    ((fiberStalkAtToSourceStalkQuotient f x).hom b)
+
+/-- The descended function is a derivation over the base residue field. -/
+theorem relativeToFiberTangentFun_laws
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) (D : relativeTangentSpaceAt f x) :
+    (∀ a b, relativeToFiberTangentFun f x D (a + b) =
+      relativeToFiberTangentFun f x D a + relativeToFiberTangentFun f x D b) ∧
+    (∀ (r : Y.residueField (f x)) a, relativeToFiberTangentFun f x D (r • a) =
+      r • relativeToFiberTangentFun f x D a) ∧
+    relativeToFiberTangentFun f x D 1 = 0 ∧
+    (∀ a b, relativeToFiberTangentFun f x D (a * b) =
+      a • relativeToFiberTangentFun f x D b + b • relativeToFiberTangentFun f x D a) := sorry
+
+/-- The explicit relative-to-fibre tangent map, obtained by descent of derivations. -/
+def relativeToFiberTangentLinearMap
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
+    relativeTangentSpaceAt f x →ₗ[X.residueField x] fiberRelativeTangentSpaceAt f x where
+  toFun D :=
+    { toFun := relativeToFiberTangentFun f x D
+      map_add' := (relativeToFiberTangentFun_laws f x D).1
+      map_smul' := (relativeToFiberTangentFun_laws f x D).2.1
+      map_one_eq_zero' := (relativeToFiberTangentFun_laws f x D).2.2.1
+      leibniz' := (relativeToFiberTangentFun_laws f x D).2.2.2 }
+  map_add' := by
+    intro D E
+    ext b
+    change relativeToFiberTangentFun f x (D + E) b =
+      relativeToFiberTangentFun f x D b + relativeToFiberTangentFun f x E b
+    unfold relativeToFiberTangentFun
+    generalize (fiberStalkAtToSourceStalkQuotient f x).hom b = q
+    induction q using Quotient.inductionOn
+    rfl
+  map_smul' := by
+    intro r D
+    ext b
+    change relativeToFiberTangentFun f x (r • D) b =
+      r • relativeToFiberTangentFun f x D b
+    unfold relativeToFiberTangentFun
+    generalize (fiberStalkAtToSourceStalkQuotient f x).hom b = q
+    induction q using Quotient.inductionOn
+    rfl
+
+/-- Descent and restriction of tangent derivations are mutually inverse. -/
+theorem relativeToFiberTangent_inverse_laws
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
+    Function.LeftInverse (fiberToRelativeTangentLinearMap f x)
+      (relativeToFiberTangentLinearMap f x) ∧
+    Function.RightInverse (fiberToRelativeTangentLinearMap f x)
+      (relativeToFiberTangentLinearMap f x) := sorry
+
 /-- The comparison map from the tangent space of the distinguished fiber point
 to the relative tangent space is bijective. -/
 theorem fiberToRelativeTangentLinearMap_bijective
     {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
-    Function.Bijective (fiberToRelativeTangentLinearMap f x) := sorry
+    Function.Bijective (fiberToRelativeTangentLinearMap f x) :=
+  ⟨(relativeToFiberTangent_inverse_laws f x).2.injective,
+    (relativeToFiberTangent_inverse_laws f x).1.surjective⟩
 
 /-- The relative tangent space of a scheme morphism at a point is canonically
 linearly equivalent over `κ(x)` to the tangent space of the scheme-theoretic
@@ -125,18 +185,16 @@ fiber at its distinguished point. -/
 noncomputable def relativeTangentSpaceAt_eq_fiberRelativeTangentSpaceAt
     {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
     relativeTangentSpaceAt f x ≃ₗ[X.residueField x] fiberRelativeTangentSpaceAt f x :=
-  { toFun := Function.invFun (fiberToRelativeTangentLinearMap f x)
+  { relativeToFiberTangentLinearMap f x with
     invFun := fiberToRelativeTangentLinearMap f x
-    map_add' := sorry
-    map_smul' := sorry
-    left_inv := sorry
-    right_inv := sorry }
+    left_inv := (relativeToFiberTangent_inverse_laws f x).1
+    right_inv := (relativeToFiberTangent_inverse_laws f x).2 }
 
 /-- The inverse linear map of the relative-to-fiber tangent-space equivalence is
 the explicit fiber-to-relative tangent comparison. -/
 theorem relativeTangentSpaceAt_eq_fiberRelativeTangentSpaceAt_symm_toLinearMap
     {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
     (relativeTangentSpaceAt_eq_fiberRelativeTangentSpaceAt f x).symm.toLinearMap =
-      fiberToRelativeTangentLinearMap f x := sorry
+      fiberToRelativeTangentLinearMap f x := rfl
 
 end AlgebraicGeometry.Scheme.Hom

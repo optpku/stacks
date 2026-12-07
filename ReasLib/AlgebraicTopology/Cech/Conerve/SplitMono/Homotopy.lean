@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.Cech.Conerve.SplitMono.Retraction
@@ -64,7 +58,21 @@ theorem conjugate_source (r : SplitMono f) :
         NatTrans.unop
           (SplitEpi.cechNerve.sectionEndomorphism.map (f := f.op) r.op) ≫
       (Arrow.cechConerve.opposite.iso f).inv =
-      SplitMono.cechConerve.retractionEndomorphism.map r := sorry
+      SplitMono.cechConerve.retractionEndomorphism.map r := by
+  have h : (Arrow.opFunctor C).map
+      (SplitMono.cechConerve.retractionEndomorphism.arrowHom r).op =
+      SplitEpi.cechNerve.sectionEndomorphism.arrowHom (f := f.op) r.op := by
+    ext <;> rfl
+  change (Arrow.cechConerve.opposite.iso f).hom ≫
+      NatTrans.unop (Arrow.mapCechNerve
+        (SplitEpi.cechNerve.sectionEndomorphism.arrowHom (f := f.op) r.op)) ≫
+      (Arrow.cechConerve.opposite.iso f).inv =
+      Arrow.mapCechConerve
+        (SplitMono.cechConerve.retractionEndomorphism.arrowHom r)
+  rw [← h]
+  exact Arrow.cechConerve.opposite.iso.map
+    (f := f) (g := f)
+    (SplitMono.cechConerve.retractionEndomorphism.arrowHom r)
 
 /-- Conjugating the identity of the unopposed opposite Čech nerve gives the identity of the
 original Čech conerve, with the association used by `DeltaOneHomotopy.conjugate`. -/
@@ -73,7 +81,8 @@ theorem conjugate_identity :
     (Arrow.cechConerve.opposite.iso f).hom ≫
         NatTrans.unop (𝟙 (Arrow.mk f.op).cechNerve) ≫
       (Arrow.cechConerve.opposite.iso f).inv =
-        𝟙 ((Arrow.mk f).cechConerve) := sorry
+        𝟙 ((Arrow.mk f).cechConerve) := by
+  exact Arrow.cechConerve.opposite.iso.id (f := f)
 
 end opposite
 
@@ -95,21 +104,29 @@ theorem component.apply (r : SplitMono f) {n : SimplexCategory}
     component r i =
       (Arrow.cechConerve.opposite.iso f).hom.app n ≫
         (opposite.homotopy r).hom i ≫
-          (Arrow.cechConerve.opposite.iso f).inv.app n := sorry
+          (Arrow.cechConerve.opposite.iso f).inv.app n := by
+  exact CosimplicialObject.DeltaOneHomotopy.conjugate.hom
+    (opposite.homotopy r) (Arrow.cechConerve.opposite.iso f) i
 
 /-- The zero endpoint of the conjugated component family is the Čech-conerve retraction-induced
 endomorphism. -/
 @[stacks 019Z "split Cech-conerve contraction zero endpoint"]
 theorem component.zero_endpoint (r : SplitMono f) (n : SimplexCategory) :
     component r (SSet.deltaOne.endpoint 0 (Opposite.op n)) =
-      (SplitMono.cechConerve.retractionEndomorphism.map r).app n := sorry
+      (SplitMono.cechConerve.retractionEndomorphism.map r).app n := by
+  change ((opposite.homotopy r).conjugate (Arrow.cechConerve.opposite.iso f)).hom
+      (SSet.deltaOne.endpoint 0 (Opposite.op n)) = _
+  rw [((opposite.homotopy r).conjugate (Arrow.cechConerve.opposite.iso f)).zero_endpoint n]
+  exact congrArg (fun k => k.app n) (opposite.conjugate_source r)
 
 /-- The one endpoint of the conjugated component family is the identity. -/
 @[stacks 019Z "split Cech-conerve contraction one endpoint"]
 theorem component.one_endpoint (r : SplitMono f) (n : SimplexCategory) :
     component r (SSet.deltaOne.endpoint 1 (Opposite.op n)) =
       (𝟙 ((Arrow.mk f).cechConerve) :
-        (Arrow.mk f).cechConerve ⟶ (Arrow.mk f).cechConerve).app n := sorry
+        (Arrow.mk f).cechConerve ⟶ (Arrow.mk f).cechConerve).app n := by
+  rw [component.apply, (opposite.homotopy r).one_endpoint n]
+  exact congrArg (fun k => k.app n) (opposite.conjugate_identity (f := f))
 
 /-- The conjugated component family is natural in the simplex parameter. -/
 @[stacks 019Z "split Cech-conerve contraction component naturality"]
@@ -118,7 +135,8 @@ theorem component.naturality (r : SplitMono f)
     (i : (Δ[1] : SSet).obj (Opposite.op n₂)) :
     CommSq ((Arrow.mk f).cechConerve.map σ)
       (component r ((Δ[1] : SSet).map σ.op i))
-      (component r i) ((Arrow.mk f).cechConerve.map σ) := sorry
+      (component r i) ((Arrow.mk f).cechConerve.map σ) := by
+  exact ((opposite.homotopy r).conjugate (Arrow.cechConerve.opposite.iso f)).naturality σ i
 
 end homotopy
 
@@ -143,7 +161,11 @@ theorem homotopy.hom (r : SplitMono f) {n : SimplexCategory}
     (homotopy r).hom i =
       (Arrow.cechConerve.opposite.iso f).hom.app n ≫
         (opposite.homotopy r).hom i ≫
-          (Arrow.cechConerve.opposite.iso f).inv.app n := sorry
+          (Arrow.cechConerve.opposite.iso f).inv.app n := by
+  exact CosimplicialObject.DeltaOneHomotopy.cast.hom
+    (opposite.conjugate_source r)
+    (opposite.conjugate_identity (f := f))
+    ((opposite.homotopy r).conjugate (Arrow.cechConerve.opposite.iso f)) i
 
 /-- The retraction-induced Čech-conerve endomorphism of a split monomorphism is `Δ[1]`-homotopic to the
 identity, as witnessed by `retractionEndomorphism.homotopy`. -/
@@ -151,7 +173,8 @@ identity, as witnessed by `retractionEndomorphism.homotopy`. -/
 theorem homotopic_id (r : SplitMono f) :
     CosimplicialObject.DeltaOneHomotopic
       (SplitMono.cechConerve.retractionEndomorphism.map r)
-      (𝟙 ((Arrow.mk f).cechConerve)) := sorry
+        (𝟙 ((Arrow.mk f).cechConerve)) := by
+  exact CosimplicialObject.DeltaOneHomotopic.of_homotopy (homotopy r)
 
 end retractionEndomorphism
 
@@ -163,7 +186,9 @@ identity. -/
 theorem comp_coaugmentation.homotopic_id (r : SplitMono f) :
     CosimplicialObject.DeltaOneHomotopic
       (SplitMono.cechConerve.retraction.hom r ≫ (Arrow.mk f).augmentedCechConerve.hom)
-      (𝟙 ((Arrow.mk f).cechConerve)) := sorry
+      (𝟙 ((Arrow.mk f).cechConerve)) := by
+  rw [SplitMono.cechConerve.retraction.comp_coaugmentation]
+  exact retractionEndomorphism.homotopic_id r
 
 end retraction
 
@@ -174,7 +199,8 @@ namespace coaugmentation
 theorem comp_retraction.homotopic_id (r : SplitMono f) :
     CosimplicialObject.DeltaOneHomotopic
       ((Arrow.mk f).augmentedCechConerve.hom ≫ SplitMono.cechConerve.retraction.hom r)
-      (𝟙 ((CosimplicialObject.const C).obj X)) := sorry
+      (𝟙 ((CosimplicialObject.const C).obj X)) := by
+  rw [SplitMono.cechConerve.coaugmentation.comp_retraction]
 
 /-- The Čech-conerve coaugmentation of a split monomorphism, equipped with its canonical
 product-free cosimplicial homotopy inverse. -/
@@ -190,19 +216,20 @@ noncomputable def homotopyEquiv (r : SplitMono f) :
 /-- The forward map of the split Čech-conerve homotopy equivalence is its coaugmentation. -/
 @[simp, stacks 019Z "forward map of the split Čech-conerve homotopy equivalence"]
 theorem homotopyEquiv.hom (r : SplitMono f) :
-    (homotopyEquiv r).hom = (Arrow.mk f).augmentedCechConerve.hom := sorry
+    (homotopyEquiv r).hom = (Arrow.mk f).augmentedCechConerve.hom := rfl
 
 /-- The inverse map of the split Čech-conerve homotopy equivalence is its canonical
 retraction. -/
 @[simp, stacks 019Z "inverse map of the split Čech-conerve homotopy equivalence"]
 theorem homotopyEquiv.inv (r : SplitMono f) :
-    (homotopyEquiv r).inv = SplitMono.cechConerve.retraction.hom r := sorry
+    (homotopyEquiv r).inv = SplitMono.cechConerve.retraction.hom r := rfl
 
 /-- The Čech-conerve coaugmentation of a split monomorphism is a product-free cosimplicial
 homotopy equivalence. -/
 @[stacks 019Z "homotopy-equivalence property"]
 theorem isHomotopyEquivalence (r : SplitMono f) :
-    CosimplicialObject.IsHomotopyEquivalence (Arrow.mk f).augmentedCechConerve.hom := sorry
+    CosimplicialObject.IsHomotopyEquivalence (Arrow.mk f).augmentedCechConerve.hom := by
+  exact (homotopyEquiv r).isHomotopyEquivalence
 
 end coaugmentation
 

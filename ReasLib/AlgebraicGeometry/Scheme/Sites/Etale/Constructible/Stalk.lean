@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -37,12 +31,7 @@ variable {X : Scheme.{u}}
 locally closed stratification on which its canonical pullbacks are locally constant of finite
 type. -/
 def IsConstructibleModule (F : Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) : Prop :=
-  Sheaf.IsConstructibleEtaleModule
-    (fun {Y} f ↦
-      ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{u} Λ)
-        X.smallEtaleTopology Y.smallEtaleTopology).obj)
-    (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) ↦
-      Sheaf.IsFiniteTypeLocallyConstantModule G) F
+  Sheaf.IsConstructibleEtaleModule F
 
 set_option backward.isDefEq.respectTransparency false in
 /-- A constructible module sheaf has finite-type geometric stalks. Choose a

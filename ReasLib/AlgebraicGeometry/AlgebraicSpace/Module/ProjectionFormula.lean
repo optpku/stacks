@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Tensor.Bilinear
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Tensor.Restriction
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Monoidal.Ringed
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Bilinear
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SheafificationAdjunction
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
 public import ReasLib.CategoryTheory.Monoidal.Adjunction.ProjectionFormula
@@ -227,7 +222,9 @@ noncomputable def tensorSectionUnderlying
             ((moduleTensorSheafifyIso O F G).inv.val.app U).hom
               (((moduleSheafificationUnitToVal.{u + 1, u, u, u} O (F.val ⊗ G.val)).app U).hom
                 ((fst UF UG).hom.app U p ⊗ₜ (snd UF UG).hom.app U p))
-        naturality := fun _ _ _ ↦ sorry } }
+        naturality := fun _ _ i ↦ by
+          ext ⟨x, y⟩
+          exact (tensorSection_map O i x y).symm } }
 
 /-- `tensorSectionUnderlying` is natural in both module arguments. -/
 theorem tensorSectionUnderlying_map
@@ -239,7 +236,9 @@ theorem tensorSectionUnderlying_map
       tensorSectionUnderlying O F' G' =
       tensorSectionUnderlying O F G ≫
         (ToInternal.underlying (etaleRingedSite Z O).structureSheaf).map (tensorHom f g) :=
-  sorry
+  by
+    ext U ⟨x, y⟩
+    exact (tensorSection_naturality O f g U x y).symm
 
 /-- The cartesian type-valued comparison `f_*P × f_*Q ⟶ f_*(P ⊗ Q)` transported along
 `ModulePushforward.forgetIso`. -/
@@ -349,6 +348,61 @@ theorem modulePushforward_tensorComparison_eq {X Y : AlgebraicSpace S} (f : X �
           (modulePushforward_tensorBilinear f φ P Q).toHom :=
   rfl
 
+/-- The tensor and sheafification universal properties recover the specified sectionwise
+bilinear map from the direct-image tensor comparison. -/
+theorem modulePushforward_tensorComparison_homEquiv_symm {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    {A : Sheaf (smallEtaleTopology Y) CommRingCat.{u}}
+    {B : Sheaf (smallEtaleTopology X) CommRingCat.{u}}
+    (φ : (etaleRingedSite Y A).structureSheaf ⟶
+      (ringPushforward f).obj (etaleRingedSite X B).structureSheaf)
+    (P Q : SheafOfModules.{u} (etaleRingedSite X B).structureSheaf) :
+    (SheafOfModules.RingedSite.BilinearMap.homEquiv (O := A)).symm
+        (modulePushforward_tensorComparison f φ P Q) =
+      modulePushforward_tensorBilinear f φ P Q := by
+  have h : modulePushforward_tensorComparison f φ P Q =
+      SheafOfModules.RingedSite.BilinearMap.hom (O := A)
+        (modulePushforward_tensorBilinear f φ P Q) := by
+    rw [modulePushforward_tensorComparison_eq, moduleTensorSheafifyIso_eq]
+    rfl
+  rw [h]
+  exact (SheafOfModules.RingedSite.BilinearMap.homEquiv (O := A)).symm_apply_apply
+    (modulePushforward_tensorBilinear f φ P Q)
+
+/-- On underlying sheaves of sets, the recovered bilinear map is the cartesian
+comparison specified before descent through the tensor and sheafification. -/
+theorem modulePushforward_tensorComparison_bilinear_underlying {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    {A : Sheaf (smallEtaleTopology Y) CommRingCat.{u}}
+    {B : Sheaf (smallEtaleTopology X) CommRingCat.{u}}
+    (φ : (etaleRingedSite Y A).structureSheaf ⟶
+      (ringPushforward f).obj (etaleRingedSite X B).structureSheaf)
+    (P Q : SheafOfModules.{u} (etaleRingedSite X B).structureSheaf) :
+    ((SheafOfModules.RingedSite.BilinearMap.homEquiv (O := A)).symm
+      (modulePushforward_tensorComparison f φ P Q)).underlyingHom =
+        modulePushforward_tensorUnderlying f φ P Q := by
+  rw [modulePushforward_tensorComparison_homEquiv_symm]
+  ext U ⟨x, y⟩
+  exact modulePushforward_tensorBilinear_app f φ P Q U x y
+
+/-- The bilinear form of the direct-image tensor comparison is the forgetful comparison,
+the lax product comparison, and the direct image of the pure-tensor section map. -/
+theorem modulePushforward_tensorComparison_bilinear_underlying_eq {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    {A : Sheaf (smallEtaleTopology Y) CommRingCat.{u}}
+    {B : Sheaf (smallEtaleTopology X) CommRingCat.{u}}
+    (φ : (etaleRingedSite Y A).structureSheaf ⟶
+      (ringPushforward f).obj (etaleRingedSite X B).structureSheaf)
+    (P Q : SheafOfModules.{u} (etaleRingedSite X B).structureSheaf) :
+    ((SheafOfModules.RingedSite.BilinearMap.homEquiv (O := A)).symm
+      (modulePushforward_tensorComparison f φ P Q)).underlyingHom =
+      ((ModulePushforward.forgetIso (toRingedToposHom f φ)).hom.app P ⊗ₘ
+          (ModulePushforward.forgetIso (toRingedToposHom f φ)).hom.app Q) ≫
+        typePushforward_prodLax f
+            ((ToInternal.underlying (etaleRingedSite X B).structureSheaf).obj P)
+            ((ToInternal.underlying (etaleRingedSite X B).structureSheaf).obj Q) ≫
+          (typePushforward f).map (tensorSectionUnderlying B P Q) ≫
+            (ModulePushforward.forgetIso (toRingedToposHom f φ)).inv.app (P ⊗ Q) := by
+  rw [modulePushforward_tensorComparison_bilinear_underlying,
+    modulePushforward_tensorUnderlying_eq]
+
 /-- The tensor comparison `f^*(M ⊗ N) ⟶ f^* M ⊗ f^* N` for module pullback along
 `toRingedToposHom f φ`, the adjunct of the tensor of units followed by the pushforward lax
 comparison. -/
@@ -427,7 +481,7 @@ theorem projectionFormula_spec {X Y : AlgebraicSpace S} (f : X ⟶ Y)
         (projectionFormula f φ F G) =
       modulePullbackTensorComparison f φ F
           ((toRingedToposHom f φ).modulePushforward.obj G) ≫
-        (𝟙 _ ⊗ₘ (EtaleModules.adjunction f φ).counit.app G) :=
-  sorry
+        (𝟙 _ ⊗ₘ (EtaleModules.adjunction f φ).counit.app G) := by
+  exact ((EtaleModules.adjunction f φ).homEquiv _ _).symm_apply_apply _
 
 end AlgebraicGeometry.AlgebraicSpace

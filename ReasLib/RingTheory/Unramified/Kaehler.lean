@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
@@ -32,6 +26,14 @@ namespace Algebra
 variable {R : Type u} [CommRing R]
 variable {S : Type v} [CommRing S] [Algebra R S]
 
+private theorem subsingleton_localizedModule_iff_fiber
+    {A : Type*} [CommRing A] {M : Type*} [AddCommGroup M] [Module A M]
+    [Module.Finite A M] (q : Ideal A) [q.IsPrime] :
+    Subsingleton (LocalizedModule.AtPrime q M) ↔ Subsingleton (q.Fiber M) := by
+  rw [← Module.notMem_support_iff (p := ⟨q, inferInstance⟩),
+    ← not_nontrivial_iff_subsingleton,
+    ← Module.mem_support_iff_nontrivial_residueField_tensorProduct (p := ⟨q, inferInstance⟩)]
+
 namespace IsUnramifiedAt
 
 /-- The canonical pointwise unramified predicate is equivalent to vanishing of
@@ -39,13 +41,19 @@ the localized module of Kähler differentials. -/
 @[stacks 00UV "localized Kähler criterion for an unramified point"]
 theorem iff_subsingleton_localizedKaehler (q : Ideal S) [q.IsPrime] :
     IsUnramifiedAt R q ↔
-      Subsingleton (LocalizedModule.AtPrime q Ω[S⁄R]) := sorry
+      Subsingleton (LocalizedModule.AtPrime q Ω[S⁄R]) := by
+  let e := IsLocalizedModule.iso q.primeCompl
+    (KaehlerDifferential.map R R S (Localization.AtPrime q))
+  exact (Algebra.formallyUnramified_iff R (Localization.AtPrime q)).trans
+    e.subsingleton_congr.symm
 
 /-- For a finite Kähler module, vanishing of the residue-field Kähler fiber
 is equivalent to the canonical pointwise unramified predicate. -/
 @[stacks 00UV "Kähler fiber criterion for an unramified point"]
 theorem iff_subsingleton_kaehlerFiber [Module.Finite S Ω[S⁄R]] (q : Ideal S) [q.IsPrime] :
-    IsUnramifiedAt R q ↔ Subsingleton (q.Fiber Ω[S⁄R]) := sorry
+    IsUnramifiedAt R q ↔ Subsingleton (q.Fiber Ω[S⁄R]) := by
+  exact (iff_subsingleton_localizedKaehler q).trans
+    (subsingleton_localizedModule_iff_fiber q)
 
 /-!
 The source clauses quantify a base point and a point above it. Keep that form
@@ -65,7 +73,15 @@ theorem iff_subsingleton_fiberKaehlerLocalized
     IsUnramifiedAt R q.asIdeal ↔
       Subsingleton (LocalizedModule.AtPrime
         (PrimeSpectrum.fiberPrime p q hq).asIdeal
-        Ω[p.asIdeal.Fiber S⁄p.asIdeal.ResidueField]) := sorry
+        Ω[p.asIdeal.Fiber S⁄p.asIdeal.ResidueField]) := by
+  subst p
+  letI : Module.Finite ((q.asIdeal.under R).Fiber S)
+      Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField] :=
+    Module.Finite.equiv
+      (PrimeSpectrum.Fiber.kaehlerBase (R := R) (S := S) (q.asIdeal.under R)).symm
+  exact (iff_subsingleton_kaehlerFiber q.asIdeal).trans
+    ((subsingleton_localizedModule_iff_fiber (fiberPrimeAt R S q).asIdeal).trans
+      (PrimeSpectrum.Fiber.kaehlerResidue (R := R) q).subsingleton_congr).symm
 
 /-- Convenience specialization of the localized fiber criterion at the
 contraction of a target point. -/
@@ -75,7 +91,9 @@ theorem iff_subsingleton_fiberKaehlerLocalized_at
     [Module.Finite S Ω[S⁄R]] :
     IsUnramifiedAt R q.asIdeal ↔
       Subsingleton (LocalizedModule.AtPrime (fiberPrimeAt R S q).asIdeal
-        Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField]) := sorry
+        Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField]) := by
+  exact iff_subsingleton_fiberKaehlerLocalized
+    (PrimeSpectrum.comap (algebraMap R S) q) q rfl
 
 /- The same split is used for the residue-field fiber criterion. -/
 
@@ -88,7 +106,10 @@ theorem iff_subsingleton_fiberKaehlerFiber
     [Module.Finite S Ω[S⁄R]] :
     IsUnramifiedAt R q.asIdeal ↔
       Subsingleton ((PrimeSpectrum.fiberPrime p q hq).asIdeal.Fiber
-        Ω[p.asIdeal.Fiber S⁄p.asIdeal.ResidueField]) := sorry
+        Ω[p.asIdeal.Fiber S⁄p.asIdeal.ResidueField]) := by
+  subst p
+  exact (iff_subsingleton_kaehlerFiber q.asIdeal).trans
+    (PrimeSpectrum.Fiber.kaehlerResidue (R := R) q).subsingleton_congr.symm
 
 /-- Convenience specialization of the residue-fiber criterion at a target
 point. -/
@@ -98,7 +119,9 @@ theorem iff_subsingleton_fiberKaehlerFiber_at
     [Module.Finite S Ω[S⁄R]] :
     IsUnramifiedAt R q.asIdeal ↔
       Subsingleton ((fiberPrimeAt R S q).asIdeal.Fiber
-        Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField]) := sorry
+        Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField]) := by
+  exact iff_subsingleton_fiberKaehlerFiber
+    (PrimeSpectrum.comap (algebraMap R S) q) q rfl
 
 end IsUnramifiedAt
 
@@ -109,14 +132,24 @@ vanishing at a finite-type target prime. -/
 @[stacks 00UV "source-facing localized Kähler criterion"]
 theorem of_subsingleton_localizedKaehler [FiniteType R S] (q : PrimeSpectrum S)
     (hOmega : Subsingleton (LocalizedModule.AtPrime q.asIdeal Ω[S⁄R])) :
-    Algebra.UnramifiedAt R S q := sorry
+    Algebra.UnramifiedAt R S q := by
+  letI := (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mpr hOmega
+  obtain ⟨g, hg, hgU⟩ := exists_unramified_of_isUnramifiedAt (R := R) q.asIdeal
+  refine ⟨g, hg, ?_⟩
+  rw [← IsScalarTower.algebraMap_eq R S (Localization.Away g)]
+  change @Algebra.Unramified R _ (Localization.Away g) _
+    (algebraMap R (Localization.Away g)).toAlgebra
+  exact (toAlgebra_algebraMap (R := R) (S := Localization.Away g)).symm ▸ hgU
 
 /-- The source-facing basic-open predicate follows from Kähler-fiber
 vanishing at a finite-type target prime. -/
 @[stacks 00UV "source-facing Kähler fiber criterion"]
 theorem of_subsingleton_kaehlerFiber [FiniteType R S] (q : PrimeSpectrum S)
     (hOmega : Subsingleton (q.asIdeal.Fiber Ω[S⁄R])) :
-    Algebra.UnramifiedAt R S q := sorry
+    Algebra.UnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_kaehlerFiber q.asIdeal).mpr hOmega)
 
 /-- The source-facing predicate follows from vanishing of the localized
 Kähler module of the residue-field fiber. -/
@@ -125,7 +158,10 @@ theorem of_subsingleton_fiberKaehlerLocalized [FiniteType R S] (q : PrimeSpectru
     (hOmega :
       Subsingleton (LocalizedModule.AtPrime (fiberPrimeAt R S q).asIdeal
         Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField])) :
-    Algebra.UnramifiedAt R S q := sorry
+    Algebra.UnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_fiberKaehlerLocalized_at q).mpr hOmega)
 
 /-- The source-facing predicate follows from vanishing of the Kähler
 differential residue fiber at the canonical fiber prime. -/
@@ -134,7 +170,10 @@ theorem of_subsingleton_fiberKaehlerFiber [FiniteType R S] (q : PrimeSpectrum S)
     (hOmega :
       Subsingleton ((fiberPrimeAt R S q).asIdeal.Fiber
         Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField])) :
-    Algebra.UnramifiedAt R S q := sorry
+    Algebra.UnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_fiberKaehlerFiber_at q).mpr hOmega)
 
 end UnramifiedAt
 
@@ -145,14 +184,30 @@ vanishing at a finitely presented target prime. -/
 @[stacks 00UV "source-facing localized Kähler criterion"]
 theorem of_subsingleton_localizedKaehler [FinitePresentation R S] (q : PrimeSpectrum S)
     (hOmega : Subsingleton (LocalizedModule.AtPrime q.asIdeal Ω[S⁄R])) :
-    Algebra.GUnramifiedAt R S q := sorry
+    Algebra.GUnramifiedAt R S q := by
+  letI := (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mpr hOmega
+  obtain ⟨g, hg, hgU⟩ := exists_unramified_of_isUnramifiedAt (R := R) q.asIdeal
+  letI := hgU
+  letI : FinitePresentation S (Localization.Away g) :=
+    IsLocalization.Away.finitePresentation g
+  letI : FinitePresentation R (Localization.Away g) :=
+    FinitePresentation.trans R S (Localization.Away g)
+  have hgG : GUnramified R (Localization.Away g) := {}
+  refine ⟨g, hg, ?_⟩
+  rw [← IsScalarTower.algebraMap_eq R S (Localization.Away g)]
+  change @Algebra.GUnramified R (Localization.Away g) _ _
+    (algebraMap R (Localization.Away g)).toAlgebra
+  exact (toAlgebra_algebraMap (R := R) (S := Localization.Away g)).symm ▸ hgG
 
 /-- The source-facing G-unramified predicate follows from Kähler-fiber
 vanishing at a finitely presented target prime. -/
 @[stacks 00UV "source-facing Kähler fiber criterion"]
 theorem of_subsingleton_kaehlerFiber [FinitePresentation R S] (q : PrimeSpectrum S)
     (hOmega : Subsingleton (q.asIdeal.Fiber Ω[S⁄R])) :
-    Algebra.GUnramifiedAt R S q := sorry
+    Algebra.GUnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_kaehlerFiber q.asIdeal).mpr hOmega)
 
 /-- The source-facing G-unramified predicate follows from vanishing of the
 localized Kähler module of the residue-field fiber. -/
@@ -161,7 +216,10 @@ theorem of_subsingleton_fiberKaehlerLocalized [FinitePresentation R S] (q : Prim
     (hOmega :
       Subsingleton (LocalizedModule.AtPrime (fiberPrimeAt R S q).asIdeal
         Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField])) :
-    Algebra.GUnramifiedAt R S q := sorry
+    Algebra.GUnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_fiberKaehlerLocalized_at q).mpr hOmega)
 
 /-- The source-facing G-unramified predicate follows from vanishing of the
 Kähler differential residue fiber at the canonical fiber prime. -/
@@ -170,7 +228,10 @@ theorem of_subsingleton_fiberKaehlerFiber [FinitePresentation R S] (q : PrimeSpe
     (hOmega :
       Subsingleton ((fiberPrimeAt R S q).asIdeal.Fiber
         Ω[(q.asIdeal.under R).Fiber S⁄(q.asIdeal.under R).ResidueField])) :
-    Algebra.GUnramifiedAt R S q := sorry
+    Algebra.GUnramifiedAt R S q := by
+  apply of_subsingleton_localizedKaehler q
+  exact (IsUnramifiedAt.iff_subsingleton_localizedKaehler q.asIdeal).mp
+    ((IsUnramifiedAt.iff_subsingleton_fiberKaehlerFiber_at q).mpr hOmega)
 
 end GUnramifiedAt
 

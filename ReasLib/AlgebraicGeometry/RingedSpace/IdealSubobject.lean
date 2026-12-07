@@ -1,20 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.CategoryTheory.Subobject.Basic
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.IdealSubobject
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
 # Ideal subobjects of ringed spaces
 
-This file owns ideal sheaves as subobjects of the structure module.  Kernel,
-pullback, and local-generation APIs live in focused submodules.
+This file specializes `SheafOfModules.IdealSubobject` to the structure sheaf of a
+ringed space. Both the carrier and `toModule` are definitionally equal to the
+site-level constructions. Kernel, pullback, and local-generation APIs live in
+focused submodules.
 -/
 
 @[expose] public section
@@ -29,12 +25,12 @@ namespace AlgebraicGeometry.RingedSpace
 module over itself. -/
 @[stacks 01C2 "ringed-space ideal subobject"]
 abbrev IdealSubobject (X : RingedSpace.{u}) : Type (u + 1) :=
-  Subobject (SheafOfModules.unit X.ringCatSheaf : X.Modules)
+  SheafOfModules.IdealSubobject X.ringCatSheaf
 
 /-- The module sheaf represented by an ideal subobject. -/
 @[stacks 01C2 "ideal subobject module"]
 noncomputable abbrev IdealSubobject.toModule {X : RingedSpace.{u}}
     (I : IdealSubobject X) : X.Modules :=
-  Subobject.underlying.obj I
+  SheafOfModules.IdealSubobject.toModule I
 
 end AlgebraicGeometry.RingedSpace

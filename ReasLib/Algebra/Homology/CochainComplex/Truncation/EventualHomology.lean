@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
@@ -41,7 +35,10 @@ theorem quasiIso_of_vanishes (K : CochainComplex C ℤ) (a : ℤ)
 /-- The canonical lower truncation is strictly supported in degrees at least `a`. -/
 @[stacks 05RV "lower truncation replacement"]
 theorem isStrictlyGE (K : CochainComplex C ℤ) (a : ℤ) :
-    (K.truncGE a).IsStrictlyGE a := sorry
+    (K.truncGE a).IsStrictlyGE a := by
+  change (K.truncGE a).IsStrictlySupported
+    (ComplexShape.embeddingUpIntGE a)
+  infer_instance
 
 /-- Eventual vanishing below a bound gives a quasi-isomorphic lower truncation. -/
 @[stacks 05RV "lower truncation replacement"]
@@ -62,7 +59,10 @@ theorem quasiIso_of_vanishes (K : CochainComplex C ℤ) (b : ℤ)
 /-- The canonical upper truncation is strictly supported in degrees at most `b`. -/
 @[stacks 05RV "upper truncation replacement"]
 theorem isStrictlyLE (K : CochainComplex C ℤ) (b : ℤ) :
-    (K.truncLE b).IsStrictlyLE b := sorry
+    (K.truncLE b).IsStrictlyLE b := by
+  change (K.truncLE b).IsStrictlySupported
+    (ComplexShape.embeddingUpIntLE b)
+  infer_instance
 
 /-- Eventual vanishing above a bound gives a quasi-isomorphic upper truncation. -/
 @[stacks 05RV "upper truncation replacement"]

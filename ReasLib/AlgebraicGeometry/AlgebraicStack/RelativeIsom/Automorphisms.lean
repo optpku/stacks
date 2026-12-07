@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.SpacesOver.Cartesian
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Inertia.Group
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.LocallyOfFiniteType.BaseChange
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.TwoFibreProduct
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.BaseChange
 
 /-!
 # Relative automorphism sheaf as a 2-fibre product
@@ -47,7 +44,7 @@ theorem relativeAut_eq {S : Scheme.{u}} {X Y : GroupoidsOver S}
     relativeAut f x =
       TwoFibreProduct.apex.{u + 1, u, u + 1, u} x
         (forget.{u + 1, u, u, u + 1} f) :=
-  sorry
+  rfl
 
 /-- The structure morphism `Isom_{X/Y}(x, x) ⟶ Z`. -/
 def fst {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -64,7 +61,7 @@ theorem fst_eq {S : Scheme.{u}} {X Y : GroupoidsOver S}
     fst f x =
       TwoFibreProduct.fst.{u + 1, u, u + 1, u} x
         (forget.{u + 1, u, u, u + 1} f) :=
-  sorry
+  rfl
 
 /-- The projection `Isom_{X/Y}(x, x) ⟶ I_{X/Y}`. -/
 def snd {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -81,30 +78,42 @@ theorem snd_eq {S : Scheme.{u}} {X Y : GroupoidsOver S}
     snd f x =
       TwoFibreProduct.snd.{u + 1, u, u + 1, u} x
         (forget.{u + 1, u, u, u + 1} f) :=
-  sorry
+  rfl
 
 /-- The 2-fibre product `Z ×_X I_{X/Y}` is an algebraic stack. -/
 instance instAlgebraicStack_relativeAut {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     AlgebraicStack (relativeAut f x) :=
-  sorry
+  AlgebraicStack.instTwoFibreProduct
 
 /-- The structure morphism `Isom_{X/Y}(x, x) ⟶ Z` is representable by algebraic
 spaces and locally of finite type. -/
 instance instLocallyOfFiniteType_fst {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
-    Groupoids.Hom.LocallyOfFiniteType (fst f x) :=
-  sorry
+    Groupoids.Hom.LocallyOfFiniteType (fst f x) := by
+  have h : AlgebraicStack.LocallyOfFiniteType (fst f x) :=
+    AlgebraicStack.LocallyOfFiniteType.twoFibreProduct_fst x
+      (forget.{u + 1, u, u, u + 1} f)
+  exact (AlgebraicStack.LocallyOfFiniteType.iff_groupoidsHom (fst f x)
+    (relativelyRepresentableByAlgebraicSpaces.pullback_fst
+      (forget.{u + 1, u, u, u + 1} f) x
+      (Groupoids.Hom.LocallyOfFiniteType.relativelyRepresentable _))).mp h
 
 /-- The relative automorphism sheaf is representable by an algebraic space. -/
 theorem isRepresentableByAlgebraicSpace_relativeAut
     {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
-    IsRepresentableByAlgebraicSpace (relativeAut f x) :=
-  sorry
+    IsRepresentableByAlgebraicSpace (relativeAut f x) := by
+  change IsRepresentableByAlgebraicSpace
+    (TwoFibreProduct.apex.{u + 1, u, u + 1, u} x
+      (forget.{u + 1, u, u, u + 1} f))
+  exact IsRepresentableByAlgebraicSpace.twoFibreProduct
+    (forget.{u + 1, u, u, u + 1} f) x
+    (Groupoids.Hom.LocallyOfFiniteType.relativelyRepresentable _)
+    (IsRepresentableByAlgebraicSpace.of_toGroupoids Z)
 
 /-- The relative automorphism sheaf, as an object of `SpacesOver` of
 `Z.toGroupoids`. -/
@@ -119,14 +128,14 @@ theorem asSpacesOver_left {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     SpacesOver.left (asSpacesOver f x) = relativeAut f x :=
-  sorry
+  rfl
 
 /-- The structural morphism of `asSpacesOver f x` is `fst f x`. -/
 theorem asSpacesOver_hom {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     SpacesOver.hom (asSpacesOver f x) = fst f x :=
-  sorry
+  rfl
 
 /-- Packaged relative automorphisms have algebraic-stack domain, and the
 structure map to `Z` is representable by algebraic spaces. -/
@@ -136,7 +145,7 @@ theorem asSpacesOver_spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     AlgebraicStack (SpacesOver.left (asSpacesOver f x)) ∧
       relativelyRepresentableByAlgebraicSpaces
         (SpacesOver.hom (asSpacesOver f x)) :=
-  sorry
+  SpacesOver.spec (asSpacesOver f x)
 
 /-- Relative automorphisms as an object of the homotopy 1-category of
 algebraic-space representable morphisms to `Z`. -/
@@ -152,6 +161,6 @@ theorem asHomotopy_as {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     (asHomotopy f x).as = asSpacesOver f x :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicStack.RelativeIsom

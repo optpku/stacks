@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -48,7 +42,6 @@ theorem hasTorAmplitudeIn_of_lci
 and has Tor-amplitude in `[-1, 0]`. -/
 theorem isPerfect_and_hasTorAmplitudeIn_of_lci
     {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules X.toRingedSpace)]
     [LocallyOfType RingHom.IsLocalCompleteIntersection f] :
     RingedSpace.ModuleDerived.IsPerfect
         (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) ∧
@@ -59,7 +52,7 @@ theorem isPerfect_and_hasTorAmplitudeIn_of_lci
 being syntomic, having derived naive cotangent complex of Tor-amplitude in `[-1, 0]`, and
 having that complex perfect with the same Tor-amplitude are equivalent. -/
 theorem flatFinitePresentation_tfae {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules X.toRingedSpace)] [Flat f]
+    [Flat f]
     [Scheme.Hom.FinitePresentation f] :
     List.TFAE [LocallyOfType RingHom.IsLocalCompleteIntersection f,
       Syntomic f,

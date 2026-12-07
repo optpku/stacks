@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldFiniteHomStalk
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.InjectiveTargetAugmentation
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ResidualNormalizedRootsTrace
+public import Mathlib.Algebra.Category.ModuleCat.Injective
+public import Mathlib.RingTheory.ZMod
 
 @[expose] public section
 open CategoryTheory CategoryTheory.Limits
@@ -19,21 +15,84 @@ namespace FieldTraceStalkResolution
 variable (k : Type u) [Field k] (n : ℕ) [hn : NeZero n]
 abbrev A := ActualRootsModule.Coeff.{u} n
 
+/-- Baer's criterion for the regular module over a nonzero finite cyclic ring.
+Pulling the ideal back to ℤ gives a generator d with n = dc. The relation
+c f(d) = 0 forces d to divide an integer representative of f(d). -/
+theorem zmod_regular_baer (n : ℕ) [NeZero n] : Module.Baer (ZMod n) (ZMod n) := by
+  intro I f
+  let J : Ideal ℤ := I.comap (Int.castRingHom (ZMod n))
+  let d : ℤ := Submodule.IsPrincipal.generator J
+  have hd : (d : ZMod n) ∈ I := Submodule.IsPrincipal.generator_mem J
+  have hnJ : (n : ℤ) ∈ J := by
+    change ((n : ℤ) : ZMod n) ∈ I
+    simpa using I.zero_mem
+  obtain ⟨c, hc⟩ := (Submodule.IsPrincipal.mem_iff_generator_dvd J).1 hnJ
+  have hc0 : c ≠ 0 := by
+    intro h
+    have : (n : ℤ) = 0 := by simpa [h] using hc
+    exact NeZero.ne n (Int.natCast_eq_zero.mp this)
+  let y : ZMod n := f ⟨d, hd⟩
+  have hcy : (c : ZMod n) * y = 0 := by
+    change (c : ZMod n) • f ⟨d, hd⟩ = 0
+    rw [← map_smul]
+    have hz : (c : ZMod n) • (⟨(d : ZMod n), hd⟩ : I) = 0 := by
+      apply Subtype.ext
+      change (c : ZMod n) * (d : ZMod n) = 0
+      rw [← Int.cast_mul, mul_comm, ← hc]
+      simp
+    rw [hz, map_zero]
+  obtain ⟨t, ht⟩ := ZMod.intCast_surjective y
+  have hct : (n : ℤ) ∣ c * t := by
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1
+    simpa [ht] using hcy
+  have hdt : d ∣ t := by
+    rw [hc, mul_comm d c] at hct
+    exact (mul_dvd_mul_iff_left hc0).1 hct
+  obtain ⟨z, hz⟩ := hdt
+  have hy : y = (d : ZMod n) * (z : ZMod n) := by
+    rw [← ht, hz, Int.cast_mul]
+  refine ⟨LinearMap.mulRight (ZMod n) (z : ZMod n), ?_⟩
+  intro x hx
+  obtain ⟨a, rfl⟩ := ZMod.intCast_surjective x
+  have ha : a ∈ J := hx
+  obtain ⟨b, hb⟩ := (Submodule.IsPrincipal.mem_iff_generator_dvd J).1 ha
+  have he : (⟨(a : ZMod n), hx⟩ : I) = (b : ZMod n) • ⟨(d : ZMod n), hd⟩ := by
+    apply Subtype.ext
+    change (a : ZMod n) = (b : ZMod n) * (d : ZMod n)
+    rw [hb, Int.cast_mul, mul_comm]
+  rw [he, map_smul]
+  change (a : ZMod n) * (z : ZMod n) = (b : ZMod n) * y
+  rw [hy, hb, Int.cast_mul]
+  ring
+
 include hn in
 /-- Baer's criterion for Z/n: an ideal is dA with d dividing n. If d maps
 to y, linearity gives (n/d)y=0, hence y=dz; multiplication by z extends the
 map to A. ULift transports the same regular-module injectivity. This is
 injectivity over A, not injectivity of the trivial Galois representation. -/
-theorem regular_injective : Injective (ModuleCat.of (A.{u} n) (A.{u} n)) := by sorry
+theorem regular_injective : Injective (ModuleCat.of (A.{u} n) (A.{u} n)) := by
+  letI : Module.Injective (ZMod n) (ZMod n) := (zmod_regular_baer n).injective
+  let e : ZMod n ≃+* A.{u} n := ULift.ringEquiv.symm
+  letI : Module.Injective (A.{u} n) (A.{u} n) :=
+    Module.Injective.of_ringEquiv e e.toSemilinearEquiv
+  exact Module.injective_object_of_injective_module _ _
 
 include hn in
 /-- For finite A, the field stalk of an injective A-sheaf is injective as an
-A-module. By Baer, a map from an ideal has finite image, hence lands in I^U
-for some open normal U. I^U is A-injective by the exact finite-quotient
-induction adjunction. No restriction-of-scalars R-to-A assertion is used. -/
+A-module. A Baer map from an ideal has finite image fixed by an open normal
+U; quotient induction preserves its inclusion, so injectivity extends the
+induced map. Evaluation at the identity coset gives the required extension.
+No restriction-of-scalars R-to-A assertion is used. -/
 theorem stalk_injective
     (J : Sheaf (Spec (CommRingCat.of k)).smallEtaleTopology (ModuleCat.{u + 1} (A.{u} n)))
-    [Injective J] : Injective ((FieldFiniteHomStalk.stalk k (A.{u} n)).obj J) := by sorry
+    [Injective J] : Injective ((FieldFiniteHomStalk.stalk k (A.{u} n)).obj J) := by
+  let e := FieldModuleDescent.equivalence k (A.{u} n)
+  letI : e.symm.functor.PreservesMonomorphisms := by
+    change (FieldModuleDescent.inverse k (A.{u} n)).PreservesMonomorphisms
+    infer_instance
+  letI : Injective (e.functor.obj J) := e.symm.toAdjunction.map_injective J inferInstance
+  exact CategoryTheory.Action.ModuleCat.OpenStabilizer.finite_ring_injective_underlying.{u + 1, u}
+    (A.{u} n) Gal(AlgebraicClosure k/k) (e.functor.obj J)
 
 variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u + 1} (A.{u} n))]
 variable [∀ Y : Scheme.{u}, EnoughInjectives (Sheaf Y.smallEtaleTopology (ModuleCat.{u + 1} (A.{u} n)))]
@@ -42,13 +101,9 @@ abbrev target := ResidualNormalizedRootsTrace.fieldTarget (k := k) n
 abbrev stalk := FieldFiniteHomStalk.stalk k (A.{u} n)
 
 /-- The actual field counit identifies this target stalk with the regular A-module. -/
-def targetIso : (stalk k n).obj (target k n) ≅ ModuleCat.of (A.{u} n) (A.{u} n) where
-  hom := ((FieldModuleDescent.equivalence k (A.{u} n)).counitIso.app
-    (ResidualNormalizedRootsTrace.target (k := k) n)).hom.hom.hom
-  inv := ((FieldModuleDescent.equivalence k (A.{u} n)).counitIso.app
-    (ResidualNormalizedRootsTrace.target (k := k) n)).inv.hom.hom
-  hom_inv_id := by sorry
-  inv_hom_id := by sorry
+def targetIso : (stalk k n).obj (target k n) ≅ ModuleCat.of (A.{u} n) (A.{u} n) :=
+  FieldFiniteHomStalk.inverseStalkIso k (A.{u} n)
+    (ResidualNormalizedRootsTrace.target (k := k) n)
 
 theorem target_injective : Injective ((stalk k n).obj (target k n)) :=
   Injective.of_iso (targetIso k n).symm (regular_injective n)
@@ -84,6 +139,7 @@ theorem augmentationEquivalence_hom :
   letI := target_injective k n
   exact InjectiveTargetAugmentation.hom_eq _ _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The actual shift of the stalk augmentation agrees with the stalk of the
 specified degree-two field augmentation, through the canonical single and
 extension compositors. -/
@@ -97,18 +153,35 @@ def augmentationArrowIso :
       ((HomologicalComplex.singleMapHomologicalComplex (stalk k n)
         (ComplexShape.up ℕ) 2).app (target k n)).symm)
     (ResidualNormalizedRootsTrace.positiveTwo.mapAppIso (stalk k n)
-      (injectiveResolution (target k n)).cocomplex).symm (by sorry)
+      (injectiveResolution (target k n)).cocomplex).symm (by
+      dsimp only [Arrow.mk]
+      apply (cancel_epi (HomologicalComplex.extendSingleIso
+        ResidualNormalizedRootsTrace.positiveTwo
+        ((stalk k n).obj (target k n)) 0 2 rfl).inv).1
+      apply HomologicalComplex.from_single_hom_ext
+      simp [Arrow.hom, resolution, ResidualNormalizedRootsTrace.fieldTargetNatMap,
+        HomologicalComplex.extendMap_comp, HomologicalComplex.extendMap_f _ ResidualNormalizedRootsTrace.positiveTwo (i := 0) (i' := 2) rfl,
+        HomologicalComplex.extendSingleIso_inv_f,
+        HomologicalComplex.extendSingleIso_hom_f,
+        ComplexShape.Embedding.mapAppIso,
+        ComplexShape.Embedding.mapComponentIso_of_eq ResidualNormalizedRootsTrace.positiveTwo
+          _ _ (i := 0) (i' := 2) rfl,
+        HomologicalComplex.comp_f])
 
 variable {D : Type*} [Category* D] [Abelian D]
 variable (F : ModuleCat.{u + 1} (A.{u} n) ⥤ D) [F.Additive]
 
+set_option backward.isDefEq.respectTransparency false in
 def extensionArrowIso {K L : CochainComplex (ModuleCat.{u + 1} (A.{u} n)) ℕ} (g : K ⟶ L) :
     Arrow.mk (HomologicalComplex.extendMap
       ((F.mapHomologicalComplex (ComplexShape.up ℕ)).map g) ResidualNormalizedRootsTrace.positiveTwo) ≅
     Arrow.mk ((F.mapHomologicalComplex (ComplexShape.up ℕ)).map
       (HomologicalComplex.extendMap g ResidualNormalizedRootsTrace.positiveTwo)) :=
   Arrow.isoMk (ResidualNormalizedRootsTrace.positiveTwo.mapAppIso F K).symm
-    (ResidualNormalizedRootsTrace.positiveTwo.mapAppIso F L).symm (by sorry)
+    (ResidualNormalizedRootsTrace.positiveTwo.mapAppIso F L).symm (by
+      simpa [ComplexShape.Embedding.mapFunctorIso, ComplexShape.Embedding.mapSource,
+        ComplexShape.Embedding.mapTarget, ComplexShape.Embedding.extendFunctor] using
+        ((ResidualNormalizedRootsTrace.positiveTwo.mapFunctorIso F).inv.naturality g).symm)
 
 /-- Exact endpoint comparison after any additive functor; the maps are only
 the specified single/extension isomorphisms and the actual augmentation. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.KanExtension.Pointwise
@@ -45,12 +39,31 @@ noncomputable def skAdj.unitInvApp (U : SimplicialObject.Truncated A n) :
   (Functor.LeftKanExtension.unitIso
     (SimplexCategory.Truncated.inclusion n).op U).inv
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse skeleton-unit components are natural in the truncated simplicial object. -/
 theorem skAdj.unitInvApp.naturality {U V : SimplicialObject.Truncated A n}
     (f : U ⟶ V) :
     (SimplicialObject.Truncated.sk n ⋙ SimplicialObject.truncation n).map f ≫
         skAdj.unitInvApp n V =
-      skAdj.unitInvApp n U ≫ f := sorry
+      skAdj.unitInvApp n U ≫ f := by
+  let eU := Functor.LeftKanExtension.unitIso
+    (SimplexCategory.Truncated.inclusion n).op U
+  let eV := Functor.LeftKanExtension.unitIso
+    (SimplexCategory.Truncated.inclusion n).op V
+  have h : f ≫ eV.hom = eU.hom ≫
+      (SimplicialObject.Truncated.sk n ⋙ SimplicialObject.truncation n).map f :=
+    by simpa only [eU, eV, Functor.LeftKanExtension.unitIso, asIso,
+      Functor.lanUnit, Functor.id_map, SimplicialObject.truncation] using
+      ((SimplexCategory.Truncated.inclusion n).op.lanUnit.naturality f)
+  change _ ≫ eV.inv = eU.inv ≫ f
+  calc
+    _ = eU.inv ≫ (eU.hom ≫
+        (SimplicialObject.Truncated.sk n ⋙ SimplicialObject.truncation n).map f) ≫
+        eV.inv := by simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    _ = eU.inv ≫ f := by
+      rw [← h]
+      simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- The inverse natural transformation to the skeleton-adjunction unit. -/
 noncomputable def skAdj.unitInv :
@@ -62,19 +75,37 @@ noncomputable def skAdj.unitInv :
 /-- The inverse skeleton-unit natural transformation has the expected pointwise component. -/
 @[simp]
 theorem skAdj.unitInv_app (U : SimplicialObject.Truncated A n) :
-    (skAdj.unitInv (A := A) n).app U = skAdj.unitInvApp n U := sorry
+    (skAdj.unitInv (A := A) n).app U = skAdj.unitInvApp n U := rfl
 
 /-- The skeleton-adjunction unit followed by its pointwise inverse is the identity. -/
 theorem skAdj.unit_comp_unitInv :
     ((SimplexCategory.Truncated.inclusion n).op.lanAdjunction A).unit ≫
         skAdj.unitInv (A := A) n =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  apply NatTrans.ext
+  funext U
+  rw [Functor.lanAdjunction_unit]
+  dsimp [skAdj.unitInv, skAdj.unitInvApp]
+  change (Functor.LeftKanExtension.unitIso
+      (SimplexCategory.Truncated.inclusion n).op U).hom ≫
+      (Functor.LeftKanExtension.unitIso
+        (SimplexCategory.Truncated.inclusion n).op U).inv = 𝟙 _
+  exact Iso.hom_inv_id _
 
 /-- The pointwise inverse followed by the skeleton-adjunction unit is the identity. -/
 theorem skAdj.unitInv_comp_unit :
     skAdj.unitInv (A := A) n ≫
         ((SimplexCategory.Truncated.inclusion n).op.lanAdjunction A).unit =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  apply NatTrans.ext
+  funext U
+  rw [Functor.lanAdjunction_unit]
+  dsimp [skAdj.unitInv, skAdj.unitInvApp]
+  change (Functor.LeftKanExtension.unitIso
+      (SimplexCategory.Truncated.inclusion n).op U).inv ≫
+      (Functor.LeftKanExtension.unitIso
+        (SimplexCategory.Truncated.inclusion n).op U).hom = 𝟙 _
+  exact Iso.inv_hom_id _
 
 /-- The unit of the skeleton/truncation adjunction as a natural isomorphism.  Its inverse is
 assembled from the singular pointwise left-Kan-extension unit isomorphisms; neither the unit nor
@@ -92,7 +123,7 @@ noncomputable def skAdj.unitIso :
 theorem skAdj.unitIso_inv_app (U : SimplicialObject.Truncated A n) :
     (skAdj.unitIso (A := A) n).inv.app U =
       (Functor.LeftKanExtension.unitIso
-        (SimplexCategory.Truncated.inclusion n).op U).inv := sorry
+        (SimplexCategory.Truncated.inclusion n).op U).inv := rfl
 
 variable [SimplicialObject.Truncated.HasCoskeletons A n]
 
@@ -120,6 +151,8 @@ noncomputable def skToCosk :
 
 namespace skToCosk
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- A component of the skeleton-to-coskeleton comparison is the mate of the inverse skeleton
 unit under the coskeleton adjunction. -/
 @[simp]
@@ -127,7 +160,8 @@ theorem app (U : SimplicialObject.Truncated A n) :
     (skToCosk (A := A) n).app U =
       ((SimplicialObject.coskAdj n).homEquiv
         ((SimplicialObject.Truncated.sk n).obj U) U)
-        ((skAdj.unitIso (A := A) n).app U).inv := sorry
+        ((skAdj.unitIso (A := A) n).app U).inv := by
+  simp [skToCosk, Adjunction.homEquiv_unit, Category.id_comp, Category.comp_id]
 
 namespace homEquiv
 
@@ -138,7 +172,9 @@ theorem symm_app (U : SimplicialObject.Truncated A n) :
     ((SimplicialObject.coskAdj n).homEquiv
         ((SimplicialObject.Truncated.sk n).obj U) U).symm
         ((skToCosk (A := A) n).app U) =
-      (skAdj.unitIso (A := A) n).inv.app U := sorry
+      (skAdj.unitIso (A := A) n).inv.app U := by
+  rw [skToCosk.app]
+  exact (SimplicialObject.coskAdj n).homEquiv _ _ |>.symm_apply_apply _
 
 end homEquiv
 
@@ -147,7 +183,13 @@ canonical `Adjunction.Triple.leftToRight`. -/
 theorem eq_leftToRight
     [SimplicialObject.Truncated.HasPointwiseCoskeletons A n] :
     skToCosk (A := A) n =
-      (adjointTriple (A := A) n).leftToRight := sorry
+      (adjointTriple (A := A) n).leftToRight := by
+  have h : (skAdj.unitIso (A := A) n).inv =
+      inv (SimplicialObject.skAdj (C := A) n).unit := by
+    apply IsIso.eq_inv_of_hom_inv_id
+    exact skAdj.unit_comp_unitInv n
+  simp only [skToCosk, Adjunction.Triple.leftToRight, adjointTriple]
+  rw [h, Functor.inv_whiskerRight]
 
 end skToCosk
 
@@ -162,7 +204,7 @@ variable [SimplicialObject.Truncated.HasCoskeletons C n]
 @[stacks 018C "coskeleton is a right adjoint"]
 noncomputable instance isRightAdjoint :
     (Truncated.cosk n : SimplicialObject.Truncated C n ⥤ SimplicialObject C).IsRightAdjoint :=
-  sorry
+  ⟨SimplicialObject.truncation n, ⟨SimplicialObject.coskAdj n⟩⟩
 
 /-- A pullback in truncated simplicial objects induces the corresponding pullback of its image
 under the `n`-coskeleton functor. -/
@@ -170,6 +212,6 @@ under the `n`-coskeleton functor. -/
 noncomputable instance hasPullback {U V W : SimplicialObject.Truncated C n}
     (f : U ⟶ V) (g : W ⟶ V) [HasPullback f g] :
     HasPullback ((Truncated.cosk n).map f) ((Truncated.cosk n).map g) :=
-  sorry
+  hasPullback_of_preservesPullback (Truncated.cosk n) f g
 
 end CategoryTheory.SimplicialObject.Truncated.cosk

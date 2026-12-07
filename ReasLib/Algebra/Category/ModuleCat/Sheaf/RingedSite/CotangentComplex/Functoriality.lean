@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
@@ -33,11 +27,11 @@ open scoped Simplicial
 
 noncomputable section
 
-universe u
+universe c v u
 
 namespace SheafOfModules.RingedSite.CotangentComplex
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
 variable [HasWeakSheafify J CommRingCat.{u}]
@@ -92,12 +86,10 @@ def standardBModuleMap {A : Sheaf J CommRingCat.{u}} {B B' : Under A} (h : B ⟶
     (n : SimplexCategoryᵒᵖ) :
     (simplicialModule A B).obj n ⟶
       (restrictionAlong h.right).obj ((simplicialModule A B').obj n) :=
-  ((ChangeOfRings.extendRestrictAdjunction
-      (ringSheafMap (standardAugmentation A B n))).homEquiv _ _).symm
+  ((legacyScalarAdjunction (standardAugmentation A B n)).homEquiv _ _).symm
     (standardDifferentialsMap h n ≫
       (restrictionAlong (standardTermMap h n).right).map
-        ((ChangeOfRings.extendRestrictAdjunction
-          (ringSheafMap (standardAugmentation A B' n))).unit.app _) ≫
+        ((legacyScalarAdjunction (standardAugmentation A B' n)).unit.app _) ≫
       (SheafOfModules.Restriction.compIso'
           (ringSheafMap (standardTermMap h n).right)
           (ringSheafMap (standardAugmentation A B' n))
@@ -154,11 +146,6 @@ def freeForgetRightHom {A A' : Sheaf J CommRingCat.{u}}
         (freeForgetAdjunction A').unit.app
           ((sheafCompose J (CategoryTheory.forget CommRingCat.{u})).obj B'.right))).right
 
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasWeakSheafify J AddCommGrpCat.{u}]
-    [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-in
 /-- The one-step map extends the specified homomorphism on base sheaves. -/
 theorem freeForgetRightHom_base {A A' : Sheaf J CommRingCat.{u}}
     {B : Under A} {B' : Under A'} (α : A ⟶ A') (β : B.right ⟶ B'.right) :
@@ -166,11 +153,6 @@ theorem freeForgetRightHom_base {A A' : Sheaf J CommRingCat.{u}}
         freeForgetRightHom (B := B) (B' := B') α β =
       α ≫ ((freeForgetEndo A').obj B').hom := sorry
 
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasWeakSheafify J AddCommGrpCat.{u}]
-    [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-in
 /-- On generators, the one-step map is the specified map followed by the target free unit. -/
 theorem freeForgetRightHom_unit {A A' : Sheaf J CommRingCat.{u}}
     {B : Under A} {B' : Under A'} (α : A ⟶ A') (β : B.right ⟶ B'.right) :
@@ -196,22 +178,12 @@ def iterateRightHom {A A' : Sheaf J CommRingCat.{u}} {B : Under A} {B' : Under A
         (B' := (Endofunctor.iterate (freeForgetEndo A') n).obj B')
         α (iterateRightHom (A := A) (A' := A') (B := B) (B' := B') α β n)
 
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasWeakSheafify J AddCommGrpCat.{u}]
-    [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-in
 /-- The zeroth iterated cross-base map is the original underlying map. -/
 @[simp]
 theorem iterateRightHom_zero {A A' : Sheaf J CommRingCat.{u}}
     {B : Under A} {B' : Under A'} (α : A ⟶ A') (β : B.right ⟶ B'.right) :
     iterateRightHom (A := A) (A' := A') (B := B) (B' := B') α β 0 = β := rfl
 
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-    [HasWeakSheafify J AddCommGrpCat.{u}]
-    [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-    [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-in
 /-- The successor iterated map applies the same specified free-algebra step. -/
 @[simp]
 theorem iterateRightHom_succ {A A' : Sheaf J CommRingCat.{u}}
@@ -293,8 +265,7 @@ private def relativeRestrictedMap {A B C : Sheaf J CommRingCat.{u}} (φ : A ⟶ 
         ((simplicialModule B (Under.mk ψ)).obj n) :=
   relativeDifferentialsTermMap φ ψ n ≫
     (restrictionAlong (standardTermRightHom (B := Under.mk (φ ≫ ψ)) (B' := Under.mk ψ) φ (𝟙 C) n)).map
-      ((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation B (Under.mk ψ) n))).unit.app
+      ((legacyScalarAdjunction (standardAugmentation B (Under.mk ψ) n)).unit.app
         (relativeDifferentials (standardTerm B (Under.mk ψ) n).hom)) ≫
     (SheafOfModules.Restriction.compIso'
       (ringSheafMap (standardTermRightHom (B := Under.mk (φ ≫ ψ)) (B' := Under.mk ψ) φ (𝟙 C) n))
@@ -309,8 +280,7 @@ private def relativeSimplicialMap {A B C : Sheaf J CommRingCat.{u}} (φ : A ⟶ 
     (n : SimplexCategoryᵒᵖ) :
     (simplicialModule A (Under.mk (φ ≫ ψ))).obj n ⟶
       (simplicialModule B (Under.mk ψ)).obj n :=
-  ((ChangeOfRings.extendRestrictAdjunction
-      (ringSheafMap (standardAugmentation A (Under.mk (φ ≫ ψ)) n))).homEquiv _ _).symm
+  ((legacyScalarAdjunction (standardAugmentation A (Under.mk (φ ≫ ψ)) n)).homEquiv _ _).symm
     (relativeRestrictedMap φ ψ n)
 
 /-- The unextended second transitivity map `L(φ ≫ ψ) ⟶ L(ψ)`, induced by base change of

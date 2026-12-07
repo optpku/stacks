@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -11,6 +5,7 @@ public import Mathlib.AlgebraicGeometry.Spec
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.CommSq
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import ReasLib.RingTheory.Topology.Adic.Complete
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.Basic
 
@@ -61,7 +56,7 @@ theorem isNatDirectedAffineThickeningColimit_iff
         ∃ (c : Cocone
             (D ⋙ 𝒮.bigAffineInclusion S ⋙
               (𝒮.bigTopology S).sheafifiedRepresentableFunctor)),
-          Nonempty (IsColimit c) ∧ Nonempty (X ≅ c.pt) := sorry
+          Nonempty (IsColimit c) ∧ Nonempty (X ≅ c.pt) := Iff.rfl
 
 /-- An `ℕ`-indexed diagram presents a sheaf as `Spf(A)` for an adic ring with a
 finitely generated ideal of definition: it is a directed affine thickening
@@ -98,7 +93,7 @@ theorem isAdicPowerPresentation_iff {𝒮 : ChosenBigFppfSite.{u, v}}
             CommSq ((𝒮.bigAffineToScheme S).map (D.map f)) (e i).hom (e j).hom
               (Spec.map (CommRingCat.ofHom
                 (Ideal.Quotient.factorPow I
-                  (Nat.succ_le_succ (leOfHom f))))) := sorry
+                  (Nat.succ_le_succ (leOfHom f))))) := Iff.rfl
 
 /-- An adic power presentation is an `ℕ`-indexed directed affine thickening
 colimit. -/
@@ -111,7 +106,7 @@ theorem IsAdicPowerPresentation.isNatDirectedAffineThickeningColimit
     {e : ∀ n, ((𝒮.bigAffineToScheme S).obj (D.obj n)) ≅
       Spec (CommRingCat.of (A ⧸ I ^ (n + 1)))}
     (h : IsAdicPowerPresentation I D X e) :
-    IsNatDirectedAffineThickeningColimit D X := sorry
+    IsNatDirectedAffineThickeningColimit D X := h.2.2.1
 
 /-- Stage bonding maps in an adic power presentation are `Spec` of the
 canonical power quotients. -/
@@ -126,7 +121,7 @@ theorem IsAdicPowerPresentation.commSq {𝒮 : ChosenBigFppfSite.{u, v}}
     CommSq ((𝒮.bigAffineToScheme S).map (D.map f)) (e i).hom (e j).hom
       (Spec.map (CommRingCat.ofHom
         (Ideal.Quotient.factorPow I (Nat.succ_le_succ (leOfHom f))))) :=
-  sorry
+  h.2.2.2 f
 
 
 /-- An affine formal algebraic space is adic* when it is the colimit of the
@@ -162,7 +157,18 @@ theorem of {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (I : Ideal A) (D : ℕ ⥤ 𝒮.bigAffineSite S)
     (e : ∀ n, ((𝒮.bigAffineToScheme S).obj (D.obj n)) ≅
       Spec (CommRingCat.of (A ⧸ I ^ (n + 1))))
-    (h : IsAdicPowerPresentation I D X e) : IsAdicStar X := sorry
+    (h : IsAdicPowerPresentation I D X e) : IsAdicStar X := by
+  have hD : IsDirectedAffineThickeningColimit D X :=
+    ⟨inferInstance, h.isNatDirectedAffineThickeningColimit⟩
+  letI : IsDirected (ULift.{max u v} ℕ) (· ≤ ·) :=
+    ⟨fun i j ↦ ⟨⟨max i.down j.down⟩, le_max_left _ _, le_max_right _ _⟩⟩
+  exact
+    { toIsAffineFormalAlgebraicSpace :=
+        { toIsCoequalizerOfRepresentables := inferInstance
+          exists_colimit := ⟨ULift.{max u v} ℕ, inferInstance, inferInstance,
+            ULift.orderIso.equivalence.functor ⋙ D, hD.reindex ULift.orderIso⟩ }
+      exists_adic_colimit :=
+        ⟨A, inferInstance, inferInstance, inferInstance, I, D, e, h⟩ }
 
 /-- An adic* affine formal algebraic space admits an adic `ℕ`-indexed
 presentation by successive quotients, with bonding maps identified with
@@ -175,7 +181,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
       (I : Ideal A) (D : ℕ ⥤ 𝒮.bigAffineSite S)
       (e : ∀ n, ((𝒮.bigAffineToScheme S).obj (D.obj n)) ≅
         Spec (CommRingCat.of (A ⧸ I ^ (n + 1)))),
-        IsAdicPowerPresentation I D X e := sorry
+        IsAdicPowerPresentation I D X e := IsAdicStar.exists_adic_colimit
 
 /-- An affine formal algebraic space is adic* iff it admits an adic `ℕ`-indexed
 presentation by successive quotients with canonical bonding maps. -/
@@ -189,7 +195,14 @@ theorem iff {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
           (_ : IsAdicRing A) (I : Ideal A) (D : ℕ ⥤ 𝒮.bigAffineSite S)
           (e : ∀ n, ((𝒮.bigAffineToScheme S).obj (D.obj n)) ≅
             Spec (CommRingCat.of (A ⧸ I ^ (n + 1)))),
-            IsAdicPowerPresentation I D X e := sorry
+            IsAdicPowerPresentation I D X e := by
+  constructor
+  · intro h
+    exact ⟨h.toIsAffineFormalAlgebraicSpace, h.exists_adic_colimit⟩
+  · rintro ⟨hAffine, hPresentation⟩
+    exact
+      { toIsAffineFormalAlgebraicSpace := hAffine
+        exists_adic_colimit := hPresentation }
 
 /-- The sheafified representable of an affine object of `(Sch/S)_fppf` is
 adic*. -/
@@ -200,7 +213,83 @@ instance instSheafifiedRepresentable {𝒮 : ChosenBigFppfSite.{u, v}}
     (U : 𝒮.bigAffineSite S) :
     IsAdicStar
       ((𝒮.bigTopology S).sheafifiedRepresentable
-        ((𝒮.bigAffineInclusion S).obj U)) := sorry
+        ((𝒮.bigAffineInclusion S).obj U)) := by
+  let V := (𝒮.bigAffineToScheme S).obj U
+  letI : IsAffine V := U.property
+  let A : Type u := Γ(V, ⊤)
+  letI : TopologicalSpace A := ⊥
+  letI : DiscreteTopology A := ⟨rfl⟩
+  letI : IsAdicRing A :=
+    { toIsTopologicalRing := inferInstance
+      exists_ideal_isAdicComplete :=
+        ⟨⊥, is_bot_adic_iff.mpr inferInstance, inferInstance⟩ }
+  let D : ℕ ⥤ 𝒮.bigAffineSite S := (Functor.const ℕ).obj U
+  let X := (𝒮.bigTopology S).sheafifiedRepresentable
+    ((𝒮.bigAffineInclusion S).obj U)
+  letI : IsCoequalizerOfRepresentables X :=
+    { exists_presentation := ⟨(𝒮.bigAffineInclusion S).obj U,
+        (𝒮.bigAffineInclusion S).obj U, 𝟙 X,
+        inv (pullback.fst (𝟙 X) (𝟙 X)), inferInstance, inferInstance⟩ }
+  let q (n : ℕ) : A ⧸ (⊥ : Ideal A) ^ (n + 1) ≃+* A :=
+    (Ideal.quotEquivOfEq (by simp)).trans (RingEquiv.quotientBot A)
+  let e (n : ℕ) : (𝒮.bigAffineToScheme S).obj (D.obj n) ≅
+      Spec (CommRingCat.of (A ⧸ (⊥ : Ideal A) ^ (n + 1))) :=
+    V.isoSpec ≪≫ Scheme.Spec.mapIso (q n).toCommRingCatIso.op
+  let F := D ⋙ 𝒮.bigAffineInclusion S ⋙
+    (𝒮.bigTopology S).sheafifiedRepresentableFunctor
+  let c : Cocone F :=
+    { pt := X
+      ι := { app := fun _ ↦ 𝟙 X
+             naturality := by
+               intro i j f
+               change (𝒮.bigTopology S).sheafifiedRepresentableFunctor.map
+                   ((𝒮.bigAffineInclusion S).map (𝟙 U)) ≫ 𝟙 X = 𝟙 X ≫ 𝟙 X
+               rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+               rfl } }
+  have hc : IsColimit c :=
+    { desc := fun s ↦ s.ι.app 0
+      fac := by
+        intro s j
+        have h := s.w (homOfLE (Nat.zero_le j))
+        change (𝒮.bigTopology S).sheafifiedRepresentableFunctor.map
+            ((𝒮.bigAffineInclusion S).map (𝟙 U)) ≫ s.ι.app j = s.ι.app 0 at h
+        rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
+          Category.id_comp] at h
+        change 𝟙 X ≫ s.ι.app 0 = s.ι.app j
+        rw [Category.id_comp]
+        exact h.symm
+      uniq := by
+        intro s m hm
+        have h := hm 0
+        change 𝟙 X ≫ m = s.ι.app 0 at h
+        simpa only [Category.id_comp] using h }
+  apply IsAdicStar.of A (⊥ : Ideal A) D e
+  refine ⟨Submodule.fg_bot, ?_, ⟨?_, c, ⟨hc⟩, ⟨Iso.refl X⟩⟩, ?_⟩
+  · refine ⟨isOpen_discrete _, ?_, inferInstance, inferInstance⟩
+    intro W hW
+    refine ⟨1, ?_⟩
+    simpa using Set.singleton_subset_iff.mpr (mem_of_mem_nhds hW)
+  · intro i j f
+    change IsThickening ((𝒮.bigAffineToScheme S).map (𝟙 U))
+    rw [CategoryTheory.Functor.map_id]
+    infer_instance
+  · intro i j f
+    have hq : CommRingCat.ofHom (q j).toRingHom =
+        CommRingCat.ofHom (Ideal.Quotient.factorPow (⊥ : Ideal A)
+          (Nat.succ_le_succ (leOfHom f))) ≫
+          CommRingCat.ofHom (q i).toRingHom := by
+      apply CommRingCat.hom_ext
+      apply Ideal.Quotient.ringHom_ext
+      ext a
+      simp [q, Ideal.Quotient.factorPow]
+    refine ⟨?_⟩
+    change (𝒮.bigAffineToScheme S).map (𝟙 U) ≫
+        (V.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (q j).toRingHom)) =
+      (V.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (q i).toRingHom)) ≫
+        Spec.map (CommRingCat.ofHom (Ideal.Quotient.factorPow (⊥ : Ideal A)
+          (Nat.succ_le_succ (leOfHom f))))
+    rw [CategoryTheory.Functor.map_id, Category.id_comp, Category.assoc,
+      ← Spec.map_comp, hq]
 
 end IsAdicStar
 
@@ -220,13 +309,6 @@ class IsLocallyAdicStar {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
 
 namespace IsLocallyAdicStar
 
-/-- An adic* affine formal algebraic space is locally adic*. -/
-instance ofAdicStar {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
-    [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
-    [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
-    (X : Sheaf (𝒮.bigTopology S) (Type (max u v))) [IsAdicStar X] :
-    IsLocallyAdicStar X := sorry
-
 /-- Locally adic* unpacks as a formal algebraic space whose affine étale atlas
 objects are adic*. -/
 theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
@@ -243,6 +325,46 @@ theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
                 Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hc π) ∧
                   ∀ i, IsAdicStar (X_ i) := sorry
 
+set_option backward.isDefEq.respectTransparency false in
+/-- An adic* affine formal algebraic space is locally adic*, by the singleton
+identity atlas and the atlas criterion. -/
+instance ofAdicStar {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
+    [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
+    [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
+    (X : Sheaf (𝒮.bigTopology S) (Type (max u v))) [IsAdicStar X] :
+    IsLocallyAdicStar X := by
+  let c : Cofan (fun _ : PUnit.{max u v + 1} ↦ X) :=
+    Cofan.mk X (fun _ ↦ 𝟙 X)
+  let hc : IsColimit c := Cofan.isColimitMkOfUnique (Iso.refl X) _
+  apply (iff_atlas X).mpr
+  refine ⟨inferInstance, PUnit.{max u v + 1}, fun _ ↦ X, fun _ ↦ 𝟙 X,
+    c, hc, fun _ ↦ inferInstance, fun _ ↦ ⟨?_, ?_⟩, ?_, fun _ ↦ inferInstance⟩
+  · intro U ξ
+    let e := (asIso (pullback.fst ξ (𝟙 X))).symm
+    have hU : IsAlgebraicSpace ((𝒮.bigTopology S).sheafifiedRepresentable U) :=
+      inferInstance
+    refine ⟨?_, ?_⟩
+    · exact ((𝒮.bigTopology S).sheafifiedRepresentableFunctor.relativelyRepresentable.arrow_mk_iso_iff
+        (Arrow.isoMk e (prod.mapIso e e) (prod.diag_map e.hom).symm)).mp
+          hU.representableDiagonal
+    · obtain ⟨V, p, hp, hsurj⟩ := hU.atlas
+      refine ⟨V, p ≫ e.hom, ?_, ?_⟩
+      · exact MorphismProperty.RespectsIso.postcomp
+          ((MorphismProperty.inverseImage (@Etale) (𝒮.bigToScheme S)).relative
+            (𝒮.bigTopology S).sheafifiedRepresentableFunctor) e.hom p hp
+      · letI := hsurj
+        infer_instance
+  · intro U ξ V φ hφ
+    exact MorphismProperty.RespectsIso.postcomp
+      ((MorphismProperty.inverseImage (@Etale) (𝒮.bigToScheme S)).relative
+        (𝒮.bigTopology S).sheafifiedRepresentableFunctor) (pullback.fst ξ (𝟙 X)) φ hφ
+  · have hdesc : Cofan.IsColimit.desc hc (fun _ ↦ 𝟙 X) = 𝟙 X := by
+      have h := Cofan.IsColimit.fac hc (fun _ ↦ 𝟙 X) PUnit.unit
+      change 𝟙 X ≫ Cofan.IsColimit.desc hc (fun _ ↦ 𝟙 X) = 𝟙 X at h
+      simpa only [Category.id_comp] using h
+    rw [hdesc]
+    exact Sheaf.isLocallySurjective_of_iso (𝟙 X)
+
 /-- A locally adic* formal algebraic space has every representable étale affine
 chart adic*. -/
 theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
@@ -252,7 +374,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     {Y : Sheaf (𝒮.bigTopology S) (Type (max u v))} (f : Y ⟶ X)
     (hY : IsAffineFormalAlgebraicSpace Y)
     (het : etale f) :
-    IsAdicStar Y := sorry
+    IsAdicStar Y := IsLocallyAdicStar.of_etale_affine f hY het
 
 end IsLocallyAdicStar
 

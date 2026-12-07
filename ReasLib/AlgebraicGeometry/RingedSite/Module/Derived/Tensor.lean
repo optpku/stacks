@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Colimits
@@ -61,7 +55,18 @@ private theorem moduleQuasiIsoSystem :
   toHasRightCalculusOfFractions := by
     rw [HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
     infer_instance
-  toHasSaturationAxiom := inferInstance
+  toHasSaturationAxiom := {
+    mem_of_comp_mem := by
+      intro X₀ X₁ X₂ X₃ f g h hfg hgh i
+      let H := HomotopyCategory.homologyFunctor
+        (ringedSiteModuleCategory.{u, v, w, w} J O) (up ℤ) i
+      letI : IsIso (H.map f ≫ H.map g) := by
+        simpa only [← Functor.map_comp] using hfg i
+      letI : IsIso (H.map g ≫ H.map h) := by
+        simpa only [← Functor.map_comp] using hgh i
+      letI : Epi (H.map g) := epi_of_epi (H.map f) (H.map g)
+      letI : Mono (H.map g) := mono_of_mono (H.map g) (H.map h)
+      exact isIso_of_mono_of_epi (H.map g) }
 
 private theorem leftTensor_inverts
     (E : RingedSiteDerived J O)
@@ -80,7 +85,6 @@ private theorem leftTensor_inverts
       (moduleCategoryHasDerivedCategory (𝒪 := O))).map
     ((Functor.Homotopy.BifunctorTotal.leftFixed _ _).map
       ((HomotopyCategory.quotient _ _).map f)))
-  rw [Functor.Homotopy.BifunctorTotal.leftFixed_map]
   change IsIso ((@DerivedCategory.Q (ringedSiteModuleCategory.{u, v, w, w} J O) _ _
       (moduleCategoryHasDerivedCategory (𝒪 := O))).map (HomologicalComplex.tensorHom (𝟙 _) f))
   apply (@DerivedCategory.isIso_Q_map_iff_quasiIso
@@ -129,7 +133,8 @@ private theorem rightTensor_inverts
       (moduleCategoryHasDerivedCategory (𝒪 := O))).map
     ((Functor.Homotopy.BifunctorTotal.rightFixed _ _).map
       ((HomotopyCategory.quotient _ _).map f)))
-  rw [Functor.Homotopy.BifunctorTotal.rightFixed_map]
+  change IsIso ((@DerivedCategory.Q (ringedSiteModuleCategory.{u, v, w, w} J O) _ _
+      (moduleCategoryHasDerivedCategory (𝒪 := O))).map (f ▷ P))
   exact hi
 
 /-- The canonical tensor product of module sheaves admits unbounded fixed-left and fixed-right

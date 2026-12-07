@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Total.Basic
@@ -57,10 +51,10 @@ underlying finite row in the total category. -/
 def finiteFunctor (n : ℕ) : Tower D ⥤ PostnikovSystem.Total D n where
   obj T :=
     { base := T.row n
-      system := T.finite n }
+      obj := T.finite n }
   map f :=
     { base := Hom.row f n
-      systemMap := Hom.finite f n }
+      displayed := Hom.finite f n }
   map_id := sorry
   map_comp := sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.SpectralSequence.AssociationMorphism
@@ -74,27 +68,35 @@ noncomputable def comp {S T U : Total (C := C)} (f : Hom S T) (g : Hom T U) : Ho
 /-- Total morphisms are determined by their filtered-complex component. -/
 @[ext, stacks 012O "extensionality of total associated spectral-sequence morphisms"]
 theorem ext {S T : Total (C := C)} {f g : Hom S T}
-    (h : f.filteredMap = g.filteredMap) : f = g := sorry
+    (h : f.filteredMap = g.filteredMap) : f = g := by
+  cases f with
+  | mk fFiltered fAssociation =>
+    cases g with
+    | mk gFiltered gAssociation =>
+      cases h
+      have hh := FilteredComplex.Association.Hom.unique fAssociation gAssociation
+      cases hh
+      rfl
 
 /-- The filtered-complex component of the identity total morphism. -/
 @[simp, stacks 012O "identity filtered-complex component of a total morphism"]
 theorem id_filteredMap (S : Total (C := C)) :
-    (id S).filteredMap = 𝟙 S.filtered := sorry
+    (id S).filteredMap = 𝟙 S.filtered := by rfl
 
 /-- The spectral-sequence component of the identity total morphism. -/
 @[simp, stacks 012O "identity spectral-sequence component of a total morphism"]
 theorem id_sequenceMap (S : Total (C := C)) :
-    Hom.sequenceMap (id S) = 𝟙 S.sequence := sorry
+    Hom.sequenceMap (id S) = 𝟙 S.sequence := by rfl
 
 /-- The filtered-complex component of a composite total morphism. -/
 @[simp, reassoc, stacks 012O "composition filtered-complex component of a total morphism"]
 theorem comp_filteredMap {S T U : Total (C := C)} (f : Hom S T) (g : Hom T U) :
-    (comp f g).filteredMap = f.filteredMap ≫ g.filteredMap := sorry
+    (comp f g).filteredMap = f.filteredMap ≫ g.filteredMap := by rfl
 
 /-- The spectral-sequence component of a composite total morphism. -/
 @[simp, reassoc, stacks 012O "composition spectral-sequence component of a total morphism"]
 theorem comp_sequenceMap {S T U : Total (C := C)} (f : Hom S T) (g : Hom T U) :
-    Hom.sequenceMap (comp f g) = Hom.sequenceMap f ≫ Hom.sequenceMap g := sorry
+    Hom.sequenceMap (comp f g) = Hom.sequenceMap f ≫ Hom.sequenceMap g := by rfl
 
 /-- The stored association morphism of a total morphism. -/
 @[simp, stacks 012O "association morphism of a total morphism"]
@@ -105,24 +107,24 @@ abbrev toAssociationHom {S T : Total (C := C)} (f : Hom S T) :
 /-- The spectral-sequence component of the association morphism stored in a total map. -/
 @[simp, stacks 012O "spectral-sequence projection of a total association morphism"]
 theorem toAssociationHom_hom {S T : Total (C := C)} (f : Hom S T) :
-    f.toAssociationHom.hom = Hom.sequenceMap f := sorry
+    f.toAssociationHom.hom = Hom.sequenceMap f := by rfl
 
 /-- The compatibility proof stored in a total map is the compatibility proof of its association
 morphism. -/
 @[stacks 012O "compatibility projection of a total association morphism"]
 theorem toAssociationHom_compatible {S T : Total (C := C)} (f : Hom S T) :
-    f.toAssociationHom.compatible = f.associationMap.compatible := sorry
+    f.toAssociationHom.compatible = f.associationMap.compatible := by rfl
 
 /-- The association morphism attached to the identity total map. -/
 @[simp, stacks 012O "identity association morphism of a total map"]
 theorem toAssociationHom_id (S : Total (C := C)) :
-    (id S).toAssociationHom = FilteredComplex.Association.Hom.id S.association := sorry
+    (id S).toAssociationHom = FilteredComplex.Association.Hom.id S.association := by rfl
 
 /-- The association morphism attached to a composite total map. -/
 @[simp, stacks 012O "composition association morphism of a total map"]
 theorem toAssociationHom_comp {S T U : Total (C := C)} (f : Hom S T) (g : Hom T U) :
     (comp f g).toAssociationHom =
-      FilteredComplex.Association.Hom.comp f.toAssociationHom g.toAssociationHom := sorry
+      FilteredComplex.Association.Hom.comp f.toAssociationHom g.toAssociationHom := by rfl
 
 end Hom
 
@@ -132,58 +134,82 @@ noncomputable instance : Category (Total (C := C)) where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
-  assoc := sorry
-  id_comp := sorry
-  comp_id := sorry
+  assoc := by
+    intro S T U V f g h
+    apply Hom.ext
+    simp only [Hom.comp_filteredMap, Category.assoc]
+  id_comp := by
+    intro S T f
+    apply Hom.ext
+    simp only [Hom.comp_filteredMap, Hom.id_filteredMap, Category.id_comp]
+  comp_id := by
+    intro S T f
+    apply Hom.ext
+    simp only [Hom.comp_filteredMap, Hom.id_filteredMap, Category.comp_id]
 
 /-- Forget a total object to its filtered complex. -/
 @[stacks 012M "filtered-complex forgetful functor for total associated objects"]
 noncomputable def forgetFiltered : Total (C := C) ⥤ FilteredComplex C where
   obj S := S.filtered
   map f := f.filteredMap
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro S
+    rfl
+  map_comp := by
+    intro S T U f g
+    rfl
 
 /-- Forget a total object to its chosen spectral sequence. -/
 @[stacks 012M "spectral-sequence forgetful functor for total associated objects"]
 noncomputable def forgetSequence : Total (C := C) ⥤ CohomologicalSpectralSequence C 0 where
   obj S := S.sequence
   map f := Hom.sequenceMap f
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro S
+    exact Hom.id_sequenceMap S
+  map_comp := by
+    intro S T U f g
+    exact Hom.comp_sequenceMap f g
 
 /-- The filtered-complex forgetful functor is faithful because compatible spectral-sequence maps
 are unique over a fixed filtered-complex map. -/
 @[stacks 012M "faithful filtered-complex forgetful functor for total associated objects"]
-instance forgetFiltered_faithful : (forgetFiltered (C := C)).Faithful := sorry
+instance forgetFiltered_faithful : (forgetFiltered (C := C)).Faithful where
+  map_injective := by
+    intro S T f g h
+    apply Hom.ext
+    exact h
 
 /-- Equality of total morphisms can be checked after forgetting to filtered complexes. -/
 @[stacks 012M "equality criterion for total associated morphisms"]
 theorem forgetFiltered_map_eq_iff {S T : Total (C := C)} (f g : S ⟶ T) :
-    (forgetFiltered (C := C)).map f = (forgetFiltered (C := C)).map g ↔ f = g := sorry
+    (forgetFiltered (C := C)).map f = (forgetFiltered (C := C)).map g ↔ f = g := by
+  constructor
+  · intro h
+    exact (forgetFiltered (C := C)).map_injective h
+  · intro h
+    exact congrArg (fun k => (forgetFiltered (C := C)).map k) h
 
 /-- The filtered-complex object underlying a total object. -/
 @[simp, stacks 012M "filtered-complex object of a total associated object"]
 theorem forgetFiltered_obj (S : Total (C := C)) :
-    (forgetFiltered (C := C)).obj S = S.filtered := sorry
+    (forgetFiltered (C := C)).obj S = S.filtered := by rfl
 
 /-- The filtered-complex map underlying a total morphism. -/
 @[simp, stacks 012M "filtered-complex map of a total associated morphism"]
 theorem forgetFiltered_map {S T : Total (C := C)} (f : S ⟶ T) :
-    (forgetFiltered (C := C)).map f = f.filteredMap := sorry
+    (forgetFiltered (C := C)).map f = f.filteredMap := by rfl
 
 /-- The spectral-sequence object underlying a total object. -/
 @[simp, stacks 012M "spectral-sequence object of a total associated object"]
 theorem forgetSequence_obj (S : Total (C := C)) :
-    (forgetSequence (C := C)).obj S = S.sequence := sorry
+    (forgetSequence (C := C)).obj S = S.sequence := by rfl
 
 /-- The spectral-sequence map underlying a total morphism. -/
 @[simp, stacks 012M "spectral-sequence map of a total associated morphism"]
 theorem forgetSequence_map {S T : Total (C := C)} (f : S ⟶ T) :
     (forgetSequence (C := C)).map f =
-      Hom.sequenceMap f := sorry
-
-#synth (forgetFiltered (C := C)).Faithful
+      Hom.sequenceMap f := by rfl
 
 end Total
 

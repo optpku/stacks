@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Closure
@@ -30,12 +24,7 @@ inside `Sh(Xₑₜ)`. -/
   (CategoryTheory.Sheaf.constructibleEtaleSet_isClosedUnderLimits X K :
     IsClosedUnderLimitsOfShape
       (fun F : Sheaf X.smallEtaleTopology (Type (u + 1)) ↦
-        IsConstructibleEtaleSet
-          (fun {Y} f =>
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-            IsFiniteLocallyConstant G) F) K)
+        IsConstructibleEtaleSet F) K)
 
 /- Lemma 59.71.6 (2): constructible sheaves of sets on `Xₑₜ` are closed under finite colimits
 inside `Sh(Xₑₜ)`. -/
@@ -43,12 +32,7 @@ inside `Sh(Xₑₜ)`. -/
   (CategoryTheory.Sheaf.constructibleEtaleSet_isClosedUnderColimits X K :
     IsClosedUnderColimitsOfShape
       (fun F : Sheaf X.smallEtaleTopology (Type (u + 1)) ↦
-        IsConstructibleEtaleSet
-          (fun {Y} f =>
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-            IsFiniteLocallyConstant G) F) K)
+        IsConstructibleEtaleSet F) K)
 
 end SetValued
 
@@ -62,12 +46,7 @@ of `Ab(Xₑₜ)`. -/
   (CategoryTheory.Sheaf.constructibleEtaleAddCommGrp_isWeakSerreClass X :
     IsWeakSerreClass
       (fun F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1} ↦
-        IsConstructibleEtaleAddCommGrp
-          (fun {Y} f =>
-            ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) ↦
-            IsFiniteLocallyConstantAddCommGrp G) F))
+        IsConstructibleEtaleAddCommGrp F))
 
 end AbelianGroups
 
@@ -87,12 +66,7 @@ variable [∀ (Y : Scheme.{u}) (f : Y ⟶ X) (P : X.Etaleᵒᵖ ⥤ ModuleCat.{w
   (CategoryTheory.Sheaf.constructibleEtaleModule_isWeakSerreClass X :
     IsWeakSerreClass
       (fun F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ) ↦
-        IsConstructibleEtaleModule
-          (fun {Y} f =>
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-            IsFiniteTypeLocallyConstantModule G) F))
+        IsConstructibleEtaleModule F))
 
 end Modules
 

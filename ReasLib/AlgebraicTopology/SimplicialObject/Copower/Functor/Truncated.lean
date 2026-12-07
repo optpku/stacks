@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Copower
@@ -51,7 +45,8 @@ theorem copower.homApp.naturality
     [HasCopower U W] [HasCopower U W']
     (f : W ⟶ W') {Δ₁ Δ₂ : (SimplexCategory.Truncated n)ᵒᵖ} (σ : Δ₁ ⟶ Δ₂) :
     (copower U W).map σ ≫ copower.homApp U f Δ₂ =
-      copower.homApp U f Δ₁ ≫ (copower U W').map σ := sorry
+      copower.homApp U f Δ₁ ≫ (copower U W').map σ := by
+  exact Functor.indexedCoprod.homApp.naturality U f σ
 
 /-- The morphism of truncated simplicial copowers induced by a morphism in the truncated
 simplicial-object variable. -/
@@ -66,7 +61,7 @@ abbrev copower.hom
 theorem copower.hom_app
     [HasCopower U W] [HasCopower U W']
     (f : W ⟶ W') (Δ : (SimplexCategory.Truncated n)ᵒᵖ) :
-    (copower.hom U f).app Δ = copower.homApp U f Δ := sorry
+    (copower.hom U f).app Δ = copower.homApp U f Δ := rfl
 
 /-- Computing `Truncated.copower.hom` after a coproduct injection. -/
 @[simp, stacks 017E "truncated copower induced injection formula"]
@@ -74,14 +69,16 @@ theorem copower.hom.ι
     [HasCopower U W] [HasCopower U W']
     (f : W ⟶ W') (Δ : (SimplexCategory.Truncated n)ᵒᵖ) (u : U.obj Δ) :
     Sigma.ι (fun _ : U.obj Δ ↦ W.obj Δ) u ≫ (copower.hom U f).app Δ =
-      f.app Δ ≫ Sigma.ι (fun _ : U.obj Δ ↦ W'.obj Δ) u := sorry
+      f.app Δ ≫ Sigma.ι (fun _ : U.obj Δ ↦ W'.obj Δ) u := by
+  exact Functor.indexedCoprod.hom.ι U f Δ u
 
 /-- Identity law for `Truncated.copower.hom`. -/
 @[simp, stacks 017E "truncated copower induced identity"]
 theorem copower.hom.id
     (W : SimplicialObject.Truncated C n)
     [HasCopower U W] :
-    copower.hom U (𝟙 W) = 𝟙 (copower U W) := sorry
+    copower.hom U (𝟙 W) = 𝟙 (copower U W) := by
+  exact Functor.indexedCoprod.hom.id U W
 
 /-- Composition law for `Truncated.copower.hom`. -/
 @[stacks 017E "truncated copower induced composition"]
@@ -89,7 +86,8 @@ theorem copower.hom.comp
     {W₁ W₂ W₃ : SimplicialObject.Truncated C n}
     [HasCopower U W₁] [HasCopower U W₂] [HasCopower U W₃]
     (f : W₁ ⟶ W₂) (g : W₂ ⟶ W₃) :
-    copower.hom U (f ≫ g) = copower.hom U f ≫ copower.hom U g := sorry
+    copower.hom U (f ≫ g) = copower.hom U f ≫ copower.hom U g := by
+  exact Functor.indexedCoprod.hom.comp U f g
 
 end ObjectVariable
 
@@ -126,7 +124,8 @@ theorem copower.indexHomApp.naturality
     [HasCopower U X] [HasCopower V X]
     (a : U ⟶ V) {Δ₁ Δ₂ : (SimplexCategory.Truncated n)ᵒᵖ} (σ : Δ₁ ⟶ Δ₂) :
     (copower U X).map σ ≫ copower.indexHomApp X a Δ₂ =
-      copower.indexHomApp X a Δ₁ ≫ (copower V X).map σ := sorry
+      copower.indexHomApp X a Δ₁ ≫ (copower V X).map σ := by
+  exact Functor.indexedCoprod.indexHomApp.naturality X a σ
 
 /-- The morphism of truncated copowers induced by a morphism of indexing truncated simplicial
 sets. -/
@@ -141,7 +140,7 @@ abbrev copower.indexHom
 theorem copower.indexHom_app
     [HasCopower U X] [HasCopower V X]
     (a : U ⟶ V) (Δ : (SimplexCategory.Truncated n)ᵒᵖ) :
-    (copower.indexHom X a).app Δ = copower.indexHomApp X a Δ := sorry
+    (copower.indexHom X a).app Δ = copower.indexHomApp X a Δ := rfl
 
 /-- Computing `Truncated.copower.indexHom` after a coproduct injection. -/
 @[simp, stacks 017E "truncated copower index-map injection formula"]
@@ -149,14 +148,16 @@ theorem copower.indexHom.ι
     [HasCopower U X] [HasCopower V X]
     (a : U ⟶ V) (Δ : (SimplexCategory.Truncated n)ᵒᵖ) (u : U.obj Δ) :
     Sigma.ι (fun _ : U.obj Δ ↦ X.obj Δ) u ≫ (copower.indexHom X a).app Δ =
-      Sigma.ι (fun _ : V.obj Δ ↦ X.obj Δ) (a.app Δ u) := sorry
+      Sigma.ι (fun _ : V.obj Δ ↦ X.obj Δ) (a.app Δ u) := by
+  exact Functor.indexedCoprod.indexHom.ι X a Δ u
 
 /-- Identity law for `Truncated.copower.indexHom`. -/
 @[simp, stacks 017E "truncated copower index-map identity"]
 theorem copower.indexHom.id
     (U : SSet.Truncated.{w} n)
     [HasCopower U X] :
-    copower.indexHom X (𝟙 U) = 𝟙 (copower U X) := sorry
+    copower.indexHom X (𝟙 U) = 𝟙 (copower U X) := by
+  exact Functor.indexedCoprod.indexHom.id X U
 
 /-- Composition law for `Truncated.copower.indexHom`. -/
 @[stacks 017E "truncated copower index-map composition"]
@@ -164,7 +165,8 @@ theorem copower.indexHom.comp
     {U₁ U₂ U₃ : SSet.Truncated.{w} n}
     [HasCopower U₁ X] [HasCopower U₂ X] [HasCopower U₃ X]
     (a : U₁ ⟶ U₂) (b : U₂ ⟶ U₃) :
-    copower.indexHom X (a ≫ b) = copower.indexHom X a ≫ copower.indexHom X b := sorry
+    copower.indexHom X (a ≫ b) = copower.indexHom X a ≫ copower.indexHom X b := by
+  exact Functor.indexedCoprod.indexHom.comp X a b
 
 end IndexVariable
 
@@ -192,7 +194,9 @@ theorem copower.indexHom.naturality
     [HasCopower U X] [HasCopower U Y] [HasCopower V X] [HasCopower V Y]
     (a : U ⟶ V) (f : X ⟶ Y) :
     CommSq (copower.hom U f) (copower.indexHom X a)
-      (copower.indexHom Y a) (copower.hom V f) := sorry
+      (copower.indexHom Y a) (copower.hom V f) := by
+  constructor
+  exact Functor.indexedCoprod.indexHom.naturality a f
 
 end MixedVariable
 
@@ -212,7 +216,7 @@ abbrev copower.indexHom.natTrans (a : U ⟶ V) :
 @[simp, stacks 017E "truncated copower index natural-transformation component"]
 theorem copower.indexHom.natTrans.app
     (a : U ⟶ V) (X : SimplicialObject.Truncated C n) :
-    (copower.indexHom.natTrans (C := C) a).app X = copower.indexHom X a := sorry
+    (copower.indexHom.natTrans (C := C) a).app X = copower.indexHom X a := rfl
 
 /-- The truncated copower index natural transformation associated to an identity is the
 identity. -/
@@ -220,7 +224,8 @@ identity. -/
 theorem copower.indexHom.natTrans.id
     (U : SSet.Truncated.{w} n) [HasCopowers U C] :
     copower.indexHom.natTrans (C := C) (𝟙 U) =
-      𝟙 (copower.functor (C := C) U) := sorry
+      𝟙 (copower.functor (C := C) U) := by
+  exact Functor.indexedCoprod.indexHom.natTrans.id U
 
 /-- Truncated copower index natural transformations preserve composition. -/
 @[stacks 017E "truncated copower index natural-transformation composition"]
@@ -229,7 +234,8 @@ theorem copower.indexHom.natTrans.comp {U V W : SSet.Truncated.{w} n}
     (a : U ⟶ V) (b : V ⟶ W) :
     copower.indexHom.natTrans (C := C) (a ≫ b) =
       copower.indexHom.natTrans (C := C) a ≫
-        copower.indexHom.natTrans (C := C) b := sorry
+        copower.indexHom.natTrans (C := C) b := by
+  exact Functor.indexedCoprod.indexHom.natTrans.comp a b
 
 end IndexNaturalTransformation
 
@@ -246,7 +252,8 @@ namespace HasCopowers.OfIndex
 functor. -/
 @[stacks 017E "indexed truncated simplicial copowers from coproducts"]
 instance ofCoproducts {D : Type d} [Category.{e} D] [HasCoproducts.{w} C]
-    (K : D ⥤ SSet.Truncated.{w} n) : HasCopowers.OfIndex K C := sorry
+    (K : D ⥤ SSet.Truncated.{w} n) : HasCopowers.OfIndex K C := by
+  exact ⟨fun d ↦ HasCopowers.ofCoproducts (K.obj d)⟩
 
 end HasCopowers.OfIndex
 
@@ -261,7 +268,9 @@ functor. -/
 @[stacks 017E "indexed truncated copower functor identity"]
 theorem copower.ofIndex.map.id (d : D) :
     copower.indexHom.natTrans (C := C) (K.map (𝟙 d)) =
-      𝟙 (copower.functor (C := C) (K.obj d)) := sorry
+      𝟙 (copower.functor (C := C) (K.obj d)) := by
+  rw [K.map_id]
+  exact Functor.indexedCoprod.indexHom.natTrans.id (K.obj d)
 
 /-- Composition law for truncated index-variable natural transformations along an indexing
 functor. -/
@@ -269,7 +278,9 @@ functor. -/
 theorem copower.ofIndex.map.comp {d₁ d₂ d₃ : D} (f : d₁ ⟶ d₂) (g : d₂ ⟶ d₃) :
     copower.indexHom.natTrans (C := C) (K.map (f ≫ g)) =
       copower.indexHom.natTrans (C := C) (K.map f) ≫
-        copower.indexHom.natTrans (C := C) (K.map g) := sorry
+        copower.indexHom.natTrans (C := C) (K.map g) := by
+  rw [K.map_comp]
+  exact Functor.indexedCoprod.indexHom.natTrans.comp (K.map f) (K.map g)
 
 /-- Truncated copower as a curried bifunctor after restricting the indexing objects along `K`. -/
 @[stacks 017E "curried truncated simplicial copower bifunctor"]
@@ -281,19 +292,19 @@ abbrev copower.ofIndex :
 copower. -/
 @[simp, stacks 017E "indexed truncated copower object formula"]
 theorem copower.ofIndex.obj (d : D) (X : SimplicialObject.Truncated C n) :
-    ((copower.ofIndex K).obj d).obj X = copower (K.obj d) X := sorry
+    ((copower.ofIndex K).obj d).obj X = copower (K.obj d) X := rfl
 
 /-- The action of a truncated indexed copower bifunctor in the object variable. -/
 @[simp, stacks 017E "indexed truncated copower object-variable map formula"]
 theorem copower.ofIndex.obj.map
     (d : D) {X Y : SimplicialObject.Truncated C n} (f : X ⟶ Y) :
-    ((copower.ofIndex K).obj d).map f = copower.hom (K.obj d) f := sorry
+    ((copower.ofIndex K).obj d).map f = copower.hom (K.obj d) f := rfl
 
 /-- The component of a truncated indexed copower bifunctor in the indexing variable. -/
 @[simp, stacks 017E "indexed truncated copower map formula"]
 theorem copower.ofIndex.map.app {d d' : D} (f : d ⟶ d')
     (X : SimplicialObject.Truncated C n) :
-    ((copower.ofIndex K).map f).app X = copower.indexHom X (K.map f) := sorry
+    ((copower.ofIndex K).map f).app X = copower.indexHom X (K.map f) := rfl
 
 end Bifunctor
 
@@ -312,19 +323,19 @@ abbrev copower.bifunctor :
 @[simp, stacks 017E "truncated copower bifunctor object formula"]
 theorem copower.bifunctor.obj
     (U : SSet.Truncated.{w} n) (X : SimplicialObject.Truncated C n) :
-    ((copower.bifunctor (C := C) (n := n)).obj U).obj X = copower U X := sorry
+    ((copower.bifunctor (C := C) (n := n)).obj U).obj X = copower U X := rfl
 
 /-- The action of the truncated copower bifunctor in the object variable. -/
 @[simp, stacks 017E "truncated copower bifunctor object-variable map formula"]
 theorem copower.bifunctor.obj.map
     (U : SSet.Truncated.{w} n) {X Y : SimplicialObject.Truncated C n} (f : X ⟶ Y) :
-    ((copower.bifunctor (C := C) (n := n)).obj U).map f = copower.hom U f := sorry
+    ((copower.bifunctor (C := C) (n := n)).obj U).map f = copower.hom U f := rfl
 
 /-- The component of the truncated copower bifunctor in its indexing variable. -/
 @[simp, stacks 017E "truncated copower bifunctor index-map formula"]
 theorem copower.bifunctor.map.app {U V : SSet.Truncated.{w} n} (a : U ⟶ V)
     (X : SimplicialObject.Truncated C n) :
-    ((copower.bifunctor (C := C) (n := n)).map a).app X = copower.indexHom X a := sorry
+    ((copower.bifunctor (C := C) (n := n)).map a).app X = copower.indexHom X a := rfl
 
 end GlobalBifunctor
 

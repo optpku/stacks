@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.CotangentComplex
-public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Comparison
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.NaiveCotangent.Transitivity
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite.InverseImage
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex.Transport
@@ -167,20 +161,45 @@ def pullbackDerivedCounit (f : X ⟶ Y) (g : Y ⟶ Z) :
       DerivedCategory.Q.obj
         (((RingedSpace.Hom.pullback f).mapHomologicalComplex (ComplexShape.up ℤ)).obj
           (cotangentComplex g)) :=
-  (modulePullbackDerived f).map
-      ((DerivedCategory.quotientCompQhIso Y.Modules).inv.app (cotangentComplex g)) ≫
-    ((modulePullbackToDerived f).totalLeftDerivedCounit
-        DerivedCategory.Qh (ModuleQis Y)).app
-      ((HomotopyCategory.quotient Y.Modules (ComplexShape.up ℤ)).obj
-        (cotangentComplex g)) ≫
-    (Functor.Homotopy.cochainIso (RingedSpace.Hom.pullback f)).hom.app
-      (cotangentComplex g)
+  pullbackComplexComparison f (cotangentComplex g)
+
+/-- The cotangent comparison is the low-level comparison on the standard representative. -/
+theorem pullbackDerivedCounit_eq_comparison (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pullbackDerivedCounit f g = pullbackComplexComparison f (cotangentComplex g) := rfl
+
+/-- The specialized comparison agrees with the original quotient/counit/cochain formula. -/
+theorem pullbackDerivedCounit_eq_counit (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pullbackDerivedCounit f g =
+      (modulePullbackDerived f).map
+          ((DerivedCategory.quotientCompQhIso Y.Modules).inv.app (cotangentComplex g)) ≫
+        ((modulePullbackToDerived f).totalLeftDerivedCounit
+            DerivedCategory.Qh (ModuleQis Y)).app
+          ((HomotopyCategory.quotient Y.Modules (ComplexShape.up ℤ)).obj
+            (cotangentComplex g)) ≫
+        (Functor.Homotopy.cochainIso (RingedSpace.Hom.pullback f)).hom.app
+          (cotangentComplex g) :=
+  pullbackComplexComparison_eq_cochainCounit f (cotangentComplex g)
+
+/-- Termwise flatness is the remaining input for computing pullback on the standard
+cotangent representative; its bound is the explicit degree-zero bound of the owner. -/
+theorem pullbackDerivedCounit_isIso_of_isTermwiseFlat (f : X ⟶ Y) (g : Y ⟶ Z)
+    (hFlat : HomologicalComplex.IsTermwiseFlat (cotangentComplex g)) :
+    IsIso (pullbackDerivedCounit f g) := by
+  exact pullbackComplexComparison_isIso_of_boundedAbove f (cotangentComplex g) hFlat
+    (CotangentComplex.obj_boundedAbove _
+      (Under.mk (inverseImageStructureSheafHomComm g)))
+
+/-- The canonical free-algebra representative of a ringed-space cotangent complex has
+flat module-sheaf terms. No flatness hypothesis on the ringed-space morphism is needed. -/
+theorem cotangentComplex_isTermwiseFlat (g : Y ⟶ Z) :
+    HomologicalComplex.IsTermwiseFlat (cotangentComplex g) :=
+  CotangentComplex.obj_isTermwiseFlat _ (Under.mk (inverseImageStructureSheafHomComm g))
 
 /-- The derived counit on the bounded-above flat standard cotangent representative
 is invertible. -/
 instance pullbackDerivedCounit_isIso (f : X ⟶ Y) (g : Y ⟶ Z) :
     IsIso (pullbackDerivedCounit f g) :=
-  sorry
+  pullbackDerivedCounit_isIso_of_isTermwiseFlat f g (cotangentComplex_isTermwiseFlat g)
 
 /-- Localized ordinary pullback of the standard cotangent representative is canonically
 isomorphic to its derived pullback. -/

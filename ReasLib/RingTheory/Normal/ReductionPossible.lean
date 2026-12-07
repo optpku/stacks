@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
@@ -40,7 +34,7 @@ noncomputable abbrev structureSheafH1Length
 theorem structureSheafH1Length_def (f : X ⟶ Spec (.of A)) :
     structureSheafH1Length f =
       Module.length A
-        (cohomology f (SheafOfModules.unit X.ringCatSheaf : X.Modules) 1) := sorry
+        (cohomology f (SheafOfModules.unit X.ringCatSheaf : X.Modules) 1) := rfl
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -66,15 +60,15 @@ namespace ReductionPossible
 
 /-- A ring for which reduction to rational singularities is possible is local. -/
 instance instIsLocalRing (A : Type u) [CommRing A] [ReductionPossible A] :
-    IsLocalRing A := sorry
+    IsLocalRing A := ReductionPossible.isLocalRing
 
 /-- A ring for which reduction to rational singularities is possible is Nagata. -/
 instance instNagataRing (A : Type u) [CommRing A] [ReductionPossible A] :
-    NagataRing A := sorry
+    NagataRing A := ReductionPossible.nagataRing
 
 /-- A ring for which reduction to rational singularities is possible is normal. -/
 instance instIsNormalRing (A : Type u) [CommRing A] [ReductionPossible A] :
-    IsNormalRing A := sorry
+    IsNormalRing A := ReductionPossible.isNormalRing
 
 /-- A finite injective local map between two-dimensional local normal Nagata domains
 with separable induced fraction-field extension transfers reduction to rational singularities
@@ -109,6 +103,12 @@ theorem reductionPossible_iff (A : Type u) [CommRing A] :
     ReductionPossible A ↔
       IsLocalRing A ∧ NagataRing A ∧ IsNormalRing A ∧ ringKrullDim A = 2 ∧
         ∃ n : ℕ, ∀ (X : Scheme.{u}) (f : X ⟶ Spec (.of A)) [IsModification f],
-          X.isNormal → Scheme.Hom.structureSheafH1Length f ≤ (n : ℕ∞) := sorry
+          X.isNormal → Scheme.Hom.structureSheafH1Length f ≤ (n : ℕ∞) := by
+  constructor
+  · intro h
+    exact ⟨h.isLocalRing, h.nagataRing, h.isNormalRing, h.dimension_eq,
+      h.h1Length_bounded⟩
+  · rintro ⟨h_local, h_nagata, h_normal, h_dimension, h_bounded⟩
+    exact ⟨h_local, h_nagata, h_normal, h_dimension, h_bounded⟩
 
 end RationalSingularity

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.AssociatedPoints.Purity.Etale
@@ -22,9 +16,10 @@ namespace AlgebraicGeometry
 namespace Scheme.Modules.IsPureAlong
 
 /- Lemma 38.18.2: under the stated finite-type, flatness, étaleness, purity, and
-associated-point coverage hypotheses, purity along `X_s` is equivalent to every relative
+associated-point coverage on the selected fibre hypotheses, purity along `X_s` is equivalent to every relative
 associated point after the elementary étale base change that lies over a specialization of
 the selected point belonging to the image of the canonical comparison morphism. -/
+-- The printed statement is false: take X = S, S' = S ⊔ S, s' in the first copy and X' the second.
 @[stacks 05L4] #check
   (AlgebraicGeometry.Scheme.Modules.IsPureAlong.iff_relativeAssassin_subset_range :
     ∀ {X S X' : Scheme.{u}} (f : X ⟶ S)
@@ -35,7 +30,7 @@ the selected point belonging to the image of the canonical comparison morphism. 
       (hflat : ∀ x : f.fiber s, flatOverAt ℱ f (f.fiberι s x))
       (hpure : ((Scheme.Modules.pullback g).obj ℱ).IsPureAlong f' U.point)
       (hass : ((Scheme.Modules.pullback (f.fiberι s)).obj ℱ).associatedPoints ⊆
-        (f.fiberι s) ⁻¹' Set.range g),
+        (f.fiberι s) ⁻¹' Set.range (f'.fiberι U.point ≫ g)),
       ℱ.IsPureAlong f s ↔
         relativeAssassin (pullback.snd f U.toEtale.hom)
             ((Scheme.Modules.pullback (pullback.fst f U.toEtale.hom)).obj ℱ) ∩

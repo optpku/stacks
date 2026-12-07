@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -64,21 +58,21 @@ theorem isJapanese_iff (X : Scheme.{u}) [IsIntegral X] :
 property holds affine locally. -/
 @[stacks 033S]
 abbrev UniversallyJapanese (X : Scheme.{u}) : Prop :=
-  X.HasRingPropertyLocally (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing.{u, u} A)
+  X.HasRingPropertyLocally (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing A)
 
 /-- A universally Japanese scheme has an affine universally Japanese
 neighbourhood at every point. -/
 theorem exists_affineOpen_universallyJapaneseRing (X : Scheme.{u}) [UniversallyJapanese X]
     (x : X) :
     ∃ U : X.affineOpens,
-      x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing.{u, u} (Γ(X, (U : X.Opens))) := sorry
+      x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing (Γ(X, (U : X.Opens))) := sorry
 
 /-- Unfold `UniversallyJapanese` into its affine-open neighbourhood condition. -/
 theorem universallyJapanese_iff (X : Scheme.{u}) :
     UniversallyJapanese X ↔
       ∀ x : X,
         ∃ U : X.affineOpens,
-          x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing.{u, u} (Γ(X, (U : X.Opens))) := sorry
+          x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing (Γ(X, (U : X.Opens))) := sorry
 
 /-- A scheme is Nagata when the Nagata ring property holds affine locally. -/
 @[stacks 033S]

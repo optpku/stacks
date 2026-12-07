@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Category.Pointed.Limits
@@ -729,6 +723,7 @@ public import ReasLib.CategoryTheory.Sites.Cofiltered.ColimitCategory
 public import ReasLib.CategoryTheory.Sites.Cofiltered.ColimitTopology
 public import ReasLib.CategoryTheory.Sites.Cofiltered.Colimit.SheafPullback
 public import ReasLib.CategoryTheory.Sites.Cofiltered.ColimitPullback
+public import ReasLib.CategoryTheory.Sites.Cofiltered.ColimitSection
 public import ReasLib.CategoryTheory.Sites.Cofiltered.StageFamily
 public import ReasLib.CategoryTheory.Sites.Cofiltered.StageFamily.Colimit
 public import ReasLib.CategoryTheory.Sites.Cofiltered.StageFamily.Cohomology
@@ -747,6 +742,8 @@ public import ReasLib.CategoryTheory.Sites.LocallyConstant.Finite
 public import ReasLib.CategoryTheory.Sites.Localization.Basic
 public import ReasLib.CategoryTheory.Sites.Localization.SelectedSlice
 public import ReasLib.CategoryTheory.Sites.Localization.CategoryOfElements
+public import ReasLib.CategoryTheory.Sites.Localization.CategoryOfElements.InverseImage
+public import ReasLib.CategoryTheory.Sites.Localization.CategoryOfElements.Relocalization
 public import ReasLib.CategoryTheory.Sites.Localization.LowerShriek
 public import ReasLib.CategoryTheory.Sites.Localization.LowerShriek.AssociatedSheaf
 public import ReasLib.CategoryTheory.Sites.Localization.LowerShriek.Subcanonical

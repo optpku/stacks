@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.ClosedImmersion
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.CycleClassPushforward
 public import ReasLib.AlgebraicGeometry.Scheme.K0.Conormal
 
 @[expose] public section
@@ -35,10 +30,28 @@ variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Pica
 /-- The cycle-class map of a scheme-valued pre-Weil theory commutes with
 pushforward on all cycles once it does so for the unit of every closed
 immersion of nonempty equidimensional objects whose conormal `K₀`-class
-extends from the target. -/
+extends from the target.
+
+The Chow comparison identifies all homogeneous cycles with geometric operational
+Chow classes. Its operation and graded-pushforward laws, and the geometric
+diagonal normalization, exclude extra formal cycles or independently rescaled
+pushforwards. These are the geometric Chow conventions used in Stacks, tags
+0FIP and 0FIR; the closed-immersion test alone does not impose them. -/
 theorem cycleClass_pushforward_of_conormalClass
     (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
       cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+    (C : @SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+      T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+    (hC : @SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+    (hCgrade : @SchemeChowComparison.RespectsGradedPushforward k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
+    (hCdiagonal : T.HasGeometricDiagonal C)
     (h_conormal : ∀ {Z X : V} {d e : ℕ}
       (hZ : T.IsNonemptyEquidimensional Z d)
       (hX : T.IsNonemptyEquidimensional X e) (i : Z ⟶ X)

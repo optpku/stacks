@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Flat.Fiber.IdealDepth
@@ -23,7 +17,7 @@ the difference between the dimensions of `S/(𝔪S)` and `S/(𝔪S + I)`. -/
       [IsNoetherianRing R] [IsNoetherianRing S] [Module.Flat R S]
       [Module.CohenMacaulay ((IsLocalRing.maximalIdeal R).Fiber S)
         ((IsLocalRing.maximalIdeal R).Fiber S)] (I : Ideal S),
-      .some (I.depth S) ≥
+      .some (I.regularSequenceDepth S) ≥
         WithBot.map₂ (fun d e ↦ d - e)
           (ringKrullDim
             (S ⧸ Ideal.map (algebraMap R S) (IsLocalRing.maximalIdeal R)))

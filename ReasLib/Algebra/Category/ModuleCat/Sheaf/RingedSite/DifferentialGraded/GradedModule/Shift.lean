@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.GradedModule.Preadditive
@@ -58,7 +52,7 @@ def obj {A : DGA(O)} (M : GradedModule A) (k : ℤ) : GradedModule A where
         (M.smul_assoc (n + k) m l)
   one_smul := by
     intro n
-    simpa [Category.assoc] using M.one_smul (n + k)
+    simpa only [Category.assoc, eqToHom_trans] using M.one_smul (n + k)
 
 /-- Evaluation of a shifted graded module is evaluation in the translated degree. -/
 @[simp]

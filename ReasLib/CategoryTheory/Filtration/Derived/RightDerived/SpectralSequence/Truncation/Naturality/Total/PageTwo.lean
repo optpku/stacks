@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Truncation.Naturality.Total
@@ -38,8 +32,20 @@ noncomputable def pageTwoSource (i : ℕ) (j : ℤ) :
     Realization.Total F ⥤ B where
   obj S := (S.obj.sequence.page 2).X (Int.ofNat i, j)
   map m := (m.displayed.sequenceMap.hom 2 le_rfl).f (Int.ofNat i, j)
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro S
+    change ((Realization.Map.id F S.obj).sequenceMap.hom 2 le_rfl).f
+      (Int.ofNat i, j) = 𝟙 ((S.obj.sequence.page 2).X (Int.ofNat i, j))
+    rw [Realization.Map.id_sequenceMap]
+    rfl
+  map_comp := by
+    intro S T U m n
+    change ((Realization.Map.comp F m.displayed n.displayed).sequenceMap.hom 2 le_rfl).f
+      (Int.ofNat i, j) =
+      (m.displayed.sequenceMap.hom 2 le_rfl).f (Int.ofNat i, j) ≫
+        (n.displayed.sequenceMap.hom 2 le_rfl).f (Int.ofNat i, j)
+    rw [Realization.Map.comp_sequenceMap]
+    rfl
 
 /-- The pointwise right-derived target of the `j`-th cohomology object. -/
 @[stacks 0BKM "second-page target functor on total truncation realizations"]
@@ -52,7 +58,8 @@ noncomputable abbrev pageTwoTarget (i : ℕ) (j : ℤ) :
 theorem pageTwoComparison_naturality (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoSource F i j).map m ≫ (T.obj.pageTwoIso i j).hom =
-      (S.obj.pageTwoIso i j).hom ≫ (pageTwoTarget F i j).map m := sorry
+      (S.obj.pageTwoIso i j).hom ≫ (pageTwoTarget F i j).map m := by
+  exact Realization.Map.pageTwo_naturality F m.displayed i j
 
 /-- The second-page comparison, natural in a total truncation realization. -/
 @[stacks 0BKM "second-page comparison on total truncation realizations"]
@@ -65,56 +72,60 @@ noncomputable def pageTwoComparison (i : ℕ) (j : ℤ) :
 @[simp, stacks 0BKM "second-page source object on total truncation realizations"]
 theorem pageTwoSource_obj (i : ℕ) (j : ℤ) (S : Realization.Total F) :
     (pageTwoSource F i j).obj S =
-      (S.obj.sequence.page 2).X (Int.ofNat i, j) := sorry
+      (S.obj.sequence.page 2).X (Int.ofNat i, j) := rfl
 
 /-- The second-page source maps by the selected page component. -/
 @[simp, stacks 0BKM "second-page source map on total truncation realizations"]
 theorem pageTwoSource_map (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoSource F i j).map m =
-      (m.displayed.sequenceMap.hom 2 le_rfl).f (Int.ofNat i, j) := sorry
+      (m.displayed.sequenceMap.hom 2 le_rfl).f (Int.ofNat i, j) := rfl
 
 /-- The second-page target evaluates to the right-derived image of cohomology. -/
 @[simp, stacks 0BKM "second-page target object on total truncation realizations"]
 theorem pageTwoTarget_obj (i : ℕ) (j : ℤ) (S : Realization.Total F) :
     (pageTwoTarget F i j).obj S =
-      (F.rightDerived i).obj ((DerivedCategory.homologyFunctor A j).obj S.base) := sorry
+      (F.rightDerived i).obj ((DerivedCategory.homologyFunctor A j).obj S.base) := rfl
 
 /-- The second-page target maps by the induced derived-category cohomology morphism. -/
 @[simp, stacks 0BKM "second-page target map on total truncation realizations"]
 theorem pageTwoTarget_map (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoTarget F i j).map m =
-      (F.rightDerived i).map ((DerivedCategory.homologyFunctor A j).map m.base) := sorry
+      (F.rightDerived i).map ((DerivedCategory.homologyFunctor A j).map m.base) := rfl
 
 /-- A second-page comparison component is the isomorphism stored by the realization. -/
 @[simp, stacks 0BKM "second-page comparison component on total truncation realizations"]
 theorem pageTwoComparison_app (i : ℕ) (j : ℤ) (S : Realization.Total F) :
-    (pageTwoComparison F i j).app S = S.obj.pageTwoIso i j := sorry
+    (pageTwoComparison F i j).app S = S.obj.pageTwoIso i j := rfl
 
 /-- The forward second-page component is the stored comparison morphism. -/
 @[simp, stacks 0BKM "forward second-page comparison component on total truncation realizations"]
 theorem pageTwoComparison_hom_app (i : ℕ) (j : ℤ) (S : Realization.Total F) :
-    (pageTwoComparison F i j).hom.app S = (S.obj.pageTwoIso i j).hom := sorry
+    (pageTwoComparison F i j).hom.app S = (S.obj.pageTwoIso i j).hom := rfl
 
 /-- The inverse second-page component is the inverse stored comparison morphism. -/
 @[simp, stacks 0BKM "inverse second-page comparison component on total truncation realizations"]
 theorem pageTwoComparison_inv_app (i : ℕ) (j : ℤ) (S : Realization.Total F) :
-    (pageTwoComparison F i j).inv.app S = (S.obj.pageTwoIso i j).inv := sorry
+    (pageTwoComparison F i j).inv.app S = (S.obj.pageTwoIso i j).inv := rfl
 
 /-- Naturality of the forward total second-page comparison. -/
 @[reassoc, stacks 0BKM "forward naturality of the total truncation second-page comparison"]
 theorem pageTwoComparison_hom_naturality (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoSource F i j).map m ≫ (pageTwoComparison F i j).hom.app T =
-      (pageTwoComparison F i j).hom.app S ≫ (pageTwoTarget F i j).map m := sorry
+      (pageTwoComparison F i j).hom.app S ≫ (pageTwoTarget F i j).map m := by
+  exact pageTwoComparison_naturality F i j m
 
 /-- Naturality of the inverse total second-page comparison. -/
 @[reassoc, stacks 0BKM "inverse naturality of the total truncation second-page comparison"]
 theorem pageTwoComparison_inv_naturality (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoTarget F i j).map m ≫ (pageTwoComparison F i j).inv.app T =
-      (pageTwoComparison F i j).inv.app S ≫ (pageTwoSource F i j).map m := sorry
+      (pageTwoComparison F i j).inv.app S ≫ (pageTwoSource F i j).map m := by
+  change (pageTwoTarget F i j).map m ≫ (T.obj.pageTwoIso i j).inv =
+    (S.obj.pageTwoIso i j).inv ≫ (pageTwoSource F i j).map m
+  exact Realization.Map.pageTwo_inv_naturality F m.displayed i j
 
 /-- Compute a source page map by conjugating the target map through the comparison. -/
 @[reassoc, stacks 0BKM "source map through the total truncation second-page comparison"]
@@ -122,7 +133,10 @@ theorem pageTwoComparison_source_map (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoComparison F i j).hom.app S ≫ (pageTwoTarget F i j).map m ≫
         (pageTwoComparison F i j).inv.app T =
-      (pageTwoSource F i j).map m := sorry
+      (pageTwoSource F i j).map m := by
+  change (S.obj.pageTwoIso i j).hom ≫ (pageTwoTarget F i j).map m ≫
+    (T.obj.pageTwoIso i j).inv = (pageTwoSource F i j).map m
+  exact Realization.Map.pageTwo_naturality_inv F m.displayed i j
 
 /-- Compute a target page map by conjugating the source map through the inverse comparison. -/
 @[reassoc, stacks 0BKM "target map through the total truncation second-page comparison"]
@@ -130,6 +144,9 @@ theorem pageTwoComparison_target_map (i : ℕ) (j : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (pageTwoComparison F i j).inv.app S ≫ (pageTwoSource F i j).map m ≫
         (pageTwoComparison F i j).hom.app T =
-      (pageTwoTarget F i j).map m := sorry
+      (pageTwoTarget F i j).map m := by
+  change (S.obj.pageTwoIso i j).inv ≫ (pageTwoSource F i j).map m ≫
+    (T.obj.pageTwoIso i j).hom = (pageTwoTarget F i j).map m
+  exact Realization.Map.pageTwo_target_map F m.displayed i j
 
 end CategoryTheory.FilteredComplex.RightDerived.SpectralSequence.Truncation.Realization.Total

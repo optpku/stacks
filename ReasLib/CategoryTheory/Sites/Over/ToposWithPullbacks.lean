@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Over.Topos
@@ -81,18 +75,19 @@ noncomputable def pullbackPresentation
   letI := h
   Site.DirectImage.pullbackPresentation J f
 
-/-- Direct image evaluates at the pullback slice object selected by explicit ambient pullbacks. -/
-theorem obj_eq
+/-- The canonical direct-image comparison with evaluation at the pullback slice object
+selected by explicit ambient pullbacks. -/
+noncomputable def objIso
     (J : GrothendieckTopology C) (h : HasPullbacks C) (f : T ⟶ S)
     [Functor.IsCocontinuous (Site.mapFunctor f) (J.over T) (J.over S)]
     [∀ P : (Over T)ᵒᵖ ⥤ Type w,
       (Site.mapFunctor f).op.HasPointwiseRightKanExtension P]
     (ℱ : Sheaf (J.over T) (Type w)) (U : Over S) :
-    ((Site.directImage J f).obj ℱ).obj.obj (op U) =
+    ((Site.directImage J f).obj ℱ).obj.obj (op U) ≅
       ℱ.obj.obj (op ((pullbackFunctor h f).obj U)) := by
   -- Local instance justification (defeq pin): the explicit HasPullbacks argument selects the upstream pullback construction for this bridge.
   letI := h
-  exact Site.DirectImage.obj_eq J f ℱ U
+  exact Site.DirectImage.objIso J f ℱ U
 
 end DirectImage
 

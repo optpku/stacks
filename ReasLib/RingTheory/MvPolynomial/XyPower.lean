@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
@@ -51,24 +45,34 @@ def ideal (k : Type u) [CommRing k] : Ideal (adjoin k) :=
 
 /-- A polynomial belongs to the generating set exactly when it is some `x y^i`. -/
 theorem mem_monomials {k : Type u} [CommRing k] {f : MvPolynomial (Fin 2) k} :
-    f ∈ monomials k ↔ ∃ i : ℕ, f = MvPolynomial.X 0 * MvPolynomial.X 1 ^ i := sorry
+    f ∈ monomials k ↔ ∃ i : ℕ, f = MvPolynomial.X 0 * MvPolynomial.X 1 ^ i := by
+  constructor
+  · rintro ⟨i, hi⟩
+    exact ⟨i, hi.symm⟩
+  · rintro ⟨i, hi⟩
+    exact ⟨i, hi.symm⟩
 
 /-- The underlying polynomial of the internal generator is `x y^i`. -/
 theorem gen_val (k : Type u) [CommRing k] (i : ℕ) :
-    (gen k i : MvPolynomial (Fin 2) k) = MvPolynomial.X 0 * MvPolynomial.X 1 ^ i := sorry
+    (gen k i : MvPolynomial (Fin 2) k) = MvPolynomial.X 0 * MvPolynomial.X 1 ^ i := rfl
 
 /-- The underlying polynomial of the distinguished generator is `x`. -/
 theorem X_eq (k : Type u) [CommRing k] :
-    (X k : MvPolynomial (Fin 2) k) = MvPolynomial.X 0 := sorry
+    (X k : MvPolynomial (Fin 2) k) = MvPolynomial.X 0 := by
+  simp [X, gen]
 
 /-- The distinguished generator lies in the ideal spanned by all generators. -/
-theorem X_mem_ideal (k : Type u) [CommRing k] : X k ∈ ideal k := sorry
+theorem X_mem_ideal (k : Type u) [CommRing k] : X k ∈ ideal k := by
+  exact Ideal.subset_span (Set.mem_range_self 0)
 
 /-- Localization of the polynomial ring away from `x` also localizes away from
 the image of the distinguished subalgebra generator. -/
 instance instIsLocalizationAway_valX {k : Type u} [CommRing k] :
     IsLocalization.Away (algebraMap (adjoin k) (MvPolynomial (Fin 2) k) (X k))
-      (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)) := sorry
+      (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)) := by
+  change IsLocalization.Away (X k : MvPolynomial (Fin 2) k) _
+  rw [X_eq]
+  infer_instance
 
 /-- The algebra homomorphism between localizations away from `x` induced by
 the inclusion of the monomial subalgebra into the polynomial ring. -/
@@ -79,7 +83,20 @@ def awayTo (k : Type u) [CommRing k] :
     IsLocalization.Away.map (Localization.Away (X k))
       (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k))
       (algebraMap (adjoin k) (MvPolynomial (Fin 2) k)) (X k)
-  commutes' := sorry
+  commutes' r := by
+    change IsLocalization.Away.map _ _ _ _ (algebraMap k _ r) = _
+    rw [IsScalarTower.algebraMap_apply k (adjoin k) (Localization.Away (X k)),
+      IsLocalization.Away.map, IsLocalization.map_eq]
+    simp only [← IsScalarTower.algebraMap_apply]
+
+/-- The forward comparison agrees with inclusion on the unlocalized subalgebra. -/
+theorem awayTo_map (k : Type u) [CommRing k] (a : adjoin k) :
+    awayTo k (algebraMap (adjoin k) (Localization.Away (X k)) a) =
+      algebraMap (MvPolynomial (Fin 2) k)
+        (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)) a := by
+  change IsLocalization.Away.map _ _ _ _ (algebraMap _ _ a) = _
+  rw [IsLocalization.Away.map, IsLocalization.map_eq]
+  simp only [Subalgebra.algebraMap_apply]
 
 /-- The coordinate assignment `x ↦ x`, `y ↦ (x y) * x⁻¹` in the localized
 monomial subalgebra. -/
@@ -104,15 +121,67 @@ def awayFrom (k : Type u) [CommRing k] :
       (Eq.mp (congrArg IsUnit (MvPolynomial.aeval_X (awayFromVals k) (0 : Fin 2)).symm)
         (IsLocalization.Away.algebraMap_isUnit (X k) :
           IsUnit (algebraMap (adjoin k) (Localization.Away (X k)) (X k))))
-  commutes' := sorry
+  commutes' r := by
+    change Localization.awayLift _ _ _ (algebraMap k _ r) = _
+    rw [IsScalarTower.algebraMap_apply k (MvPolynomial (Fin 2) k)
+      (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)),
+      Localization.awayLift, IsLocalization.Away.lift_eq]
+    exact (awayFromBase k).commutes r
+
+/-- The inverse comparison agrees with its defining evaluation on polynomials. -/
+theorem awayFrom_map (k : Type u) [CommRing k] (f : MvPolynomial (Fin 2) k) :
+    awayFrom k (algebraMap (MvPolynomial (Fin 2) k)
+      (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)) f) =
+      awayFromBase k f := by
+  change (awayFrom k).toRingHom (algebraMap _ _ f) = _
+  dsimp only [awayFrom]
+  rw [Localization.awayLift, IsLocalization.Away.lift_eq]
+  rfl
 
 /-- Evaluation followed by inclusion is the identity on the localized polynomial ring. -/
 theorem awayTo_comp_awayFrom (k : Type u) [CommRing k] :
-    (awayTo k).comp (awayFrom k) = AlgHom.id k _ := sorry
+    (awayTo k).comp (awayFrom k) = AlgHom.id k _ := by
+  have hi : awayTo k (IsLocalization.Away.invSelf (X k)) =
+      (IsLocalization.Away.invSelf (MvPolynomial.X 0 : MvPolynomial (Fin 2) k) :
+        Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)) := by
+    apply (IsLocalization.Away.algebraMap_isUnit
+      (MvPolynomial.X 0 : MvPolynomial (Fin 2) k)).mul_left_cancel
+    have hx := awayTo_map k (X k)
+    rw [X_eq] at hx
+    rw [IsLocalization.Away.mul_invSelf, ← hx,
+      ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+  apply AlgHom.coe_ringHom_injective
+  apply IsLocalization.ringHom_ext
+    (Submonoid.powers (MvPolynomial.X 0 : MvPolynomial (Fin 2) k))
+  apply MvPolynomial.ringHom_ext
+  · intro r
+    change ((awayTo k).comp (awayFrom k)) (algebraMap _ _ r) = algebraMap _ _ r
+    exact ((awayTo k).comp (awayFrom k)).commutes r
+  · intro i
+    change awayTo k (awayFrom k (algebraMap _ _ (MvPolynomial.X i))) = _
+    rw [awayFrom_map]
+    simp only [awayFromBase, MvPolynomial.aeval_X]
+    fin_cases i
+    · change awayTo k (algebraMap _ _ (X k)) = algebraMap _ _ (MvPolynomial.X 0)
+      simpa only [awayTo_map, X_eq]
+    · change awayTo k (algebraMap _ _ (gen k 1) *
+        IsLocalization.Away.invSelf (X k)) = algebraMap _ _ (MvPolynomial.X 1)
+      simp only [map_mul, awayTo_map, hi, gen_val, pow_one]
+      rw [mul_right_comm, IsLocalization.Away.mul_invSelf, one_mul]
 
 /-- Inclusion followed by evaluation is the identity on the localized monomial subalgebra. -/
 theorem awayFrom_comp_awayTo (k : Type u) [CommRing k] :
-    (awayFrom k).comp (awayTo k) = AlgHom.id k _ := sorry
+    (awayFrom k).comp (awayTo k) = AlgHom.id k _ := by
+  have hinj : Function.Injective (awayTo k) := by
+    change Function.Injective (IsLocalization.Away.map _ _ _ _)
+    apply (IsLocalization.Away.map_injective_iff _ _ _).2
+    intro a ha
+    refine ⟨0, ?_⟩
+    simpa using (Subtype.ext ha : a = 0)
+  apply AlgHom.ext
+  intro a
+  apply hinj
+  exact DFunLike.congr_fun (awayTo_comp_awayFrom k) (awayTo k a)
 
 /-- The monomial subalgebra localized away from `x` is algebra equivalent to
 the polynomial ring in two variables localized away from `x`. -/
@@ -128,7 +197,11 @@ theorem awayTo_algebraMap (k : Type u) [CommRing k] :
     awayTo k (algebraMap (adjoin k) (Localization.Away (X k)) (X k)) =
       algebraMap (MvPolynomial (Fin 2) k)
         (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k))
-        (MvPolynomial.X 0) := sorry
+        (MvPolynomial.X 0) := by
+  change IsLocalization.Away.map _ _ _ _ (algebraMap _ _ _) = _
+  rw [IsLocalization.Away.map, IsLocalization.map_eq]
+  congr 1
+  exact X_eq k
 
 /-- The localization equivalence sends the image of the distinguished generator
 to the image of the polynomial `x`. -/
@@ -136,31 +209,182 @@ theorem awayEquiv_apply (k : Type u) [CommRing k] :
     awayEquiv k (algebraMap (adjoin k) (Localization.Away (X k)) (X k)) =
       algebraMap (MvPolynomial (Fin 2) k)
         (Localization.Away (MvPolynomial.X 0 : MvPolynomial (Fin 2) k))
-        (MvPolynomial.X 0) := sorry
+        (MvPolynomial.X 0) := by
+  exact awayTo_algebraMap k
 
 /-- A prime ideal containing `x` contains every generator `x y^i`. -/
 theorem gen_mem_of_X_mem {k : Type u} [CommRing k] {p : Ideal (adjoin k)} [p.IsPrime]
-    (hx : X k ∈ p) (i : ℕ) : gen k i ∈ p := sorry
+    (hx : X k ∈ p) (i : ℕ) : gen k i ∈ p := by
+  have hsq : gen k i ^ 2 = X k * gen k (2 * i) := by
+    apply Subtype.ext
+    simp only [Subalgebra.coe_pow, Subalgebra.coe_mul, gen_val, X_eq, mul_pow,
+      ← pow_mul]
+    ring
+  exact (inferInstance : p.IsPrime).mem_of_pow_mem 2 (hsq ▸ p.mul_mem_right (gen k (2 * i)) hx)
+
+/-- Modulo the generator ideal, every element is its constant term. -/
+theorem sub_constantCoeff_mem {k : Type u} [CommRing k] (f : adjoin k) :
+    f - algebraMap k (adjoin k) (MvPolynomial.constantCoeff f.val) ∈ ideal k := by
+  let q := Ideal.Quotient.mkₐ k (ideal k)
+  let c : adjoin k →ₐ[k] (adjoin k) ⧸ ideal k :=
+    (Algebra.ofId k _).comp
+      ((MvPolynomial.aeval (0 : Fin 2 → k)).comp (adjoin k).val)
+  have he : q = c := by
+    apply AlgHom.adjoin_ext
+    intro g hg
+    obtain ⟨i, rfl⟩ := hg
+    change q (gen k i) = c (gen k i)
+    have hq : q (gen k i) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self i))
+    rw [hq]
+    symm
+    change algebraMap k ((adjoin k) ⧸ ideal k)
+      (MvPolynomial.aeval (0 : Fin 2 → k)
+        (MvPolynomial.X 0 * MvPolynomial.X 1 ^ i)) = 0
+    simp
+  have hc : c f = algebraMap k ((adjoin k) ⧸ ideal k)
+      (MvPolynomial.constantCoeff f.val) := by
+    simp [c]
+  apply Ideal.Quotient.eq_zero_iff_mem.mp
+  change q (f - algebraMap k (adjoin k) (MvPolynomial.constantCoeff f.val)) = 0
+  rw [map_sub, q.commutes, sub_eq_zero]
+  exact (DFunLike.congr_fun he f).trans hc
+
+/-- The generator ideal is precisely the kernel of the constant-term map. -/
+theorem ideal_eq_ker_constantCoeff (k : Type u) [CommRing k] :
+    ideal k = RingHom.ker ((MvPolynomial.constantCoeff : MvPolynomial (Fin 2) k →+* k).comp
+      (adjoin k).val.toRingHom) := by
+  apply le_antisymm
+  · apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    simp [RingHom.mem_ker, gen_val]
+  · intro f hf
+    have h : MvPolynomial.constantCoeff f.val = 0 := hf
+    simpa [h] using sub_constantCoeff_mem f
+
+/-- Over a field, the generator ideal has residue field `k`. -/
+theorem isMaximal_ideal (k : Type u) [Field k] : (ideal k).IsMaximal := by
+  rw [ideal_eq_ker_constantCoeff]
+  apply RingHom.ker_isMaximal_of_surjective
+  intro c
+  exact ⟨algebraMap k (adjoin k) c, by simp⟩
 
 /-- Over a field, the ideal spanned by all monomial generators is prime. -/
-instance instIsPrime_ideal {k : Type u} [Field k] : (ideal k).IsPrime := sorry
+instance instIsPrime_ideal {k : Type u} [Field k] : (ideal k).IsPrime := by
+  exact (isMaximal_ideal k).isPrime
 
 /-- Over a field, the unique prime ideal containing `x` is the ideal spanned
 by all monomial generators. -/
 theorem prime_containing_X_eq {k : Type u} [Field k] {p : Ideal (adjoin k)} [p.IsPrime] :
-    X k ∈ p ↔ p = ideal k := sorry
+    X k ∈ p ↔ p = ideal k := by
+  constructor
+  · intro hx
+    apply Eq.symm
+    apply (isMaximal_ideal k).eq_of_le (Ideal.IsPrime.ne_top inferInstance)
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    exact gen_mem_of_X_mem hx i
+  · rintro rfl
+    exact X_mem_ideal k
+
+/-- Every element of the monomial subalgebra is constant modulo `x`. -/
+theorem exists_eq_C_add_X_mul {k : Type u} [CommRing k] (a : adjoin k) :
+    ∃ (c : k) (f : MvPolynomial (Fin 2) k), a.val = C c + MvPolynomial.X 0 * f := by
+  rcases a with ⟨a, ha⟩
+  change ∃ (c : k) (f : MvPolynomial (Fin 2) k), a = C c + MvPolynomial.X 0 * f
+  induction ha using Algebra.adjoin_induction with
+  | mem f hf =>
+    obtain ⟨i, rfl⟩ := hf
+    exact ⟨0, MvPolynomial.X 1 ^ i, by simp⟩
+  | algebraMap c => exact ⟨c, 0, by simp⟩
+  | add f g hf hg ihf ihg =>
+    obtain ⟨c, p, rfl⟩ := ihf
+    obtain ⟨d, q, rfl⟩ := ihg
+    exact ⟨c + d, p + q, by rw [map_add]; ring⟩
+  | mul f g hf hg ihf ihg =>
+    obtain ⟨c, p, rfl⟩ := ihf
+    obtain ⟨d, q, rfl⟩ := ihg
+    exact ⟨c * d, C c * q + C d * p + MvPolynomial.X 0 * p * q,
+      by rw [map_mul]; ring⟩
+
+/-- Multiplying a generator by an element of the subalgebra cannot introduce
+another monomial of `x`-degree one. -/
+theorem coeff_mul_gen_eq_zero {k : Type u} [CommRing k] (a : adjoin k)
+    (i n : ℕ) (h : n ≠ i) :
+    coeff (Finsupp.single 0 1 + Finsupp.single 1 n) (a * gen k i).val = 0 := by
+  classical
+  obtain ⟨c, f, ha⟩ := exists_eq_C_add_X_mul a
+  change coeff _ (a.val * (MvPolynomial.X 0 * MvPolynomial.X 1 ^ i)) = 0
+  rw [ha]
+  have he : (C c + MvPolynomial.X 0 * f) *
+      (MvPolynomial.X 0 * MvPolynomial.X 1 ^ i) =
+      C c * (MvPolynomial.X 0 * MvPolynomial.X 1 ^ i) +
+        MvPolynomial.X 0 * (MvPolynomial.X 0 * (f * MvPolynomial.X 1 ^ i)) := by ring
+  have hn : (Finsupp.single (1 : Fin 2) i : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 n := by
+    intro heq
+    have := congrArg (fun d : Fin 2 →₀ ℕ => d 1) heq
+    exact h (by simpa using this.symm)
+  rw [he, coeff_add, coeff_C_mul, coeff_X_mul, coeff_X_mul,
+    coeff_X_pow, if_neg hn, mul_zero, zero_add, coeff_X_mul']
+  simp
 
 /-- Over a field, the ideal spanned by all monomial generators is not finitely generated. -/
-theorem not_fg_ideal {k : Type u} [Field k] : ¬ (ideal k).FG := sorry
+theorem not_fg_ideal {k : Type u} [Field k] : ¬ (ideal k).FG := by
+  classical
+  intro hfg
+  obtain ⟨s, hs, he⟩ :=
+    (Submodule.fg_span_iff_fg_span_finset_subset (R := adjoin k)
+      (Set.range (gen k))).mp hfg
+  have hg : ∀ a : s, ∃ i : ℕ, gen k i = a.val := fun a => hs a.property
+  choose g hg using hg
+  let n := s.attach.sup g + 1
+  have hn (a : s) : n ≠ g a := by
+    have hb : g a ≤ s.attach.sup g := Finset.le_sup (f := g) (Finset.mem_attach s a)
+    dsimp [n]
+    omega
+  have hr : Set.range (fun a : s => a.val) = (s : Set (adjoin k)) := by
+    ext a
+    simp
+  have hm : gen k n ∈ Ideal.span (Set.range (fun a : s => a.val)) := by
+    rw [hr]
+    change gen k n ∈ Submodule.span (adjoin k) (s : Set (adjoin k))
+    rw [← he]
+    exact Ideal.subset_span (Set.mem_range_self n)
+  obtain ⟨c, hc⟩ := Ideal.mem_span_range_iff_exists_fun.mp hm
+  have hz : coeff (Finsupp.single 0 1 + Finsupp.single 1 n)
+      ((∑ a : s, c a * a.val : adjoin k).val) = 0 := by
+    change coeff _ ((adjoin k).val (∑ a : s, c a * a.val)) = 0
+    rw [map_sum, coeff_sum]
+    apply Finset.sum_eq_zero
+    intro a _
+    rw [← hg a]
+    exact coeff_mul_gen_eq_zero (c a) (g a) n (hn a)
+  rw [hc] at hz
+  change coeff (Finsupp.single 0 1 + Finsupp.single 1 n)
+    (MvPolynomial.X 0 * MvPolynomial.X 1 ^ n : MvPolynomial (Fin 2) k) = 0 at hz
+  simpa [coeff_X_mul, coeff_X_pow] using hz
 
 /-- Over a field, the monomial subalgebra generated by `x y^i` is not a Noetherian ring. -/
 theorem not_isNoetherianRing {k : Type u} [Field k] :
-    ¬ IsNoetherianRing (adjoin k) := sorry
+    ¬ IsNoetherianRing (adjoin k) := by
+  intro h
+  exact not_fg_ideal (Ideal.fg_of_isNoetherianRing (ideal k))
 
 /-- Primes of the localization away from `x` correspond bijectively to primes
 of the monomial subalgebra not containing `x`. -/
 theorem primeSpectrum_comap_away_bijOn {k : Type u} [Field k] :
     Set.BijOn (PrimeSpectrum.comap (algebraMap (adjoin k) (Localization.Away (X k))))
-      Set.univ (PrimeSpectrum.basicOpen (X k)) := sorry
+      Set.univ (PrimeSpectrum.basicOpen (X k)) := by
+  have hr := PrimeSpectrum.localization_away_comap_range
+    (Localization.Away (X k)) (X k)
+  refine ⟨?_, (PrimeSpectrum.localization_comap_injective
+    (Localization.Away (X k)) (Submonoid.powers (X k))).injOn, ?_⟩
+  · intro p _
+    rw [← hr]
+    exact ⟨p, rfl⟩
+  · intro p hp
+    rw [← hr] at hp
+    obtain ⟨q, rfl⟩ := hp
+    exact ⟨q, Set.mem_univ _, rfl⟩
 
 end MvPolynomial.XyPower

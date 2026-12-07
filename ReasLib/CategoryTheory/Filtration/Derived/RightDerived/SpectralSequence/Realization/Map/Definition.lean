@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Views
@@ -42,7 +36,8 @@ structure Map {K L : FilteredComplex A} (f : K ⟶ L)
   resolutionMap : KInjectiveResolution.Map f S.resolution T.resolution
   /-- Naturality of the model cohomology comparisons. -/
   comparisonCompatible :
-    Model.Comparison.IsCompatible F resolutionMap S.comparison T.comparison
+    Model.Comparison.IsCompatible F resolutionMap S.comparison T.comparison :=
+      Model.Comparison.isCompatible F resolutionMap S.comparison T.comparison
   /-- The compatible map of the associated spectral sequences. -/
   associationMap : FilteredComplex.Association.Hom
     S.association T.association (modelMap F resolutionMap)

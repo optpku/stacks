@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -29,8 +23,8 @@ variable (A : Type u) {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
 /-- A finite type algebra over a universally catenary ring is universally catenary. -/
 @[stacks 0ECE "finite type universal catenarity"]
 theorem universallyCatenaryRing_of_finiteType {S : Type v} [CommRing S] [Algebra A S]
-    [UniversallyCatenaryRing.{u, w} A] [Algebra.FiniteType A S] :
-    UniversallyCatenaryRing.{v, w} S := sorry
+    [UniversallyCatenaryRing A] [Algebra.FiniteType A S] :
+    UniversallyCatenaryRing S := sorry
 
 /-- The canonical localization witness for an essentially finite type algebra is ring-equivalent
 to the target algebra. -/
@@ -43,7 +37,7 @@ noncomputable def essFiniteType_witness_localization_ringEquiv [Algebra.EssFinit
 /-- An essentially finite type algebra over a universally catenary ring is universally
 catenary. -/
 @[stacks 0ECE]
-theorem universallyCatenaryRing_of_essFiniteType [UniversallyCatenaryRing.{u, w} A]
-    [Algebra.EssFiniteType A B] : UniversallyCatenaryRing.{v, w} B := sorry
+theorem universallyCatenaryRing_of_essFiniteType [UniversallyCatenaryRing A]
+    [Algebra.EssFiniteType A B] : UniversallyCatenaryRing B := sorry
 
 end

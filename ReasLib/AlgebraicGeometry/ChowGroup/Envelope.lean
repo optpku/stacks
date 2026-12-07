@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
@@ -37,15 +31,15 @@ abbrev relation (p : X ⟶ S) (f : Y ⟶ X) : Over S :=
 
 /-- The underlying scheme of the descent relation is the self-pullback of `f`. -/
 theorem relation_left (p : X ⟶ S) (f : Y ⟶ X) :
-    (relation p f).left = pullback f f := sorry
+    (relation p f).left = pullback f f := by rfl
 
 /-- The structure morphism of the descent relation is induced by the first projection. -/
 theorem relation_hom (p : X ⟶ S) (f : Y ⟶ X) :
-    (relation p f).hom = pullback.fst f f ≫ f ≫ p := sorry
+    (relation p f).hom = pullback.fst f f ≫ f ≫ p := by rfl
 
 /-- The morphism `f` commutes with the structure morphisms over `S`. -/
 theorem augmentation_comp (p : X ⟶ S) (f : Y ⟶ X) :
-    f ≫ (Over.mk p).hom = (Over.mk (f ≫ p)).hom := sorry
+    f ≫ (Over.mk p).hom = (Over.mk (f ≫ p)).hom := by rfl
 
 /-- The augmentation from `Y` over `S` to `X` over `S`. -/
 abbrev augmentation (p : X ⟶ S) (f : Y ⟶ X) :
@@ -54,11 +48,11 @@ abbrev augmentation (p : X ⟶ S) (f : Y ⟶ X) :
 
 /-- The underlying scheme morphism of the augmentation is `f`. -/
 theorem augmentation_left (p : X ⟶ S) (f : Y ⟶ X) :
-    (augmentation p f).left = f := sorry
+    (augmentation p f).left = f := by rfl
 
 /-- The first pullback projection commutes with the structure morphisms over `S`. -/
 theorem fst_comp (p : X ⟶ S) (f : Y ⟶ X) :
-    pullback.fst f f ≫ (Over.mk (f ≫ p)).hom = (relation p f).hom := sorry
+    pullback.fst f f ≫ (Over.mk (f ≫ p)).hom = (relation p f).hom := by rfl
 
 /-- The first projection from the descent relation to `Y` over `S`. -/
 abbrev fst (p : X ⟶ S) (f : Y ⟶ X) :
@@ -67,11 +61,13 @@ abbrev fst (p : X ⟶ S) (f : Y ⟶ X) :
 
 /-- The underlying scheme morphism of the first projection is `pullback.fst f f`. -/
 theorem fst_left (p : X ⟶ S) (f : Y ⟶ X) :
-    (fst p f).left = pullback.fst f f := sorry
+    (fst p f).left = pullback.fst f f := by rfl
 
 /-- The second pullback projection commutes with the structure morphisms over `S`. -/
 theorem snd_comp (p : X ⟶ S) (f : Y ⟶ X) :
-    pullback.snd f f ≫ (Over.mk (f ≫ p)).hom = (relation p f).hom := sorry
+    pullback.snd f f ≫ (Over.mk (f ≫ p)).hom = (relation p f).hom := by
+  change pullback.snd f f ≫ f ≫ p = pullback.fst f f ≫ f ≫ p
+  rw [← Category.assoc, ← Category.assoc, pullback.condition]
 
 /-- The second projection from the descent relation to `Y` over `S`. -/
 abbrev snd (p : X ⟶ S) (f : Y ⟶ X) :
@@ -80,7 +76,7 @@ abbrev snd (p : X ⟶ S) (f : Y ⟶ X) :
 
 /-- The underlying scheme morphism of the second projection is `pullback.snd f f`. -/
 theorem snd_left (p : X ⟶ S) (f : Y ⟶ X) :
-    (snd p f).left = pullback.snd f f := sorry
+    (snd p f).left = pullback.snd f f := by rfl
 
 /-- The difference of proper pushforwards along the two projections of a self-pullback. -/
 noncomputable def projectionDifference
@@ -109,8 +105,8 @@ theorem projectionDifference_apply
       ChowGroup.map δ (relation p f) (Over.mk (f ≫ p)) (fst p f) k α -
         @ChowGroup.map S inferInstance δ inferInstance (relation p f) (Over.mk (f ≫ p))
           inferInstance inferInstance (snd p f)
-          (Eq.mpr (congrArg IsProper (snd_left p f))
-            (inferInstance : IsProper (pullback.snd f f))) k α := sorry
+        (Eq.mpr (congrArg IsProper (snd_left p f))
+            (inferInstance : IsProper (pullback.snd f f))) k α := by rfl
 
 /-- Projection difference followed by augmentation pushforward is zero. -/
 theorem projectionDifference_comp
@@ -118,7 +114,32 @@ theorem projectionDifference_comp
     (δ : S → ℤ) [IsDimensionFunction δ] (f : Y ⟶ X) [IsProper f] (k : ℤ) :
     AddCommGrpCat.ofHom (projectionDifference p δ f k) ≫
       AddCommGrpCat.ofHom
-        (ChowGroup.map δ (Over.mk (f ≫ p)) (Over.mk p) (augmentation p f) k) = 0 := sorry
+        (ChowGroup.map δ (Over.mk (f ≫ p)) (Over.mk p) (augmentation p f) k) = 0 := by
+  let A := ChowGroup.map δ (relation p f) (Over.mk (f ≫ p)) (fst p f) k
+  let B := @ChowGroup.map S inferInstance δ inferInstance (relation p f)
+    (Over.mk (f ≫ p)) inferInstance inferInstance (snd p f)
+      (Eq.mpr (congrArg IsProper (snd_left p f))
+        (inferInstance : IsProper (pullback.snd f f))) k
+  let C := ChowGroup.map δ (Over.mk (f ≫ p)) (Over.mk p) (augmentation p f) k
+  have hcomp : fst p f ≫ augmentation p f = snd p f ≫ augmentation p f := by
+    apply Over.OverMorphism.ext
+    change pullback.fst f f ≫ f = pullback.snd f f ≫ f
+    exact (pullback.condition : pullback.fst f f ≫ f = pullback.snd f f ≫ f)
+  letI : IsProper (snd p f).left :=
+    Eq.mpr (congrArg IsProper (snd_left p f))
+      (inferInstance : IsProper (pullback.snd f f))
+  have hA := ChowGroup.map_comp δ (relation p f) (Over.mk (f ≫ p)) (Over.mk p)
+      (fst p f) (augmentation p f) k
+  have hB := ChowGroup.map_comp δ (relation p f) (Over.mk (f ≫ p)) (Over.mk p)
+      (snd p f) (augmentation p f) k
+  have hEq : C.comp A = C.comp B := by
+    dsimp [A, B, C] at hA hB ⊢
+    rw [hA, hB]
+    simpa only [hcomp]
+  ext α
+  change C (A α - B α) = 0
+  rw [map_sub]
+  exact sub_eq_zero.mpr (congrArg (fun q => q α) hEq)
 
 /-- The augmented descent short complex on degree-`k` Chow groups associated to `f`. -/
 noncomputable def complex
@@ -134,14 +155,14 @@ noncomputable def complex
 theorem complex_f
     (p : X ⟶ S) [UniversallyCatenary S] [LocallyOfFiniteType p]
     (δ : S → ℤ) [IsDimensionFunction δ] (f : Y ⟶ X) [IsProper f] (k : ℤ) :
-    (complex p δ f k).f = AddCommGrpCat.ofHom (projectionDifference p δ f k) := sorry
+    (complex p δ f k).f = AddCommGrpCat.ofHom (projectionDifference p δ f k) := by rfl
 
 /-- The second arrow of the descent complex is pushforward along `f`. -/
 theorem complex_g
     (p : X ⟶ S) [UniversallyCatenary S] [LocallyOfFiniteType p]
     (δ : S → ℤ) [IsDimensionFunction δ] (f : Y ⟶ X) [IsProper f] (k : ℤ) :
     (complex p δ f k).g = AddCommGrpCat.ofHom
-      (ChowGroup.map δ (Over.mk (f ≫ p)) (Over.mk p) (augmentation p f) k) := sorry
+      (ChowGroup.map δ (Over.mk (f ≫ p)) (Over.mk p) (augmentation p f) k) := by rfl
 
 end AlgebraicGeometry.ChowGroup.Descent
 

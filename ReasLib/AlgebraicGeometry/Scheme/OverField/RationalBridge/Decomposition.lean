@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -92,32 +86,30 @@ theorem baseChangeComponentMap_spec
         (Over.homMk (X.left.irreducibleComponentSubschemeι B.component) :
           RationalBridge.componentScheme X B.component ⟶ X)).left := sorry
 
-/-- Explicit finite coproduct data for the base change of a rational bridge component. -/
+/-- A finite scheme-theoretic union of rational bridges presenting a base-changed component.
+The bridges may intersect; the defining ideal is the intersection of their component ideals. -/
 structure BaseChangeDecomposition
     {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
     (X : SchemeOverField k) (B : RationalBridge X) where
-  /-- The finite indexing type of the rational-bridge summands. -/
+  /-- The finite indexing type of the rational bridges. -/
   ι : Type u
   /-- Finiteness of the indexing type. -/
   finite : Finite ι
-  /-- The rational bridges appearing as summands after base change to `K`. -/
+  /-- The rational bridges appearing in the union after base change to `K`. -/
   bridges : ι → RationalBridge (FieldExtension.Over.baseChange k K X)
-  /-- Every summand lies in the component fibre of the selected bridge component. -/
+  /-- Every bridge lies in the component fibre of the selected bridge component. -/
   component_fiber :
     ∀ i : ι,
       FieldExtension.Irreducible.componentsMap k K X.hom (bridges i).component = B.component
-  /-- An isomorphism from the base-changed component to the displayed coproduct. -/
-  iso :
-    FieldExtension.Over.baseChange k K (RationalBridge.componentScheme X B.component) ≅
-      componentCoproduct K X bridges
-  /-- The coproduct presentation agrees with the canonical inclusion into `X_K`. -/
-  ambient_map_commutes :
-    iso.hom.left ≫ componentCoproductMap K X bridges = baseChangeComponentMap K X B
+  /-- The base-changed closed component is the scheme-theoretic union of the bridges,
+  expressed by equality of its defining ideal with the intersection of their ideals. -/
+  union_eq :
+    (baseChangeComponentMap K X B).ker =
+      ⨅ i : ι, componentIdeal (FieldExtension.Over.baseChange k K X) (bridges i).component
 
 namespace BaseChangeDecomposition
 
-/-- Construct a finite coproduct decomposition from its explicit index, family, and isomorphism.
--/
+/-- Construct a finite union presentation from its index, bridge family, and ideal equality. -/
 def of
     {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
     (X : SchemeOverField k) (B : RationalBridge X)
@@ -126,20 +118,17 @@ def of
     (component_fiber :
       ∀ i : ι,
         FieldExtension.Irreducible.componentsMap k K X.hom (bridges i).component = B.component)
-    (iso :
-      FieldExtension.Over.baseChange k K (RationalBridge.componentScheme X B.component) ≅
-        componentCoproduct K X bridges)
-    (ambient_map_commutes :
-      iso.hom.left ≫ componentCoproductMap K X bridges = baseChangeComponentMap K X B) :
+    (union_eq :
+      (baseChangeComponentMap K X B).ker =
+        ⨅ i : ι, componentIdeal (FieldExtension.Over.baseChange k K X) (bridges i).component) :
     BaseChangeDecomposition K X B :=
   { ι := ι
     finite := finite
     bridges := bridges
     component_fiber := component_fiber
-    iso := iso
-    ambient_map_commutes := ambient_map_commutes }
+    union_eq := union_eq }
 
-/-- The specification of a decomposition records finiteness and its coproduct presentation. -/
+/-- The specification records finiteness, the component fibre, and the scheme-theoretic union. -/
 theorem spec
     {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
     {X : SchemeOverField k} {B : RationalBridge X}
@@ -147,16 +136,30 @@ theorem spec
     Finite D.ι ∧
       (∀ i : D.ι,
         FieldExtension.Irreducible.componentsMap k K X.hom (D.bridges i).component = B.component) ∧
-      Nonempty
-        (FieldExtension.Over.baseChange k K (RationalBridge.componentScheme X B.component) ≅
-          componentCoproduct K X D.bridges) ∧
-      D.iso.hom.left ≫ componentCoproductMap K X D.bridges = baseChangeComponentMap K X B := sorry
+      (baseChangeComponentMap K X B).ker =
+        ⨅ i : D.ι,
+          componentIdeal (FieldExtension.Over.baseChange k K X) (D.bridges i).component :=
+  ⟨D.finite, D.component_fiber, D.union_eq⟩
 
 end BaseChangeDecomposition
 
 /-- Over any field extension, a rational bridge on a proper one-dimensional at-worst-nodal
-scheme with constant global functions admits a finite coproduct decomposition into rational
-bridges compatible with the inclusion of its base-changed component. -/
+scheme with constant global functions is a finite scheme-theoretic union of rational bridges
+after base change. The bridges need not be disjoint.
+
+This is a corrected, weaker variant of Stacks, Tag 0E65
+(`curves.tex`, `lemma-rational-bridge-field-extension`), not a formalization of its printed
+disjoint-union assertion. That assertion fails for the definition in
+`example-rational-bridge`: take `k = ℝ`, `K = ℂ`, and the projective plane curve
+`X = V(z * (x^2 + y^2))`, with selected component `C = V(x^2 + y^2)`.
+The curve `X` is proper, geometrically connected and nodal. The integral plane conic `C`
+has arithmetic genus zero and global sections `ℝ`; its complementary component is
+`V(z)`, and their intersection is `Spec ℂ`, of degree two over `ℝ`.
+Thus `C` is a rational bridge. Over `ℂ`, however, its two lines `V(x + i*y)` and
+`V(x - i*y)` meet at `[0:0:1]`. Each line is a rational bridge in the resulting triangle,
+but their union is connected and cannot be their disjoint coproduct.
+The printed proof's decomposition over the section field therefore need not consist of
+irreducible components. -/
 theorem baseChange_decomposition
     {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
     (X : SchemeOverField k) [IsProper X.hom]

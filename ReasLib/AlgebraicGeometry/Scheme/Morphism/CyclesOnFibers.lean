@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import ReasLib.AlgebraicGeometry.CycleGroup
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.DimensionFunction
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiberCycleFamily
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.Support
 
 @[expose] public section
@@ -25,8 +20,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 the residue field, with the zero dimension function on its spectrum. -/
 noncomputable abbrev fiberCycleDimension {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
     f.fiber s → ℤ :=
-  @Scheme.Hom.relativeDimensionFunction _ _ (f.fiberToSpecResidueField s)
-    (inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))) (fun _ ↦ 0)
+  f.fiberRelativeDimensionFunction s
 
 /-- The fibrewise cycle dimension is relative dimension over the residue field
 with zero dimension function on its spectrum. -/
@@ -34,11 +28,12 @@ theorem fiberCycleDimension_apply {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFin
     (x : f.fiber s) :
     fiberCycleDimension f s x =
       @Scheme.Hom.relativeDimensionFunction _ _ (f.fiberToSpecResidueField s)
-    (inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))) (fun _ ↦ 0) x := sorry
+    (inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))) (fun _ ↦ 0) x := by
+  rfl
 
 /-- A family of `r`-cycles on the scheme-theoretic fibres of `f : X ⟶ S`. -/
 abbrev CyclesOnFibers {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (r : ℤ) : Type u :=
-  (s : S) → CycleGroup (f.fiber s) (f.fiberCycleDimension s) r
+  f.FiberCycleFamily r
 
 namespace CyclesOnFibers
 

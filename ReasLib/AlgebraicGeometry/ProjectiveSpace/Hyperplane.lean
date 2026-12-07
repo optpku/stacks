@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Relative
@@ -36,17 +30,13 @@ variable {S : Scheme.{u}} {n : ℕ} (P : ProjectiveSpaceOver S n)
 
 /-- The zero scheme of a section of the tautological sheaf on a chosen projective space. -/
 noncomputable def tautologicalZeroScheme (s : P.tautologicalSheaf.sections) : Scheme :=
-  @Scheme.zeroScheme P.scheme _ P.tautologicalSheaf
-    (Scheme.Modules.Invertible.tensorRight_isEquivalence
-      P.tautologicalSheaf_isInvertible) s
+  @Scheme.zeroScheme P.scheme P.tautologicalSheaf P.tautologicalSheaf_isInvertible s
 
 /-- The canonical immersion of the zero scheme of a tautological section into the chosen
 projective space. -/
 noncomputable def tautologicalZeroSchemeι (s : P.tautologicalSheaf.sections) :
     P.tautologicalZeroScheme s ⟶ P.scheme :=
-  @Scheme.zeroSchemeι P.scheme _ P.tautologicalSheaf
-    (Scheme.Modules.Invertible.tensorRight_isEquivalence
-      P.tautologicalSheaf_isInvertible) s
+  @Scheme.zeroSchemeι P.scheme P.tautologicalSheaf P.tautologicalSheaf_isInvertible s
 
 end ProjectiveSpaceOver
 

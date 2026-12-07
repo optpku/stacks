@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InGroupoidsOver.Isomorphism
@@ -34,12 +28,9 @@ variable {J : GrothendieckTopology C}
 /-- Forget a stack in groupoids to its underlying groupoid-fibred category, on both objects and
 morphisms. -/
 @[stacks 02ZK "ordinary forgetful functor for groupoid stacks"]
-def toGroupoids.functor (J : GrothendieckTopology C) :
-    StackOver.Groupoids.{u, v} J ⥤ FiberedCategoryOver.Groupoids C where
-  obj := toGroupoids
-  map := Hom.toGroupoidsMor
-  map_id := Hom.toGroupoidsMor.id
-  map_comp := Hom.toGroupoidsMor.comp
+abbrev toGroupoids.functor (J : GrothendieckTopology C) :
+    StackOver.Groupoids.{u, v} J ⥤ FiberedCategoryOver.Groupoids C :=
+  (StackOver.Groupoids.forget J).toFunctor
 
 /-- The object action of the ordinary forgetful functor is the underlying groupoid-fibred
 category. -/

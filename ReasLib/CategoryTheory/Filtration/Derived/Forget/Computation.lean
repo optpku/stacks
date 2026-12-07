@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Forget
@@ -24,7 +18,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Forget.Computation
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.Computation
 
 variable (C : Type u) [Category.{v} C] [Abelian C] [HasDerivedCategory C]
 
@@ -32,7 +26,7 @@ variable (C : Type u) [Category.{v} C] [Abelian C] [HasDerivedCategory C]
 @[reassoc (attr := simp), stacks 05S3 "finite filtered forgetful derived computation"]
 theorem facIso_hom_naturality
     (h_inverts : Forget.Inverts C)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (Forget.lift C h_inverts).map ((Quotient.functor C).map f) ≫
         (Forget.facIso C h_inverts).hom.app L =
       (Forget.facIso C h_inverts).hom.app K ≫ (Forget.homotopy C).map f := sorry
@@ -41,7 +35,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S3 "finite filtered forgetful derived computation"]
 theorem facIso_inv_naturality
     (h_inverts : Forget.Inverts C)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (Forget.homotopy C).map f ≫ (Forget.facIso C h_inverts).inv.app L =
       (Forget.facIso C h_inverts).inv.app K ≫
         (Forget.lift C h_inverts).map ((Quotient.functor C).map f) := sorry
@@ -49,7 +43,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the canonical forward finite filtered forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S3 "canonical finite filtered forgetful derived computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (Forget.canonicalLift C).map ((Quotient.functor C).map f) ≫
         (Forget.canonicalFacIso C).hom.app L =
       (Forget.canonicalFacIso C).hom.app K ≫ (Forget.homotopy C).map f := sorry
@@ -57,9 +51,9 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the canonical inverse finite filtered forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S3 "canonical finite filtered forgetful derived computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (Forget.homotopy C).map f ≫ (Forget.canonicalFacIso C).inv.app L =
       (Forget.canonicalFacIso C).inv.app K ≫
         (Forget.canonicalLift C).map ((Quotient.functor C).map f) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.Forget.Computation
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.Computation

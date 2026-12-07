@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
@@ -24,6 +18,8 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open Opposite TopologicalSpace
 
 noncomputable section
+
+set_option backward.isDefEq.respectTransparency false
 
 universe u
 
@@ -53,25 +49,41 @@ def germTensor (U : Opens X) (hx : x ∈ U)
 theorem germTensor_add_left (U : Opens X) (hx : x ∈ U)
     (m m' : F.obj (op U)) (n : G.obj (op U)) :
     germTensor F G x U hx (m + m') n =
-      germTensor F G x U hx m n + germTensor F G x U hx m' n := sorry
+      germTensor F G x U hx m n + germTensor F G x U hx m' n := by
+  unfold germTensor
+  erw [map_add (TopCat.Presheaf.germ F.presheaf U x hx).hom]
+  exact TensorProduct.add_tmul _ _ _
+
 
 /-- Taking a germ tensor is semilinear in the first variable over the germ map. -/
 theorem germTensor_smul_left (U : Opens X) (hx : x ∈ U)
     (r : R.obj (op U)) (m : F.obj (op U)) (n : G.obj (op U)) :
     germTensor F G x U hx (r • m) n =
-      R.germ U x hx r • germTensor F G x U hx m n := sorry
+      R.germ U x hx r • germTensor F G x U hx m n := by
+  unfold germTensor
+  erw [PresheafOfModules.germ_smul]
+  exact TensorProduct.smul_tmul' _ _ _
+
 
 /-- Taking a germ tensor preserves addition in the second variable. -/
 theorem germTensor_add_right (U : Opens X) (hx : x ∈ U)
     (m : F.obj (op U)) (n n' : G.obj (op U)) :
     germTensor F G x U hx m (n + n') =
-      germTensor F G x U hx m n + germTensor F G x U hx m n' := sorry
+      germTensor F G x U hx m n + germTensor F G x U hx m n' := by
+  unfold germTensor
+  erw [map_add (TopCat.Presheaf.germ G.presheaf U x hx).hom]
+  exact TensorProduct.tmul_add _ _ _
+
 
 /-- Taking a germ tensor is semilinear in the second variable over the germ map. -/
 theorem germTensor_smul_right (U : Opens X) (hx : x ∈ U)
     (r : R.obj (op U)) (m : F.obj (op U)) (n : G.obj (op U)) :
     germTensor F G x U hx m (r • n) =
-      R.germ U x hx r • germTensor F G x U hx m n := sorry
+      R.germ U x hx r • germTensor F G x U hx m n := by
+  unfold germTensor
+  erw [PresheafOfModules.germ_smul]
+  exact TensorProduct.tmul_smul _ _ _
+
 
 /-- The map from a neighborhood's pointwise tensor product to the tensor product of the two
 stalk modules. -/
@@ -96,14 +108,36 @@ theorem leg_tmul (U : (OpenNhds x)ᵒᵖ)
     (m : F.obj ((OpenNhds.inclusion x).op.obj U))
     (n : G.obj ((OpenNhds.inclusion x).op.obj U)) :
     leg F G x U (m ⊗ₜ n) =
-      germTensor F G x U.unop.1 U.unop.2 m n := sorry
+      germTensor F G x U.unop.1 U.unop.2 m n := by
+  rfl
+
 
 /-- The neighborhood tensor maps are compatible with restriction. -/
 theorem leg_naturality {U V : (OpenNhds x)ᵒᵖ} (i : U ⟶ V) :
     (((OpenNhds.inclusion x).op ⋙
         (PresheafOfModules.Monoidal.tensorObj F G).presheaf).map i) ≫
         leg F G x V =
-      leg F G x U := sorry
+      leg F G x U := by
+  apply AddCommGrpCat.hom_ext
+  apply AddMonoidHom.ext
+  intro t
+  change (leg F G x V).hom (((PresheafOfModules.Monoidal.tensorObj F G).map
+    ((OpenNhds.inclusion x).op.map i)).hom t) = (leg F G x U).hom t
+  induction t using TensorProduct.induction_on with
+  | zero => simp only [map_zero]
+  | tmul m n =>
+    change leg F G x V ((PresheafOfModules.Monoidal.tensorObj F G).map
+      ((OpenNhds.inclusion x).op.map i) (m ⊗ₜ n)) = _
+    erw [PresheafOfModules.Monoidal.tensorObj_map_tmul, leg_tmul, leg_tmul]
+    unfold germTensor
+    congr 1
+    · exact TopCat.Presheaf.germ_res_apply F.presheaf
+        ((OpenNhds.inclusion x).map i.unop) x V.unop.2 m
+    · exact TopCat.Presheaf.germ_res_apply G.presheaf
+        ((OpenNhds.inclusion x).map i.unop) x V.unop.2 n
+  | add t t' ht ht' =>
+    erw [map_add, map_add, map_add, ht, ht']
+
 
 /-- The cocone of neighborhood tensor products with vertex the tensor product of stalks. -/
 noncomputable def cocone :
@@ -124,12 +158,41 @@ noncomputable def addMap :
 
 /-- The additive tensor-stalk map preserves addition. -/
 theorem addMap_add (m n : source F G x) :
-    addMap F G x (m + n) = addMap F G x m + addMap F G x n := sorry
+    addMap F G x (m + n) = addMap F G x m + addMap F G x n := by
+  exact map_add (addMap F G x).hom m n
+
+
+/-- The additive comparison is induced by its neighborhood legs. -/
+theorem addMap_germ (U : Opens X) (hx : x ∈ U)
+    (t : (PresheafOfModules.Monoidal.tensorObj F G).obj (op U)) :
+    addMap F G x (TopCat.Presheaf.germ
+      (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx t) =
+      leg F G x (op ⟨U, hx⟩) t :=
+  ConcreteCategory.congr_hom (colimit.ι_desc (cocone F G x) (op ⟨U, hx⟩)) t
+
+/-- Each neighborhood leg is semilinear over the coefficient germ. -/
+theorem leg_smul (U : Opens X) (hx : x ∈ U)
+    (r : R.obj (op U)) (t : (PresheafOfModules.Monoidal.tensorObj F G).obj (op U)) :
+    leg F G x (op ⟨U, hx⟩) (r • t) =
+      HSMul.hSMul (α := R.stalk x) (β := target F G x)
+        (R.germ U x hx r) (leg F G x (op ⟨U, hx⟩) t) := by
+  let l : (PresheafOfModules.Monoidal.tensorObj F G).obj (op U) ⟶
+      (ModuleCat.restrictScalars (R.germ U x hx).hom).obj (target F G x) :=
+    ModuleCat.MonoidalCategory.tensorLift (germTensor F G x U hx)
+      (germTensor_add_left F G x U hx) (germTensor_smul_left F G x U hx)
+      (germTensor_add_right F G x U hx) (germTensor_smul_right F G x U hx)
+  exact l.hom.map_smul r t
 
 /-- The additive tensor-stalk map is linear over the stalk ring. -/
 theorem addMap_smul (r : R.stalk x) (m : source F G x) :
     addMap F G x (r • m) =
-      HSMul.hSMul (α := R.stalk x) (β := target F G x) r (addMap F G x m) := sorry
+      HSMul.hSMul (α := R.stalk x) (β := target F G x) r (addMap F G x m) := by
+  obtain ⟨U, hU, r, rfl⟩ := TopCat.Presheaf.exists_germ_eq R r
+  obtain ⟨V, hVU, hV, t, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq
+    (PresheafOfModules.Monoidal.tensorObj F G).presheaf m hU
+  have hr := R.germ_res_apply (homOfLE hVU) x hV r
+  erw [← hr, ← PresheafOfModules.germ_smul, addMap_germ, addMap_germ, leg_smul]
+
 
 /-- The canonical comparison from the stalk of a pointwise tensor product to the tensor product
 of the two module-presheaf stalks. -/
@@ -149,7 +212,9 @@ theorem comparison_germ_tmul (U : Opens X) (hx : x ∈ U)
         (TopCat.Presheaf.germ
           (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx
           (m ⊗ₜ[R.obj (op U)] n)) =
-      germTensor F G x U hx m n := sorry
+      germTensor F G x U hx m n := by
+  exact (addMap_germ F G x U hx (m ⊗ₜ n)).trans (leg_tmul F G x (op ⟨U, hx⟩) m n)
+
 
 /-- A neighborhood section presenting an element of a module-presheaf stalk. -/
 structure Representative
@@ -177,7 +242,9 @@ theorem representative_germ
     (H : PresheafOfModules (ringPresheaf R))
     (m : PresheafOfModules.stalkModuleCatOfCommRing H x) :
     TopCat.Presheaf.germ H.presheaf (representative x H m).neighborhood x
-      (representative x H m).memNeighborhood (representative x H m).value = m := sorry
+      (representative x H m).memNeighborhood (representative x H m).value = m := by
+  exact (TopCat.Presheaf.exists_germ_eq H.presheaf m).choose_spec.choose_spec.choose_spec
+
 
 /-- The common neighborhood used to tensor two chosen stalk representatives. -/
 noncomputable def commonOpen
@@ -189,13 +256,17 @@ noncomputable def commonOpen
 theorem commonMem
     (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
     (n : PresheafOfModules.stalkModuleCatOfCommRing G x) :
-    x ∈ commonOpen F G x m n := sorry
+    x ∈ commonOpen F G x m n := by
+  exact ⟨(representative x F m).memNeighborhood, (representative x G n).memNeighborhood⟩
+
 
 /-- The base point belongs to the intersection of two representative neighborhoods. -/
 theorem representativeInfMem
     {H K : PresheafOfModules (ringPresheaf R)}
     (a : Representative H x) (b : Representative K x) :
-    x ∈ a.neighborhood ⊓ b.neighborhood := sorry
+    x ∈ a.neighborhood ⊓ b.neighborhood := by
+  exact ⟨a.memNeighborhood, b.memNeighborhood⟩
+
 
 /-- The germ of the pure tensor of two chosen representatives on their common neighborhood. -/
 noncomputable def liftPair
@@ -207,6 +278,78 @@ noncomputable def liftPair
       (F.map (homOfLE inf_le_left).op (representative x F m).value
         ⊗ₜ[R.obj (op (commonOpen F G x m n))]
         G.map (homOfLE inf_le_right).op (representative x G n).value)
+
+/-- Pure-tensor germs are independent of both representatives, after passage to a
+common refinement of the neighborhoods witnessing equality of the two factors. -/
+theorem germ_tmul_congr {U V : Opens X} (hU : x ∈ U) (hV : x ∈ V)
+    (m : F.obj (op U)) (n : G.obj (op U))
+    (m' : F.obj (op V)) (n' : G.obj (op V))
+    (hm : TopCat.Presheaf.germ F.presheaf U x hU m =
+      TopCat.Presheaf.germ F.presheaf V x hV m')
+    (hn : TopCat.Presheaf.germ G.presheaf U x hU n =
+      TopCat.Presheaf.germ G.presheaf V x hV n') :
+    TopCat.Presheaf.germ (PresheafOfModules.Monoidal.tensorObj F G).presheaf
+        U x hU (m ⊗ₜ n) =
+      TopCat.Presheaf.germ (PresheafOfModules.Monoidal.tensorObj F G).presheaf
+        V x hV (m' ⊗ₜ n') := by
+  obtain ⟨A, hA, iA, jA, hm'⟩ := TopCat.Presheaf.germ_eq F.presheaf x hU hV m m' hm
+  obtain ⟨B, hB, iB, jB, hn'⟩ := TopCat.Presheaf.germ_eq G.presheaf x hU hV n n' hn
+  let W := A ⊓ B
+  have hW : x ∈ W := ⟨hA, hB⟩
+  let l : W ⟶ A := homOfLE inf_le_left
+  let k : W ⟶ B := homOfLE inf_le_right
+  let i : W ⟶ U := l ≫ iA
+  let j : W ⟶ V := l ≫ jA
+  change F.map iA.op m = F.map jA.op m' at hm'
+  change G.map iB.op n = G.map jB.op n' at hn'
+  have hmW : F.map i.op m = F.map j.op m' := by
+    change F.map (iA.op ≫ l.op) m = F.map (jA.op ≫ l.op) m'
+    erw [PresheafOfModules.map_comp_apply F iA.op l.op, PresheafOfModules.map_comp_apply F jA.op l.op]
+    exact congrArg (F.map l.op) hm'
+  have hnW : G.map i.op n = G.map j.op n' := by
+    have hi : i = k ≫ iB := Subsingleton.elim _ _
+    have hj : j = k ≫ jB := Subsingleton.elim _ _
+    rw [hi, hj]
+    change G.map (iB.op ≫ k.op) n = G.map (jB.op ≫ k.op) n'
+    erw [PresheafOfModules.map_comp_apply G iB.op k.op, PresheafOfModules.map_comp_apply G jB.op k.op]
+    exact congrArg (G.map k.op) hn'
+  let T := PresheafOfModules.Monoidal.tensorObj F G
+  calc
+    _ = TopCat.Presheaf.germ T.presheaf W x hW (T.map i.op (m ⊗ₜ n)) :=
+      (TopCat.Presheaf.germ_res_apply T.presheaf i x hW _).symm
+    _ = TopCat.Presheaf.germ T.presheaf W x hW (T.map j.op (m' ⊗ₜ n')) := by
+      dsimp only [T]
+      erw [PresheafOfModules.Monoidal.tensorObj_map_tmul,
+        PresheafOfModules.Monoidal.tensorObj_map_tmul, hmW, hnW]
+    _ = _ := by
+      exact TopCat.Presheaf.germ_res_apply T.presheaf j x hW (m' ⊗ₜ n')
+
+/-- Two stalk elements can be represented on a common neighborhood. -/
+theorem exists_common_germs (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
+    (n : PresheafOfModules.stalkModuleCatOfCommRing G x) :
+    ∃ U : Opens X, ∃ hx : x ∈ U, ∃ a : F.obj (op U), ∃ b : G.obj (op U),
+      TopCat.Presheaf.germ F.presheaf U x hx a = m ∧
+      TopCat.Presheaf.germ G.presheaf U x hx b = n := by
+  obtain ⟨U, hU, a, rfl⟩ := TopCat.Presheaf.exists_germ_eq F.presheaf m
+  obtain ⟨V, hVU, hV, b, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq G.presheaf n hU
+  exact ⟨V, hV, F.map (homOfLE hVU).op a, b,
+    TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE hVU) x hV a, rfl⟩
+
+/-- Three module stalk elements can be represented on a common neighborhood. -/
+theorem exists_three_common_germs
+    (H : PresheafOfModules (ringPresheaf R))
+    (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
+    (n : PresheafOfModules.stalkModuleCatOfCommRing H x)
+    (p : PresheafOfModules.stalkModuleCatOfCommRing G x) :
+    ∃ U : Opens X, ∃ hx : x ∈ U, ∃ a : F.obj (op U), ∃ b : H.obj (op U),
+      ∃ c : G.obj (op U), TopCat.Presheaf.germ F.presheaf U x hx a = m ∧
+        TopCat.Presheaf.germ H.presheaf U x hx b = n ∧
+        TopCat.Presheaf.germ G.presheaf U x hx c = p := by
+  obtain ⟨U, hU, a, c, ha, hc⟩ := exists_common_germs F G x m p
+  obtain ⟨V, hVU, hV, b, hb⟩ := TopCat.Presheaf.exists_le_germ_eq H.presheaf n hU
+  exact ⟨V, hV, F.map (homOfLE hVU).op a, b, G.map (homOfLE hVU).op c,
+    (TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE hVU) x hV a).trans ha,
+    hb, (TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE hVU) x hV c).trans hc⟩
 
 /-- `liftPair` may be computed from any neighborhood representatives of its two stalk inputs. -/
 theorem liftPair_eq_germ (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
@@ -222,7 +365,17 @@ theorem liftPair_eq_germ (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
           (representativeInfMem x a b)
           (F.map (homOfLE inf_le_left).op a.value
             ⊗ₜ[R.obj (op (a.neighborhood ⊓ b.neighborhood))]
-            G.map (homOfLE inf_le_right).op b.value) := sorry
+            G.map (homOfLE inf_le_right).op b.value) := by
+  apply germ_tmul_congr F G x
+  · exact (TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE inf_le_left) x
+      (commonMem F G x m n) _).trans ((representative_germ x F m).trans
+        ((TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE inf_le_left) x
+          (representativeInfMem x a b) _).trans ha).symm)
+  · exact (TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE inf_le_right) x
+      (commonMem F G x m n) _).trans ((representative_germ x G n).trans
+        ((TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE inf_le_right) x
+          (representativeInfMem x a b) _).trans hb).symm)
+
 
 /-- On germs represented over a common neighborhood, `liftPair` is the germ of the pointwise
 pure tensor. This is the choice-independent specification of `liftPair`. -/
@@ -233,31 +386,60 @@ theorem liftPair_germ (U : Opens X) (hx : x ∈ U)
         (TopCat.Presheaf.germ G.presheaf U x hx n) =
       TopCat.Presheaf.germ
         (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx
-          (m ⊗ₜ[R.obj (op U)] n) := sorry
+          (m ⊗ₜ[R.obj (op U)] n) := by
+  apply germ_tmul_congr F G x
+  · exact (TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE inf_le_left) x
+      (commonMem F G x _ _) _).trans (representative_germ x F _)
+  · exact (TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE inf_le_right) x
+      (commonMem F G x _ _) _).trans (representative_germ x G _)
+
 
 /-- `liftPair` preserves addition in its first stalk argument. -/
 theorem liftPair_add_left
     (m m' : PresheafOfModules.stalkModuleCatOfCommRing F x)
     (n : PresheafOfModules.stalkModuleCatOfCommRing G x) :
-    liftPair F G x (m + m') n = liftPair F G x m n + liftPair F G x m' n := sorry
+    liftPair F G x (m + m') n = liftPair F G x m n + liftPair F G x m' n := by
+  obtain ⟨U, hx, a, b, c, ha, hb, hc⟩ := exists_three_common_germs F G x F m m' n
+  erw [← ha, ← hb, ← hc, ← map_add (TopCat.Presheaf.germ F.presheaf U x hx).hom,
+    liftPair_germ, liftPair_germ, liftPair_germ, TensorProduct.add_tmul, map_add]
+
 
 /-- `liftPair` is linear in its first stalk argument. -/
 theorem liftPair_smul_left (r : R.stalk x)
     (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
     (n : PresheafOfModules.stalkModuleCatOfCommRing G x) :
-    liftPair F G x (r • m) n = r • liftPair F G x m n := sorry
+    liftPair F G x (r • m) n = r • liftPair F G x m n := by
+  obtain ⟨U, hU, a, b, ha, hb⟩ := exists_common_germs F G x m n
+  obtain ⟨V, hVU, hV, c, hc⟩ := TopCat.Presheaf.exists_le_germ_eq R r hU
+  have ha' := (TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE hVU) x hV a).trans ha
+  have hb' := (TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE hVU) x hV b).trans hb
+  erw [← hc, ← ha', ← hb', ← PresheafOfModules.germ_smul F x V hV,
+    liftPair_germ, liftPair_germ]
+  erw [← TensorProduct.smul_tmul' (R := R.obj (op V)), PresheafOfModules.germ_smul]
+
 
 /-- `liftPair` preserves addition in its second stalk argument. -/
 theorem liftPair_add_right
     (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
     (n n' : PresheafOfModules.stalkModuleCatOfCommRing G x) :
-    liftPair F G x m (n + n') = liftPair F G x m n + liftPair F G x m n' := sorry
+    liftPair F G x m (n + n') = liftPair F G x m n + liftPair F G x m n' := by
+  obtain ⟨U, hx, a, b, c, ha, hb, hc⟩ := exists_three_common_germs F G x G m n n'
+  erw [← ha, ← hb, ← hc, ← map_add (TopCat.Presheaf.germ G.presheaf U x hx).hom,
+    liftPair_germ, liftPair_germ, liftPair_germ, TensorProduct.tmul_add, map_add]
+
 
 /-- `liftPair` is linear in its second stalk argument. -/
 theorem liftPair_smul_right (r : R.stalk x)
     (m : PresheafOfModules.stalkModuleCatOfCommRing F x)
     (n : PresheafOfModules.stalkModuleCatOfCommRing G x) :
-    liftPair F G x m (r • n) = r • liftPair F G x m n := sorry
+    liftPair F G x m (r • n) = r • liftPair F G x m n := by
+  obtain ⟨U, hU, a, b, ha, hb⟩ := exists_common_germs F G x m n
+  obtain ⟨V, hVU, hV, c, hc⟩ := TopCat.Presheaf.exists_le_germ_eq R r hU
+  have ha' := (TopCat.Presheaf.germ_res_apply F.presheaf (homOfLE hVU) x hV a).trans ha
+  have hb' := (TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE hVU) x hV b).trans hb
+  erw [← hc, ← ha', ← hb', ← PresheafOfModules.germ_smul G x V hV,
+    liftPair_germ, liftPair_germ, TensorProduct.tmul_smul, PresheafOfModules.germ_smul]
+
 
 /-- The explicit inverse from the tensor product of the two stalks to the stalk of the pointwise
 tensor product. -/
@@ -280,17 +462,47 @@ theorem comparisonInv_germ_tmul (U : Opens X) (hx : x ∈ U)
           TopCat.Presheaf.germ G.presheaf U x hx n) =
       TopCat.Presheaf.germ
         (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx
-          (m ⊗ₜ[R.obj (op U)] n) := sorry
+          (m ⊗ₜ[R.obj (op U)] n) := by
+  exact liftPair_germ F G x U hx m n
+
 
 /-- The tensor-stalk comparison followed by its explicit inverse is the identity. -/
 @[simp, stacks 01CB "module-presheaf tensor product stalk forward-inverse law"]
 theorem comparison_hom_inv_id :
-    comparison F G x ≫ comparisonInv F G x = 𝟙 _ := sorry
+    comparison F G x ≫ comparisonInv F G x = 𝟙 _ := by
+  ext t
+  change (comparisonInv F G x).hom ((comparison F G x).hom t) = t
+  obtain ⟨U, hx, t, rfl⟩ := TopCat.Presheaf.exists_germ_eq
+    (PresheafOfModules.Monoidal.tensorObj F G).presheaf t
+  induction t using TensorProduct.induction_on with
+  | zero => simp only [map_zero (TopCat.Presheaf.germ (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx).hom, map_zero]
+  | tmul m n =>
+    change comparisonInv F G x (comparison F G x
+      (TopCat.Presheaf.germ (PresheafOfModules.Monoidal.tensorObj F G).presheaf
+        U x hx (m ⊗ₜ n))) = _
+    erw [comparison_germ_tmul]
+    exact comparisonInv_germ_tmul F G x U hx m n
+  | add t t' ht ht' =>
+    erw [map_add (TopCat.Presheaf.germ
+      (PresheafOfModules.Monoidal.tensorObj F G).presheaf U x hx).hom,
+      map_add, map_add, ht, ht']
+
 
 /-- The explicit inverse followed by the tensor-stalk comparison is the identity. -/
 @[simp, stacks 01CB "module-presheaf tensor product stalk inverse-forward law"]
 theorem comparison_inv_hom_id :
-    comparisonInv F G x ≫ comparison F G x = 𝟙 _ := sorry
+    comparisonInv F G x ≫ comparison F G x = 𝟙 _ := by
+  ext t
+  induction t using TensorProduct.induction_on with
+  | zero => simp only [map_zero]
+  | tmul m n =>
+    change comparison F G x (comparisonInv F G x (m ⊗ₜ n)) = m ⊗ₜ n
+    obtain ⟨U, hx, a, b, ha, hb⟩ := exists_common_germs F G x m n
+    erw [← ha, ← hb, comparisonInv_germ_tmul, comparison_germ_tmul]
+    rfl
+  | add t t' ht ht' =>
+    simpa only [map_add, ModuleCat.comp_apply, ModuleCat.id_apply] using congrArg₂ (· + ·) ht ht'
+
 
 /-- The canonical isomorphism from the stalk of a pointwise tensor product to the tensor product
 of the two stalk modules, with an explicitly owned inverse. -/
@@ -303,16 +515,21 @@ noncomputable def comparisonIso : source F G x ≅ target F G x where
 
 /-- Stalks commute with pointwise tensor products of module presheaves. -/
 @[stacks 01CB "module-presheaf tensor product stalk comparison is an isomorphism", instance]
-instance comparison_isIso : IsIso (comparison F G x) :=
-  sorry
+instance comparison_isIso : IsIso (comparison F G x) := by
+  exact (comparisonIso F G x).isIso_hom
+
 
 /-- The forward map of `comparisonIso` is the explicit tensor-stalk comparison. -/
 @[simp, stacks 01CB "module-presheaf tensor product stalk isomorphism hom"]
-theorem comparisonIso_hom : (comparisonIso F G x).hom = comparison F G x := sorry
+theorem comparisonIso_hom : (comparisonIso F G x).hom = comparison F G x := by
+  rfl
+
 
 /-- The inverse map of `comparisonIso` is the explicit tensor-stalk inverse. -/
 @[simp, stacks 01CB "module-presheaf tensor product stalk isomorphism inverse"]
-theorem comparisonIso_inv : (comparisonIso F G x).inv = comparisonInv F G x := sorry
+theorem comparisonIso_inv : (comparisonIso F G x).inv = comparisonInv F G x := by
+  rfl
+
 
 /-- The presheaf tensor-stalk comparison is natural in both module arguments. -/
 @[stacks 01CB "module-presheaf tensor product stalk comparison naturality"]

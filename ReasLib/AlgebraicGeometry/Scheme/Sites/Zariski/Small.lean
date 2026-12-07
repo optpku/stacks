@@ -1,16 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.Pullback
+public import ReasLib.CategoryTheory.Limits.Over.FiniteConnected
 public import ReasLib.CategoryTheory.Sites.Pullback.FiniteConnectedLimits
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Topos.ContinuousRightAdjoint.Computations
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
+public import Mathlib.CategoryTheory.Limits.EssentiallySmall
 
 /-!
 # Small-to-big Zariski relocalization
@@ -36,6 +33,41 @@ universe u w
 
 namespace AlgebraicGeometry.Scheme
 namespace Zariski
+/-- An open immersion is represented by its open image. Morphisms give inclusions
+of images, without selecting representatives of isomorphism classes. -/
+def Small.openRangeFunctor (S : Scheme.{u}) : S.smallZariskiSite ⥤ S.Opens where
+  obj U := by
+    letI : IsOpenImmersion U.hom := U.prop
+    exact U.hom.opensRange
+  map {U V} g := homOfLE (by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨g.left x, by
+      exact congrArg (fun f : U.left ⟶ S => f x) g.w⟩)
+
+instance Small.openRangeFunctor_faithful (S : Scheme.{u}) :
+    (Small.openRangeFunctor S).Faithful where
+  map_injective {U V} f g _ := by
+    letI : IsOpenImmersion V.hom := V.prop
+    apply MorphismProperty.Over.Hom.ext
+    exact (cancel_mono V.hom).mp (f.w.trans g.w.symm)
+
+instance Small.openRangeFunctor_full (S : Scheme.{u}) :
+    (Small.openRangeFunctor S).Full where
+  map_surjective {U V} i := by
+    letI : IsOpenImmersion U.hom := U.prop
+    letI : IsOpenImmersion V.hom := V.prop
+    let l : U.left ⟶ V.left :=
+      @IsOpenImmersion.lift V.left U.left S V.hom U.hom V.prop i.le
+    refine ⟨MorphismProperty.Over.homMk (A := U) (B := V) l
+      (IsOpenImmersion.lift_fac V.hom U.hom i.le), ?_⟩
+    exact Subsingleton.elim _ _
+
+/-- Open images give a fully faithful embedding into the `u`-small category
+of opens; the category of all open immersions itself need not be `u`-small. -/
+instance Small.essentiallySmall (S : Scheme.{u}) :
+    EssentiallySmall.{u} S.smallZariskiSite :=
+  essentiallySmall_of_fully_faithful (Small.openRangeFunctor S)
+
 namespace SmallToBig
 
 variable {S T : Scheme.{u}}
@@ -47,21 +79,35 @@ abbrev relocalizationFunctor (f : T ⟶ S) : T.smallZariskiSite ⥤ S.bigZariski
 
 /-- The small Zariski site has all finite connected limits. -/
 instance hasFiniteConnectedLimits (T : Scheme.{u}) :
-    HasFiniteConnectedLimits T.smallZariskiSite := sorry
+    HasFiniteConnectedLimits T.smallZariskiSite := by
+  infer_instance
 
 /-- Zariski relocalization preserves all finite connected limits. -/
 instance Relocalization.preservesFiniteConnectedLimits (f : T ⟶ S) :
-    PreservesFiniteConnectedLimits (relocalizationFunctor f) := sorry
+    PreservesFiniteConnectedLimits (relocalizationFunctor f) := by
+  infer_instance
 
 /-- The relocalization functor is continuous for the small-to-big Zariski topologies. -/
 instance relocalizationFunctor_isContinuous (f : T ⟶ S) :
     Functor.IsContinuous (relocalizationFunctor f) T.smallZariskiTopology
-      S.bigZariskiTopology := sorry
+      S.bigZariskiTopology := by
+  letI : RepresentablyFlat (MorphismProperty.Over.forget @IsOpenImmersion ⊤ T) :=
+    flat_of_preservesFiniteLimits _
+  letI : Functor.IsContinuous (MorphismProperty.Over.forget @IsOpenImmersion ⊤ T)
+      T.smallZariskiTopology T.bigZariskiTopology :=
+    Functor.isContinuous_of_coverPreserving
+      (compatiblePreservingOfFlat _ _)
+      (Functor.coverPreserving_restrictedTopology _ _)
+  exact Functor.isContinuous_comp (MorphismProperty.Over.forget @IsOpenImmersion ⊤ T)
+    (Over.map f) T.smallZariskiTopology T.bigZariskiTopology S.bigZariskiTopology
 
 /-- The relocalization functor is cocontinuous for the small-to-big Zariski topologies. -/
 instance relocalizationFunctor_isCocontinuous (f : T ⟶ S) :
     Functor.IsCocontinuous (relocalizationFunctor f) T.smallZariskiTopology
-      S.bigZariskiTopology := sorry
+      S.bigZariskiTopology := by
+  exact isCocontinuous_comp
+    (MorphismProperty.Over.forget @IsOpenImmersion ⊤ T) (Over.map f)
+    T.smallZariskiTopology T.bigZariskiTopology
 
 /-- The opposite relocalization functor has the left Kan extensions used by lower shriek.
 The small Zariski site is essentially `u`-small (open subsets of `T`), and its
@@ -69,13 +115,25 @@ comma categories have `u`-small hom sets. The coefficient universe must support
 these colimits; an arbitrary smaller `Type w` need not do so. -/
 instance relocalizationFunctor_op_hasLeftKanExtension
     (f : T ⟶ S) [UnivLE.{u, w}] (P : T.smallZariskiSiteᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasLeftKanExtension P := sorry
+    (relocalizationFunctor f).op.HasLeftKanExtension P := by
+  letI : (relocalizationFunctor f).op.HasPointwiseLeftKanExtension P := by
+    intro U
+    letI : HasColimitsOfShape (CostructuredArrow (relocalizationFunctor f).op U)
+        (Type w) := hasColimitsOfShape_of_essentiallySmall.{u} _ _
+    infer_instance
+  exact Functor.HasLeftKanExtension.mk
+    ((relocalizationFunctor f).op.pointwiseLeftKanExtension P)
+    ((relocalizationFunctor f).op.pointwiseLeftKanExtensionUnit P)
 
 /-- The opposite relocalization functor has the pointwise right Kan extensions used by direct image.
 As for left Kan extension, the coefficient universe must support `u`-small limits. -/
 instance relocalizationFunctor_op_hasPointwiseRightKanExtension
     (f : T ⟶ S) [UnivLE.{u, w}] (P : T.smallZariskiSiteᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasPointwiseRightKanExtension P := sorry
+    (relocalizationFunctor f).op.HasPointwiseRightKanExtension P := by
+  intro U
+  letI : HasLimitsOfShape (StructuredArrow U (relocalizationFunctor f).op)
+      (Type w) := hasLimitsOfShape_of_essentiallySmall.{u} _ _
+  infer_instance
 
 /-- The inverse-image functor on sheaves induced by Zariski relocalization. -/
 abbrev inverseImage (f : T ⟶ S) :
@@ -129,12 +187,13 @@ theorem lowerShriekAdjunction_def (f : T ⟶ S)
     [HasWeakSheafify S.bigZariskiTopology (Type w)] [UnivLE.{u, w}] :
     lowerShriekAdjunction f =
       (relocalizationFunctor f).sheafAdjunctionContinuous (Type w)
-        T.smallZariskiTopology S.bigZariskiTopology := sorry
+        T.smallZariskiTopology S.bigZariskiTopology := rfl
 
 /-- The inverse image is a right adjoint whenever lower shriek is available. -/
-theorem inverseImage_isRightAdjoint (f : T ⟶ S)
+theorem inverseImage_isRightAdjoint (f : T ⟶ S) [UnivLE.{u, w}]
     [HasWeakSheafify S.bigZariskiTopology (Type w)] :
-    (inverseImage f).IsRightAdjoint := sorry
+    (inverseImage.{u, w} f).IsRightAdjoint :=
+  (lowerShriekAdjunction f).isRightAdjoint
 
 /-- The direct-image functor presented by cocontinuous Zariski relocalization. -/
 abbrev directImage (f : T ⟶ S) [UnivLE.{u, w}] :
@@ -162,13 +221,13 @@ noncomputable def morphismOfTopoi (f : T ⟶ S)
 @[simp]
 theorem morphismOfTopoi_inverseImage (f : T ⟶ S)
     [HasSheafify T.smallZariskiTopology (Type w)] [UnivLE.{u, w}] :
-    (morphismOfTopoi f)⁻¹ = inverseImage f := sorry
+    (morphismOfTopoi f)⁻¹ = inverseImage f := rfl
 
 /-- The direct-image projection of the bundled Zariski relocalization morphism. -/
 @[simp]
 theorem morphismOfTopoi_pushforward (f : T ⟶ S)
     [HasSheafify T.smallZariskiTopology (Type w)] [UnivLE.{u, w}] :
-    (morphismOfTopoi f).pushforward = directImage f := sorry
+    (morphismOfTopoi f).pushforward = directImage f := rfl
 
 /-- The inverse-image computation through the bundled relocalization morphism. -/
 noncomputable def morphismOfTopoi_inverseImage_objObjIso

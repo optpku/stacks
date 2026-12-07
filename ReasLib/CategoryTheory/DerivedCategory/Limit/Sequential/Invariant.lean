@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
 public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
+public import ReasLib.Algebra.Homology.DerivedCategory.AddCommGrpCat.Sequential
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.DerivedFunctor
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.DerivedFunctor.Grothendieck
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.Pro
 
 @[expose] public section
@@ -16,8 +12,8 @@ public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.Pro
 /-!
 # Pro-Invariance of Sequential Derived Limit
 
-This module isolates the reusable property that a derived inverse-limit model
-sends stagewise pro-isomorphisms to isomorphisms.
+This module isolates the reusable pro-invariance property and states its
+unconditional abelian-group case for the canonical derived inverse-limit functor.
 @stack 091B
 -/
 
@@ -36,7 +32,6 @@ namespace Pro
 
 /-- A model in which total right derived sequential inverse limit is invariant
 under stagewise pro-isomorphisms. -/
-@[stacks 091B]
 class Invariant (A : Type u) [Category.{v} A] [Abelian A]
     [HasDerivedCategory.{wA} A]
     [HasDerivedCategory.{wSys} (SequentialInverseSystem A)]
@@ -46,18 +41,16 @@ class Invariant (A : Type u) [Category.{v} A] [Abelian A]
   /-- Derived inverse limit inverts the stagewise pro-isomorphism property. -/
   isInvertedBy : (isomorphisms A).IsInvertedBy (functor A)
 
-/-- Lemma 15.87.13 (091B), in abstract model form: a stagewise pro-isomorphism is sent to an
-isomorphism by a pro-invariant sequential derived-limit model. -/
+/-- Lemma 15.87.13 (091B): a morphism of derived sequential inverse systems of
+abelian groups whose stagewise pro-morphism is invertible induces an isomorphism
+on total right derived inverse limits. The standard derived-category structures
+and derivability instance are supplied by the imports, with no pro-invariance
+hypothesis. -/
 @[stacks 091B]
 theorem map_isIso
-    [HasDerivedCategory.{wA} A]
-    [HasDerivedCategory.{wSys} (SequentialInverseSystem A)]
-    [HasLimitsOfShape ℕᵒᵖ A]
-    [(lim : SequentialInverseSystem A ⥤ A).Additive]
-    [HasDerivedFunctor A] [Invariant A]
-    {K L : DerivedCategory (SequentialInverseSystem A)} (f : K ⟶ L)
-    (hf : isomorphisms A f) :
-    _root_.CategoryTheory.IsIso ((functor A).map f) := sorry
+    {K L : DerivedCategory (SequentialInverseSystem AddCommGrpCat.{u})} (f : K ⟶ L)
+    (hf : isomorphisms AddCommGrpCat.{u} f) :
+    _root_.CategoryTheory.IsIso ((functor AddCommGrpCat.{u}).map f) := sorry
 
 end Pro
 

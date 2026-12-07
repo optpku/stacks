@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.LocalConditions
@@ -89,6 +83,7 @@ theorem homSurjectivityPreimage_map {U : C} (x y : p.Fiber U) (W : Over U)
       (homSurjectivityPreimage J p χ x y W s I) =
       (homTarget J p χ x y).map (Over.homMk I.f).op s := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The Hom comparison is locally surjective using the stored representative
 cover and the explicit original preimages on every covering arrow. -/
 theorem homMapLocallySurjective {U : C} (x y : p.Fiber U) :
@@ -103,8 +98,25 @@ theorem homMapLocallySurjective {U : C} (x y : p.Fiber U) :
     let I : R.Arrow := ⟨Z.left, f.left, (Sieve.overEquiv_symm_iff _ f).mp hf⟩
     let e : Over.mk (I.f ≫ W.hom) ≅ Z :=
       Over.isoMk (Iso.refl Z.left) ((Category.id_comp Z.hom).trans (Over.w f).symm)
-    exact ⟨(homSource p x y).map e.inv.op
-      (homSurjectivityPreimage J p χ x y W s I), by sorry⟩
+    refine ⟨(homSource p x y).map e.inv.op
+      (homSurjectivityPreimage J p χ x y W s I), ?_⟩
+    have naturality := ConcreteCategory.congr_hom
+      ((CartesianBasedFunctor.HomPresheaf.Chosen.map (comparison J p χ) x y).naturality
+        e.inv.op) (homSurjectivityPreimage J p χ x y W s I)
+    change (CartesianBasedFunctor.HomPresheaf.Chosen.map (comparison J p χ) x y).app (op Z)
+        ((homSource p x y).map e.inv.op (homSurjectivityPreimage J p χ x y W s I)) =
+      (homTarget J p χ x y).map e.inv.op
+        ((CartesianBasedFunctor.HomPresheaf.Chosen.map (comparison J p χ) x y).app _
+          (homSurjectivityPreimage J p χ x y W s I)) at naturality
+    refine naturality.trans ?_
+    refine (congrArg ((homTarget J p χ x y).map e.inv.op)
+      (homSurjectivityPreimage_map J p χ x y W s I)).trans ?_
+    have he : e.inv ≫ (Over.homMk I.f : Over.mk (I.f ≫ W.hom) ⟶ W) = f := by
+      ext
+      change 𝟙 Z.left ≫ f.left = f.left
+      exact Category.id_comp _
+    rw [← Functor.map_comp_apply, ← op_comp, he]
+    rfl
 
 /-- Equality of comparison images is exactly local equality of original
 arrows: native realization and the prestack unit are faithful, and the
@@ -156,6 +168,7 @@ theorem homInjectivityCover_equal {U : C} (x y : p.Fiber U) (W : Over U)
     (homSource p x y).map (Over.homMk I.f : Over.mk (I.f ≫ W.hom) ⟶ W).op s =
       (homSource p x y).map (Over.homMk I.f : Over.mk (I.f ≫ W.hom) ⟶ W).op t := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The Hom comparison is locally injective on the actual original equality sieve. -/
 theorem homMapLocallyInjective {U : C} (x y : p.Fiber U) :
     Presheaf.IsLocallyInjective (J.over U)
@@ -172,8 +185,13 @@ theorem homMapLocallyInjective {U : C} (x y : p.Fiber U) :
     let e : Over.mk (f.left ≫ W.unop.hom) ≅ Z :=
       Over.isoMk (Iso.refl Z.left) ((Category.id_comp Z.hom).trans (Over.w f).symm)
     have transported := congrArg ((homSource p x y).map e.inv.op) localEq
-    exact (show (homSource p x y).map f.op s = _ from by sorry).trans
-      (transported.trans (by sorry))
+    have he : e.inv ≫
+        (Over.homMk f.left : Over.mk (f.left ≫ W.unop.hom) ⟶ W.unop) = f := by
+      ext
+      change 𝟙 Z.left ≫ f.left = f.left
+      exact Category.id_comp _
+    change (homSource p x y).map f.op s = (homSource p x y).map f.op t
+    simpa only [← Functor.map_comp_apply, ← op_comp, he] using transported
 
 /-- Both local Hom conditions retain their actual covers and original preimages. -/
 theorem comparisonHomwise :

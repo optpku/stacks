@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.FinitePresentation
@@ -97,9 +91,10 @@ variable {K : DerivedCategory (ModuleCat A)}
 /-- Lemma 15.85.6 (Stacks `0E1U`): the forward direction of Lemma 15.85.4 (Stacks `0DHV`), used in Lemma 15.85.6
 (Stacks `0E1U`): over a flat algebra, a pseudo-coherent object of finite Tor dimension over the
 base has a bounded model that is termwise flat over the base and termwise finitely presented over
-the algebra.  Finite presentation of `R → A` is not needed in this direction. -/
+the algebra. The relative-perfect predicate uses the source domain of flat finitely presented
+algebras; the pseudo-coherent producer above retains the more general forward direction. -/
 @[stacks 0E1U "finitely presented bounded relatively flat model"]
-theorem exists_flat_finitePresentation_model [Module.Flat R A]
+theorem exists_flat_finitePresentation_model [Module.Flat R A] [Algebra.FinitePresentation R A]
     (hK : IsPerfectOver R K) :
     ∃ (F : CochainComplex (ModuleCat A) ℤ)
       (e : DerivedCategory.Q.obj F ≅ K),

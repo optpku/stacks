@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
@@ -26,11 +20,6 @@ namespace YxInv
 /-- The localization `k[x, y, x⁻¹]` of `k[x, y]` away from `X 0`. -/
 abbrev xyAwayX (k : Type u) [CommRing k] : Type u :=
   Away (X 0 : MvPolynomial (Fin 2) k)
-
-/-- The `k`-algebra structure on `k[x, y, x⁻¹]` induced by the polynomial algebra. -/
-instance instAlgebra {k : Type u} [CommRing k] : Algebra k (xyAwayX k) :=
-  ((algebraMap (MvPolynomial (Fin 2) k) (xyAwayX k)).comp
-    (algebraMap k (MvPolynomial (Fin 2) k))).toAlgebra
 
 /-- The element `yx⁻¹` in the localization `k[x, y, x⁻¹]`. -/
 def yxInv (k : Type u) [CommRing k] : xyAwayX k :=
@@ -58,11 +47,11 @@ def yxInvInclusion (k : Type u) [CommRing k] :
     MvPolynomial (Fin 2) k →ₐ[k] YxInvRing k :=
   (yDivXToLocalization k).rangeRestrict.comp (yDivX k)
 
-end YxInv
-
 /-- The image of the inclusion is `D(x) ∪ V(x, y)` on prime spectra. -/
 theorem yxInvInclusion_comap_range (k : Type u) [Field k] [IsAlgClosed k] :
     Set.range (comap (YxInv.yxInvInclusion k).toRingHom) =
       (basicOpen (X 0 : MvPolynomial (Fin 2) k) :
           Set (PrimeSpectrum (MvPolynomial (Fin 2) k))) ∪
         PrimeSpectrum.zeroLocus ({X 0, X 1} : Set (MvPolynomial (Fin 2) k)) := sorry
+
+end YxInv

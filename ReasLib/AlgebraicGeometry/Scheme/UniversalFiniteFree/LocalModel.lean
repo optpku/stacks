@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.UniversalFiniteFree.SyntomicLocus
@@ -15,10 +9,14 @@ open scoped AlgebraicGeometry
 
 namespace UniversalFiniteFreeAlgebra
 
-/-- Every finite syntomic morphism is locally a cartesian base change of the
-universal finite free family over its syntomic locus. -/
+/-- Near a target point with nonempty fibre, every finite syntomic morphism is
+a cartesian base change of the universal finite free family over its syntomic locus.
+
+Stacks Project, Tag 0FL4, omits the nonempty-fibre hypothesis. It is needed because
+the universal family in Tag 0FKZ has positive rank (`d ≥ 1`); the empty morphism
+over a nonempty base is finite syntomic but has no such local model. -/
 theorem exists_localModel {X Y : Scheme.{0}} (f : Y ⟶ X)
-    [IsFinite f] [Syntomic f] (x : X) :
+    [IsFinite f] [Syntomic f] (x : X) (hx_f : x ∈ Set.range f) :
     ∃ (d : ℕ+) (U : X.Opens) (hx : x ∈ U)
       (U_d : (baseScheme d).Opens)
       (hU_d : ∀ {T : Scheme.{0}} (g : T ⟶ baseScheme d),

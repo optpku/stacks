@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized.CohenMacaulayRing
@@ -23,16 +17,16 @@ namespace CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex
 @[stacks 0AWS] #check (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.cohenMacaulay_tfae :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H),
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
       let d := ((ringKrullDim A).unbotD 0).toNat
       List.TFAE
         [ Module.CohenMacaulay A A
         , ∃ i : ℤ, DerivedCategory.concentrated (ModuleCat.{u} A) i ω
         , Nonempty
             (ω ≅ ((DerivedCategory.singleFunctor (ModuleCat.{u} A) 0).obj
-              (dualizingModule H ω hω))⟦(d : ℤ)⟧)
+              (dualizingModule C ω hω))⟦(d : ℤ)⟧)
         ])
 
 /- The maximal Cohen--Macaulay consequence for the promoted dualizing module. -/
@@ -40,11 +34,11 @@ namespace CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.dualizingModuleMaximalCohenMacaulay :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H)
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C)
       [Module.CohenMacaulay A A],
-      Module.MaximalCohenMacaulay A (dualizingModule H ω hω))
+      Module.MaximalCohenMacaulay A (dualizingModule C ω hω))
 
 end CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex
 

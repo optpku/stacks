@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -19,7 +13,7 @@ This leaf records the stable Nagata-ring consequences of finite-type and
 quasi-finite algebra structures.
 -/
 
-universe u v
+universe u v w
 
 namespace NagataRing
 
@@ -45,9 +39,9 @@ namespace UniversallyJapaneseRing
 /-- Lemma 10.162.3, tag `0351`: a ring is universally Japanese when every finite-type
 domain algebra over it is `N-1`. -/
 @[stacks 0351]
-theorem of_forall_finiteType_isN1 {R : Type u} [CommRing R]
-    (h : ∀ (S : Type v) [CommRing S] [Algebra R S] [Algebra.FiniteType R S] [IsDomain S],
+theorem of_forall_finiteType_isN1 {R : Type w} [CommRing R]
+    (h : ∀ (S : Type w) [CommRing S] [Algebra R S] [Algebra.FiniteType R S] [IsDomain S],
       IsN1Ring S) :
-    UniversallyJapaneseRing.{u, v} R := sorry
+    UniversallyJapaneseRing R := sorry
 
 end UniversallyJapaneseRing

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -68,9 +62,11 @@ variable {X : Scheme.{u}} {Λ : Type w} [CommRing Λ] [IsNoetherianRing Λ]
     [∀ n : ℕ, HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ (n + 1)))]
     [∀ n : ℕ, HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ (n + 1))))]
-    [∀ n : ℕ, (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n + 1))) X).Additive]
+    [∀ n : ℕ, (proEtModuleExtendScalars.{u, w, w}
+      (Ideal.Quotient.mk (I ^ (n + 1))) X).Additive]
     [∀ n : ℕ, (Functor.Homotopy.toDerived
-      (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n + 1))) X)).HasLeftDerivedFunctor
+      (proEtModuleExtendScalars.{u, w, w}
+        (Ideal.Quotient.mk (I ^ (n + 1))) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (ComplexShape.up ℤ))]
     [∀ U : X.ProEt, @DerivedTensor.Right.Has

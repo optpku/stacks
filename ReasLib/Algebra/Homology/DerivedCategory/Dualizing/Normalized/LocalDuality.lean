@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.InternalHom
@@ -26,14 +20,15 @@ namespace CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex
 
 /-- For a Noetherian local ring with normalized dualizing complex `ω` and an
 injective hull `E` of the residue field, derived completion of `RHom_A(K, ω)`
-is isomorphic to `RHom_A(RΓ_Z(K), E[0])` for every `K` in `D(A)`. -/
+is isomorphic to `RHom_A(RΓ_Z(K), E[0])` for every `K` in `D(A)`.
+Normalization is with respect to canonical module `RHom`, using the explicit compatible
+closed presentation `C`. -/
 theorem localDuality
     (A E : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [AddCommGroup E] [Module A E] [Module.Injective A E]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    [BraidedCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex H)
+    (C : CanonicalClosedPresentation (A := A))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex C.comparison.closed)
     (ι : IsLocalRing.ResidueField A →ₗ[A] E) (hι : ι.IsInjectiveHull)
     (RΓZ : DerivedCategory (ModuleCat A) ⥤
       IdealPowerTorsion (IsLocalRing.maximalIdeal A))
@@ -47,14 +42,14 @@ theorem localDuality
           (ModuleCat.single0 (ModuleCat.of A E))) := sorry
 
 /-- For a Noetherian local ring with normalized dualizing complex, the completed Ext modules of
-coherent derived objects are canonically dual to their local cohomology modules. -/
+coherent derived objects are canonically dual to their local cohomology modules.
+The dualizing and normalization hypotheses use canonical module `RHom`. -/
 theorem completedExtIsoLocalCohomologyDual
     (A E : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [AddCommGroup E] [Module A E] [Module.Injective A E]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    [BraidedCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex H)
+    (C : CanonicalClosedPresentation (A := A))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex C.comparison.closed)
     (ι : IsLocalRing.ResidueField A →ₗ[A] E) (hι : ι.IsInjectiveHull)
     (RΓZ : DerivedCategory (ModuleCat A) ⥤
       IdealPowerTorsion (IsLocalRing.maximalIdeal A))

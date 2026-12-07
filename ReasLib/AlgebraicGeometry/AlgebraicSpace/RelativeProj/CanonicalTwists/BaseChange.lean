@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.CanonicalTwists.Twist
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.CanonicalTwists.Algebra
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.CanonicalTwists.Pushforward
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.CanonicalBaseChange
@@ -165,14 +160,14 @@ def pushforwardSection (U : affineEtaleSite (toAlgebraicSpace F hF)) (n : ℤ)
 
 /-- The concrete module map on the dense affine basis. -/
 def basisDirectMap (n : ℤ) :
-    ((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).obj (obj F hF n) ⟶
-    ((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).obj
+    (affineRestriction (toAlgebraicSpace F hF)).obj (obj F hF n) ⟶
+    (affineRestriction (toAlgebraicSpace F hF)).obj
       ((Modules.pushforward (map g hAlg hF hF')).obj (obj F' hF' n)) where
   val :=
     { app := fun U ↦ by
-        let M := (((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).obj
+        let M := ((affineRestriction (toAlgebraicSpace F hF)).obj
           (obj F hF n)).val.obj U
-        let N := (((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).obj
+        let N := ((affineRestriction (toAlgebraicSpace F hF)).obj
           ((Modules.pushforward (map g hAlg hF hF')).obj (obj F' hF' n))).val.obj U
         exact @ModuleCat.ofHom ((affineStructureSheaf (toAlgebraicSpace F hF)).obj.obj U) _ M N
           M.isAddCommGroup M.isModule N.isAddCommGroup N.isModule
@@ -184,7 +179,7 @@ def basisDirectMap (n : ℤ) :
 /-- Descent through the actual fully faithful restriction functor. -/
 def directMap (n : ℤ) : obj F hF n ⟶
     (Modules.pushforward (map g hAlg hF hF')).obj (obj F' hF' n) :=
-  ((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).preimage
+  (affineRestrictionFullyFaithful (toAlgebraicSpace F hF)).preimage
     (basisDirectMap g hAlg hF hF' n)
 
 /-- The requested pullback morphism is the actual adjoint of the specified direct-image map. -/
@@ -207,7 +202,7 @@ theorem directMap_atGraph (U : affineEtaleSite (toAlgebraicSpace F hF))
     directImageAtGraph (map g hAlg hF hF') (obj F' hF' n) U.obj V j
       ((directMap g hAlg hF hF' n).val.app (op U.obj) x) =
         sectionComponent g hAlg hF hF' U V j n x := by
-  have h := ((affineInclusionRingedHom (toAlgebraicSpace F hF)).modulePushforward).map_preimage
+  have h := (affineRestrictionFullyFaithful (toAlgebraicSpace F hF)).map_preimage
     (basisDirectMap g hAlg hF hF' n)
   have hx := congrArg (fun q ↦ q.val.app (op U) x) h
   change (directMap g hAlg hF hF' n).val.app (op U.obj) x =

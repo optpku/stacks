@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.RingedSquare
@@ -18,8 +12,9 @@ import StacksCheckRecall
 /-! The lisse-étale and flat-fppf inclusions are fully faithful, continuous and
 cocontinuous. Their induced (ringed) topoi morphisms have restriction inverse
 image, left adjoints on sets and abelian groups, invertible adjunction maps,
-and flat module pullback. The explicit sheafification, sheaf-composition and
-Kan-extension hypotheses stand for the Stacks bounded-site size convention. -/
+and flat module pullback under the displayed hypotheses. These are genuine
+original-universe endpoint inputs. The final checks expose the supplied
+lifted coefficient model on the same geometric sites. -/
 
 @[expose] public section
 open AlgebraicGeometry AlgebraicGeometry.GroupoidsOver CategoryTheory
@@ -566,5 +561,17 @@ variable [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
   (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X) : ∀ F : Sheaf (flatFppfTopology X) AddCommGrpCat.{u},
     IsIso ((flatFppfAbelianLowerShriek.adjunction X).unit.app F))
 end
+
+/- The fixed geometric sites also admit a supplied coefficient model. The
+original sheaves embed fully faithfully, with explicit restriction comparisons
+in `Sites.SmallCoefficients`; the coefficient universe is the only enlargement. -/
+@[stacks 0788] #check @SmallCoefficients.lisseEtaleToposHom
+@[stacks 0788] #check @SmallCoefficients.flatFppfToposHom
+@[stacks 0788] #check @SmallCoefficients.lisseEtaleLowerShriekAdjunction
+@[stacks 0788] #check @SmallCoefficients.flatFppfLowerShriekAdjunction
+@[stacks 0788] #check @SmallCoefficients.lisseEtaleAbelianLowerShriekAdjunction
+@[stacks 0788] #check @SmallCoefficients.flatFppfAbelianLowerShriekAdjunction
+@[stacks 0788] #check @SmallCoefficients.lisseEtaleRingedToposHom
+@[stacks 0788] #check @SmallCoefficients.flatFppfRingedToposHom
 
 end AlgebraicGeometry.AlgebraicStack

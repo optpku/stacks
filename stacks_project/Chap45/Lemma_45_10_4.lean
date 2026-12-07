@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.EulerCharacteristic
@@ -87,8 +81,8 @@ the diagonal self-intersection and of the top Chern class of the tangent sheaf. 
                 (@SchemeOverField.closedPoint_relativeDimensionFunction_eq_zero k _
                   (T.scheme.obj (product X X))
                   (T.projective (product X X)).isProper.toLocallyOfFiniteType p))) →
-      (∑ i : Fin (2 * d + 1), (-1 : ℤ) ^ (i : ℕ) *
-        (Module.finrank F (Hgrade X (i : ℤ)) : ℤ)) =
+      (∑ᶠ i : ℤ, (-1 : ℤ) ^ i.natAbs *
+        (Module.finrank F (Hgrade X i) : ℤ)) =
       @ChowGroup.degree k _ (T.scheme.obj (product X X))
         (T.projective (product X X)).isProper
         (chowTopEquivProduct diagonalSelfIntersection))
@@ -106,24 +100,10 @@ the diagonal self-intersection and of the top Chern class of the tangent sheaf. 
     (diagonalSelfIntersection_eq_square : (diagonalSelfIntersection : CH (product X X)) = diagonalCycle * diagonalCycle)
     (tangentTopChernCap : CHgrade X (d : ℤ))
     (diagonalSelfIntersection_eq_pushforward_topChern :
-      (diagonalSelfIntersection : CH (product X X)) = cyclePushforward diagonal tangentTopChernCap)
-    (chowTopEquivProduct : CHgrade (product X X) ((d + d : ℕ) : ℤ) ≃+
-      @ChowGroup (T.scheme.obj (product X X)).left
-        (@LocallyOfFiniteType.isLocallyNoetherian _ _ (T.scheme.obj (product X X)).hom
-          (T.projective (product X X)).isProper.toLocallyOfFiniteType inferInstance)
-        ((T.scheme.obj (product X X)).hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ 0))
-        (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction _ _ (T.scheme.obj (product X X)).hom inferInstance
-          (T.projective (product X X)).isProper.toLocallyOfFiniteType (fun _ : Spec (CommRingCat.of k) ↦ 0) inferInstance) 0)
-    (chowTopEquivX : CHgrade X (d : ℤ) ≃+
-      @ChowGroup (T.scheme.obj X).left
-        (@LocallyOfFiniteType.isLocallyNoetherian _ _ (T.scheme.obj X).hom
-          (T.projective X).isProper.toLocallyOfFiniteType inferInstance)
-        ((T.scheme.obj X).hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ 0))
-        (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction _ _ (T.scheme.obj X).hom inferInstance
-          (T.projective X).isProper.toLocallyOfFiniteType (fun _ : Spec (CommRingCat.of k) ↦ 0) inferInstance) 0),
+      (diagonalSelfIntersection : CH (product X X)) = cyclePushforward diagonal tangentTopChernCap),
     @ChowGroup.degree k _ (T.scheme.obj (product X X)) (T.projective (product X X)).isProper
-        (chowTopEquivProduct diagonalSelfIntersection) =
+        (T.chowTopEquiv (T.product_isNonemptyEquidimensional hX hX) diagonalSelfIntersection) =
       @ChowGroup.degree k _ (T.scheme.obj X) (T.projective X).isProper
-        (chowTopEquivX tangentTopChernCap))
+        (T.chowTopEquiv hX tangentTopChernCap))
 
 end WeilCohomology.SchemeClassicalTheory

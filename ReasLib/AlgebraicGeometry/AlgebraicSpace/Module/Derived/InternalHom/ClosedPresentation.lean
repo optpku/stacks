@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Closed.Functoriality
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Monoidal
+public import ReasLib.Algebra.Homology.DerivedCategory.Monoidal.KFlat
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.ProjectionFormula.Cohomology
 
 /-! # Derived Hom in a chosen closed presentation -/
@@ -43,12 +38,14 @@ theorem extTarget_eq (f : X ⟶ B) (H : MonoidalClosed (ModuleDerived X))
       (ihomOf H E).obj (DerivedCategory.Q.obj (complexTensorPullback f G F)) :=
   rfl
 
-/-- Strong monoidality of the homotopy localization of `D(𝒪_Y)`, used to compare
-fixed-right derived tensor with the ambient monoidal tensor on `ModuleDerived Y`. -/
+/-- Compatibility of the chosen tensor on `ModuleDerived Y` with derived tensor:
+the localization from K-flat homotopy objects is strong monoidal.  On these objects,
+ordinary totalized tensor computes derived tensor.  This is supplied by
+`DerivedCategory.KFlat.localizationMonoidal` for the K-flat localization monoidal
+structure; no strong monoidality is required of unrestricted homotopy localization. -/
 abbrev localizationMonoidal (Y : AlgebraicSpace S)
     [MonoidalCategory (ModuleDerived Y)] :=
-  (DerivedTensor.Right.localization :
-    HomotopyCategory (Modules Y) (up ℤ) ⥤ ModuleDerived Y).Monoidal
+  (DerivedCategory.KFlat.localizationFunctor (C := Modules Y)).Monoidal
 
 /-- Induced map on `ihom(E, Q(G ⊗ f^* -))` from a morphism of modules on `B`. -/
 def extTargetMap (f : X ⟶ B) (H : MonoidalClosed (ModuleDerived X)) (E : ModuleDerived X)

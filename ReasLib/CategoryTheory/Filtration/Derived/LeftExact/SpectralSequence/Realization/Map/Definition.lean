@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Object
@@ -24,7 +18,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -37,7 +31,7 @@ namespace Realization
 and its induced spectral-sequence morphism. -/
 @[stacks 015W "map of finite filtered right-derived spectral sequences"]
 structure Map {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} (f : K ⟶ L)
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (f : K ⟶ L)
     (S : Realization T K) (R : Realization T L) where
   /-- The morphism between the chosen strict filtered-injective resolutions. -/
   resolutionMap : Resolution.Map f S.resolution R.resolution
@@ -51,7 +45,7 @@ structure Map {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The filtered-model component of a finite right-derived realization map. -/
 @[stacks 015W "filtered component of a finite right-derived realization map"]
 noncomputable abbrev Map.filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     S.filtered ⟶ R.filtered :=
   modelMap T m.resolutionMap
@@ -59,7 +53,7 @@ noncomputable abbrev Map.filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The spectral-sequence component of a finite right-derived realization map. -/
 @[stacks 015W "spectral-sequence component of a finite right-derived realization map"]
 noncomputable abbrev Map.sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     S.sequence ⟶ R.sequence :=
   m.associationMap.hom
@@ -70,7 +64,7 @@ namespace Map
 compatibility data. -/
 @[stacks 015W "constructor for a finite filtered right-derived realization map"]
 def ofResolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L}
     (m : Resolution.Map f S.resolution R.resolution)
     (hm : Model.Comparison.IsCompatible T m S.comparison R.comparison)
@@ -84,7 +78,7 @@ def ofResolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
 map after choosing the propositionally unique compatible association morphism. -/
 @[stacks 015W "existence of a finite filtered right-derived realization map"]
 theorem nonemptyOfResolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L}
     (m : Resolution.Map f S.resolution R.resolution)
     (hm : Model.Comparison.IsCompatible T m S.comparison R.comparison) :
@@ -93,7 +87,7 @@ theorem nonemptyOfResolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Naturality of the derived first-page comparison for a finite realization map. -/
 @[stacks 015W "naturality square for the finite filtered right-derived first page"]
 theorem pageOneSq {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     ∀ p q : ℤ,
       CommSq ((m.associationMap.hom.hom 1).f (p, q))
@@ -103,7 +97,7 @@ theorem pageOneSq {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Naturality of the derived abutment comparison for a finite realization map. -/
 @[stacks 015W "naturality square for the finite filtered right-derived abutment"]
 theorem targetSq {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     ∀ n : ℤ,
       CommSq
@@ -115,14 +109,14 @@ theorem targetSq {T : A ⥤ₗ B} [EnoughInjectives A]
 chosen strict filtered-injective resolutions. -/
 @[ext, stacks 015W "extensionality of maps of finite filtered right-derived spectral sequences"]
 theorem ext {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} {m n : Map f S R}
     (h : m.resolutionMap.hom = n.resolutionMap.hom) : m = n := sorry
 
 /-- Equation form of first-page naturality for a finite right-derived realization map. -/
 @[reassoc, stacks 015W "finite filtered right-derived first-page naturality"]
 theorem pageOne_hom {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (p q : ℤ) :
     (m.sequenceMap.hom 1).f (p, q) ≫ (R.pageOneIso p q).hom =
       (S.pageOneIso p q).hom ≫ PageOne.map T f p q := sorry
@@ -130,7 +124,7 @@ theorem pageOne_hom {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Equation form of abutment naturality for a finite right-derived realization map. -/
 @[reassoc, stacks 015W "finite filtered right-derived abutment naturality"]
 theorem target_hom {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (n : ℤ) :
     HomologicalComplex.homologyMap (FilteredComplex.underlyingMap m.filteredMap) n ≫
         (R.targetIso n).hom =
@@ -139,7 +133,7 @@ theorem target_hom {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Inverse naturality of the first-page comparison for a finite right-derived realization map. -/
 @[reassoc, stacks 015W "inverse naturality of the finite filtered right-derived first page"]
 theorem pageOne_inv_naturality {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (p q : ℤ) :
     PageOne.map T f p q ≫ (R.pageOneIso p q).inv =
       (S.pageOneIso p q).inv ≫ (m.sequenceMap.hom 1).f (p, q) := sorry
@@ -147,7 +141,7 @@ theorem pageOne_inv_naturality {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Inverse naturality of the abutment comparison for a finite right-derived realization map. -/
 @[reassoc, stacks 015W "inverse naturality of the finite filtered right-derived abutment"]
 theorem target_inv_naturality {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (n : ℤ) :
     Abutment.map T f n ≫ (R.targetIso n).inv =
       (S.targetIso n).inv ≫
@@ -157,7 +151,7 @@ theorem target_inv_naturality {T : A ⥤ₗ B} [EnoughInjectives A]
 comparisons recovers the underlying page component. -/
 @[reassoc, stacks 015W "computation of the finite filtered first-page map"]
 theorem pageOne_naturality_inv {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (p q : ℤ) :
     (S.pageOneIso p q).hom ≫ PageOne.map T f p q ≫
         (R.pageOneIso p q).inv =
@@ -167,7 +161,7 @@ theorem pageOne_naturality_inv {T : A ⥤ₗ B} [EnoughInjectives A]
 derived first-page map. -/
 @[reassoc, stacks 015W "target-map computation of a finite filtered right-derived first page"]
 theorem pageOne_target_map {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (p q : ℤ) :
     (S.pageOneIso p q).inv ≫
         (m.sequenceMap.hom 1).f (p, q) ≫
@@ -178,7 +172,7 @@ theorem pageOne_target_map {T : A ⥤ₗ B} [EnoughInjectives A]
 of the finite filtered model. -/
 @[reassoc, stacks 015W "computation of the finite filtered abutment map"]
 theorem target_naturality_inv {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (n : ℤ) :
     (S.targetIso n).hom ≫ Abutment.map T f n ≫
         (R.targetIso n).inv =
@@ -188,7 +182,7 @@ theorem target_naturality_inv {T : A ⥤ₗ B} [EnoughInjectives A]
 derived abutment map. -/
 @[reassoc, stacks 015W "target-map computation of a finite filtered right-derived abutment"]
 theorem target_map {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (n : ℤ) :
     (S.targetIso n).inv ≫
         HomologicalComplex.homologyMap (FilteredComplex.underlyingMap m.filteredMap) n ≫
@@ -198,4 +192,4 @@ theorem target_map {T : A ⥤ₗ B} [EnoughInjectives A]
 end Map
 end Realization
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

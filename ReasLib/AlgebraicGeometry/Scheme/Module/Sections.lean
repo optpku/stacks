@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -12,6 +6,8 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Sections.Basic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Sections.Subobject
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.GlobalSections.Restriction
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TopSections
+public import ReasLib.AlgebraicGeometry.Scheme.Sheaf.AffineBasis
+public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -37,6 +33,103 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X Y : Scheme.{u}}
+
+namespace Hom
+
+variable {M N : X.Modules}
+
+/-- Module morphisms are determined by their values on the affine basis. -/
+theorem ext_affineBasis (f g : M ⟶ N)
+    (h : ∀ U : X.affineOpens, f.app U.1 = g.app U.1) : f = g := by
+  apply (toPresheaf X).map_injective
+  exact TopCat.Sheaf.hom_ext M.presheaf
+    (⟨N.presheaf, N.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X.toTopCat)
+    (AffineSheaf.affineBasis X) h
+
+variable
+    (f : ∀ U : X.affineOpens, Γ(M, U.1) →ₗ[Γ(X, U.1)] Γ(N, U.1))
+    (hf : ∀ (U V : X.affineOpens) (i : U.1 ⟶ V.1) (s : Γ(M, V.1)),
+      f U (M.presheaf.map i.op s) = N.presheaf.map i.op (f V s))
+
+set_option backward.privateInPublic true in
+/-- Forget scalars before extending a compatible family from the affine basis. -/
+private def affineBasisAdditiveMap :
+    (AffineSheaf.affineInclusion X).op ⋙ M.presheaf ⟶
+      (AffineSheaf.affineInclusion X).op ⋙ N.presheaf where
+  app U := AddCommGrpCat.ofHom (f U.unop).toAddMonoidHom
+  naturality {U V} i := by
+    ext s
+    exact hf V.unop U.unop ((AffineSheaf.affineInclusion X).map i.unop) s
+
+set_option backward.privateInPublic true in
+private def affineBasisExtension : M.presheaf ⟶ N.presheaf :=
+  TopCat.Sheaf.restrictHomEquivHom M.presheaf
+    (⟨N.presheaf, N.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X.toTopCat)
+    (AffineSheaf.affineBasis X) (affineBasisAdditiveMap f hf)
+
+set_option backward.privateInPublic true in
+private theorem affineBasisExtension_app (U : X.affineOpens) :
+    (affineBasisExtension f hf).app (op U.1) =
+      AddCommGrpCat.ofHom (f U).toAddMonoidHom :=
+  TopCat.Sheaf.extend_hom_app _ _ (AffineSheaf.affineBasis X) _ U
+
+set_option backward.privateInPublic true in
+/-- Linearity of the additive extension is local on the affine basis. -/
+private theorem affineBasisExtension_smul (U : X.Opens)
+    (r : Γ(X, U)) (s : Γ(M, U)) :
+    (affineBasisExtension f hf).app (op U) (r • s) =
+      r • (affineBasisExtension f hf).app (op U) s := by
+  obtain ⟨ι, V, hV⟩ := (AffineSheaf.affineBasis X).exists_iSup_eq U
+  let i : ∀ k : ι, (V k).1 ⟶ U :=
+    fun k ↦ homOfLE (hV ▸ le_iSup (fun k ↦ (V k).1) k)
+  apply TopCat.Sheaf.eq_of_locally_eq'
+    (⟨N.presheaf, N.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X.toTopCat)
+    (fun k ↦ (V k).1) U i (le_of_eq hV)
+  intro k
+  change N.presheaf.map (i k).op
+      ((affineBasisExtension f hf).app (op U) (r • s)) =
+    N.presheaf.map (i k).op (r • (affineBasisExtension f hf).app (op U) s)
+  have hn (t : Γ(M, U)) :
+      N.presheaf.map (i k).op ((affineBasisExtension f hf).app (op U) t) =
+        (affineBasisExtension f hf).app (op (V k).1) (M.presheaf.map (i k).op t) :=
+    (CategoryTheory.congr_fun ((affineBasisExtension f hf).naturality (i k).op) t).symm
+  rw [hn, N.map_smul, hn, M.map_smul, affineBasisExtension_app]
+  exact (f (V k)).map_smul _ _
+
+-- The exposed constructor retains its private additive implementation.
+set_option backward.privateInPublic true in
+/-- A compatible family of section maps, linear over the structure ring on every
+affine open, extends canonically to a morphism of arbitrary scheme modules.
+No quasi-coherence assumption is needed. -/
+noncomputable def ofAffineBasisSections : M ⟶ N :=
+  ⟨PresheafOfModules.homMk (affineBasisExtension f hf)
+    (fun U ↦ affineBasisExtension_smul f hf U.unop)⟩
+
+/-- The extension has the prescribed value on every affine open. -/
+@[simp]
+theorem ofAffineBasisSections_app (U : X.affineOpens) :
+    (ofAffineBasisSections f hf).app U.1 =
+      AddCommGrpCat.ofHom (f U).toAddMonoidHom :=
+  affineBasisExtension_app f hf U
+
+/-- The sectionwise computation rule for the affine-basis extension. -/
+@[simp]
+theorem ofAffineBasisSections_app_apply (U : X.affineOpens) (s : Γ(M, U.1)) :
+    (ofAffineBasisSections f hf).app U.1 s = f U s := by
+  rw [ofAffineBasisSections_app]
+  rfl
+
+/-- The prescribed affine section maps uniquely determine the extension. -/
+theorem ofAffineBasisSections_unique (g : M ⟶ N)
+    (hg : ∀ (U : X.affineOpens) (s : Γ(M, U.1)), g.app U.1 s = f U s) :
+    g = ofAffineBasisSections f hf := by
+  apply ext_affineBasis
+  intro U
+  ext s
+  rw [ofAffineBasisSections_app_apply]
+  exact hg U s
+
+end Hom
 
 /-- The section submodule on an affine open cut out by a subobject of a scheme module. -/
 @[stacks 01YL "submodule of affine-open sections associated to a subobject",

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Endofunctor.MonadResolution.Construction
@@ -43,7 +37,11 @@ noncomputable def cosimplicialResolution.coaugmentation :
 /-- The canonical monad-resolution coaugmentation is the unit in degree zero. -/
 @[simp, stacks 0G5N "degree-zero component of the monad resolution coaugmentation"]
 theorem cosimplicialResolution.coaugmentation.app_zero :
-    (cosimplicialResolution.coaugmentation T).app ⦋0⦌ = T.η := sorry
+    (cosimplicialResolution.coaugmentation T).app ⦋0⦌ = T.η := by
+  rw [cosimplicialResolution.coaugmentation,
+    EndofunctorResolution.CosimplicialRealization.coaugmentation.app_zero]
+  change T.η ≫ 𝟙 _ = T.η
+  exact Category.comp_id _
 
 /-- The canonical augmented cosimplicial object belonging to a monad resolution. -/
 @[stacks 0G5N "augmented monad cosimplicial resolution"]
@@ -55,18 +53,21 @@ noncomputable def cosimplicialResolution.augmented :
 /-- The point of the canonical augmented monad resolution is the identity endofunctor. -/
 @[simp, stacks 0G5N "point of the augmented monad resolution"]
 theorem cosimplicialResolution.augmented.left :
-    (cosimplicialResolution.augmented T).left = 𝟭 C := sorry
+    (cosimplicialResolution.augmented T).left = 𝟭 C := by
+  rfl
 
 /-- The cosimplicial component of the augmented monad resolution is its resolution. -/
 @[simp, stacks 0G5N "cosimplicial component of the augmented monad resolution"]
 theorem cosimplicialResolution.augmented.right :
-    (cosimplicialResolution.augmented T).right = T.cosimplicialResolution := sorry
+    (cosimplicialResolution.augmented T).right = T.cosimplicialResolution := by
+  rfl
 
 /-- The map of the augmented monad resolution is its canonical coaugmentation. -/
 @[simp, stacks 0G5N "map of the augmented monad resolution"]
 theorem cosimplicialResolution.augmented.hom :
     (cosimplicialResolution.augmented T).hom =
-      cosimplicialResolution.coaugmentation T := sorry
+      cosimplicialResolution.coaugmentation T := by
+  rfl
 
 variable {T : Monad C}
 
@@ -76,7 +77,18 @@ theorem Realizes.augmentedIso.w {U : CosimplicialObject (C ⥤ C)}
     (hU : T.Realizes U) :
     (CosimplicialObject.const (C ⥤ C)).map (𝟙 (𝟭 C)) ≫
         (cosimplicialResolution.augmented T).hom =
-      hU.augmented.hom ≫ (Realizes.iso hU).hom := sorry
+      hU.augmented.hom ≫ (Realizes.iso hU).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    rw [Functor.map_id, Category.id_comp]
+    apply NatTrans.ext
+    funext Δ
+    change (T.η ≫ 𝟙 _) ≫ T.cosimplicialResolution.map (SimplexCategory.const ⦋0⦌ Δ 0) =
+      ((T.η ≫ (hU.objIso 0).inv) ≫ U.map (SimplexCategory.const ⦋0⦌ Δ 0)) ≫
+        (Realizes.iso hU).hom.app Δ
+    simp only [Category.comp_id]
+    rw [Category.assoc, Category.assoc, NatTrans.naturality,
+      Realizes.iso_hom_app]
+    simp only [Iso.inv_hom_id_assoc]
 
 /-- A realization, together with its unit-induced coaugmentation, is canonically isomorphic to
 the augmented cosimplicial resolution of the monad. -/
@@ -101,25 +113,29 @@ noncomputable def Realizes.augmentedIso.map
 @[simp, stacks 0G5N "point component of the augmented cosimplicial realization isomorphism"]
 theorem Realizes.augmentedIso.hom_left {U : CosimplicialObject (C ⥤ C)}
     (hU : T.Realizes U) :
-    (Realizes.augmentedIso hU).hom.left = 𝟙 (𝟭 C) := sorry
+    (Realizes.augmentedIso hU).hom.left = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- The forward cosimplicial component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "cosimplicial component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.hom_right {U : CosimplicialObject (C ⥤ C)}
     (hU : T.Realizes U) :
-    (Realizes.augmentedIso hU).hom.right = (Realizes.iso hU).hom := sorry
+    (Realizes.augmentedIso hU).hom.right = (Realizes.iso hU).hom := by
+  rfl
 
 /-- The inverse point component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "inverse point component of the augmented cosimplicial realization isomorphism"]
 theorem Realizes.augmentedIso.inv_left {U : CosimplicialObject (C ⥤ C)}
     (hU : T.Realizes U) :
-    (Realizes.augmentedIso hU).inv.left = 𝟙 (𝟭 C) := sorry
+    (Realizes.augmentedIso hU).inv.left = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- The inverse cosimplicial component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "inverse cosimplicial component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.inv_right {U : CosimplicialObject (C ⥤ C)}
     (hU : T.Realizes U) :
-    (Realizes.augmentedIso hU).inv.right = (Realizes.iso hU).inv := sorry
+    (Realizes.augmentedIso hU).inv.right = (Realizes.iso hU).inv := by
+  rfl
 
 /-- A monad morphism's resolution map commutes with canonical coaugmentations. -/
 @[stacks 0G5N "coaugmentation compatibility of a monad resolution map"]
@@ -127,7 +143,20 @@ theorem cosimplicialResolution.augmentedMap.w {T S : Monad C} (alpha : T ⟶ S) 
     (CosimplicialObject.const (C ⥤ C)).map (𝟙 (𝟭 C)) ≫
         (cosimplicialResolution.augmented S).hom =
       (cosimplicialResolution.augmented T).hom ≫
-        cosimplicialResolution.hom alpha := sorry
+        cosimplicialResolution.hom alpha := by
+  set_option backward.isDefEq.respectTransparency false in
+    rw [Functor.map_id, Category.id_comp]
+    apply NatTrans.ext
+    funext Δ
+    change (S.η ≫ 𝟙 _) ≫ S.cosimplicialResolution.map (SimplexCategory.const ⦋0⦌ Δ 0) =
+      ((T.η ≫ 𝟙 _) ≫ T.cosimplicialResolution.map (SimplexCategory.const ⦋0⦌ Δ 0)) ≫
+        (cosimplicialResolution.hom alpha).app Δ
+    simp only [Category.comp_id]
+    rw [Category.assoc, NatTrans.naturality, ← Category.assoc]
+    congr 1
+    ext X
+    change S.η.app X = T.η.app X ≫ (alpha.app X ≫ S.map (𝟙 X))
+    simpa only [S.map_id, Category.comp_id] using (alpha.app_η X).symm
 
 /-- The morphism of augmented cosimplicial resolutions induced by a monad morphism. -/
 @[stacks 0G5N "morphism of augmented monad resolutions"]
@@ -140,19 +169,24 @@ noncomputable def cosimplicialResolution.augmentedMap {T S : Monad C} (alpha : T
 /-- The point component of an augmented monad resolution map is the identity. -/
 @[simp]
 theorem cosimplicialResolution.augmentedMap.left {T S : Monad C} (alpha : T ⟶ S) :
-    (cosimplicialResolution.augmentedMap alpha).left = 𝟙 (𝟭 C) := sorry
+    (cosimplicialResolution.augmentedMap alpha).left = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- The cosimplicial component of an augmented monad resolution map is the resolution map. -/
 @[simp]
 theorem cosimplicialResolution.augmentedMap.right {T S : Monad C} (alpha : T ⟶ S) :
     (cosimplicialResolution.augmentedMap alpha).right =
-      cosimplicialResolution.hom alpha := sorry
+      cosimplicialResolution.hom alpha := by
+  rfl
 
 /-- The identity monad morphism induces the identity augmented resolution map. -/
 @[simp]
 theorem cosimplicialResolution.augmentedMap.id (T : Monad C) :
     cosimplicialResolution.augmentedMap (𝟙 T) =
-      𝟙 (cosimplicialResolution.augmented T) := sorry
+      𝟙 (cosimplicialResolution.augmented T) := by
+  apply Comma.hom_ext
+  · rfl
+  · exact cosimplicialResolution.hom.id T
 
 /-- Augmented monad resolution maps preserve composition. -/
 @[simp]
@@ -160,7 +194,10 @@ theorem cosimplicialResolution.augmentedMap.comp {T S R : Monad C}
     (alpha : T ⟶ S) (beta : S ⟶ R) :
     cosimplicialResolution.augmentedMap (alpha ≫ beta) =
       cosimplicialResolution.augmentedMap alpha ≫
-        cosimplicialResolution.augmentedMap beta := sorry
+        cosimplicialResolution.augmentedMap beta := by
+  apply Comma.hom_ext
+  · exact (Category.id_comp _).symm
+  · exact cosimplicialResolution.hom.comp alpha beta
 
 /-- The augmented cosimplicial resolution as a functor of the monad. -/
 @[stacks 0G5N "functorial augmented monad resolution"]
@@ -192,7 +229,8 @@ theorem augmented_eq {Y : C ⥤ C}
         (EndofunctorResolution.toMonad d s hδσ₀ hδσ₁ hσσ) =
       EndofunctorResolution.CosimplicialRealization.augmented
         (EndofunctorResolution.cosimplicial.resolution.realization
-          d s hδσ₀ hδσ₁ hσσ) := sorry
+          d s hδσ₀ hδσ₁ hσσ) := by
+  rfl
 
 end EndofunctorResolution.toMonad
 

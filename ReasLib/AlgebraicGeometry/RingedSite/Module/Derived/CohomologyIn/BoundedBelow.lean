@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
@@ -23,8 +17,8 @@ import Mathlib.Tactic.CrossRefAttribute
 
 The coefficient parameter is free, while the actual module level is the
 canonical `max z v` used by ringed-site module categories and cohomology bases.
-All restricted functors are full-subcategory restrictions; bounded bases and
-unit conditions remain explicit inputs to the landing theorems.
+All restricted functors are full-subcategory restrictions. The bounded-below
+equivalence uses the degree-zero unit criterion, without cohomology bases.
 -/
 
 open CategoryTheory CategoryTheory.Limits
@@ -68,7 +62,7 @@ variable (A : ObjectProperty (ModuleCat.{max z v} X))
 
 /-- The underived module pullback restricted to the selected object
 properties. -/
-@[stacks 0D7V "bounded-below module pullback restriction"]
+@[stacks 0D7U "bounded-below module pullback restriction"]
 noncomputable abbrev pullback
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v})) :
     A'.FullSubcategory ⥤ A.FullSubcategory :=
@@ -77,7 +71,7 @@ noncomputable abbrev pullback
 
 /-- Flat pullback maps the bounded-below cohomology-in property into the
 source property. -/
-@[stacks 0D7V "flat bounded-below pullback landing"]
+@[stacks 0D7U "flat bounded-below pullback landing"]
 theorem mapsPullbackDerived
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v})) :
     modulePlusCohomologyIn Y A' ≤
@@ -85,7 +79,7 @@ theorem mapsPullbackDerived
         (modulePullbackDerivedPlus.{max z v} f) := sorry
 
 /-- The bounded-below derived pullback restricted to cohomology-in objects. -/
-@[stacks 0D7V "bounded-below derived pullback restriction"]
+@[stacks 0D7U "bounded-below derived pullback restriction"]
 noncomputable abbrev pullbackDerived
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v})) :
     ModulePlusCohomologyIn Y A' ⥤ ModulePlusCohomologyIn X A :=
@@ -93,9 +87,8 @@ noncomputable abbrev pullbackDerived
     (modulePullbackDerivedPlus.{max z v} f)
     (mapsPullbackDerived (f := f) (A' := A') (A := A) hpull)
 
-section Basis
+section Equivalence
 
-variable [IsWeakSerreClass A'] [IsWeakSerreClass A]
 variable [HasSheafify X.siteTopology AddCommGrpCat.{max z v}]
 variable [HasExt.{max z v} (Sheaf X.siteTopology AddCommGrpCat.{max z v})]
 variable [HasSheafify Y.siteTopology AddCommGrpCat.{max z v}]
@@ -106,16 +99,13 @@ variable [Functor.HasRightDerivedFunctor
 variable (adj : modulePullbackDerivedPlus.{max z v} f ⊣
   modulePushforwardDerivedPlus.{max z v} f)
 
-/-- Bounded cohomology bases and the degree-zero unit criterion make bounded-
+/-- The degree-zero unit criterion and the underived equivalence make bounded-
 below derived pushforward land in the target cohomology-in subcategory. -/
-@[stacks 0D7V "bounded-below pushforward landing"]
+@[stacks 0D7U "bounded-below pushforward landing"]
 theorem mapsPushforwardDerived
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj))) :
@@ -125,14 +115,11 @@ theorem mapsPushforwardDerived
 
 /-- The bounded-below derived pushforward restricted to cohomology-in
 objects. -/
-@[stacks 0D7V "bounded-below derived pushforward restriction"]
+@[stacks 0D7U "bounded-below derived pushforward restriction"]
 noncomputable abbrev pushforwardDerived
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj))) :
@@ -140,81 +127,69 @@ noncomputable abbrev pushforwardDerived
   ObjectProperty.FullSubcategory.restrict
     (modulePushforwardDerivedPlus.{max z v} f)
     (mapsPushforwardDerived (f := f) (A' := A') (A := A)
-      (hpull := hpull) (adj := adj) basisX basisY hunit)
+      (hpull := hpull) (adj := adj) hunit)
 
 /-- The adjunction between the two restricted bounded-below derived functors. -/
-@[stacks 0D7V "bounded-below restricted pullback-pushforward adjunction"]
+@[stacks 0D7U "bounded-below restricted pullback-pushforward adjunction"]
 noncomputable def adjunction
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj))) :
     pullbackDerived (f := f) (A' := A') (A := A) hpull ⊣
       pushforwardDerived (f := f) (A' := A') (A := A)
-        (hpull := hpull) (adj := adj) basisX basisY hunit :=
+        (hpull := hpull) (adj := adj) hunit :=
   ObjectProperty.FullSubcategory.adjunction
     (modulePullbackDerivedPlus.{max z v} f)
     (modulePushforwardDerivedPlus.{max z v} f) adj
     (mapsPullbackDerived (f := f) (A' := A') (A := A) hpull)
     (mapsPushforwardDerived (f := f) (A' := A') (A := A)
-      (hpull := hpull) (adj := adj) basisX basisY hunit)
+      (hpull := hpull) (adj := adj) hunit)
 
 /-- The restricted unit is invertible on every bounded-below cohomology-in
-object under the basis hypotheses. -/
-@[stacks 0D7V "bounded-below restricted unit criterion"]
+object under the degree-zero unit criterion. -/
+@[stacks 0D7U "bounded-below restricted unit criterion"]
 theorem unit_isIso
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj)))
     (K : ModulePlusCohomologyIn Y A') :
     IsIso ((adjunction (f := f) (A' := A') (A := A)
-      (hpull := hpull) (adj := adj) basisX basisY hunit).unit.app K) := sorry
+      (hpull := hpull) (adj := adj) hunit).unit.app K) := sorry
 
 /-- The restricted counit is invertible on every bounded-below cohomology-in
-object under the basis hypotheses. -/
-@[stacks 0D7V "bounded-below restricted counit criterion"]
+object under the degree-zero unit criterion. -/
+@[stacks 0D7U "bounded-below restricted counit criterion"]
 theorem counit_isIso
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj)))
     (K : ModulePlusCohomologyIn X A) :
     IsIso ((adjunction (f := f) (A' := A') (A := A)
-      (hpull := hpull) (adj := adj) basisX basisY hunit).counit.app K) := sorry
+      (hpull := hpull) (adj := adj) hunit).counit.app K) := sorry
 
-/-- The restricted bounded-below pullback is an equivalence under the bounded
-cohomology-basis hypotheses. -/
+/-- The restricted bounded-below pullback is an equivalence under flatness,
+the underived equivalence, and the degree-zero unit criterion (0D7U). -/
 @[stacks 0D7U "bounded-below cohomology-in pullback equivalence"]
 theorem pullback_isEquivalence
+    [IsWeakSerreClass A'] [IsWeakSerreClass A]
     (hpull : A' ≤ A.inverseImage (f.modulePullback.{max z v}))
     [Functor.IsEquivalence (pullback f A' A hpull)]
-    (basisX : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      X.structureSheaf A)
-    (basisY : CategoryTheory.GrothendieckTopology.BoundedCohomologyBasis
-      Y.structureSheaf A')
     (hunit : ∀ F' : A'.FullSubcategory,
       IsIso (adj.unit.app
         ((DerivedCategory.Plus.singleFunctor (ModuleCat.{max z v} Y) (0 : ℤ)).obj F'.obj))) :
     Functor.IsEquivalence
       (pullbackDerived (f := f) (A' := A') (A := A) hpull) := sorry
 
-end Basis
+end Equivalence
 
 section PullbackBasis
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
@@ -82,7 +76,9 @@ theorem stalkFunctor_map_germ
     ((stalkFunctor 𝒪 x).map f).hom
         (TopCat.Presheaf.germ ℱ.val.presheaf U x hx m) =
       TopCat.Presheaf.germ 𝒢.val.presheaf U x hx
-        (f.val.app (Opposite.op U) m) := sorry
+        (f.val.app (Opposite.op U) m) := by
+  exact PresheafOfModules.stalkMap_germ f.val U x hx m
+
 
 end SheafOfModules
 
@@ -152,7 +148,9 @@ theorem stalkFunctorOfCommRing_map_germ
     ((stalkFunctorOfCommRing 𝒪 x).map f).hom
         (TopCat.Presheaf.germ ℱ.val.presheaf U x hx m) =
       TopCat.Presheaf.germ 𝒢.val.presheaf U x hx
-        (f.val.app (Opposite.op U) m) := sorry
+        (f.val.app (Opposite.op U) m) := by
+  exact PresheafOfModules.stalkMapOfCommRing_germ f.val U x hx m
+
 
 /-- The canonical additive comparison from the stalk of the unit module sheaf of `𝒪` to the
 underlying additive group of the ring stalk `𝒪ₓ`. -/
@@ -183,20 +181,47 @@ noncomputable abbrev ringStalkToUnitStalk
         (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)) :=
   ConcreteCategory.hom (unitStalkAddIso 𝒪 x).inv
 
+/-- The unit-stalk comparison sends the germ of a section of `𝒪` to the same germ in the ring
+stalk. -/
+theorem unitStalkToRingStalk_germ
+    {𝒪 : Z.Sheaf CommRingCat.{u}} (x : Z) (U : Opens Z) (hx : x ∈ U)
+    (s : 𝒪.presheaf.obj (Opposite.op U)) :
+    unitStalkToRingStalk 𝒪 x
+        (TopCat.Presheaf.germ
+          (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)).val.presheaf U x hx s) =
+      𝒪.presheaf.germ U x hx s := by
+  exact ConcreteCategory.congr_hom
+    (ι_preservesColimitIso_inv
+      (forget₂ CommRingCat RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)
+      ((OpenNhds.inclusion x).op ⋙ 𝒪.presheaf) (Opposite.op ⟨U, hx⟩)) s
+
+
 /-- The unit-stalk comparison preserves addition. -/
 theorem unitStalkToRingStalk_add
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z)
     (m n : (stalkFunctorOfCommRing 𝒪 x).obj
       (unit (TopCat.Sheaf.ringSheafOfComm 𝒪))) :
     unitStalkToRingStalk 𝒪 x (m + n) =
-      unitStalkToRingStalk 𝒪 x m + unitStalkToRingStalk 𝒪 x n := sorry
+      unitStalkToRingStalk 𝒪 x m + unitStalkToRingStalk 𝒪 x n := by
+  exact map_add (unitStalkAddIso 𝒪 x).hom.hom m n
 
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The unit-stalk comparison is linear over the ring stalk `𝒪ₓ`. -/
 theorem unitStalkToRingStalk_smul
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z) (r : 𝒪.presheaf.stalk x)
     (m : (stalkFunctorOfCommRing 𝒪 x).obj
       (unit (TopCat.Sheaf.ringSheafOfComm 𝒪))) :
-    unitStalkToRingStalk 𝒪 x (r • m) = r • unitStalkToRingStalk 𝒪 x m := sorry
+    unitStalkToRingStalk 𝒪 x (r • m) = r • unitStalkToRingStalk 𝒪 x m := by
+  obtain ⟨U, hU, r, rfl⟩ := TopCat.Presheaf.exists_germ_eq 𝒪.presheaf r
+  obtain ⟨V, hVU, hV, m, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq
+    (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)).val.presheaf m hU
+  have hr := 𝒪.presheaf.germ_res_apply (homOfLE hVU) x hV r
+  rw [← hr]
+  erw [← PresheafOfModules.germ_smul (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)).val x V hV]
+  rw [unitStalkToRingStalk_germ, unitStalkToRingStalk_germ]
+  exact map_mul (𝒪.presheaf.germ V x hV).hom _ _
+
 
 /-- The inverse additive comparison is a left inverse of the unit-stalk comparison. -/
 @[simp]
@@ -204,13 +229,17 @@ theorem ringStalkToUnitStalk_apply_unitStalkToRingStalk
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z)
     (m : (stalkFunctorOfCommRing 𝒪 x).obj
       (unit (TopCat.Sheaf.ringSheafOfComm 𝒪))) :
-    ringStalkToUnitStalk 𝒪 x (unitStalkToRingStalk 𝒪 x m) = m := sorry
+    ringStalkToUnitStalk 𝒪 x (unitStalkToRingStalk 𝒪 x m) = m := by
+  exact ConcreteCategory.congr_hom (unitStalkAddIso 𝒪 x).hom_inv_id m
+
 
 /-- The inverse additive comparison is a right inverse of the unit-stalk comparison. -/
 @[simp]
 theorem unitStalkToRingStalk_apply_ringStalkToUnitStalk
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z) (r : 𝒪.presheaf.stalk x) :
-    unitStalkToRingStalk 𝒪 x (ringStalkToUnitStalk 𝒪 x r) = r := sorry
+    unitStalkToRingStalk 𝒪 x (ringStalkToUnitStalk 𝒪 x r) = r := by
+  exact ConcreteCategory.congr_hom (unitStalkAddIso 𝒪 x).inv_hom_id r
+
 
 /-- The canonical linear equivalence between the stalk of the unit module sheaf of `𝒪` and the
 ring stalk `𝒪ₓ`. -/
@@ -241,13 +270,17 @@ theorem unitStalkLinearEquiv_apply
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z)
     (m : (stalkFunctorOfCommRing 𝒪 x).obj
       (unit (TopCat.Sheaf.ringSheafOfComm 𝒪))) :
-    unitStalkLinearEquiv 𝒪 x m = unitStalkToRingStalk 𝒪 x m := sorry
+    unitStalkLinearEquiv 𝒪 x m = unitStalkToRingStalk 𝒪 x m := by
+  rfl
+
 
 /-- The inverse map of `unitStalkLinearEquiv` is the inverse additive comparison. -/
 @[simp]
 theorem unitStalkLinearEquiv_symm_apply
     (𝒪 : Z.Sheaf CommRingCat.{u}) (x : Z) (r : 𝒪.presheaf.stalk x) :
-    (unitStalkLinearEquiv 𝒪 x).symm r = ringStalkToUnitStalk 𝒪 x r := sorry
+    (unitStalkLinearEquiv 𝒪 x).symm r = ringStalkToUnitStalk 𝒪 x r := by
+  rfl
+
 
 /-- A section of the unit module sheaf of `𝒪`, viewed as a section of `𝒪`. -/
 abbrev unitSectionToRingSection
@@ -256,16 +289,6 @@ abbrev unitSectionToRingSection
       𝒪.presheaf.obj (Opposite.op U) :=
   fun s => s
 
-/-- The unit-stalk comparison sends the germ of a section of `𝒪` to the same germ in the ring
-stalk. -/
-theorem unitStalkToRingStalk_germ
-    {𝒪 : Z.Sheaf CommRingCat.{u}} (x : Z) (U : Opens Z) (hx : x ∈ U)
-    (s : 𝒪.presheaf.obj (Opposite.op U)) :
-    unitStalkToRingStalk 𝒪 x
-        (TopCat.Presheaf.germ
-          (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)).val.presheaf U x hx s) =
-      𝒪.presheaf.germ U x hx s := sorry
-
 /-- The canonical unit-stalk linear map sends a section germ to the corresponding ring germ. -/
 theorem unitStalkLinearMap_germ
     {𝒪 : Z.Sheaf CommRingCat.{u}} (x : Z) (U : Opens Z) (hx : x ∈ U)
@@ -273,6 +296,8 @@ theorem unitStalkLinearMap_germ
     (unitStalkLinearMap 𝒪 x).hom
         (TopCat.Presheaf.germ
           (unit (TopCat.Sheaf.ringSheafOfComm 𝒪)).val.presheaf U x hx s) =
-      𝒪.presheaf.germ U x hx (unitSectionToRingSection U s) := sorry
+      𝒪.presheaf.germ U x hx (unitSectionToRingSection U s) := by
+  exact unitStalkToRingStalk_germ x U hx s
+
 
 end SheafOfModules

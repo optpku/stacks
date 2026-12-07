@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Linearity
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pushforward
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Tensor
 
 @[expose] public section
 
@@ -25,25 +19,6 @@ noncomputable section
 universe u w
 
 namespace AlgebraicGeometry.Scheme.QCoh
-
-/-- The ambient tensor product preserves quasicoherence, so it can be restricted
-to the full subcategory `Scheme.QCoh`. -/
-theorem tensorRightPreservesQuasiCoherent {P : Scheme.{u}} (K : Scheme.QCoh P) :
-    Scheme.quasiCoherentModuleProperty P ≤
-      (Scheme.quasiCoherentModuleProperty P).inverseImage
-        (CategoryTheory.MonoidalCategory.tensorRight K.obj) := sorry
-
-/-- The tensor-by-kernel functor on quasicoherent modules. -/
-noncomputable def tensorRight {P : Scheme.{u}} (K : Scheme.QCoh P) :
-    Scheme.QCoh P ⥤ Scheme.QCoh P :=
-  ObjectProperty.FullSubcategory.restrict
-    (CategoryTheory.MonoidalCategory.tensorRight K.obj)
-    (tensorRightPreservesQuasiCoherent K)
-
-/-- The underlying module of `tensorRight K` is the ambient tensor product. -/
-theorem tensorRight_obj {P : Scheme.{u}} (K : Scheme.QCoh P) (F : Scheme.QCoh P) :
-    ((tensorRight K).obj F).obj =
-      (CategoryTheory.MonoidalCategory.tensorRight K.obj).obj F.obj := sorry
 
 /-- The underived Fourier--Mukai transform over an arbitrary scheme base. -/
 noncomputable def fourierMukai

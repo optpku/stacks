@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
@@ -29,8 +23,8 @@ universe u
 namespace AlgebraicGeometry.Scheme.FiniteAffineStratification
 
 /-- If a nonempty separated scheme is the target of a surjective quasi-finite morphism from an
-affine scheme, then its affine stratification number is at most the number of values of the fibre
-integral of any positive weighting. -/
+affine scheme, then its affine stratification number is at most the number of distinct values of
+the fibre integral of any positive weighting minus one. -/
 theorem number_le_fiberIntegralValues
     {X Y : Scheme.{u}} {f : X ⟶ Y} [Surjective f] [Hom.QuasiFinite f] [IsAffine X]
     [Y.IsSeparated] [Nonempty Y]
@@ -38,6 +32,6 @@ theorem number_le_fiberIntegralValues
     -- Local instance justification (proof-local temporary data): target compactness is induced by the given continuous surjection.
     letI : CompactSpace Y := Function.Surjective.compactSpace f.continuous f.surjective
     number Y ≤
-      (Set.range (f.fiberIntegral (Hom.tendstoCofinite_of_compactSource f) w)).ncard := sorry
+      (Set.range (f.fiberIntegral (Hom.tendstoCofinite_of_compactSource f) w)).ncard - 1 := sorry
 
 end AlgebraicGeometry.Scheme.FiniteAffineStratification

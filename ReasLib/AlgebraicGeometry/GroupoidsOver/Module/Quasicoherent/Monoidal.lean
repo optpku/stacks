@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.FlatBaseChange.Monoidal
@@ -51,7 +45,7 @@ private def QCoh.etaleOfCommRestrict_to_restriction {X : GroupoidsOver S}
       (restriction X).obj F.obj where
   val :=
     { app := fun _ ↦ 𝟙 _
-      naturality := sorry }
+      naturality := by intros; rfl }
 
 /-- Identity-on-Γ comparison from the étale restriction of `F` to the
 commutative-étale restriction of `toComm F.obj`. -/
@@ -61,7 +55,7 @@ private def QCoh.restriction_to_etaleOfCommRestrict {X : GroupoidsOver S}
       etaleOfCommRestrict ((toCommFppfModules X).obj F.obj) where
   val :=
     { app := fun _ ↦ 𝟙 _
-      naturality := sorry }
+      naturality := by intros; rfl }
 
 /-- Identity-on-Γ comparison from the étale restriction of the transported
 fppf tensor to the commutative-étale restriction of that tensor. -/
@@ -71,7 +65,7 @@ private def QCoh.restriction_tensor_to_etaleOfCommRestrict {X : GroupoidsOver S}
       etaleOfCommRestrict (QCoh.Fppf.moduleTensor F G) where
   val :=
     { app := fun _ ↦ 𝟙 _
-      naturality := sorry }
+      naturality := by intros; rfl }
 
 /-- Identity-on-Γ comparison from the commutative-étale restriction of the
 transported fppf tensor to the étale restriction of that tensor. -/
@@ -81,7 +75,7 @@ private def QCoh.etaleOfCommRestrict_tensor_to_restriction {X : GroupoidsOver S}
       ((QCoh.toLQCohFbc X).obj (QCoh.Fppf.tensor F G)).obj where
   val :=
     { app := fun _ ↦ 𝟙 _
-      naturality := sorry }
+      naturality := by intros; rfl }
 
 /-- Pointwise tensor of commutative-étale restrictions compared with the
 restricted pointwise tensor, at a section. -/

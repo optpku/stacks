@@ -1,21 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Ext.SpectralSequence.Source
 public import ReasLib.CategoryTheory.DerivedCategory.Ext.SpectralSequence.Functor.Filtered
 public import ReasLib.CategoryTheory.Filtration.Complex.Realization
+public import ReasLib.CategoryTheory.DerivedCategory.Ext.SpectralSequence.Source.HomModel.Comparison
 
 /-!
 # Realizations of source-filtered Ext spectral sequences
 
 The generic filtered-complex realization owns the concrete filtered model and its associated
-spectral-sequence map.  This source-facing adapter adds only the selected Ext comparisons and
-their variance-correct naturality squares.
+spectral-sequence map. The constructor `of` uses the actual source Hom filtration, explicit
+association data, and graded comparisons anchored to restriction of cochains.
 -/
 
 @[expose] public section
@@ -123,31 +118,69 @@ theorem targetIso_nonempty {M : FilteredComplex A} {K : DerivedCategory A}
 
 /- The explicit conditions are arguments of this constructor.  The source predicate is kept
    source-faithful; no page-one boundedness is silently promoted to initial-page boundedness. -/
-/-- Build a source Ext realization from a generic bounded model and the Ext convergence criteria.
+/-- Build a source Ext realization of the actual filtered Hom complex.
 
-The selected isomorphisms are obtained from the existential comparisons in `h`; downstream code
-should use the named comparison fields rather than inspect the choice. -/
+The target is represented by the specified K-injective complex `I`. The association and the
+graded-complex comparisons are explicit data; the latter must agree with restriction of
+cochains. The proof `h` is used only for propositions, never to select mathematical data.
+The Hom complex and the derived Ext groups here use the same morphism universe. -/
 @[stacks 0G1X, stacks 0G1Z]
 noncomputable def of
-    {M : FilteredComplex A} {K : DerivedCategory A}
-    {F : FilteredComplex AddCommGrpCat.{t}}
-    {E : CohomologicalSpectralSequence AddCommGrpCat.{t} 0}
-    (h : IsSpectralSequence M K F E)
+    {B : Type u} [Category.{v} B] [Abelian B] [HasDerivedCategory.{v} B]
+    {M : FilteredComplex B} {K : DerivedCategory B}
+    (I : CochainComplex B ℤ) [I.IsKInjective] (e : DerivedCategory.Q.obj I ≅ K)
+    {E : CohomologicalSpectralSequence AddCommGrpCat.{v} 0}
+    (a : FilteredComplex.Association (HomModel.filtered M I) E)
+    (c : HomModel.Comparison M I) (hc : c.IsCompatible)
+    (h : IsSpectralSequence M K (HomModel.filtered M I) E)
     (hbounded : E.IsBounded)
-    (hfinite : FilteredComplex.Cohomology.Filtration.IsFinite F)
+    (hfinite : FilteredComplex.Cohomology.Filtration.IsFinite (HomModel.filtered M I))
     (hvanish : VanishesBelow M K)
     (hstabilize : StabilizesAbove M K) :
     Realization M K where
   original :=
-    { filtered := F
+    { filtered := HomModel.filtered M I
       sequence := E
-      association := Classical.choice h.associated
+      association := a
       bounded := hbounded
       finite := hfinite
       converges := h.converges hvanish hstabilize }
   isSpectralSequence := h
-  pageOneIso := fun p q => Classical.choice (h.pageOne p q)
-  targetIso := fun n => Classical.choice (h.abutment n)
+  pageOneIso := fun p q => a.pageOneIso p q ≪≫
+    HomologicalComplex.homologyMapIso (c.gradedIso p) (p + q) ≪≫
+      HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)
+  targetIso := fun n => HomologicalComplex.homologyMapIso (HomModel.underlyingIso M I) n ≪≫
+    HomModel.homologyExtIso I e M.underlying n
+
+section HomModelComputations
+
+variable {B : Type u} [Category.{v} B] [Abelian B] [HasDerivedCategory.{v} B]
+  {M : FilteredComplex B} {K : DerivedCategory B}
+  (I : CochainComplex B ℤ) [I.IsKInjective] (e : DerivedCategory.Q.obj I ≅ K)
+  {E : CohomologicalSpectralSequence AddCommGrpCat.{v} 0}
+  (a : FilteredComplex.Association (HomModel.filtered M I) E)
+  (c : HomModel.Comparison M I) (hc : c.IsCompatible) (h : IsSpectralSequence M K (HomModel.filtered M I) E)
+  (hb : E.IsBounded)
+  (hf : FilteredComplex.Cohomology.Filtration.IsFinite (HomModel.filtered M I))
+  (hv : VanishesBelow M K) (hs : StabilizesAbove M K)
+
+/-- The constructor retains the supplied association, including its initial-page comparison. -/
+@[simp]
+theorem of_association : (of I e a c hc h hb hf hv hs).association = a := rfl
+
+/-- Computation of the first-page comparison through the actual graded Hom complex. -/
+theorem of_pageOneIso (p q : ℤ) :
+    (of I e a c hc h hb hf hv hs).pageOneIso p q =
+      a.pageOneIso p q ≪≫ HomologicalComplex.homologyMapIso (c.gradedIso p) (p + q) ≪≫
+        HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q) := rfl
+
+/-- Computation of the abutment comparison through the actual Hom complex. -/
+theorem of_targetIso (n : ℤ) :
+    (of I e a c hc h hb hf hv hs).targetIso n =
+      HomologicalComplex.homologyMapIso (HomModel.underlyingIso M I) n ≪≫
+        HomModel.homologyExtIso I e M.underlying n := rfl
+
+end HomModelComputations
 
 /-! ## Maps -/
 
@@ -203,7 +236,7 @@ theorem Map.toAssociationHom_hom
     {M N : FilteredComplex A} {f : M ⟶ N}
     {K : DerivedCategory A} {S : Realization M K} {T : Realization N K}
     (m : Map f S T) :
-    m.toAssociationHom.hom = m.sequenceMap := sorry
+    m.toAssociationHom.hom = m.sequenceMap := rfl
 
 /-- The first-page source naturality square exposed as a theorem. -/
 @[reassoc, stacks 0G1X, stacks 0G1Z]
@@ -275,13 +308,13 @@ noncomputable def Map.id {M : FilteredComplex A} {K : DerivedCategory A}
 @[simp, stacks 0G1X, stacks 0G1Z]
 theorem Map.id_filteredMap {M : FilteredComplex A} {K : DerivedCategory A}
     (S : Realization M K) :
-    (Map.id S).filteredMap = 𝟙 S.filtered := by sorry
+    (Map.id S).filteredMap = 𝟙 S.filtered := rfl
 
 /-- The identity source Ext realization map has identity spectral-sequence component. -/
 @[simp, stacks 0G1X, stacks 0G1Z]
 theorem Map.id_sequenceMap {M : FilteredComplex A} {K : DerivedCategory A}
     (S : Realization M K) :
-    (Map.id S).sequenceMap = 𝟙 S.sequence := by sorry
+    (Map.id S).sequenceMap = 𝟙 S.sequence := rfl
 
 /-- The association morphism of the identity source Ext realization map is the canonical
 association identity. -/
@@ -309,7 +342,7 @@ theorem Map.comp_filteredMap
     {M N P : FilteredComplex A} {f : M ⟶ N} {g : N ⟶ P}
     {K : DerivedCategory A} {S : Realization M K} {T : Realization N K}
     {U : Realization P K} (m : Map f S T) (n : Map g T U) :
-    (Map.comp m n).filteredMap = n.filteredMap ≫ m.filteredMap := by sorry
+    (Map.comp m n).filteredMap = n.filteredMap ≫ m.filteredMap := rfl
 
 /-- The spectral-sequence component of a composite source Ext map. -/
 @[simp, stacks 0G1X, stacks 0G1Z]
@@ -317,7 +350,7 @@ theorem Map.comp_sequenceMap
     {M N P : FilteredComplex A} {f : M ⟶ N} {g : N ⟶ P}
     {K : DerivedCategory A} {S : Realization M K} {T : Realization N K}
     {U : Realization P K} (m : Map f S T) (n : Map g T U) :
-    (Map.comp m n).sequenceMap = n.sequenceMap ≫ m.sequenceMap := by sorry
+    (Map.comp m n).sequenceMap = n.sequenceMap ≫ m.sequenceMap := rfl
 
 /-- The association morphism of a composite source Ext realization map composes in the reverse
 order forced by contravariance in the source variable. -/
@@ -334,14 +367,159 @@ theorem Map.toAssociationHom_comp
 theorem Map.ext
     {M N : FilteredComplex A} {f : M ⟶ N}
     {K : DerivedCategory A} {S : Realization M K} {T : Realization N K}
-    {m n : Map f S T} (h : m.original = n.original) : m = n := by sorry
+    {m n : Map f S T} (h : m.original = n.original) : m = n := by
+  cases m
+  cases n
+  cases h
+  rfl
 
-/-- Compatible source Ext realization maps, when the concrete choices and naturality squares
-exist, can be packaged without exposing their witnesses. -/
-@[stacks 0G1X, stacks 0G1Z]
+section HomModelMaps
+
+set_option backward.isDefEq.respectTransparency false
+
+variable {B : Type u} [Category.{v} B] [Abelian B] [HasDerivedCategory.{v} B]
+  {M N : FilteredComplex B} {K : DerivedCategory B} (f : M ⟶ N)
+  (I : CochainComplex B ℤ) [I.IsKInjective] (e : DerivedCategory.Q.obj I ≅ K)
+  {EM EN : CohomologicalSpectralSequence AddCommGrpCat.{v} 0}
+  (aM : FilteredComplex.Association (HomModel.filtered M I) EM)
+  (aN : FilteredComplex.Association (HomModel.filtered N I) EN)
+  (cM : HomModel.Comparison M I) (cN : HomModel.Comparison N I)
+  (hcM : cM.IsCompatible) (hcN : cN.IsCompatible)
+  (hM : IsSpectralSequence M K (HomModel.filtered M I) EM)
+  (hN : IsSpectralSequence N K (HomModel.filtered N I) EN)
+  (hbM : EM.IsBounded) (hbN : EN.IsBounded)
+  (hfM : FilteredComplex.Cohomology.Filtration.IsFinite (HomModel.filtered M I))
+  (hfN : FilteredComplex.Cohomology.Filtration.IsFinite (HomModel.filtered N I))
+  (hvM : VanishesBelow M K) (hvN : VanishesBelow N K)
+  (hsM : StabilizesAbove M K) (hsN : StabilizesAbove N K)
+  (m : FilteredComplex.SpectralSequence.Realization.Map
+    (of I e aN cN hcN hN hbN hfN hvN hsN).original
+    (of I e aM cM hcM hM hbM hfM hvM hsM).original)
+
+/-- Naturality for `of` follows from association naturality and restriction of Hom cochains. -/
+@[reassoc]
+theorem of_pageOne_naturality
+    (hm : FilteredComplex.underlyingMap m.filteredMap ≫ (HomModel.underlyingIso M I).hom =
+      (HomModel.underlyingIso N I).hom ≫
+        CategoryTheory.CochainComplex.homComplexPrecomp (I := I) (FilteredComplex.underlyingMap f))
+    (p q : ℤ) :
+    (m.sequenceMap.hom 1).f (p, q) ≫
+        ((of I e aM cM hcM hM hbM hfM hvM hsM).pageOneIso p q).hom =
+      ((of I e aN cN hcN hN hbN hfN hvN hsN).pageOneIso p q).hom ≫
+        (Source.gradedFunctor K (-p) (p + q)).map f.op := by
+  have hpage := FilteredComplex.SpectralSequence.Realization.Map.pageOne_naturality m p q
+  change (m.sequenceMap.hom 1).f (p, q) ≫ (aM.pageOneIso p q).hom =
+    (aN.pageOneIso p q).hom ≫
+      HomologicalComplex.homologyMap (FilteredComplex.gradedPieceMap m.filteredMap p) (p + q)
+    at hpage
+  have hgraded := HomModel.Comparison.naturality cM cN hcM hcN f m.filteredMap hm p
+  change (m.sequenceMap.hom 1).f (p, q) ≫
+      (aM.pageOneIso p q).hom ≫
+        HomologicalComplex.homologyMap (cM.gradedIso p).hom (p + q) ≫
+          (HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)).hom =
+    (aN.pageOneIso p q).hom ≫
+      HomologicalComplex.homologyMap (cN.gradedIso p).hom (p + q) ≫
+        (HomModel.homologyExtIso I e (N.gradedPiece (-p)) (p + q)).hom ≫
+          (Source.gradedFunctor K (-p) (p + q)).map f.op
+  have hgradedH :
+      HomologicalComplex.homologyMap (FilteredComplex.gradedPieceMap m.filteredMap p) (p + q) ≫
+          HomologicalComplex.homologyMap (cM.gradedIso p).hom (p + q) =
+        HomologicalComplex.homologyMap (cN.gradedIso p).hom (p + q) ≫
+          HomologicalComplex.homologyMap (CategoryTheory.CochainComplex.homComplexPrecomp
+            (I := I) (FilteredComplex.gradedPieceMap f (-p))) (p + q) := by
+    simpa only [HomologicalComplex.homologyMap_comp] using
+      congrArg (fun k => HomologicalComplex.homologyMap k (p + q)) hgraded
+  calc
+    _ = (aN.pageOneIso p q).hom ≫
+        HomologicalComplex.homologyMap (FilteredComplex.gradedPieceMap m.filteredMap p) (p + q) ≫
+        HomologicalComplex.homologyMap (cM.gradedIso p).hom (p + q) ≫
+        (HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)).hom := by
+      simpa only [Category.assoc] using congrArg (fun k => k ≫
+        HomologicalComplex.homologyMap (cM.gradedIso p).hom (p + q) ≫
+        (HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)).hom) hpage
+    _ = (aN.pageOneIso p q).hom ≫
+        HomologicalComplex.homologyMap (cN.gradedIso p).hom (p + q) ≫
+        HomologicalComplex.homologyMap (CategoryTheory.CochainComplex.homComplexPrecomp
+          (I := I) (FilteredComplex.gradedPieceMap f (-p))) (p + q) ≫
+        (HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)).hom := by
+      simpa only [Category.assoc] using congrArg (fun k => (aN.pageOneIso p q).hom ≫ k ≫
+        (HomModel.homologyExtIso I e (M.gradedPiece (-p)) (p + q)).hom) hgradedH
+    _ = _ := by
+      rw [HomModel.homologyExtIso_naturality]
+      rfl
+
+/-- Naturality of the abutment comparison is induced by Hom precomposition. -/
+@[reassoc]
+theorem of_target_naturality
+    (hm : FilteredComplex.underlyingMap m.filteredMap ≫ (HomModel.underlyingIso M I).hom =
+      (HomModel.underlyingIso N I).hom ≫
+        CategoryTheory.CochainComplex.homComplexPrecomp (I := I) (FilteredComplex.underlyingMap f))
+    (n : ℤ) :
+    HomologicalComplex.homologyMap (FilteredComplex.underlyingMap m.filteredMap) n ≫
+        ((of I e aM cM hcM hM hbM hfM hvM hsM).targetIso n).hom =
+      ((of I e aN cN hcN hN hbN hfN hvN hsN).targetIso n).hom ≫
+        (Source.filteredFunctor K n).map f.op := by
+  have hm' : FilteredComplex.underlyingMap m.filteredMap =
+      CategoryTheory.CochainComplex.homComplexPrecomp (I := I) (FilteredComplex.underlyingMap f) := by
+    change FilteredComplex.underlyingMap m.filteredMap ≫
+        𝟙 (of I e aM cM hcM hM hbM hfM hvM hsM).original.filtered.underlying =
+      𝟙 (of I e aN cN hcN hN hbN hfN hvN hsN).original.filtered.underlying ≫
+        CategoryTheory.CochainComplex.homComplexPrecomp (I := I)
+          (FilteredComplex.underlyingMap f) at hm
+    simpa only [Category.comp_id, Category.id_comp] using hm
+  change HomologicalComplex.homologyMap (FilteredComplex.underlyingMap m.filteredMap) n ≫
+      HomologicalComplex.homologyMap (𝟙 _) n ≫
+        (HomModel.homologyExtIso I e M.underlying n).hom =
+    HomologicalComplex.homologyMap (𝟙 _) n ≫
+      (HomModel.homologyExtIso I e N.underlying n).hom ≫
+        (Source.filteredFunctor K n).map f.op
+  simp only [HomologicalComplex.homologyMap_id, Category.id_comp]
+  rw [hm']
+  exact HomModel.homologyExtIso_naturality I e (FilteredComplex.underlyingMap f) n
+
+/-- Package an association-induced Hom map. The Ext naturality squares are consequences
+of the Hom comparison data, rather than additional input fields. -/
+def Map.ofHomModel
+    (hm : FilteredComplex.underlyingMap m.filteredMap ≫ (HomModel.underlyingIso M I).hom =
+      (HomModel.underlyingIso N I).hom ≫
+        CategoryTheory.CochainComplex.homComplexPrecomp (I := I) (FilteredComplex.underlyingMap f)) : Map f
+    (of I e aM cM hcM hM hbM hfM hvM hsM) (of I e aN cN hcN hN hbN hfN hvN hsN) where
+  original := m
+  pageOne_hom := of_pageOne_naturality f I e aM aN cM cN hcM hcN hM hN hbM hbN
+    hfM hfN hvM hvN hsM hsN m hm
+  target_hom := of_target_naturality f I e aM aN cM cN hcM hcN hM hN hbM hbN
+    hfM hfN hvM hvN hsM hsN m hm
+
+end HomModelMaps
+
+/-- Every filtered source map admits compatible associated Ext spectral sequences, with
+contravariant first-page and underlying-cohomology comparisons.
+
+The witnesses use association data rather than `Realization`, which also requires boundedness,
+a finite cohomology filtration, and convergence. As in Stacks 0G1Z, the spectral sequences here
+are bounded from page one and converge only under `VanishesBelow` and `StabilizesAbove`, via
+the two `IsSpectralSequence` predicates. No boundedness of the zeroth page is asserted. -/
+@[stacks 0G1Z]
 theorem existsMap [IsGrothendieckAbelian.{w} A]
     {M N : FilteredComplex A} {K : DerivedCategory A} (f : M ⟶ N) :
-    ∃ (S : Realization M K) (T : Realization N K), Nonempty (Map f S T) := sorry
+    ∃ (FM FN : FilteredComplex AddCommGrpCat.{t})
+      (EM EN : CohomologicalSpectralSequence AddCommGrpCat.{t} 0),
+      IsSpectralSequence M K FM EM ∧ IsSpectralSequence N K FN EN ∧
+      ∃ (aM : FilteredComplex.Association FM EM)
+        (aN : FilteredComplex.Association FN EN) (g : FN ⟶ FM)
+        (m : FilteredComplex.Association.Hom aN aM g)
+        (eM : ∀ p q : ℤ, (EM.page 1).X (p, q) ≅
+          addCommGrp (DerivedCategory.Q.obj (M.gradedPiece (-p))) K (p + q))
+        (eN : ∀ p q : ℤ, (EN.page 1).X (p, q) ≅
+          addCommGrp (DerivedCategory.Q.obj (N.gradedPiece (-p))) K (p + q))
+        (tM : ∀ n : ℤ, FM.underlying.homology n ≅
+          addCommGrp (DerivedCategory.Q.obj M.underlying) K n)
+        (tN : ∀ n : ℤ, FN.underlying.homology n ≅
+          addCommGrp (DerivedCategory.Q.obj N.underlying) K n),
+        (∀ p q : ℤ, (m.hom.hom 1).f (p, q) ≫ (eM p q).hom =
+          (eN p q).hom ≫ (Source.gradedFunctor K (-p) (p + q)).map f.op) ∧
+        (∀ n : ℤ, HomologicalComplex.homologyMap (FilteredComplex.underlyingMap g) n ≫
+          (tM n).hom = (tN n).hom ≫ (Source.filteredFunctor K n).map f.op) := sorry
 
 end Realization
 

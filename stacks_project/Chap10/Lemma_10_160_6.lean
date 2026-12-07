@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.Equiv
@@ -31,7 +25,17 @@ namespace IsCohenRing
 noncomputable def quotientSpanNatPrimeRingEquiv
     {Λ : Type u} [CommRing Λ] [IsCohenRing Λ] {p : ℕ} [Fact p.Prime]
     [CharP (ResidueField Λ) p] :
-    (Λ ⧸ Ideal.span {(p : Λ)}) ≃+* ResidueField Λ := sorry
+    (Λ ⧸ Ideal.span {(p : Λ)}) ≃+* ResidueField Λ :=
+  Ideal.quotEquivOfEq (by
+    rw [IsCohenRing.maximalIdeal_eq_span_residueChar, ringChar.eq (ResidueField Λ) p])
+
+/-- The quotient-to-residue-field equivalence sends the class of an element to its residue. -/
+@[simp]
+theorem quotientSpanNatPrimeRingEquiv_mk
+    {Λ : Type u} [CommRing Λ] [IsCohenRing Λ] {p : ℕ} [Fact p.Prime]
+    [CharP (ResidueField Λ) p] (x : Λ) :
+    quotientSpanNatPrimeRingEquiv (Ideal.Quotient.mk (Ideal.span {(p : Λ)}) x) =
+      residue Λ x := rfl
 
 /-- Lemma 10.160.6 (0328), canonical residue-field form: every field of prime characteristic is
 the residue field of a Cohen ring. -/

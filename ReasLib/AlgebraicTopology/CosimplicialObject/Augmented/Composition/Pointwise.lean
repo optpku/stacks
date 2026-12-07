@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
@@ -45,7 +39,9 @@ def obj (a : A) : CosimplicialObject.Augmented B where
 @[stacks 0G5N "naturality of pointwise cosimplicial evaluation"]
 theorem map_w {a a' : A} (f : a ⟶ a') :
     (CosimplicialObject.const B).map (X.left.map f) ≫ (obj X a').hom =
-      (obj X a).hom ≫ X.right.flip.map f := sorry
+      (obj X a).hom ≫ X.right.flip.map f := by
+  ext Δ
+  exact (X.hom.app Δ).naturality f
 
 /-- The morphism of evaluated augmented cosimplicial objects induced by `f`. -/
 @[stacks 0G5N "pointwise augmented cosimplicial evaluation map"]
@@ -56,12 +52,25 @@ def map {a a' : A} (f : a ⟶ a') : obj X a ⟶ obj X a' where
 
 /-- Pointwise augmented cosimplicial evaluation preserves identity morphisms. -/
 @[stacks 0G5N "pointwise cosimplicial evaluation preserves identities"]
-theorem map_id (a : A) : map X (𝟙 a) = 𝟙 (obj X a) := sorry
+theorem map_id (a : A) : map X (𝟙 a) = 𝟙 (obj X a) := by
+  apply CosimplicialObject.Augmented.hom_ext
+  · change X.left.map (𝟙 a) = 𝟙 _
+    exact X.left.map_id a
+  · ext Δ
+    change (X.right.obj Δ).map (𝟙 a) = 𝟙 _
+    exact (X.right.obj Δ).map_id a
 
 /-- Pointwise augmented cosimplicial evaluation preserves composition. -/
 @[stacks 0G5N "pointwise cosimplicial evaluation preserves composition"]
 theorem map_comp {a₀ a₁ a₂ : A} (f : a₀ ⟶ a₁) (g : a₁ ⟶ a₂) :
-    map X (f ≫ g) = map X f ≫ map X g := sorry
+    map X (f ≫ g) = map X f ≫ map X g := by
+  apply CosimplicialObject.Augmented.hom_ext
+  · change X.left.map (f ≫ g) = X.left.map f ≫ X.left.map g
+    exact X.left.map_comp f g
+  · ext Δ
+    change (X.right.obj Δ).map (f ≫ g) =
+      (X.right.obj Δ).map f ≫ (X.right.obj Δ).map g
+    exact (X.right.obj Δ).map_comp f g
 
 end Pointwise
 
@@ -80,36 +89,38 @@ def pointwise (X : CosimplicialObject.Augmented (A ⥤ B)) :
 /-- The point of a pointwise evaluation is evaluation of the original point. -/
 @[simp, stacks 0G5N "point object of augmented cosimplicial evaluation"]
 theorem pointwise.obj_left (X : CosimplicialObject.Augmented (A ⥤ B)) (a : A) :
-    ((pointwise X).obj a).left = X.left.obj a := sorry
+    ((pointwise X).obj a).left = X.left.obj a := rfl
 
 /-- The cosimplicial component of pointwise evaluation is the flipped objectwise functor. -/
 @[simp, stacks 0G5N "cosimplicial object of pointwise augmented evaluation"]
 theorem pointwise.obj_right (X : CosimplicialObject.Augmented (A ⥤ B)) (a : A) :
-    ((pointwise X).obj a).right = X.right.flip.obj a := sorry
+    ((pointwise X).obj a).right = X.right.flip.obj a := rfl
 
 /-- The coaugmentation of pointwise evaluation is the flipped component of the original map. -/
 @[simp, stacks 0G5N "coaugmentation of pointwise augmented evaluation"]
 theorem pointwise.obj_hom (X : CosimplicialObject.Augmented (A ⥤ B)) (a : A) :
-    ((pointwise X).obj a).hom = NatTrans.flipApp X.hom a := sorry
+    ((pointwise X).obj a).hom = NatTrans.flipApp X.hom a := rfl
 
 /-- The point component of a pointwise evaluation map is the map of the augmented point. -/
 @[simp, stacks 0G5N "point map of pointwise augmented cosimplicial evaluation"]
 theorem pointwise.map_left (X : CosimplicialObject.Augmented (A ⥤ B))
     {a a' : A} (f : a ⟶ a') :
-    ((pointwise X).map f).left = X.left.map f := sorry
+    ((pointwise X).map f).left = X.left.map f := rfl
 
 /-- The cosimplicial component of a pointwise evaluation map is objectwise functoriality. -/
 @[simp, stacks 0G5N "cosimplicial map of pointwise augmented evaluation"]
 theorem pointwise.map_right_app (X : CosimplicialObject.Augmented (A ⥤ B))
     {a a' : A} (f : a ⟶ a') (Δ : SimplexCategory) :
-    ((pointwise X).map f).right.app Δ = (X.right.obj Δ).map f := sorry
+    ((pointwise X).map f).right.app Δ = (X.right.obj Δ).map f := rfl
 
 /-- An augmented natural transformation is compatible with pointwise evaluation. -/
 @[stacks 0G5N "pointwise component compatibility for augmented cosimplicial maps"]
 theorem Pointwise.component_w {X Y : CosimplicialObject.Augmented (A ⥤ B)}
     (f : X ⟶ Y) (a : A) :
     (CosimplicialObject.const B).map (f.left.app a) ≫ (Pointwise.obj Y a).hom =
-      (Pointwise.obj X a).hom ≫ NatTrans.flipApp f.right a := sorry
+      (Pointwise.obj X a).hom ≫ NatTrans.flipApp f.right a := by
+  ext Δ
+  exact congr_app (congr_app f.w Δ) a
 
 /-- Evaluate a morphism of functor-valued augmented cosimplicial objects at `a`. -/
 @[stacks 0G5N "pointwise component of an augmented cosimplicial map"]
@@ -125,7 +136,14 @@ theorem Pointwise.component_naturality
     {X Y : CosimplicialObject.Augmented (A ⥤ B)} (f : X ⟶ Y)
     {a a' : A} (g : a ⟶ a') :
     Pointwise.map X g ≫ Pointwise.component f a' =
-      Pointwise.component f a ≫ Pointwise.map Y g := sorry
+      Pointwise.component f a ≫ Pointwise.map Y g := by
+  apply CosimplicialObject.Augmented.hom_ext
+  · change X.left.map g ≫ f.left.app a' = f.left.app a ≫ Y.left.map g
+    exact f.left.naturality g
+  · ext Δ
+    change (X.right.obj Δ).map g ≫ (f.right.app Δ).app a' =
+      (f.right.app Δ).app a ≫ (Y.right.obj Δ).map g
+    exact (f.right.app Δ).naturality g
 
 /-- Pointwise evaluation of a morphism of augmented cosimplicial objects. -/
 @[stacks 0G5N "pointwise natural transformation of augmented cosimplicial objects"]
@@ -138,18 +156,35 @@ def Pointwise.hom {X Y : CosimplicialObject.Augmented (A ⥤ B)} (f : X ⟶ Y) :
 @[simp, stacks 0G5N "components of pointwise augmented cosimplicial transformations"]
 theorem Pointwise.hom_app {X Y : CosimplicialObject.Augmented (A ⥤ B)}
     (f : X ⟶ Y) (a : A) :
-    (Pointwise.hom f).app a = Pointwise.component f a := sorry
+    (Pointwise.hom f).app a = Pointwise.component f a := rfl
 
 /-- Pointwise evaluation sends identity augmented maps to identity transformations. -/
 @[simp, stacks 0G5N "pointwise cosimplicial evaluation sends identities to identities"]
 theorem Pointwise.hom_id (X : CosimplicialObject.Augmented (A ⥤ B)) :
-    Pointwise.hom (𝟙 X) = 𝟙 (pointwise X) := sorry
+    Pointwise.hom (𝟙 X) = 𝟙 (pointwise X) := by
+  apply NatTrans.ext
+  funext a
+  apply CosimplicialObject.Augmented.hom_ext
+  · simp [Pointwise.hom, Pointwise.component]
+  · apply NatTrans.ext
+    funext Δ
+    change ((𝟙 (X.right) : X.right ⟶ X.right).app Δ).app a = 𝟙 _
+    simp
 
 /-- Pointwise evaluation preserves composition of augmented maps. -/
 @[simp, stacks 0G5N "pointwise cosimplicial evaluation preserves augmented composition"]
 theorem Pointwise.hom_comp {X Y Z : CosimplicialObject.Augmented (A ⥤ B)}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
-    Pointwise.hom (f ≫ g) = Pointwise.hom f ≫ Pointwise.hom g := sorry
+    Pointwise.hom (f ≫ g) = Pointwise.hom f ≫ Pointwise.hom g := by
+  apply NatTrans.ext
+  funext a
+  apply CosimplicialObject.Augmented.hom_ext
+  · simp [Pointwise.hom, Pointwise.component]
+  · apply NatTrans.ext
+    funext Δ
+    change ((f.right.app Δ ≫ g.right.app Δ).app a) =
+      (f.right.app Δ).app a ≫ (g.right.app Δ).app a
+    rfl
 
 /-- Pointwise evaluation as a functor on functor-valued augmented cosimplicial objects. -/
 @[stacks 0G5N "functorial pointwise evaluation of augmented cosimplicial objects"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization.Lift
@@ -26,7 +20,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
@@ -37,8 +31,8 @@ namespace Bounded.GradedPiece
 /-- The bounded homotopy-to-derived functor given by the `p`-th associated-graded piece. -/
 @[stacks 05S6 "bounded finite filtered graded-piece functor"]
 noncomputable def homotopy (p : ℤ) :
-    HomotopyCategory.Bounded (FilteredObject.Finite.category C) ⥤ DerivedCategory.Bounded C :=
-  (FilteredObject.Finite.AssociatedGraded.functor C ⋙
+    HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C) ⥤ DerivedCategory.Bounded C :=
+  (DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
       GradedObject.eval p).mapHomotopyCategoryBounded ⋙
     DerivedCategory.Bounded.Qh C
 
@@ -81,8 +75,8 @@ namespace Bounded.Forget
 /-- The bounded homotopy-to-derived functor obtained by forgetting the filtration. -/
 @[stacks 05S6 "bounded finite filtered forgetful functor"]
 noncomputable def homotopy :
-    HomotopyCategory.Bounded (FilteredObject.Finite.category C) ⥤ DerivedCategory.Bounded C :=
-  (FilteredObject.Finite.Forget.functor C).mapHomotopyCategoryBounded ⋙
+    HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C) ⥤ DerivedCategory.Bounded C :=
+  (DecreasingFilteredObject.Finite.Forget.functor C).mapHomotopyCategoryBounded ⋙
     DerivedCategory.Bounded.Qh C
 
 /-- The inversion condition needed to descend the bounded forgetful functor. -/
@@ -119,4 +113,4 @@ noncomputable abbrev canonicalFacIso :
 
 end Bounded.Forget
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
@@ -46,40 +40,21 @@ theorem ofTraceCokernelAnnihilatedBy
         ∃ (hX : IsLocallyNoetherian X) (ωX : X.Modules)
           (ωS : RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace)
           (hωS : ωS.IsDualizingComplex HS)
-          (hωS_affine :
-            IsIsomorphic ωS
-              ((affineDerivedTilde A).obj ((ModuleCat.single0 ωA)⟦(2 : ℤ)⟧)))
+          (hωS_affine : ωS =
+            (affineDerivedTilde A).obj ((ModuleCat.single0 ωA)⟦(2 : ℤ)⟧))
           (hωX : @Scheme.IsDualizingModule X hX ωX)
-          (h_relative :
-            @RelativeTo (Spec (CommRingCat.of A)) X inferInstance f inferInstance
-              inferInstance HS inferInstance HX ωS hωS
-              (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧))
-          (normalizedDualizingTrace :
-            (RingedSpace.moduleDerivedPushforward f.toShHom).obj
-              (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧) ⟶ ωS)
-          (a : RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace ⥤
-            RingedSpace.ModuleDerived X.toRingedSpace)
-          (aAdjunction : RingedSpace.moduleDerivedPushforward f.toShHom ⊣ a)
-          (e : a.obj ωS ≅
+          (N : RelativeData f HS HX ωS hωS
             (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧))
-          (h_normalizedDualizingTrace :
-            normalizedDualizingTrace =
-              (RingedSpace.moduleDerivedPushforward f.toShHom).map e.inv ≫
-                aAdjunction.counit.app ωS)
-          (sourceGlobalSectionsComparison :
-            Scheme.Hom.globalSectionsMod f ωX ≅
-              (IsRationalSingularity.dualizingGlobalSectionsFunctor A).obj
-                ((RingedSpace.moduleDerivedPushforward f.toShHom).obj
-                  (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧)))
-          (targetGlobalSectionsComparison :
+          (a : Scheme.DerivedQCoh.PlusRightAdjoint f)
+          (targetComparison :
             (IsRationalSingularity.dualizingGlobalSectionsFunctor A).obj ωS ≅ ωA)
-          (τ : Scheme.Hom.globalSectionsMod f ωX ⟶ ωA),
-          τ = sourceGlobalSectionsComparison.hom ≫
-              (IsRationalSingularity.dualizingGlobalSectionsFunctor A).map
-                normalizedDualizingTrace ≫
-              targetGlobalSectionsComparison.hom ∧
-            d ∈ Module.annihilator A
-              (Limits.cokernel τ : ModuleCat.{u} A)) :
+          (targetComparison_normalized : IsRationalSingularity.traceTargetUnit A ωA ≫
+            (IsRationalSingularity.dualizingGlobalSectionsFunctor A).map
+              (eqToHom hωS_affine.symm) ≫ targetComparison.hom = 𝟙 ωA),
+          d ∈ Module.annihilator A
+            (Limits.cokernel (IsRationalSingularity.normalizedTraceOnSections A f hX ωX ωA
+              HS ωS hωS hωS_affine HX N a targetComparison targetComparison_normalized) :
+                ModuleCat.{u} A)) :
     ReductionPossible A := sorry
 
 end RationalSingularity

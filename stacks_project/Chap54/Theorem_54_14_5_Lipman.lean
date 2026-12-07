@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Resolution.Surface
@@ -36,7 +30,7 @@ universe u
     ((∃ (X : AlgebraicGeometry.Scheme.{u}) (_ : AlgebraicGeometry.IsIntegral X)
           (f : X ⟶ Y),
         AlgebraicGeometry.IsAlteration f ∧ AlgebraicGeometry.Scheme.Regular X) ↔
-      AlgebraicGeometry.Scheme.HasResolutionByNormalizedBlowups Y h_dimension))
+      AlgebraicGeometry.Scheme.HasResolutionByNormalizedBlowups Y))
 
 /- Theorem 54.14.5 (Lipman) (3) -/
 @[stacks 0BGP]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.IndexedFunctor.Composition.Identity
@@ -50,7 +44,14 @@ components.  This constructor is useful when a previous API packages full faithf
 theorem FiberwiseFullyFaithful.ofFullyFaithful
     (H : IndexedFunctor u F G)
     (h : ∀ U : C, Nonempty (H.app U).FullyFaithful) :
-    H.FiberwiseFullyFaithful := sorry
+    H.FiberwiseFullyFaithful := by
+  refine ⟨?_, ?_⟩
+  · intro U
+    obtain ⟨hU⟩ := h U
+    exact hU.full
+  · intro U
+    obtain ⟨hU⟩ := h U
+    exact hU.faithful
 
 /-- An indexed functor is a fiberwise equivalence when every component functor is an
 equivalence.  This property does not impose a same-universe presentation of all fibers. -/
@@ -65,17 +66,21 @@ functors. -/
 theorem FiberwiseEquivalence.ofIsEquivalence
     (H : IndexedFunctor u F G)
     (h : ∀ U : C, (H.app U).IsEquivalence) :
-    H.FiberwiseEquivalence := sorry
+    H.FiberwiseEquivalence := ⟨h⟩
 
 /-- The identity indexed functor is an equivalence on every fiber. -/
 instance FiberwiseEquivalence.id
     (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{vF, uF}) :
-    (id F).FiberwiseEquivalence := sorry
+    (id F).FiberwiseEquivalence := by
+  refine ⟨fun U ↦ ?_⟩
+  change (𝟭 _).IsEquivalence
+  infer_instance
 
 /-- Every fiberwise equivalence is fiberwise fully faithful. -/
 instance FiberwiseEquivalence.fullyFaithful
     (H : IndexedFunctor u F G) [H.FiberwiseEquivalence] :
-    H.FiberwiseFullyFaithful := sorry
+    H.FiberwiseFullyFaithful := by
+  exact ⟨fun U ↦ inferInstance, fun U ↦ inferInstance⟩
 
 /-- For a fiberwise-fully-faithful indexed functor, transport of a morphism between restricted
 objects is an equivalence of hom-sets.  This packages the component hom equivalence together
@@ -102,7 +107,7 @@ theorem mapHomEquiv_apply (H : IndexedFunctor u F G)
     (φ :
       (F.map f₁.op.toLoc).toFunctor.obj x ⟶
         (F.map f₂.op.toLoc).toFunctor.obj y) :
-    H.mapHomEquiv f₁ f₂ φ = H.mapHom f₁ f₂ φ := sorry
+    H.mapHomEquiv f₁ f₂ φ = H.mapHom f₁ f₂ φ := rfl
 
 /-- Applying the inverse hom transport after `mapHom` recovers the source morphism. -/
 @[simp]
@@ -114,7 +119,9 @@ theorem mapHomEquiv_symm_apply_mapHom (H : IndexedFunctor u F G)
     (φ :
       (F.map f₁.op.toLoc).toFunctor.obj x ⟶
         (F.map f₂.op.toLoc).toFunctor.obj y) :
-    (H.mapHomEquiv f₁ f₂).symm (H.mapHom f₁ f₂ φ) = φ := sorry
+    (H.mapHomEquiv f₁ f₂).symm (H.mapHom f₁ f₂ φ) = φ := by
+  change (H.mapHomEquiv f₁ f₂).symm (H.mapHomEquiv f₁ f₂ φ) = φ
+  exact (H.mapHomEquiv f₁ f₂).symm_apply_apply φ
 
 /-- Mapping the inverse hom transport recovers the target morphism. -/
 @[simp]
@@ -126,8 +133,12 @@ theorem mapHom_mapHomEquiv_symm_apply (H : IndexedFunctor u F G)
     (ψ :
       (G.map (u.map f₁).op.toLoc).toFunctor.obj ((H.app U₁).obj x) ⟶
         (G.map (u.map f₂).op.toLoc).toFunctor.obj ((H.app U₂).obj y)) :
-    H.mapHom f₁ f₂ ((H.mapHomEquiv f₁ f₂).symm ψ) = ψ := sorry
+    H.mapHom f₁ f₂ ((H.mapHomEquiv f₁ f₂).symm ψ) = ψ := by
+  change H.mapHomEquiv f₁ f₂ ((H.mapHomEquiv f₁ f₂).symm ψ) = ψ
+  exact (H.mapHomEquiv f₁ f₂).apply_symm_apply ψ
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Inverse restricted-hom transport preserves identity morphisms. -/
 @[simp]
 theorem mapHomEquiv_symm_apply_id (H : IndexedFunctor u F G)
@@ -137,8 +148,15 @@ theorem mapHomEquiv_symm_apply_id (H : IndexedFunctor u F G)
     (H.mapHomEquiv f f).symm
         (𝟙 ((G.map (u.map f).op.toLoc).toFunctor.obj
           ((H.app U).obj x))) =
-      𝟙 ((F.map f.op.toLoc).toFunctor.obj x) := sorry
+      𝟙 ((F.map f.op.toLoc).toFunctor.obj x) := by
+  apply (H.mapHomEquiv f f).injective
+  rw [Equiv.apply_symm_apply, mapHomEquiv_apply]
+  dsimp only [mapHom, Functor.comp_obj]
+  rw [Functor.map_id, Category.id_comp, Iso.inv_hom_id_app]
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Inverse restricted-hom transport preserves composition.  This is the computation rule
 needed when descent data or other structured families are reconstructed through a fiberwise
 fully-faithful indexed functor. -/
@@ -157,7 +175,18 @@ theorem mapHomEquiv_symm_apply_comp (H : IndexedFunctor u F G)
         (G.map (u.map f₃).op.toLoc).toFunctor.obj ((H.app U₃).obj x₃)) :
     (H.mapHomEquiv f₁ f₃).symm (φ ≫ ψ) =
       (H.mapHomEquiv f₁ f₂).symm φ ≫
-        (H.mapHomEquiv f₂ f₃).symm ψ := sorry
+        (H.mapHomEquiv f₂ f₃).symm ψ := by
+  apply (H.mapHomEquiv f₁ f₃).injective
+  rw [Equiv.apply_symm_apply, mapHomEquiv_apply]
+  have hcomp : ∀
+      (a : (F.map f₁.op.toLoc).toFunctor.obj x₁ ⟶
+        (F.map f₂.op.toLoc).toFunctor.obj x₂)
+      (b : (F.map f₂.op.toLoc).toFunctor.obj x₂ ⟶
+        (F.map f₃.op.toLoc).toFunctor.obj x₃),
+      H.mapHom f₁ f₃ (a ≫ b) = H.mapHom f₁ f₂ a ≫ H.mapHom f₂ f₃ b := by
+    intro a b
+    simp only [mapHom, Functor.map_comp, Category.assoc, Iso.hom_inv_id_app_assoc]
+  rw [hcomp, mapHom_mapHomEquiv_symm_apply, mapHom_mapHomEquiv_symm_apply]
 
 /-- A composite of fiberwise-fully-faithful indexed functors is again fiberwise fully
 faithful. -/
@@ -166,7 +195,12 @@ instance FiberwiseFullyFaithful.comp
     {L : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vH, uH}}
     (H : IndexedFunctor u F G) (K : IndexedFunctor v G L)
     [H.FiberwiseFullyFaithful] [K.FiberwiseFullyFaithful] :
-    (H.comp K).FiberwiseFullyFaithful := sorry
+    (H.comp K).FiberwiseFullyFaithful := by
+  refine ⟨fun U ↦ ?_, fun U ↦ ?_⟩
+  · change (H.app U ⋙ K.app (u.obj U)).Full
+    infer_instance
+  · change (H.app U ⋙ K.app (u.obj U)).Faithful
+    infer_instance
 
 /-- A composite of fiberwise-equivalence indexed functors is again a fiberwise equivalence. -/
 instance FiberwiseEquivalence.comp
@@ -174,8 +208,13 @@ instance FiberwiseEquivalence.comp
     {L : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vH, uH}}
     (H : IndexedFunctor u F G) (K : IndexedFunctor v G L)
     [H.FiberwiseEquivalence] [K.FiberwiseEquivalence] :
-    (H.comp K).FiberwiseEquivalence := sorry
+    (H.comp K).FiberwiseEquivalence := by
+  refine ⟨fun U ↦ ?_⟩
+  change (H.app U ⋙ K.app (u.obj U)).IsEquivalence
+  infer_instance
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Inverse restricted-hom transport through a composite indexed functor is successive inverse
 transport through its second and first factors. -/
 theorem comp_mapHomEquiv_symm_apply
@@ -193,7 +232,18 @@ theorem comp_mapHomEquiv_symm_apply
           (((H.comp K).app U₂).obj y)) :
     ((H.comp K).mapHomEquiv f₁ f₂).symm ψ =
       (H.mapHomEquiv f₁ f₂).symm
-        ((K.mapHomEquiv (u.map f₁) (u.map f₂)).symm ψ) := sorry
+        ((K.mapHomEquiv (u.map f₁) (u.map f₂)).symm ψ) := by
+  apply ((H.comp K).mapHomEquiv f₁ f₂).injective
+  rw [Equiv.apply_symm_apply, mapHomEquiv_apply]
+  have hcomp : ∀
+      (φ : (F.map f₁.op.toLoc).toFunctor.obj x ⟶
+        (F.map f₂.op.toLoc).toFunctor.obj y),
+      (H.comp K).mapHom f₁ f₂ φ =
+        K.mapHom (u.map f₁) (u.map f₂) (H.mapHom f₁ f₂ φ) := by
+    intro φ
+    dsimp only [mapHom, comp, compNaturality]
+    simp [Functor.map_comp, Category.assoc]
+  rw [hcomp, mapHom_mapHomEquiv_symm_apply, mapHom_mapHomEquiv_symm_apply]
 
 end IndexedFunctor
 

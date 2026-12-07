@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.BaseChange.Trace
@@ -34,12 +28,12 @@ Lg^*(Tr_{f,K}). -/
       (fAdj : pushforwardCohomologyIn f ⊣ a)
       (f'Adj : pushforwardCohomologyIn f' ⊣ a')
       (hTor : TorIndependentOver (Over.mk f) (Over.mk g))
-      (baseChangeIso :
-        pushforwardCohomologyIn f ⋙ pullback g ≅
-          pullback g' ⋙ pushforwardCohomologyIn f')
-      (h_baseChange : baseChangeIso.hom =
-        AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.BaseChange.map g' f' f g sq.toCommSq)
       (K : DerivedQCoh Y),
+      let baseChangeIso :=
+        @asIso _ _ _ _
+          (AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.BaseChange.map g' f' f g sq.toCommSq)
+          (AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.BaseChange.map_isIso_of_torIndependent
+            g' f' f g sq hTor)
       (AlgebraicGeometry.AlgebraicSpace.DerivedQCoh.BaseChange.map g' f' f g sq.toCommSq).app
           (a.obj K) ≫
           (pushforwardCohomologyIn f').map

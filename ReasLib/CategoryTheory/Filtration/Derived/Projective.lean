@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Projective.Resolution
@@ -17,7 +11,7 @@ open CategoryTheory
 noncomputable section
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
@@ -54,4 +48,4 @@ noncomputable def equivalenceOfEnoughProjectives [EnoughProjectives C]
     (equivalenceOfEnoughProjectives C h_inverts h_equiv).functor = functor C h_inverts := rfl
 
 end Minus.FilteredProjective
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

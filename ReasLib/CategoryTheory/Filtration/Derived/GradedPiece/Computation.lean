@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.AssociatedGraded
@@ -25,7 +19,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.Computation
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.Computation
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
@@ -34,7 +28,7 @@ variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
 @[reassoc (attr := simp), stacks 05S3 "finite derived graded-piece computation"]
 theorem facIso_hom_naturality
     (h_inverts : AssociatedGraded.Inverts C) (p : ℤ)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (GradedPiece.lift C h_inverts p).map ((Quotient.functor C).map f) ≫
         (GradedPiece.facIso C h_inverts p).hom.app L =
       (GradedPiece.facIso C h_inverts p).hom.app K ≫
@@ -44,7 +38,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S3 "finite derived graded-piece computation"]
 theorem facIso_inv_naturality
     (h_inverts : AssociatedGraded.Inverts C) (p : ℤ)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (GradedPiece.homotopy C p).map f ≫
         (GradedPiece.facIso C h_inverts p).inv.app L =
       (GradedPiece.facIso C h_inverts p).inv.app K ≫
@@ -54,7 +48,7 @@ theorem facIso_inv_naturality
 @[reassoc (attr := simp), stacks 05S3 "canonical finite derived graded-piece computation"]
 theorem canonicalFacIso_hom_naturality
     (p : ℤ)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (GradedPiece.canonicalLift C p).map ((Quotient.functor C).map f) ≫
         (GradedPiece.canonicalFacIso C p).hom.app L =
       (GradedPiece.canonicalFacIso C p).hom.app K ≫
@@ -64,10 +58,10 @@ theorem canonicalFacIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S3 "canonical finite derived graded-piece computation"]
 theorem canonicalFacIso_inv_naturality
     (p : ℤ)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (GradedPiece.homotopy C p).map f ≫
         (GradedPiece.canonicalFacIso C p).inv.app L =
       (GradedPiece.canonicalFacIso C p).inv.app K ≫
         (GradedPiece.canonicalLift C p).map ((Quotient.functor C).map f) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.Computation
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.Computation

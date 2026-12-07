@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AffineSpace.RegularFunctions
@@ -148,7 +142,7 @@ private theorem extraFunction_eq_of_t_ne_three (z : punctured) (ht : z.val 1 ≠
     exact ratio_identity z.val z.property.1
 
 /-- `extraFunction` is regular on `punctured`. -/
-theorem isRegular_extraFunction : IsRegular extraFunction :=
+theorem isRegular_extraFunction : IsRegularFunction extraFunction :=
   by
     intro z
     by_cases hs : z.val 0 = 1
@@ -233,7 +227,7 @@ private theorem eval_point_eq_zero_of_vanishes (q : MvPolynomial (Fin 2) ℂ)
   exact eq_zero_of_pow_eq_zero h
 
 /-- `extraFunction` is not given by a polynomial in `s` and `t`. -/
-theorem not_isPolynomial_extraFunction : ¬ IsPolynomial extraFunction :=
+theorem not_isPolynomial_extraFunction : ¬ IsPolynomialFunction extraFunction :=
   by
     rintro ⟨p, hp⟩
     let q := sSubOne * p - tAddThree
@@ -257,7 +251,7 @@ theorem not_isPolynomial_extraFunction : ¬ IsPolynomial extraFunction :=
 `Fin 2 → ℂ`. -/
 theorem not_restricts_from_isRegular_univ :
     ¬ ∃ (ψ : ∀ (w : (Set.univ : Set (Fin 2 → ℂ))), ℂ),
-      IsRegular ψ ∧ ∀ z : punctured,
+      IsRegularFunction ψ ∧ ∀ z : punctured,
         extraFunction z = ψ ⟨z.val, Set.mem_univ z.val⟩ :=
   by
     classical
@@ -303,7 +297,7 @@ theorem not_restricts_from_isRegular_univ :
 /-- `extraFunction` is regular on the curve `t ^ 2 = s ^ 5 + 8` with `(1, 3)`
 removed, but is not the restriction of a polynomial on the complex affine plane. -/
 theorem isRegular_not_isPolynomial_extraFunction :
-    IsRegular extraFunction ∧ ¬ IsPolynomial extraFunction :=
+    IsRegularFunction extraFunction ∧ ¬ IsPolynomialFunction extraFunction :=
   ⟨isRegular_extraFunction, not_isPolynomial_extraFunction⟩
 
 end MvPolynomial.AffineTsqS5p8

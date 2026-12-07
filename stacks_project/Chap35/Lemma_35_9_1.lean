@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Cech.CoproductSingleton
@@ -66,15 +60,6 @@ coproduct-singleton family to the original finite family is an isomorphism for a
         (FormalCoproduct.Over.coproductSingleton K).obj K.obj
         (FormalCoproduct.Over.toCoproductSingleton K) F.obj))
 
-/- Lemma 35.9.1 (5): on the small Zariski site, the Čech-complex map from the
-coproduct-singleton family to the original finite family is an isomorphism for abelian sheaves. -/
-@[stacks 03FI]
-#check
-  (AlgebraicGeometry.Scheme.Zariski.coproductSingletonCechMap_isIso :
-    ∀ (S : AlgebraicGeometry.Scheme.{u}) (U : S.smallZariskiSite)
-      (K : FormalCoproduct.{u} (Over U)) [Finite K.I]
-      [HasCoproduct (fun i ↦ (K.obj i).left)]
-      (F : Sheaf S.smallZariskiTopology AddCommGrpCat.{u}),
-      IsIso (CategoryTheory.cechComplexMapOfRefinement U
-        (FormalCoproduct.Over.coproductSingleton K).obj K.obj
-        (FormalCoproduct.Over.toCoproductSingleton K) F.obj))
+/- The small Zariski case of Tag 03FI cannot be interpreted using the coproduct in the
+small site: that coproduct is a union of opens, whereas the proof uses scheme disjoint unions.
+See the module documentation of `Cech.CoproductSingleton` for the degree-zero counterexample. -/

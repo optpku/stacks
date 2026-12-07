@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -48,6 +42,7 @@ variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w,
 variable [HasWeakSheafify (topology C J) (Type w)]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ {m n : SimplexCategory} (φ : m ⟶ n),
     (SheafOfModules.restrictScalars.{w} (ringedToposMap C J O φ).structureMap).IsRightAdjoint]
@@ -125,6 +120,7 @@ variable [∀ n, HasSheafify (J n).toGrothendieck AddCommGrpCat.{w}]
 variable [HasSheafify (topology F J) AddCommGrpCat.{w}]
 variable [∀ n, ((J n).toGrothendieck).WEqualsLocallyBijective AddCommGrpCat.{w}]
 variable [(topology F J).WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ p : ℕ,
     (fiberComponentSectionsFunctor F J O p).toBoundedBelowDerived.HasRightDerivedFunctor

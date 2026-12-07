@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
@@ -28,8 +22,6 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
-
-open ReasLibPullback
 
 /-- The pair `(pullback.fst f φ ≫ c, pullback.snd f φ)` equalizes `g` and `φ`
 when `c` is a morphism over `T`. -/

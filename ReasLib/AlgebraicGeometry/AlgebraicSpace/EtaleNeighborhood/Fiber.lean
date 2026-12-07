@@ -1,10 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FieldFiber.Comparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleNeighborhood.Decent
@@ -42,7 +38,7 @@ def fiberOver_neighborhoodComparison {S : Scheme.{u}} {X Y : AlgebraicSpace S}
   fiberOver_mapSquare f a (overPullbackFst a (Over.mk f))
       (overPullbackSnd a (Over.mk f))
       (FieldValuedPoint.ofScheme (Scheme.FieldValuedPoint.residuePoint v))
-      (ReasLibPullback.isPullback f a).w ≫
+      (AlgebraicGeometry.AlgebraicSpace.isPullback f a).w ≫
     fiberOver_factor f φ
 
 /-- The comparison commutes with the source projection and induces the supplied
@@ -62,10 +58,10 @@ theorem fiberOver_neighborhoodComparison_spec {S : Scheme.{u}}
           ofOverHomMk φ.schemeHom φ.fac_structure := by
   let p := FieldValuedPoint.ofScheme (Scheme.FieldValuedPoint.residuePoint v)
   have hs := fiberOver_mapSquare_spec f a (overPullbackFst a (Over.mk f))
-    (overPullbackSnd a (Over.mk f)) p (ReasLibPullback.isPullback f a).w
+    (overPullbackSnd a (Over.mk f)) p (AlgebraicGeometry.AlgebraicSpace.isPullback f a).w
   have hf := fiberOver_factor_spec f φ
   let m := fiberOver_mapSquare f a (overPullbackFst a (Over.mk f))
-    (overPullbackSnd a (Over.mk f)) p (ReasLibPullback.isPullback f a).w
+    (overPullbackSnd a (Over.mk f)) p (AlgebraicGeometry.AlgebraicSpace.isPullback f a).w
   constructor
   · exact ((Category.assoc _ _ _).trans
       (congrArg (fun k ↦ m ≫ k) hf.1)).trans hs.1
@@ -83,12 +79,13 @@ theorem isIso_fiberOver_neighborhoodComparison {S : Scheme.{u}}
     [IsIso φ.schemeHom] : IsIso (fiberOver_neighborhoodComparison f a v φ) := by
   let p := FieldValuedPoint.ofScheme (Scheme.FieldValuedPoint.residuePoint v)
   letI := isIso_fiberOver_mapSquare f a (overPullbackFst a (Over.mk f))
-    (overPullbackSnd a (Over.mk f)) p (ReasLibPullback.isPullback f a).w
-    (ReasLibPullback.isPullback f a)
+    (overPullbackSnd a (Over.mk f)) p (AlgebraicGeometry.AlgebraicSpace.isPullback f a).w
+    (AlgebraicGeometry.AlgebraicSpace.isPullback f a)
   letI := isIso_fiberOver_factor f φ
   dsimp only [fiberOver_neighborhoodComparison]
   infer_instance
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Base change along an elementary étale neighbourhood of a decent algebraic
 space preserves the fibre over the distinguished residue-field point. -/
 theorem fiberOver_elementaryNeighborhood {S : Scheme.{u}} {X Y : AlgebraicSpace S}
@@ -97,7 +94,13 @@ theorem fiberOver_elementaryNeighborhood {S : Scheme.{u}} {X Y : AlgebraicSpace 
     Nonempty
       (fieldFiber (overPullbackSnd U.hom (Over.mk f))
           (FieldValuedPoint.ofScheme (Scheme.FieldValuedPoint.residuePoint U.point)) ≅
-        fieldFiber f (FieldValuedPoint.residuePoint x)) :=
-  sorry
+        fieldFiber f (FieldValuedPoint.residuePoint x)) := by
+  obtain ⟨φ⟩ := (FieldValuedPoint.unique_factorization_residuePoint
+    (EtaleNeighborhood.residuePoint U) (EtaleNeighborhood.residuePoint_mk U)).1
+  have hφ : IsIso φ.schemeHom :=
+    (EtaleNeighborhood.isElementary_iff_isIso_residueFactor U φ).mp hU
+  letI := @isIso_fiberOver_neighborhoodComparison S X Y f U.toOver U.hom U.point
+    (FieldValuedPoint.residuePoint x) φ hφ
+  exact ⟨asIso (fiberOver_neighborhoodComparison f U.hom U.point φ)⟩
 
 end AlgebraicGeometry.AlgebraicSpace

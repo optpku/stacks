@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.BrownRepresentability.FiniteDimensional
@@ -15,7 +9,7 @@ open CategoryTheory.Limits
 open Opposite
 open scoped CategoryTheory.Pretriangulated.Opposite
 
-universe w v u
+universe κ w v u
 
 namespace CategoryTheory.BrownRepresentability
 
@@ -26,9 +20,11 @@ ambient object, through the linear Yoneda functor restricted to compact objects.
   ∀
     {k : Type w} [Field k] {D : Type u} [Category.{v} D] [Preadditive D] [Linear k D]
     [HasZeroObject D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive]
-    [Pretriangulated D] [IsTriangulated D] [HasCoproducts.{max u v} D]
-    (hD : IsCompactlyGenerated D)
+    [Pretriangulated D] [IsTriangulated D] [HasCoproducts.{κ} D]
+    [LocallySmall.{κ} D]
+    (hD : IsCompactlyGeneratedIn.{κ} D)
     (H : (compactObjectSubcategory D)ᵒᵖ ⥤ ModuleCat.{v} k) [H.IsHomological] [H.Linear k]
+    [∀ X : compactObjectSubcategory D, Small.{κ} (H.obj (op X))]
     [∀ X : compactObjectSubcategory D, Module.Finite k (H.obj (op X))],
     ∃ Y : D, Nonempty ((ObjectProperty.ι (IsCompactObject : ObjectProperty D)).op ⋙
       (linearYoneda k D).obj Y ≅ H))

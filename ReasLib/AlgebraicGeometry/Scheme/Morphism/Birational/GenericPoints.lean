@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
@@ -27,14 +21,18 @@ namespace AlgebraicGeometry
 
 noncomputable section
 
-/-- A scheme morphism is birational when it bijects the generic points of
-irreducible components and induces an isomorphism on the stalk at every generic
-point of the source. -/
+/-- A morphism between schemes with finitely many irreducible components is
+birational when it bijects their generic points and induces an isomorphism on
+the stalk at every source generic point (Stacks, Tag 01RO). -/
 class IsBirational {X Y : Scheme.{u}} (f : X ⟶ Y) : Prop where
   /-- The underlying map bijects the generic points of irreducible components. -/
   bijOn_genericPoints : Set.BijOn f.base (genericPoints X) (genericPoints Y)
   /-- The stalk map at every source generic point is an isomorphism. -/
   isIso_stalkMap {η : X} : η ∈ genericPoints X → IsIso (f.stalkMap η)
+  /-- The source has finitely many irreducible components. -/
+  [finite_source : Finite (irreducibleComponents X)]
+  /-- The target has finitely many irreducible components. -/
+  [finite_target : Finite (irreducibleComponents Y)]
 
 namespace IsBirational
 
@@ -58,8 +56,9 @@ instance instIsIsoStalkMapAtGenericPoint {X Y : Scheme.{u}} {f : X ⟶ Y}
 
 end IsBirational
 
-/-- The identity morphism of a scheme is birational. -/
-instance instIsBirationalIdentity (X : Scheme.{u}) : IsBirational (𝟙 X) := sorry
+/-- The identity of a scheme with finitely many irreducible components is birational. -/
+instance instIsBirationalIdentity (X : Scheme.{u})
+    [Finite (irreducibleComponents X)] : IsBirational (𝟙 X) := sorry
 
 /-- The composite of birational scheme morphisms is birational. -/
 instance instIsBirationalComp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
@@ -67,7 +66,8 @@ instance instIsBirationalComp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 
 /-- A scheme morphism is birational exactly when it bijects generic points and
 induces an isomorphism on the stalk at every source generic point. -/
-theorem isBirational_iff {X Y : Scheme.{u}} (f : X ⟶ Y) :
+theorem isBirational_iff {X Y : Scheme.{u}}
+    [Finite (irreducibleComponents X)] [Finite (irreducibleComponents Y)] (f : X ⟶ Y) :
     IsBirational f ↔
       Set.BijOn f.base (genericPoints X) (genericPoints Y) ∧
         ∀ {η : X}, η ∈ genericPoints X → IsIso (f.stalkMap η) := sorry

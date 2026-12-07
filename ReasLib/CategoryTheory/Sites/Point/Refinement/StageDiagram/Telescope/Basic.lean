@@ -1,18 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.StageDiagram.Basic
+public import ReasLib.CategoryTheory.Sites.Point.Refinement.StageDiagram.DirectLimit.Descent
 
 /-!
 # Telescopes of refinement-stage diagrams
 
-This file owns the unquotiented telescope index and diagram, the stage-inclusion API, and the
-directed telescope and its canonical cocone.  Request descent is kept in a separate leaf.
+This file owns the unquotiented telescope index and diagram and their stage-inclusion API.
+The directed telescope and its strict cocone use the ordered direct limit: representatives
+related by a stage transition are identified, as in the union in Stacks, Tag 00YP.
+Request descent for the raw telescope is kept in a separate leaf.
 -/
 
 @[expose] public section
@@ -28,6 +25,38 @@ namespace CategoryTheory.GrothendieckTopology.Point.ofIsCofiltered
 variable {C : Type u} [Category.{v} C]
 
 namespace DirectedPreorderSystem.StageDiagram
+
+/-! Local facade for the descended direct-limit cocone.  The standalone cocone module is kept
+private here so importing the telescope API does not re-export its larger environment. -/
+
+variable {δ : Type d} [Preorder δ] [IsDirectedOrder δ]
+variable (D : DirectedPreorderSystem.StageDiagram.{u, v, d, r} δ C)
+
+noncomputable def telescope_colimit_system : D.index_preordᵒᵖ ⥤ C :=
+  Descent.system D
+
+noncomputable def telescope_colimit_inclusion_iso (a : δ) :
+    (D.obj a).diagram ≅
+      ((D.index_inclusion a).toOrderHom.toFunctor).op ⋙ D.telescope_colimit_system :=
+  Descent.iso D a
+
+noncomputable def telescope_colimit_inclusion (a : δ) :
+    OrderedRefinement (D.obj a).diagram D.telescope_colimit_system :=
+  OrderedRefinement.ofEmbedding (D.index_inclusion a) D.telescope_colimit_system
+    (D.telescope_colimit_inclusion_iso a)
+
+theorem telescope_colimit_inclusion_comp {a b : δ} (hab : a ≤ b) :
+    (D.map hab).comp (D.telescope_colimit_inclusion b) = D.telescope_colimit_inclusion a := by
+  sorry
+
+noncomputable def telescope_colimit_cocone : DirectedPreorderSystem.StageDiagram.Cocone D where
+  vertex := {
+    index := D.index_preord
+    directed := D.index_preord_directed
+    diagram := D.telescope_colimit_system
+  }
+  leg := D.telescope_colimit_inclusion
+  leg_comp := D.telescope_colimit_inclusion_comp
 
 namespace Telescope
 
@@ -102,7 +131,7 @@ noncomputable def diagram (D : DirectedPreorderSystem.StageDiagram.{u, v, d, r} 
 
 /-! The following stage-inclusion API is intentionally available before imposing directedness on
 the diagram index.  The raw telescope preorder and its inverse-system diagram are already defined
-at that level; directedness is only needed to package them as a `DirectedPreorderSystem`. -/
+at that level.  Their inclusions satisfy a comparison, rather than strict cocone compatibility. -/
 
 variable (D : DirectedPreorderSystem.StageDiagram.{u, v, d, r} δ C)
 
@@ -151,62 +180,66 @@ noncomputable def preord_refinement (a : δ) :
 
 end Telescope
 
-/-- The directed inverse-system telescope of a directed diagram of ordered refinements.  This
-retains representatives instead of taking the quotient direct limit, which is essential for
-sequential and transfinite constructions that track a particular stage. -/
+/-- The directed union of a diagram of ordered refinements, with transition-related indices
+identified.  This quotient is necessary for a strict refinement cocone.  Constructions that
+track distinct stage occurrences can instead use `Telescope.preord` and `Telescope.diagram`. -/
 noncomputable def telescope {δ : Type d} [Preorder δ] [IsDirectedOrder δ]
     (D : DirectedPreorderSystem.StageDiagram.{u, v, d, r} δ C) :
-    DirectedPreorderSystem.{u, v, max d r} C where
-  index := Telescope.preord D
-  directed := Telescope.directed D
-  diagram := Telescope.diagram D
+    DirectedPreorderSystem.{u, v, max d r} C :=
+  D.telescope_colimit_cocone.vertex
 
 namespace Telescope
 
 variable {δ : Type d} [Preorder δ] [IsDirectedOrder δ]
 variable (D : DirectedPreorderSystem.StageDiagram.{u, v, d, r} δ C)
 
-/-- The directed-telescope form of `preord_inclusion`. -/
+/-- The canonical stage embedding into the directed union. -/
 noncomputable abbrev inclusion (a : δ) : (D.obj a).index ↪o D.telescope.index :=
-  preord_inclusion D a
+  D.index_inclusion a
 
-/-- A directed telescope inclusion sends an index to its matching representative. -/
+/-- A directed telescope inclusion sends an index to its direct-limit class. -/
 @[simp] theorem inclusion_apply (a : δ) (i : (D.obj a).index) :
-    inclusion D a i = ⟨a, i⟩ := sorry
+    inclusion D a i =
+      (⟦⟨a, i⟩⟧ : _root_.DirectLimit (fun a : δ => (D.obj a).index)
+        (fun a b hab => D.index_map (a := a) (b := b) hab)) := rfl
 
 /-- Directed telescope inclusions are monotone along diagram transitions. -/
 theorem inclusion_natural {a b : δ} (hab : a ≤ b) (i : (D.obj a).index) :
-    inclusion D a i ≤ inclusion D b (D.index_map hab i) := sorry
+    inclusion D a i ≤ inclusion D b (D.index_map hab i) :=
+  le_of_eq (D.index_inclusion_natural hab i)
 
-/-- The directed-telescope form of `preord_inclusion_app`. -/
+/-- The canonical identification with the descended diagram at a stage index. -/
 noncomputable abbrev inclusion_app (a : δ) (X : (D.obj a).indexᵒᵖ) :
     (D.obj a).diagram.obj X ≅
       (((inclusion D a).toOrderHom.toFunctor).op ⋙ D.telescope.diagram).obj X :=
-  preord_inclusion_app D a X
+  (D.telescope_colimit_inclusion_iso a).app X
 
 /-- Directed telescope inclusion components are natural in the stage index. -/
 theorem inclusion_natural_map (a : δ) :
     ∀ {X Y : (D.obj a).indexᵒᵖ} (f : X ⟶ Y),
       (D.obj a).diagram.map f ≫ (inclusion_app D a Y).hom =
         (inclusion_app D a X).hom ≫
-          (((inclusion D a).toOrderHom.toFunctor).op ⋙ D.telescope.diagram).map f := sorry
+          (((inclusion D a).toOrderHom.toFunctor).op ⋙ D.telescope.diagram).map f := by
+  intro X Y f
+  exact (D.telescope_colimit_inclusion_iso a).hom.naturality f
 
-/-- The directed-telescope form of `preord_inclusion_iso`. -/
+/-- The stage-to-directed-union restriction isomorphism. -/
 noncomputable abbrev inclusion_iso (a : δ) :
     (D.obj a).diagram ≅
       ((inclusion D a).toOrderHom.toFunctor).op ⋙ D.telescope.diagram :=
-  preord_inclusion_iso D a
+  D.telescope_colimit_inclusion_iso a
 
-/-- The directed-telescope form of `preord_refinement`. -/
+/-- The ordered refinement from a stage into the directed union. -/
 noncomputable abbrev refinement (a : δ) :
     OrderedRefinement (D.obj a).diagram D.telescope.diagram :=
-  preord_refinement D a
+  D.telescope_colimit_inclusion a
 
 /-- Telescope refinements form a cocone over the original stage diagram. -/
 theorem refinement_comp {a b : δ} (hab : a ≤ b) :
-    (D.map hab).comp (refinement D b) = refinement D a := sorry
+    (D.map hab).comp (refinement D b) = refinement D a :=
+  D.telescope_colimit_inclusion_comp hab
 
-/-- The canonical cocone of a stage diagram into its unquotiented telescope. -/
+/-- The canonical strict cocone of a stage diagram into its directed union. -/
 noncomputable def cocone : DirectedPreorderSystem.StageDiagram.Cocone D where
   vertex := D.telescope
   leg := refinement D

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.CompletedQuadricCone
@@ -147,7 +141,7 @@ universe u
 #check
   (AlgebraicGeometry.CompletedQuadricCone.idealDepth_eq_three :
     ∀ (k : Type u) [Field k],
-      Ideal.depth
+      Ideal.regularSequenceDepth
           (IsLocalRing.maximalIdeal (AlgebraicGeometry.CompletedQuadricCone.Ring k))
           (AlgebraicGeometry.CompletedQuadricCone.ideal k) = 3)
 

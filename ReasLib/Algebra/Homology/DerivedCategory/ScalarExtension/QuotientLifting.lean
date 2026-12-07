@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -47,13 +41,17 @@ namespace CategoryTheory.DerivedCategory.QuotientLifting
 variable {R : Type u} [CommRing R]
 
 /-- Lemma 15.76.2: a bounded-above representative with terms in a projective object property
-lifts from `R ⧸ I` to `R` when surjectivity lifts inside that property. -/
+lifts from `R ⧸ I` to `R` when surjectivity lifts inside that property.
+The property is invariant under isomorphism, closed under binary sums, and satisfies
+direct-sum cancellation: if `P₁` and `P₁ ⊞ P₂` belong to it, then so does `P₂`. -/
 @[stacks 0BCA "bounded-above term-class lifting"]
 theorem exists_termsIn
     (I : Ideal R) (PClass : ObjectProperty (ModuleCat R))
     (hprojective : ∀ ⦃P : ModuleCat R⦄, PClass P → Projective P)
     [PClass.IsClosedUnderBinaryCoproducts]
-    [PClass.IsStableUnderRetracts]
+    [PClass.IsClosedUnderIsomorphisms]
+    (hcancel : ∀ ⦃P₁ P₂ : ModuleCat R⦄,
+      PClass P₁ → PClass (Limits.biprod P₁ P₂) → PClass P₂)
     (hsurj : ∀ ⦃P₁ P₂ : ModuleCat R⦄ (f : P₁ ⟶ P₂),
       PClass P₁ → PClass P₂ →
         Function.Surjective

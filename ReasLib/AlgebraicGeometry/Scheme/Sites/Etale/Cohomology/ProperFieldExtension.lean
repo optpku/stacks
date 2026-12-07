@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Restriction
@@ -19,6 +13,12 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open AlgebraicGeometry.Scheme CategoryTheory.Sheaf
 
 universe u
+
+noncomputable section
+
+-- Pin the Abelian-induced additive instances used by right-derived cohomology.
+attribute [local instance 2000] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 namespace AlgebraicGeometry.Scheme.Etale
 

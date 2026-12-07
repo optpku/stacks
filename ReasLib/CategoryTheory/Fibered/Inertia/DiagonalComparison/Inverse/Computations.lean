@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.DiagonalComparison.Inverse.Construction
@@ -41,7 +35,8 @@ theorem RelativeInertia.diagonalComparison.inverse.fstIso.hom (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.fstIso F P).hom =
       PseudoPullback.fstMap
-        (RelativeInertia.diagonalComparison.inverse.innerIso F P).hom := sorry
+        (RelativeInertia.diagonalComparison.inverse.innerIso F P).hom := by
+  rfl
 
 /-- The inverse arrow of the first structural component is the first projection of the inverse
 inner structural isomorphism. -/
@@ -50,7 +45,8 @@ theorem RelativeInertia.diagonalComparison.inverse.fstIso.inv (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.fstIso F P).inv =
       PseudoPullback.fstMap
-        (RelativeInertia.diagonalComparison.inverse.innerIso F P).inv := sorry
+        (RelativeInertia.diagonalComparison.inverse.innerIso F P).inv := by
+  rfl
 
 /-- The forward arrow of the second structural component is the second projection of the inner
 structural isomorphism. -/
@@ -59,7 +55,8 @@ theorem RelativeInertia.diagonalComparison.inverse.sndIso.hom (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.sndIso F P).hom =
       PseudoPullback.sndMap
-        (RelativeInertia.diagonalComparison.inverse.innerIso F P).hom := sorry
+        (RelativeInertia.diagonalComparison.inverse.innerIso F P).hom := by
+  rfl
 
 /-- The inverse arrow of the second structural component is the second projection of the inverse
 inner structural isomorphism. -/
@@ -68,7 +65,8 @@ theorem RelativeInertia.diagonalComparison.inverse.sndIso.inv (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.sndIso F P).inv =
       PseudoPullback.sndMap
-        (RelativeInertia.diagonalComparison.inverse.innerIso F P).inv := sorry
+        (RelativeInertia.diagonalComparison.inverse.innerIso F P).inv := by
+  rfl
 
 /-- The forward arrow of the recovered relative-inertia automorphism is the first structural
 component followed by the inverse second component. -/
@@ -77,7 +75,8 @@ theorem RelativeInertia.diagonalComparison.inverse.aut.hom (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.aut F P).hom =
       (RelativeInertia.diagonalComparison.inverse.fstIso F P).hom ≫
-        (RelativeInertia.diagonalComparison.inverse.sndIso F P).inv := sorry
+        (RelativeInertia.diagonalComparison.inverse.sndIso F P).inv := by
+  rfl
 
 /-- The inverse arrow of the recovered relative-inertia automorphism is the second structural
 component followed by the inverse first component. -/
@@ -86,7 +85,8 @@ theorem RelativeInertia.diagonalComparison.inverse.aut.inv (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.inverse.aut F P).inv =
       (RelativeInertia.diagonalComparison.inverse.sndIso F P).hom ≫
-        (RelativeInertia.diagonalComparison.inverse.fstIso F P).inv := sorry
+        (RelativeInertia.diagonalComparison.inverse.fstIso F P).inv := by
+  rfl
 
 /-- The recovered relative-inertia object lies over the common base object of the self-pullback
 object. -/
@@ -95,7 +95,9 @@ theorem RelativeInertia.diagonalComparison.inverse.obj.base (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (CategoryTheory.RelativeInertia.projection F.toFunctor X.p).obj
         ((RelativeInertia.diagonalComparison.inverse F).obj P) =
-      PseudoPullback.baseObj P := sorry
+      PseudoPullback.baseObj P := by
+  change X.p.obj (PseudoPullback.fstObj P) = PseudoPullback.baseObj P
+  exact (PseudoPullback.fiberObj P).fst.2
 
 /-- The object underlying the recovered relative-inertia object is the first projection of the
 self-pullback object. -/
@@ -103,7 +105,8 @@ self-pullback object. -/
 theorem RelativeInertia.diagonalComparison.inverse.obj.underlying (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     ((RelativeInertia.diagonalComparison.inverse F).obj P).obj =
-      PseudoPullback.fstObj P := sorry
+      PseudoPullback.fstObj P := by
+  rfl
 
 /-- The automorphism of the recovered relative-inertia object is the quotient of the two
 structural component isomorphisms. -/
@@ -111,7 +114,8 @@ structural component isomorphisms. -/
 theorem RelativeInertia.diagonalComparison.inverse.obj.aut (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     ((RelativeInertia.diagonalComparison.inverse F).obj P).aut =
-      RelativeInertia.diagonalComparison.inverse.aut F P := sorry
+      RelativeInertia.diagonalComparison.inverse.aut F P := by
+  rfl
 
 /-- The recovered relative-inertia morphism lies over the common base map of the self-pullback
 morphism, transported through the canonical first-component base isomorphisms. -/
@@ -122,7 +126,11 @@ theorem RelativeInertia.diagonalComparison.inverse.map.base (F : X ⥤ᵇ Y)
     (CategoryTheory.RelativeInertia.projection F.toFunctor X.p).map
         ((RelativeInertia.diagonalComparison.inverse F).map φ) =
       (PseudoPullback.fstBaseIso P).hom ≫ PseudoPullback.baseMap φ ≫
-        (PseudoPullback.fstBaseIso Q).inv := sorry
+        (PseudoPullback.fstBaseIso Q).inv := by
+  change X.p.map (PseudoPullback.fstMap φ) = _
+  apply (cancel_mono (PseudoPullback.fstBaseIso Q).hom).1
+  simpa only [Category.assoc, Iso.inv_hom_id, Category.comp_id] using
+    (PseudoPullback.fstBaseIso.naturality φ)
 
 /-- The underlying arrow of the recovered relative-inertia morphism is the first projection of
 the self-pullback morphism. -/
@@ -132,7 +140,8 @@ theorem RelativeInertia.diagonalComparison.inverse.map.hom (F : X ⥤ᵇ Y)
     (φ : P ⟶ Q) :
     CategoryTheory.RelativeInertia.hom
         ((RelativeInertia.diagonalComparison.inverse F).map φ) =
-      PseudoPullback.fstMap φ := sorry
+      PseudoPullback.fstMap φ := by
+  rfl
 
 end BasedFunctor
 

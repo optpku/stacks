@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
@@ -73,6 +67,27 @@ theorem map_isIso_of_quasiIso
     (hs : HomotopyCategory.Minus.quasiIso A s) :
     IsIso (F.toBoundedAboveDerived.map s) := sorry
 
+/-- Termwise replacements give the actual denominator-cofinality required by the subset
+criterion. All choices are eliminated within this proposition. -/
+theorem exists_termwise_replacement
+    [P.ContainsZero] [P.HasEpiCover] (K : HomotopyCategory.Minus A) :
+    ∃ (L : HomotopyCategory.Minus A) (s : L ⟶ K),
+      HomotopyCategory.Minus.termsIn A P L ∧ HomotopyCategory.Minus.quasiIso A s := by
+  have hK : CochainComplex.minus A K.obj.as := K.property
+  obtain ⟨a, ha⟩ := hK
+  obtain ⟨Q, α, hα⟩ := CochainComplex.Minus.TermsIn.exists_epiQuasiIso_of_bound P a K.obj.as ha
+  let L : HomotopyCategory.Minus A :=
+    (HomotopyCategory.Minus.quotient A).obj ⟨Q, ⟨a, hα.strictlyLE⟩⟩
+  let s : L ⟶ K := ObjectProperty.homMk
+    ((HomotopyCategory.quotient A (up ℤ)).map α)
+  refine ⟨L, s, ?_, ?_⟩
+  · exact hα.term_mem
+  · letI := hα.quasiIso
+    change HomotopyCategory.quasiIso A (up ℤ)
+      ((HomotopyCategory.quotient A (up ℤ)).map α)
+    simpa only [HomotopyCategory.quotient_map_mem_quasiIso_iff,
+      HomologicalComplex.mem_quasiIso_iff] using hα.quasiIso
+
 /-- Stacks 0794: a bounded-above homotopy object whose terms belong to a bounded-above acyclic
 class computes the bounded-above left derived functor when the class contains zero, is closed
 under finite coproducts, and admits epi covers. -/
@@ -85,7 +100,11 @@ theorem computesAt
       (HomotopyCategory.Minus.quasiIso A) K]
     (hK : HomotopyCategory.Minus.termsIn A P K) :
     LeftDerived.ComputesAt F.toBoundedAboveDerived
-      (HomotopyCategory.Minus.quasiIso A) K := sorry
+      (HomotopyCategory.Minus.quasiIso A) K := by
+  exact LeftDerived.ComputesAt.of_mem_subset F.toBoundedAboveDerived
+    (HomotopyCategory.Minus.quasiIso A) (HomotopyCategory.Minus.termsIn A P)
+    (exists_termwise_replacement (P := P))
+    (fun s h₁ h₂ hs => map_isIso_of_quasiIso s h₁ h₂ hs) hK
 
 /-- A bounded-above complex with terms in an acyclic class computes the unbounded left derived
 functor when the class contains zero, is closed under finite coproducts, and admits epi covers,
@@ -113,7 +132,11 @@ theorem everywhereDefined (P : ObjectProperty A)
     [F.IsBoundedAboveAcyclicClass P] [P.ContainsZero]
     [P.IsClosedUnderFiniteCoproducts] [P.HasEpiCover] :
     Functor.LeftDerived.EverywhereDefined F.toBoundedAboveDerived
-      (HomotopyCategory.Minus.quasiIso A) := sorry
+      (HomotopyCategory.Minus.quasiIso A) := by
+  exact LeftDerived.EverywhereDefined.of_subset F.toBoundedAboveDerived
+    (HomotopyCategory.Minus.quasiIso A) (HomotopyCategory.Minus.termsIn A P)
+    (exists_termwise_replacement (P := P))
+    (fun s h₁ h₂ hs => map_isIso_of_quasiIso s h₁ h₂ hs)
 
 /-- Stacks 0794: a bounded-above acyclic class with enough termwise
 replacements defines the pointwise bounded-above left derived functor
@@ -123,7 +146,9 @@ theorem hasPointwise (P : ObjectProperty A)
     [F.IsBoundedAboveAcyclicClass P] [P.ContainsZero]
     [P.IsClosedUnderFiniteCoproducts] [P.HasEpiCover] :
     F.toBoundedAboveDerived.HasPointwiseLeftDerivedFunctor
-      (HomotopyCategory.Minus.quasiIso A) := sorry
+      (HomotopyCategory.Minus.quasiIso A) := by
+  letI := everywhereDefined (F := F) P
+  infer_instance
 
 /-- Stacks 0794: a bounded-above acyclic class with enough termwise
 replacements defines the total bounded-above left derived functor. -/
@@ -132,7 +157,9 @@ theorem hasFunctor (P : ObjectProperty A)
     [F.IsBoundedAboveAcyclicClass P] [P.ContainsZero]
     [P.IsClosedUnderFiniteCoproducts] [P.HasEpiCover] :
     F.toBoundedAboveDerived.HasLeftDerivedFunctor
-      (HomotopyCategory.Minus.quasiIso A) := sorry
+      (HomotopyCategory.Minus.quasiIso A) := by
+  letI := hasPointwise (F := F) P
+  infer_instance
 
 end Existence
 

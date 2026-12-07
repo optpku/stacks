@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.GeometricPoint.Fiber
@@ -315,5 +309,42 @@ theorem abelianExtensionByZero_exact :
       (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
       (abelianExtensionByZero j) :=
   sorry
+
+/-- Restriction along an étale morphism commutes with the stalk at a geometric
+point of its source. Both directions are induced by the site adjunction and
+mathlib's fiber/skyscraper adjunction; no extension-by-zero stalk formula is used. -/
+noncomputable def etaleRestrictionSheaf_geometricStalkIso {U X : Scheme.{u}} (j : U ⟶ X) [Etale j]
+    (ubar : GeometricPoint U) :
+    etaleRestrictionSheaf j AddCommGrpCat.{u} ⋙ ubar.toSmallEtalePoint.sheafFiber ≅
+      (GeometricPoint.toSmallEtalePoint
+        (@GeometricPoint.of X ubar.K ubar.field ubar.isAlgClosed (ubar.hom ≫ j))).sheafFiber := by
+  let a : etaleRestriction j ⊣ smallEtalePullback j :=
+    MorphismProperty.Over.mapPullbackAdj @Etale ⊤ j (inferInstance : Etale j) trivial
+  let b := a.sheafPushforwardContinuous (E := AddCommGrpCat.{u}) U.smallEtaleTopology X.smallEtaleTopology
+  letI : ((smallEtalePullback j).sheafPushforwardContinuous AddCommGrpCat.{u}
+    X.smallEtaleTopology U.smallEtaleTopology).IsRightAdjoint := b.isRightAdjoint
+  letI : InitiallySmall.{u} ((smallEtalePullback j ⋙ ubar.toSmallEtalePoint.fiber).Elements) :=
+    smallEtalePullback_fiber_initiallySmall j ubar.K ubar.hom
+  let e := b.leftAdjointUniq ((smallEtalePullback j).sheafAdjunctionContinuous
+    AddCommGrpCat.{u} X.smallEtaleTopology U.smallEtaleTopology)
+  let h := CoverPreserving.of_isContinuous (smallEtalePullback j)
+    X.smallEtaleTopology U.smallEtaleTopology
+  let p := ubar.toSmallEtalePoint.comap (smallEtalePullback j) h
+  let q := (GeometricPoint.toSmallEtalePoint
+    (@GeometricPoint.of X ubar.K ubar.field ubar.isAlgClosed (ubar.hom ≫ j)))
+  let f : p.fiber ≅ q.fiber := smallEtalePullback_fiberIso j ubar.K ubar.hom
+  exact Functor.isoWhiskerRight e _ ≪≫
+    (ubar.toSmallEtalePoint.sheafFiberComapIso
+      (smallEtalePullback j) h AddCommGrpCat.{u}).symm ≪≫
+    NatIso.ofComponents (fun G ↦
+      { hom := (Hom.sheafFiber (A := AddCommGrpCat.{u}) ⟨f.hom⟩).app G
+        inv := (Hom.sheafFiber (A := AddCommGrpCat.{u}) ⟨f.inv⟩).app G
+        hom_inv_id := by
+          exact abelianEtaleInverseImage_sheafFiber_comp_eq_id
+            f.hom f.inv f.hom_inv_id G
+        inv_hom_id := by
+          exact abelianEtaleInverseImage_sheafFiber_comp_eq_id
+            f.inv f.hom f.inv_hom_id G })
+      (fun g ↦ (Hom.sheafFiber (A := AddCommGrpCat.{u}) ⟨f.hom⟩).naturality g)
 
 end AlgebraicGeometry.Scheme

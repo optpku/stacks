@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Restrict
@@ -83,8 +77,18 @@ noncomputable def ambientInternalHomToEssImage
     (h_closed : Topology.IsClosedEmbedding i.hom.base)
     [Sheaf.IsLocallySurjective (RingedSpace.Hom.commRingSheafPushforwardMap i)] :
     X.Modules ⥤ (RingedSpace.Hom.pushforward i).EssImageSubcategory :=
-  (RingedSpace.Hom.pushforward i).essImage.lift (ambientInternalHom i)
-    (ambientInternalHom_mem_essImage i h_closed)
+  { obj := fun F =>
+      ⟨(ambientInternalHom i).obj F,
+        ambientInternalHom_mem_essImage i h_closed F⟩
+    map := fun f => ⟨(ambientInternalHom i).map f⟩
+    map_id := by
+      intro F
+      apply (RingedSpace.Hom.pushforward i).essImage.ι.map_injective
+      simpa [ambientInternalHom] using (ambientInternalHom i).map_id F
+    map_comp := by
+      intro F G H f g
+      apply (RingedSpace.Hom.pushforward i).essImage.ι.map_injective
+      simpa [ambientInternalHom] using (ambientInternalHom i).map_comp f g }
 
 /-- Pushforward along the closed immersion, regarded as an equivalence with its essential
 image under the minimal closed-embedding and local-surjectivity hypotheses. -/
@@ -116,6 +120,15 @@ noncomputable def pushforwardHomFromStructureSheafIso
     [Sheaf.IsLocallySurjective (RingedSpace.Hom.commRingSheafPushforwardMap i)] :
     homFromStructureSheaf i h_closed ⋙ RingedSpace.Hom.pushforward i ≅
       ambientInternalHom i :=
+  let ambientLiftCompιIso :
+      ambientInternalHomToEssImage i h_closed ⋙
+          (RingedSpace.Hom.pushforward i).essImage.ι ≅ ambientInternalHom i := by
+    refine NatIso.ofComponents (fun F ↦ ?_) ?_
+    · change (ambientInternalHom i).obj F ≅ (ambientInternalHom i).obj F
+      exact Iso.refl _
+    · intro F G f
+      change (ambientInternalHom i).map f ≫ 𝟙 _ = 𝟙 _ ≫ (ambientInternalHom i).map f
+      simp
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (ambientInternalHomToEssImage i h_closed)
       ((Functor.isoWhiskerLeft (pushforwardEssImageEquivalence i h_closed).inverse
@@ -125,8 +138,7 @@ noncomputable def pushforwardHomFromStructureSheafIso
           (pushforwardEssImageEquivalence i h_closed).counitIso
           (RingedSpace.Hom.pushforward i).essImage.ι ≪≫
         (RingedSpace.Hom.pushforward i).essImage.ι.leftUnitor) ≪≫
-    (RingedSpace.Hom.pushforward i).essImage.liftCompιIso
-      (ambientInternalHom i) (ambientInternalHom_mem_essImage i h_closed)
+    ambientLiftCompιIso
 
 /-- The adjunction between closed-immersion pushforward and the transported internal-Hom
 functor. -/
@@ -173,7 +185,9 @@ theorem homFromStructureSheaf_sections_bijOn
     Set.BijOn
       (((adjunction i h_closed).counit.app 𝒥).val.app (op U))
       Set.univ
-      {s | ∀ r : (RingedSpace.Hom.idealSheaf i).val.obj (op U),
-        ((RingedSpace.Hom.idealSheafι i).val.app (op U) r) • s = 0} := sorry
+      {s | ∀ (W : TopologicalSpace.Opens X.carrier) (hWU : W ≤ U)
+        (r : (RingedSpace.Hom.idealSheaf i).val.obj (op W)),
+        ((RingedSpace.Hom.idealSheafι i).val.app (op W) r) •
+          (show 𝒥.val.obj (op W) from 𝒥.val.map (homOfLE hWU).op s) = 0} := sorry
 
 end AlgebraicGeometry.RingedSpace.Hom.ModulePushforward.ClosedImmersion

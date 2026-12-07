@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.SchemePushforward
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.CycleClassPushforward
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 
 @[expose] public section
@@ -34,10 +28,24 @@ variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Pica
 
 /-- The cycle-class map of a scheme-valued pre-Weil theory commutes with
 pushforward on all cycles once it does so for the unit of every closed
-immersion of nonempty equidimensional objects. -/
+immersion of nonempty equidimensional objects. The supplied Chow groups must
+be identified with geometric operational Chow groups, compatibly with products,
+pullbacks and graded proper pushforward. This is the geometric generation input
+used in Stacks, tag 0FIP; an arbitrary graded cycle ring is insufficient. -/
 theorem cycleClass_pushforward_of_closedImmersion
     (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
       cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+    (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+      T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+    (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+    (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
     (h_closed : ∀ {Z X : V} {d e : ℕ}
       (hZ : T.IsNonemptyEquidimensional Z d)
       (hX : T.IsNonemptyEquidimensional X e) (i : Z ⟶ X)

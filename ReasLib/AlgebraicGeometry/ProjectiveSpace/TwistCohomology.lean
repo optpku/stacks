@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.GradedPieces
@@ -28,6 +22,78 @@ universe u
 
 namespace AlgebraicGeometry.ProjectiveSpace.twistingSheaf
 
+/-- A degree-`d` polynomial gives the global section of `𝒪(d)` represented at every
+projective point by that polynomial with denominator one. -/
+def polynomialSection
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ)
+    (p : ProjectiveSpace.gradedPiece R n d) :
+    (ProjectiveSpace.twistingSheaf R n d).val.obj (Opposite.op ⊤) :=
+  Proj.AssociatedModule.degreeZeroToGlobalSections (ProjectiveSpace.grading R n)
+    (GradedModule.shiftGrading
+      (DirectSum.Decomposition.natToIntGrading (ProjectiveSpace.grading R n)) d)
+    ⟨p.1, by simpa only [GradedModule.shiftGrading_apply, zero_add] using p.2⟩
+
+/-- Taking the polynomial section preserves addition. -/
+theorem polynomialSection_add
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ)
+    (p q : ProjectiveSpace.gradedPiece R n d) :
+    polynomialSection R n d (p + q) =
+      polynomialSection R n d p + polynomialSection R n d q := by
+  exact (Proj.AssociatedModule.degreeZeroToGlobalSections (ProjectiveSpace.grading R n)
+    (GradedModule.shiftGrading
+      (DirectSum.Decomposition.natToIntGrading (ProjectiveSpace.grading R n)) d)).map_add
+    ⟨p.1, by simpa only [GradedModule.shiftGrading_apply, zero_add] using p.2⟩
+    ⟨q.1, by simpa only [GradedModule.shiftGrading_apply, zero_add] using q.2⟩
+
+/-- Polynomial sections respect the base-ring action induced by the structure morphism. -/
+theorem polynomialSection_smul
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ)
+    (r : R) (p : ProjectiveSpace.gradedPiece R n d) :
+    polynomialSection R n d (r • p) =
+      Scheme.Hom.globalSectionsMap (ProjectiveSpace.toSpec R n) r •
+        polynomialSection R n d p := sorry
+
+/-- The canonical `R`-linear polynomial-to-section map for a twist of projective space. -/
+def polynomialToGlobalSections
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ) :
+    ModuleCat.of R (ProjectiveSpace.gradedPiece R n d) ⟶
+      (ModuleCat.restrictScalars
+        (Scheme.Hom.globalSectionsMap (ProjectiveSpace.toSpec R n))).obj
+          ((RingedSpace.moduleSectionsEvaluationFunctor
+            (ProjectiveSpace.scheme R n).toRingedSpace ⊤).obj
+              (ProjectiveSpace.twistingSheaf R n d)) :=
+  ModuleCat.ofHom
+    (X := ModuleCat.of R (ProjectiveSpace.gradedPiece R n d))
+    (Y := (ModuleCat.restrictScalars
+      (Scheme.Hom.globalSectionsMap (ProjectiveSpace.toSpec R n))).obj
+        ((RingedSpace.moduleSectionsEvaluationFunctor
+          (ProjectiveSpace.scheme R n).toRingedSpace ⊤).obj
+            (ProjectiveSpace.twistingSheaf R n d)))
+    { toFun := polynomialSection R n d
+      map_add' := polynomialSection_add R n d
+      map_smul' := polynomialSection_smul R n d }
+
+/-- The canonical polynomial-to-`H⁰` map: take the fraction section with denominator one,
+then apply the natural map from sections to their zeroth right derived functor. No inverse
+or choice of a cohomology identification enters this construction. -/
+def polynomialToCohomologyZero
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ) :
+    ModuleCat.of R (ProjectiveSpace.gradedPiece R n d) ⟶
+      Scheme.Hom.cohomology (ProjectiveSpace.toSpec R n)
+        (ProjectiveSpace.twistingSheaf R n d) 0 :=
+  polynomialToGlobalSections R n d ≫
+    (ModuleCat.restrictScalars
+      (Scheme.Hom.globalSectionsMap (ProjectiveSpace.toSpec R n))).map
+        ((RingedSpace.moduleSectionsEvaluationFunctor
+          (ProjectiveSpace.scheme R n).toRingedSpace ⊤).toRightDerivedZero.app
+            (ProjectiveSpace.twistingSheaf R n d))
+
+/-- The canonical polynomial-to-`H⁰` map is invertible over any commutative base ring,
+in every twist in positive dimension, and in every nonnegative twist in dimension zero. -/
+theorem polynomialToCohomologyZero_isIso
+    (R : Type u) [CommRing R] (n : ℕ) (d : ℤ) (h : 0 < n ∨ 0 ≤ d) :
+    IsIso (polynomialToCohomologyZero R n d) := sorry
+
 /-- Degree-zero cohomology of the degree-`d` twisting sheaf on positive-dimensional standard
 projective space is the degree-`d` homogeneous piece of the polynomial ring. -/
 theorem cohomology_zero
@@ -35,7 +101,9 @@ theorem cohomology_zero
     IsIsomorphic
       (Scheme.Hom.cohomology (ProjectiveSpace.toSpec R n)
         (ProjectiveSpace.twistingSheaf R n d) 0)
-      (ModuleCat.of R (ProjectiveSpace.gradedPiece R n d)) := sorry
+      (ModuleCat.of R (ProjectiveSpace.gradedPiece R n d)) := by
+  letI := polynomialToCohomologyZero_isIso R n d (Or.inl hn)
+  exact ⟨(asIso (polynomialToCohomologyZero R n d)).symm⟩
 
 /-- Cohomology of the degree-`d` twisting sheaf on positive-dimensional standard projective
 space vanishes in every degree distinct from zero and the dimension. -/
@@ -62,7 +130,9 @@ theorem cohomology_zero_of_nonneg
     IsIsomorphic
       (Scheme.Hom.cohomology (ProjectiveSpace.toSpec R n)
         (ProjectiveSpace.twistingSheaf R n d) 0)
-      (ModuleCat.of R (ProjectiveSpace.gradedPiece R n d)) := sorry
+      (ModuleCat.of R (ProjectiveSpace.gradedPiece R n d)) := by
+  letI := polynomialToCohomologyZero_isIso R n d (Or.inr hd)
+  exact ⟨(asIso (polynomialToCohomologyZero R n d)).symm⟩
 
 /-- For a negative twist on standard projective space, top-degree cohomology is the linear dual
 of the homogeneous piece in degree `-n - 1 - d`. -/

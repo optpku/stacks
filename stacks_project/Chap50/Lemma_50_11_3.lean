@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.HodgeChern
@@ -45,20 +39,4 @@ standard projective `n`-space over `A` is free of rank one. -/
 #check (AlgebraicGeometry.ProjectiveSpace.hodgeChernPower_basis :
     ∀ (A : Type u) [CommRing A] (n : ℕ) (hn : 1 ≤ n) (p : ℕ) (hp : p ≤ n),
       ∃ b : Module.Basis (Fin 1) A (ProjectiveSpace.hodgeCohomology A n p),
-        Submodule.span A
-            {(b (0 : Fin 1) : ProjectiveSpace.hodgeCohomology A n p)} = ⊤ ∧
-          (∀ b' : Module.Basis (Fin 1) A (ProjectiveSpace.hodgeCohomology A n p),
-            ∃ u : Aˣ,
-              (b' (0 : Fin 1) : ProjectiveSpace.hodgeCohomology A n p) =
-                u • (b (0 : Fin 1) : ProjectiveSpace.hodgeCohomology A n p)) ∧
-          ((hp0 : p = 0) →
-            ProjectiveSpace.hodgeChernPower A n 0 (fun _ => 0) =
-              Scheme.DeRham.logarithmicGenerator (ProjectiveSpace.toSpec A n) 0 ⊤
-                Fin.elim0) ∧
-          ((hpos : 0 < p) →
-            ∀ I : Fin (p + 1) → Fin (n + 1),
-              ProjectiveSpace.hodgeChernPower A n p I =
-                Scheme.DeRham.logarithmicGenerator (ProjectiveSpace.toSpec A n) p
-                  (ProjectiveSpace.hodgeChernSupport A n p I)
-                  (ProjectiveSpace.hodgeChernTransition A n p
-                    (Nat.pos_iff_ne_zero.mp hpos) I)))
+        b 0 = ProjectiveSpace.hodgeChernPowerClass A n p)

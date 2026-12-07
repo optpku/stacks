@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.ChangeOfRings
@@ -54,7 +48,7 @@ variable {O O' : Sheaf J RingCat.{w}}
 generic `RingCat` layer.  The proposition avoids selecting a noncanonical shift comparison while
 remaining directly consumable by downstream exact-functor statements. -/
 @[stacks 06YY "same-site derived extension is triangulated"]
-theorem hasTriangulatedStructure (α : O ⟶ O') :
+theorem hasTriangulatedStructure [UnivLE.{w, z}] (α : O ⟶ O') :
     (RingedSite.SameSite.pullbackDerived α).HasTriangulatedStructure := sorry
 
 end RingedSite.SameSite.pullbackDerived

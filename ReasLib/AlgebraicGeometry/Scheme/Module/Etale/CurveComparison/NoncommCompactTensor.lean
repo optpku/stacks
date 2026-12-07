@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommBalancedTensor
@@ -38,7 +32,8 @@ instance : Preorder (Index R G M) where
 abbrev quotient (U : Index R G M) := M.obj.V.toModule ⧸ U.submodule
 
 /-- Compactness and openness make this quotient finite. -/
-instance quotient_finite (U : Index R G M) : Finite (quotient U) := by sorry
+instance quotient_finite (U : Index R G M) : Finite (quotient U) :=
+  AddSubgroup.quotient_finite_of_isOpen U.submodule.toAddSubgroup U.isOpen
 
 /-- The original group action descended to the actual quotient. -/
 def action (U : Index R G M) : Action (ModuleCat.{u} R) G where
@@ -146,23 +141,32 @@ def toTensor : coinvariants R G M ⟶ tensor R G M :=
     cont := toTensor_continuous R G M }
 
 /-- Compactness of G gives a cofinal basis of open invariant submodules.
-This claim explicitly retains the required compact-group hypothesis. -/
-theorem toTensor_bijective [CompactSpace G] : Function.Bijective (toTensorLinear R G M) := by sorry
-
-/-- Invert only the specified finite-stage map; no unrelated iso is selected. -/
-def linearEquiv [CompactSpace G] :
-    (coinvariants R G M).toModule ≃ₗ[R] (tensor R G M).toModule :=
-  LinearEquiv.ofBijective (toTensorLinear R G M) (toTensor_bijective R G M)
-
-/-- The inverse is continuous by compactness and Hausdorffness. -/
-theorem inverse_continuous [CompactSpace G] : Continuous (linearEquiv R G M).symm := by sorry
+D1 proof debt: invert precisely the displayed finite-projection comparison. -/
+theorem toTensor_isIso [CompactSpace G] : IsIso (toTensor R G M) := by sorry
 
 /-- Completed balanced tensor comparison for arbitrary finite R, with correct handedness. -/
-def iso [CompactSpace G] : coinvariants R G M ≅ tensor R G M where
-  hom := toTensor R G M
-  inv := { toLinearMap := (linearEquiv R G M).symm.toLinearMap
-           cont := inverse_continuous R G M }
-  hom_inv_id := by sorry
-  inv_hom_id := by sorry
+def iso [CompactSpace G] : coinvariants R G M ≅ tensor R G M := by
+  letI := toTensor_isIso R G M
+  exact asIso (toTensor R G M)
+
+@[simp] theorem iso_hom [CompactSpace G] : (iso R G M).hom = toTensor R G M := rfl
+
+/-- Forgetting topology retains the same finite-stage map and its unique inverse. -/
+def linearEquiv [CompactSpace G] :
+    (coinvariants R G M).toModule ≃ₗ[R] (tensor R G M).toModule :=
+  ((NoncommCompactModule.forget R).mapIso (iso R G M)).toLinearEquiv
+
+/-- The specified comparison is bijective under the compact-group hypothesis. -/
+theorem toTensor_bijective [CompactSpace G] : Function.Bijective (toTensorLinear R G M) :=
+  (linearEquiv R G M).bijective
+
+/-- The inverse is already a continuous morphism in the compact category. -/
+theorem inverse_continuous [CompactSpace G] : Continuous (linearEquiv R G M).symm :=
+  (show _ →L[R] _ from (iso R G M).inv).continuous
+
+/-- Every coordinate of the comparison is the prescribed finite quotient projection. -/
+@[simp] theorem toTensorLinear_apply (m : (coinvariants R G M).toModule)
+    (U : Index R G M) :
+    (toTensorLinear R G M m).val U = quotientProjection R G M U m := rfl
 
 end NoncommCompactTensor

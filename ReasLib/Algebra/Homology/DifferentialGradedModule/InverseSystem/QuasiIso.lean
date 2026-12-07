@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
@@ -43,19 +37,39 @@ variable {A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R)}
 
 /-- A system morphism is a quasi-isomorphism exactly when every stage map is one. -/
 theorem iff {M N : System A} (f : M ⟶ N) :
-    quasiIso A f ↔ ∀ n : ℕ, _root_.QuasiIso (f.app n).toCochainMap := sorry
+    quasiIso A f ↔ ∀ n : ℕ, _root_.QuasiIso (f.app n).toCochainMap := Iff.rfl
 
 /-- Levelwise quasi-isomorphisms contain identity morphisms. -/
-instance containsIdentities : (quasiIso A).ContainsIdentities := sorry
+instance containsIdentities : (quasiIso A).ContainsIdentities where
+  id_mem M n := by
+    let P := (HomologicalComplex.quasiIso (ModuleCat R) (ComplexShape.up ℤ)).inverseImage
+      (System.eval A n ⋙ forgetToComplex (A.obj (Opposite.op n)))
+    exact P.id_mem M
 
 /-- Levelwise quasi-isomorphisms are closed under composition. -/
-instance isMultiplicative : (quasiIso A).IsMultiplicative := sorry
+instance isMultiplicative : (quasiIso A).IsMultiplicative where
+  comp_mem f g hf hg n := by
+    let P := (HomologicalComplex.quasiIso (ModuleCat R) (ComplexShape.up ℤ)).inverseImage
+      (System.eval A n ⋙ forgetToComplex (A.obj (Opposite.op n)))
+    exact P.comp_mem f g (hf n) (hg n)
 
 /-- Levelwise quasi-isomorphisms satisfy two-out-of-three. -/
-instance hasTwoOutOfThree : (quasiIso A).HasTwoOutOfThreeProperty := sorry
+instance hasTwoOutOfThree : (quasiIso A).HasTwoOutOfThreeProperty where
+  of_postcomp f g hg hfg n := by
+    let P := (HomologicalComplex.quasiIso (ModuleCat R) (ComplexShape.up ℤ)).inverseImage
+      (System.eval A n ⋙ forgetToComplex (A.obj (Opposite.op n)))
+    exact P.of_postcomp (W' := P) f g (hg n) (hfg n)
+  of_precomp f g hf hfg n := by
+    let P := (HomologicalComplex.quasiIso (ModuleCat R) (ComplexShape.up ℤ)).inverseImage
+      (System.eval A n ⋙ forgetToComplex (A.obj (Opposite.op n)))
+    exact P.of_precomp (W' := P) f g (hf n) (hfg n)
 
 /-- Levelwise quasi-isomorphisms are stable under retracts. -/
-instance isStableUnderRetracts : (quasiIso A).IsStableUnderRetracts := sorry
+instance isStableUnderRetracts : (quasiIso A).IsStableUnderRetracts where
+  of_retract h hg n := by
+    let P := (HomologicalComplex.quasiIso (ModuleCat R) (ComplexShape.up ℤ)).inverseImage
+      (System.eval A n ⋙ forgetToComplex (A.obj (Opposite.op n)))
+    exact P.of_retract h (hg n)
 
 end QuasiIso
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample.Existence
@@ -30,13 +24,25 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- If a finite morphism admits a norm and its source has an ample invertible module, then its
-target has an ample invertible module. -/
+/-- If a finite morphism admits an ordinary norm and its source has an ample invertible module,
+then its target has an ample invertible module. This is the source-facing formulation of
+Stacks, Lemma 31.17.4 (0BD0), whose norm data only consists of a multiplicative sheaf map,
+the degree formula, and preservation of zero loci. -/
+theorem hasAmpleInvertibleModule_target_of_ordinaryFiniteMorphismNorm
+    {X Y : Scheme.{u}} (π : X ⟶ Y) [IsFinite π] (d : ℕ)
+    (hX : Scheme.Modules.HasAmpleInvertibleModule X)
+    (hnorm : ∃ N : OrdinaryFiniteMorphismNorm π, IsOrdinaryFiniteMorphismNorm π d N) :
+    Scheme.Modules.HasAmpleInvertibleModule Y := sorry
+
+/-- The enhanced norm API implies the ordinary hypothesis used by the Stacks-facing theorem. -/
 @[stacks 0BD0]
 theorem hasAmpleInvertibleModule_target_of_finiteMorphismNorm
     {X Y : Scheme.{u}} (π : X ⟶ Y) [IsFinite π] (d : ℕ)
     (hX : Scheme.Modules.HasAmpleInvertibleModule X)
     (hnorm : ∃ N : FiniteMorphismNorm π, IsFiniteMorphismNorm π d N) :
-    Scheme.Modules.HasAmpleInvertibleModule Y := sorry
+    Scheme.Modules.HasAmpleInvertibleModule Y := by
+  apply hasAmpleInvertibleModule_target_of_ordinaryFiniteMorphismNorm π d hX
+  obtain ⟨N, hN⟩ := hnorm
+  exact ⟨N.toOrdinary, FiniteMorphismNorm.toOrdinary_isNorm (π := π) (d := d) N hN⟩
 
 end AlgebraicGeometry.Scheme

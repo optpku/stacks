@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
+public import Mathlib.CategoryTheory.Category.Cat
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Bicategory
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.Scheme
 
@@ -15,7 +10,8 @@ public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.Scheme
 
 Objects are morphisms `x₀ ⟶ x` in a category fibered in groupoids over `Over S`
 with `x` lying over `Spec(A)` for `A` Artinian local over `Λ`. Morphisms are
-commutative triangles with reversed arrows in the total category.
+commutative triangles with reversed arrows in the total category. The total
+object and Hom universes are independent; no small model is chosen.
 -/
 
 @[expose] public section
@@ -24,7 +20,7 @@ open CategoryTheory AlgebraicGeometry Functor
 
 noncomputable section
 
-universe u
+universe u v w
 
 namespace AlgebraicGeometry.GroupoidsOver.Predeformation
 
@@ -34,7 +30,7 @@ variable {Λ k : Type u} [CommRing Λ] [IsNoetherianRing Λ] [Field k] [Algebra 
 variable (openImmersion : Spec (CommRingCat.of Λ) ⟶ S) [IsOpenImmersion openImmersion]
 variable (kToS : Spec (CommRingCat.of k) ⟶ S) [LocallyOfFiniteType kToS]
 variable (h_factor : Spec.map (CommRingCat.ofHom (algebraMap Λ k)) ≫ openImmersion = kToS)
-variable (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S))
+variable (X : FiberedCategoryOver.Groupoids.{u + 1, u, w, v} (Over S))
 variable (x0 : X.p.Fiber (Over.mk kToS))
 
 /-- An object of `ℱ_{𝒳, k, x₀}`: a morphism `x₀ ⟶ x` in `𝒳` lying over
@@ -64,6 +60,7 @@ def Object.of (base : ArtinianLocalAlgCat Λ k)
 
 /-- The categorical carrier of residue lifts over Artinian local algebras. -/
 def Obj := Object openImmersion kToS h_factor X x0
+
 
 section
 
@@ -105,7 +102,7 @@ theorem Obj.spec (ξ : Obj openImmersion kToS h_factor X x0) :
     X.p.obj (Fiber.fiberInclusion.obj ξ.target) = specOver openImmersion ξ.base ∧
       X.p.IsHomLift (specOver_toResidue openImmersion kToS h_factor ξ.base)
         ξ.fromResidue :=
-  sorry
+  ⟨ξ.target.property, ξ.over_fromResidue⟩
 
 section
 
@@ -167,8 +164,12 @@ def Hom.of {ξ η : Obj openImmersion kToS h_factor X x0} (baseHom : ξ.base ⟶
 def Hom.id (ξ : Obj openImmersion kToS h_factor X x0) : Hom ξ ξ where
   baseHom := 𝟙 ξ.base
   hom := 𝟙 (Fiber.fiberInclusion.obj ξ.target)
-  over_hom := sorry
-  triangle := sorry
+  over_hom := by
+    have h : specOverMap openImmersion (𝟙 ξ.base) = 𝟙 (specOver openImmersion ξ.base) :=
+      congrArg Quiver.Hom.unop ((specFunctor openImmersion).map_id ξ.base)
+    rw [h]
+    exact IsHomLift.id ξ.target.property
+  triangle := by simp
 
 /-- Composition of morphisms of `ℱ_{𝒳, k, x₀}` composes base maps covariantly and
 total-category arrows in reverse. -/
@@ -176,44 +177,73 @@ def Hom.comp {ξ η ζ : Obj openImmersion kToS h_factor X x0} (f : Hom ξ η) (
     Hom ξ ζ where
   baseHom := f.baseHom ≫ g.baseHom
   hom := g.hom ≫ f.hom
-  over_hom := sorry
-  triangle := sorry
+  over_hom := by
+    have h : specOverMap openImmersion (f.baseHom ≫ g.baseHom) =
+        specOverMap openImmersion g.baseHom ≫ specOverMap openImmersion f.baseHom :=
+      congrArg Quiver.Hom.unop ((specFunctor openImmersion).map_comp f.baseHom g.baseHom)
+    rw [h]
+    letI := g.over_hom
+    letI := f.over_hom
+    exact IsHomLift.comp X.p _ _ _ _
+  triangle := by rw [f.triangle, g.triangle, Category.assoc]
+
+/-- Base maps and reversed total arrows determine predeformation morphisms. -/
+theorem Hom.extData {ξ η : Obj openImmersion kToS h_factor X x0} (f g : Hom ξ η)
+    (hbase : f.baseHom = g.baseHom) (hhom : f.hom = g.hom) : f = g := by
+  cases f
+  cases g
+  cases hbase
+  cases hhom
+  rfl
 
 /-- A morphism of `ℱ_{𝒳, k, x₀}` is a base map together with a reversed triangle
 in `𝒳`. -/
 theorem Hom.spec {ξ η : Obj openImmersion kToS h_factor X x0} (f : Hom ξ η) :
     X.p.IsHomLift (specOverMap openImmersion f.baseHom) f.hom ∧
       ξ.fromResidue = η.fromResidue ≫ f.hom :=
-  sorry
+  ⟨f.over_hom, f.triangle⟩
 
 end
 
 /-- The category `ℱ_{𝒳, k, x₀}` of morphisms `x₀ ⟶ x` over Artinian local
 `Λ`-algebras. -/
-instance category : Category.{u} (Obj openImmersion kToS h_factor X x0) where
+instance category : Category.{max u v} (Obj openImmersion kToS h_factor X x0) where
   Hom := Hom
   id := Hom.id
   comp f g := Hom.comp f g
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp f := by
+    apply Hom.extData
+    · exact Category.id_comp _
+    · exact Category.comp_id _
+  comp_id f := by
+    apply Hom.extData
+    · exact Category.comp_id _
+    · exact Category.id_comp _
+  assoc f g h := by
+    apply Hom.extData
+    · exact Category.assoc _ _ _
+    · exact (Category.assoc _ _ _).symm
 
 /-- The forgetful functor `p : ℱ_{𝒳, k, x₀} ⥤ ArtinianLocalAlgCat Λ k`. -/
 def forget : Obj openImmersion kToS h_factor X x0 ⥤ ArtinianLocalAlgCat Λ k where
   obj ξ := ξ.base
   map f := f.baseHom
-  map_id := sorry
-  map_comp := sorry
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
 /-- The object map of `forget` is the stored Artinian base. -/
 theorem forget_obj (ξ : Obj openImmersion kToS h_factor X x0) :
     (forget openImmersion kToS h_factor X x0).obj ξ = ξ.base :=
-  sorry
+  rfl
 
 /-- The morphism map of `forget` is the stored base homomorphism. -/
 theorem forget_map {ξ η : Obj openImmersion kToS h_factor X x0} (f : ξ ⟶ η) :
     (forget openImmersion kToS h_factor X x0).map f = f.baseHom :=
-  sorry
+  rfl
+
+/-- The bundled category of residue lifts, retaining both total-category universes. -/
+def bundledCategory : Cat.{max u v, max (u + 1) w v} :=
+  Cat.of (Obj openImmersion kToS h_factor X x0)
 
 /-- The fibre of `ℱ_{𝒳, k, x₀}` over an Artinian local `Λ`-algebra `A`. -/
 def fiber (A : ArtinianLocalAlgCat Λ k) :=

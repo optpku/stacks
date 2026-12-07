@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Over.Hom
@@ -48,7 +42,10 @@ theorem isStackOnSite
     (F : X ⟶ S) (G : Y ⟶ S)
     [IsStack.OnSite J X.p] [IsStack.OnSite J Y.p]
     [IsPrestack.OnSite J S.p] :
-    IsStack.OnSite J (apex F G).p := sorry
+    IsStack.OnSite J (apex F G).p := by
+  exact BasedCategory.PseudoPullback.isStackOnSite
+    (FiberedCategoryOver.toCartesianBasedFunctor F)
+    (FiberedCategoryOver.toCartesianBasedFunctor G)
 
 end FiberedCategoryOver.TwoFibreProduct
 
@@ -72,7 +69,8 @@ prestack hypothesis needed by the ambient closure theorem. -/
 @[stacks 026G "stack two-fibre-product descent owner"]
 theorem isStackOnSite
     (F : X ⟶ S) (G : Y ⟶ S) :
-    IsStack.OnSite J (ambient F G).p := sorry
+    IsStack.OnSite J (ambient F G).p := by
+  exact FiberedCategoryOver.TwoFibreProduct.isStackOnSite F.hom G.hom
 
 /-- The stack-valued two-fibre-product owner, with all non-`Prop` data inherited from
 `LocallyInduced.TwoFibreProduct.apex`. -/
@@ -85,7 +83,8 @@ noncomputable abbrev apex
 carrier. -/
 @[simp, stacks 026G]
 theorem apex.toFiberedCategoryOver (F : X ⟶ S) (G : Y ⟶ S) :
-    (apex F G).toFiberedCategoryOver = ambient F G := sorry
+    (apex F G).toFiberedCategoryOver = ambient F G := by
+  rfl
 
 /-- The left projection from the stack-valued two-fibre product. -/
 @[stacks 026G "stack two-fibre-product first projection"]
@@ -100,7 +99,8 @@ fibre-category projection. -/
 @[simp, stacks 026G]
 theorem fst.toMor (F : X ⟶ S) (G : Y ⟶ S) :
     StackOver.Hom.toMor (fst F G) =
-      FiberedCategoryOver.TwoFibreProduct.fst F.hom G.hom := sorry
+      FiberedCategoryOver.TwoFibreProduct.fst F.hom G.hom := by
+  rfl
 
 /-- The right projection from the stack-valued two-fibre product. -/
 @[stacks 026G "stack two-fibre-product second projection"]
@@ -115,7 +115,8 @@ fibre-category projection. -/
 @[simp, stacks 026G]
 theorem snd.toMor (F : X ⟶ S) (G : Y ⟶ S) :
     StackOver.Hom.toMor (snd F G) =
-      FiberedCategoryOver.TwoFibreProduct.snd F.hom G.hom := sorry
+      FiberedCategoryOver.TwoFibreProduct.snd F.hom G.hom := by
+  rfl
 
 /-- The canonical comparison isomorphism between the two stack-valued projection composites. -/
 @[stacks 026G "stack two-fibre-product comparison"]
@@ -130,7 +131,8 @@ ambient two-fibre-product comparison isomorphism. -/
 @[simp, stacks 026G]
 theorem comparisonIso.toMorIso (F : X ⟶ S) (G : Y ⟶ S) :
     StackOver.Hom.toMorIso (comparisonIso F G) =
-      FiberedCategoryOver.TwoFibreProduct.comparisonIso F.hom G.hom := sorry
+      FiberedCategoryOver.TwoFibreProduct.comparisonIso F.hom G.hom := by
+  rfl
 
 /-- The canonical pseudo-pullback cone of stacks over `J`. -/
 @[stacks 026G "stack two-fibre-product cone"]
@@ -145,27 +147,33 @@ noncomputable abbrev cone
 /-- The apex of the stack-valued cone is the explicit two-fibre product of stacks. -/
 @[simp, stacks 026G]
 theorem cone.pt (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).pt = apex F G := sorry
+    (cone F G).pt = apex F G := by
+  rfl
 
 /-- The first leg of the stack-valued cone is its first projection. -/
 @[simp, stacks 026G]
 theorem cone.fst (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).fst = fst F G := sorry
+    (cone F G).fst = fst F G := by
+  rfl
 
 /-- The second leg of the stack-valued cone is its second projection. -/
 @[simp, stacks 026G]
 theorem cone.snd (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).snd = snd F G := sorry
+    (cone F G).snd = snd F G := by
+  rfl
 
 /-- The structural cell of the stack-valued cone is its canonical comparison isomorphism. -/
 @[simp, stacks 026G]
 theorem cone.iso (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).iso = comparisonIso F G := sorry
+    (cone F G).iso = comparisonIso F G := by
+  rfl
 
 /-- The canonical stack-valued pseudo-pullback cone satisfies the bilimit universal property. -/
 @[stacks 026G "standard pseudo-pullback description"]
 instance cone.isBilimit (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).IsBilimit := sorry
+    (cone F G).IsBilimit := by
+  unfold cone
+  infer_instance
 
 section BilimitCheck
 
@@ -183,7 +191,10 @@ end TwoFibreProduct
 @[stacks 026G "two-fibre products of stacks"]
 instance hasPseudoPullbacks :
     Bicategory.HasPseudoPullbacks
-      (StackOver.{u, v, max w (max u (max v vB)), max v vB} J) := sorry
+      (StackOver.{u, v, max w (max u (max v vB)), max v vB} J) := by
+  apply Bicategory.HasPseudoPullbacks.mk
+  intro X Y S F G
+  exact Bicategory.HasPseudoPullback.mk (TwoFibreProduct.cone F G)
 
 end StackOver
 

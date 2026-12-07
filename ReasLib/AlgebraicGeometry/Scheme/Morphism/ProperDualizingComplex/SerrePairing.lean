@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingComplex.PerfectPairing
@@ -24,13 +18,32 @@ namespace AlgebraicGeometry.Scheme.DerivedQCoh
 
 namespace ProperDualizingComplex
 
+/- All tensor and braiding operations in the Serre facade use the canonical
+  K-flat derived structure.  The closed structure is still supplied explicitly
+  on that fixed monoidal category. -/
+local instance serrePairingCanonicalMonoidal {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂
+
+local instance serrePairingCanonicalSymmetric {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    SymmetricCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @RingedSpace.ModuleDerived.symmetricCategory X.toRingedSpace hX₀ hX₁ hX₂
+
 /-- The tensor-shift identification from `ω_X[i] ⊗ Eᵛ` to the corresponding
 shift of `ω_X^• ⊗ Eᵛ`. -/
 noncomputable def serreTensorShiftIso
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
     (d : ℕ) (h_dimension : topologicalKrullDim X = d)
@@ -62,9 +75,11 @@ noncomputable def serreTensorShiftIso
 `Hⁱ(X, ω_X ⊗ Eᵛ)` carrier to the first carrier of the derived trace pairing. -/
 noncomputable def serreLeftEquiv
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
     (d : ℕ) (h_dimension : topologicalKrullDim X = d)
@@ -111,9 +126,11 @@ noncomputable def serreRightEquiv
 `Hⁱ(X, ω_X ⊗ Eᵛ)` and `Hᵈ⁻ⁱ(X, E)`. -/
 noncomputable def serrePairingWith
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
@@ -128,9 +145,11 @@ noncomputable def serrePairingWith
 degree `i - d`. -/
 theorem serrePairingWith_def
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
@@ -147,9 +166,11 @@ theorem serrePairingWith_def
 followed by the dual evaluation map. -/
 theorem serrePairingWith_apply
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]
@@ -196,9 +217,11 @@ theorem serrePairingWith_apply
 `ω_X ⊗ Eᵛ` and the degree-`d - i` cohomology of `E` is perfect. -/
 instance serrePairingWith_isPerfPair
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [EquidimensionalSpace X]

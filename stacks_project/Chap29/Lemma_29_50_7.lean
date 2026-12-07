@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Morphism.Birational.GenericPointResidueField
@@ -27,7 +21,7 @@ residue-field-valued points at `x` and `y` are isomorphic over `S`. -/
       (hx : IsGenericPoint x (Set.univ : Set X))
       (hy : IsGenericPoint y (Set.univ : Set Y)),
         List.TFAE
-          [ AlgebraicGeometry.Scheme.BirationalOver (X ↘ S) (Y ↘ S)
+          [ AlgebraicGeometry.Scheme.IsBirationalOverByDominantMaps (X ↘ S) (Y ↘ S)
           , AlgebraicGeometry.HasIsomorphicNonemptyOpenSubschemesOver S X Y
           , AlgebraicGeometry.Scheme.Hom.IsomorphicResidueFieldPointsOver S X Y x y
           ])

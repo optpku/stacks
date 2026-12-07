@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.ContinuousMap.Lattice
@@ -57,15 +51,20 @@ noncomputable def cutoff : C(ℝ, ℝ) :=
 `2 ≤ |x|`. -/
 @[simp]
 theorem cutoff_apply (x : ℝ) :
-    cutoff x = min 1 (max 0 (|x| - 1)) := sorry
+    cutoff x = min 1 (max 0 (|x| - 1)) := by
+  rfl
 
 /-- The cutoff vanishes on the interval `(-1, 1)`. -/
 theorem cutoff_eq_zero {x : ℝ} (hx : |x| < 1) :
-    cutoff x = 0 := sorry
+    cutoff x = 0 := by
+  rw [cutoff_apply, max_eq_left (sub_nonpos.mpr hx.le)]
+  exact min_eq_right zero_le_one
 
 /-- The cutoff equals one outside `[-2, 2]`. -/
 theorem cutoff_eq_one {x : ℝ} (hx : 2 < |x|) :
-    cutoff x = 1 := sorry
+    cutoff x = 1 := by
+  rw [cutoff_apply, max_eq_right (by exact sub_nonneg.mpr (le_trans (by norm_num) hx.le))]
+  exact min_eq_left ((le_sub_iff_add_le).mpr (by norm_num; exact hx.le))
 
 /-- The scaled cutoff `x ↦ cutoff ((j + 1) * x)` on the real line. -/
 @[stacks 01BL "scaled cutoff"]
@@ -75,12 +74,19 @@ noncomputable def scaledCutoff (j : ℕ) : C(ℝ, ℝ) :=
 
 /-- Evaluation of the scaled cutoff has the expected formula. -/
 theorem scaledCutoff_apply (j : ℕ) (x : ℝ) :
-    scaledCutoff j x = cutoff ((j + 1 : ℝ) * x) := sorry
+    scaledCutoff j x = cutoff ((j + 1 : ℝ) * x) := by
+  rfl
 
 /-- The scaled cutoff vanishes on the uniform interval of radius `(j + 1)⁻¹`. -/
 theorem scaledCutoff_eq_zero {j : ℕ} {x : ℝ}
     (hx : |x| < ((j + 1 : ℕ) : ℝ)⁻¹) :
-    scaledCutoff j x = 0 := sorry
+    scaledCutoff j x = 0 := by
+  rw [scaledCutoff_apply]
+  apply cutoff_eq_zero
+  have hpos : 0 < (j + 1 : ℝ) := by positivity
+  have h := (lt_div_iff₀ hpos).mp
+    (show |x| < 1 / (j + 1 : ℝ) by simpa [one_div] using hx)
+  simpa only [abs_mul, abs_of_pos hpos, mul_comm] using h
 
 /-- A branch coefficient as a global section of the structure module. -/
 @[stacks 01BL "branch coefficient"]
@@ -90,7 +96,12 @@ noncomputable def branchCoefficient (j i : ℕ) :
 
 /-- For fixed `j`, the branch coefficients form a locally finite family of sheaf sections. -/
 theorem locallyFinite_branchCoefficient (j : ℕ) :
-    LocallyFinite fun i ↦ SheafOfModules.sectionSupport (branchCoefficient j i) := sorry
+    LocallyFinite fun i ↦ SheafOfModules.sectionSupport (branchCoefficient j i) := by
+  apply RingedSpace.ContinuousFunctions.Real.Bouquet.locallyFinite_supportedSection
+    (fun _ ↦ scaledCutoff j) (ε := ((j + 1 : ℕ) : ℝ)⁻¹) (by positivity)
+  intro i x hx
+  rw [scaledCutoff_eq_zero hx, scaledCutoff_eq_zero (by simpa using
+    (show (0 : ℝ) < ((j + 1 : ℕ) : ℝ)⁻¹ by positivity))]
 
 /-- The locally finite row `∑ i, f_j 1_{L_i} e_i` as a section of the countable free
 sheaf. -/
@@ -116,14 +127,22 @@ theorem project_same (j i : ℕ) :
     SheafOfModules.sectionsMap
         (SheafOfModules.Free.projection (𝒪 := ringedSpace.ringCatSheaf) (j, i))
         (targetRow j) =
-      branchCoefficient j i := sorry
+      branchCoefficient j i := by
+  unfold targetRow
+  rw [SheafOfModules.Free.project_freeMap_same (fun i : ℕ ↦ (j, i))
+    (fun a b h ↦ (Prod.mk.inj h).2)]
+  exact SheafOfModules.Free.project_sectionOfLocallyFinite _ _ i
 
 /-- Every target coordinate whose first index differs from `j` vanishes on `targetRow j`. -/
 theorem project_ne {j k : ℕ} (hjk : j ≠ k) (i : ℕ) :
     SheafOfModules.sectionsMap
         (SheafOfModules.Free.projection (𝒪 := ringedSpace.ringCatSheaf) (k, i))
         (targetRow j) =
-      0 := sorry
+      0 := by
+  unfold targetRow
+  apply SheafOfModules.Free.project_freeMap_eq_zero
+  rintro ⟨a, h⟩
+  exact hjk (congrArg Prod.fst h)
 
 end targetRow
 
@@ -140,7 +159,9 @@ noncomputable def freeSheafMap :
 theorem freeSheafMap_row (j : ℕ) :
     SheafOfModules.freeHomEquiv
         (SheafOfModules.free (ℕ × ℕ) : ringedSpace.Modules) freeSheafMap j =
-      targetRow j := sorry
+      targetRow j := by
+  exact congrFun ((SheafOfModules.freeHomEquiv
+    (SheafOfModules.free (ℕ × ℕ) : ringedSpace.Modules)).apply_symm_apply targetRow) j
 
 /-- The free global-sections module indexing the source associated sheaf. -/
 @[stacks 01BL "source free module"]
@@ -177,6 +198,11 @@ by a module homomorphism on any neighborhood of the common origin. -/
 @[stacks 01BL "not locally induced"]
 theorem not_isLocallyInducedAt :
     ¬ RingedSpace.Module.Associated.Morphism.IsLocallyInducedAt
-      (RingHom.id ringedSpace.globalSectionsRing) associatedMap origin := sorry
+      (RingHom.id ringedSpace.globalSectionsRing) associatedMap origin := by
+  intro h
+  obtain ⟨n, _, hn⟩ :=
+    (RingedSpace.Module.Associated.Morphism.IsLocallyInducedAt.iff_of_hasBasis
+      Metric.RealBouquet.nhds_origin_hasBasis).mp h
+  exact not_isInducedOn_standardNeighborhood n hn
 
 end AlgebraicGeometry.RingedSpace.Module.Associated.RealBouquet

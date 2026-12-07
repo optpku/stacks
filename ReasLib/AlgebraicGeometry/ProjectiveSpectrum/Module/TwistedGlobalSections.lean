@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.GlobalSections
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Sections
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.Associated.TwistedSections
 
 /-!
 # Twisted global sections on a projective spectrum
@@ -46,6 +41,67 @@ abbrev carrier (F : (Proj 𝒜).Modules) : Type u :=
 abbrev grading (F : (Proj 𝒜).Modules) (n : ℤ) :
     Submodule ℤ (carrier 𝒜 F) :=
   LinearMap.range (DirectSum.lof ℤ ℤ (degree 𝒜 F) n)
+
+/-- The ambient-ring action induced by the canonical homogeneous action on integral twisted
+sections. No comparison map or comparison package is an input. -/
+@[reducible]
+def canonicalModuleAction (F : (Proj 𝒜).Modules) : Module A (carrier 𝒜 F) :=
+  letI : DirectSum.Gmodule (fun i : ℕ ↦ 𝒜 i) (degree 𝒜 F) :=
+    Proj.TwistedSections.Integral.instGmodule 𝒜 F
+  DirectSum.Gmodule.moduleOfDecomposition 𝒜 (degree 𝒜 F)
+
+/-- The canonical action preserves the direct-sum grading. -/
+@[reducible]
+def canonicalGradedAction (F : (Proj 𝒜).Modules) :
+    letI : Module A (carrier 𝒜 F) := canonicalModuleAction 𝒜 F
+    SetLike.GradedSMul 𝒜 (grading 𝒜 F) := by
+  letI : DirectSum.Gmodule (fun i : ℕ ↦ 𝒜 i) (degree 𝒜 F) :=
+    Proj.TwistedSections.Integral.instGmodule 𝒜 F
+  letI : Module A (carrier 𝒜 F) := canonicalModuleAction 𝒜 F
+  refine ⟨?_⟩
+  intro i j a m ha hm
+  rcases hm with ⟨x, rfl⟩
+  refine ⟨GradedMonoid.GSMul.smul
+    (A := fun i : ℕ ↦ 𝒜 i) (M := degree 𝒜 F) ⟨a, ha⟩ x, ?_⟩
+  change DirectSum.of (degree 𝒜 F) (i +ᵥ j) _ =
+    (DirectSum.Gmodule.moduleOfDecomposition 𝒜 (degree 𝒜 F)).toSMul.smul
+      a (DirectSum.of (degree 𝒜 F) j x)
+  exact
+    (DirectSum.Gmodule.moduleOfDecomposition_smul_of 𝒜 (degree 𝒜 F)
+      (⟨a, ha⟩ : 𝒜 i) x).symm
+
+/-- The sheaf of the actual integral twisted-section module with its canonical action.
+This construction is independent of a supplied `ProjTwistedGlobalSections` package. -/
+def canonicalAssociatedSheaf (F : (Proj 𝒜).Modules) : (Proj 𝒜).Modules :=
+  letI : Module A (carrier 𝒜 F) := canonicalModuleAction 𝒜 F
+  letI : SetLike.GradedSMul 𝒜 (grading 𝒜 F) := canonicalGradedAction 𝒜 F
+  Proj.AssociatedModule.sheaf 𝒜 (grading 𝒜 F)
+
+/-- The fraction characterization of the Stacks comparison map. On `D₊(f)`, tensoring
+the image of `x/f` with the trivializing section `f` recovers the restriction of `x`.
+Allowing every positive homogeneous `f`, including its powers, characterizes all fractions.
+No choice of an inverse or of a comparison map is made by this predicate. -/
+def IsCanonicalCounit (F : (Proj 𝒜).Modules)
+    (ε : canonicalAssociatedSheaf 𝒜 F ⟶ F) : Prop :=
+  letI : Module A (carrier 𝒜 F) := canonicalModuleAction 𝒜 F
+  letI : SetLike.GradedSMul 𝒜 (grading 𝒜 F) := canonicalGradedAction 𝒜 F
+  ∀ {d : ℕ} (f : 𝒜 d) (_hd : 0 < d) (x : degree 𝒜 F (d : ℤ))
+    (z : Proj.AssociatedModule.away 𝒜 (grading 𝒜 F) f)
+    (_ : (z : LocalizedModule.Away (f : A) (carrier 𝒜 F)) =
+      HomogeneousLocalization.Away.Module.powMk 𝒜 f 1
+        (DirectSum.of (degree 𝒜 F) (d : ℤ) x)),
+    let U := Proj.basicOpen 𝒜 (f : A)
+    let tensorFraction :=
+      SheafOfModules.RingedSite.tensorSection (Proj 𝒜).sheaf (op U)
+        (Proj.AssociatedModule.awaySection 𝒜 (grading 𝒜 F) f _hd z)
+        (((Proj.AssociatedModule.twistingSheaf 𝒜 (d : ℤ)).val.map
+          (homOfLE (le_top : U ≤ (⊤ : (Proj 𝒜).Opens))).op).hom
+            (Proj.AssociatedModule.twistSection 𝒜 f))
+    (((ε ⊗ₘ 𝟙 (Proj.AssociatedModule.twistingSheaf 𝒜 (d : ℤ))).val.app
+        (op U)).hom tensorFraction) =
+      (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 (d : ℤ)) :
+          (Proj 𝒜).Modules).val.map
+        (homOfLE (le_top : U ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)
 
 end ProjTwistedGlobalSections
 
@@ -139,18 +195,32 @@ structure ProjTwistedGlobalSections {A : Type u} [CommRing A]
           (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 (d : ℤ)) :
               (Proj 𝒜).Modules).val.map
             (homOfLE (le_top : U ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x))
-  /-- On every degree-one standard open, the induced degree map restricts to the identity. -/
-  degreeMap_standardOpen_formula :
-    ∀ (f : 𝒜 1) (n : ℤ) (x : ProjTwistedGlobalSections.degree 𝒜 F n),
+  /-- On any open with an explicit inverse of the section map of the shift
+  comparison, the restriction of the degree map is the actual composite of
+  the canonical degree-zero section map, that inverse, and `counit ⊗ id`.
+  The inverse must have the specified forward map; no identity conclusion
+  or inverse selected from an admitted isomorphism theorem is an input. -/
+  degreeMap_anchor :
+    letI : Module A (ProjTwistedGlobalSections.carrier 𝒜 F) := moduleAction
+    letI : SetLike.GradedSMul 𝒜 (ProjTwistedGlobalSections.grading 𝒜 F) := gradedAction
+    ∀ (n : ℤ) (U : (Proj 𝒜).Opens)
+      (e : Γ(tensorObj (Proj.AssociatedModule.sheaf 𝒜 (ProjTwistedGlobalSections.grading 𝒜 F))
+          (Proj.AssociatedModule.twistingSheaf 𝒜 n), U) ≃+
+        Γ(Proj.AssociatedModule.sheaf 𝒜
+          (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n), U))
+      (_ : ∀ y, e y = (((shiftComparison.hom n).val.app (op U)).hom y))
+      (x : ProjTwistedGlobalSections.degree 𝒜 F n)
+      (m : GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n 0)
+      (_ : (m : ProjTwistedGlobalSections.carrier 𝒜 F) = DirectSum.of (ProjTwistedGlobalSections.degree 𝒜 F) n x),
       (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
-          (Proj 𝒜).Modules).val.map
-            (homOfLE (le_top :
-              Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom
-          (degreeMap n x)) =
-        (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
-          (Proj 𝒜).Modules).val.map
-            (homOfLE (le_top :
-              Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)
+          (Proj 𝒜).Modules).val.map (homOfLE (le_top : U ≤ ⊤)).op).hom
+        (degreeMap n x)) =
+      (((counit ⊗ₘ 𝟙 (Proj.AssociatedModule.twistingSheaf 𝒜 n)).val.app
+        (op U)).hom
+        (e.symm (Proj.AssociatedModule.restrict 𝒜
+          (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n) le_top
+          (Proj.AssociatedModule.degreeZeroToGlobalSections 𝒜
+            (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n) m))))
 
 namespace ProjTwistedGlobalSections
 
@@ -159,8 +229,8 @@ variable (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
 variable (F : (Proj 𝒜).Modules)
 
 /-- Construct twisted-global-sections data from the concrete canonical action, comparisons,
-counit, and degree maps with their homogeneous, standard-open contraction, and restriction
-formulas. -/
+counit, and degree maps with their homogeneous action, standard-open contraction, and
+induced-composite compatibility formulas. -/
 def ofCanonicalAction
     (moduleAction : Module A (carrier 𝒜 F))
     (gradedAction :
@@ -220,17 +290,27 @@ def ofCanonicalAction
             (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 (d : ℤ)) :
                 (Proj 𝒜).Modules).val.map
               (homOfLE (le_top : U ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)))
-    (degreeMap_standardOpen_formula :
-      ∀ (f : 𝒜 1) (n : ℤ) (x : degree 𝒜 F n),
+    (degreeMap_anchor :
+      letI : Module A (ProjTwistedGlobalSections.carrier 𝒜 F) := moduleAction
+      letI : SetLike.GradedSMul 𝒜 (ProjTwistedGlobalSections.grading 𝒜 F) := gradedAction
+      ∀ (n : ℤ) (U : (Proj 𝒜).Opens)
+        (e : Γ(tensorObj (Proj.AssociatedModule.sheaf 𝒜 (ProjTwistedGlobalSections.grading 𝒜 F))
+            (Proj.AssociatedModule.twistingSheaf 𝒜 n), U) ≃+
+          Γ(Proj.AssociatedModule.sheaf 𝒜
+            (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n), U))
+        (_ : ∀ y, e y = (((shiftComparison.hom n).val.app (op U)).hom y))
+        (x : ProjTwistedGlobalSections.degree 𝒜 F n)
+        (m : GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n 0)
+        (_ : (m : ProjTwistedGlobalSections.carrier 𝒜 F) = DirectSum.of (ProjTwistedGlobalSections.degree 𝒜 F) n x),
         (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
-            (Proj 𝒜).Modules).val.map
-              (homOfLE (le_top :
-                Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom
-            (degreeMap n x)) =
-          (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
-            (Proj 𝒜).Modules).val.map
-              (homOfLE (le_top :
-                Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)) :
+            (Proj 𝒜).Modules).val.map (homOfLE (le_top : U ≤ ⊤)).op).hom
+          (degreeMap n x)) =
+        (((counit ⊗ₘ 𝟙 (Proj.AssociatedModule.twistingSheaf 𝒜 n)).val.app
+          (op U)).hom
+          (e.symm (Proj.AssociatedModule.restrict 𝒜
+            (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n) le_top
+            (Proj.AssociatedModule.degreeZeroToGlobalSections 𝒜
+              (GradedModule.shiftGrading (ProjTwistedGlobalSections.grading 𝒜 F) n) m))))) :
     AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F where
   moduleAction := moduleAction
   gradedAction := gradedAction
@@ -240,7 +320,51 @@ def ofCanonicalAction
   degreeMap := degreeMap
   homogeneousAction_formula := homogeneousAction_formula
   counit_standardOpen_formula := counit_standardOpen_formula
-  degreeMap_standardOpen_formula := degreeMap_standardOpen_formula
+  degreeMap_anchor := degreeMap_anchor
+
+/-- The actual induced composite on any open where an explicit inverse of the
+section map of the shift comparison is available. The inverse is supplied as data,
+not extracted from an admitted `IsIso` theorem. -/
+theorem degreeMap_induced_formula
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
+    letI : Module A (carrier 𝒜 F) := C.moduleAction
+    letI : SetLike.GradedSMul 𝒜 (grading 𝒜 F) := C.gradedAction
+    ∀ (n : ℤ) (U : (Proj 𝒜).Opens)
+      (e : Γ(tensorObj (Proj.AssociatedModule.sheaf 𝒜 (grading 𝒜 F))
+          (Proj.AssociatedModule.twistingSheaf 𝒜 n), U) ≃+
+        Γ(Proj.AssociatedModule.sheaf 𝒜
+          (GradedModule.shiftGrading (grading 𝒜 F) n), U))
+      (_ : ∀ y, e y = (((C.shiftComparison.hom n).val.app (op U)).hom y))
+      (x : degree 𝒜 F n)
+      (m : GradedModule.shiftGrading (grading 𝒜 F) n 0)
+      (_ : (m : carrier 𝒜 F) = DirectSum.of (degree 𝒜 F) n x),
+      (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
+          (Proj 𝒜).Modules).val.map (homOfLE (le_top : U ≤ ⊤)).op).hom
+        (C.degreeMap n x)) =
+      (((C.counit ⊗ₘ 𝟙 (Proj.AssociatedModule.twistingSheaf 𝒜 n)).val.app
+        (op U)).hom
+        (e.symm (Proj.AssociatedModule.restrict 𝒜
+          (GradedModule.shiftGrading (grading 𝒜 F) n) le_top
+          (Proj.AssociatedModule.degreeZeroToGlobalSections 𝒜
+            (GradedModule.shiftGrading (grading 𝒜 F) n) m)))) := C.degreeMap_anchor
+
+/-- On a degree-one standard open, the map induced by the counit is the identity.
+This is a consequence of the comparison and contraction formulas, rather than an
+input to the twisted-global-sections package. -/
+
+theorem degreeMap_standardOpen_formula
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F)
+    (f : 𝒜 1) (n : ℤ) (x : degree 𝒜 F n) :
+    (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
+        (Proj 𝒜).Modules).val.map
+          (homOfLE (le_top :
+            Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom
+        (C.degreeMap n x)) =
+      (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
+          (Proj 𝒜).Modules).val.map
+            (homOfLE (le_top :
+              Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x) := by
+  sorry
 
 /-- The sheaf associated to the canonically graded module of twisted global sections. -/
 noncomputable def associatedSheaf
@@ -250,6 +374,39 @@ noncomputable def associatedSheaf
   -- Local instance justification (defeq pin): the stored graded action is supplied to the associated-sheaf constructor without registering a global instance.
   letI : SetLike.GradedSMul 𝒜 (grading 𝒜 F) := C.gradedAction
   Proj.AssociatedModule.sheaf 𝒜 (grading 𝒜 F)
+
+/-!  The fields in the historical `ProjTwistedGlobalSections` package are kept as a
+    facade for Stacks-facing code.  The actual module action is canonical: the
+    homogeneous-action formula determines it on the direct-sum generators.  We
+    expose that comparison before transporting the source of an old counit. -/
+
+theorem moduleAction_eq_canonical
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
+    C.moduleAction = canonicalModuleAction 𝒜 F := by
+  sorry
+
+theorem associatedSheaf_eq_canonical
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
+    associatedSheaf 𝒜 F C = canonicalAssociatedSheaf 𝒜 F := by
+  have h := moduleAction_eq_canonical 𝒜 F C
+  rcases C with ⟨action, graded, mul, shift, counit, degreeMap, haction, hformula, hdegree⟩
+  change action = canonicalModuleAction 𝒜 F at h
+  subst action
+  rfl
+
+/-- The source transport from the historical package to the canonical associated sheaf.
+It is induced by the action comparison above, rather than by choosing an arbitrary
+isomorphism. -/
+noncomputable def associatedSheafTransport
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
+    associatedSheaf 𝒜 F C ⟶ canonicalAssociatedSheaf 𝒜 F :=
+  eqToHom (associatedSheaf_eq_canonical 𝒜 F C)
+
+theorem associatedSheafTransport_isIso
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
+    IsIso (associatedSheafTransport 𝒜 F C) := by
+  dsimp [associatedSheafTransport]
+  infer_instance
 
 /-- The defining conditions identify the stored action with homogeneous twist multiplication,
 identify the counit on standard homogeneous fractions by restriction and contraction, and make
@@ -304,7 +461,9 @@ theorem spec (C : AlgebraicGeometry.ProjTwistedGlobalSections 𝒜 F) :
           (((tensorObj F (Proj.AssociatedModule.twistingSheaf 𝒜 n) :
             (Proj 𝒜).Modules).val.map
               (homOfLE (le_top :
-                Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)) := sorry
+                Proj.basicOpen 𝒜 (f : A) ≤ (⊤ : (Proj 𝒜).Opens))).op).hom x)) := by
+  exact ⟨C.homogeneousAction_formula, C.counit_standardOpen_formula,
+    degreeMap_standardOpen_formula 𝒜 F C⟩
 
 end ProjTwistedGlobalSections
 

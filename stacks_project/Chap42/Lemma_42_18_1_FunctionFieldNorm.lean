@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FunctionField.Dimension
@@ -19,15 +13,16 @@ noncomputable section
 universe u
 
 #check (AlgebraicGeometry.Scheme.Hom.inducedFunctionFieldNorm :
-  ∀ {X Y : Scheme.{u}} (p : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsDominant p],
+  ∀ {X Y : Scheme.{u}} (p : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsDominant p]
+    (hfinite : p.FiniteFunctionFieldExtension),
     X.functionFieldˣ →* Y.functionFieldˣ)
 
 #check (AlgebraicGeometry.Scheme.Hom.inducedFunctionFieldNorm_apply :
   ∀ {X Y : Scheme.{u}} (p : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsDominant p]
-    (f : X.functionFieldˣ),
+    (hfinite : p.FiniteFunctionFieldExtension) (f : X.functionFieldˣ),
     letI : Algebra Y.functionField X.functionField :=
       p.functionFieldAlgebra p.map_genericPoint_eq_of_isDominant
-    (p.inducedFunctionFieldNorm f : Y.functionField) =
+    (p.inducedFunctionFieldNorm hfinite f : Y.functionField) =
       Algebra.norm Y.functionField (f : X.functionField))
 
 #check (AlgebraicGeometry.Scheme.Hom.finiteFunctionFieldExtension_of_relativeDimension_eq :

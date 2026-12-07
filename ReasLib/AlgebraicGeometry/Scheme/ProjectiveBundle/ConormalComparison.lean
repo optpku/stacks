@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.BaseChange
@@ -75,7 +69,10 @@ theorem liftConormalMap_isIso {T : Scheme.{u}}
     (q : CategoryTheory.InvertibleQuotient ((Scheme.Modules.pullback f).obj ℰ))
     (h : CategoryTheory.InvertibleQuotient.IsoClass.mk q =
       CategoryTheory.InvertibleQuotient.IsoClass.mk (S.liftSourceQuotient f σ)) :
-    IsIso (liftConormalMap S A f σ q h) := sorry
+    IsIso (liftConormalMap S A f σ q h) := by
+  letI := A.map_isIso f σ
+  unfold liftConormalMap
+  infer_instance
 
 /-- The identity-base-change transport of an invertible quotient representative. -/
 noncomputable def sectionPullbackQuotient
@@ -92,7 +89,13 @@ theorem sectionPullbackQuotient_class (σ : Lift π (𝟙 X))
       S.sectionToQuotientClass σ) :
     CategoryTheory.InvertibleQuotient.IsoClass.mk (sectionPullbackQuotient q) =
       CategoryTheory.InvertibleQuotient.IsoClass.mk
-        (S.liftSourceQuotient (𝟙 X) σ) := sorry
+        (S.liftSourceQuotient (𝟙 X) σ) := by
+  exact (congrArg
+    (CategoryTheory.InvertibleQuotient.isoClassEquivOfIso
+      ((Scheme.Modules.pullbackId X).app ℰ)).symm h).trans
+    ((CategoryTheory.InvertibleQuotient.isoClassEquivOfIso
+      ((Scheme.Modules.pullbackId X).app ℰ)).symm_apply_apply
+        (S.liftToQuotientClass (𝟙 X) σ))
 
 /-- The conormal object of a section quotient is canonically identified with that of its
 identity-base-change transport. -/
@@ -149,7 +152,12 @@ theorem sectionConormalMap_isIso (σ : Lift π (𝟙 X))
     (q : CategoryTheory.InvertibleQuotient ℰ)
     (h : CategoryTheory.InvertibleQuotient.IsoClass.mk q =
       S.sectionToQuotientClass σ) :
-    IsIso (sectionConormalMap S σ q h) := sorry
+    IsIso (sectionConormalMap S σ q h) := by
+  letI := liftConormalMap_isIso S (ofPresentation S) (𝟙 X) σ
+    (sectionPullbackQuotient q) (sectionPullbackQuotient_class S σ q h)
+  letI := sectionConormalTransport_isIso (π := π) σ
+  unfold sectionConormalMap
+  infer_instance
 
 /-- The ambient comparison from the base change along `g ≫ f` to the base change along `f`. -/
 noncomputable def precompAmbientMap {T R : Scheme.{u}} {f : T ⟶ X}

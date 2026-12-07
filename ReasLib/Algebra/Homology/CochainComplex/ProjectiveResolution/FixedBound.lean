@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.ProjectiveResolution.Basic
@@ -45,19 +39,19 @@ forgetting its chosen cutoff. -/
 theorem toProjectiveResolution_model
     (R : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K) :
     R.toProjectiveResolution.model =
-      (StrictlyLE.TermsIn.forgetBound (isProjective 𝒜) a).obj R.model := sorry
+      (StrictlyLE.TermsIn.forgetBound (isProjective 𝒜) a).obj R.model := rfl
 
 /-- Specialization to a projective resolution retains the resolving complex. -/
 @[simp]
 theorem toProjectiveResolution_complex
     (R : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K) :
-    (R.toProjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := sorry
+    (R.toProjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := rfl
 
 /-- Specialization to a projective resolution retains the comparison. -/
 @[simp]
 theorem toProjectiveResolution_π
     (R : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K) :
-    R.toProjectiveResolution.π = R.comparison := sorry
+    R.toProjectiveResolution.π = R.comparison := rfl
 
 namespace toProjectiveResolution
 
@@ -77,20 +71,20 @@ abbrev functor (a : ℤ) (K : CochainComplex 𝒜 ℤ) :
 @[simp]
 theorem functor_obj (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     (R : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K) :
-    (functor a K).obj R = R.toProjectiveResolution := sorry
+    (functor a K).obj R = R.toProjectiveResolution := rfl
 
 /-- The specialization functor forgets the cutoff on morphisms. -/
 @[simp]
 theorem functor_map (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     {R S : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K}
     (f : R ⟶ S) :
-    (functor a K).map f = hom f := sorry
+    (functor a K).map f = hom f := rfl
 
 /-- Specialization of a fixed-bound morphism retains its underlying cochain map. -/
 @[simp]
 theorem hom_hom {R S : StrictlyLE.TermsIn.QuasiIsoFrom (isProjective 𝒜) a K}
     (f : R ⟶ S) :
-    ProjectiveResolution.hom (hom f) = StrictlyLE.TermsIn.QuasiIsoFrom.hom f := sorry
+    ProjectiveResolution.hom (hom f) = StrictlyLE.TermsIn.QuasiIsoFrom.hom f := rfl
 
 end toProjectiveResolution
 
@@ -114,19 +108,19 @@ condition and chosen cutoff. -/
 theorem toProjectiveResolution_model
     (R : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K) :
     R.toProjectiveResolution.model =
-      (StrictlyLE.TermsIn.forgetBound (isProjective 𝒜) a).obj R.model := sorry
+      (StrictlyLE.TermsIn.forgetBound (isProjective 𝒜) a).obj R.model := rfl
 
 /-- Strong specialization to a projective resolution retains the resolving complex. -/
 @[simp]
 theorem toProjectiveResolution_complex
     (R : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K) :
-    (R.toProjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := sorry
+    (R.toProjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := rfl
 
 /-- Strong specialization to a projective resolution retains the comparison. -/
 @[simp]
 theorem toProjectiveResolution_π
     (R : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K) :
-    R.toProjectiveResolution.π = R.comparison := sorry
+    R.toProjectiveResolution.π = R.comparison := rfl
 
 namespace toProjectiveResolution
 
@@ -151,14 +145,14 @@ abbrev functor (a : ℤ) (K : CochainComplex 𝒜 ℤ) :
 @[simp]
 theorem functor_obj (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     (R : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K) :
-    (functor a K).obj R = R.toProjectiveResolution := sorry
+    (functor a K).obj R = R.toProjectiveResolution := rfl
 
 /-- Strong specialization forgets the extra conditions on morphisms. -/
 @[simp]
 theorem functor_map (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     {R S : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K}
     (f : R ⟶ S) :
-    (functor a K).map f = hom f := sorry
+    (functor a K).map f = hom f := rfl
 
 /-- Strong specialization retains the underlying cochain map. -/
 @[simp]
@@ -166,7 +160,7 @@ theorem hom_hom
     {R S : StrictlyLE.TermsIn.QuasiIsoFrom.Epi (isProjective 𝒜) a K}
     (f : R ⟶ S) :
     ProjectiveResolution.hom (hom f) =
-      StrictlyLE.TermsIn.QuasiIsoFrom.Epi.hom f := sorry
+      StrictlyLE.TermsIn.QuasiIsoFrom.Epi.hom f := rfl
 
 end toProjectiveResolution
 

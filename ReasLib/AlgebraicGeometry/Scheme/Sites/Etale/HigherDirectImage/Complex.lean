@@ -1,16 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImage.ModuleFilteredColimit
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ComplexSystem
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.DirectImage.BaseChange
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Homology
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Derived
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf
+import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Functor.Derived.RightDerived
 
 @[expose] public section
@@ -262,6 +259,133 @@ def baseChange (K : CochainComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}
       ((etaleAbelianPushforwardDerived vertical').map (pullTop.mapDerivedCategoryFactors.hom.app K))
 
 end Squares
+
+
+section ModuleCoefficients
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (Λ : Type u) [CommRing Λ]
+variable [HasSheafify X.smallEtaleTopology (ModuleCat.{u} Λ)]
+variable [HasSheafify Y.smallEtaleTopology (ModuleCat.{u} Λ)]
+variable [HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable [HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable [((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+  Y.smallEtaleTopology X.smallEtaleTopology).Additive]
+variable [Functor.HasRightDerivedFunctor
+  (RightDerived.Cochain.toDerived
+    ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+      Y.smallEtaleTopology X.smallEtaleTopology))
+  (HomologicalComplex.quasiIso
+    (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (up ℤ))]
+
+/-- Higher direct image of complexes of general module sheaves. No torsion
+hypothesis is used. The value is homology of `RightDerived.Cochain.functor`. -/
+abbrev moduleHomology (p : ℤ) :
+    CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ ⥤
+      Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ) :=
+  RightDerived.Cochain.homology
+    ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+      Y.smallEtaleTopology X.smallEtaleTopology) p
+
+/-- Identification with the existing cochain total right derived functor is
+by definition, rather than via a comparison chosen using an existence proof. -/
+theorem moduleHomology_obj (p : ℤ)
+    (K : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ) :
+    (moduleHomology f Λ p).obj K =
+      (DerivedCategory.homologyFunctor
+        (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) p).obj
+        ((RightDerived.Cochain.functor
+          ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+            Y.smallEtaleTopology X.smallEtaleTopology)).obj (DerivedCategory.Q.obj K)) := rfl
+
+/-- On a module sheaf placed in degree zero, total derived pushforward has the ordinary
+higher direct images as its nonnegative homology, naturally in the sheaf. -/
+def moduleSingleHomologyIso
+    [HasInjectiveResolutions (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))] (q : ℕ) :
+    CochainComplex.singleFunctor (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) 0 ⋙
+        moduleHomology f Λ (Int.ofNat q) ≅
+      (((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+        Y.smallEtaleTopology X.smallEtaleTopology).rightDerived q) := by
+  haveI : IsGrothendieckAbelian.{u} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) := by
+    exact AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology
+      X (ModuleCat.{u} Λ)
+  exact RightDerived.Cochain.singleHomologyIso _ q
+
+/-- The ordinary/total module comparison commutes with each colimit injection. This square
+is available before proving any geometric preservation or filtered-colimit theorem. -/
+@[reassoc]
+theorem moduleSingleHomologyIso_colimit_ι
+    [HasInjectiveResolutions (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+    {J : Type*} [Category J] (D : J ⥤ Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))
+    [HasColimit D] (q : ℕ) (j : J) :
+    (moduleHomology f Λ (Int.ofNat q)).map
+        ((CochainComplex.singleFunctor _ 0).map (colimit.ι D j)) ≫
+        (moduleSingleHomologyIso f Λ q).hom.app (colimit D) =
+      (moduleSingleHomologyIso f Λ q).hom.app (D.obj j) ≫
+        (((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+          Y.smallEtaleTopology X.smallEtaleTopology).rightDerived q).map (colimit.ι D j) :=
+  (moduleSingleHomologyIso f Λ q).hom.naturality (colimit.ι D j)
+
+
+section SingleFilteredColimit
+
+set_option backward.isDefEq.respectTransparency false
+
+variable [HasInjectiveResolutions (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable {J : Type u} [Category J]
+variable (D : J ⥤ Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (q : ℕ)
+variable [HasColimit D]
+variable [HasColimit (D ⋙ ModuleFilteredColimit.functor f Λ q)]
+variable [HasColimit (D ⋙ (CochainComplex.singleFunctor _ 0 ⋙
+  moduleHomology f Λ (Int.ofNat q)))]
+
+/-- The canonical total-derived comparison for sheaves placed in degree zero. -/
+def moduleSingleComparison :
+    colimit (D ⋙ (CochainComplex.singleFunctor _ 0 ⋙ moduleHomology f Λ (Int.ofNat q))) ⟶
+      (moduleHomology f Λ (Int.ofNat q)).obj
+        ((CochainComplex.singleFunctor _ 0).obj (colimit D)) :=
+  colimit.post D (CochainComplex.singleFunctor _ 0 ⋙ moduleHomology f Λ (Int.ofNat q))
+
+/-- Every injection is sent to its actual total-derived image. -/
+@[reassoc]
+theorem moduleSingleComparison_ι (j : J) :
+    colimit.ι (D ⋙ (CochainComplex.singleFunctor _ 0 ⋙
+        moduleHomology f Λ (Int.ofNat q))) j ≫ moduleSingleComparison f Λ D q =
+      (moduleHomology f Λ (Int.ofNat q)).map
+        ((CochainComplex.singleFunctor _ 0).map (colimit.ι D j)) :=
+  colimit.ι_post D _ j
+
+/-- The ordinary comparison and total-derived comparison agree via the specified
+single-object natural isomorphism, including on their colimit injections. -/
+theorem moduleSingleComparison_bridge :
+    moduleSingleComparison f Λ D q =
+      colimMap (whiskerLeft D (moduleSingleHomologyIso f Λ q).hom) ≫
+        ModuleFilteredColimit.comparison f Λ D q ≫
+          (moduleSingleHomologyIso f Λ q).inv.app (colimit D) := by
+  apply colimit.hom_ext
+  intro j
+  rw [moduleSingleComparison_ι, ι_colimMap_assoc,
+    ModuleFilteredColimit.comparison_ι_assoc]
+  change (moduleHomology f Λ (Int.ofNat q)).map
+      ((CochainComplex.singleFunctor _ 0).map (colimit.ι D j)) =
+    (moduleSingleHomologyIso f Λ q).hom.app (D.obj j) ≫
+      (ModuleFilteredColimit.functor f Λ q).map (colimit.ι D j) ≫
+        (moduleSingleHomologyIso f Λ q).inv.app (colimit D)
+  rw [← Category.assoc, ← moduleSingleHomologyIso_colimit_ι, Category.assoc]
+  simp only [Iso.hom_inv_id_app]
+  exact (Category.comp_id _).symm
+
+/-- The geometric ordinary comparison also gives invertibility for the total-derived
+owner on degree-zero sheaves. -/
+theorem moduleSingleComparison_isIso
+    [QuasiCompact f] [QuasiSeparated f] [IsFiltered J] :
+    IsIso (moduleSingleComparison f Λ D q) := by
+  letI := ModuleFilteredColimit.comparison_isIso f Λ D q
+  rw [moduleSingleComparison_bridge]
+  infer_instance
+
+end SingleFilteredColimit
+
+end ModuleCoefficients
 
 end Complex
 

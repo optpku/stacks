@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 public import ReasLib.AlgebraicGeometry.ChowMotive.Manin
 import StacksCheckRecall
 
@@ -23,7 +19,8 @@ universe u
 @[stacks 0FGN] #check
   (ChowMotive.isIso_of_chowTensor :
     ∀ {k : Type u} [Field k]
-      {M N : ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)} (c : M ⟶ N),
+      {M N : CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)} (c : M ⟶ N),
       (∀ (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom] (i : ℤ),
           IsIso ((ChowMotive.chowFunctor (k := k) i).map
             (c ⊗ₘ 𝟙 (ChowMotive.h X)))) →

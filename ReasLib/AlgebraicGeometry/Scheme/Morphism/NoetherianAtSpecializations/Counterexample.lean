@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
@@ -28,7 +22,8 @@ def relations : Ideal (MvPolynomial ℤ ℂ) :=
 
 /-- Every product of two distinct coordinate variables belongs to `relations`. -/
 theorem mul_X_mem_relations (n m : ℤ) (hnm : n ≠ m) :
-    X n * X m ∈ relations := sorry
+    X n * X m ∈ relations := by
+  exact Ideal.subset_span ⟨n, m, hnm, rfl⟩
 
 /-- The coordinate ring `ℂ[x_n; n ∈ ℤ] / (x_n x_m; n ≠ m)`. -/
 abbrev CoordinateRing : Type := MvPolynomial ℤ ℂ ⧸ relations
@@ -39,11 +34,17 @@ def quotientMap : MvPolynomial ℤ ℂ →+* CoordinateRing :=
 
 /-- Distinct coordinate variables have zero product in `CoordinateRing`. -/
 theorem quotientMap_mul_X_eq_zero (n m : ℤ) (hnm : n ≠ m) :
-    quotientMap (X n * X m) = 0 := sorry
+    quotientMap (X n * X m) = 0 := by
+  change Ideal.Quotient.mk relations (X n * X m) = 0
+  rw [Ideal.Quotient.eq_zero_iff_mem]
+  exact mul_X_mem_relations n m hnm
 
 /-- Evaluation of all variables at zero kills `relations`. -/
 theorem relations_le_originEvaluation_ker :
-    relations ≤ RingHom.ker (MvPolynomial.eval₂Hom (RingHom.id ℂ) (fun _ ↦ 0)) := sorry
+    relations ≤ RingHom.ker (MvPolynomial.eval₂Hom (RingHom.id ℂ) (fun _ ↦ 0)) := by
+  refine Ideal.span_le.2 ?_
+  rintro p ⟨n, m, hnm, rfl⟩
+  simp
 
 /-- Evaluation at the origin on `CoordinateRing`. -/
 def originEvaluation : CoordinateRing →+* ℂ :=
@@ -53,7 +54,8 @@ def originEvaluation : CoordinateRing →+* ℂ :=
 
 /-- Every coordinate evaluates to zero at the origin. -/
 theorem originEvaluation_quotientMap_X (n : ℤ) :
-    originEvaluation (quotientMap (X n)) = 0 := sorry
+    originEvaluation (quotientMap (X n)) = 0 := by
+  simp [originEvaluation, quotientMap]
 
 /-- The point of the spectrum at which every coordinate vanishes. -/
 def origin : Spec (CommRingCat.of CoordinateRing) :=
@@ -61,11 +63,19 @@ def origin : Spec (CommRingCat.of CoordinateRing) :=
 
 /-- The origin is the pullback of the closed point of `Spec(ℂ)` along origin evaluation. -/
 theorem origin_eq_comap :
-    origin = PrimeSpectrum.comap originEvaluation (IsLocalRing.closedPoint ℂ) := sorry
+    origin = PrimeSpectrum.comap originEvaluation (IsLocalRing.closedPoint ℂ) := by
+  rfl
 
 /-- The origin is a closed point of the spectrum. -/
 theorem isClosed_singleton_origin :
-    IsClosed ({origin} : Set (Spec (CommRingCat.of CoordinateRing))) := sorry
+    IsClosed ({origin} : Set (Spec (CommRingCat.of CoordinateRing))) := by
+  apply (PrimeSpectrum.isClosed_singleton_iff_isMaximal origin).2
+  change (PrimeSpectrum.comap originEvaluation (IsLocalRing.closedPoint ℂ)).asIdeal.IsMaximal
+  rw [PrimeSpectrum.comap_asIdeal]
+  apply Ideal.comap_isMaximal_of_surjective
+  intro z
+  refine ⟨quotientMap (MvPolynomial.C z), ?_⟩
+  simp [originEvaluation, quotientMap]
 
 /-- The open subscheme obtained by deleting the origin. -/
 def puncturedOpen : (Spec (CommRingCat.of CoordinateRing)).Opens :=
@@ -74,7 +84,8 @@ def puncturedOpen : (Spec (CommRingCat.of CoordinateRing)).Opens :=
 
 /-- A point belongs to `puncturedOpen` exactly when it is not the origin. -/
 theorem mem_puncturedOpen_iff (x : Spec (CommRingCat.of CoordinateRing)) :
-    x ∈ puncturedOpen ↔ x ≠ origin := sorry
+    x ∈ puncturedOpen ↔ x ≠ origin := by
+  simp [puncturedOpen]
 
 /-- The punctured open subscheme is locally Noetherian. -/
 instance instIsLocallyNoetherianPuncturedOpen :
@@ -96,26 +107,51 @@ def cover :
 theorem cover_inl :
     (coprod.inl : puncturedOpen.toScheme ⟶
       puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) ≫ cover =
-      puncturedOpen.ι := sorry
+      puncturedOpen.ι := by
+  change coprod.inl ≫ coprod.desc puncturedOpen.ι (𝟙 _) = _
+  rw [coprod.inl_desc]
 
 /-- On the second summand, `cover` is the identity. -/
 theorem cover_inr :
     (coprod.inr : Spec (CommRingCat.of CoordinateRing) ⟶
       puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) ≫ cover =
-      𝟙 (Spec (CommRingCat.of CoordinateRing)) := sorry
+      𝟙 (Spec (CommRingCat.of CoordinateRing)) := by
+  change coprod.inr ≫ coprod.desc puncturedOpen.ι (𝟙 _) = _
+  rw [coprod.inr_desc]
 
 /-- The square with top map `coprod.inl`, left map the identity, bottom map
 `puncturedOpen.ι`, and right map `cover` commutes. -/
 theorem square :
     (coprod.inl : puncturedOpen.toScheme ⟶
       puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) ≫ cover =
-      𝟙 puncturedOpen.toScheme ≫ puncturedOpen.ι := sorry
+      𝟙 puncturedOpen.toScheme ≫ puncturedOpen.ι := by
+  rw [cover_inl]
+  simp
 
 /-- The morphism `cover` is surjective. -/
-instance instSurjectiveCover : Surjective cover := sorry
+instance instSurjectiveCover : Surjective cover where
+  surj := by
+    intro y
+    refine ⟨(coprod.inr : Spec (CommRingCat.of CoordinateRing) ⟶
+      puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) y, ?_⟩
+    have h := congrArg (fun f => f y) cover_inr
+    exact h
 
 /-- The morphism `cover` is étale. -/
-instance instEtaleCover : Etale cover := sorry
+instance instEtaleCover : Etale cover := by
+  apply (IsZariskiLocalAtSource.iff_of_openCover (P := @Etale)
+    (coprodOpenCover.{_, 0} puncturedOpen.toScheme
+      (Spec (CommRingCat.of CoordinateRing)))).2
+  intro i
+  rcases i with (⟨⟨⟩⟩ | ⟨⟨⟩⟩)
+  · change Etale ((coprod.inl : puncturedOpen.toScheme ⟶
+      puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) ≫ cover)
+    rw [cover_inl]
+    infer_instance
+  · change Etale ((coprod.inr : Spec (CommRingCat.of CoordinateRing) ⟶
+      puncturedOpen.toScheme ⨿ Spec (CommRingCat.of CoordinateRing)) ≫ cover)
+    rw [cover_inr]
+    infer_instance
 
 /-- Inclusion of the locally Noetherian punctured open into the first summand has
 `NoetherianAtSpecializations`. -/

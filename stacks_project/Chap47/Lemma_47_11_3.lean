@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth.RegularSequence
@@ -24,7 +18,7 @@ universe u v
       {M : Type v} [AddCommGroup M] [Module A M] [Module.Finite A M]
       (I : Ideal A) (hIM : I • (⊤ : Submodule A M) ≠ ⊤) {x : A}
       (hx : x ∈ I) (hreg : IsSMulRegular M x),
-      I.depth (QuotSMulTop x M) = I.depth M - 1)
+      I.regularSequenceDepth (QuotSMulTop x M) = I.regularSequenceDepth M - 1)
 
 /- Lemma 47.11.3 (2): every `M`-regular sequence in `I` extends to an
 `M`-regular sequence in `I` whose length is the `I`-depth of `M`. -/
@@ -35,4 +29,4 @@ universe u v
       (I : Ideal A) (hIM : I • (⊤ : Submodule A M) ≠ ⊤) {rs : List A}
       (hreg : IsRegular M rs) (hrsI : Ideal.ofList rs ≤ I),
       ∃ rs' : List A, IsRegular M (rs ++ rs') ∧
-        Ideal.ofList (rs ++ rs') ≤ I ∧ I.depth M = (rs ++ rs').length)
+        Ideal.ofList (rs ++ rs') ≤ I ∧ I.regularSequenceDepth M = (rs ++ rs').length)

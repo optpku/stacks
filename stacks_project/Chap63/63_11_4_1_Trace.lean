@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.SheafyTrace
@@ -103,7 +97,7 @@ variable [(etaleModulePushforward
     (Compactification.Of.ι P ≫ Over.hom P.obj.right) Λ).Additive]
 variable [(etaleModulePushforward (Compactification.Of.ι P) Λ ⋙
     etaleModulePushforward (Over.hom P.obj.right) Λ).Additive]
-variable [HasRightDerivedFunctor
+variable [hComp : HasRightDerivedFunctor
   (RightDerived.Cochain.toDerived
     (etaleModulePushforward (Compactification.Of.ι P) Λ ⋙
       etaleModulePushforward (Over.hom P.obj.right) Λ))
@@ -133,7 +127,15 @@ variable [((etaleDerivedLowerShriek X P :
 #check (AlgebraicGeometry.Scheme.Etale.etaleDerivedSheafyTrace_eq X P :
   ∀ (L : EtaleDerived X.left Λ) (K : EtaleDerived Y Λ),
     etaleDerivedSheafyTrace X P L K =
-      etaleDerivedLowerShriekInternalHom X P L
+      @etaleDerivedLowerShriekInternalHom Λ _ Y X P
+      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hComp
+      (by
+        letI : IsGrothendieckAbelian.{u}
+            (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+          Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology X.left (ModuleCat.{u} Λ)
+        exact Functor.KInjectiveModel.hasRightDerived
+          (etaleModulePushforward (Compactification.Of.ι P) Λ))
+      _ _ _ _ _ _ _ _ _ L
           ((etaleDerivedUpperShriek X Λ P).obj K) ≫
         (ihom ((etaleDerivedLowerShriek X P).obj L)).map
           ((etaleDerivedLowerShriekAdjunction X Λ P).counit.app K))

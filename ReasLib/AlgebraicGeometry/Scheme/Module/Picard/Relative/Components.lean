@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -105,15 +99,17 @@ theorem mem_degreeSubfunctor {S : Scheme.{u}} (X : Over S) (d : ℤ)
 /-- Degree-`d` Picard classes of a proper curve over a field. -/
 noncomputable def degreeClasses {k : Type u} [Field k] (X : SchemeOverField k)
     [Curve X] [IsProper X.hom] (d : ℤ) : Set X.left.PicardGroup :=
-  {x | Scheme.Modules.curveDegreeOfInvertible X.hom
-      (topologicalKrullDim_eq_one X).le (Scheme.PicardGroup.repr x) = d}
+  {x | @Scheme.Modules.curveDegreeOfInvertible k _ X.left X.hom _
+      (topologicalKrullDim_eq_one X).le (Scheme.PicardGroup.repr x)
+      (MonoidalCategory.PicardGroup.reprIsInvertible x) = d}
 
 /-- Membership in `degreeClasses X d` means that the chosen invertible representative has
 curve degree `d`. -/
 theorem mem_degreeClasses {k : Type u} [Field k] (X : SchemeOverField k)
     [Curve X] [IsProper X.hom] (d : ℤ) (x : X.left.PicardGroup) :
-    x ∈ degreeClasses X d ↔ Scheme.Modules.curveDegreeOfInvertible X.hom
-      (topologicalKrullDim_eq_one X).le (Scheme.PicardGroup.repr x) = d := sorry
+    x ∈ degreeClasses X d ↔ @Scheme.Modules.curveDegreeOfInvertible k _ X.left X.hom _
+      (topologicalKrullDim_eq_one X).le (Scheme.PicardGroup.repr x)
+      (MonoidalCategory.PicardGroup.reprIsInvertible x) = d := Iff.rfl
 
 /-- The degree-`d` relative Picard subfunctor of a smooth projective curve over a separably
 closed field is representable. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -23,7 +17,7 @@ namespace AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.ShortExact
 /- Lemma 42.54.4: the completed excess-intersection formula for a cartesian square
 of closed immersions with a compatible finite locally free short exact sequence. -/
 @[stacks 0FV7] #check
-  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.ShortExact.closedClassBaseChange_eq_topChern_comp :
+  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.ShortExact.closedClassBaseChangeWithDeformation_eq_topChern_comp :
     ∀
     {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
@@ -60,7 +54,7 @@ of closed immersions with a compatible finite locally free short exact sequence.
           (BivariantClass.restrict delta (f := overHom (i ≫ p) p i rfl)
             g (overHom (i' ≫ p') p' i' rfl) f
             square (ranks.1 + ranks.2 : ℤ)
-            (globalClassOfRank delta (i ≫ p) p i rfl V D (ranks.1 + ranks.2))))) :
+            (globalClassOfRankWithDeformation delta (i ≫ p) p i rfl V D (ranks.1 + ranks.2))))) :
       BivariantClass.OpenRestriction.Completion delta (overHom (i' ≫ p') p' i' rfl)
         (fun ranks : ℕ × ℕ ↦
           @rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)
@@ -94,6 +88,6 @@ of closed immersions with a compatible finite locally free short exact sequence.
               (overHom (i' ≫ p') p' i' rfl) (ranks.1 : ℤ)
               (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens) ⊤
               (by rw [Scheme.Hom.preimage_top]; exact le_top)
-              (globalClassOfRank delta (i' ≫ p') p' i' rfl V' D' ranks.1))))))
+              (globalClassOfRankWithDeformation delta (i' ≫ p') p' i' rfl V' D' ranks.1))))))
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.ShortExact

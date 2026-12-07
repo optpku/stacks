@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
@@ -125,14 +119,5 @@ theorem weaklyEtale_iff_exists_affineOpenCover (f : X ⟶ S) :
     (locallyOfType_iff_exists_affineOpenCover RingHom.WeaklyEtale
       RingHom.WeaklyEtale.propertyIsLocal
       RingHom.WeaklyEtale.stableUnderCompositionWithLocalizationAwaySource (f := f))
-
-/-- Restricting a weakly étale morphism to compatible open subschemes preserves weak
-étaleness. -/
-theorem weaklyEtale_resLE {f : X ⟶ S} {V : S.Opens} {U : X.Opens}
-    (e : U ≤ f ⁻¹ᵁ V) :
-    WeaklyEtale f → WeaklyEtale (f.resLE V U e) := by
-  intro hf
-  letI : WeaklyEtale f := hf
-  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Etale.Pullback
@@ -30,9 +24,9 @@ variable {U X Y : Scheme.FiniteTypeSeparatedOver S}
 
 namespace EtaleCovariance
 
-/-- A compact-support covariance model stores the two compactly supported
-pushforwards, their represented-Hom descriptions, and the chosen étale
-pullback-to-upper-shriek comparison. -/
+/-- Low-level transport data: two compactly supported pushforwards, their
+represented-Hom descriptions, and a chosen pullback-to-upper-shriek comparison.
+The bridge is an input without a geometric normalization condition. -/
 structure Model (h : U ⟶ X) [AlgebraicGeometry.Etale h.hom.left]
     (f : X ⟶ Y) (C : UpperShriekCompChoice h f) where
   /-- The compactly supported pushforward along `f`. -/
@@ -119,7 +113,7 @@ theorem shriekHomApp_apply (h : U ⟶ X)
       (ModuleDerived.Etale.pullbackAmbientIso h.hom.left).hom.app K ≫
         (RingedSpace.modulePullbackDerived (h.hom.left).toShHom).map a ≫
           (M.shriekPullbackIso.app
-            ((boundedToPlus (Over.left Y.obj)).obj L)).hom := sorry
+            ((boundedToPlus (Over.left Y.obj)).obj L)).hom := rfl
 
 /-- The componentwise étale upper-shriek Hom chain is natural in both bounded
 coherent variables. -/
@@ -153,7 +147,7 @@ theorem shriekHom_app (h : U ⟶ X)
     (C : UpperShriekCompChoice h f) (M : Model h f C)
     (K : Dᵇ[SheafOfModules.isCoherent (Over.left X.obj).ringCatSheaf])
     (L : Dᵇ[SheafOfModules.isCoherent (Over.left Y.obj).ringCatSheaf]) :
-    (shriekHom h f C M).app (Opposite.op K, L) = shriekHomApp h f C M K L := sorry
+    (shriekHom h f C M).app (Opposite.op K, L) = shriekHomApp h f C M K L := rfl
 
 /-- The represented-Hom transformation determining étale covariance of compact
 support. -/
@@ -180,10 +174,11 @@ theorem homComparison_def {h : U ⟶ X}
         ((ModuleDerived.Etale.pullback h.hom.left).op.prod (𝟭 _))
         M.compositeComparison.inv ≫
       (Pro.representedHomPrecompIso
-        (ModuleDerived.Etale.pullback h.hom.left) M.compositePushforward).inv := sorry
+        (ModuleDerived.Etale.pullback h.hom.left) M.compositePushforward).inv := rfl
 
-/-- For an étale morphism `h : U ⟶ X`, the canonical compact-support covariance
-map is a natural transformation `R(h ≫ f)_! (h^* K) ⟶ Rf_! K`. -/
+/-- The compact-support covariance transformation reconstructed from the model's
+chosen bridge. Its identification with geometric étale covariance requires the
+bridge to be the étale comparison followed by inverse shriek composition. -/
 noncomputable def comparison {h : U ⟶ X}
     [AlgebraicGeometry.Etale h.hom.left] {f : X ⟶ Y}
     {C : UpperShriekCompChoice h f} (M : Model h f C) :
@@ -198,7 +193,8 @@ theorem comparison_homComparison {h : U ⟶ X}
     {C : UpperShriekCompChoice h f} (M : Model h f C) :
     Pro.representedHomNatTransEquiv
         (ModuleDerived.Etale.pullback h.hom.left ⋙ M.compositePushforward)
-        M.pushforward (comparison M) = homComparison M := sorry
+        M.pushforward (comparison M) = homComparison M :=
+  (Pro.representedHomNatTransEquiv _ _).apply_symm_apply (homComparison M)
 
 end EtaleCovariance
 

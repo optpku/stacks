@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -41,7 +35,9 @@ set_option backward.privateInPublic.warn false
 private theorem objwiseIsoLift_map_id
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : B) :
-    F.preimage ((i X).inv ≫ 𝟙 X ≫ (i X).hom) = 𝟙 (jObj X) := sorry
+    F.preimage ((i X).inv ≫ 𝟙 X ≫ (i X).hom) = 𝟙 (jObj X) := by
+  apply F.map_injective
+  simp
 /- Proof strategy: apply injectivity of `F.map`, rewrite `F.map_preimage`, and simplify the
 identity and inverse-isomorphism factors. -/
 
@@ -52,7 +48,9 @@ private theorem objwiseIsoLift_map_comp
     {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) :
     F.preimage ((i X).inv ≫ (f ≫ g) ≫ (i Z).hom) =
       F.preimage ((i X).inv ≫ f ≫ (i Y).hom) ≫
-        F.preimage ((i Y).inv ≫ g ≫ (i Z).hom) := sorry
+        F.preimage ((i Y).inv ≫ g ≫ (i Z).hom) := by
+  apply F.map_injective
+  simp [Category.assoc]
 /- Proof strategy: apply injectivity of `F.map`, rewrite each `F.map_preimage`, reassociate, and
 cancel `(i Y).hom ≫ (i Y).inv`. -/
 
@@ -74,7 +72,7 @@ namespace objwiseIsoLift
 theorem obj
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : B) :
-    (objwiseIsoLift F jObj i).obj X = jObj X := sorry
+    (objwiseIsoLift F jObj i).obj X = jObj X := rfl
 /- Proof strategy: unfold `objwiseIsoLift`. -/
 
 /-- The prescribed lift maps a morphism by taking the fully faithful preimage of its conjugate. -/
@@ -84,7 +82,7 @@ theorem map
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X))
     {X Y : B} (f : X ⟶ Y) :
     (objwiseIsoLift F jObj i).map f =
-      F.preimage ((i X).inv ≫ f ≫ (i Y).hom) := sorry
+      F.preimage ((i X).inv ≫ f ≫ (i Y).hom) := rfl
 /- Proof strategy: unfold `objwiseIsoLift`. -/
 
 /-- The prescribed objectwise isomorphisms are natural for `objwiseIsoLift`. -/
@@ -93,7 +91,8 @@ private theorem objwiseIsoLift_naturality
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X))
     {X Y : B} (f : X ⟶ Y) :
     f ≫ (i Y).hom =
-      (i X).hom ≫ F.map ((objwiseIsoLift F jObj i).map f) := sorry
+      (i X).hom ≫ F.map ((objwiseIsoLift F jObj i).map f) := by
+  simp [objwiseIsoLift]
 /- Proof strategy: apply injectivity of `F.map`, unfold `objwiseIsoLift`, rewrite
 `F.map_preimage`, and cancel the components of `i` using the inverse laws. -/
 
@@ -113,7 +112,7 @@ objectwise isomorphism. -/
 theorem hom.app
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : B) :
-    (compIso F jObj i).hom.app X = (i X).hom := sorry
+    (compIso F jObj i).hom.app X = (i X).hom := rfl
 /- Proof strategy: unfold `objwiseIsoLift.compIso` and use the component computation rule for
 `NatIso.ofComponents`. -/
 
@@ -123,7 +122,7 @@ supplied objectwise isomorphism. -/
 theorem inv.app
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : B) :
-    (compIso F jObj i).inv.app X = (i X).inv := sorry
+    (compIso F jObj i).inv.app X = (i X).inv := rfl
 /- Proof strategy: unfold `objwiseIsoLift.compIso` and use the inverse component computation rule
 for `NatIso.ofComponents`. -/
 
@@ -132,7 +131,8 @@ end compIso
 /-- Prescribed objectwise preimages exhibit `F` as essentially surjective. -/
 theorem essSurj
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) :
-    F.EssSurj := sorry
+    F.EssSurj := by
+  exact ⟨fun X ↦ ⟨jObj X, ⟨(i X).symm⟩⟩⟩
 /- Proof strategy: for each `X : B`, choose `jObj X`; the supplied isomorphism is the witness
 required by `F.EssSurj`. -/
 
@@ -155,7 +155,10 @@ theorem hom.app
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : A) :
     (unitIso F jObj i).hom.app X =
-      F.preimage ((i (F.obj X)).hom) := sorry
+      F.preimage ((i (F.obj X)).hom) := by
+  change F.preimage (𝟙 (F.obj X) ≫ 𝟙 (F.obj X) ≫
+    (i (F.obj X)).hom ≫ 𝟙 (F.obj (jObj (F.obj X)))) = _
+  simp
 
 /-- The inverse component of the prescribed unit is the fully faithful preimage of the inverse
 supplied isomorphism at `F.obj X`. -/
@@ -164,7 +167,11 @@ theorem inv.app
     [F.Full] [F.Faithful]
     (jObj : B → A) (i : ∀ X : B, X ≅ F.obj (jObj X)) (X : A) :
     (unitIso F jObj i).inv.app X =
-      F.preimage ((i (F.obj X)).inv) := sorry
+      F.preimage ((i (F.obj X)).inv) := by
+  simp [unitIso]
+  change F.preimage (𝟙 (F.obj (jObj (F.obj X))) ≫
+    (i (F.obj X)).inv ≫ 𝟙 (F.obj X) ≫ 𝟙 (F.obj X)) = _
+  simp
 
 /-- Whiskering the prescribed unit on the right by `F` recovers the comparison isomorphism
 from which fully faithful cancellation constructs it. -/
@@ -174,7 +181,10 @@ theorem whiskerRight
     isoWhiskerRight (unitIso F jObj i) F =
       F.leftUnitor ≪≫ F.rightUnitor.symm ≪≫
         isoWhiskerLeft F (compIso F jObj i) ≪≫
-          (associator F (objwiseIsoLift F jObj i) F).symm := sorry
+          (associator F (objwiseIsoLift F jObj i) F).symm := by
+  apply Iso.ext
+  ext X
+  simp [unitIso]
 
 end unitIso
 

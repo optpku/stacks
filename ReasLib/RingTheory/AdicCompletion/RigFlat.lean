@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Noetherian.Basic
@@ -32,36 +26,70 @@ universe u
 
 namespace RingHom
 
-variable {A B : Type u} [CommRing A] [CommRing B]
-variable [TopologicalSpace A] [TopologicalRing.IsAdicRing A]
+variable {A : Type u} {B : Type*} [CommRing A] [CommRing B]
+variable [TopologicalSpace A] [TopologicalSpace B]
 
-/-- A homomorphism is topologically of finite type when some ideal of definition
-of the source makes the target topologically of finite type as an algebra over
-that pair. -/
+/-- A continuous homomorphism is topologically of finite type if a polynomial
+algebra in finitely many variables has dense image in the target.
+This uses the ambient target topology, without an adicity or completeness
+assumption (Stacks, Definition 0ANS). -/
 def TopologicallyFiniteType (φ : A →+* B) : Prop :=
-  ∃ I : Ideal A,
-    TopologicalRing.Ideal.IsIdealOfDefinition I ∧
-      @Algebra.TopologicallyFiniteType A _ I B _ φ.toAlgebra
+  letI := φ.toAlgebra
+  Continuous φ ∧
+    ∃ (n : ℕ) (f : MvPolynomial (Fin n) A →ₐ[A] B), DenseRange f
 
 namespace TopologicallyFiniteType
 
-/-- Exhibit topological finite type by an ideal of definition making the target
-topologically of finite type over the source. -/
+/-- For the topology induced by the extended ideal, the complete pair-algebra
+condition implies topological finite type. Compatibility with the ambient
+target topology is essential here. -/
 theorem of_algebra (φ : A →+* B) (I : Ideal A)
-    (hI : TopologicalRing.Ideal.IsIdealOfDefinition I)
+    (hcont : Continuous φ) (hmap : IsAdic (I.map φ))
     (h : @Algebra.TopologicallyFiniteType A _ I B _ φ.toAlgebra) :
     φ.TopologicallyFiniteType :=
   sorry
 
-/-- Topological finite type of a homomorphism unpacks as the existence of an
-ideal of definition of the source making the target topologically of finite
-type. -/
-theorem iff (φ : A →+* B) :
+/-- Dense polynomial generation induces finite type on a special fiber whose
+extended ideal defines the ambient topology. No completeness is needed. -/
+theorem finiteType_quotient (φ : A →+* B) (I : Ideal A)
+    (hmap : IsAdic (I.map φ)) (h : φ.TopologicallyFiniteType) :
+    letI := φ.toAlgebra
+    Algebra.FiniteType (A ⧸ I) (B ⧸ I.map (algebraMap A B)) := by
+  letI := φ.toAlgebra
+  letI : IsTopologicalRing B := by
+    unfold IsAdic at hmap
+    rw [hmap]
+    exact (I.map φ).ringFilterBasis.isTopologicalRing
+  obtain ⟨_, n, f, hf⟩ := h
+  let J := I.map (algebraMap A B)
+  have hJ : IsOpen (J : Set B) := by
+    simpa [J, RingHom.algebraMap_toAlgebra] using (isAdic_iff.mp hmap).1 1
+  have hsurj : Function.Surjective ((Ideal.Quotient.mkₐ A J).comp f) := by
+    intro q
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q
+    have hopen : IsOpen {x : B | x - b ∈ J} :=
+      hJ.preimage (continuous_id.sub continuous_const)
+    obtain ⟨p, hp⟩ := hf.exists_mem_open hopen ⟨b, by simp⟩
+    exact ⟨p, Ideal.Quotient.eq.mpr hp⟩
+  haveI : Algebra.FiniteType A (B ⧸ J) :=
+    Algebra.FiniteType.of_surjective ((Ideal.Quotient.mkₐ A J).comp f) hsurj
+  exact Algebra.FiniteType.of_restrictScalars_finiteType A (A ⧸ I) (B ⧸ J)
+
+/-- In the complete adic setting, dense polynomial generation is equivalent to
+finite type of the special fiber. Completeness is required independently of
+topological finite type; `hmap` anchors the pair to the ambient target topology.
+No Noetherian hypothesis or source ideal of definition is needed. -/
+theorem iff (φ : A →+* B) (I : Ideal A)
+    (hcont : Continuous φ) (hmap : IsAdic (I.map φ))
+    (hcomplete : letI := φ.toAlgebra; IsAdicComplete I B) :
     φ.TopologicallyFiniteType ↔
-      ∃ I : Ideal A,
-        TopologicalRing.Ideal.IsIdealOfDefinition I ∧
-          @Algebra.TopologicallyFiniteType A _ I B _ φ.toAlgebra :=
-  sorry
+      @Algebra.TopologicallyFiniteType A _ I B _ φ.toAlgebra := by
+  letI := φ.toAlgebra
+  constructor
+  · intro h
+    exact ⟨hcomplete, finiteType_quotient φ I hmap h⟩
+  · intro h
+    exact of_algebra φ I hcont hmap h
 
 end TopologicallyFiniteType
 
@@ -85,7 +113,15 @@ namespace NaiveRigFlat
 
 /-- The identity algebra is naively rig-flat over `(A, I)` whenever `A` is
 `I`-adically complete. -/
-instance id (I : Ideal A) [IsAdicComplete I A] : NaiveRigFlat I A := sorry
+instance id (I : Ideal A) [IsAdicComplete I A] : NaiveRigFlat I A where
+  toTopologicallyFiniteType := by
+    refine ⟨inferInstance, ?_⟩
+    apply RingHom.finiteType_algebraMap.mp
+    apply RingHom.FiniteType.of_surjective
+    intro b
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
+    exact ⟨Ideal.Quotient.mk I a, rfl⟩
+  flat_of_pow_mem a _ := by infer_instance
 
 /-- Naive rig-flatness unpacks as topological finite type together with flatness
 of localizations away from elements with a power in `I`. -/
@@ -94,7 +130,8 @@ theorem iff (I : Ideal A) (B : Type u) [CommRing B] [Algebra A B] :
       TopologicallyFiniteType I B ∧
         ∀ a : A, (∃ n : ℕ, a ^ n ∈ I) →
           Module.Flat A (Localization.Away (algebraMap A B a)) :=
-  sorry
+  ⟨fun h ↦ ⟨h.toTopologicallyFiniteType, h.flat_of_pow_mem⟩,
+    fun h ↦ { toTopologicallyFiniteType := h.1, flat_of_pow_mem := h.2 }⟩
 
 /-- A naively rig-flat algebra is topologically of finite type and remains flat
 after localizing away from elements with a power in `I`. -/
@@ -103,14 +140,14 @@ theorem spec (I : Ideal A) (B : Type u) [CommRing B] [Algebra A B]
     TopologicallyFiniteType I B ∧
       ∀ a : A, (∃ n : ℕ, a ^ n ∈ I) →
         Module.Flat A (Localization.Away (algebraMap A B a)) :=
-  sorry
+  ⟨inferInstance, NaiveRigFlat.flat_of_pow_mem⟩
 
 /-- Localizing a naively rig-flat algebra away from an element with a power in
 `I` yields a flat module. -/
 theorem flat_away (I : Ideal A) (B : Type u) [CommRing B] [Algebra A B]
     [NaiveRigFlat I B] (a : A) (ha : ∃ n : ℕ, a ^ n ∈ I) :
     Module.Flat A (Localization.Away (algebraMap A B a)) :=
-  sorry
+  NaiveRigFlat.flat_of_pow_mem a ha
 
 end NaiveRigFlat
 
@@ -142,8 +179,21 @@ namespace NaiveRigFlat
 /-- The identity of an adic Noetherian topological ring is naively rig-flat. -/
 instance id {A : Type u} [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsAdicRing A] [IsNoetherianRing A] :
-    NaiveRigFlat (RingHom.id A) :=
-  sorry
+    NaiveRigFlat (RingHom.id A) where
+  toContinuous := continuous_id
+  isAdicHom := by
+    obtain ⟨I, hI, _⟩ := TopologicalRing.IsAdicRing.exists_ideal_isAdicComplete (R := A)
+    have h := isAdic_iff.mp hI
+    exact ⟨I, ⟨by simpa using h.1 1, h.2, inferInstance, inferInstance⟩, by simpa using hI⟩
+  topologicallyFiniteType := by
+    refine ⟨continuous_id, 0, MvPolynomial.aeval (fun _ : Fin 0 ↦ (0 : A)), ?_⟩
+    apply Function.Surjective.denseRange
+    intro a
+    exact ⟨MvPolynomial.C a, by simp⟩
+  flat_of_topologicallyNilpotent f _ := by
+    simpa using
+      (RingHom.flat_algebraMap_iff.mpr
+        (IsLocalization.flat (Localization.Away f) (Submonoid.powers f)))
 
 /-- Naive rig-flatness unpacks as continuity, adicity, topological finite type,
 and flatness of localizations at topologically nilpotent elements. -/
@@ -152,7 +202,9 @@ theorem iff (φ : A →+* B) :
       Continuous φ ∧ φ.IsAdicHom ∧ φ.TopologicallyFiniteType ∧
         ∀ f : A, IsTopologicallyNilpotent f →
           ((algebraMap B (Localization.Away (φ f))).comp φ).Flat :=
-  sorry
+  ⟨fun h ↦ ⟨h.toContinuous, h.isAdicHom, h.topologicallyFiniteType,
+      h.flat_of_topologicallyNilpotent⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 /-- A naively rig-flat homomorphism is adic, topologically of finite type, and
 flat after localizing at topologically nilpotent elements. -/
@@ -160,7 +212,7 @@ theorem spec (φ : A →+* B) [NaiveRigFlat φ] :
     Continuous φ ∧ φ.IsAdicHom ∧ φ.TopologicallyFiniteType ∧
       ∀ f : A, IsTopologicallyNilpotent f →
         ((algebraMap B (Localization.Away (φ f))).comp φ).Flat :=
-  sorry
+  (NaiveRigFlat.iff φ).mp inferInstance
 
 end NaiveRigFlat
 
@@ -209,7 +261,9 @@ theorem iff (φ : A →+* B) :
             (I.map (completedPrincipalLocalization.of I f))
             (completedPrincipalLocalization (I.map φ) (φ f)) _
             (completedPrincipalLocalization.map φ I f).toAlgebra :=
-  sorry
+  ⟨fun h ↦ ⟨h.toContinuous, h.isAdicHom, h.topologicallyFiniteType,
+      h.naive_completed⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 /-- A rig-flat homomorphism is adic, topologically of finite type, and induces
 naively rig-flat maps on completed principal localizations. -/
@@ -220,7 +274,7 @@ theorem spec (φ : A →+* B) [RigFlat φ] :
           (I.map (completedPrincipalLocalization.of I f))
           (completedPrincipalLocalization (I.map φ) (φ f)) _
           (completedPrincipalLocalization.map φ I f).toAlgebra :=
-  sorry
+  (RigFlat.iff φ).mp inferInstance
 
 /-- Setting `f = 1` in the definition, every rig-flat homomorphism is naively
 rig-flat. -/

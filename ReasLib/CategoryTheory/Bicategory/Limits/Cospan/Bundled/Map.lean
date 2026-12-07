@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Bundled.Map.Basic
@@ -34,27 +28,32 @@ variable {B' : Type u'} [Bicategory.{w', v'} B']
 /-- Mapping a bundled cospan applies the ambient pseudofunctor to its left endpoint. -/
 @[simp]
 theorem map.obj.left (P : B ⥤ᵖ B') (S : Cospan B) :
-    ((map P).obj S).left = P.obj S.left := sorry
+    ((map P).obj S).left = P.obj S.left := by
+  rfl
 
 /-- Mapping a bundled cospan applies the ambient pseudofunctor to its right endpoint. -/
 @[simp]
 theorem map.obj.right (P : B ⥤ᵖ B') (S : Cospan B) :
-    ((map P).obj S).right = P.obj S.right := sorry
+    ((map P).obj S).right = P.obj S.right := by
+  rfl
 
 /-- Mapping a bundled cospan applies the ambient pseudofunctor to its common target. -/
 @[simp]
 theorem map.obj.base (P : B ⥤ᵖ B') (S : Cospan B) :
-    ((map P).obj S).base = P.obj S.base := sorry
+    ((map P).obj S).base = P.obj S.base := by
+  rfl
 
 /-- The left leg of a mapped bundled cospan is the image of its left leg. -/
 @[simp]
 theorem map.obj.fst (P : B ⥤ᵖ B') (S : Cospan B) :
-    ((map P).obj S).fst = P.map S.fst := sorry
+    ((map P).obj S).fst = P.map S.fst := by
+  rfl
 
 /-- The right leg of a mapped bundled cospan is the image of its right leg. -/
 @[simp]
 theorem map.obj.snd (P : B ⥤ᵖ B') (S : Cospan B) :
-    ((map P).obj S).snd = P.map S.snd := sorry
+    ((map P).obj S).snd = P.map S.snd := by
+  rfl
 
 /-- Forgetting the bundled wrapper after mapping a cospan morphism gives the canonical mapped
 cospan transformation. -/
@@ -62,28 +61,32 @@ cospan transformation. -/
 theorem map.hom.toCospanTransform
     (P : B ⥤ᵖ B') {S T : Cospan B} (ψ : S ⟶ T) :
     Hom.toCospanTransform ((map P).map ψ) =
-      CospanTransform.map (Hom.toCospanTransform ψ) P := sorry
+      CospanTransform.map (Hom.toCospanTransform ψ) P := by
+  rfl
 
 /-- Mapping a bundled-cospan morphism applies the ambient pseudofunctor to its left
 component. -/
 @[simp]
 theorem map.hom.left
     (P : B ⥤ᵖ B') {S T : Cospan B} (ψ : S ⟶ T) :
-    Hom.left ((map P).map ψ) = P.map (Hom.left ψ) := sorry
+    Hom.left ((map P).map ψ) = P.map (Hom.left ψ) := by
+  rfl
 
 /-- Mapping a bundled-cospan morphism applies the ambient pseudofunctor to its right
 component. -/
 @[simp]
 theorem map.hom.right
     (P : B ⥤ᵖ B') {S T : Cospan B} (ψ : S ⟶ T) :
-    Hom.right ((map P).map ψ) = P.map (Hom.right ψ) := sorry
+    Hom.right ((map P).map ψ) = P.map (Hom.right ψ) := by
+  rfl
 
 /-- Mapping a bundled-cospan morphism applies the ambient pseudofunctor to its common-target
 component. -/
 @[simp]
 theorem map.hom.base
     (P : B ⥤ᵖ B') {S T : Cospan B} (ψ : S ⟶ T) :
-    Hom.base ((map P).map ψ) = P.map (Hom.base ψ) := sorry
+    Hom.base ((map P).map ψ) = P.map (Hom.base ψ) := by
+  rfl
 
 /-- The left comparison of a mapped bundled-cospan morphism is the canonical
 pseudofunctorial pasting. -/
@@ -93,7 +96,8 @@ theorem map.hom.leftIso
     Hom.leftIso ((map P).map ψ) =
       (P.mapComp (Hom.left ψ) T.fst).symm ≪≫
         P.map₂Iso (Hom.leftIso ψ) ≪≫
-          P.mapComp S.fst (Hom.base ψ) := sorry
+          P.mapComp S.fst (Hom.base ψ) := by
+  rfl
 
 /-- The right comparison of a mapped bundled-cospan morphism is the canonical
 pseudofunctorial pasting. -/
@@ -103,7 +107,8 @@ theorem map.hom.rightIso
     Hom.rightIso ((map P).map ψ) =
       (P.mapComp (Hom.right ψ) T.snd).symm ≪≫
         P.map₂Iso (Hom.rightIso ψ) ≪≫
-          P.mapComp S.snd (Hom.base ψ) := sorry
+          P.mapComp S.snd (Hom.base ψ) := by
+  rfl
 
 /-- Forgetting the bundled wrapper after mapping a `2`-morphism gives the canonical mapped
 cospan modification. -/
@@ -112,27 +117,31 @@ theorem map.map₂.toModification
     (P : B ⥤ᵖ B') {S T : Cospan B} {ψ φ : S ⟶ T}
     (Γ : ψ ⟶ φ) :
     Hom₂.toModification ((map P).map₂ Γ) =
-      CospanTransform.Hom.map (Hom₂.toModification Γ) P := sorry
+      CospanTransform.Hom.map (Hom₂.toModification Γ) P := by
+  rfl
 
 /-- Mapping a bundled-cospan `2`-morphism applies `P.map₂` to its left component. -/
 @[simp]
 theorem map.map₂.left
     (P : B ⥤ᵖ B') {S T : Cospan B} {ψ φ : S ⟶ T}
     (Γ : ψ ⟶ φ) :
-    Hom₂.left ((map P).map₂ Γ) = P.map₂ (Hom₂.left Γ) := sorry
+    Hom₂.left ((map P).map₂ Γ) = P.map₂ (Hom₂.left Γ) := by
+  rfl
 
 /-- Mapping a bundled-cospan `2`-morphism applies `P.map₂` to its right component. -/
 @[simp]
 theorem map.map₂.right
     (P : B ⥤ᵖ B') {S T : Cospan B} {ψ φ : S ⟶ T}
     (Γ : ψ ⟶ φ) :
-    Hom₂.right ((map P).map₂ Γ) = P.map₂ (Hom₂.right Γ) := sorry
+    Hom₂.right ((map P).map₂ Γ) = P.map₂ (Hom₂.right Γ) := by
+  rfl
 
 /-- Mapping a bundled-cospan `2`-morphism applies `P.map₂` to its common-target component. -/
 @[simp]
 theorem map.map₂.base
     (P : B ⥤ᵖ B') {S T : Cospan B} {ψ φ : S ⟶ T}
     (Γ : ψ ⟶ φ) :
-    Hom₂.base ((map P).map₂ Γ) = P.map₂ (Hom₂.base Γ) := sorry
+    Hom₂.base ((map P).map₂ Γ) = P.map₂ (Hom₂.base Γ) := by
+  rfl
 
 end CategoryTheory.Bicategory.Cospan

@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.Situation
 public import ReasLib.CategoryTheory.Sites.Cohomology.Objectwise
 public import ReasLib.CategoryTheory.Sites.Sheafification.FreeAbelianYoneda.Pullback
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -29,38 +23,137 @@ open CategoryTheory.Sheaf
 
 noncomputable section
 
-universe u v w z
+universe u v w z u' v' w'
 
 namespace CategoryTheory.Sheaf.Cohomology
 
 variable {C : Type u} [Category.{v} C]
 
-/-- The universe-heterogeneous objectwise cohomology map induced by an exact inverse image.
-The representing object is the universe-raised free abelian Yoneda sheaf, so the site universe
-and the output universe of `Ext` remain independent. -/
-@[stacks 0EZC "universe-heterogeneous exact inverse-image cohomology map"]
+/-- The Ext comparison induced by an exact inverse image, a specified map of
+representing sheaves, and a coefficient morphism. The sites, coefficient universes,
+and representing objects may differ. In particular this applies both to raised
+representables in a topology comparison and to ordinary `H'` across equivalent sites. -/
+@[stacks 0EZC "exact inverse-image cohomology map"]
 noncomputable def mapOfExactPullback
-    {J K : GrothendieckTopology C}
-    [HasSheafify J AddCommGrpCat.{max w v}]
-    [HasSheafify K AddCommGrpCat.{max w v}]
-    [HasExt.{z} (Sheaf J AddCommGrpCat.{max w v})]
-    [HasExt.{z} (Sheaf K AddCommGrpCat.{max w v})]
-    (P : Sheaf J AddCommGrpCat.{max w v} ⥤ Sheaf K AddCommGrpCat.{max w v})
+    {D : Type u'} [Category.{v'} D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+    [HasSheafify J AddCommGrpCat.{w}]
+    [HasSheafify K AddCommGrpCat.{w'}]
+    [HasExt.{z} (Sheaf J AddCommGrpCat.{w})]
+    [HasExt.{z} (Sheaf K AddCommGrpCat.{w'})]
+    (P : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCat.{w'})
     [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
-    (e : GrothendieckTopology.FreeAbelianYoneda.ULift.obj.{w} K U ≅
-      P.obj (GrothendieckTopology.FreeAbelianYoneda.ULift.obj.{w} J U))
-    {F : Sheaf J AddCommGrpCat.{max w v}}
-    (target : Sheaf K AddCommGrpCat.{max w v}) (c : P.obj F ⟶ target) (p : ℕ) :
-    (Sheaf.cohomologyOverPresheafFunctor J
-      (uliftYoneda.{w}.obj U) p).obj F ⟶
-      (Sheaf.cohomologyOverPresheafFunctor K
-        (uliftYoneda.{w}.obj U) p).obj target :=
+    {A : Sheaf J AddCommGrpCat.{w}} {B : Sheaf K AddCommGrpCat.{w'}}
+    (e : B ⟶ P.obj A)
+    {F : Sheaf J AddCommGrpCat.{w}}
+    (target : Sheaf K AddCommGrpCat.{w'}) (c : P.obj F ⟶ target) (p : ℕ) :
+    (Abelian.extFunctorObj A p).obj F ⟶ (Abelian.extFunctorObj B p).obj target :=
   AddCommGrpCat.ofHom <|
-    ((Abelian.Ext.mk₀ c).postcomp
-      (GrothendieckTopology.FreeAbelianYoneda.ULift.obj.{w} K U) (add_zero p)).comp
-      (((Abelian.Ext.mk₀ e.hom).precomp (P.obj F) (zero_add p)).comp
-        (P.mapExtAddHom
-          (GrothendieckTopology.FreeAbelianYoneda.ULift.obj.{w} J U) F p))
+    ((Abelian.Ext.mk₀ c).postcomp B (add_zero p)).comp
+      (((Abelian.Ext.mk₀ e).precomp (P.obj F) (zero_add p)).comp
+        (P.mapExtAddHom A F p))
+
+/-- Naturality includes a coefficient square, so it applies equally to identity
+coefficients and to adjunction counits. -/
+theorem mapOfExactPullback_naturality
+    {D : Type u'} [Category.{v'} D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+    [HasSheafify J AddCommGrpCat.{w}]
+    [HasSheafify K AddCommGrpCat.{w'}]
+    [HasExt.{z} (Sheaf J AddCommGrpCat.{w})]
+    [HasExt.{z} (Sheaf K AddCommGrpCat.{w'})]
+    (P : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCat.{w'})
+    [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
+    {A : Sheaf J AddCommGrpCat.{w}} {B : Sheaf K AddCommGrpCat.{w'}}
+    (e : B ⟶ P.obj A)
+    {F G : Sheaf J AddCommGrpCat.{w}} {T T' : Sheaf K AddCommGrpCat.{w'}}
+    (f : F ⟶ G) (g : T ⟶ T') (c : P.obj F ⟶ T) (d : P.obj G ⟶ T')
+    (h : P.map f ≫ d = c ≫ g) (p : ℕ) :
+    (Abelian.extFunctorObj A p).map f ≫ mapOfExactPullback P e T' d p =
+      mapOfExactPullback P e T c p ≫ (Abelian.extFunctorObj B p).map g := by
+  ext x
+  change ((Abelian.Ext.mk₀ e).comp
+      ((x.comp (Abelian.Ext.mk₀ f) (add_zero p)).mapExactFunctor P) (zero_add p)).comp
+        (Abelian.Ext.mk₀ d) (add_zero p) =
+    (((Abelian.Ext.mk₀ e).comp (x.mapExactFunctor P) (zero_add p)).comp
+      (Abelian.Ext.mk₀ c) (add_zero p)).comp (Abelian.Ext.mk₀ g) (add_zero p)
+  rw [Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀]
+  simp only [Abelian.Ext.comp_assoc_of_third_deg_zero,
+    Abelian.Ext.mk₀_comp_mk₀, h]
+
+/-- In degree zero the comparison is the specified composition of ordinary
+morphisms, rather than an unspecified automorphism of sections. -/
+theorem mapOfExactPullback_mk₀
+    {D : Type u'} [Category.{v'} D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+    [HasSheafify J AddCommGrpCat.{w}]
+    [HasSheafify K AddCommGrpCat.{w'}]
+    [HasExt.{z} (Sheaf J AddCommGrpCat.{w})]
+    [HasExt.{z} (Sheaf K AddCommGrpCat.{w'})]
+    (P : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCat.{w'})
+    [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
+    {A : Sheaf J AddCommGrpCat.{w}} {B : Sheaf K AddCommGrpCat.{w'}}
+    (e : B ⟶ P.obj A) {F : Sheaf J AddCommGrpCat.{w}}
+    (target : Sheaf K AddCommGrpCat.{w'}) (c : P.obj F ⟶ target) (f : A ⟶ F) :
+    mapOfExactPullback P e target c 0 (Abelian.Ext.mk₀ f) =
+      Abelian.Ext.mk₀ (e ≫ P.map f ≫ c) := by
+  change ((Abelian.Ext.mk₀ e).comp ((Abelian.Ext.mk₀ f).mapExactFunctor P) (zero_add 0)).comp
+    (Abelian.Ext.mk₀ c) (add_zero 0) = _
+  rw [Abelian.Ext.mapExactFunctor_mk₀, Abelian.Ext.mk₀_comp_mk₀,
+    Abelian.Ext.mk₀_comp_mk₀, Category.assoc]
+
+/-- Assemble exact inverse-image maps for a family of coefficients. Only the
+representing map and the coefficient natural transformation are input data;
+invertibility is a separate, coefficient-dependent assertion. -/
+noncomputable def natTransOfExactPullback
+    {D : Type u'} [Category.{v'} D] {E : Type*} [Category* E]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+    [HasSheafify J AddCommGrpCat.{w}]
+    [HasSheafify K AddCommGrpCat.{w'}]
+    [HasExt.{z} (Sheaf J AddCommGrpCat.{w})]
+    [HasExt.{z} (Sheaf K AddCommGrpCat.{w'})]
+    (P : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCat.{w'})
+    [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
+    {A : Sheaf J AddCommGrpCat.{w}} {B : Sheaf K AddCommGrpCat.{w'}}
+    (e : B ⟶ P.obj A)
+    (F : E ⥤ Sheaf J AddCommGrpCat.{w})
+    (G : E ⥤ Sheaf K AddCommGrpCat.{w'}) (c : F ⋙ P ⟶ G) (p : ℕ) :
+    F ⋙ Abelian.extFunctorObj A p ⟶ G ⋙ Abelian.extFunctorObj B p where
+  app X := mapOfExactPullback P e (G.obj X) (c.app X) p
+  naturality _ _ f := mapOfExactPullback_naturality P e (F.map f) (G.map f)
+    (c.app _) (c.app _) (c.naturality f) p
+
+/-- Exact equivalences induce isomorphisms on Ext when both the representing map
+and the coefficient map are isomorphisms. -/
+theorem mapOfExactPullback_isIso
+    {D : Type u'} [Category.{v'} D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+    [HasSheafify J AddCommGrpCat.{w}]
+    [HasSheafify K AddCommGrpCat.{w'}]
+    [HasExt.{z} (Sheaf J AddCommGrpCat.{w})]
+    [HasExt.{z} (Sheaf K AddCommGrpCat.{w'})]
+    [EnoughInjectives (Sheaf J AddCommGrpCat.{w})]
+    (P : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCat.{w'})
+    [P.Additive] [P.IsEquivalence]
+    {A : Sheaf J AddCommGrpCat.{w}} {B : Sheaf K AddCommGrpCat.{w'}}
+    (e : B ⟶ P.obj A) [IsIso e] {F : Sheaf J AddCommGrpCat.{w}}
+    (target : Sheaf K AddCommGrpCat.{w'}) (c : P.obj F ⟶ target) [IsIso c] (p : ℕ) :
+    IsIso (mapOfExactPullback P e target c p) := by
+  let m := AddCommGrpCat.ofHom (P.mapExtAddHom A F p)
+  haveI : IsIso m :=
+    (ConcreteCategory.isIso_iff_bijective m).mpr
+      (P.mapExt_bijective_of_preservesInjectiveObjects A F p)
+  let pre := ((Abelian.extFunctor p).map e.op).app (P.obj F)
+  haveI : IsIso pre := by
+    dsimp [pre]
+    infer_instance
+  let post := (Abelian.extFunctorObj B p).map c
+  haveI : IsIso post := by
+    dsimp [post]
+    infer_instance
+  change IsIso (m ≫ pre ≫ post)
+  exact IsIso.comp_isIso' (inferInstance : IsIso m)
+    (IsIso.comp_isIso' (inferInstance : IsIso pre) (inferInstance : IsIso post))
 
 end CategoryTheory.Sheaf.Cohomology
 
@@ -108,9 +201,8 @@ noncomputable def pullbackMap
         ((comparisonTopologyPullback AddCommGrpCat.{max u v} hle X).obj F)
         (Over.mk (𝟙 X)) p :=
   Sheaf.Cohomology.mapOfExactPullback
-    (U := Over.mk (𝟙 X))
     (P := comparisonTopologyPullback AddCommGrpCat.{max u v} hle X)
-    (e := generatorPullbackIso hle X)
+    (e := (generatorPullbackIso hle X).hom)
     ((comparisonTopologyPullback AddCommGrpCat.{max u v} hle X).obj F)
     (𝟙 _) p
 
@@ -127,7 +219,12 @@ theorem pullbackMap_naturality
         pullbackMap hle X G p =
       pullbackMap hle X F p ≫
         (Sheaf.cohomologyOverObjectFunctor (τ.over X) (Over.mk (𝟙 X)) p).map
-          ((comparisonTopologyPullback AddCommGrpCat.{max u v} hle X).map α) := sorry
+          ((comparisonTopologyPullback AddCommGrpCat.{max u v} hle X).map α) := by
+  exact Sheaf.Cohomology.mapOfExactPullback_naturality
+    (comparisonTopologyPullback AddCommGrpCat.{max u v} hle X)
+    (generatorPullbackIso hle X).hom α
+    ((comparisonTopologyPullback AddCommGrpCat.{max u v} hle X).map α)
+    (𝟙 _) (𝟙 _) (by simp) p
 
 /-- The coarse-to-fine topology-comparison maps assembled as a natural transformation in the
 coefficient sheaf.  Its components are `pullbackMap`; only naturality is deferred proof data. -/
@@ -161,9 +258,8 @@ noncomputable def edgeMap
         (Over.mk (𝟙 X)) p ⟶
       Sheaf.cohomologyOverObject F (Over.mk (𝟙 X)) p :=
   Sheaf.Cohomology.mapOfExactPullback
-    (U := Over.mk (𝟙 X))
     (P := comparisonTopologyPullback AddCommGrpCat.{max u v} hle X)
-    (e := generatorPullbackIso hle X)
+    (e := (generatorPullbackIso hle X).hom)
     F
     ((comparisonTopologyAdjunction AddCommGrpCat.{max u v} hle X).counit.app F) p
 
@@ -182,7 +278,14 @@ theorem edgeMap_naturality
           ((comparisonTopologyPushforward AddCommGrpCat.{max u v} hle X).map α) ≫
         edgeMap hle X G p =
       edgeMap hle X F p ≫
-        (Sheaf.cohomologyOverObjectFunctor (τ.over X) (Over.mk (𝟙 X)) p).map α := sorry
+        (Sheaf.cohomologyOverObjectFunctor (τ.over X) (Over.mk (𝟙 X)) p).map α := by
+  exact Sheaf.Cohomology.mapOfExactPullback_naturality
+    (comparisonTopologyPullback AddCommGrpCat.{max u v} hle X)
+    (generatorPullbackIso hle X).hom
+    ((comparisonTopologyPushforward AddCommGrpCat.{max u v} hle X).map α) α
+    ((comparisonTopologyAdjunction AddCommGrpCat.{max u v} hle X).counit.app F)
+    ((comparisonTopologyAdjunction AddCommGrpCat.{max u v} hle X).counit.app G)
+    ((comparisonTopologyAdjunction AddCommGrpCat.{max u v} hle X).counit.naturality α) p
 
 /-- The topology-comparison edge maps assembled as a natural transformation in the coefficient
 sheaf.  Its components are the concrete maps `edgeMap`; only their naturality law is proof data. -/

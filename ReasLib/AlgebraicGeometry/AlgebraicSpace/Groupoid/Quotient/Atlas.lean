@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StackInSets
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quotient.Basic
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quotient.Small
 
 /-!
 # The canonical quotient atlas and its groupoid-arrow comparison
@@ -159,5 +153,48 @@ def sourceTargetPreHom {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlge
 def fppfAtlasULift {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraicSpace B) :
     CartesianBasedFunctor (stackInSetsULift G.U.left).p (fppfQuotientStack G).p :=
   (stackInSetsULift.down G.U.left).comp (fppfAtlas G)
+
+namespace SmallQuotient
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The two point inclusions commute with the explicit prestack Yoneda comparison. -/
+theorem yonedaPreQuotient_atlas {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B) :
+    (CartesianBasedFunctor.ofTargetInGroupoids
+      (FiberedCategoryOver.Groupoids.toBasedFunctor (atlasToPreQuotient G))).comp
+        (yonedaPreQuotient G) = GroupoidAlgebraicSpace.atlasToPreQuotient G := by
+  apply ObjectProperty.FullSubcategory.ext
+  apply BasedFunctor.ext
+  refine Functor.hext
+    (F := ((CartesianBasedFunctor.ofTargetInGroupoids
+      (FiberedCategoryOver.Groupoids.toBasedFunctor (atlasToPreQuotient G))).comp
+        (yonedaPreQuotient G)).toFunctor)
+    (G := (GroupoidAlgebraicSpace.atlasToPreQuotient G).toFunctor) (fun x => rfl) ?_
+  intro x y f
+  apply heq_of_eq
+  change yonedaPreQuotientMap G ((atlasToPreQuotientFunctor G).map f) =
+    (GroupoidAlgebraicSpace.atlasToPreQuotientFunctor G).map f
+  refine Pseudofunctor.CoGrothendieck.Hom.ext
+    (yonedaPreQuotientMap G ((atlasToPreQuotientFunctor G).map f))
+    ((GroupoidAlgebraicSpace.atlasToPreQuotientFunctor G).map f) rfl ?_
+  simp only [eqToHom_refl, Category.comp_id]
+  apply SpacePointHom.ext
+  exact (yonedaEquiv_symm_naturality_right _ G.e.left _).symm
+
+/-- Every comparison with the specified Yoneda triangle also identifies the quotient atlases.
+The atlas isomorphism is obtained by precomposing that triangle with the point inclusion. -/
+theorem fppfComparison_atlas {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B)
+    (e : CartesianBasedFunctor (quotientStack G).p (fppfQuotientStack G).p)
+    (α : (CartesianBasedFunctor.precomp (fppfQuotientStack G).p
+      (stackificationPresentation G).comparison).obj e ≅ yonedaToFppfQuotient G) :
+    Nonempty ((FiberedCategoryOver.Groupoids.toCartesianBasedFunctor (atlas G)).comp e ≅
+      GroupoidAlgebraicSpace.fppfAtlas G) := by
+  unfold GroupoidAlgebraicSpace.fppfAtlas
+  rw [← yonedaPreQuotient_atlas G]
+  exact ⟨(CartesianBasedFunctor.precomp (fppfQuotientStack G).p
+    (FiberedCategoryOver.Groupoids.toCartesianBasedFunctor (atlasToPreQuotient G))).mapIso α⟩
+
+end SmallQuotient
 
 end AlgebraicGeometry.GroupoidAlgebraicSpace

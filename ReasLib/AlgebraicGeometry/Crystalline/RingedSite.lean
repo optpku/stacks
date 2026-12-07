@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Base
@@ -41,8 +35,8 @@ def bigThickeningOverBase :
 /-- Lifted functions on small crystalline thickenings form a sheaf for
 Zariski covers of thickenings with cartesian source squares. -/
 noncomputable def liftedStructureSheaf :
-    Sheaf (smallCrystallineTopology p B.scheme B.ideal B.dividedPowers B.compatible
-      B.toSpec B.source B.sourceToClosed B.prime_nilpotent) RingCat.{u + 1} :=
+    Sheaf (SmallCrystalline.topology B.scheme B.ideal B.dividedPowers B.compatible
+      B.source B.sourceToClosed) RingCat.{u + 1} :=
   ⟨Presheaf.ringPresheafOfComm
     (Scheme.Over.commStructurePresheaf B.thickeningOverBase), sorry⟩
 

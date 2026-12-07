@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Kaehler.DeRham.DividedPowers
@@ -169,8 +163,13 @@ instance formScalarModule {Ω : Type u} [AddCommGroup Ω] [Module B Ω]
 @[expose]
 instance formScalarTower {Ω : Type u} [AddCommGroup Ω] [Module B Ω]
     [Module A Ω] [IsScalarTower A B Ω] (degree : ℕ) :
-    IsScalarTower A B (exteriorPower.form B Ω degree) :=
-  exteriorPower.form.isScalarTower_moduleOfScalarTower degree
+    IsScalarTower A B (exteriorPower.form B Ω degree) := by
+  rcases degree with _ | (_ | degree)
+  · change IsScalarTower A B B
+    infer_instance
+  · change IsScalarTower A B Ω
+    infer_instance
+  · exact IsScalarTower.of_algebraMap_smul (fun _ _ ↦ rfl)
 
 /-- Evaluation of basic divided-power forms in the canonical exterior powers. -/
 @[expose]
@@ -183,7 +182,46 @@ noncomputable def basicEvaluation (degree : ℕ) :
 
 /-- The universal divided-power derivation generates every exterior-form term. -/
 theorem basicEvaluation_surjective (degree : ℕ) :
-    Function.Surjective (basicEvaluation (A := A) (B := B) (δ := δ) degree) := sorry
+    Function.Surjective (basicEvaluation (A := A) (B := B) (δ := δ) degree) := by
+  classical
+  have hspan : Submodule.span B (Set.range (derivationB A B δ)) = ⊤ := by
+    change Submodule.span B
+      (Set.range ((relationsB A B δ).mkQ ∘ KaehlerDifferential.D A B)) = ⊤
+    rw [Set.range_comp, ← Submodule.map_span,
+      KaehlerDifferential.span_range_derivation, Submodule.map_top,
+      LinearMap.range_eq_top.mpr (Submodule.mkQ_surjective _)]
+  change Function.Surjective (Finsupp.linearCombination B (fun entries : B × (Fin degree → B) ↦
+    DifferentialOperator.DeRham.basicForm (derivationB A B δ) degree entries.1 entries.2))
+  rw [← span_range_eq_top_iff_surjective_finsuppLinearCombination]
+  rcases degree with _ | (_ | degree)
+  · change Submodule.span B
+      (Set.range (fun entries : B × (Fin 0 → B) ↦ entries.1 * 1)) = ⊤
+    apply top_unique
+    intro x _
+    exact Submodule.subset_span ⟨(x, Fin.elim0), mul_one x⟩
+  · change Submodule.span B (Set.range (fun entries : B × (Fin 1 → B) ↦
+      entries.1 • derivationB A B δ (entries.2 0))) = ⊤
+    apply top_unique
+    rw [← hspan]
+    apply Submodule.span_mono
+    rintro _ ⟨b, rfl⟩
+    exact ⟨(1, fun _ ↦ b), one_smul B _⟩
+  · change Submodule.span B (Set.range (fun entries : B × (Fin (degree + 2) → B) ↦
+      entries.1 • exteriorPower.ιMulti B (degree + 2)
+        (fun j ↦ derivationB A B δ (entries.2 j)))) = ⊤
+    apply top_unique
+    rw [← exteriorPower.ιMulti_span_of_span B (degree + 2) (formB A B δ) hspan]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨v, hv, rfl⟩
+    have hentries : ∀ j, ∃ b, derivationB A B δ b = v j :=
+      fun j ↦ hv ⟨j, rfl⟩
+    choose b hb using hentries
+    apply Submodule.subset_span
+    refine ⟨(1, b), ?_⟩
+    simp only [one_smul]
+    congr 1
+    funext j
+    exact hb j
 
 /-- The basic-form differential differentiates the coefficient and appends its differential. -/
 @[expose]
@@ -201,7 +239,9 @@ theorem basicDifferential_single (degree : ℕ) (coefficient scalar : B)
     (entries : Fin degree → B) :
     basicDifferential A B δ degree (Finsupp.single (coefficient, entries) scalar) =
       DifferentialOperator.DeRham.exactForm (derivationB A B δ) (degree + 1)
-        (Fin.cons (scalar * coefficient) entries) := sorry
+        (Fin.cons (scalar * coefficient) entries) := by
+  classical
+  exact Finsupp.lsum_single A _ _ _
 
 /-- Equal evaluations of formal basic forms have equal basic differentials. -/
 theorem basicDifferential_eq_of_evaluation_eq (degree : ℕ)
@@ -209,10 +249,16 @@ theorem basicDifferential_eq_of_evaluation_eq (degree : ℕ)
     (h_eval : basicEvaluation A B δ degree first = basicEvaluation A B δ degree second) :
     basicDifferential A B δ degree first = basicDifferential A B δ degree second := sorry
 
-/-- A total selector of formal basic-form representatives, independent of generation proofs. -/
+/-- A selector of formal basic-form representatives for the proved surjective evaluation map. -/
 private noncomputable def basicRepresentative (degree : ℕ) :
     exteriorPower.form B (formB A B δ) degree → ((B × (Fin degree → B)) →₀ B) :=
   Function.invFun (basicEvaluation A B δ degree)
+
+/-- Evaluating a selected representative recovers the original form. -/
+private theorem basicEvaluation_basicRepresentative (degree : ℕ)
+    (form : exteriorPower.form B (formB A B δ) degree) :
+    basicEvaluation A B δ degree (basicRepresentative A B δ degree form) = form :=
+  Function.invFun_eq (basicEvaluation_surjective A B δ degree form)
 
 /-- The canonical divided-power de Rham differential, descended from basic generators. -/
 noncomputable def canonicalFamily :
@@ -220,13 +266,25 @@ noncomputable def canonicalFamily :
   fun degree ↦
     { toFun := fun form ↦ basicDifferential A B δ degree
         (basicRepresentative A B δ degree form)
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by
+        intro x y
+        rw [← (basicDifferential A B δ degree).map_add]
+        apply basicDifferential_eq_of_evaluation_eq
+        simp only [map_add, basicEvaluation_basicRepresentative]
+      map_smul' := by
+        intro a x
+        rw [← (basicDifferential A B δ degree).map_smul]
+        apply basicDifferential_eq_of_evaluation_eq
+        simp only [map_smul, basicEvaluation_basicRepresentative]
+        rfl }
 
 /-- The canonical differential factors the basic differential through evaluation. -/
 theorem canonicalFamily_comp_basicEvaluation (degree : ℕ) :
     (canonicalFamily A B δ degree).comp (basicEvaluation A B δ degree) =
-      basicDifferential A B δ degree := sorry
+      basicDifferential A B δ degree := by
+  ext x
+  apply basicDifferential_eq_of_evaluation_eq
+  exact basicEvaluation_basicRepresentative A B δ degree _
 
 /-- The canonical family has the defining divided-power de Rham formula. -/
 theorem canonicalFamily_basic (degree : ℕ) (coefficient : B) (entries : Fin degree → B) :
@@ -240,7 +298,13 @@ theorem canonicalFamily_basic (degree : ℕ) (coefficient : B) (entries : Fin de
 theorem canonicalFamily_unique
     (family : DifferentialOperator.DeRham.Family A B (formB A B δ))
     (h_factor : ∀ degree, (family degree).comp (basicEvaluation A B δ degree) =
-      basicDifferential A B δ degree) : family = canonicalFamily A B δ := sorry
+      basicDifferential A B δ degree) : family = canonicalFamily A B δ := by
+  funext degree
+  apply LinearMap.ext
+  intro form
+  obtain ⟨x, rfl⟩ := basicEvaluation_surjective A B δ degree form
+  exact (LinearMap.congr_fun (h_factor degree) x).trans
+    (LinearMap.congr_fun (canonicalFamily_comp_basicEvaluation A B δ degree) x).symm
 
 /-- The canonical divided-power exterior calculus. -/
 @[expose]
@@ -255,7 +319,7 @@ noncomputable def canonicalCalculus :
 
 /-- The canonical calculus uses the usual exterior multiplication. -/
 theorem canonicalCalculus_leftWedge (degree : ℕ) :
-    (canonicalCalculus A B δ).leftWedge degree = wedge B 1 degree := sorry
+    (canonicalCalculus A B δ).leftWedge degree = wedge B 1 degree := rfl
 
 end Calculus
 

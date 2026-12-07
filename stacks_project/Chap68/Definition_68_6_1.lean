@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Decent
@@ -39,3 +33,11 @@ i.e., property (ε) of Lemma 68.5.1 holds. -/
     AlgebraicGeometry.AlgebraicSpace.IsDecent X ↔
       ∀ x : AlgebraicGeometry.AlgebraicSpace.Points X,
         AlgebraicGeometry.AlgebraicSpace.forallAffineEtaleFiniteAbove X x)
+
+/- The direct decency implication uses the quasi-compact monomorphic representative,
+without the remaining equivalences of Lemma 68.4.5. -/
+#check (AlgebraicGeometry.AlgebraicSpace.forallAffineEtaleFiniteAbove_of_isDecent :
+  ∀ {S : AlgebraicGeometry.Scheme.{u}} (X : AlgebraicGeometry.AlgebraicSpace S)
+    [AlgebraicGeometry.AlgebraicSpace.IsDecent X]
+    (x : AlgebraicGeometry.AlgebraicSpace.Points X),
+      AlgebraicGeometry.AlgebraicSpace.forallAffineEtaleFiniteAbove X x)

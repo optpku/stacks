@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
@@ -24,7 +18,7 @@ open FiberedCategoryOver.Groupoids (toFunctor fiberFunctor)
 
 noncomputable section
 
-universe u
+universe u v w
 
 namespace AlgebraicGeometry.GroupoidsOver.Predeformation
 
@@ -34,7 +28,7 @@ variable {Λ k : Type u} [CommRing Λ] [IsNoetherianRing Λ] [Field k] [Algebra 
 variable (openImmersion : Spec (CommRingCat.of Λ) ⟶ S) [IsOpenImmersion openImmersion]
 variable {kToS : Spec (CommRingCat.of k) ⟶ S} [LocallyOfFiniteType kToS]
 variable (h_factor : Spec.map (CommRingCat.ofHom (algebraMap Λ k)) ≫ openImmersion = kToS)
-variable {X Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S)}
+variable {X Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)}
 
 /-- The image of a chosen residue object under a morphism of categories fibred in groupoids. -/
 def residueImage (F : X ⟶ Y) (x0 : X.p.Fiber (Over.mk kToS)) :
@@ -49,13 +43,13 @@ theorem residueImage_obj (F : X ⟶ Y) (x0 : X.p.Fiber (Over.mk kToS)) :
 
 /-- The predeformation category associated to a residue object, viewed as a based category. -/
 abbrev predeformation
-    (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S))
+    (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S))
     (x0 : X.p.Fiber (Over.mk kToS)) : BasedCategory (ArtinianLocalAlgCat Λ k) :=
   BasedCategory.ofFunctor (forget openImmersion kToS h_factor X x0)
 
 /-- The projection of a predeformation category is its forgetful functor to Artinian local algebras. -/
 theorem predeformation_p
-    (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S))
+    (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S))
     (x0 : X.p.Fiber (Over.mk kToS)) :
     (predeformation openImmersion h_factor X x0).p =
       forget openImmersion kToS h_factor X x0 :=
@@ -175,5 +169,73 @@ theorem map_forget (F : X ⟶ Y) (x0 : X.p.Fiber (Over.mk kToS)) :
         forget openImmersion kToS h_factor Y (residueImage F x0) =
       forget openImmersion kToS h_factor X x0 :=
   sorry
+
+section DifferentHomUniverses
+
+variable {Z : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, w} (Over S)}
+
+/-- The residue image under a based functor, allowing independent Hom universes. -/
+def residueImageBased (F : X.toBasedCategory ⥤ᵇ Z.toBasedCategory)
+    (x0 : X.p.Fiber (Over.mk kToS)) : Z.p.Fiber (Over.mk kToS) :=
+  (F.fiberFunctor (Over.mk kToS)).obj x0
+
+/-- Apply a based functor to the target and residue arrow of a predeformation. -/
+def mapBasedObj (F : X.toBasedCategory ⥤ᵇ Z.toBasedCategory)
+    (x0 : X.p.Fiber (Over.mk kToS)) (ξ : Obj openImmersion kToS h_factor X x0) :
+    Obj openImmersion kToS h_factor Z (residueImageBased F x0) where
+  base := ξ.base
+  target := (F.fiberFunctor (specOver openImmersion ξ.base)).obj ξ.target
+  fromResidue := F.map ξ.fromResidue
+  over_fromResidue :=
+    (BasedFunctor.isHomLift_iff F _ _).mpr ξ.over_fromResidue
+
+/-- Apply a based functor to the reversed triangle of a predeformation arrow. -/
+def mapBasedHom (F : X.toBasedCategory ⥤ᵇ Z.toBasedCategory)
+    (x0 : X.p.Fiber (Over.mk kToS))
+    {ξ η : Obj openImmersion kToS h_factor X x0} (f : Hom ξ η) :
+    Hom (mapBasedObj openImmersion h_factor F x0 ξ)
+      (mapBasedObj openImmersion h_factor F x0 η) where
+  baseHom := f.baseHom
+  hom := F.map f.hom
+  over_hom :=
+    (BasedFunctor.isHomLift_iff F _ _).mpr (Hom.over_hom f)
+  triangle := by
+    change F.map ξ.fromResidue = F.map η.fromResidue ≫ F.map f.hom
+    rw [f.triangle, F.map_comp]
+
+/-- Predeformation arrows are determined by their base map and reversed total arrow. -/
+theorem hom_ext {ξ η : Obj openImmersion kToS h_factor X x0} (f g : Hom ξ η)
+    (hbase : f.baseHom = g.baseHom) (hhom : f.hom = g.hom) : f = g := by
+  cases f
+  cases g
+  cases hbase
+  cases hhom
+  rfl
+
+/-- Functoriality of predeformations for a based functor with independent source and
+ target Hom universes. The Artinian base and its maps are retained verbatim. -/
+def mapBased (F : X.toBasedCategory ⥤ᵇ Z.toBasedCategory)
+    (x0 : X.p.Fiber (Over.mk kToS)) :
+    predeformation openImmersion h_factor X x0 ⥤ᵇ
+      predeformation openImmersion h_factor Z (residueImageBased F x0) where
+  toFunctor :=
+    { obj := mapBasedObj openImmersion h_factor F x0
+      map := mapBasedHom openImmersion h_factor F x0
+      map_id := fun ξ => by
+        apply hom_ext
+        · rfl
+        · exact F.map_id _
+      map_comp := fun f g => by
+        apply hom_ext
+        · rfl
+        · exact F.map_comp _ _ }
+  w := rfl
+
+/-- On a groupoid-fibred 1-morphism, the general based construction is the original map. -/
+theorem mapBased_toBasedFunctor (F : X ⟶ Y) (x0 : X.p.Fiber (Over.mk kToS)) :
+    mapBased openImmersion h_factor (FiberedCategoryOver.Groupoids.toBasedFunctor F) x0 =
+      map openImmersion h_factor F x0 := rfl
+
+end DifferentHomUniverses
 
 end AlgebraicGeometry.GroupoidsOver.Predeformation

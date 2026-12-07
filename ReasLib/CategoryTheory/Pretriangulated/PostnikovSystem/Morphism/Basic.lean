@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Stages.Maps
@@ -71,16 +65,16 @@ theorem homMk_yMap (yMap : ∀ i : Fin (n + 1), P i ⟶ P' i)
     (comm_toNext : ∀ i, P.toNext i ≫ yMap i.succ = φ.app i.castSucc ≫ P'.toNext i)
     (comm_connecting : ∀ i, P.connecting i ≫ (yMap i.castSucc)⟦(1 : ℤ)⟧' =
       yMap i.succ ≫ P'.connecting i) (i : Fin (n + 1)) :
-    (homMk yMap comm_toX comm_toNext comm_connecting).yMap i = yMap i := sorry
+    (homMk yMap comm_toX comm_toNext comm_connecting).yMap i = yMap i := rfl
 
 /-- The identity morphism of a Postnikov system. -/
 @[stacks 0D7Z]
 def id (P : PostnikovSystem X) :
     PostnikovSystem.Morphism P P (𝟙 X) where
   yMap i := 𝟙 (P i)
-  comm_toX := sorry
-  comm_toNext := sorry
-  comm_connecting := sorry
+  comm_toX i := ⟨by simp only [NatTrans.id_app, Category.comp_id, Category.id_comp]⟩
+  comm_toNext i := ⟨by simp only [NatTrans.id_app, Category.comp_id, Category.id_comp]⟩
+  comm_connecting i := ⟨by simp only [Functor.map_id, Category.comp_id, Category.id_comp]⟩
 
 /-- Compose compatible morphisms of Postnikov systems. -/
 @[stacks 0D7Z]
@@ -88,49 +82,63 @@ def comp {X'' : ComposableArrows D n} {P'' : PostnikovSystem X''} {φ' : X' ⟶ 
     (ψ : PostnikovSystem.Morphism P P' φ) (χ : PostnikovSystem.Morphism P' P'' φ') :
     PostnikovSystem.Morphism P P'' (φ ≫ φ') where
   yMap i := ψ.yMap i ≫ χ.yMap i
-  comm_toX := sorry
-  comm_toNext := sorry
-  comm_connecting := sorry
+  comm_toX i := (ψ.comm_toX i).vert_comp (χ.comm_toX i)
+  comm_toNext i := (ψ.comm_toNext i).vert_comp (χ.comm_toNext i)
+  comm_connecting i := by
+    simpa only [Functor.map_comp] using
+      (ψ.comm_connecting i).vert_comp (χ.comm_connecting i)
 
 /-- The auxiliary-object map of the identity Postnikov-system morphism is the identity. -/
 @[simp, stacks 0D7Z]
 theorem id_yMap (P : PostnikovSystem X) (i : Fin (n + 1)) :
-    (id P).yMap i = 𝟙 (P i) := sorry
+    (id P).yMap i = 𝟙 (P i) := rfl
 
 /-- The auxiliary-object map of a composite is the componentwise composite. -/
 @[simp, stacks 0D7Z]
 theorem comp_yMap {X'' : ComposableArrows D n} {P'' : PostnikovSystem X''} {φ' : X' ⟶ X''}
     (ψ : PostnikovSystem.Morphism P P' φ) (χ : PostnikovSystem.Morphism P' P'' φ')
     (i : Fin (n + 1)) :
-    (comp ψ χ).yMap i = ψ.yMap i ≫ χ.yMap i := sorry
+    (comp ψ χ).yMap i = ψ.yMap i ≫ χ.yMap i := rfl
 
 /-- A morphism of Postnikov systems is determined by its maps on auxiliary objects. -/
 @[stacks 0D7Z, ext (iff := false)]
 theorem ext {ψ ψ' : PostnikovSystem.Morphism P P' φ}
     (h : ∀ i, ψ.yMap i = ψ'.yMap i) :
-    ψ = ψ' := sorry
+    ψ = ψ' := by
+  cases ψ with
+  | mk yMap h₁ h₂ h₃ =>
+    cases ψ' with
+    | mk yMap' h₁' h₂' h₃' =>
+      have hy : yMap = yMap' := funext h
+      cases hy
+      rfl
 
 /-- Two morphisms of Postnikov systems agree exactly when all their auxiliary-object
 components agree. -/
 @[simp, stacks 0D7Z]
 theorem ext_iff {ψ ψ' : PostnikovSystem.Morphism P P' φ} :
-    ψ = ψ' ↔ ∀ i, ψ.yMap i = ψ'.yMap i := sorry
+    ψ = ψ' ↔ ∀ i, ψ.yMap i = ψ'.yMap i := by
+  constructor
+  · rintro rfl i
+    rfl
+  · exact ext
 
 /-- The maps from auxiliary objects to the finite rows commute with a system morphism. -/
 @[reassoc, stacks 0D7Z]
 theorem comm_toX_w (ψ : PostnikovSystem.Morphism P P' φ) (i : Fin (n + 1)) :
-    P.toX i ≫ φ.app i = ψ.yMap i ≫ P'.toX i := sorry
+    P.toX i ≫ φ.app i = ψ.yMap i ≫ P'.toX i := (ψ.comm_toX i).w
 
 /-- The second maps of the stage triangles commute with a system morphism. -/
 @[reassoc, stacks 0D7Z]
 theorem comm_toNext_w (ψ : PostnikovSystem.Morphism P P' φ) (i : Fin n) :
-    P.toNext i ≫ ψ.yMap i.succ = φ.app i.castSucc ≫ P'.toNext i := sorry
+    P.toNext i ≫ ψ.yMap i.succ = φ.app i.castSucc ≫ P'.toNext i :=
+  (ψ.comm_toNext i).w
 
 /-- The connecting maps of the stage triangles commute with a system morphism. -/
 @[reassoc, stacks 0D7Z]
 theorem comm_connecting_w (ψ : PostnikovSystem.Morphism P P' φ) (i : Fin n) :
     P.connecting i ≫ (ψ.yMap i.castSucc)⟦(1 : ℤ)⟧' =
-      ψ.yMap i.succ ≫ P'.connecting i := sorry
+      ψ.yMap i.succ ≫ P'.connecting i := (ψ.comm_connecting i).w
 
 attribute [simp] PostnikovSystem.Morphism.comm_toX_w_assoc
 attribute [simp] PostnikovSystem.Morphism.comm_toNext_w_assoc

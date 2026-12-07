@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -44,18 +38,40 @@ theorem localCokernels_iff
       ∃ (I : Type u) (U : I → C), J.CoversTop U ∧
         ∀ i : I,
           (MorphismProperty.ofObjectProperty (P (U i)) (Q (U i))).cokernels
-            (M.over (U i)) := sorry
+            (M.over (U i)) := by
+  rfl
 
 /-- The local-cokernel construction is monotone in both endpoint properties. -/
 theorem localCokernels_mono
     {P P' Q Q' : (U : C) → ObjectProperty (SheafOfModules.{w} (R.over U))}
     (hP : ∀ U : C, P U ≤ P' U) (hQ : ∀ U : C, Q U ≤ Q' U) :
-    localCokernels P Q ≤ localCokernels P' Q' := sorry
+    localCokernels P Q ≤ localCokernels P' Q' := by
+  intro M hM
+  change ∃ I U, J.CoversTop U ∧ ∀ i,
+    (MorphismProperty.ofObjectProperty (P (U i)) (Q (U i))).cokernels
+      (M.over (U i)) at hM
+  change ∃ I U, J.CoversTop U ∧ ∀ i,
+    (MorphismProperty.ofObjectProperty (P' (U i)) (Q' (U i))).cokernels
+      (M.over (U i))
+  rcases hM with ⟨I, U, hU, hM⟩
+  refine ⟨I, U, hU, ?_⟩
+  intro i
+  let W := MorphismProperty.ofObjectProperty (P (U i)) (Q (U i))
+  let W' := MorphismProperty.ofObjectProperty (P' (U i)) (Q' (U i))
+  have hmono : ∀ {X}, W.cokernels X → W'.cokernels X := by
+    intro X hX
+    induction hX with
+    | of_isColimit f k hk hf =>
+        exact .of_isColimit f k hk ⟨hP (U i) _ hf.1, hQ (U i) _ hf.2⟩
+  exact hmono (hM i)
 
 /-- A local-cokernel property is invariant under isomorphism. -/
 instance localCokernels_isClosedUnderIsomorphisms
     (P Q : (U : C) → ObjectProperty (SheafOfModules.{w} (R.over U))) :
-    (localCokernels P Q).IsClosedUnderIsomorphisms := sorry
+    (localCokernels P Q).IsClosedUnderIsomorphisms := by
+  change (locally (fun U ↦
+    (MorphismProperty.ofObjectProperty (P U) (Q U)).cokernels)).IsClosedUnderIsomorphisms
+  infer_instance
 
 namespace localCokernels
 
@@ -80,7 +96,8 @@ theorem quasicoherent_iff (M : SheafOfModules.{w} R) :
           (MorphismProperty.ofObjectProperty
             (SheafOfModules.isQuasicoherent (R.over (U i)))
             (SheafOfModules.isQuasicoherent (R.over (U i)))).cokernels
-              (M.over (U i)) := sorry
+              (M.over (U i)) := by
+  rfl
 
 /-- A quasi-coherent cokernel presentation on every member of one cover gives membership in
 `localCokernels.quasicoherent`. -/
@@ -92,7 +109,8 @@ theorem quasicoherent_of_cover
         (SheafOfModules.isQuasicoherent (R.over (U i)))
         (SheafOfModules.isQuasicoherent (R.over (U i)))).cokernels
           (M.over (U i))) :
-    quasicoherent M := sorry
+    quasicoherent M := by
+  exact ⟨I, U, hU, hM⟩
 
 end localCokernels
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.Algebra.Category.ModuleCat.SupportedOn.Annihilator
@@ -22,8 +16,8 @@ namespace Module.LocalCohomology
 @[stacks 0EFE] #check (CategoryTheory.ModuleCat.SupportedOn.exists_annihilator_not_mem :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+      (C : DerivedCategory.CanonicalClosedPresentation (A := A))
+      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex C)
       (I : Ideal A) (M : Type u) [AddCommGroup M] [Module A M] [Module.Finite A M]
       (p : PrimeSpectrum A) (s : ℕ)
       (hp : p ∉ PrimeSpectrum.zeroLocus (I : Set A))

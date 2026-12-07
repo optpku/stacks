@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.CommRing
@@ -52,7 +46,13 @@ variable {F G H : PresheafOfModules.{w} (ringPresheaf R)}
 @[ext]
 theorem ext {b c : BilinearMap R F G H}
     (h : ∀ (U : Cᵒᵖ) (x : F.obj U) (y : G.obj U), b.app U x y = c.app U x y) :
-    b = c := sorry
+    b = c := by
+  cases b
+  cases c
+  congr 1
+  funext U
+  ext x y
+  exact h U x y
 
 /-- The objectwise tensor-product morphism represented by a compatible bilinear map. -/
 noncomputable def toHomApp (b : BilinearMap R F G H) (U : Cᵒᵖ) :
@@ -77,7 +77,8 @@ noncomputable def toHom (b : BilinearMap R F G H) :
 @[simp]
 theorem toHom_tmul (b : BilinearMap R F G H) (U : Cᵒᵖ)
     (x : F.obj U) (y : G.obj U) :
-    (b.toHom.app U).hom (x ⊗ₜ[R.obj U] y) = b.app U x y := sorry
+    (b.toHom.app U).hom (x ⊗ₜ[R.obj U] y) = b.app U x y := by
+  exact TensorProduct.lift.tmul x y
 
 /-- The objectwise bilinear map obtained by evaluating a tensor morphism on pure tensors. -/
 noncomputable def ofHomApp (f : Monoidal.tensorObj F G ⟶ H) (U : Cᵒᵖ) :
@@ -100,17 +101,23 @@ noncomputable def ofHom (f : Monoidal.tensorObj F G ⟶ H) :
 @[simp]
 theorem ofHom_app (f : Monoidal.tensorObj F G ⟶ H) (U : Cᵒᵖ)
     (x : F.obj U) (y : G.obj U) :
-    (ofHom f).app U x y = (f.app U).hom (x ⊗ₜ[R.obj U] y) := sorry
+    (ofHom f).app U x y = (f.app U).hom (x ⊗ₜ[R.obj U] y) := rfl
 
 /-- Converting a compatible bilinear map to a tensor morphism and back is the identity. -/
 @[simp]
 theorem ofHom_toHom (b : BilinearMap R F G H) :
-    ofHom b.toHom = b := sorry
+    ofHom b.toHom = b := by
+  ext U x y
+  exact toHom_tmul b U x y
 
 /-- Converting a tensor morphism to a compatible bilinear map and back is the identity. -/
 @[simp]
 theorem toHom_ofHom (f : Monoidal.tensorObj F G ⟶ H) :
-    (ofHom f).toHom = f := sorry
+    (ofHom f).toHom = f := by
+  ext U : 1
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro x y
+  exact toHom_tmul (ofHom f) U x y
 
 /-- Compatible bilinear maps are canonically equivalent to morphisms from the tensor product. -/
 @[stacks 03L6 "bilinear universal property for module presheaves"]

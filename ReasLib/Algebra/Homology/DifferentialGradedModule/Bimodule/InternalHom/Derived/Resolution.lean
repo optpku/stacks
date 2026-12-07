@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.InternalHom.Derived
@@ -79,8 +73,9 @@ noncomputable def KInjective.unitIso
     (T : DifferentialGradedBimodule.{u, v, w, v} A B)
     (I : DifferentialGradedModule.{u, v} B)
     (hI : DifferentialGradedModule.Homotopy.kInjective B
-      ((DifferentialGradedModule.toK B).obj I)) :=
-  @asIso _ _ _ _ (unitApp T I) (KInjective.unitApp_isIso T I hI)
+      ((DifferentialGradedModule.toK B).obj I))
+    (h : IsIso (unitApp T I) := KInjective.unitApp_isIso T I hI) :=
+  @asIso _ _ _ _ (unitApp T I) h
 
 /-- The derived internal-Hom unit is invertible at a property-(I) target. -/
 @[stacks 070Y "property-I derived internal-Hom unit isomorphism"]

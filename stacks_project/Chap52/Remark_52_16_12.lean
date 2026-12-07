@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.PrincipalQuotient
@@ -27,7 +21,7 @@ namespace Module.LocalCohomology
 fibers, finiteness of the first two local-cohomology modules of `A/fA` is
 equivalent to the strict depth-plus-quotient-dimension inequality. -/
 @[stacks 0EHI] #check (@Module.LocalCohomology.finite_one_two_iff_depth_add_quotientDim :
-    ∀ {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (𝔞 : Ideal A) (f : A), f ∈ 𝔞 → IsRegular f →
       (∀ p : PrimeSpectrum A,
         FieldAlgebraProperty.cohenMacaulay.HoldsOnFormalFibers
@@ -56,7 +50,7 @@ equivalent to the strict depth-plus-quotient-dimension inequality. -/
 irreducible component of `V(𝔞)` has codimension at least three in
 `Spec(A/fA)`, then the first two local-cohomology modules are finite. -/
 @[stacks 0EHI] #check (@Module.LocalCohomology.finite_one_two_of_s2_codim :
-    ∀ {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (S : AffineAlgebraizationSetup A) (f : A),
       S.I = Ideal.span ({f} : Set A) → f ∈ S.a → IsRegular f →
       (∀ p : PrimeSpectrum A,

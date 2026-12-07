@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.InternalHom.Derived
@@ -34,6 +28,7 @@ variable {R : Type u} [CommRing R]
 section General
 
 variable {A : CochainDGAlgebra.{u, w} R} {B : CochainDGAlgebra.{u, x} R}
+variable [∀ n : ℤ, Small.{v} (B.X n)]
 
 /-- If fixed-source internal Hom already inverts quasi-isomorphisms, its canonical comparison
 with derived internal Hom is an isomorphism of functors. -/

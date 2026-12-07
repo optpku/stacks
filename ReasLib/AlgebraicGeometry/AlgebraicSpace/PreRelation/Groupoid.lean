@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PreRelation
@@ -42,25 +36,40 @@ def composition {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B} (P : PreRel
 /-- The target of `P.composition` is the target of the first composable arrow. -/
 theorem composition_target {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
-    P.composition ≫ P.t = pullback.fst P.s P.t ≫ P.t := sorry
+    P.composition ≫ P.t = pullback.fst P.s P.t ≫ P.t := by
+  let hP : EquivalenceRelation P.t P.s :=
+    Classical.choice IsEquivalenceRelation.nonempty_equivalenceRelation
+  change (PullbackCone.IsLimit.lift hP.isLimit _ _ _ ≫ hP.t) ≫ P.t = _
+  rw [Category.assoc, hP.toTransitiveRelation.transitivity₁, ← Category.assoc]
+  simp
 
 /-- The source of `P.composition` is the source of the second composable arrow. -/
 theorem composition_source {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
-    P.composition ≫ P.s = pullback.snd P.s P.t ≫ P.s := sorry
+    P.composition ≫ P.s = pullback.snd P.s P.t ≫ P.s := by
+  let hP : EquivalenceRelation P.t P.s :=
+    Classical.choice IsEquivalenceRelation.nonempty_equivalenceRelation
+  change (PullbackCone.IsLimit.lift hP.isLimit _ _ _ ≫ hP.t) ≫ P.s = _
+  rw [Category.assoc, hP.toTransitiveRelation.transitivity₂, ← Category.assoc]
+  simp
 
 /-- The composition morphism is characterized by its target and source maps. -/
 theorem composition_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
     P.composition ≫ P.t = pullback.fst P.s P.t ≫ P.t ∧
-      P.composition ≫ P.s = pullback.snd P.s P.t ≫ P.s := sorry
+      P.composition ≫ P.s = pullback.snd P.s P.t ≫ P.s :=
+  ⟨P.composition_target, P.composition_source⟩
 
 /-- Any morphism with the target and source equations of `P.composition` equals it. -/
 theorem eq_composition_of_target_source {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] {c : pullback P.s P.t ⟶ P.left}
     (hc_t : c ≫ P.t = pullback.fst P.s P.t ≫ P.t)
     (hc_s : c ≫ P.s = pullback.snd P.s P.t ≫ P.s) :
-    c = P.composition := sorry
+    c = P.composition := by
+  let hP : EquivalenceRelation P.t P.s :=
+    Classical.choice IsEquivalenceRelation.nonempty_equivalenceRelation
+  exact hP.toJointlyMono₂.right_cancellation c P.composition
+    (hc_t.trans P.composition_target.symm) (hc_s.trans P.composition_source.symm)
 
 /-- An internal equivalence relation over an algebraic space has a unique composition on
 composable arrows, characterized by its target and source. -/
@@ -68,7 +77,9 @@ theorem existsUniqueComposition {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Ove
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
     ∃! c : pullback P.s P.t ⟶ P.left,
       c ≫ P.t = pullback.fst P.s P.t ≫ P.t ∧
-        c ≫ P.s = pullback.snd P.s P.t ≫ P.s := sorry
+        c ≫ P.s = pullback.snd P.s P.t ≫ P.s := by
+  exact ⟨P.composition, P.composition_spec, fun c hc ↦
+    P.eq_composition_of_target_source hc.1 hc.2⟩
 
 /-- The identity-arrow map of an internal equivalence relation is its reflexivity morphism. -/
 def identity {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B} (P : PreRelation U)
@@ -91,12 +102,16 @@ def inverse {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B} (P : PreRelatio
 /-- The source and target of an identity arrow are the original object. -/
 theorem identity_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
-    P.identity ≫ P.s = 𝟙 U ∧ P.identity ≫ P.t = 𝟙 U := sorry
+    P.identity ≫ P.s = 𝟙 U ∧ P.identity ≫ P.t = 𝟙 U := by
+  simp [identity]
 
 /-- Inversion exchanges the source and target of each arrow. -/
 theorem inverse_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}
     (P : PreRelation U) [IsEquivalenceRelation P.t P.s] :
-    P.inverse ≫ P.s = P.t ∧ P.inverse ≫ P.t = P.s := sorry
+    P.inverse ≫ P.s = P.t ∧ P.inverse ≫ P.t = P.s := by
+  let hP : EquivalenceRelation P.t P.s :=
+    Classical.choice IsEquivalenceRelation.nonempty_equivalenceRelation
+  exact ⟨hP.toSymmetricRelation.symmetry₂, hP.toSymmetricRelation.symmetry₁⟩
 
 /-- Composition of arrows in an internal equivalence relation is associative on points. -/
 theorem composition_assoc {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B}

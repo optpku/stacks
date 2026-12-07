@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
@@ -32,7 +26,7 @@ namespace AlgebraicGeometry.RingedSpace.ModuleDerived.Gluing.WellOrdered
 open OpenSubspace.Restriction
 
 variable {X : RingedSpace.{u}} {E : Type v}
-  [LinearOrder E] [SuccOrder E] [WellFoundedLT E]
+  [LinearOrder E] [WellFoundedLT E]
 
 /-- Coherent local derived modules indexed by an increasing well-ordered family of opens. -/
 @[stacks 0D6B "derived gluing system on a well-ordered open family"]

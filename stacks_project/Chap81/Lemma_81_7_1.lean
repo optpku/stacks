@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -35,18 +29,18 @@ schemes (Proposition 37.67.3). Then the same square is a pushout in `AlgebraicSp
       (i : Z ⟶ X) (j : Z ⟶ Y) (inl : X ⟶ P) (inr : Y ⟶ P),
       [IsAdmissibleSpan i j] →
       IsPushout i.left j.left inl.left inr.left →
-      IsPushout ((schemeFunctor S).map i) ((schemeFunctor S).map j)
-        ((schemeFunctor S).map inl) ((schemeFunctor S).map inr))
+      IsPushout ((ofOverFunctor S).map i) ((ofOverFunctor S).map j)
+        ((ofOverFunctor S).map inl) ((ofOverFunctor S).map inr))
 
 #check
   (AlgebraicGeometry.AlgebraicSpace.isPushout_ofOver_admissibleSpan_toBase :
     ∀ {S : Scheme.{u}} {Z X Y : Over S}
       (i : Z ⟶ X) (j : Z ⟶ Y),
       [IsAdmissibleSpan i j] →
-      IsPushout ((schemeFunctor S).map i) ((schemeFunctor S).map j)
-        ((schemeFunctor S).map (Over.homMk (pushout.inl i.left j.left) (inl_toBase i j) :
+      IsPushout ((ofOverFunctor S).map i) ((ofOverFunctor S).map j)
+        ((ofOverFunctor S).map (Over.homMk (pushout.inl i.left j.left) (inl_toBase i j) :
           X ⟶ Over.mk (toBase i j)))
-        ((schemeFunctor S).map (Over.homMk (pushout.inr i.left j.left) (inr_toBase i j) :
+        ((ofOverFunctor S).map (Over.homMk (pushout.inr i.left j.left) (inr_toBase i j) :
           Y ⟶ Over.mk (toBase i j))))
 
 end AlgebraicGeometry.AlgebraicSpace

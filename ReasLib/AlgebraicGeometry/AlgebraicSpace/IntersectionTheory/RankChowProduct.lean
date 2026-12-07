@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.QuotientProduct
+public import ReasLib.GroupTheory.QuotientProduct
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CycleGroup.Localization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.FirstChernChow
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RankLocus
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Monomorphism
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.Openness
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Composition
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType.Composition
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion.Composition
 
 /-!
 # Chow groups of clopen rank decompositions
@@ -254,32 +249,15 @@ def cycleProduct : Hom.cycleGroup f δ k ≃+
 variable [UniversallyCatenary B] [IsQuasiSeparated B]
     [QuasiSeparated f] [IsDimensionFunction δ]
 
-/-- The composition of two closed immersions of algebraic spaces is a closed immersion. -/
-private theorem closedImmersion_comp {Y Z T : AlgebraicSpace S} (a : Y ⟶ Z) (b : Z ⟶ T)
-    [IsClosedImmersion a] [IsClosedImmersion b] : IsClosedImmersion (a ≫ b) := by
-  -- Local instance justification (proof-local temporary data): Lift composition of closed immersions from schemes to the over category before applying the represented-presheaf composition theorem.
-  letI : MorphismProperty.IsStableUnderComposition
-      (MorphismProperty.over (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u}) :
-        MorphismProperty (Over S)) :=
-    ⟨fun a b ha hb ↦
-      (inferInstance : MorphismProperty.IsMultiplicative
-        (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u})).comp_mem a.left b.left ha hb⟩
-  -- Local instance justification (proof-local temporary data): This instance transports the preceding over-category closed-immersion composition law through Yoneda for these inclusions.
-  letI := MorphismProperty.relative_isStableUnderComposition
-    (P := (MorphismProperty.over (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u}) :
-      MorphismProperty (Over S))) (F := yoneda)
-  exact ⟨MorphismProperty.comp_mem
-    ((MorphismProperty.over (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u})).presheaf)
-    a b (IsClosedImmersion.presheaf (f := a)) (IsClosedImmersion.presheaf (f := b))⟩
-
 /-- A closed subspace of a clopen rank locus is a closed subspace of the ambient space,
 with the same underlying algebraic space and the composite inclusion. -/
 def closedInAmbient (r : ℕ) (W : ClosedSubspace (rankOpenSubspace E r).X) : ClosedSubspace X where
   X := W.X
   ι := W.ι ≫ (rankOpenSubspace E r).ι
   isClosedImmersion := by
-    exact @closedImmersion_comp S W.X (rankOpenSubspace E r).X X
-      W.ι (rankOpenSubspace E r).ι W.isClosedImmersion inferInstance
+    letI : _root_.AlgebraicGeometry.AlgebraicSpace.IsClosedImmersion W.ι :=
+      W.isClosedImmersion
+    exact inferInstance
 
 /-- Extending an integral closed subspace along a clopen rank inclusion preserves
 its dimension relative to the base dimension function. -/
@@ -412,7 +390,7 @@ def chowProduct : Hom.chowGroup f δ k ≃+
   (QuotientAddGroup.congr (RationalEquivalence.boundaries f δ k)
     (AddSubgroup.pi Set.univ (fun r ↦ RationalEquivalence.boundaries ((rankOpenSubspace E r).ι ≫ f) δ k))
     (cycleProduct E f δ k) (cycleProduct_boundaries E f δ k)).trans
-      (quotientPi (fun r ↦ Hom.cycleGroup ((rankOpenSubspace E r).ι ≫ f) δ k)
+      (QuotientAddGroup.quotientPi (fun r ↦ Hom.cycleGroup ((rankOpenSubspace E r).ι ≫ f) δ k)
         (fun r ↦ RationalEquivalence.boundaries ((rankOpenSubspace E r).ι ≫ f) δ k))
 
 /-- The rank component of a cycle's Chow class is the Chow class of its open restriction. -/

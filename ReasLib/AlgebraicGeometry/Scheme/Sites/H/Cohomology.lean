@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -14,6 +8,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.PerfectStructureSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.PerfectStructureSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.Presentation
+public import ReasLib.CategoryTheory.Sites.TopologyComparison.Cohomology
 public import ReasLib.CategoryTheory.Sites.Sheafification.Map
 
 /-!
@@ -39,27 +34,56 @@ def additiveHStructurePresheaf (S : Scheme.{u}) :
     (Over S)ᵒᵖ ⥤ AddCommGrpCat.{u + 1} :=
   Scheme.Over.commStructurePresheaf (Functor.id (Over S)) ⋙ commRingToAddCommGrp
 
-/-- The h-sheafification `𝒪^h` of the additive structure presheaf on `(Sch/S)_h`. -/
-def hStructureSheaf (S : Scheme.{u})
-    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1}] :
+/-- The sectionwise Frobenius on the h-site structure presheaf. -/
+def additiveHStructureFrobenius
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p] :
+    additiveHStructurePresheaf S ⟶ additiveHStructurePresheaf S :=
+  (structureSheafFrobenius p S).hom
+
+def hStructureSheafBase (S : Scheme.{u})
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}] :
     Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1} :=
   (presheafToSheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
-      AddCommGrpCat.{u + 1}).obj
-    (additiveHStructurePresheaf S)
+      AddCommGrpCat.{u + 1}).obj (additiveHStructurePresheaf S)
+
+def hStructureSheafFrobenius
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}] :
+    hStructureSheafBase S ⟶ hStructureSheafBase S :=
+  (presheafToSheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}).map (additiveHStructureFrobenius p S)
+
+def hStructureSheafFrobeniusIterate
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}] :
+    ℕ ⥤ Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1} :=
+  Functor.ofSequence (fun _ : ℕ ↦ hStructureSheafFrobenius p S)
+
+/-- The h-sheafification `𝒪^h` of the additive structure presheaf on `(Sch/S)_h`. -/
+def hStructureSheaf (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1}] :
+    Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1} :=
+  colimit (hStructureSheafFrobeniusIterate p S)
 
 /-- The sheafification unit from the additive structure presheaf to `𝒪^h`. -/
-def hStructureSheafToPresheaf (S : Scheme.{u})
+def hStructureSheafToPresheaf (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1}] :
-    additiveHStructurePresheaf S ⟶ (hStructureSheaf S).obj :=
+    additiveHStructurePresheaf S ⟶ (hStructureSheaf p S).obj :=
   (sheafificationAdjunction ((Scheme.hPrecoverage.toGrothendieck).over S)
-      AddCommGrpCat.{u + 1}).unit.app
-    (additiveHStructurePresheaf S)
+      AddCommGrpCat.{u + 1}).unit.app (additiveHStructurePresheaf S) ≫
+    (sheafToPresheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}).map (colimit.ι (hStructureSheafFrobeniusIterate p S) 0)
 
 /-- The h-sheafification unit satisfies the sheafification universal property. -/
-theorem hStructureSheaf_isSheafification (S : Scheme.{u})
+theorem hStructureSheaf_isSheafification
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S) AddCommGrpCat.{u + 1}] :
     Presheaf.IsSheafification ((Scheme.hPrecoverage.toGrothendieck).over S)
-      (hStructureSheafToPresheaf S) :=
+      (hStructureSheafToPresheaf p S) :=
   sorry
 
 /-- Degree-`i` fppf cohomology of the additive structure sheaf. -/
@@ -67,7 +91,9 @@ def structureSheafCohomology (S : Scheme.{u}) (i : ℕ)
     [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
     [HasExt (Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1})] :
     AddCommGrpCat.{u + 1} :=
-  (Sheaf.functorH (Scheme.fppfTopology.over S) i).obj (additiveBigFppfStructureSheaf S)
+  (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+    (Over S) _ (Scheme.fppfTopology.over S) _ _
+    (Over.mk (𝟙 S)) i).obj (additiveBigFppfStructureSheaf S)
 
 /-- The endomorphism of structure-sheaf cohomology induced by Frobenius. -/
 def structureSheafCohomologyFrobenius
@@ -75,7 +101,9 @@ def structureSheafCohomologyFrobenius
     [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
     [HasExt (Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1})] :
     structureSheafCohomology S i ⟶ structureSheafCohomology S i :=
-  (Sheaf.functorH (Scheme.fppfTopology.over S) i).map (structureSheafFrobenius p S)
+  (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+    (Over S) _ (Scheme.fppfTopology.over S) _ _
+    (Over.mk (𝟙 S)) i).map (structureSheafFrobenius p S)
 
 /-- The sequential diagram of structure-sheaf cohomology under Frobenius. -/
 def structureSheafCohomologyFrobeniusIterate
@@ -122,45 +150,87 @@ def structureSheafAsHSheaf (S : Scheme.{u})
     (additiveBigFppfStructureSheaf S).obj
 
 /-- The sheafification map from the fppf structure presheaf to the h-sheaf model. -/
-def structureSheafToHStructure (S : Scheme.{u})
+def structureSheafToHStructure (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}] :
-    structureSheafAsHSheaf S ⟶ hStructureSheaf S :=
+    structureSheafAsHSheaf S ⟶ hStructureSheaf p S :=
   (presheafToSheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}).map
     (𝟙 (additiveHStructurePresheaf S) :
-      (additiveBigFppfStructureSheaf S).obj ⟶ additiveHStructurePresheaf S)
+      (additiveBigFppfStructureSheaf S).obj ⟶ additiveHStructurePresheaf S) ≫
+    colimit.ι (hStructureSheafFrobeniusIterate p S) 0
+
+def structureSheafToHStructureAt (p : ℕ) [Fact p.Prime] (S : Scheme.{u})
+    [S.IsCharP p] (n : ℕ)
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}] :
+    structureSheafAsHSheaf S ⟶ hStructureSheaf p S :=
+  (presheafToSheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}).map
+    (𝟙 (additiveHStructurePresheaf S) :
+      (additiveBigFppfStructureSheaf S).obj ⟶ additiveHStructurePresheaf S) ≫
+    colimit.ι (hStructureSheafFrobeniusIterate p S) n
 
 /-- The h-sheaf `𝒪^h` viewed as a sheaf on the fppf site. -/
-def hStructureSheafAsFppf (S : Scheme.{u})
+def hStructureSheafAsFppf (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}] :
     Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1} where
-  obj := (hStructureSheaf S).obj
+  obj := (hStructureSheaf p S).obj
   property := sorry
 
 /-- The fppf-sheaf map from the structure sheaf to the h-sheaf `𝒪^h`. -/
-def structureSheafToHStructureFppf (S : Scheme.{u})
+def structureSheafToHStructureFppf (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}] :
-    additiveBigFppfStructureSheaf S ⟶ hStructureSheafAsFppf S where
-  hom := hStructureSheafToPresheaf S
+    additiveBigFppfStructureSheaf S ⟶ hStructureSheafAsFppf p S where
+  hom := hStructureSheafToPresheaf p S
 
-/-- Fppf cohomology of the h-sheaf model agrees with its h-site cohomology. -/
-theorem hCohomology_fppfView_eq_asH (S : Scheme.{u}) (i : ℕ)
-    [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
+def structureSheafToHStructureFppfAt (p : ℕ) [Fact p.Prime] (S : Scheme.{u})
+    [S.IsCharP p] (n : ℕ)
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
-      AddCommGrpCat.{u + 1}]
-    [HasExt (Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1})]
-    [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
-        AddCommGrpCat.{u + 1})] :
-    (Sheaf.functorH (Scheme.fppfTopology.over S) i).obj (hStructureSheafAsFppf S) =
-      (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).obj
-        (structureSheafAsHSheaf S) :=
+      AddCommGrpCat.{u + 1}] :
+    additiveBigFppfStructureSheaf S ⟶ hStructureSheafAsFppf p S where
+  hom :=
+    (sheafificationAdjunction ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}).unit.app (additiveHStructurePresheaf S) ≫
+      (sheafToPresheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+        AddCommGrpCat.{u + 1}).map (colimit.ι (hStructureSheafFrobeniusIterate p S) n)
+
+/-- The global topology inclusion is the site-level form of the covering inclusion used below. -/
+theorem fppfTopology_le_h :
+    Scheme.fppfTopology ≤ Scheme.hPrecoverage.toGrothendieck :=
   sorry
 
+/-- The canonical topology-comparison map from fppf cohomology to h-site cohomology. -/
+noncomputable def hCohomology_fppfView_to_asH
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p] (i : ℕ)
+    [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}]
+    [HasExt (Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1})]
+    [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+        AddCommGrpCat.{u + 1})] :
+    (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+      (Over S) _ (Scheme.fppfTopology.over S) _ _
+      (Over.mk (𝟙 S)) i).obj (hStructureSheafAsFppf p S) ⟶
+      (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+        (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+        (Over.mk (𝟙 S)) i).obj
+        (hStructureSheaf p S) := by
+  let e := CategoryTheory.GrothendieckTopology.comparisonTopologyPullbackIsoOfIsSheaf
+    AddCommGrpCat.{u + 1} fppfTopology_le_h S (hStructureSheafAsFppf p S)
+    (hStructureSheaf p S).property
+  exact CategoryTheory.GrothendieckTopology.TopologyComparison.Cohomology.pullbackMap
+      fppfTopology_le_h S
+      (hStructureSheafAsFppf p S) i ≫
+    (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+      (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+      (Over.mk (𝟙 S)) i).map e.hom
+
 /-- The stage map from fppf structure-sheaf cohomology to h-site cohomology. -/
-def structureSheafCohomologyToHStage (S : Scheme.{u}) (i : ℕ)
+def structureSheafCohomologyToHStageAt
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p] (i n : ℕ)
     [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}]
@@ -168,14 +238,32 @@ def structureSheafCohomologyToHStage (S : Scheme.{u}) (i : ℕ)
     [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
         AddCommGrpCat.{u + 1})] :
     structureSheafCohomology S i ⟶
-      (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).obj
-        (structureSheafAsHSheaf S) :=
-  (Sheaf.functorH (Scheme.fppfTopology.over S) i).map
-      (structureSheafToHStructureFppf S) ≫
-    eqToHom (hCohomology_fppfView_eq_asH S i)
+      (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+        (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+        (Over.mk (𝟙 S)) i).obj
+      (hStructureSheaf p S) :=
+  (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+    (Over S) _ (Scheme.fppfTopology.over S) _ _
+    (Over.mk (𝟙 S)) i).map (structureSheafToHStructureFppfAt p S n) ≫
+    hCohomology_fppfView_to_asH p S i
+
+def structureSheafCohomologyToHStage
+    (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p] (i : ℕ)
+    [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
+    [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
+      AddCommGrpCat.{u + 1}]
+    [HasExt (Sheaf (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1})]
+    [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
+        AddCommGrpCat.{u + 1})] :
+    structureSheafCohomology S i ⟶
+      (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+        (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+        (Over.mk (𝟙 S)) i).obj
+        (hStructureSheaf p S) :=
+  structureSheafCohomologyToHStageAt p S i 0
 
 /-- The stage map from structure-sheaf cohomology into `H^i((Sch/S)_h, 𝒪^h)`. -/
-def hCohomologyStage (S : Scheme.{u}) (i : ℕ)
+def hCohomologyStage (p : ℕ) [Fact p.Prime] (S : Scheme.{u}) [S.IsCharP p] (i : ℕ)
     [HasSheafify (Scheme.fppfTopology.over S) AddCommGrpCat.{u + 1}]
     [HasSheafify ((Scheme.hPrecoverage.toGrothendieck).over S)
       AddCommGrpCat.{u + 1}]
@@ -183,11 +271,11 @@ def hCohomologyStage (S : Scheme.{u}) (i : ℕ)
     [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
         AddCommGrpCat.{u + 1})] :
     structureSheafCohomology S i ⟶
-      (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).obj
-        (hStructureSheaf S) :=
-  structureSheafCohomologyToHStage S i ≫
-    (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).map
-      (structureSheafToHStructure S)
+      (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+        (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+        (Over.mk (𝟙 S)) i).obj
+        (hStructureSheaf p S) :=
+  structureSheafCohomologyToHStage p S i
 
 /-- The Frobenius-stage cocone with vertex h-site cohomology of `𝒪^h`. -/
 def hCohomologyComparisonCocone
@@ -199,10 +287,12 @@ def hCohomologyComparisonCocone
     [HasExt (Sheaf ((Scheme.hPrecoverage.toGrothendieck).over S)
         AddCommGrpCat.{u + 1})] :
     Cocone (structureSheafCohomologyFrobeniusIterate p S i) where
-  pt := (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).obj
-    (hStructureSheaf S)
+  pt := (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+    (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+    (Over.mk (𝟙 S)) i).obj
+    (hStructureSheaf p S)
   ι :=
-    { app := fun _ ↦ hCohomologyStage S i
+    { app := fun n ↦ structureSheafCohomologyToHStageAt p S i n
       naturality := fun _ _ _ ↦ sorry }
 
 /-- The canonical comparison from the Frobenius colimit to h-site cohomology. -/
@@ -216,8 +306,10 @@ def hCohomologyComparison
         AddCommGrpCat.{u + 1})]
     [HasColimit (structureSheafCohomologyFrobeniusIterate p S i)] :
     structureSheafCohomologyFrobeniusColimit p S i ⟶
-      (Sheaf.functorH ((Scheme.hPrecoverage.toGrothendieck).over S) i).obj
-        (hStructureSheaf S) :=
+      (@Sheaf.cohomologyOverObjectFunctor.{u + 1, u + 1, u, u + 1}
+        (Over S) _ ((Scheme.hPrecoverage.toGrothendieck).over S) _ _
+        (Over.mk (𝟙 S)) i).obj
+        (hStructureSheaf p S) :=
   colimit.desc (structureSheafCohomologyFrobeniusIterate p S i)
     (hCohomologyComparisonCocone p S i)
 
@@ -233,7 +325,7 @@ theorem hCohomologyComparison_ι
     [HasColimit (structureSheafCohomologyFrobeniusIterate p S i)] (n : ℕ) :
     colimit.ι (structureSheafCohomologyFrobeniusIterate p S i) n ≫
         hCohomologyComparison p S i =
-      hCohomologyStage S i :=
+      structureSheafCohomologyToHStageAt p S i n :=
   sorry
 
 /-- For a quasi-compact, quasi-separated characteristic-`p` scheme, the

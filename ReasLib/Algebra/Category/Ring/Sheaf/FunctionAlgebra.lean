@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
+public import Mathlib.Algebra.Category.Ring.Adjunctions
 public import Mathlib.CategoryTheory.Elements
+public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 
 /-!
@@ -49,11 +45,24 @@ def eval (a : FunctionAlgebra F O) (U : Cᵒᵖ) (x : F.obj.obj U) : O.obj.obj U
 /-- Precomposition by a sheaf morphism acts contravariantly on natural functions. -/
 def precomp {F' : Sheaf J (Type w)} (φ : F' ⟶ F) :
     FunctionAlgebra F O →+* FunctionAlgebra F' O where
-  toFun a := ⟨fun j ↦ eval F O a j.1 (φ.hom.app j.1 j.2), by sorry⟩
+  toFun a := ⟨fun j ↦ eval F O a j.1 (φ.hom.app j.1 j.2), by
+    intro j j' f
+    let f' : F.obj.elementsMk j.1 (φ.hom.app j.1 j.2) ⟶
+        F.obj.elementsMk j'.1 (φ.hom.app j'.1 j'.2) :=
+      CategoryOfElements.homMk _ _ f.1 (by
+        rw [← φ.hom.naturality_apply f.1 j.2]
+        exact congrArg (φ.hom.app j'.1) f.2)
+    exact a.property f'⟩
   map_zero' := rfl
   map_one' := rfl
-  map_add' := sorry
-  map_mul' := sorry
+  map_add' := by
+    intros a b
+    ext j
+    rfl
+  map_mul' := by
+    intros a b
+    ext j
+    rfl
 
 /-- Precomposition evaluates at the image of the input section. -/
 @[simp]
@@ -63,19 +72,36 @@ theorem precomp_eval {F' : Sheaf J (Type w)} (φ : F' ⟶ F)
 
 /-- Precomposition by the identity leaves each natural function unchanged. -/
 @[simp]
-theorem precomp_id : precomp F O (𝟙 F) = RingHom.id _ := by sorry
+theorem precomp_id : precomp F O (𝟙 F) = RingHom.id _ := by
+  ext a j
+  cases j
+  rfl
 
 /-- Precomposition reverses composition of sheaf morphisms. -/
 theorem precomp_comp {F' F'' : Sheaf J (Type w)} (φ : F' ⟶ F) (ψ : F'' ⟶ F') :
-    precomp F O (ψ ≫ φ) = (precomp F' O ψ).comp (precomp F O φ) := by sorry
+    precomp F O (ψ ≫ φ) = (precomp F' O ψ).comp (precomp F O φ) := by
+  ext a j
+  rfl
 
 /-- A specified sheaf isomorphism gives the actual two inverse precomposition maps. -/
 def precompEquiv {F' : Sheaf J (Type w)} (e : F' ≅ F) :
     FunctionAlgebra F O ≃+* FunctionAlgebra F' O where
   toFun := precomp F O e.hom
   invFun := precomp F' O e.inv
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro a
+    change (precomp F' O e.inv) ((precomp F O e.hom) a) = a
+    rw [← RingHom.comp_apply]
+    rw [← precomp_comp]
+    rw [Iso.inv_hom_id, precomp_id]
+    rfl
+  right_inv := by
+    intro a
+    change (precomp F O e.hom) ((precomp F' O e.inv) a) = a
+    rw [← RingHom.comp_apply]
+    rw [← precomp_comp]
+    rw [Iso.hom_inv_id, precomp_id]
+    rfl
   map_add' := (precomp F O e.hom).map_add
   map_mul' := (precomp F O e.hom).map_mul
 
@@ -85,16 +111,36 @@ variable (F : Sheaf J (Type (max w r)))
 
 /-- The underlying ring sheaf with its values explicitly lifted to the input universe. -/
 def coefficients : Sheaf J (Type (max w r)) :=
-  ⟨O.obj ⋙ forget CommRingCat.{r} ⋙ uliftFunctor.{w, r}, by sorry⟩
+  ⟨O.obj ⋙ forget CommRingCat.{r} ⋙ uliftFunctor.{w, r}, by
+    exact ((sheafCompose J uliftFunctor.{w, r}).obj
+      ((sheafCompose J (forget CommRingCat.{r})).obj O)).property⟩
 
 /-- Natural functions are exactly sheaf morphisms to the lifted underlying ring sheaf. -/
 def homEquiv : FunctionAlgebra F O ≃ (F ⟶ coefficients.{u, v, w, r} O) where
   toFun a := ObjectProperty.homMk
     { app := fun U ↦ TypeCat.ofHom (fun x ↦ ULift.up (eval F O a U x))
-      naturality := sorry }
-  invFun φ := ⟨fun j ↦ (φ.hom.app j.1 j.2).down, by sorry⟩
-  left_inv := sorry
-  right_inv := sorry
+      naturality := by
+        intro U V f
+        ext x
+        apply ULift.ext
+        exact (a.property (CategoryOfElements.homMk (F.obj.elementsMk U x)
+          (F.obj.elementsMk V (F.obj.map f x)) f rfl)).symm }
+  invFun φ := ⟨fun j ↦ (φ.hom.app j.1 j.2).down, by
+    intro j j' f
+    have h := congrArg ULift.down (φ.hom.naturality_apply f.1 j.2)
+    change (φ.hom.app j'.1 (F.obj.map f.1 j.2)).down =
+      (O.obj.map f.1) ((φ.hom.app j.1 j.2).down) at h
+    rw [f.2] at h
+    exact h.symm⟩
+  left_inv := by
+    intro a
+    ext j
+    cases j
+    rfl
+  right_inv := by
+    intro φ
+    ext U x
+    rfl
 
 variable [HasWeakSheafify J (Type (max w r))]
 
@@ -107,10 +153,33 @@ def chartEquiv {E : Type (max w r)} (e : F ≅ (constantSheaf J (Type (max w r))
   invFun f := (homEquiv (F := F) (O := O)).symm
     (e.hom ≫ ((constantSheafAdj J (Type (max w r)) hT).homEquiv E
       (coefficients O)).symm (TypeCat.ofHom (fun x ↦ ULift.up (f x))))
-  left_inv := sorry
-  right_inv := sorry
-  map_add' := sorry
-  map_mul' := sorry
+  left_inv := by
+    intro a
+    apply (homEquiv (F := F) (O := O)).injective
+    dsimp only
+    rw [Equiv.apply_symm_apply]
+    have h : TypeCat.ofHom (fun x ↦ ULift.up
+        ((((constantSheafAdj J (Type (max w r)) hT).homEquiv E (coefficients O))
+          (e.inv ≫ homEquiv (F := F) (O := O) a) x).down)) =
+        ((constantSheafAdj J (Type (max w r)) hT).homEquiv E (coefficients O))
+          (e.inv ≫ homEquiv (F := F) (O := O) a) := by
+      ext x
+      rfl
+    erw [h, Equiv.symm_apply_apply, Iso.hom_inv_id_assoc]
+  right_inv := by
+    intro f
+    funext x
+    dsimp only
+    rw [Equiv.apply_symm_apply, Iso.inv_hom_id_assoc, Equiv.apply_symm_apply]
+    rfl
+  map_add' := by
+    intro a b
+    funext x
+    rfl
+  map_mul' := by
+    intro a b
+    funext x
+    rfl
 
 end Coordinates
 

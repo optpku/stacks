@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.FourierMukai
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Adju
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.RelativeDualizing
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.StructureSheaf
 public import ReasLib.CategoryTheory.Monoidal.Closed.Functoriality
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Triangulated
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -35,13 +30,17 @@ universe u
 namespace AlgebraicGeometry.Scheme.FourierMukai
 
 /-- The underlying dual Fourier--Mukai kernel
-`(Y ×_S X → X ×_S Y)^*(K^∨ ⊗ Lpr₂^* ω^•_{Y/S})`. -/
+`(Y ×_S X → X ×_S Y)^*(K^∨ ⊗ Lpr₂^* ω^•_{Y/S})`.
+The tensor is the fixed K-flat derived tensor and `K^∨` is the actual K-injective
+sheaf RHom into the structure sheaf. The parameter `H` is retained for compatibility:
+it represents a right adjoint to this fixed tensor, but does not select the dual object. -/
 noncomputable def dualKernelUnderlying
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -51,7 +50,8 @@ noncomputable def dualKernelUnderlying
   (RingedSpace.modulePullbackDerived
     (Limits.pullbackSymmetry g f).hom.toShHom).obj
       (MonoidalCategory.tensorObj
-        ((MonoidalClosed.ihomOf H K.obj).obj
+        ((RingedSpace.ModuleDerived.InternalHom.targetFunctor
+          (Limits.pullback f g).toRingedSpace K.obj).obj
           (Scheme.DerivedQCoh.structureSheaf (Limits.pullback f g)).obj)
         ((Scheme.DerivedQCoh.pullback (Limits.pullback.snd f g)).obj
           (Scheme.DerivedQCoh.relativeDualizingComplex g a aAdjunction)).obj)
@@ -61,8 +61,9 @@ theorem dualKernelUnderlying_quasicoherent
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -77,8 +78,9 @@ noncomputable def dualKernel
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -94,8 +96,9 @@ theorem dualKernel_obj
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -111,8 +114,9 @@ noncomputable def dualTransform
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -127,8 +131,9 @@ theorem dualTransform_eq
     {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))

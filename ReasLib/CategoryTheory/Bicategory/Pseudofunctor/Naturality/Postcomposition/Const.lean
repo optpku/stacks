@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.Postcomposition.Pseudofunctor.Basic
@@ -58,7 +52,34 @@ private theorem transformationNaturalityApp_naturality
           ((constDiagram J B).comp (postcomp J K)).map f).naturality h).hom =
       (((K.comp (constDiagram J D)).map f ≫ mapConst J K Y).naturality h).hom ≫
         (transformationNaturalityApp K f j).hom ▷
-          ((const J Y).comp K).map h := sorry
+          ((const J Y).comp K).map h := by
+  intro j k h
+  change 𝟙 (K.obj X) ◁ ((ρ_ (K.map f)).hom ≫ (λ_ (K.map f)).inv) ≫
+      ((α_ _ _ _).inv ≫
+        ((λ_ (𝟙 (K.obj X))).hom ≫ (K.mapId X).inv ≫
+          (λ_ (K.map (𝟙 X))).inv) ▷ K.map f ≫
+        (α_ _ _ _).hom ≫
+        𝟙 (K.obj X) ◁ ((K.mapComp (𝟙 X) f).inv ≫
+          K.map₂ ((λ_ f).hom ≫ (ρ_ f).inv) ≫
+          (K.mapComp f (𝟙 Y)).hom) ≫ (α_ _ _ _).inv) =
+    ((α_ _ _ _).inv ≫
+      ((λ_ (K.map f)).hom ≫ (ρ_ (K.map f)).inv) ▷ 𝟙 (K.obj Y) ≫
+      (α_ _ _ _).hom ≫
+      K.map f ◁ ((λ_ (𝟙 (K.obj Y))).hom ≫ (K.mapId Y).inv ≫
+        (λ_ (K.map (𝟙 Y))).inv) ≫ (α_ _ _ _).inv) ≫
+      ((ρ_ (K.map f)).hom ≫ (λ_ (K.map f)).inv) ▷ K.map (𝟙 Y)
+  rw [K.mapComp_id_left_inv, K.mapComp_id_right_hom, K.map₂_comp]
+  simp only [Category.assoc, K.map₂_inv_hom_assoc]
+  simp only [Bicategory.whiskerLeft_comp, Bicategory.whiskerLeft_rightUnitor,
+    Bicategory.id_whiskerLeft, Iso.hom_inv_id_assoc, Category.assoc,
+    Bicategory.unitors_equal, Bicategory.comp_whiskerRight,
+    Bicategory.leftUnitor_inv_whiskerRight, Iso.inv_hom_id, Category.comp_id,
+    Bicategory.whiskerLeft_rightUnitor_inv, Iso.inv_hom_id_assoc,
+    Bicategory.inv_hom_whiskerRight_assoc, Bicategory.triangle_assoc_comp_right_assoc,
+    Bicategory.whiskerRight_id, Bicategory.whiskerLeft_inv_hom_assoc]
+  simp only [← Category.assoc]
+  congr 3
+  bicategory_coherence
 /- Proof strategy: expand `mapConst`, `constMap`, and postcomposition. The two pastings reduce to
 naturality of the left and right unitors around `K.map f`, together with the identity and
 composition coherence of `K`. -/
@@ -85,7 +106,7 @@ by the inverse left unitor. -/
 theorem mapConst.transformation.naturalityIso.hom_app
     (K : Pseudofunctor B D) {X Y : B} (f : X ⟶ Y) (j : J) :
     (mapConst.transformation.naturalityIso J K f).hom.as.app j =
-      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).hom := sorry
+      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).hom := rfl
 /- Proof strategy: unfold `mapConst.transformation.naturalityIso` and `StrongTrans.isoMk`; read the
 forward component of the explicitly supplied pointwise isomorphism. -/
 
@@ -95,7 +116,7 @@ by the inverse right unitor. -/
 theorem mapConst.transformation.naturalityIso.inv_app
     (K : Pseudofunctor B D) {X Y : B} (f : X ⟶ Y) (j : J) :
     (mapConst.transformation.naturalityIso J K f).inv.as.app j =
-      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).inv := sorry
+      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).inv := rfl
 /- Proof strategy: unfold `mapConst.transformation.naturalityIso` and `StrongTrans.isoMk`; read the
 inverse component of the explicitly supplied pointwise isomorphism. -/
 
@@ -110,7 +131,15 @@ private theorem transformation_naturality_naturality
           (mapConst.transformation.naturalityIso J K g).hom =
         (mapConst.transformation.naturalityIso J K f).hom ≫
           mapConst J K X ◁
-            ((constDiagram J B).comp (postcomp J K)).map₂ η := sorry
+            ((constDiagram J B).comp (postcomp J K)).map₂ η := by
+  intro X Y f g η
+  apply StrongTrans.homCategory.ext
+  intro j
+  change K.map₂ η ▷ 𝟙 _ ≫ ((ρ_ (K.map g)).hom ≫ (λ_ (K.map g)).inv) =
+    ((ρ_ (K.map f)).hom ≫ (λ_ (K.map f)).inv) ≫ 𝟙 _ ◁ K.map₂ η
+  simpa only [Category.assoc, Bicategory.rightUnitor_naturality_assoc] using
+    congrArg (fun t ↦ (ρ_ (K.map f)).hom ≫ t)
+      (Bicategory.leftUnitor_inv_naturality (K.map₂ η))
 /- Proof strategy: apply modification extensionality and evaluate at each `j : J`; the equation
 is naturality of the unitors with respect to `K.map₂ η`. -/
 
@@ -123,7 +152,18 @@ private theorem transformation_naturality_id
             (((constDiagram J B).comp (postcomp J K)).mapId X).hom =
         ((K.comp (constDiagram J D)).mapId X).hom ▷ mapConst J K X ≫
           (StrongTrans.leftUnitor (mapConst J K X)).hom ≫
-            (StrongTrans.rightUnitor (mapConst J K X)).inv := sorry
+            (StrongTrans.rightUnitor (mapConst J K X)).inv := by
+  intro X
+  apply StrongTrans.homCategory.ext
+  intro j
+  change ((ρ_ (K.map (𝟙 X))).hom ≫ (λ_ (K.map (𝟙 X))).inv) ≫
+      𝟙 _ ◁ (K.map₂ (𝟙 (𝟙 X)) ≫ (K.mapId X).hom) =
+    ((K.mapId X).hom ≫ 𝟙 _) ▷ 𝟙 _ ≫ (λ_ (𝟙 (K.obj X))).hom ≫ (ρ_ (𝟙 (K.obj X))).inv
+  simp only [K.map₂_id, Category.id_comp, Category.comp_id]
+  simp only [Bicategory.id_whiskerLeft, Bicategory.whiskerRight_id,
+    Bicategory.whiskerLeft_comp, Bicategory.comp_whiskerRight, Category.assoc]
+  simp only [Iso.inv_hom_id_assoc]
+  congr 2 <;> bicategory_coherence
 /- Proof strategy: evaluate the modification equation at every `j : J`; expand the unit
 comparisons of composition, `constDiagram`, and `postcomp`, then apply the identity coherence of
 `K`. -/
@@ -142,7 +182,22 @@ private theorem transformation_naturality_comp
           (α_ _ _ _).inv ≫
           (mapConst.transformation.naturalityIso J K f).hom ▷
             ((constDiagram J B).comp (postcomp J K)).map g ≫
-          (α_ _ _ _).hom := sorry
+          (α_ _ _ _).hom := by
+  intro X Y Z f g
+  apply StrongTrans.homCategory.ext
+  intro j
+  change ((ρ_ (K.map (f ≫ g))).hom ≫ (λ_ (K.map (f ≫ g))).inv) ≫
+      𝟙 _ ◁ (K.map₂ (𝟙 (f ≫ g)) ≫ (K.mapComp f g).hom) =
+    ((K.mapComp f g).hom ≫ 𝟙 _) ▷ 𝟙 _ ≫ (α_ _ _ _).hom ≫
+      K.map f ◁ ((ρ_ (K.map g)).hom ≫ (λ_ (K.map g)).inv) ≫
+      (α_ _ _ _).inv ≫
+      ((ρ_ (K.map f)).hom ≫ (λ_ (K.map f)).inv) ▷ K.map g ≫
+      (α_ _ _ _).hom
+  simp only [K.map₂_id, Category.id_comp, Category.comp_id]
+  simp only [Bicategory.id_whiskerLeft, Bicategory.whiskerRight_id,
+    Bicategory.whiskerLeft_comp, Bicategory.comp_whiskerRight, Category.assoc]
+  simp only [Iso.inv_hom_id_assoc]
+  congr 2 <;> bicategory_coherence
 /- Proof strategy: apply modification extensionality and evaluate pointwise. The resulting
 pasting is the composition coherence of `K` together with associator and unitor coherence. -/
 
@@ -170,7 +225,7 @@ def mapConst.transformation (K : Pseudofunctor B D) :
 @[simp]
 theorem mapConst.transformation.app
     (K : Pseudofunctor B D) (X : B) :
-    (mapConst.transformation J K).app X = mapConst J K X := sorry
+    (mapConst.transformation J K).app X = mapConst J K X := rfl
 /- Proof strategy: unfold `mapConst.transformation` and read its component field. -/
 
 /-- Every diagram-object component of `mapConst.transformation J K` is an identity
@@ -179,7 +234,7 @@ theorem mapConst.transformation.app
 theorem mapConst.transformation.app_app
     (K : Pseudofunctor B D) (X : B) (j : J) :
     ((mapConst.transformation J K).app X).app j =
-      𝟙 (K.obj X) := sorry
+      𝟙 (K.obj X) := rfl
 /- Proof strategy: rewrite with `mapConst.transformation.app` and `mapConst.app`. -/
 
 /-- The internal naturality comparison at an arrow of the diagram shape is the comparison
@@ -189,7 +244,7 @@ theorem mapConst.transformation.app_naturality
     (K : Pseudofunctor B D) (X : B) {j k : J} (h : j ⟶ k) :
     ((mapConst.transformation J K).app X).naturality h =
       λ_ (𝟙 (K.obj X)) ≪≫ (K.mapId X).symm ≪≫
-        (λ_ (K.map (𝟙 X))).symm := sorry
+        (λ_ (K.map (𝟙 X))).symm := rfl
 /- Proof strategy: rewrite with `mapConst.transformation.app` and `mapConst.naturality`. -/
 
 /-- The naturality isomorphism of `mapConst.transformation J K` is the explicit pointwise
@@ -198,7 +253,7 @@ unitor comparison. -/
 theorem mapConst.transformation.naturality
     (K : Pseudofunctor B D) {X Y : B} (f : X ⟶ Y) :
     (mapConst.transformation J K).naturality f =
-      mapConst.transformation.naturalityIso J K f := sorry
+      mapConst.transformation.naturalityIso J K f := rfl
 /- Proof strategy: unfold `mapConst.transformation` and read its naturality field. -/
 
 /-- The forward pointwise component of the outer naturality comparison is the right unitor
@@ -207,7 +262,7 @@ followed by the inverse left unitor. -/
 theorem mapConst.transformation.naturality.hom_app
     (K : Pseudofunctor B D) {X Y : B} (f : X ⟶ Y) (j : J) :
     ((mapConst.transformation J K).naturality f).hom.as.app j =
-      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).hom := sorry
+      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).hom := rfl
 /- Proof strategy: rewrite with `mapConst.transformation.naturality` and
 `mapConst.transformation.naturalityIso.hom_app`. -/
 
@@ -217,7 +272,7 @@ followed by the inverse right unitor. -/
 theorem mapConst.transformation.naturality.inv_app
     (K : Pseudofunctor B D) {X Y : B} (f : X ⟶ Y) (j : J) :
     ((mapConst.transformation J K).naturality f).inv.as.app j =
-      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).inv := sorry
+      (ρ_ (K.map f) ≪≫ (λ_ (K.map f)).symm).inv := rfl
 /- Proof strategy: rewrite with `mapConst.transformation.naturality` and
 `mapConst.transformation.naturalityIso.inv_app`. -/
 

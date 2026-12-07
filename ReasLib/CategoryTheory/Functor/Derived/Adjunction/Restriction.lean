@@ -1,13 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import ReasLib.CategoryTheory.Functor.Derived.Localization
+public import ReasLib.CategoryTheory.Adjunction.Derived.Total.Computation
+public import ReasLib.CategoryTheory.Filtered.EssentiallyConstant.Transport
+public import Mathlib.CategoryTheory.Functor.KanExtension.Preserves
+public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Adjunction.Restrict
 
 /-!
 # Derived Adjunctions with a Descended Right Adjoint
@@ -99,6 +98,301 @@ noncomputable def liftIsoTotalOfIso [G.HasLeftDerivedFunctor W]
 
 end LeftDerived
 
+namespace DerivedLocalization
+
+variable {C1 : Type uC1} {C2 : Type uC2} {D1 : Type uD1} {D2 : Type uD2}
+  [Category.{vC1} C1] [Category.{vC2} C2]
+  [Category.{vD1} D1] [Category.{vD2} D2]
+  (T : C1 ⥤ C2) (W1 : MorphismProperty C1) (W2 : MorphismProperty C2)
+  (L1 : C1 ⥤ D1) (L2 : C2 ⥤ D2) [L1.IsLocalization W1] [L2.IsLocalization W2]
+
+/-- The comparison of source functors is induced by the specified localization functor,
+not by a supplied isomorphism of derived models. -/
+noncomputable def sourceIso :
+    (T ⋙ L2) ⋙ (Localization.equivalenceFromModel L2 W2).inverse ≅ T ⋙ W2.Q :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft T (Localization.compEquivalenceFromModelInverseIso L2 W2)
+
+/-- Source-defined left-derived values remain source-defined after returning from a
+localization model to the canonical localization. -/
+theorem leftEverywhereDefined
+    [LeftDerived.EverywhereDefined (T ⋙ L2) W1] :
+    LeftDerived.EverywhereDefined (T ⋙ W2.Q) W1 := by
+  refine ⟨fun X ↦ ⟨?_⟩⟩
+  exact IsCofiltered.IsEssentiallyConstant.ofIso
+    (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (StructuredArrow.proj (W1.Q.obj X) W1.Q)
+        (sourceIso T W2 L2))
+    ((LeftDerived.DefinedAt.isEssentiallyConstant
+      (F := T ⋙ L2) (S := W1) (X := X)).map
+        (Localization.equivalenceFromModel L2 W2).inverse)
+
+/-- The analogous transport of source-defined right-derived values. -/
+theorem rightEverywhereDefined
+    [RightDerived.EverywhereDefined (T ⋙ L2) W1] :
+    RightDerived.EverywhereDefined (T ⋙ W2.Q) W1 := by
+  refine ⟨fun X ↦ ⟨?_⟩⟩
+  exact IsFiltered.IsEssentiallyConstant.ofIso
+    (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (CostructuredArrow.proj W1.Q (W1.Q.obj X))
+        (sourceIso T W2 L2))
+    ((RightDerived.DefinedAt.isEssentiallyConstant
+      (F := T ⋙ L2) (S := W1) (X := X)).map
+        (Localization.equivalenceFromModel L2 W2).inverse)
+
+section Left
+
+variable [(T ⋙ W2.Q).HasPointwiseLeftDerivedFunctor W1]
+  [(T ⋙ L2).HasPointwiseLeftDerivedFunctor W1]
+
+/-- Counit of the canonical left-derived model, pulled back along the specified
+localization equivalence on its domain. -/
+noncomputable def canonicalLeftCounit :
+    L1 ⋙ ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalLeftDerived W1.Q W1) ⟶ T ⋙ W2.Q :=
+  (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight (Localization.compEquivalenceFromModelInverseIso L1 W1).hom _ ≫
+      (T ⋙ W2.Q).totalLeftDerivedCounit W1.Q W1
+
+/-- Counit of the chosen total left-derived model, sent back to the canonical target. -/
+noncomputable def modelLeftCounit :
+    L1 ⋙ ((T ⋙ L2).totalLeftDerived L1 W1 ⋙
+      (Localization.equivalenceFromModel L2 W2).inverse) ⟶
+        (T ⋙ L2) ⋙ (Localization.equivalenceFromModel L2 W2).inverse :=
+  (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight ((T ⋙ L2).totalLeftDerivedCounit L1 W1) _
+
+theorem canonicalLeft_isKan :
+    ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalLeftDerived W1.Q W1).IsRightKanExtension
+        (canonicalLeftCounit T W1 W2 L1) := by
+  exact (Functor.isRightKanExtension_iff_postcomp₁ _
+    (Localization.compEquivalenceFromModelInverseIso L1 W1)
+    ((T ⋙ W2.Q).totalLeftDerivedCounit W1.Q W1)).mp
+      (IsLeftDerivedFunctor.isRightKanExtension _ _ W1)
+
+omit [(T ⋙ W2.Q).HasPointwiseLeftDerivedFunctor W1] in
+theorem modelLeft_isKan :
+    ((T ⋙ L2).totalLeftDerived L1 W1 ⋙
+      (Localization.equivalenceFromModel L2 W2).inverse).IsRightKanExtension
+        (modelLeftCounit T W1 W2 L1 L2) := by
+  letI := (T ⋙ L2).hasPointwiseRightKanExtension_of_hasPointwiseLeftDerivedFunctor L1
+  letI := IsLeftDerivedFunctor.isRightKanExtension
+    ((T ⋙ L2).totalLeftDerived L1 W1) ((T ⋙ L2).totalLeftDerivedCounit L1 W1) W1
+  exact Functor.PreservesRightKanExtension.preserves
+    ((T ⋙ L2).totalLeftDerived L1 W1) ((T ⋙ L2).totalLeftDerivedCounit L1 W1)
+
+/-- The canonical comparison of the left-derived functors on an arbitrary localization model.
+Both directions are the mediating maps of the two right Kan extension universal properties. -/
+noncomputable def leftIso :
+    (Localization.equivalenceFromModel L1 W1).inverse ⋙
+        (T ⋙ W2.Q).totalLeftDerived W1.Q W1 ≅
+      (T ⋙ L2).totalLeftDerived L1 W1 ⋙
+        (Localization.equivalenceFromModel L2 W2).inverse := by
+  letI := canonicalLeft_isKan T W1 W2 L1
+  letI := modelLeft_isKan T W1 W2 L1 L2
+  exact Functor.rightKanExtensionUniqueOfIso _ (canonicalLeftCounit T W1 W2 L1)
+    (sourceIso T W2 L2).symm _ (modelLeftCounit T W1 W2 L1 L2)
+
+/-- The left comparison preserves the specified derived counits. -/
+theorem leftIso_hom_fac :
+    Functor.whiskerLeft L1 (leftIso T W1 W2 L1 L2).hom ≫
+        modelLeftCounit T W1 W2 L1 L2 =
+      canonicalLeftCounit T W1 W2 L1 ≫ (sourceIso T W2 L2).inv := by
+  letI := canonicalLeft_isKan T W1 W2 L1
+  letI := modelLeft_isKan T W1 W2 L1 L2
+  exact Functor.liftOfIsRightKanExtension_fac
+    ((T ⋙ L2).totalLeftDerived L1 W1 ⋙
+      (Localization.equivalenceFromModel L2 W2).inverse)
+    (modelLeftCounit T W1 W2 L1 L2) _
+    (canonicalLeftCounit T W1 W2 L1 ≫ (sourceIso T W2 L2).inv)
+
+/-- The inverse left comparison preserves the derived counits. -/
+theorem leftIso_inv_fac :
+    Functor.whiskerLeft L1 (leftIso T W1 W2 L1 L2).inv ≫
+        canonicalLeftCounit T W1 W2 L1 =
+      modelLeftCounit T W1 W2 L1 L2 ≫ (sourceIso T W2 L2).hom := by
+  letI := canonicalLeft_isKan T W1 W2 L1
+  letI := modelLeft_isKan T W1 W2 L1 L2
+  exact Functor.liftOfIsRightKanExtension_fac
+    ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalLeftDerived W1.Q W1)
+    (canonicalLeftCounit T W1 W2 L1) _
+    (modelLeftCounit T W1 W2 L1 L2 ≫ (sourceIso T W2 L2).hom)
+
+/-- The left comparison is uniquely determined by its counit equation. -/
+theorem leftIso_hom_unique
+    (γ : (Localization.equivalenceFromModel L1 W1).inverse ⋙
+        (T ⋙ W2.Q).totalLeftDerived W1.Q W1 ⟶
+      (T ⋙ L2).totalLeftDerived L1 W1 ⋙
+        (Localization.equivalenceFromModel L2 W2).inverse)
+    (hγ : Functor.whiskerLeft L1 γ ≫ modelLeftCounit T W1 W2 L1 L2 =
+      canonicalLeftCounit T W1 W2 L1 ≫ (sourceIso T W2 L2).inv) :
+    γ = (leftIso T W1 W2 L1 L2).hom := by
+  letI := modelLeft_isKan T W1 W2 L1 L2
+  exact Functor.hom_ext_of_isRightKanExtension _
+    (modelLeftCounit T W1 W2 L1 L2) γ _
+    (hγ.trans (leftIso_hom_fac T W1 W2 L1 L2).symm)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The left comparison counit identity at a source object. -/
+@[reassoc]
+theorem leftIso_hom_fac_app (X : C1) :
+    (leftIso T W1 W2 L1 L2).hom.app (L1.obj X) ≫
+        (Localization.equivalenceFromModel L2 W2).inverse.map
+          (((T ⋙ L2).totalLeftDerivedCounit L1 W1).app X) =
+      ((T ⋙ W2.Q).totalLeftDerived W1.Q W1).map
+          ((Localization.compEquivalenceFromModelInverseIso L1 W1).hom.app X) ≫
+        ((T ⋙ W2.Q).totalLeftDerivedCounit W1.Q W1).app X ≫
+          (Localization.compEquivalenceFromModelInverseIso L2 W2).inv.app (T.obj X) := by
+  simpa [canonicalLeftCounit, modelLeftCounit, sourceIso, Functor.comp_obj, Category.assoc] using
+    congr_app (leftIso_hom_fac T W1 W2 L1 L2) X
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse left comparison obeys the same counit identity. -/
+@[reassoc]
+theorem leftIso_inv_fac_app (X : C1) :
+    (leftIso T W1 W2 L1 L2).inv.app (L1.obj X) ≫
+        ((T ⋙ W2.Q).totalLeftDerived W1.Q W1).map
+          ((Localization.compEquivalenceFromModelInverseIso L1 W1).hom.app X) ≫
+        ((T ⋙ W2.Q).totalLeftDerivedCounit W1.Q W1).app X =
+      (Localization.equivalenceFromModel L2 W2).inverse.map
+          (((T ⋙ L2).totalLeftDerivedCounit L1 W1).app X) ≫
+        (Localization.compEquivalenceFromModelInverseIso L2 W2).hom.app (T.obj X) := by
+  simpa [canonicalLeftCounit, modelLeftCounit, sourceIso, Functor.comp_obj, Category.assoc] using
+    congr_app (leftIso_inv_fac T W1 W2 L1 L2) X
+
+end Left
+
+section Right
+
+variable [(T ⋙ W2.Q).HasPointwiseRightDerivedFunctor W1]
+  [(T ⋙ L2).HasPointwiseRightDerivedFunctor W1]
+
+/-- Unit of the canonical right-derived model, pulled back along the specified equivalence. -/
+noncomputable def canonicalRightUnit :
+    T ⋙ W2.Q ⟶ L1 ⋙ ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalRightDerived W1.Q W1) :=
+  (T ⋙ W2.Q).totalRightDerivedUnit W1.Q W1 ≫
+    Functor.whiskerRight (Localization.compEquivalenceFromModelInverseIso L1 W1).inv _ ≫
+      (Functor.associator _ _ _).hom
+
+/-- Unit of the chosen total right-derived model, sent back to the canonical target. -/
+noncomputable def modelRightUnit :
+    (T ⋙ L2) ⋙ (Localization.equivalenceFromModel L2 W2).inverse ⟶
+      L1 ⋙ ((T ⋙ L2).totalRightDerived L1 W1 ⋙
+        (Localization.equivalenceFromModel L2 W2).inverse) :=
+  Functor.whiskerRight ((T ⋙ L2).totalRightDerivedUnit L1 W1) _ ≫
+    (Functor.associator _ _ _).hom
+
+theorem canonicalRight_isKan :
+    ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalRightDerived W1.Q W1).IsLeftKanExtension
+        (canonicalRightUnit T W1 W2 L1) := by
+  exact (Functor.isLeftKanExtension_iff_postcomp₁ _
+    (Localization.compEquivalenceFromModelInverseIso L1 W1)
+    ((T ⋙ W2.Q).totalRightDerivedUnit W1.Q W1)).mp
+      (IsRightDerivedFunctor.isLeftKanExtension _ _ W1)
+
+omit [(T ⋙ W2.Q).HasPointwiseRightDerivedFunctor W1] in
+theorem modelRight_isKan :
+    ((T ⋙ L2).totalRightDerived L1 W1 ⋙
+      (Localization.equivalenceFromModel L2 W2).inverse).IsLeftKanExtension
+        (modelRightUnit T W1 W2 L1 L2) := by
+  letI := (T ⋙ L2).hasPointwiseLeftKanExtension_of_hasPointwiseRightDerivedFunctor L1
+  letI := IsRightDerivedFunctor.isLeftKanExtension
+    ((T ⋙ L2).totalRightDerived L1 W1) ((T ⋙ L2).totalRightDerivedUnit L1 W1) W1
+  exact Functor.PreservesLeftKanExtension.preserves
+    ((T ⋙ L2).totalRightDerived L1 W1) ((T ⋙ L2).totalRightDerivedUnit L1 W1)
+
+/-- The canonical comparison of the right-derived functors on an arbitrary localization model.
+Its two maps are supplied by the left Kan extension universal properties. -/
+noncomputable def rightIso :
+    (Localization.equivalenceFromModel L1 W1).inverse ⋙
+        (T ⋙ W2.Q).totalRightDerived W1.Q W1 ≅
+      (T ⋙ L2).totalRightDerived L1 W1 ⋙
+        (Localization.equivalenceFromModel L2 W2).inverse := by
+  letI := canonicalRight_isKan T W1 W2 L1
+  letI := modelRight_isKan T W1 W2 L1 L2
+  exact Functor.leftKanExtensionUniqueOfIso _ (canonicalRightUnit T W1 W2 L1)
+    (sourceIso T W2 L2).symm _ (modelRightUnit T W1 W2 L1 L2)
+
+/-- The right comparison preserves the specified derived units. -/
+theorem rightIso_hom_fac :
+    canonicalRightUnit T W1 W2 L1 ≫
+        Functor.whiskerLeft L1 (rightIso T W1 W2 L1 L2).hom =
+      (sourceIso T W2 L2).inv ≫ modelRightUnit T W1 W2 L1 L2 := by
+  letI := canonicalRight_isKan T W1 W2 L1
+  letI := modelRight_isKan T W1 W2 L1 L2
+  exact Functor.descOfIsLeftKanExtension_fac
+    ((Localization.equivalenceFromModel L1 W1).inverse ⋙
+      (T ⋙ W2.Q).totalRightDerived W1.Q W1)
+    (canonicalRightUnit T W1 W2 L1) _
+    ((sourceIso T W2 L2).inv ≫ modelRightUnit T W1 W2 L1 L2)
+
+/-- The inverse right comparison preserves the derived units. -/
+theorem rightIso_inv_fac :
+    modelRightUnit T W1 W2 L1 L2 ≫
+        Functor.whiskerLeft L1 (rightIso T W1 W2 L1 L2).inv =
+      (sourceIso T W2 L2).hom ≫ canonicalRightUnit T W1 W2 L1 := by
+  letI := canonicalRight_isKan T W1 W2 L1
+  letI := modelRight_isKan T W1 W2 L1 L2
+  exact Functor.descOfIsLeftKanExtension_fac
+    ((T ⋙ L2).totalRightDerived L1 W1 ⋙
+      (Localization.equivalenceFromModel L2 W2).inverse)
+    (modelRightUnit T W1 W2 L1 L2) _
+    ((sourceIso T W2 L2).hom ≫ canonicalRightUnit T W1 W2 L1)
+
+/-- The right comparison is uniquely determined by its unit equation. -/
+theorem rightIso_hom_unique
+    (γ : (Localization.equivalenceFromModel L1 W1).inverse ⋙
+        (T ⋙ W2.Q).totalRightDerived W1.Q W1 ⟶
+      (T ⋙ L2).totalRightDerived L1 W1 ⋙
+        (Localization.equivalenceFromModel L2 W2).inverse)
+    (hγ : canonicalRightUnit T W1 W2 L1 ≫ Functor.whiskerLeft L1 γ =
+      (sourceIso T W2 L2).inv ≫ modelRightUnit T W1 W2 L1 L2) :
+    γ = (rightIso T W1 W2 L1 L2).hom := by
+  letI := canonicalRight_isKan T W1 W2 L1
+  exact Functor.hom_ext_of_isLeftKanExtension _
+    (canonicalRightUnit T W1 W2 L1) γ _
+    (hγ.trans (rightIso_hom_fac T W1 W2 L1 L2).symm)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The right comparison unit identity at a source object. -/
+@[reassoc]
+theorem rightIso_hom_fac_app (X : C1) :
+    ((T ⋙ W2.Q).totalRightDerivedUnit W1.Q W1).app X ≫
+        ((T ⋙ W2.Q).totalRightDerived W1.Q W1).map
+          ((Localization.compEquivalenceFromModelInverseIso L1 W1).inv.app X) ≫
+        (rightIso T W1 W2 L1 L2).hom.app (L1.obj X) =
+      (Localization.compEquivalenceFromModelInverseIso L2 W2).inv.app (T.obj X) ≫
+        (Localization.equivalenceFromModel L2 W2).inverse.map
+          (((T ⋙ L2).totalRightDerivedUnit L1 W1).app X) := by
+  simpa [canonicalRightUnit, modelRightUnit, sourceIso, Functor.comp_obj, Category.assoc] using
+    congr_app (rightIso_hom_fac T W1 W2 L1 L2) X
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse right comparison obeys the same unit identity. -/
+@[reassoc]
+theorem rightIso_inv_fac_app (X : C1) :
+    (Localization.equivalenceFromModel L2 W2).inverse.map
+          (((T ⋙ L2).totalRightDerivedUnit L1 W1).app X) ≫
+        (rightIso T W1 W2 L1 L2).inv.app (L1.obj X) =
+      (Localization.compEquivalenceFromModelInverseIso L2 W2).hom.app (T.obj X) ≫
+        ((T ⋙ W2.Q).totalRightDerivedUnit W1.Q W1).app X ≫
+        ((T ⋙ W2.Q).totalRightDerived W1.Q W1).map
+          ((Localization.compEquivalenceFromModelInverseIso L1 W1).inv.app X) := by
+  simpa [canonicalRightUnit, modelRightUnit, sourceIso, Functor.comp_obj, Category.assoc] using
+    congr_app (rightIso_inv_fac T W1 W2 L1 L2) X
+
+end Right
+
+end DerivedLocalization
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory.Adjunction.Derived
@@ -167,6 +461,119 @@ variable {C1 : Type uC1} {C2 : Type uC2} {D1 : Type uD1} {D2 : Type uD2}
 variable [Category.{vC1} C1] [Category.{vC2} C2]
 variable [Category.{vD1} D1] [Category.{vD2} D2]
 variable {G : C1 ⥤ C2} {F : C2 ⥤ C1} (adj : G ⊣ F)
+
+section EverywhereDefined
+
+variable (W1 : MorphismProperty C1) (W2 : MorphismProperty C2)
+  (L1 : C1 ⥤ D1) (L2 : C2 ⥤ D2)
+  [L1.IsLocalization W1] [L2.IsLocalization W2]
+  [W2.HasLeftCalculusOfFractions] [W1.HasRightCalculusOfFractions]
+  [Functor.RightDerived.EverywhereDefined (F ⋙ L1) W2]
+  [Functor.LeftDerived.EverywhereDefined (G ⋙ L2) W1]
+
+open Functor.DerivedLocalization
+
+/-- The source-defined derived adjunction on arbitrary localization models.
+The canonical `W.Q` adjunction is restricted along the two specified localization equivalences,
+using the derived-functor comparisons determined by their structure maps. -/
+@[stacks 09T5]
+noncomputable def fromEverywhereDefined :
+    (G ⋙ L2).totalLeftDerived L1 W1 ⊣
+      (F ⋙ L1).totalRightDerived L2 W2 := by
+  letI := leftEverywhereDefined G W1 W2 L2
+  letI := rightEverywhereDefined F W2 W1 L1
+  exact (CategoryTheory.Adjunction.Total.adjunction adj W2 W1).restrictFullyFaithful
+    (Localization.equivalenceFromModel L1 W1).fullyFaithfulInverse
+    (Localization.equivalenceFromModel L2 W2).fullyFaithfulInverse
+    (leftIso G W1 W2 L1 L2) (rightIso F W2 W1 L2 L1)
+
+/-- The transported unit, computed using the two canonical derived comparisons. -/
+theorem fromEverywhereDefined_unit_map_app (X : D1) :
+    letI := leftEverywhereDefined G W1 W2 L2
+    letI := rightEverywhereDefined F W2 W1 L1
+    (Localization.equivalenceFromModel L1 W1).inverse.map
+        ((fromEverywhereDefined adj W1 W2 L1 L2).unit.app X) =
+      (CategoryTheory.Adjunction.Total.adjunction adj W2 W1).unit.app
+          ((Localization.equivalenceFromModel L1 W1).inverse.obj X) ≫
+        ((F ⋙ W1.Q).totalRightDerived W2.Q W2).map
+          ((leftIso G W1 W2 L1 L2).hom.app X) ≫
+        (rightIso F W2 W1 L2 L1).hom.app
+          (((G ⋙ L2).totalLeftDerived L1 W1).obj X) :=
+by
+  letI := leftEverywhereDefined G W1 W2 L2
+  letI := rightEverywhereDefined F W2 W1 L1
+  exact Adjunction.map_restrictFullyFaithful_unit_app _ _ _ _ _ X
+
+/-- The transported counit, computed using the two canonical derived comparisons. -/
+theorem fromEverywhereDefined_counit_map_app (X : D2) :
+    letI := leftEverywhereDefined G W1 W2 L2
+    letI := rightEverywhereDefined F W2 W1 L1
+    (Localization.equivalenceFromModel L2 W2).inverse.map
+        ((fromEverywhereDefined adj W1 W2 L1 L2).counit.app X) =
+      (leftIso G W1 W2 L1 L2).inv.app
+          (((F ⋙ L1).totalRightDerived L2 W2).obj X) ≫
+        ((G ⋙ W2.Q).totalLeftDerived W1.Q W1).map
+          ((rightIso F W2 W1 L2 L1).inv.app X) ≫
+        (CategoryTheory.Adjunction.Total.adjunction adj W2 W1).counit.app
+          ((Localization.equivalenceFromModel L2 W2).inverse.obj X) :=
+by
+  letI := leftEverywhereDefined G W1 W2 L2
+  letI := rightEverywhereDefined F W2 W1 L1
+  exact Adjunction.map_restrictFullyFaithful_counit_app _ _ _ _ _ X
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The derived unit on the specified localization models satisfies the underived unit square. -/
+@[stacks 09T5]
+theorem fromEverywhereDefined_unit_fac_app (X : C1) :
+    (fromEverywhereDefined adj W1 W2 L1 L2).unit.app (L1.obj X) ≫
+        ((F ⋙ L1).totalRightDerived L2 W2).map
+          (((G ⋙ L2).totalLeftDerivedCounit L1 W1).app X) =
+      L1.map (adj.unit.app X) ≫
+        ((F ⋙ L1).totalRightDerivedUnit L2 W2).app (G.obj X) := by
+  letI := leftEverywhereDefined G W1 W2 L2
+  letI := rightEverywhereDefined F W2 W1 L1
+  apply (Localization.equivalenceFromModel L1 W1).fullyFaithfulInverse.map_injective
+  simp only [Functor.map_comp, Functor.comp_obj, Functor.id_obj]
+  erw [fromEverywhereDefined_unit_map_app]
+  simp only [Category.assoc]
+  erw [← (rightIso F W2 W1 L2 L1).hom.naturality]
+  erw [← Functor.map_comp_assoc, leftIso_hom_fac_app]
+  simp only [Functor.map_comp, Category.assoc]
+  erw [← (CategoryTheory.Adjunction.Total.adjunction adj W2 W1).unit.naturality_assoc]
+  erw [CategoryTheory.Adjunction.Total.adjunction_unit_fac_app_assoc]
+  simp only [Category.assoc, Functor.id_map]
+  erw [rightIso_hom_fac_app]
+  erw [← (Localization.compEquivalenceFromModelInverseIso L1 W1).hom.naturality_assoc]
+  simp [Functor.comp_obj]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The derived counit on the specified localization models satisfies the underived counit square. -/
+@[stacks 09T5]
+theorem fromEverywhereDefined_counit_fac_app (X : C2) :
+    ((G ⋙ L2).totalLeftDerived L1 W1).map
+          (((F ⋙ L1).totalRightDerivedUnit L2 W2).app X) ≫
+        (fromEverywhereDefined adj W1 W2 L1 L2).counit.app (L2.obj X) =
+      ((G ⋙ L2).totalLeftDerivedCounit L1 W1).app (F.obj X) ≫
+        L2.map (adj.counit.app X) := by
+  letI := leftEverywhereDefined G W1 W2 L2
+  letI := rightEverywhereDefined F W2 W1 L1
+  apply (Localization.equivalenceFromModel L2 W2).fullyFaithfulInverse.map_injective
+  simp only [Functor.map_comp, Functor.comp_obj, Functor.id_obj]
+  erw [fromEverywhereDefined_counit_map_app]
+  erw [← Category.assoc, (leftIso G W1 W2 L1 L2).inv.naturality]
+  simp only [Category.assoc, Functor.comp_map]
+  erw [← Functor.map_comp_assoc, rightIso_inv_fac_app]
+  simp only [Functor.map_comp, Category.assoc]
+  erw [(CategoryTheory.Adjunction.Total.adjunction adj W2 W1).counit.naturality]
+  simp only [Functor.id_map]
+  erw [CategoryTheory.Adjunction.Total.adjunction_counit_fac_app_assoc]
+  erw [leftIso_inv_fac_app_assoc]
+  erw [← (Localization.compEquivalenceFromModelInverseIso L2 W2).hom.naturality_assoc]
+  simp [Functor.comp_obj]
+
+end EverywhereDefined
 
 /-- Transparent specialization of `Adjunction.Derived.HasPair` to the canonical total-derived
 models. It supplies exactly the composite hypotheses required by `Adjunction.derived`. -/

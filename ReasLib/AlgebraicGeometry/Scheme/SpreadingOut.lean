@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.FinitePresentation
@@ -39,15 +33,16 @@ theorem unique_of_locallyOfFiniteType [LocallyOfFiniteType sY]
       Y.presheaf.stalkSpecializes (Inseparable.of_eq e.symm).specializes ≫ g.stalkMap x) :
     ∃ U : X.Opens, x ∈ U ∧ U.ι ≫ f = U.ι ≫ g := sorry
 
-/-- 0BX6 (2): two `S`-morphisms from a germ-injective scheme that agree at a point and on its
-stalk agree on an open neighborhood of that point. -/
-@[stacks 0BX6]
-theorem unique_of_isGermInjective {x : X} [X.IsGermInjectiveAt x]
+/-- Compatibility alias for `AlgebraicGeometry.spread_out_unique_of_isGermInjective`.
+The base morphisms and their compatibility proofs are retained for existing callers;
+the canonical theorem does not need them. -/
+abbrev unique_of_isGermInjective {x : X} [X.IsGermInjectiveAt x]
     (f g : X ⟶ Y) (hf : f ≫ sY = sX) (hg : g ≫ sY = sX)
     (e : f x = g x)
     (H : f.stalkMap x =
       Y.presheaf.stalkSpecializes (Inseparable.of_eq e.symm).specializes ≫ g.stalkMap x) :
-    ∃ U : X.Opens, x ∈ U ∧ U.ι ≫ f = U.ι ≫ g := sorry
+    ∃ U : X.Opens, x ∈ U ∧ U.ι ≫ f = U.ι ≫ g :=
+  AlgebraicGeometry.spread_out_unique_of_isGermInjective f g e H
 
 /-- 0BX6 (5): a compatible local map between stalks spreads to a morphism on an open
 neighborhood when the target is locally of finite presentation over the base. -/
@@ -61,18 +56,18 @@ theorem exists_of_locallyOfFinitePresentation [LocallyOfFinitePresentation sY]
       Spec.map φ ≫ Y.fromSpecStalk y = U.fromSpecStalkOfMem x hxU ≫ f ∧
         f ≫ sY = U.ι ≫ sX := sorry
 
-/-- 0BX6 (6): a compatible local map between stalks spreads to a morphism on an open
-neighborhood when the target is locally of finite type over the base and the source germ is
-injective. -/
-@[stacks 0BX6]
-theorem exists_of_isGermInjective [LocallyOfFiniteType sY] {x : X} [X.IsGermInjectiveAt x]
+/- Compatibility alias for `AlgebraicGeometry.spread_out_of_isGermInjective`.
+The local homomorphism instance is retained for existing callers; the canonical theorem
+does not need it. -/
+abbrev exists_of_isGermInjective [LocallyOfFiniteType sY] {x : X} [X.IsGermInjectiveAt x]
     {y : Y} (e : sX x = sY y)
     (φ : Y.presheaf.stalk y ⟶ X.presheaf.stalk x) [IsLocalHom φ.hom]
     (h : sY.stalkMap y ≫ φ =
       S.presheaf.stalkSpecializes (Inseparable.of_eq e).specializes ≫ sX.stalkMap x) :
     ∃ (U : X.Opens) (hxU : x ∈ U) (f : U.toScheme ⟶ Y),
       Spec.map φ ≫ Y.fromSpecStalk y = U.fromSpecStalkOfMem x hxU ≫ f ∧
-        f ≫ sY = U.ι ≫ sX := sorry
+        f ≫ sY = U.ι ≫ sX :=
+  AlgebraicGeometry.spread_out_of_isGermInjective sX sY e φ h
 
 end SpreadingOut
 

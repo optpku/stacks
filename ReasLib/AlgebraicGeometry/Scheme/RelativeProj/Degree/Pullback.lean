@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Degree.Quadruple
@@ -66,4 +60,38 @@ theorem canonicalPullback_spec {T T' : Scheme.{u}} (g : T' ⟶ T)
     IsPullbackAlong 𝒜 d g (canonicalPullbackCore g) q (canonicalPullback g q) (Iso.refl _) :=
   sorry
 
+/- The following two specifications expose the pseudofunctorial strict-equivalence laws used by
+the canonical pullback.  Their proofs use the canonical pullbackId/pullbackComp comparisons;
+StrictlyEquivalent records the resulting relation without hiding an arbitrary comparison in data. -/
+
+theorem canonicalPullback_id_spec {T : Scheme.{u}}
+    (q : RelativeProjDegreeQuadruple 𝒜 d T) :
+    RelativeProjDegreeQuadruple.StrictlyEquivalent 𝒜 d q
+      (canonicalPullback (𝟙 T) q) :=
+  sorry
+
+theorem canonicalPullback_comp_spec {T T' T'' : Scheme.{u}}
+    (g : T' ⟶ T) (f : T'' ⟶ T')
+    (q : RelativeProjDegreeQuadruple 𝒜 d T) :
+    RelativeProjDegreeQuadruple.StrictlyEquivalent 𝒜 d
+      (canonicalPullback f (canonicalPullback g q))
+      (canonicalPullback (f ≫ g) q) :=
+  sorry
+
+/- Two pullback realizations of the same quadruple are strictly equivalent.  This is
+   the coherence statement needed by the pointwise classification interface: the
+   interface may carry its own pullback core and line-bundle comparison, while the
+   canonical geometric pullback uses the explicit core above. -/
+theorem IsPullbackAlong.strictlyEquivalent
+    {T T' : Scheme.{u}} {g : T' ⟶ T}
+    {q : RelativeProjDegreeQuadruple 𝒜 d T}
+    {q₁ q₂ : RelativeProjDegreeQuadruple 𝒜 d T'}
+    {core₁ core₂ : Scheme.Modules.pullbackPresheafCore g}
+    {iso₁ : (Scheme.Modules.pullback g).obj q.lineBundle ≅ q₁.lineBundle}
+    {iso₂ : (Scheme.Modules.pullback g).obj q.lineBundle ≅ q₂.lineBundle}
+    (h₁ : IsPullbackAlong 𝒜 d g core₁ q q₁ iso₁)
+    (h₂ : IsPullbackAlong 𝒜 d g core₂ q q₂ iso₂) :
+    StrictlyEquivalent 𝒜 d q₁ q₂ := sorry
+
 end AlgebraicGeometry.RelativeProjDegreeQuadruple
+

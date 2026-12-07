@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -33,12 +27,17 @@ of the quadruple's invertible module, compatible with the universal graded map. 
       [∀ U, GradedRing (sectionGrading U)]
       (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
       (model : ∀ (U : S.affineOpens) (n : ℕ),
-        (𝒜 (Int.ofNat n)).val.obj (op (U : S.Opens)) ≃ sectionGrading U n)
+        (𝒜 (Int.ofNat n)).val.obj (op (U : S.Opens)) ≃+ sectionGrading U n)
+      (hModel : ∀ U : S.affineOpens,
+        AffineOpenSectionProj.IsAffineOpenSectionModel (sectionGrading U) 𝒜 U (model U))
       {X : Scheme.{u}} (π : X ⟶ S)
       (representedPoint : F.toFunctor.obj (op X))
       (representedPoint_isUniversal : F.toFunctor.IsRepresentedBy representedPoint)
       (presentation : AlgebraicGeometry.Scheme.RelativeProjTwist.Presentation
-        𝒜 A σ sectionGrading P model π)
+        𝒜 A σ sectionGrading P (fun U n ↦ (model U n).toEquiv) π)
+      (representedPoint_isCanonical :
+        AlgebraicGeometry.RelativeProjDegreeQuadruple.IsCanonicalTwistUniversalPoint
+          presentation d hd associatedToQuadruples representedPoint)
       {T : Scheme.{u}} (q : RelativeProjDegreeQuadruple 𝒜 d T) (r : T ⟶ X)
       (h_assoc : AlgebraicGeometry.RelativeProjDegreeQuadruple.IsAssociatedMorphism
         hd associatedToQuadruples π representedPoint q r),

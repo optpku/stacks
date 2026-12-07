@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.FiniteInjective.Embedding
@@ -18,7 +12,7 @@ The shared embedding object records the filtered-injective target, the morphism,
 strictness. The chapter entry only recalls its existence and literal existential view.
 -/
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective.Embedding
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Embedding
 
 /- Lemma 13.26.5 (`05TS`): every finite filtered object over an abelian category with enough
 injectives admits a strict monomorphism into a finite filtered-injective object. -/
@@ -30,4 +24,4 @@ injectives admits a strict monomorphism into a finite filtered-injective object.
 /- The strictness projection used by later resolution constructions. -/
 #check @strict
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective.Embedding
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Embedding

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sets.OpenCover
@@ -28,7 +22,7 @@ namespace TopologicalSpace.IsOpenCover
 
 variable {X : Type u} [TopologicalSpace X]
 
-/-- Lemma 5.15.6: constructibility is local on a finite retrocompact open
+/-- Constructibility is local on a finite retrocompact open
 cover. -/
 @[stacks 053W]
 theorem isConstructible_iff_preimage_of_finite_retrocompact
@@ -49,7 +43,7 @@ theorem iff_of_finiteFamily
     {E : Set X} (hcover : E ⊆ ⋃ i, Z i) :
     IsConstructible E ↔ ∀ i, IsConstructible (Z i ↓∩ E) := sorry
 
-/-- Lemma 5.15.14: constructibility is local on a finite constructible cover
+/-- Constructibility is local on a finite constructible cover
 of the ambient space. -/
 @[stacks 09YK]
 theorem iff_of_finiteCover

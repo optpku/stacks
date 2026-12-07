@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Condition
@@ -23,6 +17,16 @@ universe u
 namespace AlgebraicGeometry.Scheme.Etale.BaseChange
 
 variable {X S X' Y S' T : Scheme.{u}}
+
+/- The cokernel constructions used below require a local `HasCokernel`
+   instance.  `BaseChange.Map` keeps the corresponding instance local to
+   that file, so it is not available to this consumer after the API change. -/
+local instance monomorphism_hasCokernel {X : Scheme.{u}}
+    {A B : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}} (φ : A ⟶ B) :
+    HasCokernel φ :=
+  letI : HasCokernels (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
+    Abelian.has_cokernels
+  HasCokernels.has_colimit φ
 
 /-- Under the canonical base-change condition through degree `q - 1`, the degree-`q`
 base-change comparison is a monomorphism. -/
@@ -67,6 +71,9 @@ theorem higherMap_comp_eq_zero_of_injective
     higherMap f' h e g sq₂ q F ≫
         (Derived.higherDirectImage h q).map
           ((Abelian.inverseImage e).map ι) = 0 := sorry
+
+-- Use the same canonical cokernels as `higherCokernelMap`, locally to this file.
+attribute [local instance] higherMap_hasCokernel
 
 /-- The canonical morphism from the cokernel of a base-change comparison to the
 higher direct image of the underlying injective coefficient sheaf. -/

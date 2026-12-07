@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.ChainShift
@@ -52,14 +46,16 @@ def component (S : ShortComplex (ChainComplex C ℤ))
 `coordinate`. -/
 theorem component_comp_xIso (S : ShortComplex (ChainComplex C ℤ))
     (σ : ShortComplex.DegreewiseSplitting S) (n : ℤ) :
-    component S σ n ≫ (Shift.MinusOne.xIso S.X₁ n).hom = coordinate S σ n := sorry
+    component S σ n ≫ (Shift.MinusOne.xIso S.X₁ n).hom = coordinate S σ n := by
+  simp [component]
 
 /-- The components of the connecting map commute with the chain differentials. -/
 theorem comm (S : ShortComplex (ChainComplex C ℤ))
     (σ : ShortComplex.DegreewiseSplitting S) (i j : ℤ)
     (hij : (ComplexShape.down ℤ).Rel i j) :
     component S σ i ≫ (S.X₁⟦(-1 : ℤ)⟧).d i j =
-      S.X₃.d i j ≫ component S σ j := sorry
+      S.X₃.d i j ≫ component S σ j := by
+  sorry
 
 end homOfDegreewiseSplit
 
@@ -77,7 +73,7 @@ namespace homOfDegreewiseSplit
 theorem component_eq (S : ShortComplex (ChainComplex C ℤ))
     (σ : ShortComplex.DegreewiseSplitting S) (n : ℤ) :
     (ChainComplex.homOfDegreewiseSplit S σ).f n =
-      ChainComplex.homOfDegreewiseSplit.component S σ n := sorry
+      ChainComplex.homOfDegreewiseSplit.component S σ n := rfl
 
 end homOfDegreewiseSplit
 
@@ -87,7 +83,10 @@ end homOfDegreewiseSplit
 theorem homOfDegreewiseSplit_f (S : ShortComplex (ChainComplex C ℤ))
     (σ : ShortComplex.DegreewiseSplitting S) (n : ℤ) :
     (homOfDegreewiseSplit S σ).f n ≫ (Shift.MinusOne.xIso S.X₁ n).hom =
-      (σ n).s ≫ S.X₂.d n (n - 1) ≫ (σ (n - 1)).r := sorry
+      (σ n).s ≫ S.X₂.d n (n - 1) ≫ (σ (n - 1)).r := by
+  rw [homOfDegreewiseSplit.component_eq]
+  simp [homOfDegreewiseSplit.component, homOfDegreewiseSplit.coordinate]
+  rfl
 
 end
 
@@ -123,7 +122,10 @@ structure BoundaryHom (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T) 
 @[ext]
 theorem BoundaryHom.ext {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
     {p q : BoundaryHom σ τ} (hleft : p.left = q.left)
-    (hright : p.right = q.right) : p = q := sorry
+    (hright : p.right = q.right) : p = q := by
+  cases p
+  cases q
+  simp_all
 
 /-- The degree-`n` middle map induced by compatible maps on the outer terms of two degreewise
 split short complexes. -/
@@ -156,20 +158,38 @@ def middle (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
 theorem middle_f (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) (n : ℤ) :
-    (middle σ τ left right hboundary).f n = middleApp σ τ left right n := sorry
+    (middle σ τ left right hboundary).f n = middleApp σ τ left right n := rfl
 
+set_option backward.defeqAttrib.useBackward true in
 /-- The induced middle map makes the square on the first terms commute. -/
 theorem middle.comm₁₂ (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    left ≫ T.f = S.f ≫ middle σ τ left right hboundary := sorry
+    left ≫ T.f = S.f ≫ middle σ τ left right hboundary := by
+  ext n
+  have hf := (σ n).f_r
+  have hz := congrArg (fun f => f.f n) S.zero
+  dsimp at hf hz
+  change left.f n ≫ T.f.f n =
+    (S.degreewise n).f ≫ middleApp σ τ left right n
+  simp [middleApp, Preadditive.comp_add, ← Category.assoc, hf, hz]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The induced middle map makes the square on the third terms commute. -/
 theorem middle.comm₂₃ (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    middle σ τ left right hboundary ≫ T.g = S.g ≫ right := sorry
+    middle σ τ left right hboundary ≫ T.g = S.g ≫ right := by
+  ext n
+  have hs := (τ n).s_g
+  have hz := congrArg (fun f => f.f n) T.zero
+  dsimp at hs hz
+  change middleApp σ τ left right n ≫ (T.degreewise n).g = S.g.f n ≫ right.f n
+  simp [middleApp, Preadditive.add_comp, Category.assoc, hs, hz]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The induced middle map followed by the target retraction is the source retraction followed
 by the prescribed map on the first terms. -/
 @[reassoc (attr := simp), stacks 01A3 "middle map retraction formula"]
@@ -177,8 +197,16 @@ theorem middle.comp_retraction (σ : DegreewiseSplitting S) (τ : DegreewiseSpli
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) (n : ℤ) :
     (middle σ τ left right hboundary).f n ≫ (τ n).r =
-      (σ n).r ≫ left.f n := sorry
+      (σ n).r ≫ left.f n := by
+  have hf := (τ n).f_r
+  have hsr := (τ n).s_r
+  dsimp at hf hsr
+  change (τ n).s ≫ (τ n).r = (0 : T.X₃.X n ⟶ T.X₁.X n) at hsr
+  change middleApp σ τ left right n ≫ (τ n).r = (σ n).r ≫ left.f n
+  simp [middleApp, Preadditive.add_comp, Category.assoc, hf, hsr]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The source section followed by the induced middle map is the prescribed map on the third
 terms followed by the target section. -/
 @[reassoc (attr := simp), stacks 01A3 "middle map section formula"]
@@ -186,7 +214,13 @@ theorem middle.section_comp (σ : DegreewiseSplitting S) (τ : DegreewiseSplitti
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) (n : ℤ) :
     (σ n).s ≫ (middle σ τ left right hboundary).f n =
-      right.f n ≫ (τ n).s := sorry
+      right.f n ≫ (τ n).s := by
+  have hs := (σ n).s_g
+  have hsr := (σ n).s_r
+  dsimp at hs hsr
+  change (σ n).s ≫ (σ n).r = (0 : S.X₃.X n ⟶ S.X₁.X n) at hsr
+  change (σ n).s ≫ middleApp σ τ left right n = right.f n ≫ (τ n).s
+  simp [middleApp, Preadditive.comp_add, ← Category.assoc, hs, hsr]
 
 /-- A commuting square of connecting maps induces a morphism of the degreewise split short
 complexes. -/
@@ -205,28 +239,32 @@ def hom (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
 theorem hom.τ₁ (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    (hom σ τ left right hboundary).τ₁ = left := sorry
+    (hom σ τ left right hboundary).τ₁ = left := rfl
 
 /-- The middle component of the induced short-complex morphism is the canonical middle map. -/
 @[simp]
 theorem hom.τ₂ (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    (hom σ τ left right hboundary).τ₂ = middle σ τ left right hboundary := sorry
+    (hom σ τ left right hboundary).τ₂ = middle σ τ left right hboundary := rfl
 
 /-- The third component of the induced short-complex morphism is the prescribed right map. -/
 @[simp]
 theorem hom.τ₃ (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    (hom σ τ left right hboundary).τ₃ = right := sorry
+    (hom σ τ left right hboundary).τ₃ = right := rfl
 
 /-- The induced short-complex morphism respects the chosen splittings in every degree. -/
 @[stacks 01A3 "induced morphism respects degreewise splittings"]
 theorem hom.respects (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
-    (hom σ τ left right hboundary).RespectsDegreewiseSplittings σ τ := sorry
+    (hom σ τ left right hboundary).RespectsDegreewiseSplittings σ τ := by
+  intro n
+  constructor
+  · exact middle.comp_retraction σ τ left right hboundary n
+  · exact middle.section_comp σ τ left right hboundary n
 
 /-- A morphism respecting chosen degreewise splittings induces a commuting square between the
 associated connecting maps. -/
@@ -235,13 +273,41 @@ theorem boundaryCommSq (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     {φ : S ⟶ T} (respects : φ.RespectsDegreewiseSplittings σ τ) :
     BoundaryCommSq σ τ φ.τ₁ φ.τ₃ := sorry
 
+/-- A chain map on the middle terms satisfying the two short-complex squares and the two
+splitting equations is the induced middle map. -/
+theorem middle.unique (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
+    (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
+    (hboundary : BoundaryCommSq σ τ left right) (m : S.X₂ ⟶ T.X₂)
+    (hleft : S.f ≫ m = left ≫ T.f) (hright : m ≫ T.g = S.g ≫ right)
+    (respects : ∀ n,
+      m.f n ≫ (τ n).r = (σ n).r ≫ left.f n ∧
+        (σ n).s ≫ m.f n = right.f n ≫ (τ n).s) :
+    m = middle σ τ left right hboundary := sorry
+
+
 /-- A splitting-compatible short-complex morphism is determined by its maps on the outer terms. -/
 theorem hom.unique (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) (φ : S ⟶ T)
     (hleft : φ.τ₁ = left) (hright : φ.τ₃ = right)
     (respects : φ.RespectsDegreewiseSplittings σ τ) :
-    φ = hom σ τ left right hboundary := sorry
+    φ = hom σ τ left right hboundary := by
+  apply ShortComplex.hom_ext
+  · exact hleft
+  · simpa using (middle.unique σ τ left right hboundary φ.τ₂
+      (by simpa [hleft] using φ.comm₁₂.symm)
+      (by simpa [hright] using φ.comm₂₃)
+      (fun n ↦ ⟨by
+          have h := (respects n).1
+          dsimp [ShortComplex.degreewise, ShortComplex.map, Functor.mapShortComplex,
+            HomologicalComplex.eval] at h ⊢
+          simpa [hleft] using h,
+        by
+          have h := (respects n).2
+          dsimp [ShortComplex.degreewise, ShortComplex.map, Functor.mapShortComplex,
+            HomologicalComplex.eval] at h ⊢
+          simpa [hright] using h⟩))
+  · exact hright
 
 namespace BoundaryHom
 
@@ -265,38 +331,42 @@ def toHom {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
 /-- Extracting the left boundary map recovers the first component of the morphism. -/
 @[simp]
 theorem ofHom_left {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (φ : Hom σ τ) : (ofHom φ).left = φ.1.τ₁ := sorry
+    (φ : Hom σ τ) : (ofHom φ).left = φ.1.τ₁ := rfl
 
 /-- Extracting the right boundary map recovers the third component of the morphism. -/
 @[simp]
 theorem ofHom_right {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (φ : Hom σ τ) : (ofHom φ).right = φ.1.τ₃ := sorry
+    (φ : Hom σ τ) : (ofHom φ).right = φ.1.τ₃ := rfl
 
 /-- The first component of the extension is its prescribed left boundary map. -/
 @[simp]
 theorem toHom_τ₁ {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (p : BoundaryHom σ τ) : (toHom p).1.τ₁ = p.left := sorry
+    (p : BoundaryHom σ τ) : (toHom p).1.τ₁ = p.left := rfl
 
 /-- The middle component of the extension is the canonical middle map. -/
 @[simp]
 theorem toHom_τ₂ {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
     (p : BoundaryHom σ τ) :
-    (toHom p).1.τ₂ = middle σ τ p.left p.right p.comm := sorry
+    (toHom p).1.τ₂ = middle σ τ p.left p.right p.comm := rfl
 
 /-- The third component of the extension is its prescribed right boundary map. -/
 @[simp]
 theorem toHom_τ₃ {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (p : BoundaryHom σ τ) : (toHom p).1.τ₃ = p.right := sorry
+    (p : BoundaryHom σ τ) : (toHom p).1.τ₃ = p.right := rfl
 
 /-- Extending the boundary data of a splitting-compatible morphism recovers that morphism. -/
 @[simp]
 theorem toHom_ofHom {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (φ : Hom σ τ) : toHom (ofHom φ) = φ := sorry
+    (φ : Hom σ τ) : toHom (ofHom φ) = φ := by
+  apply Subtype.ext
+  change hom σ τ φ.1.τ₁ φ.1.τ₃ (ofHom φ).comm = φ.1
+  exact (hom.unique σ τ φ.1.τ₁ φ.1.τ₃ (ofHom φ).comm φ.1 rfl rfl φ.2).symm
 
 /-- Taking boundary data after its canonical extension recovers the original boundary data. -/
 @[simp]
 theorem ofHom_toHom {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
-    (p : BoundaryHom σ τ) : ofHom (toHom p) = p := sorry
+    (p : BoundaryHom σ τ) : ofHom (toHom p) = p := by
+  apply BoundaryHom.ext <;> rfl
 
 /-- Identity boundary data for a chosen degreewise splitting. -/
 @[stacks 01A3 "identity boundary data"]
@@ -313,25 +383,25 @@ def comp {R : ShortComplex (ChainComplex C ℤ)}
 
 /-- The left map of identity boundary data is the identity. -/
 @[simp]
-theorem id_left (σ : DegreewiseSplitting S) : (id σ).left = 𝟙 S.X₁ := sorry
+theorem id_left (σ : DegreewiseSplitting S) : (id σ).left = 𝟙 S.X₁ := rfl
 
 /-- The right map of identity boundary data is the identity. -/
 @[simp]
-theorem id_right (σ : DegreewiseSplitting S) : (id σ).right = 𝟙 S.X₃ := sorry
+theorem id_right (σ : DegreewiseSplitting S) : (id σ).right = 𝟙 S.X₃ := rfl
 
 /-- The left map of a composite is the composite of the left maps. -/
 @[simp]
 theorem comp_left {R : ShortComplex (ChainComplex C ℤ)}
     {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
     {υ : DegreewiseSplitting R} (p : BoundaryHom σ τ)
-    (q : BoundaryHom τ υ) : (comp p q).left = p.left ≫ q.left := sorry
+    (q : BoundaryHom τ υ) : (comp p q).left = p.left ≫ q.left := rfl
 
 /-- The right map of a composite is the composite of the right maps. -/
 @[simp]
 theorem comp_right {R : ShortComplex (ChainComplex C ℤ)}
     {σ : DegreewiseSplitting S} {τ : DegreewiseSplitting T}
     {υ : DegreewiseSplitting R} (p : BoundaryHom σ τ)
-    (q : BoundaryHom τ υ) : (comp p q).right = p.right ≫ q.right := sorry
+    (q : BoundaryHom τ υ) : (comp p q).right = p.right ≫ q.right := rfl
 
 end BoundaryHom
 
@@ -348,24 +418,13 @@ def homEquiv (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T) :
 /-- The classification equivalence sends a morphism to its boundary data. -/
 @[simp]
 theorem homEquiv_apply (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
-    (φ : Hom σ τ) : homEquiv σ τ φ = BoundaryHom.ofHom φ := sorry
+    (φ : Hom σ τ) : homEquiv σ τ φ = BoundaryHom.ofHom φ := rfl
 
 /-- The inverse classification equivalence canonically extends compatible boundary data. -/
 @[simp]
 theorem homEquiv_symm_apply (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
     (p : BoundaryHom σ τ) :
-    (homEquiv σ τ).symm p = BoundaryHom.toHom p := sorry
-
-/-- A chain map on the middle terms satisfying the two short-complex squares and the two
-splitting equations is the induced middle map. -/
-theorem middle.unique (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting T)
-    (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
-    (hboundary : BoundaryCommSq σ τ left right) (m : S.X₂ ⟶ T.X₂)
-    (hleft : S.f ≫ m = left ≫ T.f) (hright : m ≫ T.g = S.g ≫ right)
-    (respects : ∀ n,
-      m.f n ≫ (τ n).r = (σ n).r ≫ left.f n ∧
-        (σ n).s ≫ m.f n = right.f n ≫ (τ n).s) :
-    m = middle σ τ left right hboundary := sorry
+    (homEquiv σ τ).symm p = BoundaryHom.toHom p := rfl
 
 /-- Compatible maps on the outer terms extend uniquely to a splitting-compatible morphism of
 short complexes. -/
@@ -374,7 +433,11 @@ theorem hom.existsUnique (σ : DegreewiseSplitting S) (τ : DegreewiseSplitting 
     (left : S.X₁ ⟶ T.X₁) (right : S.X₃ ⟶ T.X₃)
     (hboundary : BoundaryCommSq σ τ left right) :
     ∃! φ : S ⟶ T,
-      φ.τ₁ = left ∧ φ.τ₃ = right ∧ φ.RespectsDegreewiseSplittings σ τ := sorry
+      φ.τ₁ = left ∧ φ.τ₃ = right ∧ φ.RespectsDegreewiseSplittings σ τ := by
+  refine ⟨hom σ τ left right hboundary,
+    ⟨rfl, rfl, hom.respects σ τ left right hboundary⟩, ?_⟩
+  intro φ hφ
+  exact hom.unique σ τ left right hboundary φ hφ.1 hφ.2.1 hφ.2.2
 
 /-- Compatible maps on the outer terms determine a unique middle chain map satisfying both
 short-complex squares and both splitting equations. -/
@@ -385,7 +448,14 @@ theorem middle.existsUnique (σ : DegreewiseSplitting S) (τ : DegreewiseSplitti
       S.f ≫ m = left ≫ T.f ∧ m ≫ T.g = S.g ≫ right ∧
         ∀ n,
           m.f n ≫ (τ n).r = (σ n).r ≫ left.f n ∧
-            (σ n).s ≫ m.f n = right.f n ≫ (τ n).s := sorry
+            (σ n).s ≫ m.f n = right.f n ≫ (τ n).s := by
+  refine ⟨middle σ τ left right hboundary,
+    ⟨(middle.comm₁₂ σ τ left right hboundary).symm,
+      middle.comm₂₃ σ τ left right hboundary,
+      fun n ↦ ⟨middle.comp_retraction σ τ left right hboundary n,
+        middle.section_comp σ τ left right hboundary n⟩⟩, ?_⟩
+  intro m hm
+  exact middle.unique σ τ left right hboundary m hm.1 hm.2.1 hm.2.2
 
 end
 
@@ -418,7 +488,7 @@ namespace splittingOfSection
 theorem section_eq (hS : S.ShortExact)
     (s : ∀ n : ℤ, S.X₃.X n ⟶ S.X₂.X n)
     (hs : ∀ n : ℤ, s n ≫ S.g.f n = 𝟙 (S.X₃.X n)) (n : ℤ) :
-    (hS.splittingOfSection s hs n).s = s n := sorry
+    (hS.splittingOfSection s hs n).s = s n := rfl
 
 end splittingOfSection
 

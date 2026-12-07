@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.KrullDimension.Equidimensional
@@ -28,7 +22,9 @@ namespace NormalizedDualizingComplex
 namespace RelativeTo
 
 /-- For an equidimensional finite-type scheme over a field, the cohomology sheaf in the
-dimension degree of a relative normalized dualizing complex is a dualizing module. -/
+dimension degree of a relative normalized dualizing complex is a dualizing module.
+The `RelativeTo` hypothesis includes the identification of the tensor underlying `HX`
+with the canonical K-flat derived tensor. -/
 theorem isDualizingModule_of_equidimensional
     {k : Type u} [Field k] (X : Scheme.FiniteTypeOver (Spec (CommRingCat.of k)))
     [TopologicalSpace.EquidimensionalSpace X.obj.left]

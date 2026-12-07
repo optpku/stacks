@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedComparison
@@ -70,13 +64,35 @@ def lisseEtaleAbelianLowerShriekDerived_comp_inverseImage
 /-- The derived lisse-étale module lower-shriek adjunction has invertible unit. -/
 instance lisseEtaleModuleLowerShriekDerived_unit_app_isIso
     (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}]
+    [hL : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology X) (K := X.etaleTopology)
+          (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hP : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)]
     (F : DerivedCategory (SheafOfModules.{z} (lisseEtaleStructureSheaf X))) :
     IsIso ((lisseEtaleInclusionDerivedLowerShriek.adjunction X).unit.app F) := sorry
 
 /-- Derived inverse image after lisse-étale module lower shriek is naturally
 isomorphic to the identity, by inversion of the adjunction unit. -/
 def lisseEtaleModuleLowerShriekDerived_comp_inverseImage
-    (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}] :
+    (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}]
+    [hL : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology X) (K := X.etaleTopology)
+          (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hP : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)] :
     lisseEtaleInclusionDerivedLowerShriek X ⋙
       lisseEtaleInclusionDerivedInverseImage X ≅ 𝟭 (RingedSite.Hom.ModuleDerived.{z} (lisseEtaleRingedSite X)) :=
   NatIso.ofComponents
@@ -124,13 +140,35 @@ def flatFppfAbelianLowerShriekDerived_comp_inverseImage
 /-- The derived flat-fppf module lower-shriek adjunction has invertible unit. -/
 instance flatFppfModuleLowerShriekDerived_unit_app_isIso
     (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}]
+    [hL : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+          (flatFppfInclusion X) (structureSheaf X)))]
+    [hP : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)]
     (F : DerivedCategory (SheafOfModules.{z} (flatFppfStructureSheaf X))) :
     IsIso ((flatFppfInclusionDerivedLowerShriek.adjunction X).unit.app F) := sorry
 
 /-- Derived inverse image after flat-fppf module lower shriek is naturally
 isomorphic to the identity, by inversion of the adjunction unit. -/
 def flatFppfModuleLowerShriekDerived_comp_inverseImage
-    (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}] :
+    (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}]
+    [hL : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+          (flatFppfInclusion X) (structureSheaf X)))]
+    [hP : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)] :
     flatFppfInclusionDerivedLowerShriek X ⋙
       flatFppfInclusionDerivedInverseImage X ≅ 𝟭 (RingedSite.Hom.ModuleDerived.{z} (flatFppfRingedSite X)) :=
   NatIso.ofComponents

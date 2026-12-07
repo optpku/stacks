@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded
@@ -38,7 +32,10 @@ an explicit comparison isomorphism. -/
 theorem exists_finiteFree_model (hK : K.IsPseudoCoherent) :
     ∃ (P : CochainComplex (ModuleCat R) ℤ)
       (e : DerivedCategory.Q.obj P ≅ K),
-      CochainComplex.minus (ModuleCat R) P ∧ P.IsTermwiseFiniteFree := sorry
+      CochainComplex.minus (ModuleCat R) P ∧ P.IsTermwiseFiniteFree := by
+  rcases hK with ⟨P, hbound, hfree, α, hα⟩
+  letI : IsIso α := hα
+  exact ⟨P, asIso α, hbound, hfree⟩
 /- Proof strategy: unfold the canonical pseudo-coherent derived-object predicate and extract its
 bounded-above finite-free representative, packaging the quasi-isomorphism as the displayed
 `DerivedCategory.Q.obj P ≅ K`. -/

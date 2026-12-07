@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap85.Definition_85_12_1_Cartesian
@@ -139,6 +133,7 @@ variable [∀ n, HasSheafify (J n).toGrothendieck AddCommGrpCat.{w}]
 
 variable (O : Sheaf (topology F J) RingCat.{w})
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]

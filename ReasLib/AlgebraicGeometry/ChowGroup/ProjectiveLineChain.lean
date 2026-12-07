@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup
@@ -16,6 +10,40 @@ open CategoryTheory TopologicalSpace
 noncomputable section
 
 universe u
+
+namespace AlgebraicGeometry.Scheme.PointClosure
+
+/-- A closed immersion identifies the reduced closure of any point with that of its image. -/
+theorem map_isIso_of_isClosedImmersion {Y Z : Scheme.{u}} (f : Y ⟶ Z)
+    [IsClosedImmersion f] (x : Y) : IsIso (map f x) := by
+  let g := Scheme.PointClosure.map f x
+  have hfac : g ≫ Scheme.PointClosure.ι (f x) = Scheme.PointClosure.ι x ≫ f :=
+    Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _
+  have hrange (Y : Scheme.{u}) (y : Y) :
+      Set.range (Scheme.PointClosure.ι y) = closure ({y} : Set Y) := by
+    exact Scheme.IdealSheafData.range_vanishingIdeal_subschemeι
+      (Scheme.PointClosure.closedSubset y)
+  letI : IsClosedImmersion (g ≫ Scheme.PointClosure.ι (f x)) := by
+    rw [hfac]
+    infer_instance
+  letI : IsClosedImmersion g :=
+    IsClosedImmersion.of_comp_isClosedImmersion g (Scheme.PointClosure.ι (f x))
+  have himage : Set.range (g ≫ Scheme.PointClosure.ι (f x)) =
+      Set.range (Scheme.PointClosure.ι (f x)) := by
+    rw [hfac]
+    change Set.range (f ∘ Scheme.PointClosure.ι x) = _
+    rw [Set.range_comp, hrange, hrange,
+      ← f.isClosedEmbedding.closure_image_eq, Set.image_singleton]
+  letI : Surjective g := ⟨by
+    intro y
+    obtain ⟨z, hz⟩ := himage.symm ▸ Set.mem_range_self y
+    exact ⟨z, (Scheme.PointClosure.ι (f x)).isClosedEmbedding.injective hz⟩⟩
+  letI : IsReduced (Scheme.PointClosure.scheme (f x)) :=
+    Scheme.IdealSheafData.vanishingIdeal_subscheme_isReduced
+      (Scheme.PointClosure.closedSubset (f x))
+  exact isIso_of_isClosedImmersion_of_surjective g
+
+end AlgebraicGeometry.Scheme.PointClosure
 
 namespace AlgebraicGeometry.ProjectiveLineChain
 
@@ -51,17 +79,40 @@ noncomputable def componentClosureFunctionFieldMap (j : ℕ) :
     (Scheme.Hom.map_genericPoint_eq_of_isDominant
       (Scheme.PointClosure.map (components j) (genericPoint (ProjectiveLine.scheme k))))
 
+/-- The closed component immersion identifies the reduced closures of the generic points. -/
+noncomputable def componentClosureIso [∀ j, IsClosedImmersion (components j)] (j : ℕ) :
+    Scheme.PointClosure.scheme (genericPoint (ProjectiveLine.scheme k)) ≅
+      Scheme.PointClosure.scheme ((components j).base
+        (genericPoint (ProjectiveLine.scheme k))) :=
+  letI := Scheme.PointClosure.map_isIso_of_isClosedImmersion (components j)
+    (genericPoint (ProjectiveLine.scheme k))
+  asIso (Scheme.PointClosure.map (components j) (genericPoint (ProjectiveLine.scheme k)))
+
+/-- The inverse function-field map comes from the inverse component-closure isomorphism. -/
+noncomputable def componentClosureFunctionFieldInverse
+    [∀ j, IsClosedImmersion (components j)] (j : ℕ) :
+    (Scheme.PointClosure.scheme (genericPoint (ProjectiveLine.scheme k))).functionField →+*
+      (Scheme.PointClosure.scheme
+        ((components j).base (genericPoint (ProjectiveLine.scheme k)))).functionField :=
+  (componentClosureIso k components j).inv.functionFieldMap
+    (by
+      apply IsGenericPoint.eq _ (genericPoint_spec _)
+      have h := (genericPoint_spec (Scheme.PointClosure.scheme
+        ((components j).base (genericPoint (ProjectiveLine.scheme k))))).image
+          (componentClosureIso k components j).inv.continuous
+      simpa only [Set.image_univ, (componentClosureIso k components j).inv.surjective.range_eq,
+        closure_univ] using h)
+
 /-- The coordinate function on a component, obtained as the canonical inverse image of `Y / X`
 under the function-field map induced by the component immersion. -/
 noncomputable def coordinateOnComponent [∀ j, IsClosedImmersion (components j)] (j : ℕ) :
     (Scheme.PointClosure.scheme
         ((components j).base (genericPoint (ProjectiveLine.scheme k)))).functionFieldˣ :=
-  Function.invFun
-    (Units.map (componentClosureFunctionFieldMap k components j).toMonoidHom)
+  Units.map (componentClosureFunctionFieldInverse k components j).toMonoidHom
     (Units.map (ProjectiveLine.pointClosureFunctionFieldMap k).toMonoidHom
       (ProjectiveLine.coordinateFunction k))
 
-/-- The chosen component coordinate pulls back to the standard coordinate `Y / X`. -/
+/-- The transported component coordinate pulls back to the standard coordinate `Y / X`. -/
 theorem coordinateOnComponent_spec [∀ j, IsClosedImmersion (components j)] (j : ℕ) :
     Units.map (componentClosureFunctionFieldMap k components j).toMonoidHom
         (coordinateOnComponent k components j) =

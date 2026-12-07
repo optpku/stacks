@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.TensorProduct.Derived.Bifunctor
@@ -20,6 +14,7 @@ universe u v w x y
 
 variable {R : Type u} [CommRing R]
 variable {A : CochainDGAlgebra.{u, x} R} {B : CochainDGAlgebra.{u, y} R}
+variable [∀ n : ℤ, Small.{v} (A.X n)]
 variable {N N' : DifferentialGradedBimodule.{u, w, x, y} A B}
 variable (f : N ⟶ N') (e : N ≅ N')
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.DerivedFinitenessCriterion
@@ -30,9 +24,7 @@ when every chain `p ⊆ q`, with `p ∉ T` and `q ∈ T`, satisfies
 #check
   (@CategoryTheory.ModuleCat.SupportedOn.cohomology_finite_iff_derivedDepth_add_quotientDim :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
-    [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizing)
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T) (s : ℤ)
     (K : D⁺[ModuleCat.isFinitePresentation A])
     (RΓ : ∀ p : PrimeSpectrum A,

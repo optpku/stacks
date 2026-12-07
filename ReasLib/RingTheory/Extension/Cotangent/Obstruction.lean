@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -45,8 +39,16 @@ def homDifferential {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
     ((Generators.naive (I := J)).toExtension.CotangentSpace →ₛₗ[φ.toRingHom] N) →ₗ[A]
       relationHom J φ N where
   toFun g := g.comp (Generators.naive (I := J)).toExtension.cotangentComplex
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by
+    intro f g
+    apply DFunLike.ext _ _
+    intro x
+    rfl
+  map_smul' := by
+    intro a f
+    apply DFunLike.ext _ _
+    intro x
+    rfl
 
 /-- Precomposition with `J/J² ⟶ ⊕ R d x_i` on Hom-spaces. -/
 def generatorToRelation {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
@@ -57,8 +59,16 @@ def generatorToRelation {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra �
     g.comp
       ((Generators.naive (I := J)).cotangentSpaceBasis.repr.toLinearMap ∘ₗ
         (Generators.naive (I := J)).toExtension.cotangentComplex)
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by
+    intro f g
+    apply DFunLike.ext _ _
+    intro x
+    rfl
+  map_smul' := by
+    intro a f
+    apply DFunLike.ext _ _
+    intro x
+    rfl
 
 /-- The Hom-coker value of a coefficient module along `φ`. -/
 def functorObj {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
@@ -87,7 +97,10 @@ theorem coefficientMap_id {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra
     (J : Ideal (MvPolynomial ι Λ)) (φ : (MvPolynomial ι Λ ⧸ J) →ₐ[Λ] A)
     (N : ModuleCat A) (x : functorObj J φ N) :
     coefficientMap J φ φ (AlgHom.id Λ A) (by ext; rfl) (LinearMap.id : N →ₗ[A] N) x = x :=
-  sorry
+  by
+    refine Submodule.Quotient.induction_on (LinearMap.range (homDifferential J φ N)) x ?_
+    intro y
+    rfl
 
 /-- Changes of coefficients respect composition. -/
 theorem coefficientMap_comp {Λ ι A B C : Type u}
@@ -105,7 +118,10 @@ theorem coefficientMap_comp {Λ ι A B C : Type u}
     coefficientMap J ψ χ τ hτ g (coefficientMap J φ ψ σ hσ f x) =
       coefficientMap J φ χ (τ.comp σ)
         (by rw [hτ, hσ]; rfl) (g.comp f) x :=
-  sorry
+  by
+    refine Submodule.Quotient.induction_on (LinearMap.range (homDifferential J φ N)) x ?_
+    intro y
+    rfl
 
 /-- Postcomposition over a fixed coefficient ring. -/
 private def functorMap {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
@@ -129,7 +145,18 @@ def functor {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
 /-- The cotangent Hom-cokernel functor is coefficient-ring linear. -/
 theorem functorModuleLinear {Λ ι A : Type u} [CommRing Λ] [CommRing A] [Algebra Λ A]
     (J : Ideal (MvPolynomial ι Λ)) (φ : (MvPolynomial ι Λ ⧸ J) →ₐ[Λ] A) :
-    (functor J φ).ModuleLinear A := sorry
+    (functor J φ).ModuleLinear A := by
+  refine { toAdditive := { map_add := ?_ }, toLinear := { map_smul := ?_ } }
+  · intro X Y f g
+    ext x
+    refine Submodule.Quotient.induction_on (LinearMap.range (homDifferential J φ X)) x ?_
+    intro y
+    rfl
+  · intro X Y f a
+    ext x
+    refine Submodule.Quotient.induction_on (LinearMap.range (homDifferential J φ X)) x ?_
+    intro y
+    rfl
 
 /-- The obstruction module `O_x(I)` as the Hom-coker of the presentation complex. -/
 public abbrev module {Λ ι A' A : Type u} [CommRing Λ] [CommRing A'] [CommRing A]
@@ -185,7 +212,7 @@ theorem relationMap_apply {Λ ι A' A : Type u} [CommRing Λ] [CommRing A'] [Com
     (a' : ι → A') (ha' : ∀ i, π (a' i) = φ ((Generators.naive (I := J)).val i))
     (f : (Generators.naive (I := J)).ker) :
     (relationMap π J φ a' ha' (Cotangent.mk f)).1 = aeval a' f.1 :=
-  sorry
+  rfl
 
 /-- The obstruction class of a choice of coordinate lifts. -/
 public def ofLifts {Λ ι A' A : Type u} [CommRing Λ] [CommRing A'] [CommRing A]
@@ -257,10 +284,9 @@ def kernelMap {Λ A' A B' B : Type u}
     (ρ : B' →ₐ[Λ] B) [ρ.toRingHom.IsSquareZeroExtension]
     (τ : A' →ₐ[Λ] B') (σ : A →ₐ[Λ] B)
     (hcomm : ρ.comp τ = σ.comp π) :
-    RingHom.SquareZeroExtension.KernelModule π.toRingHom →ₛₗ[σ.toRingHom] RingHom.SquareZeroExtension.KernelModule ρ.toRingHom where
-  toFun x := ⟨τ x.val, sorry⟩
-  map_add' := sorry
-  map_smul' := sorry
+    RingHom.SquareZeroExtension.KernelModule π.toRingHom →ₛₗ[σ.toRingHom] RingHom.SquareZeroExtension.KernelModule ρ.toRingHom :=
+  RingHom.SquareZeroExtension.kernelLinearMap τ.toRingHom σ.toRingHom
+    (congrArg AlgHom.toRingHom hcomm)
 
 /-- `kernelMap` is evaluation of the source-ring map on kernel elements. -/
 theorem kernelMap_apply {Λ A' A B' B : Type u}

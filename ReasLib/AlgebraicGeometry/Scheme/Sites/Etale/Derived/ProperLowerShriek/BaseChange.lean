@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Module
@@ -184,11 +178,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_leftVertical
     [(etaleModulePushforward f Λ).Additive]
     [(etaleModulePushforward f' Λ).Additive]
     [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
     [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
     [HasRightDerivedFunctor
@@ -218,11 +216,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_leftVertical_app
     [(etaleModulePushforward f Λ).Additive]
     [(etaleModulePushforward f' Λ).Additive]
     [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
     [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
     [HasRightDerivedFunctor
@@ -275,11 +277,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_rightVertical :
     ∀ [(etaleModulePushforward f₁ Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
@@ -353,11 +359,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_rightVertical_app :
     ∀ [(etaleModulePushforward f₁ Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
@@ -420,11 +430,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_top :
     ∀ [(etaleModulePushforward f' Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))],
     etaleDerivedPushforward f' ⋙
@@ -464,11 +478,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_top_app :
     ∀ [(etaleModulePushforward f' Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       (K : DerivedCategory (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ))),
@@ -506,11 +524,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_bottom :
     ∀ [(etaleModulePushforward f Λ).Additive]
       [(etaleModulePushforward f₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))],
     lowerShriekModuleDerived g' Λ ⋙
@@ -550,11 +572,15 @@ def etaleDerivedLowerShriekPushforward_baseChange_bottom_app :
     ∀ [(etaleModulePushforward f Λ).Additive]
       [(etaleModulePushforward f₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       (K : DerivedCategory (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ))),
@@ -608,19 +634,27 @@ theorem etaleDerivedLowerShriekPushforward_baseChange_natTrans :
       [(etaleModulePushforward f₁ Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
@@ -683,19 +717,27 @@ theorem etaleDerivedLowerShriekPushforward_baseChange :
       [(etaleModulePushforward f₁ Λ).Additive]
       [(etaleModulePushforward f'₁ Λ).Additive]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y.smallEtaleTopology X.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f' Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f').sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'.smallEtaleTopology X'.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y₁.smallEtaleTopology X₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived (etaleModulePushforward f'₁ Λ))
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback f'₁).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) Y'₁.smallEtaleTopology X'₁.smallEtaleTopology))
       (HomologicalComplex.quasiIso
         (Sheaf X'₁.smallEtaleTopology (ModuleCat.{u} Λ)) (ComplexShape.up ℤ))]
       [HasRightDerivedFunctor

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.Basic
@@ -35,6 +29,6 @@ instance localization_isCatenaryRing (M : Submonoid R) [IsCatenaryRing R] :
 /-- A localization of a universally catenary commutative ring is universally catenary. -/
 @[stacks 00NJ]
 instance localization_universallyCatenaryRing (M : Submonoid R)
-    [UniversallyCatenaryRing.{u, v} R] : UniversallyCatenaryRing.{u, v} (Localization M) := sorry
+    [UniversallyCatenaryRing R] : UniversallyCatenaryRing (Localization M) := sorry
 
 end

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Derivation.Stalk
@@ -103,7 +97,23 @@ theorem addMap_add (f : R ⟶ S) (x : X) (m n : source f x) :
 /-- The additive stalk comparison is linear over the target-ring stalk. -/
 theorem addMap_smul (f : R ⟶ S) (x : X) (r : S.stalk x) (m : source f x) :
     addMap f x (r • m) =
-      HSMul.hSMul (α := S.stalk x) (β := target f x) r (addMap f x m) := sorry
+      HSMul.hSMul (α := S.stalk x) (β := target f x) r (addMap f x m) := by
+  obtain ⟨U, hU, r, rfl⟩ := S.exists_germ_eq r
+  obtain ⟨V, hVU, hV, m, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq
+      (relativeDifferentials' f).presheaf m hU
+  rw [← S.germ_res_apply (homOfLE hVU) x hV r,
+    ← PresheafOfModules.germ_smul
+      (relativeDifferentials' f) x V hV,
+    show addMap f x _ = leg f x (op ⟨V, hV⟩) _ by
+      exact ConcreteCategory.congr_hom
+        (colimit.ι_desc (cocone f x) (op ⟨V, hV⟩)) _,
+    show addMap f x _ = leg f x (op ⟨V, hV⟩) _ by
+      exact ConcreteCategory.congr_hom
+        (colimit.ι_desc (cocone f x) (op ⟨V, hV⟩)) _]
+  exact (CommRingCat.KaehlerDifferential.map
+    (g' := S.germ V x hV)
+    (TopCat.Presheaf.stalkFunctor_map_germ V x hV f)).hom.map_smul _ _
 
 /-- The canonical comparison from the stalk of the sectionwise relative-differentials presheaf
 to the relative differentials of the morphism on stalk rings. -/
@@ -122,7 +132,12 @@ theorem comparison_germ_d (f : R ⟶ S) (x : X)
     comparison f x
         (TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx
           (CommRingCat.KaehlerDifferential.d r)) =
-      CommRingCat.KaehlerDifferential.d (S.germ U x hx r) := sorry
+      CommRingCat.KaehlerDifferential.d (S.germ U x hx r) := by
+  change addMap f x _ = _
+  rw [show addMap f x _ = leg f x (op ⟨U, hx⟩) _ by
+    exact ConcreteCategory.congr_hom
+      (colimit.ι_desc (cocone f x) (op ⟨U, hx⟩)) _]
+  exact leg_d f x (op ⟨U, hx⟩) r
 
 /-- The canonical comparison from the relative differentials of the stalk-ring morphism to the
 stalk of the sectionwise relative-differentials presheaf. -/
@@ -162,7 +177,50 @@ theorem comparisonInv_d_germ (f : R ⟶ S) (x : X)
 /-- The forward presheaf comparison followed by its inverse is the identity. -/
 @[simp]
 theorem comparison_comp_comparisonInv (f : R ⟶ S) (x : X) :
-    comparison f x ≫ comparisonInv f x = 𝟙 (source f x) := sorry
+    comparison f x ≫ comparisonInv f x = 𝟙 (source f x) := by
+  apply ModuleCat.hom_ext
+  ext m
+  obtain ⟨U, hx, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq
+    (relativeDifferentials' f).presheaf m
+  change comparisonInv f x (comparison f x
+    (TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx m)) = _
+  letI := (f.app (op U)).hom.toAlgebra
+  letI : Module (S.obj (op U)) ((relativeDifferentials' f).presheaf.obj (op U)) := by
+    change Module (S.obj (op U)) ((relativeDifferentials' f).obj (op U))
+    infer_instance
+  have hspan :
+      Submodule.span (S.obj (op U))
+          (Set.range (KaehlerDifferential.D (R.obj (op U))
+            (S.obj (op U)))) = ⊤ :=
+    KaehlerDifferential.span_range_derivation _ _
+  have hm : m ∈ Submodule.span (S.obj (op U))
+      (Set.range (KaehlerDifferential.D (R.obj (op U))
+        (S.obj (op U)))) := by
+    rw [hspan]
+    trivial
+  refine Submodule.span_induction
+    (p := fun m _ => comparisonInv f x (comparison f x
+      (TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx m)) =
+      TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx m)
+    ?_ ?_ ?_ ?_ hm
+  · rintro _ ⟨r, rfl⟩
+    change comparisonInv f x (comparison f x
+      (TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx
+        (CommRingCat.KaehlerDifferential.d r))) =
+      TopCat.Presheaf.germ (relativeDifferentials' f).presheaf U x hx
+        (CommRingCat.KaehlerDifferential.d r)
+    rw [comparison_germ_d, comparisonInv_d_germ]
+  · simpa only [map_zero]
+  · intro a b _ _ ha hb
+    simp only [map_add]
+    rw [ha, hb]
+  · intro a b _ hb
+    erw [PresheafOfModules.germ_smul]
+    rw [(comparison f x).hom.map_smul]
+    rw [(comparisonInv f x).hom.map_smul]
+    exact congrArg (fun z => (S.germ U x hx a) • z) hb
+
+
 
 /-- The inverse presheaf comparison followed by the forward comparison is the identity. -/
 @[simp]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -26,33 +20,33 @@ a finite filtered finite-projective object are finite and projective.
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits
-open scoped ZeroObject FilteredObject.Finite
+open scoped ZeroObject DecreasingFilteredObject.Finite
 
 universe u v
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {R : Type u} [Ring R]
 
 /-- A filtered left `R`-module is filtered finite projective when every associated
 graded piece is a finite projective `R`-module. -/
-class IsFilteredFiniteProjective (P : FilteredObject (ModuleCat.{v} R)) : Prop where
+class IsFilteredFiniteProjective (P : DecreasingFilteredObject (ModuleCat.{v} R)) : Prop where
   /-- Every graded piece of a filtered finite-projective object is finite projective. -/
   finiteProjective (p : ℤ) : Module.FiniteProjective R (P.gradedPiece p)
 
 /-- Filtered finite-projectivity is equivalent to finite projectivity of every
 associated graded piece. -/
-theorem isFilteredFiniteProjective_iff {P : FilteredObject (ModuleCat.{v} R)} :
+theorem isFilteredFiniteProjective_iff {P : DecreasingFilteredObject (ModuleCat.{v} R)} :
     IsFilteredFiniteProjective P ↔ ∀ p, Module.FiniteProjective R (P.gradedPiece p) :=
   ⟨fun h ↦ h.finiteProjective, fun h ↦ ⟨h⟩⟩
 
 /-- Filtered finite-projectivity transports across an isomorphism of filtered objects. -/
-theorem IsFilteredFiniteProjective.of_iso {P Q : FilteredObject (ModuleCat.{v} R)}
+theorem IsFilteredFiniteProjective.of_iso {P Q : DecreasingFilteredObject (ModuleCat.{v} R)}
     (e : P ≅ Q) (hQ : IsFilteredFiniteProjective Q) :
     IsFilteredFiniteProjective P := by
   refine ⟨fun p ↦ ?_⟩
   let e' : P.gradedPiece p ≅ Q.gradedPiece p := ((associatedGradedFunctor :
-    FilteredObject (ModuleCat.{v} R) ⥤ _) ⋙ GradedObject.eval p).mapIso e
+    DecreasingFilteredObject (ModuleCat.{v} R) ⥤ _) ⋙ GradedObject.eval p).mapIso e
   letI : Module.Finite R (Q.gradedPiece p) := (hQ.finiteProjective p).finite
   letI : Module.Projective R (Q.gradedPiece p) := (hQ.finiteProjective p).projective
   exact ⟨Module.Finite.equiv e'.symm.toLinearEquiv,
@@ -60,22 +54,22 @@ theorem IsFilteredFiniteProjective.of_iso {P Q : FilteredObject (ModuleCat.{v} R
 
 /-- The zero filtered module is filtered finite projective. -/
 noncomputable instance instIsFilteredFiniteProjectiveZero :
-    IsFilteredFiniteProjective (0 : FilteredObject (ModuleCat.{v} R)) := by
+    IsFilteredFiniteProjective (0 : DecreasingFilteredObject (ModuleCat.{v} R)) := by
   refine ⟨fun p ↦ ?_⟩
   let F := (associatedGradedFunctor :
-    FilteredObject (ModuleCat.{v} R) ⥤ _) ⋙ GradedObject.eval p
-  letI : Subsingleton ((0 : FilteredObject (ModuleCat.{v} R)).gradedPiece p) :=
+    DecreasingFilteredObject (ModuleCat.{v} R) ⥤ _) ⋙ GradedObject.eval p
+  letI : Subsingleton ((0 : DecreasingFilteredObject (ModuleCat.{v} R)).gradedPiece p) :=
     ModuleCat.subsingleton_of_isZero (F.map_isZero (isZero_zero _))
   exact ⟨inferInstance, inferInstance⟩
 
 /-- Graded pieces of a filtered finite-projective object are finite modules. -/
-instance instFinite_gradedPiece (P : FilteredObject (ModuleCat.{v} R))
+instance instFinite_gradedPiece (P : DecreasingFilteredObject (ModuleCat.{v} R))
     [IsFilteredFiniteProjective P] (p : ℤ) :
     Module.Finite R (P.gradedPiece p) :=
   (IsFilteredFiniteProjective.finiteProjective (P := P) p).finite
 
 /-- Graded pieces of a filtered finite-projective object are projective modules. -/
-instance instProjective_gradedPiece (P : FilteredObject (ModuleCat.{v} R))
+instance instProjective_gradedPiece (P : DecreasingFilteredObject (ModuleCat.{v} R))
     [IsFilteredFiniteProjective P] (p : ℤ) :
     Module.Projective R (P.gradedPiece p) :=
   (IsFilteredFiniteProjective.finiteProjective (P := P) p).projective
@@ -149,4 +143,4 @@ instance instProjective (P : category (ModuleCat.{v} R))
 
 end Finite
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

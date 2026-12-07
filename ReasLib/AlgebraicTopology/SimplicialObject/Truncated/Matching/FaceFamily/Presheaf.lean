@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.Matching.FaceFamily
@@ -31,6 +25,13 @@ namespace FaceFamily
 
 variable {n : ℕ} {U V W : SimplicialObject.Truncated C n}
 
+private theorem eq_of_app_eq {T : C} {F G : FaceFamily U T}
+    (h : F.app = G.app) : F = G := by
+  cases F
+  cases G
+  cases h
+  rfl
+
 /-- Precomposition along a morphism of test objects, bundled as the morphism used by the
 face-family presheaf. -/
 @[stacks 0186 "face-family presheaf precomposition map"]
@@ -41,13 +42,25 @@ def precompHom (U : SimplicialObject.Truncated C n) {X Y : Cᵒᵖ} (f : X ⟶ Y
 /-- The bundled precomposition map associated to an identity is the identity. -/
 @[stacks 0186 "face-family presheaf precomposition identity"]
 theorem precompHom_id (U : SimplicialObject.Truncated C n) (T : Cᵒᵖ) :
-    precompHom U (𝟙 T) = 𝟙 (FaceFamily U T.unop) := sorry
+    precompHom U (𝟙 T) = 𝟙 (FaceFamily U T.unop) := by
+  apply ConcreteCategory.hom_ext
+  intro F
+  apply eq_of_app_eq
+  funext i
+  dsimp [precompHom, FaceFamily.precomp]
+  simpa only [unop_id] using (Category.id_comp (F.app i))
 
 /-- Bundled precomposition maps preserve composition. -/
 @[stacks 0186 "face-family presheaf precomposition composition"]
 theorem precompHom_comp (U : SimplicialObject.Truncated C n)
     {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    precompHom U (f ≫ g) = precompHom U f ≫ precompHom U g := sorry
+    precompHom U (f ≫ g) = precompHom U f ≫ precompHom U g := by
+  apply ConcreteCategory.hom_ext
+  intro F
+  apply eq_of_app_eq
+  funext i
+  dsimp [precompHom, FaceFamily.precomp]
+  simpa only [unop_comp] using (Category.assoc g.unop f.unop (F.app i))
 
 /-- The presheaf of explicit matching face families associated to a truncated simplicial object. -/
 @[stacks 0186 "explicit matching face-family presheaf"]
@@ -60,13 +73,15 @@ def presheaf (U : SimplicialObject.Truncated C n) : Cᵒᵖ ⥤ Type v where
 /-- The explicit face-family presheaf evaluates to face families with the given test object. -/
 @[simp, stacks 0186 "explicit face-family presheaf object"]
 theorem presheaf_obj (U : SimplicialObject.Truncated C n) (T : C) :
-    (presheaf U).obj (op T) = FaceFamily U T := sorry
+    (presheaf U).obj (op T) = FaceFamily U T := by
+  have h : (presheaf U).obj (op T) = (presheaf U).obj (op T) := rfl
+  exact h.trans (by rfl)
 
 /-- The action of the explicit face-family presheaf is precomposition. -/
 @[simp, stacks 0186 "explicit face-family presheaf map"]
 theorem presheaf_map (U : SimplicialObject.Truncated C n) {X Y : Cᵒᵖ}
     (f : X ⟶ Y) (F : FaceFamily U X.unop) :
-    (presheaf U).map f F = F.precomp f.unop := sorry
+    (presheaf U).map f F = F.precomp f.unop := rfl
 
 /-- The component of the face-family presheaf map induced by a truncated simplicial morphism. -/
 @[stacks 0186 "explicit matching face-family presheaf-map component"]
@@ -79,7 +94,13 @@ def presheafMapApp (α : U ⟶ V) (T : Cᵒᵖ) :
 theorem presheafMapApp.naturality (α : U ⟶ V)
     {X Y : Cᵒᵖ} (f : X ⟶ Y) :
     (presheaf U).map f ≫ presheafMapApp α Y =
-      presheafMapApp α X ≫ (presheaf V).map f := sorry
+      presheafMapApp α X ≫ (presheaf V).map f := by
+  apply ConcreteCategory.hom_ext
+  intro F
+  apply eq_of_app_eq
+  funext i
+  change (f.unop ≫ F.app i) ≫ α.app _ = f.unop ≫ (F.app i ≫ α.app _)
+  exact Category.assoc _ _ _
 
 /-- A morphism of truncated simplicial objects induces a natural transformation between their
 explicit matching face-family presheaves. -/
@@ -91,18 +112,34 @@ def presheafMap (α : U ⟶ V) : presheaf U ⟶ presheaf V where
 /-- The natural transformation induced on face-family presheaves acts by coordinatewise mapping. -/
 @[simp, stacks 0186 "explicit face-family presheaf-map component"]
 theorem presheafMap_app (α : U ⟶ V) (T : Cᵒᵖ) (F : FaceFamily U T.unop) :
-    (presheafMap α).app T F = F.map α := sorry
+    (presheafMap α).app T F = F.map α := rfl
 
 /-- The face-family presheaf map associated to an identity is the identity natural
 transformation. -/
 @[simp, stacks 0186 "explicit face-family presheaf-map identity"]
 theorem presheafMap.id (U : SimplicialObject.Truncated C n) :
-    presheafMap (𝟙 U) = 𝟙 (presheaf U) := sorry
+    presheafMap (𝟙 U) = 𝟙 (presheaf U) := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro F
+  apply eq_of_app_eq
+  funext i
+  change F.app i ≫ 𝟙 _ = F.app i
+  exact Category.comp_id _
 
 /-- Face-family presheaf maps preserve composition. -/
 @[simp, stacks 0186 "explicit face-family presheaf-map composition"]
 theorem presheafMap.comp (α : U ⟶ V) (β : V ⟶ W) :
-    presheafMap (α ≫ β) = presheafMap α ≫ presheafMap β := sorry
+    presheafMap (α ≫ β) = presheafMap α ≫ presheafMap β := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro F
+  apply eq_of_app_eq
+  funext i
+  change F.app i ≫ (α.app _ ≫ β.app _) = (F.app i ≫ α.app _) ≫ β.app _
+  exact (Category.assoc _ _ _).symm
 
 namespace presheaf
 
@@ -119,13 +156,13 @@ def functor (level : ℕ) :
 /-- The face-family presheaf functor sends `U` to its explicit face-family presheaf. -/
 @[simp, stacks 0186 "face-family presheaf functor object"]
 theorem functor_obj (level : ℕ) (U : SimplicialObject.Truncated C level) :
-    (functor (C := C) level).obj U = FaceFamily.presheaf U := sorry
+    (functor (C := C) level).obj U = FaceFamily.presheaf U := rfl
 
 /-- The face-family presheaf functor sends a truncated simplicial map to the coordinatewise
 presheaf map. -/
 @[simp, stacks 0186 "face-family presheaf functor map"]
 theorem functor_map (level : ℕ) {U V : SimplicialObject.Truncated C level} (α : U ⟶ V) :
-    (functor (C := C) level).map α = FaceFamily.presheafMap α := sorry
+    (functor (C := C) level).map α = FaceFamily.presheafMap α := rfl
 
 end presheaf
 

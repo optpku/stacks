@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Representability
@@ -37,7 +31,6 @@ variable (model : ∀ (U : S.affineOpens) (d : ℕ),
 variable (hModel : ∀ U : S.affineOpens,
   AffineOpenSectionProj.IsAffineOpenSectionModel
     (sectionGrading U) 𝒜 U (model U))
-variable (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
 variable (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
   (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
 variable (sectionRestrict_spec :
@@ -53,14 +46,14 @@ variable (degreeToFunctor_base : ∀ d : { n : ℕ // 1 ≤ n },
   F.degreeToFunctor d ≫ baseMap = (F.degreeFunctor d).baseMap)
 variable (associatedToQuadruples : ∀ d : { n : ℕ // 1 ≤ n },
   (F.degreeFunctor d).IsAssociatedToQuadruples)
-variable (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec).Realization)
 
 /- Lemma 27.16.6 (`01NZ`): the relative projective scheme obtained from the affine-open gluing
 is isomorphic over `S` to the chosen scheme representing the relative projective functor. -/
 @[stacks 01NZ] #check
   (RelativeProjFunctor.nonempty_iso_over_of_realization_and_isRepresentedBy
-      𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
+      𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
       baseMap degreeToFunctor_base associatedToQuadruples R
       F.toFunctor.reprx IsRepresentedBy.of_isRepresentable :
     Over.mk R.toBase ≅

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -238,6 +232,14 @@ theorem mayerVietoris_triangle (hUV : U ⊔ V = ⊤) (K : DerivedCategory (Sheaf
       ((etaleDerivedRestriction (U ⊓ V).ι Λ).obj K)
     let F_U := etaleDerivedExtensionByZeroRestrict U.ι Λ ⋙ etaleDerivedLowerShriek X P
     let F_V := etaleDerivedExtensionByZeroRestrict V.ι Λ ⋙ etaleDerivedLowerShriek X P
+    letI : HasBinaryBiproduct
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_U)
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_V) :=
+      HasBinaryBiproducts.has_binary_biproduct _ _
     ∃ δ,
       Triangle.mk
           (eI.inv ≫ (mayerVietorisToBiprod X P U V Λ).app K ≫
@@ -273,6 +275,14 @@ theorem mayerVietoris_triangle_of_isGE_isTorsion (hUV : U ⊔ V = ⊤) {n : ℤ}
       ((etaleDerivedRestriction (U ⊓ V).ι Λ).obj K)
     let F_U := etaleDerivedExtensionByZeroRestrict U.ι Λ ⋙ etaleDerivedLowerShriek X P
     let F_V := etaleDerivedExtensionByZeroRestrict V.ι Λ ⋙ etaleDerivedLowerShriek X P
+    letI : HasBinaryBiproduct
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_U)
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_V) :=
+      HasBinaryBiproducts.has_binary_biproduct _ _
     ∃ δ,
       Triangle.mk
           (eI.inv ≫ (mayerVietorisToBiprod X P U V Λ).app K ≫
@@ -309,6 +319,14 @@ theorem mayerVietoris_triangle_of_isTorsion (hΛ : AddMonoid.IsTorsion Λ)
       ((etaleDerivedRestriction (U ⊓ V).ι Λ).obj K)
     let F_U := etaleDerivedExtensionByZeroRestrict U.ι Λ ⋙ etaleDerivedLowerShriek X P
     let F_V := etaleDerivedExtensionByZeroRestrict V.ι Λ ⋙ etaleDerivedLowerShriek X P
+    letI : HasBinaryBiproduct
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_U)
+        (((CategoryTheory.evaluation
+          (DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
+          (DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))).obj K).obj F_V) :=
+      HasBinaryBiproducts.has_binary_biproduct _ _
     ∃ δ,
       Triangle.mk
           (eI.inv ≫ (mayerVietorisToBiprod X P U V Λ).app K ≫

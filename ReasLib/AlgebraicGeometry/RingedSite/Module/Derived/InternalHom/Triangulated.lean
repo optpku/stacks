@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InternalHom.Bifunctor
@@ -256,11 +250,16 @@ instance sourceModelShiftMap_isIso (M N : max J O) (n : ℤ) :
     (modelShiftMap M (-n)) (modelShiftMap_quasiIso M (-n)) (injectiveModel N)
 
 /-- The target-variable derived shift comparison, with all maps fixed by actual cochain
-postcomposition, strict shift matrices and derived localization. -/
+postcomposition, strict shift matrices and derived localization. The model comparison uses
+its formal reverse edge in the localization, so its inverse data is explicit. -/
 def targetShiftIso (M N : max J O) (n : ℤ) :
     obj M (N⟦n⟧) ≅ (obj M N)⟦n⟧ :=
   (modelComparisonIso M (N⟦n⟧)).symm ≪≫
-    (asIso (targetModelShiftMap M N n)).symm ≪≫
+    (Localization.Construction.wIso
+      (W := HomologicalComplex.quasiIso (ringedSiteModuleCategory J O) (.up ℤ))
+      ((strictInternalHom.obj (op (injectiveModel M))).map (modelShiftMap N n))
+      (strictInternalHom_quasiIso_postcomp
+        (injectiveModel M) (modelShiftMap N n) (modelShiftMap_quasiIso N n))).symm ≪≫
     DerivedCategory.Q.mapIso
       (strictTargetShiftIso (injectiveModel M) (injectiveModel N) n) ≪≫
     (Functor.commShiftIso
@@ -269,11 +268,16 @@ def targetShiftIso (M N : max J O) (n : ℤ) :
     (shiftFunctor (max J O) n).mapIso (modelComparisonIso M N)
 
 /-- The source-variable derived shift comparison, using negative source shift and the
-coherent sign normalization of the strict cochain Hom. -/
+coherent sign normalization of the strict cochain Hom. Its model comparison uses the
+formal reverse edge of the actual precomposition map. -/
 def sourceShiftIso (M N : max J O) (n : ℤ) :
     obj (M⟦-n⟧) N ≅ (obj M N)⟦n⟧ :=
   (modelComparisonIso (M⟦-n⟧) N).symm ≪≫
-    asIso (sourceModelShiftMap M N n) ≪≫
+    Localization.Construction.wIso
+      (W := HomologicalComplex.quasiIso (ringedSiteModuleCategory J O) (.up ℤ))
+      ((strictInternalHom.map (modelShiftMap M (-n)).op).app (injectiveModel N))
+      (strictInternalHom_quasiIso_precomp
+        (modelShiftMap M (-n)) (modelShiftMap_quasiIso M (-n)) (injectiveModel N)) ≪≫
     DerivedCategory.Q.mapIso
       (strictSourceShiftIso (injectiveModel M) (injectiveModel N) n) ≪≫
     (Functor.commShiftIso

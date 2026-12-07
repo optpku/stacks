@@ -1,14 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.BaseChange
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.BoundedBelow
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pushforward.BoundedBelow
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.BaseChange.BoundedBelow
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Underlying
+public import ReasLib.Topology.Sheaf.Derived.BaseChange.BoundedBelow
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.Naturality
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.Composition.Plus
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Composition.BoundedBelow.Square.Exact
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -226,5 +225,125 @@ theorem app_naturality
     {K L : DerivedCategory.Plus X.Modules} (φ : K ⟶ L) :
     (source f g).map φ ≫ app sq L =
       app sq K ≫ (target g' f').map φ := sorry
+
+/-- Passing to the opens ringed sites identifies the underived base-change mates.  The square
+is the geometric pullback-composition square, viewed in the identical module categories. -/
+theorem underivedMap_eq_opensRingedSite
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq g' f' f g) :
+    BaseChange.map sq =
+      RingedSite.Hom.BaseChange.comparison
+        (RingedSpace.opensRingedSiteHom g') (RingedSpace.opensRingedSiteHom f')
+        (RingedSpace.opensRingedSiteHom f) (RingedSpace.opensRingedSiteHom g)
+        (BaseChange.pullbackIso sq).hom := rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The bounded-below base-change transformation for ringed spaces is the opens-site
+transformation.  Both sides use the geometric square of pullbacks and the canonical source
+comparison; the explicit invertibility proof on the site side contains no additional choice. -/
+@[stacks 02N7 "compatibility with opens-site base change", stacks 0736
+  "specialization to the opens site"]
+theorem map_eq_opensRingedSite
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    [RingedSpace.Hom.IsFlat g] [RingedSpace.Hom.IsFlat g']
+    (sq : CommSq g' f' f g) :
+    map sq =
+      RingedSite.Hom.DerivedBaseChange.BoundedBelow.map
+        (g' := RingedSpace.opensRingedSiteHom g')
+        (f' := RingedSpace.opensRingedSiteHom f')
+        (f := RingedSpace.opensRingedSiteHom f)
+        (g := RingedSpace.opensRingedSiteHom g)
+        (BaseChange.pullbackIso sq).hom (sourceComparison_isIso f g) := by
+  dsimp only [RingedSite.Hom.DerivedBaseChange.BoundedBelow.map]
+  rw [← underivedMap_eq_opensRingedSite sq]
+  simpa only [map, mapOfIso] using
+    (CategoryTheory.Functor.RightDerived.Composition.BoundedBelow.Square.Exact.mapOfIso_eq_map
+      (F := pushforward f) (G := RingedSpace.Hom.IsFlat.exactPullback g)
+      (I := RingedSpace.Hom.IsFlat.exactPullback g') (H := pushforward f')
+      (BaseChange.map sq) (sourceIso f g) (sourceComparison_isIso f g) rfl)
+
+namespace Underlying
+
+/-- The canonical exact forgetful functor, specialized from the opens ringed site. -/
+abbrev forgetExact (X : RingedSpace.{u}) :
+    X.Modules ⥤ₑ X.carrier.Sheaf AddCommGrpCat.{u} :=
+  RingedSite.Hom.underlyingAbelianSheafExactFunctor (RingedSpace.opensRingedSite X)
+
+/-- Passage to the underlying additive sheaf on bounded-below derived categories. -/
+abbrev forgetPlus (X : RingedSpace.{u}) :=
+  ExactFunctor.Derived.Plus.functor (forgetExact X)
+
+/-- The canonical map `f⁻¹ U(M) ⟶ U(f^* M)`. It is the mate of the identity compatibility
+of pushforward with forgetting scalars; for general coefficient rings it need not be invertible. -/
+def pullbackComparison {X Y : RingedSpace.{u}} (f : X ⟶ Y) :
+    (forgetExact Y).obj ⋙ TopCat.Sheaf.pullback AddCommGrpCat.{u} f.hom.base ⟶
+      pullback f ⋙ (forgetExact X).obj :=
+  ((mateEquiv (G := (forgetExact Y).obj) (H := (forgetExact X).obj)
+    (pullbackPushforwardAdjunction f)
+    (TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f.hom.base)).symm
+    (𝟙 (pushforward f ⋙ (forgetExact Y).obj))).natTrans
+
+/-- The bounded-below comparison of flat module pullback with additive-sheaf inverse image.
+It is obtained by deriving the displayed underived mate between exact composites. -/
+def pullbackComparisonPlus {X Y : RingedSpace.{u}} (f : X ⟶ Y)
+    [RingedSpace.Hom.IsFlat f] :
+    forgetPlus Y ⋙ ExactFunctor.Derived.Plus.functor (TopCat.Sheaf.exactPullback f.hom.base) ⟶
+      RingedSpace.moduleDerivedPullbackPlus f ⋙ forgetPlus X :=
+  (ExactFunctor.Derived.Plus.compFunctorIso (forgetExact Y)
+    (TopCat.Sheaf.exactPullback f.hom.base)).inv ≫
+      ExactFunctor.Derived.Plus.map
+        (F := (forgetExact Y).comp (TopCat.Sheaf.exactPullback f.hom.base))
+        (G := (RingedSpace.Hom.IsFlat.exactPullback f).comp (forgetExact X))
+        (ObjectProperty.homMk (pullbackComparison f)) ≫
+          (ExactFunctor.Derived.Plus.compFunctorIso
+            (RingedSpace.Hom.IsFlat.exactPullback f) (forgetExact X)).hom
+
+/-- The canonical bounded-below pushforward comparison after forgetting scalars. The generic
+exact-horizontal square constructs its maps from the underived identity; no inverse of an
+unproved forgetful comparison is selected. -/
+def pushforwardComparisonPlus {X Y : RingedSpace.{u}} (f : X ⟶ Y) :
+    RingedSpace.moduleDerivedPushforwardPlus f ⋙ forgetPlus Y ⟶
+      forgetPlus X ⋙ Functor.RightDerived.Bounded.functor
+        (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f.hom.base) :=
+  Exact.mapOfIso
+    (F := pushforward f) (G := forgetExact Y) (I := forgetExact X)
+    (H := TopCat.Sheaf.pushforward AddCommGrpCat.{u} f.hom.base)
+    (𝟙 (pushforward f ⋙ (forgetExact Y).obj)) Exact.sourceIso
+
+/-- The commutative square of underlying continuous maps. -/
+theorem commSq
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq g' f' f g) : CommSq g'.hom.base f'.hom.base f.hom.base g.hom.base :=
+  ⟨congrArg (fun k : X' ⟶ S ↦ k.hom.base) sq.w⟩
+
+/-- Flat module base change is compatible with additive-sheaf base change. The two paths
+start at `g⁻¹ U(Rf_* K)` and end at `R(f')_* U((g')^* K)`. The pullback comparisons retain
+extension of scalars, so the assertion also applies when the structure-sheaf pullback maps
+are not isomorphisms. The equation on `e.hom` is essential: an arbitrary source isomorphism
+could twist the additive-sheaf base-change transformation. -/
+@[stacks 02N7 "compatibility with additive-sheaf base change", stacks 09V6
+  "module-forgetting compatibility"]
+theorem map_compatibility
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    [RingedSpace.Hom.IsFlat g] [RingedSpace.Hom.IsFlat g']
+    (sq : CommSq g' f' f g)
+    (e : Functor.RightDerived.Bounded.functor
+      (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f.hom.base ⋙
+        TopCat.Sheaf.pullback AddCommGrpCat.{u} g.hom.base) ≅
+      TopCat.Sheaf.BoundedBaseChange.source f.hom.base g.hom.base)
+    (he : e.hom = TopCat.Sheaf.BoundedBaseChange.sourceComparison f.hom.base g.hom.base)
+    (K : DerivedCategory.Plus X.Modules) :
+    (ExactFunctor.Derived.Plus.functor (TopCat.Sheaf.exactPullback g.hom.base)).map
+        ((pushforwardComparisonPlus f).app K) ≫
+      (TopCat.Sheaf.BoundedBaseChange.mapOfIso (commSq sq) e).app ((forgetPlus X).obj K) ≫
+      (Functor.RightDerived.Bounded.functor
+        (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f'.hom.base)).map
+          ((pullbackComparisonPlus g').app K) =
+    (pullbackComparisonPlus g).app ((RingedSpace.moduleDerivedPushforwardPlus f).obj K) ≫
+      (forgetPlus S').map (app sq K) ≫
+      (pushforwardComparisonPlus f').app ((RingedSpace.moduleDerivedPullbackPlus g').obj K) :=
+  sorry
+
+end Underlying
 
 end AlgebraicGeometry.RingedSpace.Hom.BoundedBaseChange

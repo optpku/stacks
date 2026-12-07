@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Derivation
@@ -56,7 +50,7 @@ open scoped SheafOfModules.RingedSite
 theorem relativeDifferentials_def (φ : O₁ ⟶ O₂) :
     Ω(φ) =
       (PresheafOfModules.sheafification
-        (𝟙 (ringSheaf J O₂).obj)).obj (relativeDifferentials' φ.hom) := sorry
+        (𝟙 (ringSheaf J O₂).obj)).obj (relativeDifferentials' φ.hom) := rfl
 
 /-- The universal derivation `O₂ ⟶ Ω(φ)`. -/
 @[stacks 08RP "universal derivation"]
@@ -74,24 +68,50 @@ def relativeDifferentialDesc (φ : O₁ ⟶ O₂)
   (PresheafOfModules.sheafificationHomEquiv
     (𝟙 (ringSheaf J O₂).obj)).symm ((isUniversal' φ.hom).desc D)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The descended morphism factors the target derivation through the universal derivation. -/
 theorem relativeDifferentialDesc_fac (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)} (D : Der[φ ; F]) :
-    (relativeDifferential φ).postcomp (relativeDifferentialDesc φ D).val = D := sorry
+    (relativeDifferential φ).postcomp (relativeDifferentialDesc φ D).val = D := by
+  have h := (PresheafOfModules.sheafificationHomEquiv
+    (𝟙 (ringSheaf J O₂).obj)).apply_symm_apply ((isUniversal' φ.hom).desc D)
+  change (PresheafOfModules.sheafificationAdjunction
+    (𝟙 (ringSheaf J O₂).obj)).unit.app (relativeDifferentials' φ.hom) ≫
+      (relativeDifferentialDesc φ D).val = (isUniversal' φ.hom).desc D at h
+  ext X r
+  have hx := congrArg (fun k => k.app X ((derivation' φ.hom).d r)) h
+  change (relativeDifferentialDesc φ D).val.app X
+    (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 (ringSheaf J O₂).obj)).unit.app
+        (relativeDifferentials' φ.hom)).app X ((derivation' φ.hom).d r)) = D.d r
+  exact hx.trans (PresheafOfModules.Derivation.congr_d
+    ((isUniversal' φ.hom).fac D) r)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- A morphism out of `Ω(φ)` is determined by the induced derivation. -/
 theorem relativeDifferential_postcomp_injective (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)} ⦃f g : Ω(φ) ⟶ F⦄
     (h : (relativeDifferential φ).postcomp f.val =
       (relativeDifferential φ).postcomp g.val) :
-    f = g := sorry
+    f = g := by
+  apply (PresheafOfModules.sheafificationHomEquiv
+    (𝟙 (ringSheaf J O₂).obj)).injective
+  apply (isUniversal' φ.hom).postcomp_injective
+  ext X r
+  exact PresheafOfModules.Derivation.congr_d h r
 
 /-- The relative-differentials sheaf represents relative derivations into module sheaves. -/
 @[stacks 04BL, stacks 08RM "topological-space specialization"]
 theorem relativeDifferentials_representsDerivations (φ : O₁ ⟶ O₂)
     (F : SheafOfModules (ringSheaf J O₂)) (D : Der[φ ; F]) :
     ∃! f : Ω(φ) ⟶ F,
-      (relativeDifferential φ).postcomp f.val = D := sorry
+      (relativeDifferential φ).postcomp f.val = D := by
+  refine ⟨relativeDifferentialDesc φ D, relativeDifferentialDesc_fac φ D, ?_⟩
+  intro f hf
+  apply relativeDifferential_postcomp_injective φ
+  exact hf.trans (relativeDifferentialDesc_fac φ D).symm
 
 namespace RelativeDifferentials
 
@@ -101,7 +121,9 @@ theorem desc_postcomp_relativeDifferential (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)}
     (f : Ω(φ) ⟶ F) :
     relativeDifferentialDesc φ
-      ((relativeDifferential φ).postcomp f.val) = f := sorry
+      ((relativeDifferential φ).postcomp f.val) = f := by
+  apply relativeDifferential_postcomp_injective φ
+  exact relativeDifferentialDesc_fac φ _
 
 /-- Morphisms from relative differentials are equivalent to relative derivations. -/
 @[stacks 04BL, stacks 08RM "Hom--derivation equivalence"]
@@ -119,7 +141,7 @@ derivation. -/
 theorem homEquiv_apply (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)}
     (f : Ω(φ) ⟶ F) :
-    homEquiv φ F f = (relativeDifferential φ).postcomp f.val := sorry
+    homEquiv φ F f = (relativeDifferential φ).postcomp f.val := rfl
 
 /-- The representing equivalence evaluates on a section by applying the target morphism to the
 universal differential. -/
@@ -128,13 +150,13 @@ theorem homEquiv_apply_d (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)}
     (f : Ω(φ) ⟶ F) (X : Cᵒᵖ) (r : O₂.obj.obj X) :
     (homEquiv φ F f).d r =
-      f.val.app X (((relativeDifferential φ).app X).d r) := sorry
+      f.val.app X (((relativeDifferential φ).app X).d r) := rfl
 
 /-- The inverse map of the representing equivalence is universal descent. -/
 @[simp]
 theorem homEquiv_symm_apply (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)} (D : Der[φ ; F]) :
-    (homEquiv φ F).symm D = relativeDifferentialDesc φ D := sorry
+    (homEquiv φ F).symm D = relativeDifferentialDesc φ D := rfl
 
 /-- The descended morphism has the prescribed value on universal differential generators. -/
 @[simp]
@@ -142,7 +164,8 @@ theorem homEquiv_symm_apply_d (φ : O₁ ⟶ O₂)
     {F : SheafOfModules (ringSheaf J O₂)} (D : Der[φ ; F])
     (X : Cᵒᵖ) (r : O₂.obj.obj X) :
     ((homEquiv φ F).symm D).val.app X
-        (((relativeDifferential φ).app X).d r) = D.d r := sorry
+        (((relativeDifferential φ).app X).d r) = D.d r := by
+  exact PresheafOfModules.Derivation.congr_d (relativeDifferentialDesc_fac φ D) r
 
 /-- The representing equivalence is natural in the target module sheaf. -/
 theorem homEquiv_comp (φ : O₁ ⟶ O₂)
@@ -150,14 +173,21 @@ theorem homEquiv_comp (φ : O₁ ⟶ O₂)
     (f : Ω(φ) ⟶ F) :
     homEquiv φ G (f ≫ g) =
       (SheafOfModules.RelativeDerivation.functor φ).map g
-        (homEquiv φ F f) := sorry
+        (homEquiv φ F f) := by
+  ext X r
+  rfl
 
 /-- Universal descent commutes with postcomposition in the target module sheaf. -/
 @[simp]
 theorem relativeDifferentialDesc_postcomp (φ : O₁ ⟶ O₂)
     {F G : SheafOfModules (ringSheaf J O₂)} (D : Der[φ ; F]) (g : F ⟶ G) :
     relativeDifferentialDesc φ (D.postcomp g.val) =
-      relativeDifferentialDesc φ D ≫ g := sorry
+      relativeDifferentialDesc φ D ≫ g := by
+  apply relativeDifferential_postcomp_injective φ
+  rw [relativeDifferentialDesc_fac]
+  ext X r
+  exact congrArg (fun x => g.val.app X x)
+    (PresheafOfModules.Derivation.congr_d (relativeDifferentialDesc_fac φ D) r).symm
 
 /-- Relative differentials corepresent the functor of relative derivations. -/
 @[stacks 04BL, stacks 08RM "corepresented relative derivations"]
@@ -181,13 +211,13 @@ theorem representingIso_hom_app (φ : O₁ ⟶ O₂)
     (F : SheafOfModules (ringSheaf J O₂))
     (f : Ω(φ) ⟶ F) :
     (representingIso φ).hom.app F f =
-      (relativeDifferential φ).postcomp f.val := sorry
+      (relativeDifferential φ).postcomp f.val := rfl
 
 /-- The inverse component of the natural representing isomorphism is universal descent. -/
 @[simp]
 theorem representingIso_inv_app (φ : O₁ ⟶ O₂)
     (F : SheafOfModules (ringSheaf J O₂)) (D : Der[φ ; F]) :
-    (representingIso φ).inv.app F D = relativeDifferentialDesc φ D := sorry
+    (representingIso φ).inv.app F D = relativeDifferentialDesc φ D := rfl
 
 end RelativeDifferentials
 

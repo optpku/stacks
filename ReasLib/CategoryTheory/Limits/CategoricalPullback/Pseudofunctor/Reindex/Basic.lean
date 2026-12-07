@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.IndexedFunctor
@@ -76,7 +70,8 @@ theorem Pullback.Reindex.functor.obj.fst
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
     (Pullback.Reindex.functor L R f |>.obj P).fst =
-      (F.map f.op.toLoc).toFunctor.obj P.fst := sorry
+      (F.map f.op.toLoc).toFunctor.obj P.fst := by
+  rfl
 
 /-- The right object component of pointwise pullback reindexing. -/
 @[simp]
@@ -84,7 +79,8 @@ theorem Pullback.Reindex.functor.obj.snd
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
     (Pullback.Reindex.functor L R f |>.obj P).snd =
-      (G.map f.op.toLoc).toFunctor.obj P.snd := sorry
+      (G.map f.op.toLoc).toFunctor.obj P.snd := by
+  rfl
 
 /-- The structural isomorphism of a reindexed pointwise-pullback object is obtained by applying
 the middle pseudofunctor and conjugating by the two indexed-naturality comparisons. -/
@@ -95,7 +91,13 @@ theorem Pullback.Reindex.functor.obj.iso
     (Pullback.Reindex.functor L R f |>.obj P).iso =
       (L.naturality f).app P.fst ≪≫
         (H.map (u.map f).op.toLoc).toFunctor.mapIso P.iso ≪≫
-        (R.naturality f).symm.app P.snd := sorry
+        (R.naturality f).symm.app P.snd := by
+  apply Iso.ext
+  change (𝟙 _ ≫ (L.naturality f).hom.app P.fst ≫ 𝟙 _ ≫
+    (H.map (u.map f).op.toLoc).toFunctor.map P.iso.hom ≫ 𝟙 _ ≫
+    (R.naturality f).inv.app P.snd ≫ 𝟙 _) = _
+  simp only [Category.id_comp, Category.comp_id]
+  rfl
 
 /-- The forward structural map of a reindexed pullback object is obtained by applying the
 middle pseudofunctor and the two indexed-naturality comparisons. -/
@@ -106,7 +108,11 @@ theorem Pullback.Reindex.functor.obj.iso.hom
     (Pullback.Reindex.functor L R f |>.obj P).iso.hom =
       (L.naturality f).hom.app P.fst ≫
         (H.map (u.map f).op.toLoc).toFunctor.map P.iso.hom ≫
-        (R.naturality f).inv.app P.snd := sorry
+        (R.naturality f).inv.app P.snd := by
+  change (𝟙 _ ≫ (L.naturality f).hom.app P.fst ≫ 𝟙 _ ≫
+    (H.map (u.map f).op.toLoc).toFunctor.map P.iso.hom ≫ 𝟙 _ ≫
+    (R.naturality f).inv.app P.snd ≫ 𝟙 _) = _
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The inverse structural map of a reindexed pullback object is obtained by applying the
 middle pseudofunctor and the inverse indexed-naturality comparisons. -/
@@ -117,7 +123,11 @@ theorem Pullback.Reindex.functor.obj.iso.inv
     (Pullback.Reindex.functor L R f |>.obj P).iso.inv =
       (R.naturality f).hom.app P.snd ≫
         (H.map (u.map f).op.toLoc).toFunctor.map P.iso.inv ≫
-        (L.naturality f).inv.app P.fst := sorry
+        (L.naturality f).inv.app P.fst := by
+  change ((((((𝟙 _ ≫ (R.naturality f).hom.app P.snd) ≫ 𝟙 _) ≫
+    (H.map (u.map f).op.toLoc).toFunctor.map P.iso.inv) ≫ 𝟙 _) ≫
+    (L.naturality f).inv.app P.fst) ≫ 𝟙 _) = _
+  simp only [Category.id_comp, Category.comp_id, Category.assoc]
 
 /-- The left morphism component of pointwise pullback reindexing. -/
 @[simp]
@@ -126,7 +136,8 @@ theorem Pullback.Reindex.functor.map.fst
     {U V : C} (f : V ⟶ U)
     {P Q : (L.app U) ⊡ (R.app U)} (φ : P ⟶ Q) :
     (Pullback.Reindex.functor L R f |>.map φ).fst =
-      (F.map f.op.toLoc).toFunctor.map φ.fst := sorry
+      (F.map f.op.toLoc).toFunctor.map φ.fst := by
+  rfl
 
 /-- The right morphism component of pointwise pullback reindexing. -/
 @[simp]
@@ -135,35 +146,40 @@ theorem Pullback.Reindex.functor.map.snd
     {U V : C} (f : V ⟶ U)
     {P Q : (L.app U) ⊡ (R.app U)} (φ : P ⟶ Q) :
     (Pullback.Reindex.functor L R f |>.map φ).snd =
-      (G.map f.op.toLoc).toFunctor.map φ.snd := sorry
+      (G.map f.op.toLoc).toFunctor.map φ.snd := by
+  rfl
 
 /-- The forward component of the first-projection comparison is the identity. -/
 @[simp]
 theorem Pullback.Reindex.fstIso.hom.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
-    (Pullback.Reindex.fstIso L R f).hom.app P = 𝟙 _ := sorry
+    (Pullback.Reindex.fstIso L R f).hom.app P = 𝟙 _ := by
+  rfl
 
 /-- The inverse component of the first-projection comparison is the identity. -/
 @[simp]
 theorem Pullback.Reindex.fstIso.inv.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
-    (Pullback.Reindex.fstIso L R f).inv.app P = 𝟙 _ := sorry
+    (Pullback.Reindex.fstIso L R f).inv.app P = 𝟙 _ := by
+  rfl
 
 /-- The forward component of the second-projection comparison is the identity. -/
 @[simp]
 theorem Pullback.Reindex.sndIso.hom.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
-    (Pullback.Reindex.sndIso L R f).hom.app P = 𝟙 _ := sorry
+    (Pullback.Reindex.sndIso L R f).hom.app P = 𝟙 _ := by
+  rfl
 
 /-- The inverse component of the second-projection comparison is the identity. -/
 @[simp]
 theorem Pullback.Reindex.sndIso.inv.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
-    (Pullback.Reindex.sndIso L R f).inv.app P = 𝟙 _ := sorry
+    (Pullback.Reindex.sndIso L R f).inv.app P = 𝟙 _ := by
+  rfl
 
 end Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.LocallyFree
@@ -31,13 +25,23 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Finite local freeness makes the fiber-rank function locally constant. -/
 instance instIsFiberRankLocallyConstantOfIsFiniteLocallyFree
-    (E : X.Modules) [E.IsFiniteLocallyFree] : E.IsFiberRankLocallyConstant := sorry
+    (E : X.Modules) [E.IsFiniteLocallyFree] : E.IsFiberRankLocallyConstant := by
+  letI : E.IsQuasicoherent := SheafOfModules.IsLocallyFree.isQuasicoherent E
+  have h : FiniteTypeStalkwiseFreeRankLocallyConstant E :=
+    (finiteTypeStalkwiseFreeRankLocallyConstant_iff_isFiniteLocallyFree E).mpr
+      (show E.IsFiniteLocallyFree from inferInstance)
+  exact h.toIsFiberRankLocallyConstant
 
 /-- The locus on which a finite locally free module has fiber rank `r` is clopen. -/
 theorem fiberFinrank_isClopen (E : X.Modules) [E.IsFiniteLocallyFree] (r : ℕ) :
-    IsClopen {x : X | E.fiberFinrank x = r} := sorry
+    IsClopen {x : X | E.fiberFinrank x = r} := by
+  have h : IsLocallyConstant (fiberRank E) :=
+    (isFiberRankLocallyConstant_iff E).mp (inferInstance : E.IsFiberRankLocallyConstant)
+  simpa only [LocallyRingedSpace.Modules.fiberRank, Nat.cast_inj] using
+    h.isClopen_fiber (r : ℤ)
 
 /-- The clopen locus on which a finite locally free module has fiber rank `r`. -/
 noncomputable def rankClopen (E : X.Modules) [E.IsFiniteLocallyFree] (r : ℕ) : Clopens X :=
@@ -45,16 +49,32 @@ noncomputable def rankClopen (E : X.Modules) [E.IsFiniteLocallyFree] (r : ℕ) :
 
 /-- Membership in `rankClopen E r` means that the fiber rank is `r`. -/
 theorem mem_rankClopen (E : X.Modules) [E.IsFiniteLocallyFree] (r : ℕ) (x : X) :
-    x ∈ rankClopen E r ↔ E.fiberFinrank x = r := sorry
+    x ∈ rankClopen E r ↔ E.fiberFinrank x = r := Iff.rfl
 
 /-- The clopen rank loci of a finite locally free module cover the scheme. -/
 theorem rankClopen_iSup (E : X.Modules) [E.IsFiniteLocallyFree] :
-    iSup (fun r : ℕ ↦ (rankClopen E r).toOpens) = ⊤ := sorry
+    iSup (fun r : ℕ ↦ (rankClopen E r).toOpens) = ⊤ := by
+  apply top_unique
+  intro x _
+  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨E.fiberFinrank x, rfl⟩
+
+/-- On a quasi-compact scheme only finitely many rank branches are nonempty.
+The index set still includes rank zero; no constant-rank or nonempty-base assumption is needed. -/
+theorem rankClopen_finite_nonempty [CompactSpace X]
+    (E : X.Modules) [E.IsFiniteLocallyFree] :
+    Set.Finite {r : ℕ | (rankClopen E r : Set X).Nonempty} := by
+  change (Set.range E.fiberFinrank).Finite
+  apply IsLocallyConstant.range_finite
+  exact IsLocallyConstant.iff_isOpen_fiber.mpr fun r ↦ (fiberFinrank_isClopen E r).isOpen
 
 /-- Distinct clopen rank loci of a finite locally free module are disjoint. -/
 theorem rankClopen_pairwiseDisjoint (E : X.Modules) [E.IsFiniteLocallyFree] :
     Pairwise (fun r s : ℕ ↦
-      Disjoint (rankClopen E r : Set X) (rankClopen E s : Set X)) := sorry
+      Disjoint (rankClopen E r : Set X) (rankClopen E s : Set X)) := by
+  intro r s hrs
+  apply Set.disjoint_left.mpr
+  intro x hx hy
+  exact hrs (hx.symm.trans hy)
 
 /-- Rank loci commute with pullback along locally finite-type morphisms. -/
 theorem rankClopen_pullback {Y : Scheme.{u}} (E : X.Modules) [E.IsFiniteLocallyFree]

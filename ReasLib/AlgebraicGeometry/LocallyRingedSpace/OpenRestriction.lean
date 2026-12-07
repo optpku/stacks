@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
@@ -43,23 +37,33 @@ namespace homOfLE
 smaller inclusion into the ambient locally ringed space. -/
 @[reassoc (attr := simp), stacks 01HI]
 theorem comp_ofRestrict {X : LocallyRingedSpace.{u}} {U V : Opens X} (h : U ≤ V) :
-    homOfLE h ≫ X.ofRestrict V.isOpenEmbedding = X.ofRestrict U.isOpenEmbedding := sorry
+    homOfLE h ≫ X.ofRestrict V.isOpenEmbedding = X.ofRestrict U.isOpenEmbedding := by
+  exact IsOpenImmersion.lift_fac _ _ _
 
 /-- A morphism between nested open restrictions is an open immersion. -/
 @[stacks 01HI "nested restriction is an open immersion"]
 instance isOpenImmersion {X : LocallyRingedSpace.{u}} {U V : Opens X} (h : U ≤ V) :
-    IsOpenImmersion (homOfLE h) := sorry
+    IsOpenImmersion (homOfLE h) := by
+  unfold homOfLE IsOpenImmersion.lift
+  have := IsOpenImmersion.pullback_snd_isIso_of_range_subset
+    (X.ofRestrict V.isOpenEmbedding) (X.ofRestrict U.isOpenEmbedding)
+    (fun _ ⟨y, hy⟩ ↦ ⟨⟨y.1, h y.2⟩, hy⟩)
+  infer_instance
 
 /-- The morphism from an open restriction to itself is the identity. -/
 @[simp, stacks 01HI]
 theorem refl {X : LocallyRingedSpace.{u}} (U : Opens X) :
-    homOfLE (le_rfl : U ≤ U) = 𝟙 _ := sorry
+    homOfLE (le_rfl : U ≤ U) = 𝟙 _ := by
+  apply (cancel_mono (X.ofRestrict U.isOpenEmbedding)).1
+  simp
 
 /-- Morphisms between nested open restrictions compose according to transitivity of inclusion. -/
 @[simp, stacks 01HI]
 theorem comp {X : LocallyRingedSpace.{u}} {U V W : Opens X}
     (hUV : U ≤ V) (hVW : V ≤ W) :
-    homOfLE hUV ≫ homOfLE hVW = homOfLE (hUV.trans hVW) := sorry
+    homOfLE hUV ≫ homOfLE hVW = homOfLE (hUV.trans hVW) := by
+  apply (cancel_mono (X.ofRestrict W.isOpenEmbedding)).1
+  simp
 
 end homOfLE
 
@@ -79,13 +83,15 @@ noncomputable abbrev overlapToRight {X : LocallyRingedSpace.{u}} (U V : Opens X)
 @[reassoc (attr := simp), stacks 01HI]
 theorem overlapToLeft_fac {X : LocallyRingedSpace.{u}} (U V : Opens X) :
     overlapToLeft U V ≫ X.ofRestrict U.isOpenEmbedding =
-      X.ofRestrict (U ⊓ V).isOpenEmbedding := sorry
+      X.ofRestrict (U ⊓ V).isOpenEmbedding := by
+  exact homOfLE.comp_ofRestrict _
 
 /-- Composing `overlapToRight U V` with the inclusion into `X` gives the inclusion of `U ⊓ V`. -/
 @[reassoc (attr := simp), stacks 01HI]
 theorem overlapToRight_fac {X : LocallyRingedSpace.{u}} (U V : Opens X) :
     overlapToRight U V ≫ X.ofRestrict V.isOpenEmbedding =
-      X.ofRestrict (U ⊓ V).isOpenEmbedding := sorry
+      X.ofRestrict (U ⊓ V).isOpenEmbedding := by
+  exact homOfLE.comp_ofRestrict _
 
 end AlgebraicGeometry.LocallyRingedSpace
 
@@ -114,14 +120,17 @@ theorem isOpenRestriction_iff (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (fUV : X.restrict U.isOpenEmbedding ⟶ Y.restrict V.isOpenEmbedding) :
     f.IsOpenRestriction U V fUV ↔
       fUV ≫ Y.ofRestrict V.isOpenEmbedding =
-        X.ofRestrict U.isOpenEmbedding ≫ f := sorry
+        X.ofRestrict U.isOpenEmbedding ≫ f := by
+  rfl
 
 /-- The composite from `X|_U` to `Y` has image in `V` when `U ≤ f⁻¹(V)`. -/
 @[stacks 01HI "restriction range condition"]
 theorem restrictToOpen.range_subset (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (hUV : U ≤ f.preimageOpen V) :
     Set.range ((X.ofRestrict U.isOpenEmbedding ≫ f).base) ⊆
-      Set.range (Y.ofRestrict V.isOpenEmbedding).base := sorry
+      Set.range (Y.ofRestrict V.isOpenEmbedding).base := by
+  rintro _ ⟨x, hx⟩
+  exact ⟨⟨f.base x.1, hUV x.2⟩, hx⟩
 
 /-- The canonical restriction of a morphism on a source open through an arbitrary target open
 immersion containing its image. -/
@@ -145,7 +154,8 @@ theorem fac
     (hU : Set.range ((X.ofRestrict U.isOpenEmbedding ≫ f).base) ⊆
       Set.range j.base) :
     f.restrictToOpenImmersion U j hU ≫ j =
-      X.ofRestrict U.isOpenEmbedding ≫ f := sorry
+      X.ofRestrict U.isOpenEmbedding ≫ f := by
+  exact IsOpenImmersion.lift_fac _ _ _
 
 /-- A factorization through the same target open immersion is the canonical restriction. -/
 @[stacks 01HI "restriction through an open immersion uniqueness"]
@@ -156,7 +166,8 @@ theorem unique
       Set.range j.base)
     {g : X.restrict U.isOpenEmbedding ⟶ T}
     (hg : g ≫ j = X.ofRestrict U.isOpenEmbedding ≫ f) :
-    g = f.restrictToOpenImmersion U j hU := sorry
+    g = f.restrictToOpenImmersion U j hU := by
+  exact IsOpenImmersion.lift_uniq _ _ _ g hg
 
 end restrictToOpenImmersion
 
@@ -176,13 +187,15 @@ namespace restrictToOpen
 theorem fac (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (hUV : U ≤ f.preimageOpen V) :
     f.restrictToOpen U V hUV ≫ Y.ofRestrict V.isOpenEmbedding =
-      X.ofRestrict U.isOpenEmbedding ≫ f := sorry
+      X.ofRestrict U.isOpenEmbedding ≫ f := by
+  exact restrictToOpenImmersion.fac _ _ _ _
 
 /-- The canonical restriction satisfies the open-restriction relation. -/
 @[stacks 01HI]
 theorem isOpenRestriction (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (hUV : U ≤ f.preimageOpen V) :
-    f.IsOpenRestriction U V (f.restrictToOpen U V hUV) := sorry
+    f.IsOpenRestriction U V (f.restrictToOpen U V hUV) := by
+  exact fac f U V hUV
 
 /-- Every restriction satisfying the ambient factorization is the canonical restriction. -/
 @[stacks 01HI "canonical restriction uniqueness"]
@@ -190,7 +203,8 @@ theorem unique (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (hUV : U ≤ f.preimageOpen V)
     {fUV : X.restrict U.isOpenEmbedding ⟶ Y.restrict V.isOpenEmbedding}
     (hfUV : f.IsOpenRestriction U V fUV) :
-    fUV = f.restrictToOpen U V hUV := sorry
+    fUV = f.restrictToOpen U V hUV := by
+  exact restrictToOpenImmersion.unique _ _ _ _ hfUV
 
 /-- A morphism carrying `U` into `V` has a unique restriction between the
 corresponding open subspaces. -/
@@ -198,7 +212,9 @@ corresponding open subspaces. -/
 theorem existsUnique (f : X ⟶ Y) (U : Opens X) (V : Opens Y)
     (hUV : U ≤ f.preimageOpen V) :
     ∃! fUV : X.restrict U.isOpenEmbedding ⟶ Y.restrict V.isOpenEmbedding,
-      f.IsOpenRestriction U V fUV := sorry
+      f.IsOpenRestriction U V fUV := by
+  exact ⟨f.restrictToOpen U V hUV, isOpenRestriction f U V hUV,
+    fun _ hg ↦ unique f U V hUV hg⟩
 
 end restrictToOpen
 
@@ -207,30 +223,37 @@ end restrictToOpen
 theorem IsOpenRestriction.eq {f : X ⟶ Y} {U : Opens X} {V : Opens Y}
     {fUV gUV : X.restrict U.isOpenEmbedding ⟶ Y.restrict V.isOpenEmbedding}
     (hf : f.IsOpenRestriction U V fUV) (hg : f.IsOpenRestriction U V gUV) :
-    fUV = gUV := sorry
+    fUV = gUV := by
+  apply (cancel_mono (Y.ofRestrict V.isOpenEmbedding)).1
+  exact hf.trans hg.symm
 
 /-- The canonical morphism between nested restrictions is the restriction of the identity
 morphism on the ambient locally ringed space. -/
 @[stacks 01HI]
 theorem IsOpenRestriction.homOfLE {U V : Opens X} (h : U ≤ V) :
-    IsOpenRestriction (𝟙 X) U V (LocallyRingedSpace.homOfLE h) := sorry
+    IsOpenRestriction (𝟙 X) U V (LocallyRingedSpace.homOfLE h) := by
+  dsimp only [IsOpenRestriction]
+  simpa using LocallyRingedSpace.homOfLE.comp_ofRestrict h
 
 /-- Inclusion `U ≤ V` induces inclusion into the inverse image of `V` under the identity. -/
 @[stacks 01HI]
 theorem preimageOpen.le_id {U V : Opens X} (h : U ≤ V) :
-    U ≤ preimageOpen (𝟙 X) V := sorry
+    U ≤ preimageOpen (𝟙 X) V := by
+  exact h
 
 /-- The inverse image of an open along the identity is the same open. -/
 @[simp, stacks 01HI "identity inverse-image open"]
 theorem preimageOpen.id (V : Opens X) :
-    preimageOpen (𝟙 X) V = V := sorry
+    preimageOpen (𝟙 X) V = V := by
+  rfl
 
 /-- Restricting the identity morphism along `U ≤ V` is the canonical morphism between the two
 open restrictions. -/
 @[simp, stacks 01HI]
 theorem restrictToOpen.id {U V : Opens X} (h : U ≤ V) :
     restrictToOpen (𝟙 X) U V (preimageOpen.le_id h) =
-      LocallyRingedSpace.homOfLE h := sorry
+      LocallyRingedSpace.homOfLE h := by
+  exact (restrictToOpen.unique _ _ _ _ (IsOpenRestriction.homOfLE h)).symm
 
 /-- Compatible inclusions remain compatible after composition. -/
 @[stacks 01HI]
@@ -238,13 +261,16 @@ theorem preimageOpen.comp_le
     {Z : LocallyRingedSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     {U : Opens X} {V : Opens Y} {W : Opens Z}
     (hUV : U ≤ f.preimageOpen V) (hVW : V ≤ g.preimageOpen W) :
-    U ≤ (f ≫ g).preimageOpen W := sorry
+    U ≤ (f ≫ g).preimageOpen W := by
+  intro x hx
+  exact hVW (hUV hx)
 
 /-- Inverse-image opens compose contravariantly with locally ringed-space morphisms. -/
 @[simp, stacks 01HI "composition of inverse-image opens"]
 theorem preimageOpen.comp
     {Z : LocallyRingedSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (W : Opens Z) :
-    (f ≫ g).preimageOpen W = f.preimageOpen (g.preimageOpen W) := sorry
+    (f ≫ g).preimageOpen W = f.preimageOpen (g.preimageOpen W) := by
+  rfl
 
 /-- The composite of restrictions is a restriction of the composite ambient morphism. -/
 @[stacks 01HI]
@@ -255,7 +281,9 @@ theorem IsOpenRestriction.comp
     {gVW : Y.restrict V.isOpenEmbedding ⟶ Z.restrict W.isOpenEmbedding}
     (hf : f.IsOpenRestriction U V fUV)
     (hg : g.IsOpenRestriction V W gVW) :
-    (f ≫ g).IsOpenRestriction U W (fUV ≫ gVW) := sorry
+    (f ≫ g).IsOpenRestriction U W (fUV ≫ gVW) := by
+  dsimp only [IsOpenRestriction] at hf hg ⊢
+  rw [Category.assoc, hg, ← Category.assoc, hf, Category.assoc]
 
 /-- Restriction of a composite agrees with composition of the canonical restrictions. -/
 @[reassoc, stacks 01HI]
@@ -265,7 +293,10 @@ theorem restrictToOpen.comp
     (hUV : U ≤ f.preimageOpen V) (hVW : V ≤ g.preimageOpen W) :
     f.restrictToOpen U V hUV ≫ g.restrictToOpen V W hVW =
       (f ≫ g).restrictToOpen U W
-        (preimageOpen.comp_le f g hUV hVW) := sorry
+        (preimageOpen.comp_le f g hUV hVW) := by
+  exact restrictToOpen.unique _ _ _ _
+    ((restrictToOpen.isOpenRestriction f U V hUV).comp
+      (restrictToOpen.isOpenRestriction g V W hVW))
 
 /-- The canonical restriction of `f` to the inverse image of `V`. -/
 @[stacks 01HI "restriction to an inverse-image open"]
@@ -280,12 +311,14 @@ namespace restrictToPreimageOpen
 @[reassoc (attr := simp), stacks 01HI]
 theorem fac (f : X ⟶ Y) (V : Opens Y) :
     f.restrictToPreimageOpen V ≫ Y.ofRestrict V.isOpenEmbedding =
-      X.ofRestrict (f.preimageOpen V).isOpenEmbedding ≫ f := sorry
+      X.ofRestrict (f.preimageOpen V).isOpenEmbedding ≫ f := by
+  exact restrictToOpen.fac _ _ _ _
 
 /-- The inverse-image restriction satisfies its canonical open-restriction specification. -/
 @[stacks 01HI]
 theorem isOpenRestriction (f : X ⟶ Y) (V : Opens Y) :
-    f.IsOpenRestriction (f.preimageOpen V) V (f.restrictToPreimageOpen V) := sorry
+    f.IsOpenRestriction (f.preimageOpen V) V (f.restrictToPreimageOpen V) := by
+  exact restrictToOpen.isOpenRestriction _ _ _ _
 
 /-- Any morphism satisfying the inverse-image restriction specification is canonical. -/
 @[stacks 01HI "inverse-image restriction uniqueness"]
@@ -293,7 +326,8 @@ theorem unique (f : X ⟶ Y) (V : Opens Y)
     {fV : X.restrict (f.preimageOpen V).isOpenEmbedding ⟶
       Y.restrict V.isOpenEmbedding}
     (hfV : f.IsOpenRestriction (f.preimageOpen V) V fV) :
-    fV = f.restrictToPreimageOpen V := sorry
+    fV = f.restrictToPreimageOpen V := by
+  exact restrictToOpen.unique _ _ _ _ hfV
 
 /-- Successive inverse-image restrictions agree with restriction of a composite. -/
 @[reassoc, stacks 01HI]
@@ -301,14 +335,16 @@ theorem comp
     {Z : LocallyRingedSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     (W : Opens Z) :
     f.restrictToPreimageOpen (g.preimageOpen W) ≫ g.restrictToPreimageOpen W =
-      (f ≫ g).restrictToPreimageOpen W := sorry
+      (f ≫ g).restrictToPreimageOpen W := by
+  exact restrictToOpen.comp f g _ _ _ le_rfl le_rfl
 
 /-- The inverse-image open `f⁻¹(V)` has a unique restriction morphism to `V`. -/
 @[stacks 01HI "restriction to an inverse-image open"]
 theorem existsUnique (f : X ⟶ Y) (V : Opens Y) :
     ∃! fV : X.restrict (f.preimageOpen V).isOpenEmbedding ⟶
         Y.restrict V.isOpenEmbedding,
-      f.IsOpenRestriction (f.preimageOpen V) V fV := sorry
+      f.IsOpenRestriction (f.preimageOpen V) V fV := by
+  exact restrictToOpen.existsUnique _ _ _ le_rfl
 
 end restrictToPreimageOpen
 

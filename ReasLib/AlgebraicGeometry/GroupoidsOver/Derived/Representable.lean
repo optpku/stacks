@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.ULift
@@ -23,6 +17,10 @@ A representing equivalence restricts to affine sites and induces a ringed-topos
 comparison. Its derived inverse image identifies the quasi-coherent category
 with sectionwise small cohomology with the native derived quasi-coherent category
 of the representing algebraic space.
+
+`canonicalQCComparison` also states the unrestricted comparison at coefficient
+universe `u + 1`, specifying the forward functor by the affine restriction and
+the right-derived small étale restriction, without choosing its witnesses.
 -/
 
 @[expose] public section
@@ -85,6 +83,7 @@ def affineSiteFunctor_toScheme :
 abbrev affineRingedSite (Y : GroupoidsOver S) : RingedSite.{u + 1, u, u + 1} :=
   RingedSite.ofCommRingSheaf.{u + 1, u, u + 1} ⊥ (affineStructureSheaf Y)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The structure-presheaf map of `affineSiteFunctor`, obtained by transporting
 universe-lifted global sections along the realization isomorphism. -/
 def affineStructureSheafPresheafMap :
@@ -94,7 +93,16 @@ def affineStructureSheafPresheafMap :
     (forget₂ CommRingCat.{u + 1} RingCat.{u + 1}).map
       (CommRingCat.universeLift.{u, u + 1}.map
         ((affineSiteFunctor_toScheme F X e).inv.app U.unop).appTop)
-  naturality := sorry
+  naturality U V f := by
+    let T := Scheme.Γ ⋙ CommRingCat.universeLift.{u, u + 1} ⋙
+      forget₂ CommRingCat.{u + 1} RingCat.{u + 1}
+    change T.map (((affineSiteFunctor F X e ⋙ affineToOver X ⋙ Over.forget S).map f.unop).op) ≫
+        T.map (((affineSiteFunctor_toScheme F X e).inv.app V.unop).op) =
+      T.map (((affineSiteFunctor_toScheme F X e).inv.app U.unop).op) ≫
+        T.map (((AlgebraicSpace.affineEtaleToScheme F).map f.unop).op)
+    have h := congrArg (fun g ↦ T.map g.op)
+      ((affineSiteFunctor_toScheme F X e).inv.naturality f.unop)
+    simpa only [op_comp, Functor.map_comp] using h.symm
 
 /-- Restriction along the affine representing comparison has pointwise right
 Kan extensions for presheaves in the coefficient universe. -/
@@ -288,6 +296,110 @@ theorem qcEquivalence_inverse :
           (AlgebraicSpace.DerivedQCoh.affineQCEquivalence F).functor ⋙
             (toAffineQCEquivalence F X e).inverse :=
   rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Restriction of coefficients along the realization of an affine étale
+object. This uses the displayed realization isomorphism, whose two scheme
+maps are already specified, rather than selecting an inverse ring map. -/
+def affineRestrictionStructureMap :
+    (AlgebraicSpace.DerivedQCoh.affineChaoticRingedSite F).structureSheaf.obj ⟶
+      (affineSiteFunctor F X e).op ⋙ (affineRingedSite X).structureSheaf.obj where
+  app U :=
+    (forget₂ CommRingCat.{u + 1} RingCat.{u + 1}).map
+      (CommRingCat.universeLift.{u, u + 1}.map
+        ((affineSiteFunctor_toScheme F X e).hom.app U.unop).appTop)
+  naturality U V f := by
+    let T := Scheme.Γ ⋙ CommRingCat.universeLift.{u, u + 1} ⋙
+      forget₂ CommRingCat.{u + 1} RingCat.{u + 1}
+    change T.map (((AlgebraicSpace.affineEtaleToScheme F).map f.unop).op) ≫
+        T.map (((affineSiteFunctor_toScheme F X e).hom.app V.unop).op) =
+      T.map (((affineSiteFunctor_toScheme F X e).hom.app U.unop).op) ≫
+        T.map (((affineSiteFunctor F X e ⋙ affineToOver X ⋙ Over.forget S).map f.unop).op)
+    have h := congrArg (fun g ↦ T.map g.op)
+      ((affineSiteFunctor_toScheme F X e).hom.naturality f.unop)
+    simpa only [op_comp, Functor.map_comp] using h.symm
+
+/-- The underived functor underlying the comparison `G` in the proof of
+0H0K: restrict along the specified affine étale inclusion and its map on
+global sections. Both module objects and module morphisms are precomposed
+with `affineSiteFunctor`; no derived-existence certificate is used. -/
+def affineRestrictionModules :
+    RingedSite.ModuleCat.{u + 1} (affineRingedSite X) ⥤
+      RingedSite.ModuleCat.{u + 1}
+        (AlgebraicSpace.DerivedQCoh.affineChaoticRingedSite F) where
+  obj M :=
+    { val := (PresheafOfModules.pushforward
+        (affineRestrictionStructureMap F X e)).obj M.val
+      isSheaf := Presheaf.isSheaf_bot _ }
+  map f := ⟨(PresheafOfModules.pushforward
+    (affineRestrictionStructureMap F X e)).map f.val⟩
+
+/-- Restriction of modules is computed by the explicit presheaf pushforward. -/
+theorem affineRestrictionModules_obj_val
+    (M : RingedSite.ModuleCat.{u + 1} (affineRingedSite X)) :
+    ((affineRestrictionModules F X e).obj M).val =
+      (PresheafOfModules.pushforward
+        (affineRestrictionStructureMap F X e)).obj M.val := rfl
+
+/-- On a module morphism, restriction is the specified precomposition map. -/
+theorem affineRestrictionModules_map_val
+    {M N : RingedSite.ModuleCat.{u + 1} (affineRingedSite X)} (f : M ⟶ N) :
+    ((affineRestrictionModules F X e).map f).val =
+      (PresheafOfModules.pushforward
+        (affineRestrictionStructureMap F X e)).map f.val := rfl
+
+instance affineRestrictionModules_additive :
+    (affineRestrictionModules F X e).Additive where
+  map_add := by intros; rfl
+
+/-- The specified affine restriction applied on the homotopy category,
+then followed by localization. This involves no choice of a derived functor. -/
+def affineRestrictionToDerived :
+    RingedSite.Hom.ModuleHomotopy.{u + 1} (affineRingedSite X) ⥤
+      AlgebraicSpace.DerivedQCoh.affineChaoticDerived F :=
+  (affineRestrictionModules F X e).mapHomotopyCategory (ComplexShape.up ℤ) ⋙
+    RingedSite.Hom.moduleLocalization.{u + 1}
+      (AlgebraicSpace.DerivedQCoh.affineChaoticRingedSite F)
+
+/-- Stacks 0H0K, with both sides in coefficient universe `u + 1`.
+
+`D` is the localization of the explicitly specified exact affine restriction,
+and `G` is its restriction to all of `QC X`. The other leg `R` is the right
+derived functor of the specified restriction from small étale module sheaves
+to affine objects; `H` is its restriction to quasi-coherent objects. Finally
+`E.functor ⋙ H ≅ G` specifies the canonical comparison with the genuine
+small étale `D_QCoh`. The two localization/derived universal properties and
+full faithfulness of `H` characterize the comparison up to natural isomorphism.
+All witnesses remain quantified inside this proposition: no inverse or derived
+functor is selected from the admitted proof. -/
+theorem canonicalQCComparison
+    {S : Scheme.{u}} (F : AlgebraicSpace S) (X : GroupoidsOver S)
+    (e : F.toGroupoids ≌ X) :
+    ∃ (D : RingedSite.Hom.ModuleDerived.{u + 1} (affineRingedSite X) ⥤
+          AlgebraicSpace.DerivedQCoh.affineChaoticDerived F)
+      (G : QC X ⥤ AlgebraicSpace.DerivedQCoh.UnrestrictedAffineQC F)
+      (R : RingedSite.Hom.ModuleDerived.{u + 1} (AlgebraicSpace.commRingedSiteLift F) ⥤
+          AlgebraicSpace.DerivedQCoh.affineChaoticDerived F)
+      (α : AlgebraicSpace.DerivedQCoh.smallEtaleAffineRestrictionToDerived F ⟶
+        RingedSite.Hom.moduleLocalization.{u + 1}
+          (AlgebraicSpace.commRingedSiteLift F) ⋙ R),
+      Nonempty (RingedSite.Hom.moduleLocalization.{u + 1} (affineRingedSite X) ⋙ D ≅
+        affineRestrictionToDerived F X e) ∧
+      Nonempty (QC.inclusion X ⋙ D ≅
+        G ⋙ (ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
+          (AlgebraicSpace.DerivedQCoh.affineChaoticStructureSheaf F)).ι) ∧
+      G.IsEquivalence ∧
+      R.IsRightDerivedFunctor α
+          (RingedSite.Hom.ModuleQis.{u + 1} (AlgebraicSpace.commRingedSiteLift F)) ∧
+      ∃ (H : AlgebraicSpace.DerivedQCoh.WithLargeCoefficients F ⥤
+          AlgebraicSpace.DerivedQCoh.UnrestrictedAffineQC F),
+        H.IsEquivalence ∧
+        Nonempty ((AlgebraicSpace.DerivedQCoh.largeCoefficientProperty F).ι ⋙ R ≅
+          H ⋙ (ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
+            (AlgebraicSpace.DerivedQCoh.affineChaoticStructureSheaf F)).ι) ∧
+        ∃ (E : RLinear.TriangulatedEquivalence ℤ (QC X)
+            (AlgebraicSpace.DerivedQCoh.WithLargeCoefficients F)),
+          Nonempty (E.functor ⋙ H ≅ G) := sorry
 
 end AlgebraicGeometry.GroupoidsOver
 

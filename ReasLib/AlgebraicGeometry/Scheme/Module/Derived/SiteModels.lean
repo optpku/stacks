@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Closure
@@ -42,7 +36,7 @@ theorem liftedOpensRingSheaf_def (X : Scheme.{u}) :
     liftedOpensRingSheaf X =
       (Scheme.smallZariskiSheafEquiv X RingCat.{u + 1}).functor.obj
         (ringSheaf.{u + 1, u, u + 1} (SmallStandardTopology.topology .zariski X)
-          (AssociatedModule.smallCommStructureSheaf .zariski X)) := sorry
+          (AssociatedModule.smallCommStructureSheaf .zariski X)) := rfl
 
 /-- The opens of `X` equipped with the lifted structure sheaf used by all four presentations. -/
 noncomputable abbrev liftedOpensRingedSite (X : Scheme.{u}) : RingedSite.{u, u, u + 1} :=
@@ -73,31 +67,40 @@ noncomputable def liftedSmallZariskiRingedSiteHom (X : Scheme.{u}) :
 
 /-- The base functor of the lifted comparison is the canonical functor from opens. -/
 theorem liftedSmallZariskiRingedSiteHom_base (X : Scheme.{u}) :
-    (liftedSmallZariskiRingedSiteHom X).base = Scheme.smallZariskiOpenFunctor X := sorry
+    (liftedSmallZariskiRingedSiteHom X).base = Scheme.smallZariskiOpenFunctor X := rfl
 
-/-- The quasi-coherent cohomology property on the lifted opens presentation. -/
+/-- Quasi-coherent cohomology with `u`-small sections on the lifted opens presentation. -/
 abbrev opensProperty (X : Scheme.{u}) : ObjectProperty
     (RingedSite.Hom.ModuleDerived.{u + 1} (liftedOpensRingedSite X)) :=
   -- Select the sliced-opens instances at the lifted coefficient universe.
   letI := TopCat.addCommGrpHasWeakSheafifyOver.{u, u + 1} (X : TopCat)
   letI := TopCat.addCommGrpWEqualsLocallyBijectiveOver.{u, u + 1} (X : TopCat)
-  @DerivedCategory.cohomologyIn _ _ _
+  fun K ↦ (@DerivedCategory.cohomologyIn _ _ _
     (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1} (liftedOpensRingedSite X))
-    (SheafOfModules.isQuasicoherent.{u + 1, u, u} (liftedOpensRingSheaf X))
+    (SheafOfModules.isQuasicoherent.{u + 1, u, u} (liftedOpensRingSheaf X)) K) ∧
+    ∀ (n : ℤ) (U : X.Opensᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1} (liftedOpensRingedSite X)) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1} (liftedOpensRingedSite X)) n).obj K).val.obj U)
 
 /-- The common-universe opens presentation of `D_QCoh(𝒪_X)`. -/
 abbrev Opens (X : Scheme.{u}) := (opensProperty X).FullSubcategory
 
-/-- The quasi-coherent cohomology property on the small Zariski derived category. -/
+/-- Quasi-coherent cohomology with `u`-small sections on the small Zariski derived category. -/
 abbrev smallZariskiProperty (X : Scheme.{u}) : ObjectProperty
     (RingedSite.Hom.ModuleDerived.{u + 1} (smallZariskiRingedSite X)) :=
-  @DerivedCategory.cohomologyIn _ _ _
+  fun K ↦ (@DerivedCategory.cohomologyIn _ _ _
     (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
       (smallZariskiRingedSite X))
     (SheafOfModules.isQuasicoherent.{u + 1, u, u + 1}
       (ringSheaf.{u + 1, u, u + 1}
         (SmallStandardTopology.topology .zariski X)
-        (AssociatedModule.smallCommStructureSheaf .zariski X)))
+        (AssociatedModule.smallCommStructureSheaf .zariski X))) K) ∧
+    ∀ (n : ℤ) (U : (SmallStandardTopology.site .zariski X)ᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1} (smallZariskiRingedSite X)) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
+          (smallZariskiRingedSite X)) n).obj K).val.obj U)
 
 /-- The small-Zariski presentation of derived modules with quasi-coherent cohomology. -/
 abbrev SmallZariski (X : Scheme.{u}) := (smallZariskiProperty X).FullSubcategory
@@ -112,7 +115,7 @@ def affineCommStructurePresheaf (X : Scheme.{u}) :
 theorem affineCommStructurePresheaf_def (X : Scheme.{u}) :
     affineCommStructurePresheaf X =
       Scheme.Over.commStructurePresheaf
-        (SmallStandardTopology.Affine.toOver .zariski X) := sorry
+        (SmallStandardTopology.Affine.toOver .zariski X) := rfl
 
 /-- The lifted affine global-functions presheaf is a sheaf for the affine Zariski topology. -/
 theorem affineCommStructurePresheaf_isSheaf (X : Scheme.{u}) :
@@ -137,7 +140,7 @@ noncomputable abbrev affineZariskiRingedSite (X : Scheme.{u}) :
 
 /-- The underlying presheaf of the lifted affine Zariski structure sheaf. -/
 theorem affineZariskiStructureSheaf_obj (X : Scheme.{u}) :
-    (affineZariskiStructureSheaf X).obj = affineCommStructurePresheaf X := sorry
+    (affineZariskiStructureSheaf X).obj = affineCommStructurePresheaf X := rfl
 
 /-- The dense affine inclusion is a morphism from the affine Zariski site to the small
 Zariski site. -/
@@ -173,7 +176,7 @@ abbrev affineChaoticDerived (X : Scheme.{u}) :=
 
 /-- The underlying presheaf of the affine chaotic structure sheaf. -/
 theorem affineChaoticStructureSheaf_obj (X : Scheme.{u}) :
-    (affineChaoticStructureSheaf X).obj = affineCommStructurePresheaf X := sorry
+    (affineChaoticStructureSheaf X).obj = affineCommStructurePresheaf X := rfl
 
 /-- Restriction morphisms of the affine chaotic structure sheaf are flat. -/
 instance affineChaoticStructureSheafFlat (X : Scheme.{u}) :
@@ -193,40 +196,55 @@ noncomputable def affineTopologyRingedSiteHom (X : Scheme.{u}) :
   base := 𝟭 _
   structureSheafMap := 𝟙 _
 
-/-- The quasi-coherent cohomology property on the affine Zariski derived category. -/
+/-- Quasi-coherent cohomology with `u`-small sections on the affine Zariski site. -/
 abbrev affineZariskiProperty (X : Scheme.{u}) : ObjectProperty
     (RingedSite.Hom.ModuleDerived.{u + 1} (affineZariskiRingedSite X)) :=
-  @DerivedCategory.cohomologyIn _ _ _
+  fun K ↦ (@DerivedCategory.cohomologyIn _ _ _
     (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
       (affineZariskiRingedSite X))
     (SheafOfModules.isQuasicoherent.{u + 1, u, u + 1}
       (ringSheaf.{u + 1, u, u + 1}
         (SmallStandardTopology.Affine.topology .zariski X)
-        (affineZariskiStructureSheaf X)))
+        (affineZariskiStructureSheaf X))) K) ∧
+    ∀ (n : ℤ) (U : (SmallStandardTopology.Affine.site .zariski X)ᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1} (affineZariskiRingedSite X)) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
+          (affineZariskiRingedSite X)) n).obj K).val.obj U)
 
 /-- The affine-Zariski presentation of derived modules with quasi-coherent cohomology. -/
 abbrev AffineZariski (X : Scheme.{u}) := (affineZariskiProperty X).FullSubcategory
 
-/-- The quasi-coherent cohomology property on the affine chaotic derived category. -/
+/-- Quasi-coherent cohomology with `u`-small sections on the affine chaotic site. -/
 abbrev affineProperty (X : Scheme.{u}) : ObjectProperty
     (affineChaoticDerived X) :=
-  @DerivedCategory.cohomologyIn _ _ _
+  fun K ↦ (@DerivedCategory.cohomologyIn _ _ _
     (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
       (affineChaoticRingedSite X))
     (SheafOfModules.isQuasicoherent.{u + 1, u, u + 1}
       (ringSheaf.{u + 1, u, u + 1}
         (⊥ : GrothendieckTopology
           (SmallStandardTopology.Affine.site .zariski X))
-        (affineChaoticStructureSheaf X)))
+        (affineChaoticStructureSheaf X))) K) ∧
+    ∀ (n : ℤ) (U : (SmallStandardTopology.Affine.site .zariski X)ᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1} (affineChaoticRingedSite X)) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
+          (affineChaoticRingedSite X)) n).obj K).val.obj U)
 
 /-- The affine-chaotic presentation of derived modules with quasi-coherent cohomology. -/
 abbrev Affine (X : Scheme.{u}) := (affineProperty X).FullSubcategory
 
-/-- The comparison-map quasi-coherence property on the affine chaotic derived category. -/
+/-- Comparison-map quasi-coherence with `u`-small cohomology sections on affine opens. -/
 abbrev affineQCProperty (X : Scheme.{u}) : ObjectProperty
     (affineChaoticDerived X) :=
-  ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
-    (affineChaoticStructureSheaf X)
+  fun K ↦ ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
+    (affineChaoticStructureSheaf X) K ∧
+    ∀ (n : ℤ) (U : (SmallStandardTopology.Affine.site .zariski X)ᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1} (affineChaoticRingedSite X)) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
+          (affineChaoticRingedSite X)) n).obj K).val.obj U)
 
 /-- The comparison-map presentation `QC(X_affine, 𝒪)` on the affine chaotic site. -/
 abbrev AffineQC (X : Scheme.{u}) := (affineQCProperty X).FullSubcategory
@@ -251,5 +269,16 @@ instance affineZariskiIsTriangulated (X : Scheme.{u}) :
 /-- Quasi-coherent cohomology is a triangulated property on the affine chaotic model. -/
 instance affineIsTriangulated (X : Scheme.{u}) :
     (affineProperty X).IsTriangulated := sorry
+
+/-- On affine opens, flat restriction identifies the comparison-map and cohomological
+conditions, including their common cohomological size restriction. -/
+instance affineQCIsTriangulated (X : Scheme.{u}) :
+    (affineQCProperty X).IsTriangulated := by
+  have h : affineQCProperty X = affineProperty X := by
+    funext K
+    unfold affineQCProperty affineProperty
+    rw [ModulesOnCategory.Chaotic.isQuasiCoherent_eq_cohomologyIn]
+  rw [h]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

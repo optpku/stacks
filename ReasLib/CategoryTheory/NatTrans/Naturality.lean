@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.NatTrans
@@ -11,9 +5,12 @@ public import Mathlib.CategoryTheory.Functor.Category
 
 namespace CategoryTheory.NatTrans
 
-/-- A natural transformation commutes with the action of each morphism. -/
-public theorem naturality_square {C D : Type*} [Category C] [Category D] {F G : C ⥤ D}
-    (c : F ⟶ G) {X X' : C} (f : X ⟶ X') :
-    F.map f ≫ c.app X' = c.app X ≫ G.map f := sorry
+/--
+Compatibility alias for the canonical `NatTrans.naturality` field.
+
+Use `c.naturality f` in new code; this name is retained for existing Stacks
+facades and will eventually be removed.
+-/
+@[deprecated (since := "2026-11-18")] public alias naturality_square := NatTrans.naturality
 
 end CategoryTheory.NatTrans

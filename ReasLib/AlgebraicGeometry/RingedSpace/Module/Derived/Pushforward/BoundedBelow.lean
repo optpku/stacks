@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.DerivabilityStructureInjectives
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Grothendieck
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Pushforward.Additive
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Injective
@@ -33,6 +28,26 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.RingedSpace
+
+-- Use the actual large-site injective resolutions and Mathlib derivability.
+local instance moduleDerivedPushforwardPlus_enoughInjectives (Z : RingedSpace.{u}) :
+    EnoughInjectives Z.Modules :=
+  SheafOfModules.LargeSite.enoughInjectives _ Z.ringCatSheaf
+
+local instance moduleDerivedPushforwardPlus_additive
+    {X Y : RingedSpace.{u}} (f : X ⟶ Y) : (pushforward f).Additive where
+  map_add {M N} a b := by
+    ext V x
+    rfl
+
+local instance moduleDerivedPushforwardPlus_hasDerived
+    {X Y : RingedSpace.{u}} (f : X ⟶ Y) :
+    (pushforward f).toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso X.Modules) := by
+  exact @Functor.hasRightDerivedFunctor_of_hasPointwiseRightDerivedFunctor _ _ _ _
+    (pushforward f).toBoundedBelowDerived _
+    ((HomotopyCategory.Plus.localizerMorphism_derives
+      (pushforward f).toBoundedBelowDerived).hasPointwiseRightDerivedFunctor)
 
 /-- The bounded-below total right-derived pushforward of module sheaves along a morphism of
 ringed spaces. -/

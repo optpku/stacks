@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.KInjective
@@ -52,8 +46,14 @@ noncomputable def injectiveDerivedHomLinearMap [HasDerivedCategory.{w} C]
     (homComplex (R := R) K I).homology n →ₗ[R]
       ShiftedHom (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj M) n where
   toFun := injectiveDerivedHomOfHomology (R := R) K i n
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' x y := by
+    change derivedHomLinearMap (R := R) K I n (x + y) ≫ _ = _
+    rw [map_add, Preadditive.add_comp]
+    rfl
+  map_smul' a x := by
+    change derivedHomLinearMap (R := R) K I n (a • x) ≫ _ = _
+    rw [map_smul, Linear.smul_comp]
+    rfl
 
 /-- The bundled K-injective comparison evaluates to the canonical pointwise map. -/
 @[simp]
@@ -149,5 +149,72 @@ theorem injectiveDerivedHomLinearEquiv_apply [HasDerivedCategory.{w} C]
     (x : (homComplex (R := R) K I).homology n) :
     injectiveDerivedHomLinearEquiv (R := R) K i n x =
       injectiveDerivedHomLinearMap (R := R) K i n x := rfl
+
+end CategoryTheory.CochainComplex.Enriched.Over.RHom
+
+namespace CategoryTheory.CochainComplex.Enriched.Over.RHom
+
+variable {R : Type r} [CommRing R]
+variable {C : Type u} [Category.{v} C] [Abelian C] [Linear R C]
+
+/-- The specified precomposition map inverts a source quasi-isomorphism into a K-injective
+target. This certificate concerns the existing Hom-complex map, not an unspecified isomorphism. -/
+theorem precomp_quasiIso {K₁ K₂ : CochainComplex C ℤ} (f : K₂ ⟶ K₁)
+    [QuasiIso f] (I : CochainComplex C ℤ) [I.IsKInjective] :
+    QuasiIso (homComplexMap (R := R) f (𝟙 I)) := by
+  letI := HasDerivedCategory.standard C
+  rw [_root_.quasiIso_iff]
+  intro n
+  rw [_root_.quasiIsoAt_iff_isIso_homologyMap,
+    ConcreteCategory.isIso_iff_bijective]
+  let e₁ := injectiveDerivedHomLinearEquiv_self (R := R) K₁ I n
+  let e₂ := injectiveDerivedHomLinearEquiv_self (R := R) K₂ I n
+  let t := Iso.homCongr (asIso (DerivedCategory.Q.map f)).symm
+    (Iso.refl ((DerivedCategory.Q.obj I)⟦n⟧))
+  have h : Function.Bijective (fun x ↦ e₂
+      (HomologicalComplex.homologyMap (homComplexMap (R := R) f (𝟙 I)) n x)) := by
+    convert t.bijective.comp e₁.bijective using 1
+    ext x
+    simp only [e₁, e₂, injectiveDerivedHomLinearEquiv_self,
+      injectiveDerivedHomLinearEquiv_apply, injectiveDerivedHomLinearMap_apply,
+      injectiveDerivedHomOfHomology, Functor.map_id, asIso_inv, IsIso.inv_id,
+      Category.comp_id]
+    rw [derivedHomOfHomology_naturality_source]
+    simp [t, Iso.homCongr, injectiveDerivedHomOfHomology]
+  exact (Function.Bijective.of_comp_iff' e₂.bijective _).mp h
+
+/-- The specified postcomposition map inverts a quasi-isomorphism between K-injective targets. -/
+theorem postcomp_quasiIso (K : CochainComplex C ℤ)
+    {I₁ I₂ : CochainComplex C ℤ} [I₁.IsKInjective] [I₂.IsKInjective]
+    (g : I₁ ⟶ I₂) [QuasiIso g] :
+    QuasiIso (homComplexMap (R := R) (𝟙 K) g) := by
+  letI := HasDerivedCategory.standard C
+  rw [_root_.quasiIso_iff]
+  intro n
+  rw [_root_.quasiIsoAt_iff_isIso_homologyMap,
+    ConcreteCategory.isIso_iff_bijective]
+  let e₁ := injectiveDerivedHomLinearEquiv_self (R := R) K I₁ n
+  let e₂ := injectiveDerivedHomLinearEquiv_self (R := R) K I₂ n
+  let t := Iso.homCongr (Iso.refl (DerivedCategory.Q.obj K))
+    ((shiftFunctor _ n).mapIso (asIso (DerivedCategory.Q.map g)))
+  have h : Function.Bijective (fun x ↦ e₂
+      (HomologicalComplex.homologyMap (homComplexMap (R := R) (𝟙 K) g) n x)) := by
+    convert t.bijective.comp e₁.bijective using 1
+    ext x
+    simp only [e₁, e₂, injectiveDerivedHomLinearEquiv_self,
+      injectiveDerivedHomLinearEquiv_apply, injectiveDerivedHomLinearMap_apply,
+      injectiveDerivedHomOfHomology, Functor.map_id, asIso_inv, IsIso.inv_id,
+      Category.comp_id]
+    rw [derivedHomOfHomology_naturality_target]
+    simp [t, Iso.homCongr, injectiveDerivedHomOfHomology]
+  exact (Function.Bijective.of_comp_iff' e₂.bijective _).mp h
+
+/-- The maps certified above act on homogeneous cochains by ordinary pre- and postcomposition. -/
+theorem homComplexMap_component
+    {K₁ K₂ I₁ I₂ : CochainComplex C ℤ} (f : K₂ ⟶ K₁) (g : I₁ ⟶ I₂)
+    (n p q : ℤ) (hpq : p + n = q) (z : _root_.CochainComplex.HomComplex.Cochain K₁ I₁ n) :
+    (((homComplexMap (R := R) f g).f n).hom z).v p q hpq =
+      f.f p ≫ z.v p q hpq ≫ g.f q :=
+  _root_.CochainComplex.HomComplex.map_f_apply_v R f g n p q hpq z
 
 end CategoryTheory.CochainComplex.Enriched.Over.RHom

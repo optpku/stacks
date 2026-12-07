@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import ReasLib.AlgebraicGeometry.Scheme.Module.FiniteLocallyFree.Rank
+public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier
 public import ReasLib.CategoryTheory.Monoidal.InvertibleQuotient.IsoClass
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.UniversalProperty
@@ -158,5 +154,26 @@ theorem tautologicalSheaf_isInvertible (π : P ⟶ X) (hπ : Representation π �
     Scheme.Modules.Invertible (tautologicalSheaf π hπ) :=
   letI := hπ.quasicoherent
   hπ.symmetricPresentation.degreeOneTwist.twistOne_isInvertible
+
+/-- A surjection of finite locally free modules of ranks `r + 1` and `r` defines an
+effective Cartier divisor `P(F) → P(E)`. The map is the lift of the pullback of `q`
+followed by the tautological quotient of `F`, as in Stacks 0FI4 (5), over any base. -/
+theorem quotient_isEffectiveCartier {X P P' : Scheme.{u}} {E F : X.Modules}
+    (p : P ⟶ X) (p' : P' ⟶ X)
+    (hP : Representation p E) (hP' : Representation p' F)
+    (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank (r + 1) E)
+    (h_F : Scheme.Modules.IsFiniteLocallyFreeOfRank r F)
+    (q : E ⟶ F) (h_q : Epi q) :
+    let t := tautologicalQuotient p' hP'
+    IsEffectiveCartierDivisor
+      (((hP.liftEquiv p').symm
+        (InvertibleQuotient.IsoClass.mk
+          { object := t.object
+            isInvertible := t.isInvertible
+            hom := (Scheme.Modules.pullback p').map q ≫ t.hom
+            hom_epi := epi_comp'
+              (@Functor.map_epi _ _ _ _ (Scheme.Modules.pullback p') inferInstance
+                _ _ q h_q) t.hom_epi })).hom) := by
+  sorry
 
 end AlgebraicGeometry.Scheme.ProjectiveBundle

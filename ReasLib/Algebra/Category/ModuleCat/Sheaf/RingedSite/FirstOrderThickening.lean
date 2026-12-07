@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -45,12 +39,24 @@ attribute [instance] IsFirstOrderThickening.isLocallySurjective
 surjective and its kernel ideal is square zero. -/
 theorem isFirstOrderThickening_iff {O' O : Sheaf J CommRingCat.{w}} (π : O' ⟶ O) :
     IsFirstOrderThickening π ↔
-      Sheaf.IsLocallySurjective π ∧ KernelIdeal.IsSquareZero π := sorry
+      Sheaf.IsLocallySurjective π ∧ KernelIdeal.IsSquareZero π := by
+  constructor
+  · intro h
+    exact ⟨inferInstance, h.isSquareZero⟩
+  · rintro ⟨hπ, hzero⟩
+    letI : Sheaf.IsLocallySurjective π := hπ
+    exact ⟨hzero⟩
 
 /-- The identity morphism of a commutative ring sheaf is a first-order thickening. -/
 instance instIsFirstOrderThickeningId (O : Sheaf J CommRingCat.{w}) :
     IsFirstOrderThickening (𝟙 O) where
-  isSquareZero := sorry
+  isSquareZero := by
+    apply (KernelIdeal.isSquareZero_iff (𝟙 O)).2
+    intro U x y
+    have hx : KernelIdeal.ιApp (𝟙 O) U x = 0 := by
+      have h := KernelIdeal.ιApp_mem_sectionIdeal (𝟙 O) U x
+      simpa [KernelIdeal.sectionIdeal] using h
+    rw [hx, zero_mul]
 
 namespace FirstOrderThickening
 
@@ -99,7 +105,15 @@ theorem Hom.idealMap_kernel_condition {O'₁ O'₂ O : Sheaf J CommRingCat.{w}}
     [IsFirstOrderThickening π₂] (f : Hom π₁ π₂) :
     ((SheafOfModules.toSheaf (ringSheaf J O'₂)).map (KernelIdeal.ι π₂) ≫
         SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom)) ≫
-      (SheafOfModules.toSheaf (ringSheaf J O'₁)).map (KernelIdeal.map π₁) = 0 := sorry
+      (SheafOfModules.toSheaf (ringSheaf J O'₁)).map (KernelIdeal.map π₁) = 0 := by
+  ext U x
+  change π₁.hom.app U (f.hom.hom.app U ((KernelIdeal.ι π₂).val.app U x)) = 0
+  have hf := congrArg (fun k => k.hom.app U ((KernelIdeal.ι π₂).val.app U x)) f.comm
+  change π₁.hom.app U (f.hom.hom.app U ((KernelIdeal.ι π₂).val.app U x)) =
+    π₂.hom.app U ((KernelIdeal.ι π₂).val.app U x) at hf
+  rw [hf]
+  exact congrArg (fun k => k.hom x)
+    (congrArg (fun k => k.val.app U) (KernelIdeal.ι_comp_map π₂))
 
 /-- The underlying additive map between the descended kernel ideals induced by a morphism
 of first-order thickenings. -/
@@ -152,7 +166,7 @@ def IsComplex {O'₁ O'₂ O'₃ O : Sheaf J CommRingCat.{w}} {π₁ : O'₁ ⟶
 theorem isComplex_iff {O'₁ O'₂ O'₃ O : Sheaf J CommRingCat.{w}} {π₁ : O'₁ ⟶ O}
     {π₂ : O'₂ ⟶ O} {π₃ : O'₃ ⟶ O} [IsFirstOrderThickening π₁] [IsFirstOrderThickening π₂]
     [IsFirstOrderThickening π₃] (f : Hom π₁ π₂) (g : Hom π₂ π₃) :
-    IsComplex f g ↔ g.idealMap ≫ f.idealMap = 0 := sorry
+    IsComplex f g ↔ g.idealMap ≫ f.idealMap = 0 := Iff.rfl
 
 /-- A trivialization of a first-order thickening `π : O' ⟶ O` is a section of `π`. -/
 def IsTrivialization {O' O : Sheaf J CommRingCat.{w}} (σ : O ⟶ O') (π : O' ⟶ O) : Prop :=
@@ -161,7 +175,7 @@ def IsTrivialization {O' O : Sheaf J CommRingCat.{w}} (σ : O ⟶ O') (π : O' �
 /-- A morphism `σ : O ⟶ O'` trivializes `π` iff it satisfies the section equation
 `σ ≫ π = 𝟙 O`. -/
 theorem isTrivialization_iff {O' O : Sheaf J CommRingCat.{w}} (σ : O ⟶ O') (π : O' ⟶ O) :
-    IsTrivialization σ π ↔ σ ≫ π = 𝟙 O := sorry
+    IsTrivialization σ π ↔ σ ≫ π = 𝟙 O := Iff.rfl
 
 /-- If a sequence of morphisms of first-order thickenings is a complex, then the composite
 `O'₃ ⟶ O'₁` factors uniquely through `π₃`, so `π₁` is a trivial first-order thickening with a
@@ -170,7 +184,87 @@ theorem existsUnique_canonicalTrivialization {O'₁ O'₂ O'₃ O : Sheaf J Comm
     {π₁ : O'₁ ⟶ O} {π₂ : O'₂ ⟶ O} {π₃ : O'₃ ⟶ O} [IsFirstOrderThickening π₁]
     [IsFirstOrderThickening π₂] [IsFirstOrderThickening π₃] (f : Hom π₁ π₂)
     (g : Hom π₂ π₃) (h : IsComplex f g) :
-    ∃! σ : O ⟶ O'₁, IsTrivialization σ π₁ ∧ g.hom ≫ f.hom = π₃ ≫ σ := sorry
+    ∃! σ : O ⟶ O'₁, IsTrivialization σ π₁ ∧ g.hom ≫ f.hom = π₃ ≫ σ := by
+  let F := SheafOfModules.toSheaf (ringSheaf J O)
+  let e₁ := (inferInstance : IsFirstOrderThickening π₁).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π₁)
+  let e₂ := (inferInstance : IsFirstOrderThickening π₂).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π₂)
+  let e₃ := (inferInstance : IsFirstOrderThickening π₃).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π₃)
+  have hker : KernelIdeal.subobject π₃ ≤ KernelIdeal.subobject (g.hom ≫ f.hom) := by
+    have hc : g.idealMap_toSheaf ≫ f.idealMap_toSheaf = 0 := by
+      change F.map g.idealMap ≫ F.map f.idealMap = 0
+      rw [← F.map_comp, h, F.map_zero]
+    have hf : f.idealMap_toSheaf ≫ e₁.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₁)).map (KernelIdeal.ι π₁) =
+        e₂.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₂)).map (KernelIdeal.ι π₂) ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom) := by
+      simp only [e₁, e₂, Hom.idealMap_toSheaf,
+        Category.assoc, Iso.inv_hom_id_assoc, KernelIdeal.additiveLift_comp_ι]
+    have hg : g.idealMap_toSheaf ≫ e₂.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₂)).map (KernelIdeal.ι π₂) =
+        e₃.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₃)).map (KernelIdeal.ι π₃) ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) := by
+      simp only [e₂, e₃, Hom.idealMap_toSheaf,
+        Category.assoc, Iso.inv_hom_id_assoc, KernelIdeal.additiveLift_comp_ι]
+    have hz : e₃.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₃)).map (KernelIdeal.ι π₃) ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom) = 0 := by
+      calc
+        _ = (e₃.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₃)).map (KernelIdeal.ι π₃) ≫
+            SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom)) ≫
+              SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom) := by
+          simp only [Category.assoc]
+        _ = (g.idealMap_toSheaf ≫ e₂.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₂)).map (KernelIdeal.ι π₂)) ≫
+            SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom) := by rw [hg]
+        _ = g.idealMap_toSheaf ≫ (e₂.hom ≫ (SheafOfModules.toSheaf (ringSheaf J O'₂)).map (KernelIdeal.ι π₂) ≫
+            SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom)) := by
+          simp only [Category.assoc]
+        _ = g.idealMap_toSheaf ≫ (f.idealMap_toSheaf ≫ e₁.hom ≫
+            (SheafOfModules.toSheaf (ringSheaf J O'₁)).map (KernelIdeal.ι π₁)) := by rw [hf]
+        _ = (g.idealMap_toSheaf ≫ f.idealMap_toSheaf) ≫ e₁.hom ≫
+            (SheafOfModules.toSheaf (ringSheaf J O'₁)).map (KernelIdeal.ι π₁) := by simp only [Category.assoc]
+        _ = 0 := by rw [hc, zero_comp]
+    have hz' : (SheafOfModules.toSheaf (ringSheaf J O'₃)).map (KernelIdeal.ι π₃) ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap f.hom) = 0 := by
+      apply (cancel_epi e₃.hom).mp
+      simpa only [Category.assoc, comp_zero] using hz
+    apply le_kernelSubobject
+    ext U x
+    exact congrArg (fun k => k.hom.app U x) hz'
+  let σ : O ⟶ O'₁ :=
+    (KernelIdeal.quotientIso π₃ (KernelIdeal.quotientComparison_isIso π₃)).inv ≫
+      IdealSheaf.Quotient.lift (KernelIdeal.subobject π₃) (g.hom ≫ f.hom) hker
+  have hLift :
+      IdealSheaf.Quotient.lift (KernelIdeal.subobject π₃) (g.hom ≫ f.hom) hker ≫ π₁ =
+        KernelIdeal.quotientComparison π₃ := by
+    apply KernelIdeal.quotientComparison_unique
+    rw [← Category.assoc, IdealSheaf.Quotient.projection_comp_lift,
+      Category.assoc, f.comm, g.comm]
+  have hσ : IsTrivialization σ π₁ := by
+    change σ ≫ π₁ = 𝟙 O
+    dsimp [σ]
+    rw [Category.assoc, hLift]
+    exact (KernelIdeal.quotientIso π₃ (KernelIdeal.quotientComparison_isIso π₃)).inv_hom_id
+  have hfac : g.hom ≫ f.hom = π₃ ≫ σ := by
+    symm
+    calc
+      π₃ ≫ σ =
+          (IdealSheaf.Quotient.projection (KernelIdeal.subobject π₃) ≫
+            KernelIdeal.quotientComparison π₃) ≫ σ :=
+        congrArg (fun k => k ≫ σ) (KernelIdeal.projection_comp_quotientComparison π₃).symm
+      _ = IdealSheaf.Quotient.projection (KernelIdeal.subobject π₃) ≫
+          IdealSheaf.Quotient.lift (KernelIdeal.subobject π₃) (g.hom ≫ f.hom) hker := by
+        change (_ ≫ (KernelIdeal.quotientIso π₃
+          (KernelIdeal.quotientComparison_isIso π₃)).hom) ≫
+            ((KernelIdeal.quotientIso π₃
+              (KernelIdeal.quotientComparison_isIso π₃)).inv ≫ _) = _
+        simp only [Category.assoc, Iso.hom_inv_id_assoc]
+      _ = g.hom ≫ f.hom := IdealSheaf.Quotient.projection_comp_lift _ _ _
+  refine ⟨σ, ⟨hσ, hfac⟩, ?_⟩
+  intro τ hτ
+  apply (cancel_epi π₃).mp
+  rw [← hfac, ← hτ.2]
 
 /-- The two-term complex of kernel ideals induced by a complex of first-order thickenings. -/
 noncomputable def idealShortComplex {O'₁ O'₂ O'₃ O : Sheaf J CommRingCat.{w}}
@@ -192,13 +286,15 @@ the induced sequence of kernel ideals. -/
 theorem isShortExact_iff {O'₁ O'₂ O'₃ O : Sheaf J CommRingCat.{w}} {π₁ : O'₁ ⟶ O}
     {π₂ : O'₂ ⟶ O} {π₃ : O'₃ ⟶ O} [IsFirstOrderThickening π₁] [IsFirstOrderThickening π₂]
     [IsFirstOrderThickening π₃] (f : Hom π₁ π₂) (g : Hom π₂ π₃) :
-    IsShortExact f g ↔ ∃ w : IsComplex f g, (idealShortComplex f g w).ShortExact := sorry
+    IsShortExact f g ↔ ∃ w : IsComplex f g, (idealShortComplex f g w).ShortExact := Iff.rfl
 
 /-- A short exact sequence of morphisms of first-order thickenings is a complex. -/
 theorem isShortExact_isComplex {O'₁ O'₂ O'₃ O : Sheaf J CommRingCat.{w}} {π₁ : O'₁ ⟶ O}
     {π₂ : O'₂ ⟶ O} {π₃ : O'₃ ⟶ O} [IsFirstOrderThickening π₁] [IsFirstOrderThickening π₂]
     [IsFirstOrderThickening π₃] (f : Hom π₁ π₂) (g : Hom π₂ π₃) :
-    IsShortExact f g → IsComplex f g := sorry
+    IsShortExact f g → IsComplex f g := by
+  rintro ⟨w, _⟩
+  exact w
 
 end FirstOrderThickening
 

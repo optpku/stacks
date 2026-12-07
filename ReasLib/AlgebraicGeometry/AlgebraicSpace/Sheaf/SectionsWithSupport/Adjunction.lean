@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf.SectionsWithSupport
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf.ClosedImmersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.InverseImage.Exact
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-! # The direct-image adjunction for sections with support on a closed subspace -/
 
@@ -27,9 +22,58 @@ namespace AlgebraicGeometry.AlgebraicSpace
 
 variable {S : Scheme.{u}} {X Z : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i]
 
+/-- Restriction to the open complement kills sections of a direct image from the
+closed subspace. This equation supplies a kernel lift, rather than an inverse
+selected from an invertibility assertion. -/
+theorem directImage_sectionsWithSupportOn_condition :
+    let U := OpenSubspace.fromOpens
+      ⟨(ClosedSubspace.ofι i).pointsSetᶜ,
+        (ClosedSubspace.isClosed_pointsSet (ClosedSubspace.ofι i)).isOpen_compl⟩
+    Functor.whiskerLeft (sheafPushforward AddCommGrpCat.{u + 1} i)
+      (sheafAdjunction AddCommGrpCat.{u + 1} U.ι).unit = 0 := sorry
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On a direct image every section is supported on the closed subspace. The
+inverse of the support inclusion is the kernel lift of the identity. -/
+def directImage_sectionsWithSupportOnIso :
+    sheafPushforward AddCommGrpCat.{u + 1} i ⋙ sectionsWithSupportOn i ≅
+      sheafPushforward AddCommGrpCat.{u + 1} i ⋙
+        𝟭 (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) := by
+  let U := OpenSubspace.fromOpens
+    ⟨(ClosedSubspace.ofι i).pointsSetᶜ,
+      (ClosedSubspace.isClosed_pointsSet (ClosedSubspace.ofι i)).isOpen_compl⟩
+  let η := (sheafAdjunction AddCommGrpCat.{u + 1} U.ι).unit
+  let W := (Functor.whiskeringLeft
+    (Sheaf (smallEtaleTopology Z) AddCommGrpCat.{u + 1})
+    (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})
+    (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})).obj
+    (sheafPushforward AddCommGrpCat.{u + 1} i)
+  let k := (KernelFork.ofι (kernel.ι η) (kernel.condition η)).map W
+  let hk : IsLimit k := KernelFork.mapIsLimit _ (kernelIsKernel η) W
+  have hz : W.map η = 0 := by
+    exact directImage_sectionsWithSupportOn_condition i
+  let s := KernelFork.IsLimit.lift' hk (𝟙 _) ((Category.id_comp _).trans hz)
+  letI : Mono k.ι := Fork.IsLimit.mono hk
+  let e : k.pt ≅ W.obj (𝟭 (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})) :=
+    { hom := k.ι
+      inv := s.val
+      hom_inv_id := (cancel_mono k.ι).mp (by
+        rw [Category.assoc, s.property, Category.comp_id, Category.id_comp])
+      inv_hom_id := s.property }
+  exact e
+
+/-- The constructed isomorphism retains the support-kernel inclusion. -/
+@[simp]
+theorem directImage_sectionsWithSupportOnIso_hom :
+    (directImage_sectionsWithSupportOnIso i).hom =
+      Functor.whiskerLeft (sheafPushforward AddCommGrpCat.{u + 1} i)
+        (sectionsWithSupportOnι i) := rfl
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The support-kernel inclusion is invertible on direct images from the closed subspace. -/
 instance directImage_sectionsWithSupportOnι_isIso :
-    IsIso (Functor.whiskerLeft (sheafPushforward AddCommGrpCat.{u + 1} i) (sectionsWithSupportOnι i)) := sorry
+    IsIso (Functor.whiskerLeft (sheafPushforward AddCommGrpCat.{u + 1} i) (sectionsWithSupportOnι i)) :=
+  (directImage_sectionsWithSupportOnIso i).isIso_hom
 
 /-- The supported subsheaf is isomorphic to the direct image of its inverse image,
 using the inverse-image/direct-image unit. -/
@@ -51,7 +95,7 @@ def sectionsWithSupportAdjunctionUnit :
   (asIso (sheafAdjunction AddCommGrpCat.{u + 1} i).counit).inv ≫
     Functor.whiskerRight
       ((Functor.rightUnitor (sheafPushforward AddCommGrpCat.{u + 1} i)).inv ≫
-        inv (Functor.whiskerLeft (sheafPushforward AddCommGrpCat.{u + 1} i) (sectionsWithSupportOnι i)))
+        (directImage_sectionsWithSupportOnIso i).inv)
       (sheafInverseImage AddCommGrpCat.{u + 1} i) ≫
     (Functor.associator _ _ _).hom
 

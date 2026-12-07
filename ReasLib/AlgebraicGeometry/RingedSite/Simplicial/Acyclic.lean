@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Sites.Simplicial.TotalSquare
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Sites.Abelian
@@ -49,6 +44,24 @@ theorem isTotallyAcyclic_of_injective (n : SimplexCategory)
 end CategoryTheory.SimplicialSites
 
 namespace CategoryTheory.Grothendieck
+
+section TotalSquareSpecialization
+
+variable {F F' : SimplicialObject Cat.{v, u}} (α : F ⟶ F') (n : SimplexCategory)
+variable [∀ Q : (Grothendieck F)ᵒᵖ ⥤ AddCommGrpCat.{w},
+  (Grothendieck.map α).op.HasPointwiseRightKanExtension Q]
+variable [∀ Q : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w},
+  (α.app (op n)).toFunctor.op.HasPointwiseRightKanExtension Q]
+variable (J : ∀ n, Precoverage (F.obj n)) (J' : ∀ n, Precoverage (F'.obj n))
+variable [IsFiberwiseSite F J] [IsFiberwiseSite F' J'] [IsFiberwiseMorphism J J' α]
+variable [(Grothendieck.map α).IsCocontinuous (topology F J) (topology F' J')]
+
+/-- Coefficient specialization of the common total/fiber square owner. -/
+abbrev fiberRestrictPushforwardAbelianIso :=
+  CategoryTheory.SimplicialSites.TotalSquare.fiberRestrictPushforwardIso
+    (A := AddCommGrpCat.{w}) α n J J'
+
+end TotalSquareSpecialization
 
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]

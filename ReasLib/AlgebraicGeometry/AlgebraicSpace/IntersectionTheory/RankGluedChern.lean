@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.HigherChern
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChowCohomology.Operational
@@ -25,9 +19,6 @@ variable {S : Scheme.{u}} {B X : AlgebraicSpace S}
     (f : X ⟶ B) [QuasiSeparated f] [LocallyOfFiniteType f]
     (E : X.Modules) [SheafOfModules.IsFiniteLocallyFree E]
 
-/-- The Chow group is additively equivalent to the product of the Chow groups of the clopen rank loci. -/
-def chowProductEquiv (k : ℤ) := AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct E f δ k
-
 /-- The Chern cap operation on the rank-`r` locus is the constant-rank Chern operation on the restricted module. -/
 def rankwiseCap (i r : ℕ) (k : ℤ) :
     Hom.chowGroup ((rankOpenSubspace E r).ι ≫ f) δ k →+
@@ -37,10 +28,10 @@ def rankwiseCap (i r : ℕ) (k : ℤ) :
 /-- The Chern cap map restricts to rank loci, applies the constant-rank Chern
 operations, and glues the resulting Chow classes. -/
 def gluedCap (i : ℕ) (k : ℤ) : Hom.chowGroup f δ k →+ Hom.chowGroup f δ (k - i) :=
-  ((chowProductEquiv δ f E (k - i)).symm.toAddMonoidHom).comp
+  ((AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct E f δ (k - i)).symm.toAddMonoidHom).comp
     ((AddMonoidHom.pi (fun r ↦ (rankwiseCap δ f E i r k).comp
       (Pi.evalAddMonoidHom (fun r ↦ Hom.chowGroup ((rankOpenSubspace E r).ι ≫ f) δ k) r))).comp
-      (chowProductEquiv δ f E k).toAddMonoidHom)
+      (AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct E f δ k).toAddMonoidHom)
 
 /-- The Chern cap family on test spaces is obtained by gluing the constant-rank operations on their rank loci. -/
 def chernClassCap (i : ℕ) : OperationalChow.CapFamily δ f (i : ℤ) :=
@@ -70,12 +61,16 @@ theorem chernClass_cap (i : ℕ) {Y : AlgebraicSpace S} (g : Y ⟶ X)
 theorem chernClass_component {Y : AlgebraicSpace S} (g : Y ⟶ X)
     [QuasiSeparated (g ≫ f)] [LocallyOfFiniteType (g ≫ f)]
     (i r : ℕ) (k : ℤ) (a : Hom.chowGroup (g ≫ f) δ k) :
-    chowProductEquiv δ (g ≫ f) ((Modules.pullback g).obj E) (k - i)
+    AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+      ((Modules.pullback g).obj E) (g ≫ f) δ (k - i)
       ((chernClass δ f E i).cap g k a) r =
     rankwiseCap δ (g ≫ f) ((Modules.pullback g).obj E) i r k
-      (chowProductEquiv δ (g ≫ f) ((Modules.pullback g).obj E) k a r) := by
-  change ((chowProductEquiv δ (g ≫ f) ((Modules.pullback g).obj E) (k - i))
-    ((chowProductEquiv δ (g ≫ f) ((Modules.pullback g).obj E) (k - i)).symm _)) r = _
+      (AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+        ((Modules.pullback g).obj E) (g ≫ f) δ k a r) := by
+  change ((AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+      ((Modules.pullback g).obj E) (g ≫ f) δ (k - i))
+    ((AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+      ((Modules.pullback g).obj E) (g ≫ f) δ (k - i)).symm _)) r = _
   rw [AddEquiv.apply_symm_apply]
   rfl
 

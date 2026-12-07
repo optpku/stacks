@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Differentials
@@ -187,29 +181,44 @@ theorem dividedPowers_compatible : ∀ (V : (scheme T).affineOpens) (a : Γ(sche
 theorem isDividedPowerThickening : IsDividedPowerThickening (scheme T) (ideal T)
     (dividedPowers T) (dividedPowers_compatible T) := sorry
 
+/-- The source inclusion into the split extension is a thickening.
+
+The square-zero extension inclusion is first-order by the canonical
+`SquareZeroExtension.ι_isFirstOrderThickening` instance, hence a thickening;
+composing it with the original crystalline inclusion preserves this property.
+-/
+theorem inclusion_isThickening :
+    IsThickening (T.obj.1.inclusion ≫ schemeInclusion T) := by
+  letI : IsThickening T.obj.1.inclusion := T.obj.1.inclusion_isThickening
+  letI : IsFirstOrderThickening (schemeInclusion T) :=
+    Scheme.SquareZeroExtension.ι_isFirstOrderThickening
+      (sheaf T) (projection T) (projection_isSquareZero T)
+  infer_instance
+
 variable (I γ h_compatible x₀)
 
 /-- The crystalline object of the split divided-power differential extension. -/
 def crystallineObject : CRIS S I γ h_compatible X x₀ := by
-  refine
-    { source := T.obj.1.source
-      thickening := scheme T
-      thickeningToBase := retraction T (zeroLift T) (by
-        apply ObjectProperty.hom_ext
-        apply NatTrans.ext
-        funext V
-        apply CommRingCat.hom_ext
-        apply RingHom.ext
-        intro a
-        rfl) ≫
-        T.obj.1.thickeningToBase
-      inclusion := T.obj.1.inclusion ≫ schemeInclusion T
-      ideal := ideal T
-      gamma := dividedPowers T
-      thickening_compatible := dividedPowers_compatible T
-      isThickening := isDividedPowerThickening T
-      inclusion_isThickening := ?_, ideal_eq_ker := ?_, source_comm := ?_ }
-  all_goals sorry
+  constructor
+  case source => exact T.obj.1.source
+  case thickening => exact scheme T
+  case thickeningToBase =>
+    exact retraction T (zeroLift T) (by
+      apply ObjectProperty.hom_ext
+      apply NatTrans.ext
+      funext V
+      apply CommRingCat.hom_ext
+      apply RingHom.ext
+      intro a
+      rfl) ≫ T.obj.1.thickeningToBase
+  case inclusion => exact T.obj.1.inclusion ≫ schemeInclusion T
+  case ideal => exact ideal T
+  case gamma => exact dividedPowers T
+  case thickening_compatible => exact dividedPowers_compatible T
+  all_goals first
+    | exact isDividedPowerThickening T
+    | exact inclusion_isThickening T
+    | sorry
 
 /-- The split differential extension is an object of the small crystalline site with the
 original open source. -/

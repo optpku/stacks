@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Torsor.Defs
@@ -102,7 +96,8 @@ theorem compare_spec (S₁ S₂ : Solution t f G c) :
       S₁.i_isFirstOrder inferInstance S₂.i_isFirstOrder inferInstance
       (@RelativeDiagram.comm _ _ _ _ _ _ _ _
       S₁.i f S₁.f' t S₂.i f S₂.f' t (𝟙 X) (𝟙 S) (𝟙 S')
-      S₁.i_isFirstOrder inferInstance S₂.i_isFirstOrder inferInstance (compare S₁ S₂))).w = (Category.comp_id t).trans (Category.id_comp t).symm := sorry
+      S₁.i_isFirstOrder inferInstance S₂.i_isFirstOrder inferInstance (compare S₁ S₂))).w = (Category.comp_id t).trans (Category.id_comp t).symm := by
+  constructor <;> rfl
 
 /-- Existence of a compatible filling is an equivalence relation on solutions. -/
 private theorem isoRelation_equivalence :
@@ -117,7 +112,7 @@ private theorem isoRelation_equivalence :
 
 /-- Two solutions are related iff the identity cube admits a fitting map. -/
 theorem isoSetoid_rel (S₁ S₂ : Solution t f G c) :
-    isoSetoid t f G c S₁ S₂ ↔ Nonempty (Fitting S₁ S₂) := sorry
+    isoSetoid t f G c S₁ S₂ ↔ Nonempty (Fitting S₁ S₂) := Iff.rfl
 
 /-- Isomorphism classes of solutions of a fixed first-order deformation problem. -/
 abbrev IsoClass (t : S ⟶ S') [IsFirstOrderThickening t] (f : X ⟶ S) (G : X.Modules)
@@ -130,7 +125,9 @@ def isoClassMk (sol : Solution t f G c) : IsoClass t f G c :=
 
 /-- A fitting map of the identity cube identifies isomorphism classes. -/
 theorem isoClassMk_eq_mk_of_hom {S₁ S₂ : Solution t f G c}
-    (φ : Fitting S₁ S₂) : isoClassMk S₁ = isoClassMk S₂ := sorry
+    (φ : Fitting S₁ S₂) : isoClassMk S₁ = isoClassMk S₂ := by
+  apply Quotient.sound
+  exact ⟨φ⟩
 
 /-- The obstruction class o(X'₁, X'₂) in Ext⁽1⁾(Q NL[f], Q(𝒢[0])), obtained by
 transporting `mapObstruction` of the identity cube along L(𝟙 X)^* ≅ id and the
@@ -155,14 +152,32 @@ theorem obstruction_spec (S₁ S₂ : Solution t f G c) :
           S₁.i_isFirstOrder inferInstance S₂.i_isFirstOrder inferInstance (compare S₁ S₂) ≫
           (shiftFunctor (DerivedCategory X.Modules) (1 : ℤ)).map
             ((DerivedCategory.Q (C := X.Modules)).map
-              ((CochainComplex.singleFunctor X.Modules 0).map S₁.kernelIso.hom)) := sorry
+              ((CochainComplex.singleFunctor X.Modules 0).map S₁.kernelIso.hom)) := rfl
 
 /-- The obstruction vanishes if and only if the identity cube admits a fitting map. -/
 theorem obstruction_eq_zero_iff (S₁ S₂ : Solution t f G c) :
-    obstruction S₁ S₂ = 0 ↔ Nonempty (Fitting S₁ S₂) := sorry
+    obstruction S₁ S₂ = 0 ↔ Nonempty (Fitting S₁ S₂) := by
+  letI := S₁.i_isFirstOrder
+  letI := S₂.i_isFirstOrder
+  let e₁ := (modulePullbackDerived.idIso X).app
+    ((DerivedCategory.Q (C := X.Modules)).obj NL[f])
+  let e₂ := (shiftFunctor (DerivedCategory X.Modules) (1 : ℤ)).mapIso
+    ((DerivedCategory.Q (C := X.Modules)).mapIso
+      ((CochainComplex.singleFunctor X.Modules 0).mapIso S₁.kernelIso))
+  change e₁.inv ≫ _ ≫ e₂.hom = 0 ↔ _
+  constructor
+  · intro h
+    apply (mapObstruction_eq_zero_iff (compare S₁ S₂)).mp
+    have h' := congrArg (fun k ↦ e₁.hom ≫ k ≫ e₂.inv) h
+    simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
+      Category.comp_id, comp_zero, zero_comp] using h'
+  · intro h
+    rw [(mapObstruction_eq_zero_iff (compare S₁ S₂)).mpr h, zero_comp, comp_zero]
 
 /-- The obstruction from a solution to itself vanishes. -/
-theorem obstruction_self (sol : Solution t f G c) : obstruction sol sol = 0 := sorry
+theorem obstruction_self (sol : Solution t f G c) : obstruction sol sol = 0 := by
+  apply (obstruction_eq_zero_iff sol sol).mpr
+  exact (isoSetoid t f G c).iseqv.refl sol
 
 /-- Obstructions add under composition of comparisons. -/
 theorem obstruction_add (A B C : Solution t f G c) :
@@ -171,7 +186,12 @@ theorem obstruction_add (A B C : Solution t f G c) :
 /-- Obstruction is independent of the compatible representatives in both arguments. -/
 private theorem obstruction_congr (A B A' B' : Solution t f G c)
     (hA : isoSetoid t f G c A A') (hB : isoSetoid t f G c B B') :
-    obstruction B A = obstruction B' A' := sorry
+    obstruction B A = obstruction B' A' := by
+  have hAA' : obstruction A A' = 0 := (obstruction_eq_zero_iff A A').mpr hA
+  have hBB' : obstruction B B' = 0 := (obstruction_eq_zero_iff B B').mpr hB
+  have hBA' := obstruction_add B A A'
+  have hBB'A' := obstruction_add B B' A'
+  simpa only [hAA', hBB', add_zero, zero_add] using hBA'.symm.trans hBB'A'
 
 /-- Difference of isomorphism classes, as an Ext¹ class. Subtraction is oriented
 so that `[X'_ξ] -ᵥ [X'] = ξ` when `o(X', X'_ξ) = ξ`. -/
@@ -189,6 +209,7 @@ instance instVSub_isoClass :
 
 /-- Torsor subtraction computes on representatives by the reversed obstruction. -/
 theorem vsub_mk (S₁ S₂ : Solution t f G c) :
-    isoClassMk S₁ -ᵥ isoClassMk S₂ = obstruction S₂ S₁ := sorry
+    isoClassMk S₁ -ᵥ isoClassMk S₂ = obstruction S₂ S₁ := by
+  rfl
 
 end AlgebraicGeometry.RingedSpace.Thickening.Solution

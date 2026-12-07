@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.PageOne
@@ -38,9 +32,5 @@ noncomputable instance mapComponent_isIso {K L : FilteredComplex C} (f : K ⟶ L
 @[stacks 012N "isomorphism of boundary-model first-page maps"]
 noncomputable instance map_isIso {K L : FilteredComplex C} (f : K ⟶ L)
     [IsIso f] : IsIso (map f) := sorry
-
-variable {K L : FilteredComplex C} (f : K ⟶ L) [IsIso f]
-#synth IsIso (map f)
-#synth IsIso (mapComponent f (0, 0))
 
 end CategoryTheory.FilteredComplex.Page.One

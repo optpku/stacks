@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Functoriality.Relative.StrongTrans.ToInertia.Construction
@@ -50,7 +44,7 @@ theorem app
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))) :
     (toInertia.strongTrans C).app S =
-      RelativeInertia.toInertia S.hom := sorry
+      RelativeInertia.toInertia S.hom := by rfl
 
 /-- The underlying functor of a relative-to-absolute component is the canonical relative
 inertia map determined by the structural pseudo-comma arrow. -/
@@ -60,7 +54,7 @@ theorem app.toFunctor
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))) :
     ((toInertia.strongTrans C).app S).toFunctor =
-      (RelativeInertia.toInertia S.hom).toFunctor := sorry
+      (RelativeInertia.toInertia S.hom).toFunctor := by rfl
 
 /-- The component sends each relative-inertia object to the corresponding canonical
 relative-to-absolute object. -/
@@ -71,7 +65,7 @@ theorem app.obj
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C)))
     (A : ((pseudofunctor C).obj S).obj) :
     ((toInertia.strongTrans C).app S).toFunctor.obj A =
-      (RelativeInertia.toInertia S.hom).toFunctor.obj A := sorry
+      (RelativeInertia.toInertia S.hom).toFunctor.obj A := by rfl
 
 /-- Passing to absolute inertia retains the underlying object. -/
 @[simp, stacks 04Z5 "relative-to-absolute strong transformation underlying object"]
@@ -80,7 +74,7 @@ theorem app.obj.underlying
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C)))
     (A : ((pseudofunctor C).obj S).obj) :
-    (((toInertia.strongTrans C).app S).toFunctor.obj A).obj = A.obj := sorry
+    (((toInertia.strongTrans C).app S).toFunctor.obj A).obj = A.obj := by rfl
 
 /-- Passing to absolute inertia retains the chosen automorphism. -/
 @[simp, stacks 04Z5 "relative-to-absolute strong transformation automorphism"]
@@ -89,7 +83,7 @@ theorem app.obj.aut
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C))
       (Pseudofunctor.id (BasedCategory.{v₁, u₁} C)))
     (A : ((pseudofunctor C).obj S).obj) :
-    (((toInertia.strongTrans C).app S).toFunctor.obj A).aut = A.aut := sorry
+    (((toInertia.strongTrans C).app S).toFunctor.obj A).aut = A.aut := by rfl
 
 /-- Passing to absolute inertia retains the arrow underlying a relative-inertia morphism. -/
 @[simp, stacks 04Z5 "relative-to-absolute strong transformation arrow"]
@@ -100,14 +94,14 @@ theorem app.hom.underlying
     {A B : ((pseudofunctor C).obj S).obj} (phi : A ⟶ B) :
     CategoryTheory.RelativeInertia.hom
         (((toInertia.strongTrans C).app S).toFunctor.map phi) =
-      CategoryTheory.RelativeInertia.hom phi := sorry
+      CategoryTheory.RelativeInertia.hom phi := by rfl
 
 /-- The naturality isomorphism of the relative-to-absolute transformation is the canonical
 pseudo-comma square comparison. -/
 @[simp, stacks 04Z5 "relative-to-absolute strong transformation naturality"]
 theorem naturality (f : S ⟶ T) :
     (toInertia.strongTrans C).naturality f =
-      toInertiaIso f := sorry
+      toInertiaIso f := by rfl
 
 /-- The forward naturality component is the canonical objectwise relative-to-absolute
 comparison. -/
@@ -115,7 +109,7 @@ comparison. -/
 theorem naturality.hom.app
     (f : S ⟶ T) (A : ((pseudofunctor C).obj S).obj) :
     ((toInertia.strongTrans C).naturality f).hom.toNatTrans.app A =
-      (toInertiaIso f).hom.toNatTrans.app A := sorry
+      (toInertiaIso f).hom.toNatTrans.app A := by rfl
 
 /-- The inverse naturality component is the reverse canonical objectwise
 relative-to-absolute comparison. -/
@@ -123,7 +117,7 @@ relative-to-absolute comparison. -/
 theorem naturality.inv.app
     (f : S ⟶ T) (A : ((pseudofunctor C).obj S).obj) :
     ((toInertia.strongTrans C).naturality f).inv.toNatTrans.app A =
-      (toInertiaIso f).inv.toNatTrans.app A := sorry
+      (toInertiaIso f).inv.toNatTrans.app A := by rfl
 
 /-- The arrow underlying each forward naturality component is the identity on the image under
 the left endpoint. -/
@@ -132,7 +126,7 @@ theorem naturality.hom.app.underlying
     (f : S ⟶ T) (A : ((pseudofunctor C).obj S).obj) :
     CategoryTheory.RelativeInertia.hom
         (((toInertia.strongTrans C).naturality f).hom.toNatTrans.app A) =
-      𝟙 ((Bicategory.PseudoComma.left f).toFunctor.obj A.obj) := sorry
+      𝟙 ((Bicategory.PseudoComma.left f).toFunctor.obj A.obj) := by rfl
 
 /-- The arrow underlying each inverse naturality component is the identity on the image under
 the left endpoint. -/
@@ -141,7 +135,7 @@ theorem naturality.inv.app.underlying
     (f : S ⟶ T) (A : ((pseudofunctor C).obj S).obj) :
     CategoryTheory.RelativeInertia.hom
         (((toInertia.strongTrans C).naturality f).inv.toNatTrans.app A) =
-      𝟙 ((Bicategory.PseudoComma.left f).toFunctor.obj A.obj) := sorry
+      𝟙 ((Bicategory.PseudoComma.left f).toFunctor.obj A.obj) := by rfl
 
 end toInertia.strongTrans
 

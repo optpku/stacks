@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Algebra.Algebra.Equiv
 public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.Coproduct.FiniteComponents
 public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.FiniteComponents.Stalk
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Stalk.Basic
@@ -54,5 +49,21 @@ theorem pushforward_exists_ringEquiv_reducedIntegralClosure :
     ∃ e : pushforward X x ≃+* reducedIntegralClosure X x,
       e.toRingHom.comp (pushforwardMap X x) =
         algebraMap (X.presheaf.stalk x) (reducedIntegralClosure X x) := sorry
+
+/-- The base-compatible ring comparison gives an algebra comparison in `Prop`.
+This does not select a public equivalence from the existence theorem. -/
+theorem pushforward_nonempty_algEquiv_reducedIntegralClosure :
+    Nonempty (pushforward X x ≃ₐ[X.presheaf.stalk x] reducedIntegralClosure X x) := by
+  obtain ⟨e, he⟩ := pushforward_exists_ringEquiv_reducedIntegralClosure X x
+  exact ⟨AlgEquiv.ofRingEquiv (f := e) fun r ↦ RingHom.congr_fun he r⟩
+
+/-- The two integral-closure models are equivalent over the source stalk;
+the equivalence remains existential. -/
+theorem reducedIntegralClosure_nonempty_algEquiv_piResidueFields :
+    Nonempty (reducedIntegralClosure X x ≃ₐ[X.presheaf.stalk x]
+      integralClosure (X.presheaf.stalk x)
+        ((q : minimalPrimes (X.presheaf.stalk x)) → q.1.ResidueField)) := by
+  obtain ⟨e, he⟩ := reducedIntegralClosure_exists_ringEquiv_piResidueFields X x
+  exact ⟨AlgEquiv.ofRingEquiv (f := e) fun r ↦ RingHom.congr_fun he r⟩
 
 end AlgebraicGeometry.Scheme.Normalization.Stalk

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -12,7 +6,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.LocallyOfFinitePresentation
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 public import Mathlib.Data.List.TFAE
@@ -166,6 +160,65 @@ theorem smooth_tfae {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
       , Smooth.existsEtaleSquare f
       , Smooth.existsZariskiCover.{u, v} f ] :=
   sorry
+
+/-- Smoothness of schemes agrees with smoothness of their associated algebraic
+spaces. The identity étale square retains the given scheme morphism. -/
+theorem smooth_ofOverMap_iff {S : Scheme.{u}} {U V : Over S} (h : U ⟶ V) :
+    Smooth (ofOverMap h) ↔ AlgebraicGeometry.Smooth h.left := by
+  constructor
+  · intro hh
+    exact hh.of_etale (𝟙 _) (𝟙 _) h
+      (ofOver_id_presheaf_etale _) (ofOver_id_presheaf_etale _) (by simp; rfl)
+  · intro hh
+    apply ((smooth_tfae.{u, u} (ofOverMap h)).out 0 7).mpr
+    exact ⟨U, V, 𝟙 _, 𝟙 _, h, ofOver_id_presheaf_etale _,
+      ofOver_id_presheaf_etale _, by simp, inferInstance, hh⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Scheme surjectivity agrees with surjectivity of the associated spaces;
+Yoneda retains the given morphism and all its represented base changes. -/
+theorem surjective_ofOverMap_iff {S : Scheme.{u}} {U V : Over S} (π : U ⟶ V) :
+    AlgebraicSpace.Surjective (AlgebraicSpace.ofOverMap π) ↔
+      AlgebraicGeometry.Surjective π.left := by
+  letI : (MorphismProperty.over (@AlgebraicGeometry.Surjective) :
+      MorphismProperty (Over S)).IsStableUnderBaseChange :=
+    { of_isPullback := fun sq hg ↦
+        MorphismProperty.of_isPullback (P := @AlgebraicGeometry.Surjective)
+          (sq.map (Over.forget S)) hg }
+  rw [AlgebraicSpace.surjective_iff,
+    ← AlgebraicSpace.ofOver_presheaf_surjective_iff]
+  exact MorphismProperty.relative_map_iff
+    (P := MorphismProperty.over (@AlgebraicGeometry.Surjective)) (F := yoneda)
+
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Changing either endpoint by an isomorphism preserves smoothness. -/
+instance smooth_respectsIso {S : Scheme.{u}} :
+    MorphismProperty.RespectsIso (@Smooth S) := by
+  apply MorphismProperty.RespectsIso.mk
+  · intro X Y Z i f hf
+    let j : X.functorOfPoints ≅ Y.functorOfPoints :=
+      { hom := i.hom, inv := i.inv,
+        hom_inv_id := i.hom_inv_id, inv_hom_id := i.inv_hom_id }
+    constructor
+    intro U V a b h ha hb w
+    exact hf.of_etale (a ≫ j.hom) b h
+      (((MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf.cancel_right_of_respectsIso
+        a j.hom).mpr ha) hb (by
+        change a ≫ (j.hom ≫ f) = _ at w
+        simpa only [Category.assoc] using w)
+  · intro X Y Z i f hf
+    let j : Y.functorOfPoints ≅ Z.functorOfPoints :=
+      { hom := i.hom, inv := i.inv,
+        hom_inv_id := i.hom_inv_id, inv_hom_id := i.inv_hom_id }
+    constructor
+    intro U V a b h ha hb w
+    exact hf.of_etale a (b ≫ j.inv) h ha
+      (((MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf.cancel_right_of_respectsIso
+        b j.inv).mpr hb) (by
+          change a ≫ (f ≫ j.hom) = _ at w
+          have ww := congrArg (fun t ↦ t ≫ j.inv) w
+          simpa only [Category.assoc, j.hom_inv_id, Category.comp_id] using ww)
 
 /-- A smooth morphism of algebraic spaces is locally of finite type. -/
 instance locallyOfFiniteType_of_smooth {S : Scheme.{u}} {X Y : AlgebraicSpace S}

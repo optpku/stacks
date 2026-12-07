@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
@@ -74,7 +68,8 @@ tensor. -/
 theorem tensorPieceIso_hom_pureTensor
     (A : DividedPowerChainAlgebra.{uR, u} R) (n : ℕ) (s : S)
     (x : A.toChainDGAlgebra.nonnegativePiece n) :
-    (tensorPieceIso (S := S) A n).hom (pureTensor A n s x) = s ⊗ₜ[R] x := sorry
+    (tensorPieceIso (S := S) A n).hom (pureTensor A n s x) = s ⊗ₜ[R] x := by
+  simp [pureTensor]
 
 /-- The differential of the scalar-extension complex acts on the second factor of a pure
 tensor. -/
@@ -107,7 +102,8 @@ theorem pieceModuleIso_hom_apply
     (z : (tensorComplex (S := S) A).X n) :
     (X.algebra.toChainDGAlgebra.natRestrictionXIso n).hom
         ((pieceModuleIso X n).hom z) =
-      X.pieceIso n ((tensorPieceIso (S := S) A n).hom z) := sorry
+      X.pieceIso n ((tensorPieceIso (S := S) A n).hom z) := by
+  rfl
 
 /-- The inverse degreewise comparison is explicitly the inverse of `X.pieceIso n` after the
 target restriction and tensor normalizations. -/
@@ -117,7 +113,8 @@ theorem pieceModuleIso_inv_apply
     (y : X.algebra.toChainDGAlgebra.natRestriction.X n) :
     (tensorPieceIso (S := S) A n).hom ((pieceModuleIso X n).inv y) =
       (X.pieceIso n).symm
-        ((X.algebra.toChainDGAlgebra.natRestrictionXIso n).hom y) := sorry
+        ((X.algebra.toChainDGAlgebra.natRestrictionXIso n).hom y) := by
+  simp [pieceModuleIso]
 
 /-- On a pure tensor, the forward degreewise comparison is the recorded base-change
 identification. -/
@@ -127,7 +124,8 @@ theorem pieceModuleIso_hom_pureTensor
     (x : A.toChainDGAlgebra.nonnegativePiece n) :
     (pieceModuleIso X n).hom (pureTensor A n s x) =
       (X.algebra.toChainDGAlgebra.natRestrictionXIso n).inv
-        (X.pieceIso n (s ⊗ₜ[R] x)) := sorry
+        (X.pieceIso n (s ⊗ₜ[R] x)) := by
+  simp [pieceModuleIso, pureTensor]
 
 /-- Applying the inverse comparison to a model piece recovers its tensor representative. -/
 @[simp]
@@ -136,7 +134,8 @@ theorem pieceModuleIso_inv_piece
     (z : S ⊗[R] A.toChainDGAlgebra.nonnegativePiece n) :
     (pieceModuleIso X n).inv
         ((X.algebra.toChainDGAlgebra.natRestrictionXIso n).inv (X.pieceIso n z)) =
-      (tensorPieceIso (S := S) A n).inv z := sorry
+      (tensorPieceIso (S := S) A n).inv z := by
+  simp [pieceModuleIso]
 
 /-- The forward degreewise identifications commute with every differential of the natural
 complexes. -/
@@ -176,31 +175,36 @@ noncomputable def complexInv
 @[simp]
 theorem complexIso_app
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
-    HomologicalComplex.Hom.isoApp (complexIso X) n = pieceModuleIso X n := sorry
+    HomologicalComplex.Hom.isoApp (complexIso X) n = pieceModuleIso X n := by
+  rfl
 
 /-- The forward morphism of `complexIso` is `complexHom`. -/
 @[simp]
 theorem complexIso_hom
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
-    (complexIso X).hom = complexHom X := sorry
+    (complexIso X).hom = complexHom X := by
+  rfl
 
 /-- The inverse morphism of `complexIso` is `complexInv`. -/
 @[simp]
 theorem complexIso_inv
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
-    (complexIso X).inv = complexInv X := sorry
+    (complexIso X).inv = complexInv X := by
+  rfl
 
 /-- The degree-`n` component of the forward chain map is the forward degreewise comparison. -/
 @[simp]
 theorem complexHom_f
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
-    (complexHom X).f n = (pieceModuleIso X n).hom := sorry
+    (complexHom X).f n = (pieceModuleIso X n).hom := by
+  rfl
 
 /-- The degree-`n` component of the inverse chain map is the inverse degreewise comparison. -/
 @[simp]
 theorem complexInv_f
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
-    (complexInv X).f n = (pieceModuleIso X n).inv := sorry
+    (complexInv X).f n = (pieceModuleIso X n).inv := by
+  rfl
 
 /-- The forward chain map has the recorded `X.pieceIso` formula on every pure tensor. -/
 @[simp]
@@ -209,7 +213,8 @@ theorem complexHom_pureTensor
     (x : A.toChainDGAlgebra.nonnegativePiece n) :
     (complexHom X).f n (pureTensor A n s x) =
       (X.algebra.toChainDGAlgebra.natRestrictionXIso n).inv
-        (X.pieceIso n (s ⊗ₜ[R] x)) := sorry
+        (X.pieceIso n (s ⊗ₜ[R] x)) := by
+  simp [complexHom, complexIso, pieceModuleIso, pureTensor]
 
 /-- The inverse chain map sends a model piece to its normalized tensor representative. -/
 @[simp]
@@ -218,21 +223,24 @@ theorem complexInv_piece
     (z : S ⊗[R] A.toChainDGAlgebra.nonnegativePiece n) :
     (complexInv X).f n
         ((X.algebra.toChainDGAlgebra.natRestrictionXIso n).inv (X.pieceIso n z)) =
-      (tensorPieceIso (S := S) A n).inv z := sorry
+      (tensorPieceIso (S := S) A n).inv z := by
+  simp [complexInv, complexIso, pieceModuleIso]
 
 /-- The forward chain map commutes with the differentials in every related pair of degrees. -/
 theorem complexHom_d
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A)
     (i j : ℕ) (hij : (ComplexShape.down ℕ).Rel i j) :
     (complexHom X).f i ≫ X.algebra.toChainDGAlgebra.natRestriction.d i j =
-      (tensorComplex (S := S) A).d i j ≫ (complexHom X).f j := sorry
+      (tensorComplex (S := S) A).d i j ≫ (complexHom X).f j := by
+  exact (complexHom X).comm i j
 
 /-- The inverse chain map commutes with the differentials in every related pair of degrees. -/
 theorem complexInv_d
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A)
     (i j : ℕ) (hij : (ComplexShape.down ℕ).Rel i j) :
     (complexInv X).f i ≫ (tensorComplex (S := S) A).d i j =
-      X.algebra.toChainDGAlgebra.natRestriction.d i j ≫ (complexInv X).f j := sorry
+      X.algebra.toChainDGAlgebra.natRestriction.d i j ≫ (complexInv X).f j := by
+  exact (complexInv X).comm i j
 
 /-- Tag 09PQ: homology of the scalar-extended natural complex is canonically the homology of
 the natural complex underlying a supplied base-change model. -/
@@ -259,19 +267,22 @@ theorem integerHomologyIso_hom
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
     (integerHomologyIso X n).hom =
       (homologyIso X n).hom ≫
-        (X.algebra.toChainDGAlgebra.natRestrictionHomologyIso n).hom := sorry
+        (X.algebra.toChainDGAlgebra.natRestrictionHomologyIso n).hom := by
+  rfl
 
 /-- The forward homology comparison is induced by `complexHom`. -/
 @[simp]
 theorem homologyIso_hom
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
-    (homologyIso X n).hom = HomologicalComplex.homologyMap (complexHom X) n := sorry
+    (homologyIso X n).hom = HomologicalComplex.homologyMap (complexHom X) n := by
+  rfl
 
 /-- The inverse homology comparison is induced by `complexInv`. -/
 @[simp]
 theorem homologyIso_inv
     (X : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
-    (homologyIso X n).inv = HomologicalComplex.homologyMap (complexInv X) n := sorry
+    (homologyIso X n).inv = HomologicalComplex.homologyMap (complexInv X) n := by
+  rfl
 
 /-- Restricting the canonical divided-power chain-DGA comparison gives the canonical
 natural-complex isomorphism between two supplied base-change models. -/
@@ -290,7 +301,8 @@ the canonical chain-DGA comparison. -/
 theorem comparisonComplexIso_hom
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
     (comparisonComplexIso X Y).hom =
-      (X.chainComparison Y).toChainHom.natRestriction := sorry
+      (X.chainComparison Y).toChainHom.natRestriction := by
+  rfl
 
 /-- The inverse map of the model-comparison complex isomorphism is the natural restriction of
 the reverse canonical chain-DGA comparison. -/
@@ -298,7 +310,8 @@ the reverse canonical chain-DGA comparison. -/
 theorem comparisonComplexIso_inv
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
     (comparisonComplexIso X Y).inv =
-      (Y.chainComparison X).toChainHom.natRestriction := sorry
+      (Y.chainComparison X).toChainHom.natRestriction := by
+  rfl
 
 /-- The forward model comparison acts in degree `n` by the canonical homogeneous comparison. -/
 @[simp]
@@ -307,27 +320,43 @@ theorem comparisonComplexIso_hom_f
     (comparisonComplexIso X Y).hom.f n =
       (X.algebra.toChainDGAlgebra.natRestrictionXIso n).hom ≫
         (X.comparisonPiece Y n).toModuleIso.hom ≫
-          (Y.algebra.toChainDGAlgebra.natRestrictionXIso n).inv := sorry
+          (Y.algebra.toChainDGAlgebra.natRestrictionXIso n).inv := by
+  rfl
 
 /-- The scalar-extension complex isomorphisms are natural under canonical comparison of two
 supplied base-change models. -/
 theorem complexIso_naturality
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
-    (complexIso X).trans (comparisonComplexIso X Y) = complexIso Y := sorry
+    (complexIso X).trans (comparisonComplexIso X Y) = complexIso Y := by
+  apply Iso.ext
+  apply HomologicalComplex.hom_ext
+  intro n
+  change (pieceModuleIso X n).hom ≫ (comparisonComplexIso X Y).hom.f n =
+    (pieceModuleIso Y n).hom
+  rw [comparisonComplexIso_hom_f]
+  apply ModuleCat.hom_ext
+  ext z
+  simp [pieceModuleIso, DividedPowerChainAlgebra.BaseChange.comparisonPiece,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.apply_symm_apply, Category.assoc]
 
 /-- Forward scalar-extension chain maps commute with canonical comparison of base-change
 models. -/
 theorem complexHom_naturality
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
     complexHom X ≫ (X.chainComparison Y).toChainHom.natRestriction =
-      complexHom Y := sorry
+      complexHom Y := by
+  simpa only [complexHom, Iso.trans_hom, comparisonComplexIso_hom] using
+    congrArg Iso.hom (complexIso_naturality X Y)
 
 /-- Inverse scalar-extension chain maps commute with canonical comparison of base-change
 models. -/
 theorem complexInv_naturality
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) :
     (X.chainComparison Y).toChainHom.natRestriction ≫ complexInv Y =
-      complexInv X := sorry
+      complexInv X := by
+  simpa only [complexInv, Iso.trans_inv, comparisonComplexIso_inv] using
+    congrArg Iso.inv (complexIso_naturality Y X)
 
 /-- Degreewise forward naturality is the commutative square between the two model
 identifications and the canonical homogeneous comparison. -/
@@ -335,7 +364,8 @@ theorem complexHom_f_naturality
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
     (complexHom X).f n ≫
         ((X.chainComparison Y).toChainHom.natRestriction).f n =
-      (complexHom Y).f n := sorry
+      (complexHom Y).f n := by
+  simpa using congrArg (fun f ↦ f.f n) (complexHom_naturality X Y)
 
 /-- The comparison isomorphism on homology induced by the canonical natural-complex comparison
 between two supplied base-change models. -/
@@ -354,7 +384,8 @@ theorem comparisonHomologyIso_hom
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
     (comparisonHomologyIso X Y n).hom =
       HomologicalComplex.homologyMap
-        ((X.chainComparison Y).toChainHom.natRestriction) n := sorry
+        ((X.chainComparison Y).toChainHom.natRestriction) n := by
+  rfl
 
 /-- The inverse model comparison on homology is induced by the reverse canonical chain-DGA
 comparison. -/
@@ -363,14 +394,21 @@ theorem comparisonHomologyIso_inv
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
     (comparisonHomologyIso X Y n).inv =
       HomologicalComplex.homologyMap
-        ((Y.chainComparison X).toChainHom.natRestriction) n := sorry
+        ((Y.chainComparison X).toChainHom.natRestriction) n := by
+  rfl
 
 /-- Homology of the scalar-extension complex is natural as an isomorphism under comparison of
 two supplied base-change models. -/
 theorem homologyIso_naturality
     (X Y : DividedPowerChainAlgebra.BaseChange.{uR, u, u, u} (R' := S) A) (n : ℕ) :
     (homologyIso X n).trans (comparisonHomologyIso X Y n) =
-      homologyIso Y n := sorry
+      homologyIso Y n := by
+  apply Iso.ext
+  simpa only [homologyIso, comparisonHomologyIso, Iso.trans_hom,
+    HomologicalComplex.homologyMapIso_hom,
+    HomologicalComplex.homologyMap_comp] using
+    congrArg (fun f ↦ HomologicalComplex.homologyMap f n)
+      (congrArg Iso.hom (complexIso_naturality X Y))
 
 /-- The forward homology maps commute with canonical comparison of supplied base-change
 models. -/
@@ -379,7 +417,10 @@ theorem homologyIso_hom_naturality
     (homologyIso X n).hom ≫
         HomologicalComplex.homologyMap
           ((X.chainComparison Y).toChainHom.natRestriction) n =
-      (homologyIso Y n).hom := sorry
+      (homologyIso Y n).hom := by
+  simp only [homologyIso_hom, comparisonHomologyIso_hom]
+  rw [← HomologicalComplex.homologyMap_comp]
+  rw [complexHom_naturality]
 
 /-- The inverse homology maps commute with canonical comparison of supplied base-change
 models. -/
@@ -388,6 +429,9 @@ theorem homologyIso_inv_naturality
     HomologicalComplex.homologyMap
         ((X.chainComparison Y).toChainHom.natRestriction) n ≫
           (homologyIso Y n).inv =
-      (homologyIso X n).inv := sorry
+      (homologyIso X n).inv := by
+  simp only [homologyIso_inv, comparisonHomologyIso_inv]
+  rw [← HomologicalComplex.homologyMap_comp]
+  rw [complexInv_naturality]
 
 end DividedPowerChainAlgebra.BaseChange.NatRestriction

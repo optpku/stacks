@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.FundamentalClass
@@ -50,7 +44,7 @@ theorem pairedPullback_apply
     (T : SchemeClassicalTheory k F TateLine V dimension product fst snd point
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
     {X Y Z : V} (i : X ⟶ Z) (j : Y ⟶ Z) (a : H Z) :
-    T.pairedPullback i j a = (T.pullback i a, T.pullback j a) := sorry
+    T.pairedPullback i j a = (T.pullback i a, T.pullback j a) := rfl
 
 /-- Restriction along the coprojections of a binary coproduct is bijective on total
 cohomology for a scheme-classical theory. -/
@@ -91,7 +85,8 @@ theorem integral_coproduct_apply
     (hY : T.IsNonemptyEquidimensional Y d) (i : X ⟶ Z) (j : Y ⟶ Z)
     (e : IsColimit (BinaryCofan.mk i j)) (a : H Z) :
     T.integral (T.coproduct_isNonemptyEquidimensional hX hY i j e) a =
-      T.integral hX (T.pullback i a) + T.integral hY (T.pullback j a) := sorry
+      T.integral hX (T.pullback i a) + T.integral hY (T.pullback j a) := by
+  exact LinearMap.congr_fun (T.integral_coproduct hX hY i j e) a
 
 end SchemeClassicalTheory
 

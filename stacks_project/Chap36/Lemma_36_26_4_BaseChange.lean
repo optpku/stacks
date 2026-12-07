@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.TensorPushforward
@@ -20,6 +14,14 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.DerivedQCoh
+
+/- The ambient canonical mate needs only a commutative square. -/
+#check (AlgebraicGeometry.Scheme.Hom.DerivedBaseChange.map :
+  ∀ {X X' S S' : Scheme.{u}}
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq g' f' f g),
+    RingedSpace.Hom.DerivedBaseChange.source f.toShHom g.toShHom ⟶
+      RingedSpace.Hom.DerivedBaseChange.target g'.toShHom f'.toShHom)
 
 /- The canonical comparison from derived pullback of a localized complex to the localization
 of its ordinary termwise pullback. -/
@@ -51,12 +53,6 @@ of its ordinary termwise pullback. -/
     [KFlat.HomotopyTensorDescends X'.toRingedSpace]
     [KFlat.TensorDescends X'.toRingedSpace]
     [KFlat.IsLocalization X'.toRingedSpace]
-    [RingedSite.Hom.DerivedAdjunction.HasPair
-      (RingedSpace.opensRingedSiteHom f.toShHom)]
-    [RingedSite.Hom.DerivedAdjunction.HasPair
-      (RingedSpace.opensRingedSiteHom f'.toShHom)]
-    [IsIso (RingedSpace.modulePullbackDerived.compComparison f'.toShHom g.toShHom)]
-    [IsIso (RingedSpace.modulePullbackDerived.compComparison g'.toShHom f.toShHom)]
     [(RingedSpace.modulePullbackDerived g'.toShHom).Monoidal]
     (sq : IsPullback g' f' f g)
     (T_X : @DerivedTensor.Right.Monoidal.Model

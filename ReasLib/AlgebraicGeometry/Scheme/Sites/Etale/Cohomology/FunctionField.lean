@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Field
@@ -18,6 +12,23 @@ open CategoryTheory.Action.ModuleCat
 universe u
 
 noncomputable section
+
+namespace CategoryTheory.Action.ModuleCat.DiscreteModuleCat
+
+/-- For a profinite group and a discrete integral module, homogeneous continuous-cochain
+cohomology, after forgetting its topology, agrees with right-derived invariants.  This
+comparison uses the existing two cohomology constructions and applies in every degree,
+including degree zero.  It is stated as a proposition so that no comparison data is chosen
+from an unproved existence statement. -/
+theorem continuousCohomologyIsomorphicDerived
+    (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+    (M : DiscreteModuleCat ℤ G) (q : ℕ) :
+    IsIsomorphic
+      ((forget₂ (TopModuleCat ℤ) (ModuleCat ℤ)).obj (continuousCohomology G M q))
+      ((derivedCohomologyFunctor ℤ G q).obj M) := sorry
+
+end CategoryTheory.Action.ModuleCat.DiscreteModuleCat
 
 namespace GaloisCohomology
 
@@ -44,7 +55,16 @@ theorem etaleUnitsCohomology_isZero_of_trdeg_one
     [HasExt.{u} (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u})]
     (q : ℕ) (hq : 1 ≤ q) :
     IsZero ((Sheaf.functorH (Spec (.of K)).smallEtaleTopology q).obj
-      (unitsAddSheaf (Spec (.of K)))) := sorry
+      (unitsAddSheaf (Spec (.of K)))) := by
+  obtain ⟨e⟩ := DiscreteModuleCat.continuousCohomologyIsomorphicDerived
+    (Gal(SeparableClosure K / K)) (GaloisCohomology.unitsModule K (SeparableClosure K)) q
+  have h := Functor.map_isZero (forget₂ (TopModuleCat ℤ) (ModuleCat ℤ))
+    (GaloisCohomology.unitsCohomology_isZero_of_trdeg_one
+      K (SeparableClosure K) htr q hq)
+  obtain ⟨eUnits⟩ := GaloisCohomology.etaleUnitsCohomologyIsomorphicGalois
+    K (SeparableClosure K) q
+  exact (Functor.map_isZero (forget₂ (ModuleCat ℤ) AddCommGrpCat)
+    (h.of_iso e.symm)).of_iso eUnits
 
 end AlgebraicGeometry.Scheme.Etale.Small
 

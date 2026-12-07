@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme
@@ -27,25 +21,6 @@ universe u
 
 namespace AlgebraicGeometry.GroupoidScheme
 
-/-- The pseudofunctorial comparison between pullback along a composite and successive
-pullbacks of quasi-coherent modules. -/
-noncomputable def pullbackCompIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    Scheme.QCoh.pullback (f ≫ g) ≅ Scheme.QCoh.pullback g ⋙ Scheme.QCoh.pullback f :=
-  Cat.Hom.toNatIso (Scheme.QCoh.pseudofunctor.mapComp g.op.toLoc f.op.toLoc)
-
-/-- Equal scheme morphisms induce canonically isomorphic pullback functors. -/
-noncomputable def pullbackEqIso {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g) :
-    Scheme.QCoh.pullback f ≅ Scheme.QCoh.pullback g :=
-  Cat.Hom.toNatIso
-    (Scheme.QCoh.pseudofunctor.map₂Iso
-      (eqToIso (congrArg (fun k : X ⟶ Y ↦ k.op.toLoc) h)))
-
-/-- Pullback along an identity morphism is canonically isomorphic to the identity functor. -/
-noncomputable def pullbackIdIso (X : Scheme.{u}) :
-    Scheme.QCoh.pullback (𝟙 X) ≅ 𝟭 (Scheme.QCoh X) :=
-  Cat.Hom.toNatIso
-    (Scheme.QCoh.pseudofunctor.mapId (LocallyDiscrete.mk (Opposite.op X)))
-
 /-- Pull an action morphism back along a map into its arrow scheme, including the canonical
 pseudofunctorial comparison maps. -/
 noncomputable def reindexAction {X Y Z : Scheme.{u}} (target source : X ⟶ Y)
@@ -54,9 +29,9 @@ noncomputable def reindexAction {X Y Z : Scheme.{u}} (target source : X ⟶ Y)
       (Scheme.QCoh.pullback source).obj F) :
     (Scheme.QCoh.pullback (h ≫ target)).obj F ⟶
       (Scheme.QCoh.pullback (h ≫ source)).obj F :=
-  (pullbackCompIso h target).hom.app F ≫
+  (Scheme.QCoh.pullbackCompIso h target).hom.app F ≫
     (Scheme.QCoh.pullback h).map action ≫
-      (pullbackCompIso h source).inv.app F
+      (Scheme.QCoh.pullbackCompIso h source).inv.app F
 
 /-- The first projection from the scheme of composable arrows. -/
 def composableFst {S : Scheme.{u}} (G : GroupoidScheme S) :
@@ -98,21 +73,21 @@ def Cocycle {S : Scheme.{u}} (G : GroupoidScheme S) (F : Scheme.QCoh G.U.left)
     (action : (Scheme.QCoh.pullback G.t.left).obj F ⟶
       (Scheme.QCoh.pullback G.s.left).obj F) : Prop :=
   reindexAction G.t.left G.s.left (composableFst G) F action ≫
-      (pullbackEqIso (composableConditionLeft G)).hom.app F ≫
+      (Scheme.QCoh.pullbackEqIso (composableConditionLeft G)).hom.app F ≫
         reindexAction G.t.left G.s.left (composableSnd G) F action =
-    (pullbackEqIso (compositionTargetLeft G)).inv.app F ≫
+    (Scheme.QCoh.pullbackEqIso (compositionTargetLeft G)).inv.app F ≫
       reindexAction G.t.left G.s.left (compositionMap G) F action ≫
-        (pullbackEqIso (compositionSourceLeft G)).hom.app F
+        (Scheme.QCoh.pullbackEqIso (compositionSourceLeft G)).hom.app F
 
 /-- The unit condition for an equivariance map `t^*F ⟶ s^*F`. -/
 def Unit {S : Scheme.{u}} (G : GroupoidScheme S) (F : Scheme.QCoh G.U.left)
     (action : (Scheme.QCoh.pullback G.t.left).obj F ⟶
       (Scheme.QCoh.pullback G.s.left).obj F) : Prop :=
-  (pullbackIdIso G.U.left).inv.app F ≫
-      (pullbackEqIso (identityTargetLeft G)).inv.app F ≫
+  (Scheme.QCoh.pullbackIdIso G.U.left).inv.app F ≫
+      (Scheme.QCoh.pullbackEqIso (identityTargetLeft G)).inv.app F ≫
         reindexAction G.t.left G.s.left G.e.left F action ≫
-          (pullbackEqIso (identitySourceLeft G)).hom.app F ≫
-            (pullbackIdIso G.U.left).hom.app F = 𝟙 F
+          (Scheme.QCoh.pullbackEqIso (identitySourceLeft G)).hom.app F ≫
+            (Scheme.QCoh.pullbackIdIso G.U.left).hom.app F = 𝟙 F
 
 /-- A quasi-coherent module on a groupoid scheme, with its equivariance map, cocycle law,
 and unit law. -/
@@ -233,10 +208,10 @@ groupoid inversion. -/
 noncomputable def actionInverse {S : Scheme.{u}} {G : GroupoidScheme S} (A : G.QCoh) :
     (Scheme.QCoh.pullback G.s.left).obj A.obj ⟶
       (Scheme.QCoh.pullback G.t.left).obj A.obj :=
-  (pullbackEqIso
+  (Scheme.QCoh.pullbackEqIso
       (congrArg (fun f : G.R ⟶ G.U ↦ f.left) G.inverse_target)).inv.app A.obj ≫
     reindexAction G.t.left G.s.left G.i.left A.obj (System.action A) ≫
-      (pullbackEqIso
+      (Scheme.QCoh.pullbackEqIso
         (congrArg (fun f : G.R ⟶ G.U ↦ f.left) G.inverse_source)).hom.app A.obj
 
 /-- The action followed by its inversion-induced inverse is the identity. -/

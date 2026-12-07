@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Category.LCCat.SmallToSlice
@@ -125,7 +119,10 @@ noncomputable abbrev aInverseAb :
       (zarTopology.over X) (qcTopology.over X)).IsRightAdjoint :=
     (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
       (𝟭 (Over X)) AddCommGrpCat.{u + 1} (zarTopology.over X) (qcTopology.over X)).isRightAdjoint
-  abPullback X ⋙ (𝟭 (Over X)).sheafPullback AddCommGrpCat.{u + 1}
+  -- base-5 repair: the same explicit construction as `comparisonTopologyPullback` (mathlib's chosen
+  -- `Functor.sheafPullback` is only isomorphic to it, so `qcPushforward_aInverse_unit` stopped
+  -- typechecking); the explicit Kan-extension instance above still supplies the data
+  abPullback X ⋙ Functor.sheafPullbackConstruction.sheafPullback (𝟭 (Over X)) AddCommGrpCat.{u + 1}
     (zarTopology.over X) (qcTopology.over X)
 
 end AInverse

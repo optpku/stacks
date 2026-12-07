@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.RegularVanishing
@@ -23,7 +17,7 @@ namespace AlgebraicGeometry.Scheme.ModuleDerived
 complex into its lower and upper truncations. -/
 theorem truncation_split_of_cohomology_vanishing
     {X : Scheme.{u}} [IsNoetherian X] [Scheme.Regular X]
-    (d : ℕ) (h_dimension : topologicalKrullDim X = d)
+    (d : ℕ) (h_positive : 0 < d) (h_dimension : topologicalKrullDim X = d)
     (K : Dᵇ[SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf])
     (a : ℤ)
     (hvanish : ∀ i : ℤ, a < i → i < a + (d : ℤ) →

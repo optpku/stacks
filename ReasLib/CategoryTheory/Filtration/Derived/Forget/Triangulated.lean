@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Forget
@@ -27,7 +21,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [Category.{v} C] [Abelian C] [HasDerivedCategory C]
 
@@ -47,7 +41,7 @@ noncomputable instance Lift.commShift
     (h_inverts : Inverts C) :
     (lift C h_inverts).CommShift ℤ :=
   CategoryTheory.Localization.liftCommShift
-    (FilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (homotopy C) h_inverts
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (homotopy C) h_inverts
 
 /-- The forgetful functor on the finite filtered derived category is exact once the chosen
 inversion certificate is supplied. -/
@@ -56,7 +50,7 @@ noncomputable instance Lift.isTriangulated
     (h_inverts : Inverts C) :
     (lift C h_inverts).IsTriangulated :=
   CategoryTheory.Localization.lift_isTriangulated
-    (FilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (homotopy C) h_inverts
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (homotopy C) h_inverts
 
 namespace FacIso
 
@@ -78,4 +72,4 @@ end FacIso
 
 end Forget
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

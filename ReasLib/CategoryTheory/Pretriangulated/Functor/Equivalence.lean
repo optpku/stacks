@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.ZeroKernel
@@ -215,7 +209,6 @@ variable {C : Type uC} {D : Type uD}
 variable [Category.{vC} C] [Category.{vD} D]
 variable [HasZeroObject C] [HasZeroObject D]
 variable [Preadditive C] [Preadditive D]
-variable [HasCoproducts.{vC} C] [HasCoproducts.{vD} D]
 variable [HasShift C ℤ] [HasShift D ℤ]
 variable [∀ n : ℤ, (shiftFunctor C n).Additive]
 variable [∀ n : ℤ, (shiftFunctor D n).Additive]
@@ -225,7 +218,8 @@ variable [F.CommShift ℤ] [G.CommShift ℤ] [F.IsTriangulated]
 
 /-- A triangulated left adjoint is an equivalence when one compact source object localizing-
 generates and detects isomorphisms, its image is a compact weak generator, and the functor is
-bijective on every shifted self-Hom of the source generator. -/
+bijective on every shifted self-Hom of the source generator. Compactness and localizing
+generation concern existing coproducts; no ambient coproduct-existence hypothesis is needed. -/
 @[stacks 09S7 "compact-generator equivalence criterion"]
 theorem ofCompactGenerator
     (adj : F ⊣ G) (E : C)

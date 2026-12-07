@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Thickening
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeEmbedding
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeFunctor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Affine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening
 
@@ -31,8 +25,8 @@ theorem isPushout_ofOver_thickening_affine {S : Scheme.{u}} {X X' Y Y' : Over S}
     (i : X ⟶ X') (f : X ⟶ Y) (i' : X' ⟶ Y') (g : Y ⟶ Y')
     [AlgebraicGeometry.IsThickening i.left] [IsAffineHom f.left]
     (h : IsPushout i.left f.left i'.left g.left) :
-    IsPushout ((schemeFunctor S).map i) ((schemeFunctor S).map f)
-      ((schemeFunctor S).map i') ((schemeFunctor S).map g) := sorry
+    IsPushout ((ofOverFunctor S).map i) ((ofOverFunctor S).map f)
+      ((ofOverFunctor S).map i') ((ofOverFunctor S).map g) := sorry
 
 namespace PushoutAlongThickening
 

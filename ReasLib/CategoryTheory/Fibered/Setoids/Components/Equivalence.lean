@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.CategoryTheory.Bicategory.Biequivalence
+public import ReasLib.CategoryTheory.Fibered.FiberIsoClassPresheaf.Discrete
 public import ReasLib.CategoryTheory.Fibered.Setoids.Components.Grothendieck
 
 /-!
@@ -55,7 +50,7 @@ instance components.isEquivalence :
 
 /-- If two `1`-morphisms have the same image after taking fibrewise components, there exists a
 unique `2`-isomorphism between them. -/
-@[stacks 04SC "(2)"]
+@[stacks 04SC "(1)"]
 theorem components.uniqueIso_of_map_eq
     {X Y : FiberedCategoryOver.Setoids C} {F G : X ⟶ Y}
     (h : (components C).map
@@ -66,17 +61,58 @@ theorem components.uniqueIso_of_map_eq
 
 /-- Every morphism between associated categories fibred in sets is induced by a `1`-morphism of
 the original categories fibred in setoids. -/
-@[stacks 04SC "(3)"]
+@[stacks 04SC "(2)"]
 theorem components.map_surjective (X Y : FiberedCategoryOver.Setoids C) :
     Function.Surjective
       (fun F : X ⟶ Y ↦
         (components C).map
           (Bicategory.HomotopyCategory.mkHom F)) := sorry
 
+/-- The fixed-point comparison for a category already fibred in sets. The forward map evaluates
+the unique object represented by a fibrewise isomorphism class; the inverse records the class of
+an object in its own fibre. These are strictly inverse morphisms over `C`.
+
+Stacks writes `F(X) = X` in 04SC(3), identifying a discrete fibre with its isomorphism classes.
+Our Grothendieck construction stores a new category-of-elements carrier, so the corresponding
+statement for the bundled owners is this canonical isomorphism with the prescribed `X`, rather
+than equality of their carrier types. -/
+@[stacks 04SC "(3) canonical fixed-point comparison"]
+noncomputable def components.objToSetoidsIso
+    (X : FiberedCategoryOver.Sets.{u, v, max u v, v} C) :
+    (components C).obj
+        (Bicategory.HomotopyCategory.mk ((FiberedCategoryOver.Sets.toSetoids C).obj X)) ≅
+      X :=
+  (FiberedCategoryOver.Sets.ofPresheaf C).mapIso
+      (Functor.IsDiscreteFibration.fiberClassesIso X.p) ≪≫
+    FiberedCategoryOver.Sets.PresheafEquivalence.ofObjIso X
+
+/-- The fixed-point comparison evaluates a represented fibre class to its original total
+object. No representative is selected: discreteness makes quotient elimination well-defined. -/
+@[simp]
+theorem components.objToSetoidsIso.hom_obj_mk
+    (X : FiberedCategoryOver.Sets.{u, v, max u v, v} C) (U : C) (x : X.p.Fiber U) :
+    (FiberedCategoryOver.Sets.toFunctor (components.objToSetoidsIso X).hom).obj
+        (Opposite.op ⟨Opposite.op U, Quotient.mk'' x⟩) = x.1 := rfl
+
+/-- The inverse fixed-point comparison sends a total object to its class in the fibre over its
+own image in the base. -/
+@[simp]
+theorem components.objToSetoidsIso.inv_obj
+    (X : FiberedCategoryOver.Sets.{u, v, max u v, v} C) (x : X.total) :
+    (FiberedCategoryOver.Sets.toFunctor (components.objToSetoidsIso X).inv).obj x =
+      Opposite.op ⟨Opposite.op (X.p.obj x), Quotient.mk'' ⟨x, rfl⟩⟩ := rfl
+
+/- Data audit: `objToSetoidsIso` composes the existing quotient-elimination comparison with
+the explicit evaluation/tautological comparison. Both morphisms are constructed directly;
+neither is extracted from `components.isEquivalence`, `EssSurj`, or an `IsIso` proof. The only
+choice in evaluation on arrows is the unique lift supplied by `X`'s discrete-fibration property.
+Inherited deferred proofs concern naturality, owner membership, and inverse equations. -/
+
 variable (C) in
 /-- Every category fibred in sets lies in the essential image of the fibrewise-component
-functor. -/
-@[stacks 04SC "(4)"]
+functor. For the canonical comparison with the same category, see `components.objToSetoidsIso`.
+-/
+@[stacks 04SC "essential-surjectivity consequence of (3)"]
 theorem components.essSurj :
     (components.{u, v, max v vS} C).EssSurj := by
   infer_instance
@@ -131,7 +167,7 @@ instance components.pseudofunctor.isBiequivalence :
 
 /-- Morphisms of categories fibred in setoids modulo `2`-isomorphism are canonically identified
 with morphisms of their fibrewise-component presheaves. -/
-@[stacks 04SC "(5)"]
+@[stacks 04SC "final assertion"]
 theorem componentsPresheaf.map_bijective (X Y : FiberedCategoryOver.Setoids C) :
     Function.Bijective
       ((componentsPresheaf C).map :

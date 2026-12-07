@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
@@ -149,7 +143,8 @@ def trivialCorrection (τ : Trivialization i) {F K : X.Modules}
     (U : (Opens X'.carrier)ᵒᵖ) (r : X'.sheaf.obj.obj U)
     (f : ((i _*).obj F).val.obj U) :
     ((i _*).obj K).val.obj U :=
-  hom (c.val.app U) (tensorSection X'.sheaf U (splitIdealSection τ U r) f)
+  hom (c.val.app U)
+    (SheafOfModules.RingedSite.tensorSection X'.sheaf U (splitIdealSection τ U r) f)
 
 /-- Scalar multiplication on pairs of sections, using the splitting of `π_* 𝒪_{X'}` and `c`. -/
 def trivialSMul (τ : Trivialization i) {F K : X.Modules}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Normal.Nagata.Basic
@@ -56,14 +50,14 @@ live in `ReasLib.AlgebraicGeometry.Scheme.Normal.Nagata.Basic`.
   ∀ (X : AlgebraicGeometry.Scheme.{u})
     (h_universallyJapanese : AlgebraicGeometry.Scheme.UniversallyJapanese X) (x : X),
       ∃ U : X.affineOpens,
-        x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing.{u, u} Γ(X, (U : X.Opens)))
+        x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing Γ(X, (U : X.Opens)))
 
 #check (@AlgebraicGeometry.Scheme.universallyJapanese_iff :
   ∀ X : AlgebraicGeometry.Scheme.{u},
     AlgebraicGeometry.Scheme.UniversallyJapanese X ↔
       ∀ x : X,
         ∃ U : X.affineOpens,
-          x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing.{u, u} Γ(X, (U : X.Opens)))
+          x ∈ (U : X.Opens) ∧ UniversallyJapaneseRing Γ(X, (U : X.Opens)))
 
 #check (@AlgebraicGeometry.Scheme.exists_affineOpen_nagataRing :
   ∀ (X : AlgebraicGeometry.Scheme.{u}) (h_nagata : AlgebraicGeometry.Scheme.Nagata X) (x : X),

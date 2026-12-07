@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -39,11 +33,7 @@ theorem isConstructibleEtaleAddCommGrp_iff_exists_coker_zmodExtensionByZero
     (hExtension : ∀ (U : X.Etale) (P : U.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}),
       (@etaleRestriction U.left X U.hom U.prop).op.HasLeftKanExtension P)
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) :
-    IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback AddCommGrpCat.{u + 1}
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F ↔
+    IsConstructibleEtaleAddCommGrp F ↔
       ∃ (n m : ℕ) (U : Fin n → X.Etale) (V : Fin m → X.Etale)
         (modulusU : Fin n → ℕ) (modulusV : Fin m → ℕ)
         (hPosU : ∀ i, NeZero (modulusU i)) (hPosV : ∀ k, NeZero (modulusV k)),
@@ -67,11 +57,7 @@ theorem isConstructibleEtaleAddCommGrp_iff_coker_zmodExtByZero_affine
     (hExtension : ∀ (U : X.Etale) (P : U.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}),
       (@etaleRestriction U.left X U.hom U.prop).op.HasLeftKanExtension P)
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) :
-    IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback AddCommGrpCat.{u + 1}
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F ↔
+    IsConstructibleEtaleAddCommGrp F ↔
       ∃ (n m : ℕ) (U : Fin n → X.Etale) (V : Fin m → X.Etale)
         (modulusU : Fin n → ℕ) (modulusV : Fin m → ℕ)
         (hPosU : ∀ i, NeZero (modulusU i)) (hPosV : ∀ k, NeZero (modulusV k)),

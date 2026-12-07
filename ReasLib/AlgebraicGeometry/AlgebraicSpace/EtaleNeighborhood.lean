@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Elements
@@ -35,12 +29,16 @@ namespace EtaleNeighborhood
 
 variable {S : Scheme.{u}} {X : AlgebraicSpace S}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A morphism of small étale site objects sends a scheme point over `x` to a scheme point
 over `x`. -/
 theorem pointFiber_map_mem {x : Points X} {U V : smallEtaleSite X} (f : U ⟶ V)
     (u : U.left.left) (hu : Points.mapOfOver U.hom u = x) :
-    Points.mapOfOver V.hom (f.left.left u) = x :=
-  sorry
+    Points.mapOfOver V.hom (f.left.left u) = x := by
+  change Points.map V.hom (ofOver.pointsEquiv V.left (f.left.left u)) = x
+  rw [ofOver.pointsEquiv_naturality f.left, ← Points.map_comp]
+  rw [show ofOverMap f.left ≫ V.hom = U.hom from f.w]
+  exact hu
 
 /-- The functor sending an object `U` of the small étale site of `X` to the type of points of
 the underlying scheme lying over a fixed point `x` of `X`. -/
@@ -65,7 +63,7 @@ def pointFiber (x : Points X) : smallEtaleSite X ⥤ Type u where
 /-- The value of `pointFiber x` at `U` is the type of points of `U` lying over `x`. -/
 theorem pointFiber_obj (x : Points X) (U : smallEtaleSite X) :
     (pointFiber x).obj U = {u : U.left.left // Points.mapOfOver U.hom u = x} :=
-  sorry
+  rfl
 
 end EtaleNeighborhood
 
@@ -102,7 +100,7 @@ abbrev point (U : EtaleNeighborhood X x) : U.scheme :=
 /-- The selected point of an étale neighbourhood maps to the specified point of `X`. -/
 theorem map_point (U : EtaleNeighborhood X x) :
     Points.mapOfOver U.hom U.point = x :=
-  sorry
+  U.2.2
 
 /-- Construct an étale neighbourhood from an object of the small étale site and a point over
 `x`. -/
@@ -114,19 +112,19 @@ def of (U : smallEtaleSite X) (u : U.left.left) (hu : Points.mapOfOver U.hom u =
 over `x`. -/
 theorem spec (U : EtaleNeighborhood X x) :
     Etale U.hom ∧ Points.mapOfOver U.hom U.point = x :=
-  sorry
+  ⟨U.toSite.prop, U.map_point⟩
 
 /-- The underlying site object of `of U u hu` is `U`. -/
 @[simp]
 theorem of_toSite (U : smallEtaleSite X) (u : U.left.left)
     (hu : Points.mapOfOver U.hom u = x) : (of U u hu).toSite = U :=
-  sorry
+  rfl
 
 /-- The selected point of `of U u hu` is the supplied point. -/
 @[simp]
 theorem of_point (U : smallEtaleSite X) (u : U.left.left)
     (hu : Points.mapOfOver U.hom u = x) : (of U u hu).point = u :=
-  sorry
+  rfl
 
 /-- The canonical field-valued point `Spec(κ(u)) ⟶ X` of an étale neighbourhood. -/
 def residuePoint (U : EtaleNeighborhood X x) : FieldValuedPoint X :=
@@ -139,12 +137,13 @@ abbrev residueHom (U : EtaleNeighborhood X x) :=
 /-- The morphism of `residuePoint U` is `residueHom U`. -/
 theorem residuePoint_hom (U : EtaleNeighborhood X x) :
     (residuePoint U).hom = residueHom U :=
-  sorry
+  rfl
 
 /-- The residue-field point of an étale neighbourhood represents the selected point `x`. -/
 theorem residuePoint_mk (U : EtaleNeighborhood X x) :
-    Points.mk (residuePoint U) = x :=
-  sorry
+    Points.mk (residuePoint U) = x := by
+  change Points.map U.hom (ofOver.pointsEquiv U.toOver U.point) = x
+  exact U.map_point
 
 /-- An étale neighbourhood is elementary when `Spec(κ(u)) ⟶ X` is a monomorphism. -/
 def IsElementary (U : EtaleNeighborhood X x) : Prop :=
@@ -153,7 +152,7 @@ def IsElementary (U : EtaleNeighborhood X x) : Prop :=
 /-- The monomorphism characterization of an elementary étale neighbourhood. -/
 theorem isElementary_iff (U : EtaleNeighborhood X x) :
     U.IsElementary ↔ Mono (residueHom U) :=
-  sorry
+  Iff.rfl
 
 /-- The full subcategory of elementary étale neighbourhoods of the pointed algebraic space
 `(X, x)`. -/
@@ -170,20 +169,20 @@ def of (U : EtaleNeighborhood X x) (hU : U.IsElementary) : Elementary X x where
 
 /-- An object of the elementary full subcategory is an elementary étale neighbourhood. -/
 theorem isElementary (U : Elementary X x) : U.obj.IsElementary :=
-  sorry
+  U.property
 
 /-- The underlying étale neighbourhood of `of U hU` is `U`. -/
 @[simp]
 theorem of_obj (U : EtaleNeighborhood X x) (hU : U.IsElementary) :
     (of U hU).obj = U :=
-  sorry
+  rfl
 
 /-- An elementary étale neighbourhood is an étale scheme morphism to `X` with selected point
 over `x` whose residue-field morphism is a monomorphism. -/
 theorem spec (U : Elementary X x) :
     Etale U.obj.hom ∧ Points.mapOfOver U.obj.hom U.obj.point = x ∧
       Mono (residueHom U.obj) :=
-  sorry
+  ⟨U.obj.toSite.prop, U.obj.map_point, U.property⟩
 
 /-- A morphism of elementary étale neighbourhoods is a morphism in the elementary full
 subcategory. -/
@@ -213,13 +212,13 @@ abbrev schemeHom {U V : Elementary X x} (f : Hom U V) : U.obj.scheme ⟶ V.obj.s
 
 /-- A morphism of elementary étale neighbourhoods preserves the selected points. -/
 theorem map_point {U V : Elementary X x} (f : Hom U V) :
-    f.schemeHom U.obj.point = V.obj.point :=
-  sorry
+    f.schemeHom U.obj.point = V.obj.point := by
+  exact congrArg Subtype.val f.toNeighborhoodHom.property
 
 /-- A morphism of elementary étale neighbourhoods is a morphism over `X`. -/
 theorem over_fac {U V : Elementary X x} (f : Hom U V) :
     ofOverMap f.overHom ≫ V.obj.hom = U.obj.hom :=
-  sorry
+  f.toSiteHom.w
 
 /-- Construct a morphism of elementary étale neighbourhoods from a morphism of the underlying
 étale neighbourhoods. -/
@@ -231,7 +230,7 @@ point to the selected point. -/
 theorem spec {U V : Elementary X x} (f : Hom U V) :
     ofOverMap f.overHom ≫ V.obj.hom = U.obj.hom ∧
       f.schemeHom U.obj.point = V.obj.point :=
-  sorry
+  ⟨f.over_fac, f.map_point⟩
 
 end Hom
 
@@ -258,13 +257,13 @@ abbrev schemeHom {U V : EtaleNeighborhood X x} (f : Hom U V) : U.scheme ⟶ V.sc
 
 /-- A morphism of étale neighbourhoods preserves the selected points. -/
 theorem map_point {U V : EtaleNeighborhood X x} (f : Hom U V) :
-    f.schemeHom U.point = V.point :=
-  sorry
+    f.schemeHom U.point = V.point := by
+  exact congrArg Subtype.val f.property
 
 /-- A morphism of étale neighbourhoods is a morphism over `X`. -/
 theorem over_fac {U V : EtaleNeighborhood X x} (f : Hom U V) :
     ofOverMap f.overHom ≫ V.hom = U.hom :=
-  sorry
+  f.toSiteHom.w
 
 /-- Construct a morphism of étale neighbourhoods from a pointed morphism of small étale site
 objects. -/
@@ -276,7 +275,7 @@ def of {U V : EtaleNeighborhood X x} (f : U.toSite ⟶ V.toSite)
 the selected point. -/
 theorem spec {U V : EtaleNeighborhood X x} (f : Hom U V) :
     ofOverMap f.overHom ≫ V.hom = U.hom ∧ f.schemeHom U.point = V.point :=
-  sorry
+  ⟨f.over_fac, f.map_point⟩
 
 end Hom
 

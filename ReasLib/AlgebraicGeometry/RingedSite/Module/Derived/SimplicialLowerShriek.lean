@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Simplicial
@@ -110,13 +104,48 @@ noncomputable abbrev unitComparisonIso
     (α : A ⟶ B) [IsIso (unitComparison α)] :=
   asIso (unitComparison α)
 
-/-- Lemma 21.41.2: an invertible unit comparison identifies projection lower shriek after
-derived extension of scalars. -/
+/-- The canonical change-of-rings comparison is characterized on homotopy complexes by the
+extension/restriction unit and the counit of derived extension of scalars.  On a flat resolution
+the latter counit is invertible, so this equation specifies the comparison itself, rather than
+just the isomorphism class of its source and target.  All factorization isomorphisms below are
+the existing exact-derived and homotopy-category comparisons. -/
+def tensor.IsLowerShriekComparison
+    {A B : SimplicialObject (Sheaf J CommRingCat.{w})}
+    (α : A ⟶ B) (c : lowerShriek A ⟶ tensor α ⋙ lowerShriek B) : Prop :=
+  let f := SheafOfModules.RingedSite.sameSiteHom (SimplicialSite.ringSheafMap α)
+  let U₁ := RingedSite.Hom.underlyingAbelianSheafFunctor.{w}
+    (RingedSite.ofCommRingSheaf (SimplicialSite.topology J) (SimplicialSite.ringSheaf A))
+  let U₂ := RingedSite.Hom.underlyingAbelianSheafFunctor.{w}
+    (RingedSite.ofCommRingSheaf (SimplicialSite.topology J) (SimplicialSite.ringSheaf B))
+  let η : U₁ ⟶ f.modulePullback ⋙ U₂ :=
+    Functor.whiskerRight (RingedSite.Hom.modulePullbackPushforwardAdjunction f).unit U₁
+  let P : DerivedCategory (Sheaf (SimplicialSite.topology J) AddCommGrpCat.{w}) ⥤
+      DerivedCategory (Sheaf J AddCommGrpCat.{w}) :=
+    Functor.leftAdjoint
+      (siteAbelianInverseImageDerived (SimplicialSite.topology J) J SimplicialSite.projection)
+  ∀ K : RingedSite.Hom.ModuleHomotopy.{w}
+      (RingedSite.ofCommRingSheaf (SimplicialSite.topology J) (SimplicialSite.ringSheaf A)),
+    c.app (DerivedCategory.Qh.obj K) ≫
+        (lowerShriek B).map
+          (((RingedSite.Hom.modulePullbackToDerived f).totalLeftDerivedCounit
+            DerivedCategory.Qh (RingedSite.Hom.ModuleQis _)).app K) =
+      P.map (U₁.mapDerivedCategoryFactorsh.hom.app K ≫
+        DerivedCategory.Qh.map
+          ((η.mapHomotopyCategory (ComplexShape.up ℤ)).app K ≫
+            (Functor.mapHomotopyCategoryCompIso
+              (Iso.refl (f.modulePullback ⋙ U₂)) (ComplexShape.up ℤ)).inv.app K) ≫
+        U₂.mapDerivedCategoryFactorsh.inv.app
+          ((f.modulePullback.mapHomotopyCategory (ComplexShape.up ℤ)).obj K))
+
+/-- Lemma 21.41.2: the canonical change-of-rings comparison is an isomorphism when the unit
+comparison is invertible.  Its forward map is specified by the extension/restriction unit,
+not merely by the existence of an isomorphism between the two functors. -/
 @[stacks 09D2 "projection lower-shriek change-of-rings comparison"]
 theorem tensor.lowerShriek_isomorphic
     {A B : SimplicialObject (Sheaf J CommRingCat.{w})}
     (α : A ⟶ B) [IsIso (unitComparison α)] :
-    IsIsomorphic (lowerShriek A) (tensor α ⋙ lowerShriek B) := sorry
+    ∃ e : lowerShriek A ≅ tensor α ⋙ lowerShriek B,
+      tensor.IsLowerShriekComparison α e.hom := sorry
 
 /-- The functor comparison has the corresponding objectwise form. -/
 @[stacks 09D2 "objectwise projection lower-shriek comparison"]
@@ -125,7 +154,9 @@ theorem tensor.lowerShriek_obj_isomorphic
     (α : A ⟶ B) [IsIso (unitComparison α)]
     (K : DerivedCategory
       (SimplicialSite.ModuleCat.{u, v, w, w} (C := C) (J := J) A)) :
-    IsIsomorphic ((lowerShriek A).obj K) ((tensor α ⋙ lowerShriek B).obj K) := sorry
+    IsIsomorphic ((lowerShriek A).obj K) ((tensor α ⋙ lowerShriek B).obj K) := by
+  obtain ⟨e, _⟩ := tensor.lowerShriek_isomorphic α
+  exact ⟨e.app K⟩
 
 /-- The simplicial projection lower shriek admits a triangulated-functor structure.  The
 proposition form deliberately leaves the noncanonical shift comparison to the downstream use

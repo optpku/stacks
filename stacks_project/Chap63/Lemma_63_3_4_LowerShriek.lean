@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek
@@ -18,6 +12,7 @@ universe u
 namespace AlgebraicGeometry.Scheme.Etale
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+variable [LocallyOfFiniteType f]
 
 #check (HasProperSupport f :
   (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) → (V : Y.Etale) →
@@ -27,10 +22,10 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
   ∀ (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
     (σ : F.obj.obj (op ((smallEtalePullback f).obj V))),
     HasProperSupport f F V σ ↔
-      ClosedSubset.IsProperOver (pullback.fst V.hom f)
+      @ClosedSubset.IsProperOver _ _ (pullback.fst V.hom f)
+        (MorphismProperty.pullback_fst (P := @LocallyOfFiniteType) V.hom f
+          (inferInstance : LocallyOfFiniteType f))
         (abelianSheafSectionSupport F ((smallEtalePullback f).obj V) σ))
-
-variable [LocallyOfFiniteType f]
 
 /-- Membership in the compact-support subgroup is the proper-support condition. -/
 abbrev mem_compactSupportSections_iff

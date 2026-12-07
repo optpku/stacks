@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.IntegralClosure.FiniteColimit
@@ -18,7 +12,7 @@ universe u v
 `Spec(B) → Spec(A)` is surjective, and `B` is the directed colimit of its finite-adjoin
 subextensions. -/
 @[stacks 078N]
-#check (PrimeSpectrum.comap_surjective_of_integral :
+#check (Algebra.IsIntegral.comap_surjective :
   ∀ (R : Type u) (S : Type v) [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.IsIntegral R S] [FaithfulSMul R S],
     Function.Surjective (PrimeSpectrum.comap (algebraMap R S)))

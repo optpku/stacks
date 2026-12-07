@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap10.Lemma_10_24_5.GlueingComparisons
@@ -38,6 +32,8 @@ variable {n : ℕ}
 local notation "Away" => LocalizedModule.Away
 
 namespace AwayModuleGlueing
+
+open scoped ModuleCat.Algebra
 
 variable {f : Fin n → R} (glue : AwayModuleGlueing f)
 
@@ -78,7 +74,11 @@ theorem standard_target_left_lift_powers_isUnit
     ∀ x : Submonoid.powers (f j),
       IsUnit
         (algebraMap R
-          (Module.End R (Away (f j * f k) (glue.localModule i))) x) := sorry
+          (Module.End R (Away (f j * f k) (glue.localModule i))) x) := by
+  rintro ⟨x, n, rfl⟩
+  simpa only [map_pow] using
+    (away_module_end_isUnit_of_dvd (glue.localModule i) (f j * f k) (f j)
+      (dvd_mul_right _ _)).pow n
 
 /-- Helper for Lemma 10.24.5: the standard left branch lift sends a canonical generator to the
 same canonical generator in the overlap localization. -/
@@ -94,7 +94,11 @@ theorem standard_target_left_inner_lift_powers_isUnit
     ∀ x : Submonoid.powers (f j),
       IsUnit
         (algebraMap R
-          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := sorry
+          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := by
+  rintro ⟨x, n, rfl⟩
+  simpa only [map_pow] using
+    (away_module_end_isUnit_of_dvd (Away (f i) (glue.localModule i)) (f j * f k) (f j)
+      (dvd_mul_right _ _)).pow n
 
 /-- Helper for Lemma 10.24.5: before collapsing the trivial `f i`-localization, the standard left
 branch lift is just the usual localization lift on `Away (f i) (glue.localModule i)`. -/
@@ -152,7 +156,11 @@ theorem standard_target_right_lift_powers_isUnit
     ∀ x : Submonoid.powers (f k),
       IsUnit
         (algebraMap R
-          (Module.End R (Away (f j * f k) (glue.localModule i))) x) := sorry
+          (Module.End R (Away (f j * f k) (glue.localModule i))) x) := by
+  rintro ⟨x, n, rfl⟩
+  simpa only [map_pow] using
+    (away_module_end_isUnit_of_dvd (glue.localModule i) (f j * f k) (f k)
+      (dvd_mul_left _ _)).pow n
 
 /-- Helper for Lemma 10.24.5: the standard right branch lift sends a canonical generator to the
 same canonical generator in the overlap localization. -/
@@ -168,7 +176,11 @@ theorem standard_target_right_inner_lift_powers_isUnit
     ∀ x : Submonoid.powers (f k),
       IsUnit
         (algebraMap R
-          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := sorry
+          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := by
+  rintro ⟨x, n, rfl⟩
+  simpa only [map_pow] using
+    (away_module_end_isUnit_of_dvd (Away (f i) (glue.localModule i)) (f j * f k) (f k)
+      (dvd_mul_left _ _)).pow n
 
 /-- Helper for Lemma 10.24.5: before collapsing the trivial `f i`-localization, the standard right
 branch lift is just the usual localization lift on `Away (f i) (glue.localModule i)`. -/
@@ -313,7 +325,11 @@ theorem double_away_target_powers_isUnit
     ∀ x : Submonoid.powers (f i),
       IsUnit
         (algebraMap R
-          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := sorry
+          (Module.End R (Away (f j * f k) (Away (f i) (glue.localModule i)))) x) := by
+  intro x
+  exact (LocalizedModule.iteratedMk_isLocalizedModule
+    (Submonoid.powers (f j * f k)) (Submonoid.powers (f i))
+    (glue.localModule i)).map_units ⟨x.1, Submonoid.mem_sup_right x.2⟩
 
 /-- Helper for Lemma 10.24.5: the left branch of the localized target comparison matches the
 standard `j`-branch lift in the unit-case Cech differential. -/

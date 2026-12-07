@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Finite
@@ -22,7 +16,7 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
   [HasCokernels C]
-variable (A B : FilteredObject C) (f : A ⟶ B) (p : ℤ)
+variable (A B : DecreasingFilteredObject C) (f : A ⟶ B) (p : ℤ)
 
 /- Definition 12.19.1 [0121] (1): a filtered object owns a decreasing integer-indexed family of
 subobjects. -/

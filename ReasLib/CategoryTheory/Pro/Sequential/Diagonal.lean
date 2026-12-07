@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.OfSequence.Colimit
@@ -41,7 +35,15 @@ def diagonalIndex {M : ℕ → ℕᵒᵖ ⥤ C}
 sequential representative. -/
 theorem reindex_diagonalIndex_le_succ {M : ℕ → ℕᵒᵖ ⥤ C}
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k)) (k : ℕ) :
-    (r k).reindex (diagonalIndex r k) ≤ diagonalIndex r (k + 1) := sorry
+    (r k).reindex (diagonalIndex r k) ≤ diagonalIndex r (k + 1) := by
+  have hmono (l : List ℕ) :
+      Monotone (fun n ↦ l.foldl (fun m i ↦ (r i).reindex m) n) := by
+    induction l with
+    | nil => exact monotone_id
+    | cons i l ih => exact ih.comp (r i).reindex.monotone
+  simpa only [diagonalIndex, List.range_succ, List.foldl_append, List.foldl_cons,
+    List.foldl_nil] using
+    (r k).reindex.monotone (hmono (List.range k) (Nat.le_succ (k + 1)))
 
 /-- The transition from the selected stage in row `k + 1` to the selected stage in row `k`. -/
 def diagonalStep (M : ℕ → ℕᵒᵖ ⥤ C)
@@ -61,13 +63,15 @@ def diagonal (M : ℕ → ℕᵒᵖ ⥤ C)
 @[simp]
 theorem diagonal_obj (M : ℕ → ℕᵒᵖ ⥤ C)
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k)) (k : ℕ) :
-    (diagonal M r).obj (op k) = (M k).obj (op (diagonalIndex r k)) := sorry
+    (diagonal M r).obj (op k) = (M k).obj (op (diagonalIndex r k)) := rfl
 
 /-- The successor maps of the diagonal system are its explicit diagonal transitions. -/
 @[simp]
 theorem diagonal_map_succ (M : ℕ → ℕᵒᵖ ⥤ C)
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k)) (k : ℕ) :
-    (diagonal M r).map (homOfLE (Nat.le_succ k)).op = diagonalStep M r k := sorry
+    (diagonal M r).map (homOfLE (Nat.le_succ k)).op = diagonalStep M r k := by
+  exact Functor.ofOpSequence_map_homOfLE_succ
+    (X := fun j ↦ (M j).obj (op (diagonalIndex r j))) (diagonalStep M r) k
 
 /-- The direct system of Hom-colimit functors induced contravariantly by the inverse sequence of
 represented pro-object morphisms. -/
@@ -113,7 +117,8 @@ theorem diagonalToIteratedHom_ι (M : ℕ → ℕᵒᵖ ⥤ C)
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k)) (k : ℕ) :
     colimit.ι ((diagonal M r).op ⋙ coyoneda) (op (op k)) ≫
         diagonalToIteratedHom M r =
-      diagonalCoconeApp M r k := sorry
+      diagonalCoconeApp M r k := by
+  exact colimit.ι_desc (diagonalCocone M r) (op (op k))
 
 /-- If every chosen monotone representative dominates the identity on indices, the canonical
 map from the Hom-colimit of the diagonal system to the iterated Hom-colimit is bijective at
@@ -143,7 +148,9 @@ theorem diagonalProHomComparison_bijective
     {M : ℕ → ℕᵒᵖ ⥤ C}
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k))
     (h_ge : ∀ k n, n ≤ (r k).reindex n) (N : C) :
-    Function.Bijective ((diagonalProHomComparison M r).app N) := sorry
+    Function.Bijective ((diagonalProHomComparison M r).app N) := by
+  exact (diagonalToIteratedHom_bijective r h_ge N).comp
+    ((Pro.limInclusionIso (diagonal M r)).app N).toEquiv.bijective
 
 set_option backward.privateInPublic true
 set_option backward.privateInPublic.warn false
@@ -162,7 +169,23 @@ private theorem diagonalChain_reindex_le
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k))
     (h_ge : ∀ k n, n ≤ (r k).reindex n)
     (k j n : ℕ) (hkj : k ≤ j) (hn : n ≤ j) :
-    (diagonalChain r k (j - k)).reindex n ≤ diagonalIndex r j := sorry
+    (diagonalChain r k (j - k)).reindex n ≤ diagonalIndex r j := by
+  have hfold (l : List ℕ) (a : ℕ) :
+      a ≤ l.foldl (fun m i ↦ (r i).reindex m) a := by
+    induction l generalizing a with
+    | nil => exact le_rfl
+    | cons i l ih => exact (h_ge i a).trans (ih _)
+  have hchain (t n b : ℕ) (hnb : n ≤ b) :
+      (diagonalChain r k t).reindex n ≤
+        (List.range (k + t)).foldl (fun m i ↦ (r i).reindex m) b := by
+    induction t with
+    | zero => exact hnb.trans (hfold _ _)
+    | succ t ih =>
+      change (r (k + t)).reindex ((diagonalChain r k t).reindex n) ≤ _
+      simpa only [Nat.add_succ, List.range_succ, List.foldl_append,
+        List.foldl_cons, List.foldl_nil] using (r (k + t)).reindex.monotone ih
+  simpa only [Nat.add_sub_of_le hkj, diagonalIndex] using
+    hchain (j - k) n (j + 1) (hn.trans (Nat.le_succ j))
 
 private noncomputable def diagonalChainMap
     {M : ℕ → ℕᵒᵖ ⥤ C}
@@ -203,8 +226,15 @@ private noncomputable def diagonalRowToHom
             (op (op j))).app N (sm ≫ f'))
         naturality := by
           intro X Y f
-          simp only [Functor.comp_obj, Category.assoc]
-          sorry }
+          ext g
+          let e : (M k).obj (op n) ⟶ (M k).obj i.unop := eqToHom (by simp [n])
+          let ι := colimit.ι ((diagonal M r).op ⋙ coyoneda) (op (op j))
+          change ι.app Y (sm ≫ (e ≫ (g ≫ f))) =
+            target.map f (ι.app X (sm ≫ (e ≫ g)))
+          have h : ι.app Y ((sm ≫ (e ≫ g)) ≫ f) =
+              target.map f (ι.app X (sm ≫ (e ≫ g))) :=
+            congrArg (fun t ↦ t (sm ≫ (e ≫ g))) (ι.naturality f)
+          simpa only [Category.assoc] using h }
   let c : Cocone ((M k).op ⋙ coyoneda) :=
     Cocone.mk target
       { app := app
@@ -223,6 +253,29 @@ private noncomputable def iteratedHomToDiagonal
     (fun k ↦ diagonalRowToHom r h_ge k)
     (fun k ↦ by sorry)
 
+/-- The explicitly constructed inverse is a retraction of the canonical comparison. -/
+private theorem diagonalHomComparison_hom_inv_id
+    {M : ℕ → ℕᵒᵖ ⥤ C}
+    (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k))
+    (h_ge : ∀ k n, n ≤ (r k).reindex n) :
+    diagonalProHomComparison M r ≫
+        (iteratedHomToDiagonal r h_ge ≫ (Pro.limInclusionIso (diagonal M r)).inv) =
+      𝟙 (((Pro.inclusion C).obj (diagonalPro M r)).unop) := by
+  sorry
+
+/-- Surjectivity of the comparison makes its retraction also a section. -/
+private theorem diagonalHomComparison_inv_hom_id
+    {M : ℕ → ℕᵒᵖ ⥤ C}
+    (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k))
+    (h_ge : ∀ k n, n ≤ (r k).reindex n) :
+    (iteratedHomToDiagonal r h_ge ≫ (Pro.limInclusionIso (diagonal M r)).inv) ≫
+        diagonalProHomComparison M r =
+      𝟙 (iteratedHomColimit M r) := by
+  ext N x
+  obtain ⟨y, rfl⟩ := (diagonalProHomComparison_bijective r h_ge N).surjective x
+  exact congrArg ((diagonalProHomComparison M r).app N)
+    (congrArg (fun t ↦ t.app N y) (diagonalHomComparison_hom_inv_id r h_ge))
+
 private noncomputable def diagonalHomComparisonIso
     {M : ℕ → ℕᵒᵖ ⥤ C}
     (r : ∀ k, Pro.SequentialHom (M (k + 1)) (M k))
@@ -230,8 +283,8 @@ private noncomputable def diagonalHomComparisonIso
     ((Pro.inclusion C).obj (diagonalPro M r)).unop ≅ iteratedHomColimit M r :=
   { hom := diagonalProHomComparison M r
     inv := iteratedHomToDiagonal r h_ge ≫ (Pro.limInclusionIso (diagonal M r)).inv
-    hom_inv_id := by sorry
-    inv_hom_id := by sorry }
+    hom_inv_id := diagonalHomComparison_hom_inv_id r h_ge
+    inv_hom_id := diagonalHomComparison_inv_hom_id r h_ge }
 
 private noncomputable def comparisonIso
     {M : ℕ → ℕᵒᵖ ⥤ C}
@@ -241,7 +294,11 @@ private noncomputable def comparisonIso
     ((Pro.inclusion C).obj P).unop ≅ iteratedHomColimit M r :=
   NatIso.ofComponents
     (fun N ↦ (Equiv.ofBijective (comparison.app N) (h_comparison N)).toIso)
-    (by sorry)
+    (by
+      intro X Y f
+      change ((Pro.inclusion C).obj P).unop.map f ≫ comparison.app Y =
+        comparison.app X ≫ (iteratedHomColimit M r).map f
+      exact comparison.naturality f)
 
 /-- The canonical isomorphism from a pro-object `P` to `diagonalPro M r`, determined by a
 componentwise-bijective comparison of the realized Hom functor of `P` with the iterated
@@ -269,6 +326,13 @@ theorem isoDiagonalPro_hom_comparison
     (h_comparison : ∀ N, Function.Bijective (comparison.app N)) :
     ((Pro.inclusion C).map (isoDiagonalPro r h_ge P comparison h_comparison).hom).unop ≫
         comparison =
-      diagonalProHomComparison M r := sorry
+      diagonalProHomComparison M r := by
+  have hcomparison : (comparisonIso r P comparison h_comparison).hom = comparison := by
+    ext N x
+    rfl
+  simp [isoDiagonalPro, diagonalHomComparisonIso, Category.assoc]
+  simpa only [Category.assoc, hcomparison, Category.comp_id] using
+    congrArg (fun t ↦ diagonalProHomComparison M r ≫ t)
+      (comparisonIso r P comparison h_comparison).inv_hom_id
 
 end CategoryTheory.Pro.SequentialHom

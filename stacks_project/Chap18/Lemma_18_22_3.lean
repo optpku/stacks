@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Localization
@@ -24,72 +18,171 @@ open scoped MorphismOfTopoiIn
 
 noncomputable section
 
-universe uX vX uY vY w uA vA uB vB uC vC uD vD
+universe uX vX uY vY w
 
-namespace RingedSite.Hom
+namespace RingedToposRelocalizationRecall
 
 variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
 variable [X.siteTopology.HasSheafCompose (forget RingCat.{w})]
 variable [Y.siteTopology.HasSheafCompose (forget RingCat.{w})]
-variable [UnivLE.{max uX vX, w}] [UnivLE.{max uY vX, w}]
-variable (f : Hom X Y)
-variable [PreservesFiniteLimits
-  (f.sheafPullback (A := Type w))]
+variable (f : RingedSite.ToposHom X Y)
 variable {G G' : Sheaf Y.siteTopology (Type w)}
 variable {F F' : Sheaf X.siteTopology (Type w)}
 
-/- Lemma 18.22.3 (2) (04J8): commutativity at the ringed-topos level is represented by a
-chosen invertible `2`-cell, rather than only by a proposition that one exists. -/
-@[stacks 04J8 "(2), ringed square"]
-#check (RingedSite.ToposHom.CommSquare :
-  ∀ (A : RingedSite.{uA, vA, w}) (B : RingedSite.{uB, vB, w})
-    (C : RingedSite.{uC, vC, w}) (D : RingedSite.{uD, vD, w})
-    [A.siteTopology.HasSheafCompose (forget RingCat.{w})]
-    [B.siteTopology.HasSheafCompose (forget RingCat.{w})]
-    [C.siteTopology.HasSheafCompose (forget RingCat.{w})]
-    [D.siteTopology.HasSheafCompose (forget RingCat.{w})],
-    Type (max uA vA uB vB uC vC uD vD (w + 1)))
+variable (s : F ⟶ f.toTopos.inverseImage.obj G)
 
-variable (s : F ⟶ f.toMorphismOfTopoi.inverseImage.obj G)
+/- Lemma 18.22.3 (1) (04J8): the ambient comparison and its ring compatibility are
+the explicit data used by the concrete square below. -/
+@[stacks 04J8 "(1), ambient comparison"]
+#check RingedSite.ToposHom.localizedAmbientIso f s
+
+@[stacks 04J8 "(1), ambient structure compatibility"]
+#check RingedSite.ToposHom.localizedAmbientIso_structure f s
+
+@[stacks 04J8 "(1), ambient ring comparison"]
+#check RingedSite.ToposHom.localizedAmbientRingIso f s
+
+@[stacks 04J8 "(1), ambient ring compatibility"]
+#check RingedSite.ToposHom.localizedAmbientRingIso_structure f s
 
 /- Lemma 18.22.3 (1) (04J8): the inverse image of the morphism defined by
 `s : F ⟶ f⁻¹G` is localized inverse image followed by pullback along `s`. -/
 @[stacks 04J8 "(1), inverse image"]
-#check (CategoryTheory.Functor.comp (f.toMorphismOfTopoi.localization G).inverseImage
+#check (CategoryTheory.Functor.comp (f.toTopos.localization G).inverseImage
     (Over.pullback s) : Over G ⥤ Over F)
 
 /- Lemma 18.22.3 (1) (04J8): the corresponding inverse-image-form map on forgotten structure
 sheaves. -/
 @[stacks 04J8 "(1), structure map"]
-#check (RingedSite.Hom.localizedUnderlyingInverseImageMap f s :
-  ((f.toMorphismOfTopoi.localization G).inverseImage ⋙ Over.pullback s).obj
-      ((Over.star G).obj (underlyingStructureSheaf Y)) ⟶
-    (Over.star F).obj (underlyingStructureSheaf X))
+#check (RingedSite.ToposHom.localizedUnderlyingInverseImageMap f s :
+  ((f.toTopos.localization G).inverseImage ⋙ Over.pullback s).obj
+      ((Over.star G).obj (RingedSite.Hom.underlyingStructureSheaf Y)) ⟶
+    (Over.star F).obj (RingedSite.Hom.underlyingStructureSheaf X))
+
+/- Lemma 18.22.3 (1) (04J8): the canonical inverse image also acts on the structure
+ring, with an actual morphism of internal rings in the slice topos. -/
+@[stacks 04J8 "(1), ring structure map"]
+#check RingedSite.ToposHom.localizedStructureMap f s
+
+#check RingedSite.ToposHom.localizedStructureMap_hom f s
+
+/- The invertible ambient comparison lifts canonically to internal rings. -/
+@[stacks 04J8 "(1), ambient ring comparison"]
+#check RingedSite.ToposHom.localizedAmbientRingIso f s
+
+@[stacks 04J8 "(1), ambient ring compatibility"]
+#check RingedSite.ToposHom.localizedAmbientRingIso_structure f s
 
 variable (b : G' ⟶ G) (a : F' ⟶ F)
-variable (s' : F' ⟶ f.toMorphismOfTopoi.inverseImage.obj G')
-variable (h : s' ≫ f.toMorphismOfTopoi.inverseImage.map b = a ≫ s)
+variable (s' : F' ⟶ f.toTopos.inverseImage.obj G')
+variable (h : s' ≫ f.toTopos.inverseImage.map b = a ≫ s)
 
 /- Lemma 18.22.3 (2) (04J8): a commuting square of localization parameters induces the
 canonical base-change isomorphism of inverse-image functors. -/
 @[stacks 04J8 "(2), inverse image"]
 #check (CategoryTheory.LeftExactAdjunction.Localization.inverseImageBaseChangeIso
-    f.toMorphismOfTopoi b a s s' h :
-  Over.pullback b ⋙ (f.toMorphismOfTopoi.localization G').inverseImage ⋙ Over.pullback s' ≅
-    (f.toMorphismOfTopoi.localization G).inverseImage ⋙ Over.pullback s ⋙ Over.pullback a)
+    f.toTopos b a s s' h :
+  Over.pullback b ⋙ (f.toTopos.localization G').inverseImage ⋙ Over.pullback s' ≅
+    (f.toTopos.localization G).inverseImage ⋙ Over.pullback s ⋙ Over.pullback a)
+
 
 /- Lemma 18.22.3 (2) (04J8): the base-change comparison respects the localized structure maps. -/
 @[stacks 04J8 "(2), structure map"]
-#check (RingedSite.Hom.localizedUnderlyingInverseImageMap_commSq f b a s s' h :
+#check (RingedSite.ToposHom.localizedUnderlyingInverseImageMap_commSq f b a s s' h :
   CommSq
     ((LeftExactAdjunction.Localization.inverseImageBaseChangeIso
-        f.toMorphismOfTopoi b a s s' h).hom.app
-      ((Over.star G).obj (underlyingStructureSheaf Y)))
-    (((f.toMorphismOfTopoi.localization G').inverseImage ⋙ Over.pullback s').map
-        (((Over.starPullbackIsoStar b).app (underlyingStructureSheaf Y)).hom) ≫
+        f.toTopos b a s s' h).hom.app
+      ((Over.star G).obj (RingedSite.Hom.underlyingStructureSheaf Y)))
+    (((f.toTopos.localization G').inverseImage ⋙ Over.pullback s').map
+        (((Over.starPullbackIsoStar b).app (RingedSite.Hom.underlyingStructureSheaf Y)).hom) ≫
       f.localizedUnderlyingInverseImageMap s')
     ((Over.pullback a).map (f.localizedUnderlyingInverseImageMap s) ≫
-      ((Over.starPullbackIsoStar a).app (underlyingStructureSheaf X)).hom)
-    (𝟙 ((Over.star F').obj (underlyingStructureSheaf X))))
+      ((Over.starPullbackIsoStar a).app (RingedSite.Hom.underlyingStructureSheaf X)).hom)
+    (𝟙 ((Over.star F').obj (RingedSite.Hom.underlyingStructureSheaf X))))
 
-end RingedSite.Hom
+
+/- Lemma 18.22.3 (2) (04J8): both directions of the base-change comparison preserve
+internal-ring operations. -/
+@[stacks 04J8 "(2), ring comparison"]
+#check RingedSite.ToposHom.localizedBaseChangeRingIso f b a s s' h
+
+#check (RingedSite.ToposHom.localizedBaseChangeRingIso f b a s s' h).hom
+#check (RingedSite.ToposHom.localizedBaseChangeRingIso f b a s s' h).inv
+
+@[stacks 04J8 "(2), ring compatibility"]
+#check RingedSite.ToposHom.localizedStructureMap_commSq f b a s s' h
+
+
+end RingedToposRelocalizationRecall
+
+namespace RingedToposRelocalizationPresentationRecall
+
+open RingedSite.Localization.AtSheaf
+
+universe u
+
+variable {X Y : RingedSite.{u, u, u}}
+variable [X.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable [Y.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable (f : RingedSite.ToposHom X Y)
+variable {F : Sheaf X.siteTopology (Type u)} {G : Sheaf Y.siteTopology (Type u)}
+variable (s : F ⟶ f.toTopos.inverseImage.obj G)
+
+/- In the usual common universe every required Kan extension exists. This is the actual
+ringed morphism of 04J8 between the category-of-elements presentations. -/
+@[stacks 04J8 "(1), presented ringed-topos morphism"]
+#check (f.relocalizedTopos s : RingedSite.ToposHom (site X.structureSheaf F) (site Y.structureSheaf G))
+
+@[stacks 04J8 "(1), geometric computation"]
+#check f.relocalizedTopos_toTopos s
+
+@[stacks 04J8 "(1), structure-ring computation"]
+#check f.relocalizedTopos_structureMap s
+
+#check f.relocalizedTopos_inverseImageIso s
+
+/- 04J8 (1): the four specified edges and both directions of the ringed comparison. -/
+@[stacks 04J8 "(1), ambient ringed square"]
+#check (f.relocalizedAmbientSquare s :
+  RingedSite.ToposHom.CommSquare (site X.structureSheaf F) X (site Y.structureSheaf G) Y)
+
+#check f.relocalizedAmbientSquare_upper s
+#check f.relocalizedAmbientSquare_left s
+#check f.relocalizedAmbientSquare_right s
+#check f.relocalizedAmbientSquare_lower s
+#check (f.relocalizedAmbientSquare s).cell.hom
+#check (f.relocalizedAmbientSquare s).cell.inv
+#check (f.relocalizedAmbientSquare s).cell.comm
+#check (f.relocalizedAmbientSquare s).cell.inv_comm
+
+variable {G' : Sheaf Y.siteTopology (Type u)} {F' : Sheaf X.siteTopology (Type u)}
+variable (b : G' ⟶ G) (a : F' ⟶ F)
+variable (s' : F' ⟶ f.toTopos.inverseImage.obj G')
+variable (h : s' ≫ f.toTopos.inverseImage.map b = a ≫ s)
+
+/- 04J8 (2): the horizontal edges are relocalization along `a` and `b`, while `h` is
+retained in the type and in the specified base-change comparison. -/
+@[stacks 04J8 "(2), relocalization ringed square"]
+#check (f.relocalizedBaseChangeSquare b a s s' h :
+  RingedSite.ToposHom.CommSquare (site X.structureSheaf F') (site X.structureSheaf F)
+    (site Y.structureSheaf G') (site Y.structureSheaf G))
+
+#check f.relocalizedBaseChangeSquare_upper b a s s' h
+#check f.relocalizedBaseChangeSquare_left b a s s' h
+#check f.relocalizedBaseChangeSquare_right b a s s' h
+#check f.relocalizedBaseChangeSquare_lower b a s s' h
+#check (f.relocalizedBaseChangeSquare b a s s' h).cell.hom
+#check (f.relocalizedBaseChangeSquare b a s s' h).cell.inv
+#check (f.relocalizedBaseChangeSquare b a s s' h).cell.comm
+#check (f.relocalizedBaseChangeSquare b a s s' h).cell.inv_comm
+
+/- The inverse-image special case returns a ringed morphism as well. -/
+@[stacks 04IF "presented ringed-topos morphism"]
+#check (f.localizedTopos G :
+  RingedSite.ToposHom (site X.structureSheaf (f.toTopos.inverseImage.obj G)) (site Y.structureSheaf G))
+
+#check f.localizedTopos_toTopos G
+#check f.localizedTopos_structureMap G
+#check f.localizedTopos_inverseImageIso G
+
+end RingedToposRelocalizationPresentationRecall

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
@@ -36,7 +30,7 @@ private theorem ιTotal_totalToRowCokernelComponent
         0 := by
   -- Re-open the owner computation rule locally so this support file can use it after the split
   -- into `Base` and `Core`.
-  simp [totalToRowCokernelComponent]
+  simp [totalToRowCokernelComponent, ModuleCat.TorBalance.totalToRowCokernelComponent]
 
 /-- Helper for Chap10 Lemma 10 75 3: a `Fin (n + 1)` horizontal index and its complement
 lie on the total-degree `n` antidiagonal. -/
@@ -194,6 +188,25 @@ private theorem totalDegreeFirst_lt_succ
     simpa [ComplexShape.π] using pq.2
   omega
 
+/-- The indices of a fixed nonnegative total degree form a finite type. -/
+private theorem totalAntidiagonal_finite (n : ℕ) :
+    Finite {pq : ℕ × ℕ //
+      ComplexShape.π (down ℕ) (down ℕ) (down ℕ) pq ∈ ({n} : Set ℕ)} := by
+  apply Finite.of_injective (fun pq ↦
+    (⟨pq.1.1, totalDegreeFirst_lt_succ pq⟩ : Fin (n + 1)))
+  intro a b hab
+  have hab₁ := congrArg Fin.val hab
+  change a.1.1 = b.1.1 at hab₁
+  have ha : a.1.1 + a.1.2 = n := by
+    simpa [ComplexShape.π] using a.2
+  have hb : b.1.1 + b.1.2 = n := by
+    simpa [ComplexShape.π] using b.2
+  apply Subtype.ext
+  apply Prod.ext
+  · exact hab₁
+  · omega
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: the custom antidiagonal projection is the standard
 `Sigma.π` projection from the coproduct defining the total object. -/
 private theorem totalAntidiagonalProjection_sigmaπ
@@ -202,8 +215,22 @@ private theorem totalAntidiagonalProjection_sigmaπ
     totalAntidiagonalProjection A n i =
       Sigma.π (A.toGradedObject.mapObjFun
         (ComplexShape.π (down ℕ) (down ℕ) (down ℕ)) n)
-        ⟨(i.1, n - i.1), totalAntidiagonalDegree n i⟩ := sorry
+        ⟨(i.1, n - i.1), totalAntidiagonalDegree n i⟩ := by
+  apply HomologicalComplex₂.total.hom_ext
+  intro p q hpq
+  rw [ιTotal_totalAntidiagonalProjection]
+  by_cases h : p = i.1 ∧ q = n - i.1
+  · rcases h with ⟨rfl, rfl⟩
+    simp [HomologicalComplex₂.ιTotal, GradedObject.ιMapObj]
+    rfl
+  · have hne : (⟨(p, q), hpq⟩ :
+        {pq : ℕ × ℕ // ComplexShape.π (down ℕ) (down ℕ) (down ℕ) pq ∈ ({n} : Set ℕ)}) ≠
+        ⟨(i.1, n - i.1), totalAntidiagonalDegree n i⟩ := by
+      intro heq
+      exact h (Prod.mk.inj (Subtype.mk.inj heq))
+    simp [h, HomologicalComplex₂.ιTotal, GradedObject.ιMapObj, Sigma.ι_π_of_ne _ hne]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: the finite antidiagonal projections are jointly monic
 for maps into a fixed total degree. -/
 theorem totalAntidiagonalProjection_ext
@@ -212,7 +239,35 @@ theorem totalAntidiagonalProjection_ext
     (h : ∀ i : Fin (n + 1),
       f ≫ totalAntidiagonalProjection A n i =
         g ≫ totalAntidiagonalProjection A n i) :
-    f = g := sorry
+    f = g := by
+  letI : Finite {pq : ℕ × ℕ //
+      ComplexShape.π (down ℕ) (down ℕ) (down ℕ) pq ∈ ({n} : Set ℕ)} :=
+    totalAntidiagonal_finite n
+  letI : HasBiproductsOfShape {pq : ℕ × ℕ //
+      ComplexShape.π (down ℕ) (down ℕ) (down ℕ) pq ∈ ({n} : Set ℕ)} (ModuleCat R) :=
+    hasBiproductsOfShape_finite (ModuleCat R)
+  letI : HasBiproduct (A.toGradedObject.mapObjFun
+      (ComplexShape.π (down ℕ) (down ℕ) (down ℕ)) n) :=
+    HasBiproductsOfShape.has_biproduct
+      (J := {pq : ℕ × ℕ //
+        ComplexShape.π (down ℕ) (down ℕ) (down ℕ) pq ∈ ({n} : Set ℕ)})
+      (C := ModuleCat R) _
+  apply sigmaProjection_ext (F := A.toGradedObject.mapObjFun
+    (ComplexShape.π (down ℕ) (down ℕ) (down ℕ)) n)
+  intro pq
+  let i : Fin (n + 1) := ⟨pq.1.1, totalDegreeFirst_lt_succ pq⟩
+  have hdegree : pq.1.1 + pq.1.2 = n := by
+    have hπ : ComplexShape.π (down ℕ) (down ℕ) (down ℕ) (pq.1.1, pq.1.2) =
+        pq.1.1 + pq.1.2 := by simp [ComplexShape.π]
+    exact hπ.symm.trans pq.2
+  have heq : pq = ⟨(i.1, n - i.1), totalAntidiagonalDegree n i⟩ := by
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · dsimp [i]
+      omega
+  rw [heq]
+  simpa only [totalAntidiagonalProjection_sigmaπ] using h i
 
 /-- Helper for Chap10 Lemma 10 75 3: the summand `(j + 1, n + 1 - (j + 1))` lies in total degree
 `n + 1`. -/
@@ -361,6 +416,8 @@ private theorem singleHorizontalDifferential_projection
             0 := by
             simp [hji]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: a single vertical total-differential summand projects to
 the same horizontal component on the adjacent antidiagonal, with the total-complex sign. -/
 private theorem verticalProjectionMatch
@@ -389,6 +446,8 @@ private theorem verticalProjectionMismatch
     exact hji (Fin.ext hpair.1)
   simpa [ιTotal_totalAntidiagonalProjection, hpq]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: a single vertical total-differential summand projects to
 the same horizontal component on the adjacent antidiagonal, with the total-complex sign. -/
 private theorem singleVerticalDifferential_projection
@@ -406,7 +465,20 @@ private theorem singleVerticalDifferential_projection
             (by simpa [hji] using congrArg Fin.val hji)
             (by simpa [hji] using congrArg (fun k : ℕ ↦ n - k) (congrArg Fin.val hji))).hom
       else
-        0 := sorry
+        0 := by
+  repeat rw [Category.assoc]
+  rw [HomologicalComplex₂.ι_D₂_assoc]
+  rw [A.d₂_eq (down ℕ) j.1 (antidiagonalVerticalRel n j) n
+    (antidiagonalTotalDegree n j)]
+  by_cases hji : j = i
+  · subst i
+    simp [Linear.units_smul_comp, Linear.comp_units_smul,
+      Category.assoc, ιTotal_totalAntidiagonalProjection]
+  · have hpq : ¬ (j.1 = i.1 ∧ n - j.1 = n - i.1) := by
+      intro heq
+      exact hji (Fin.ext heq.1)
+    simp [Linear.units_smul_comp, Linear.comp_units_smul,
+      hji, Category.assoc, ιTotal_totalAntidiagonalProjection, hpq]
 
 /-- Helper for Chap10 Lemma 10 75 3: the horizontal part of the total differential of an
 antidiagonal lift has the expected projection to each target antidiagonal summand. -/
@@ -640,21 +712,42 @@ private theorem staircaseTwistExponent_succ
     _ = i.castSucc.1 * (i.castSucc.1 + 1) / 2 + (i.1 + 1) := by
           simp
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: the triangular sign twist converts the vertical staircase
 sign into the negated successor coefficient. -/
 private theorem rawZigzagSignCoefficient
     (n : ℕ) (i : Fin (n + 1)) :
     -((((-1 : ℤˣ) ^ (i.castSucc.1 * (i.castSucc.1 + 1) / 2)) *
         ComplexShape.ε₂ (down ℕ) (down ℕ) (down ℕ) (i.1, n + 1 - i.1))) =
-      (-1 : ℤˣ) ^ (i.succ.1 * (i.succ.1 + 1) / 2) := sorry
+      (-1 : ℤˣ) ^ (i.succ.1 * (i.succ.1 + 1) / 2) := by
+  rw [staircaseTwistExponent_succ]
+  simp only [ε₂_def, ε_down_ℕ]
+  change -((-1 : ℤˣ) ^ (i.1 * (i.1 + 1) / 2) * (-1) ^ i.1) =
+    (-1) ^ (i.1 * (i.1 + 1) / 2 + (i.1 + 1))
+  rw [pow_add, pow_succ]
+  simp [mul_assoc]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Helper for Chap10 Lemma 10 75 3: the shifted inverse triangular twist absorbs the total
 vertical sign on adjacent antidiagonal components. -/
 theorem boundaryRawProjectionCoefficient
     (n : ℕ) (i : Fin (n + 1)) :
     (((-1 : ℤˣ) ^ ((i.succ.1 + 1) * (i.succ.1 + 2) / 2))⁻¹) *
       ComplexShape.ε₂ (down ℕ) (down ℕ) (down ℕ) (i.1, n + 1 - i.1) =
-      (((-1 : ℤˣ) ^ ((i.castSucc.1 + 1) * (i.castSucc.1 + 2) / 2))⁻¹) := sorry
+      (((-1 : ℤˣ) ^ ((i.castSucc.1 + 1) * (i.castSucc.1 + 2) / 2))⁻¹) := by
+  have htri : (i.succ.1 + 1) * (i.succ.1 + 2) / 2 =
+      (i.castSucc.1 + 1) * (i.castSucc.1 + 2) / 2 + (i.1 + 2) := by
+    have h := staircaseTwistExponent_succ (n + 1) i.succ
+    simpa using h
+  rw [htri]
+  simp only [ε₂_def, ε_down_ℕ]
+  change ((-1 : ℤˣ) ^ ((i.1 + 1) * (i.1 + 2) / 2 + (i.1 + 2)))⁻¹ *
+    (-1) ^ i.1 = ((-1) ^ ((i.1 + 1) * (i.1 + 2) / 2))⁻¹
+  rw [pow_add]
+  simp [pow_succ, mul_comm, mul_left_comm, mul_assoc]
+  rw [← mul_assoc, Int.units_mul_self, one_mul]
 
 /-- Helper for Chap10 Lemma 10 75 3: an unsigned zig-zag becomes a total-complex staircase after
 the standard triangular sign twist. -/

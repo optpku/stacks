@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.Transpose.Graph
@@ -26,13 +20,20 @@ namespace AlgebraicGeometry.Correspondence.ProjectiveLine
 
 variable {k : Type u} [Field k]
 
+/-- Finite type for the concrete projective line, read from its variety certificate. -/
+instance lineLocallyOfFiniteType (k : Type u) [Field k] :
+    LocallyOfFiniteType (ProjectiveSpace.schemeOver k 1).hom :=
+  (ProjectiveSpace.schemeOver_projectiveVariety k 1).toVariety.toFiniteType.toLocallyOfFiniteType
+
 /-- The self-product `ℙ¹_k ×ₖ ℙ¹_k`. -/
 abbrev Product (k : Type u) [Field k] : SchemeOverField k :=
   ProjectiveSpace.schemeOver k 1 ⨯ ProjectiveSpace.schemeOver k 1
 
 /-- The self-product of the projective line is locally of finite type over its base field. -/
 instance productLocallyOfFiniteType (k : Type u) [Field k] :
-    LocallyOfFiniteType (Product k).hom := sorry
+    LocallyOfFiniteType (Product k).hom :=
+  locallyOfFiniteType_overProd (ProjectiveSpace.schemeOver k 1)
+    (ProjectiveSpace.schemeOver k 1)
 
 /-- Degree-zero rational self-correspondences of `ℙ¹_k`. -/
 abbrev End (k : Type u) [Field k] : Type (u + 1) :=
@@ -82,7 +83,7 @@ noncomputable def productFundamentalClass (k : Type u) [Field k] :
   let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
     @UniversallyCatenary.toIsLocallyNoetherian _
       (@instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _))
+        (@instUniversallyCatenaryRingOfField.{u} k _))
   let hProduct : IsLocallyNoetherian (Product k).left :=
     @LocallyOfFiniteType.isLocallyNoetherian _ _ (Product k).hom inferInstance hBase
   @chowClass (Product k).left hProduct
@@ -96,7 +97,7 @@ theorem productFundamentalClass_def (k : Type u) [Field k] :
       let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
         @UniversallyCatenary.toIsLocallyNoetherian _
           (@instUniversallyCatenarySpec k _
-            (@instUniversallyCatenaryRingOfField.{u, u} k _))
+            (@instUniversallyCatenaryRingOfField.{u} k _))
       let hProduct : IsLocallyNoetherian (Product k).left :=
         @LocallyOfFiniteType.isLocallyNoetherian _ _ (Product k).hom inferInstance hBase
       @chowClass (Product k).left hProduct
@@ -137,7 +138,7 @@ noncomputable def rulingClass (k : Type u) [Field k]
 noncomputable def rulingDegree (k : Type u) [Field k]
     (p : Product k ⟶ ProjectiveSpace.schemeOver k 1) :
     RelativeChow (fun _ ↦ 0) (Product k) 1 →+ ℤ :=
-  (ChowGroup.degree.{u, u} (Product k)).comp
+  (ChowGroup.degree (Product k)).comp
     (ChowGroup.firstChernClassCap (fun _ ↦ 0) (Product k)
       (rulingLineBundle k p) 1)
 

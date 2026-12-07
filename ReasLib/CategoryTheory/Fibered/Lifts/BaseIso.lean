@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
@@ -52,20 +46,20 @@ instance instIsHomLift_domainReindex {R R' S : 𝒮} (u : R ⟶ R') (f : R' ⟶ 
 
 /-- Push a lift of `x` along `f` forward along a base isomorphism `e : B ≅ B'` over `A`,
 obtaining a lift along `f'`. -/
-noncomputable def ObjectLift.alongBaseIso [IsFibered.InGroupoids p.op]
+noncomputable def ObjectLift.alongBaseIso (χ : p.op.Cleavage)
     {B B' A : 𝒮} {f : B ⟶ A} {f' : B' ⟶ A} (e : B ≅ B')
     (he : e.hom ≫ f' = f) {x : p.Fiber A} (a : ObjectLift p f x) :
     ObjectLift p f' x :=
-  ObjectLift.pushforwardAlong e.hom f' (ObjectLift.congr he.symm a)
+  ObjectLift.pushforwardAlong χ e.hom f' (ObjectLift.congr he.symm a)
 
 /-- The transported lift lies over `f'` with domain over `B'`. -/
-theorem ObjectLift.alongBaseIso_spec [IsFibered.InGroupoids p.op]
+theorem ObjectLift.alongBaseIso_spec (χ : p.op.Cleavage)
     {B B' A : 𝒮} {f : B ⟶ A} {f' : B' ⟶ A} (e : B ≅ B')
     (he : e.hom ≫ f' = f) {x : p.Fiber A} (a : ObjectLift p f x) :
-    p.IsHomLift f' (ObjectLift.alongBaseIso e he a).hom ∧
-      p.obj (ObjectLift.alongBaseIso e he a).left = B' :=
-  ⟨(ObjectLift.alongBaseIso e he a).property,
-    IsHomLift.domain_eq p f' (ObjectLift.alongBaseIso e he a).hom⟩
+    p.IsHomLift f' (ObjectLift.alongBaseIso χ e he a).hom ∧
+      p.obj (ObjectLift.alongBaseIso χ e he a).left = B' :=
+  ⟨(ObjectLift.alongBaseIso χ e he a).property,
+    IsHomLift.domain_eq p f' (ObjectLift.alongBaseIso χ e he a).hom⟩
 
 /-- Transport of isomorphism classes of lifts along a base isomorphism over `A`. -/
 noncomputable def liftsCongr [IsFibered.InGroupoids p.op]
@@ -73,10 +67,10 @@ noncomputable def liftsCongr [IsFibered.InGroupoids p.op]
     (he : e.hom ≫ f' = f) (x : p.Fiber A) :
     lifts p f x ≃ lifts p f' x where
   toFun := fun q =>
-    Quotient.liftOn q (fun a => Quotient.mk'' (ObjectLift.alongBaseIso e he a)) sorry
+    Quotient.liftOn q (fun a => Quotient.mk'' (ObjectLift.alongBaseIso (Cleavage.ofIsFibered p.op) e he a)) sorry
   invFun := fun q =>
     Quotient.liftOn q
-      (fun a => Quotient.mk'' (ObjectLift.alongBaseIso e.symm ((e.inv_comp_eq).2 he.symm) a))
+      (fun a => Quotient.mk'' (ObjectLift.alongBaseIso (Cleavage.ofIsFibered p.op) e.symm ((e.inv_comp_eq).2 he.symm) a))
       sorry
   left_inv := sorry
   right_inv := sorry
@@ -85,6 +79,6 @@ noncomputable def liftsCongr [IsFibered.InGroupoids p.op]
 theorem liftsCongr_apply [IsFibered.InGroupoids p.op]
     {B B' A : 𝒮} {f : B ⟶ A} {f' : B' ⟶ A} (e : B ≅ B')
     (he : e.hom ≫ f' = f) {x : p.Fiber A} (a : ObjectLift p f x) :
-    liftsCongr e he x (Quotient.mk'' a) = Quotient.mk'' (ObjectLift.alongBaseIso e he a) := sorry
+    liftsCongr e he x (Quotient.mk'' a) = Quotient.mk'' (ObjectLift.alongBaseIso (Cleavage.ofIsFibered p.op) e he a) := rfl
 
 end CategoryTheory.Functor

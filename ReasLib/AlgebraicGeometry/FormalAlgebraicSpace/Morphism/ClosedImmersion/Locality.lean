@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -50,23 +44,24 @@ def forallScheme : Prop :=
 theorem forallScheme_iff : forallScheme f ↔
     ∀ (T : Over S) (P : (Over S)ᵒᵖ ⥤ Type u) (g : yoneda.obj T ⟶ Y)
       (pT : P ⟶ yoneda.obj T) (pX : P ⟶ X),
-      IsPullback pT pX g f → ClosedImmersion pT := sorry
+      IsPullback pT pX g f → ClosedImmersion pT := Iff.rfl
 
 namespace forallScheme
 
 /-- A universal scheme-valued pullback condition witnesses `forallScheme f`. -/
 theorem of (h : ∀ {T : Over S} {P : (Over S)ᵒᵖ ⥤ Type u} {g : yoneda.obj T ⟶ Y}
     {pT : P ⟶ yoneda.obj T} {pX : P ⟶ X},
-    IsPullback pT pX g f → ClosedImmersion pT) : forallScheme f := sorry
+    IsPullback pT pX g f → ClosedImmersion pT) : forallScheme f := h
 
 /-- Under `forallScheme f`, every scheme-valued pullback projection is closed. -/
 theorem spec (h : forallScheme f) {T : Over S} {P : (Over S)ᵒᵖ ⥤ Type u}
     {g : yoneda.obj T ⟶ Y} {pT : P ⟶ yoneda.obj T} {pX : P ⟶ X}
-    (sq : IsPullback pT pX g f) : ClosedImmersion pT := sorry
+    (sq : IsPullback pT pX g f) : ClosedImmersion pT := h sq
 
 /-- The selected pullback projection from a scheme is closed under `forallScheme`. -/
 theorem pullback_snd {T : Over S} (h : forallScheme f) (g : yoneda.obj T ⟶ Y)
-    [HasPullback f g] : ClosedImmersion (pullback.snd f g) := sorry
+    [HasPullback f g] : ClosedImmersion (pullback.snd f g) :=
+  h (IsPullback.of_hasPullback f g).flip
 
 end forallScheme
 
@@ -81,7 +76,7 @@ theorem forallAffine_iff : forallAffine f ↔
     ∀ (T : Over S) [AlgebraicGeometry.IsAffine T.left]
       (P : (Over S)ᵒᵖ ⥤ Type u) (g : yoneda.obj T ⟶ Y)
       (pT : P ⟶ yoneda.obj T) (pX : P ⟶ X),
-      IsPullback pT pX g f → ClosedImmersion pT := sorry
+      IsPullback pT pX g f → ClosedImmersion pT := Iff.rfl
 
 namespace forallAffine
 
@@ -89,18 +84,18 @@ namespace forallAffine
 theorem of (h : ∀ {T : Over S} [AlgebraicGeometry.IsAffine T.left]
     {P : (Over S)ᵒᵖ ⥤ Type u} {g : yoneda.obj T ⟶ Y}
     {pT : P ⟶ yoneda.obj T} {pX : P ⟶ X},
-    IsPullback pT pX g f → ClosedImmersion pT) : forallAffine f := sorry
+    IsPullback pT pX g f → ClosedImmersion pT) : forallAffine f := h
 
 /-- Under `forallAffine f`, every tested projection is a closed immersion. -/
 theorem spec (h : forallAffine f) {T : Over S}
     [AlgebraicGeometry.IsAffine T.left] {P : (Over S)ᵒᵖ ⥤ Type u}
     {g : yoneda.obj T ⟶ Y} {pT : P ⟶ yoneda.obj T} {pX : P ⟶ X}
-    (sq : IsPullback pT pX g f) : ClosedImmersion pT := sorry
+    (sq : IsPullback pT pX g f) : ClosedImmersion pT := h sq
 
 /-- The selected pullback projection from an affine scheme is closed under `forallAffine`. -/
 theorem pullback_snd {T : Over S} [AlgebraicGeometry.IsAffine T.left]
     (h : forallAffine f) (g : yoneda.obj T ⟶ Y) [HasPullback f g] :
-    ClosedImmersion (pullback.snd f g) := sorry
+    ClosedImmersion (pullback.snd f g) := h (IsPullback.of_hasPullback f g).flip
 
 end forallAffine
 
@@ -125,7 +120,7 @@ theorem existsCoverOnTarget_iff : existsCoverOnTarget f ↔
           Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
             (sigmaDesc π) ∧
             (∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
-              IsPullback pY pX (π j) f → ClosedImmersion pY) := sorry
+              IsPullback pY pX (π j) f → ClosedImmersion pY) := Iff.rfl
 
 namespace existsCoverOnTarget
 
@@ -139,7 +134,7 @@ theorem of {ι : Type u} {Y_ : ι → ((Over S)ᵒᵖ ⥤ Type u)}
       (sigmaDesc π))
     (hClosed : ∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
       IsPullback pY pX (π j) f → ClosedImmersion pY) :
-    existsCoverOnTarget f := sorry
+    existsCoverOnTarget f := ⟨ι, Y_, π, hAffine, hEtale, hCover, hClosed⟩
 
 /-- `existsCoverOnTarget f` supplies the covering family and its closed pullbacks. -/
 theorem spec (h : existsCoverOnTarget f) :
@@ -150,7 +145,7 @@ theorem spec (h : existsCoverOnTarget f) :
           Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
             (sigmaDesc π) ∧
             (∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
-              IsPullback pY pX (π j) f → ClosedImmersion pY) := sorry
+              IsPullback pY pX (π j) f → ClosedImmersion pY) := h
 
 end existsCoverOnTarget
 
@@ -175,7 +170,7 @@ theorem existsFppf_iff : existsFppf f ↔
           AlgebraicSpace.Flat (hπ.pullbackHom ξ) ∧
             AlgebraicSpace.LocallyOfFinitePresentation (hπ.pullbackHom ξ)) ∧
         ∀ {P : (Over S)ᵒᵖ ⥤ Type u} {pZ : P ⟶ Z} {pX : P ⟶ X},
-          IsPullback pZ pX π f → ClosedImmersion pZ := sorry
+          IsPullback pZ pX π f → ClosedImmersion pZ := Iff.rfl
 
 namespace existsFppf
 
@@ -188,7 +183,7 @@ theorem of {Z : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace Z] (π : Z �
           AlgebraicSpace.LocallyOfFinitePresentation (hπ.pullbackHom ξ))
     (hClosed : ∀ {P : (Over S)ᵒᵖ ⥤ Type u} {pZ : P ⟶ Z} {pX : P ⟶ X},
       IsPullback pZ pX π f → ClosedImmersion pZ) :
-    existsFppf f := sorry
+    existsFppf f := ⟨Z, inferInstance, π, hπ, hFppf, hClosed⟩
 
 /-- `existsFppf f` supplies a representable fppf base change and its closed pullbacks. -/
 theorem spec (h : existsFppf f) :
@@ -199,7 +194,7 @@ theorem spec (h : existsFppf f) :
           AlgebraicSpace.Flat (hπ.pullbackHom ξ) ∧
             AlgebraicSpace.LocallyOfFinitePresentation (hπ.pullbackHom ξ)) ∧
         ∀ {P : (Over S)ᵒᵖ ⥤ Type u} {pZ : P ⟶ Z} {pX : P ⟶ X},
-          IsPullback pZ pX π f → ClosedImmersion pZ := sorry
+          IsPullback pZ pX π f → ClosedImmersion pZ := h
 
 end existsFppf
 
@@ -210,16 +205,20 @@ theorem tfae :
       existsCoverOnTarget f, existsFppf f] := sorry
 
 /-- Closed immersion is equivalent to the scheme-valued base-change test. -/
-theorem iff_forallScheme : ClosedImmersion f ↔ forallScheme f := sorry
+theorem iff_forallScheme : ClosedImmersion f ↔ forallScheme f :=
+  (tfae f).out 0 1
 
 /-- Closed immersion is equivalent to the affine base-change test. -/
-theorem iff_forallAffine : ClosedImmersion f ↔ forallAffine f := sorry
+theorem iff_forallAffine : ClosedImmersion f ↔ forallAffine f :=
+  (tfae f).out 0 2
 
 /-- Closed immersion is equivalent to the covering-family test. -/
-theorem iff_existsCoverOnTarget : ClosedImmersion f ↔ existsCoverOnTarget f := sorry
+theorem iff_existsCoverOnTarget : ClosedImmersion f ↔ existsCoverOnTarget f :=
+  (tfae f).out 0 3
 
 /-- Closed immersion is equivalent to the representable fppf base-change test. -/
-theorem iff_existsFppf : ClosedImmersion f ↔ existsFppf f := sorry
+theorem iff_existsFppf : ClosedImmersion f ↔ existsFppf f :=
+  (tfae f).out 0 4
 
 end ClosedImmersion
 

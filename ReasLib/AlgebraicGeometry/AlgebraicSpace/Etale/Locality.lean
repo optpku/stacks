@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleAt
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.EtaleLocal
 public import Mathlib.Data.List.TFAE
@@ -31,6 +28,56 @@ universe u v
 namespace AlgebraicGeometry.AlgebraicSpace
 
 namespace Etale
+
+/-- A representable étale transformation is étale as a morphism of spaces. -/
+theorem of_presheaf {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
+    (hf : (over (@AlgebraicGeometry.Etale)).presheaf f) : Etale f := by
+  letI : (over (@AlgebraicGeometry.Etale) (X := S)).IsStableUnderComposition := {
+    comp_mem := by
+      intro A B C f g hf hg
+      letI : AlgebraicGeometry.Etale f.left := hf
+      letI : AlgebraicGeometry.Etale g.left := hg
+      exact inferInstanceAs (AlgebraicGeometry.Etale (f.left ≫ g.left)) }
+  constructor
+  intro U a ha
+  exact MorphismProperty.comp_mem _ a f ha hf
+
+/-- An open immersion preserves étale scheme charts by postcomposition. -/
+theorem chart_comp_openImmersion {S : Scheme.{u}} {X' X : AlgebraicSpace S}
+    {i : X' ⟶ X} (hi : IsOpenImmersion i) {U : Over S}
+    (a : ofOver U ⟶ X') (ha : (over (@AlgebraicGeometry.Etale)).presheaf a) :
+    (over (@AlgebraicGeometry.Etale)).presheaf (a ≫ i) := by
+  have hi' : (over (@AlgebraicGeometry.Etale)).presheaf i :=
+    MorphismProperty.relative_monotone (F := yoneda)
+      (P := over (@AlgebraicGeometry.IsOpenImmersion) (X := S))
+      (P' := over (@AlgebraicGeometry.Etale) (X := S))
+      (fun _ _ h hh => by
+        letI : AlgebraicGeometry.IsOpenImmersion h.left := hh
+        exact inferInstanceAs (AlgebraicGeometry.Etale h.left)) i hi.presheaf
+  letI : Etale i := of_presheaf hi'
+  exact Etale.of_etale a ha
+
+/-- Every point admits an étale scheme chart through it. This is an existence
+statement and does not select chart data from the algebraicity proposition. -/
+theorem exists_schemeChart_through {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (x : Points X) :
+    ∃ (U : Over S) (a : ofOver U ⟶ X) (u : Points (ofOver U)),
+      (over (@AlgebraicGeometry.Etale)).presheaf a ∧ Points.map a u = x := by
+  obtain ⟨_, _, U, a, ha⟩ :=
+    (isAlgebraicSpace_iff_etale_surjective X.functorOfPoints).mp
+      (Obj.isAlgebraicSpace X)
+  have he : (over (@AlgebraicGeometry.Etale)).presheaf a :=
+    MorphismProperty.relative_monotone (F := yoneda)
+      (P := over (@AlgebraicGeometry.Etale ⊓ @AlgebraicGeometry.Surjective) (X := S))
+      (P' := over (@AlgebraicGeometry.Etale) (X := S))
+      (fun _ _ _ h => h.1) a ha
+  have hs : (over (@AlgebraicGeometry.Surjective)).presheaf a :=
+    MorphismProperty.relative_monotone (F := yoneda)
+      (P := over (@AlgebraicGeometry.Etale ⊓ @AlgebraicGeometry.Surjective) (X := S))
+      (P' := over (@AlgebraicGeometry.Surjective) (X := S))
+      (fun _ _ _ h => h.2) a ha
+  obtain ⟨u, hu⟩ := ofOver_presheaf_surjective hs x
+  exact ⟨U, a, u, he, hu⟩
 
 /-- Every base change of a morphism along a morphism from a scheme is étale. -/
 def baseChangeOnSchemes {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
@@ -252,6 +299,24 @@ theorem spec (h : existsSquare f) :
 
 end existsSquare
 
+/-- An étale morphism has an étale composite with a source atlas. The atlas
+witness is used only to prove this existence statement. -/
+theorem existsOnSource_of_etale (hf : Etale f) : existsOnSource f := by
+  obtain ⟨U, φ, hφ, hs⟩ := X.atlas
+  exact ⟨U, φ, hφ, hs,
+    etale_of_representedProperty (X := ofOver U) (Y := Y)
+      (φ ≫ f) (hf.of_etale φ hφ)⟩
+
+/-- An étale composite on a surjective étale source atlas implies étaleness.
+The identity chart on the atlas recovers represented étaleness of the composite. -/
+theorem of_existsOnSource (hf : existsOnSource f) : Etale f := by
+  obtain ⟨U, φ, hφ, hs, hcomp⟩ := hf
+  have hrepresented := hcomp.of_etale (𝟙 _) (ofOver_id_presheaf_etale U)
+  change (over (@AlgebraicGeometry.Etale)).presheaf
+    (𝟙 (yoneda.obj U) ≫ (show yoneda.obj U ⟶ Y.functorOfPoints from φ ≫ f)) at hrepresented
+  rw [CategoryTheory.Category.id_comp] at hrepresented
+  exact of_atlas f φ hφ hs hrepresented
+
 /-- Étaleness of a morphism of algebraic spaces is equivalent to the source-atlas,
 target-atlas, and commutative-square tests. -/
 theorem tfae :
@@ -260,7 +325,7 @@ theorem tfae :
 /-- A morphism of algebraic spaces is étale iff some surjective étale scheme
 atlas of the source has étale composite with it. -/
 theorem iff_existsOnSource : Etale f ↔ existsOnSource f :=
-  (tfae f).out 0 1
+  ⟨existsOnSource_of_etale f, of_existsOnSource f⟩
 
 /-- A morphism of algebraic spaces is étale iff some surjective étale scheme
 atlas of the target admits an étale base-change projection. -/

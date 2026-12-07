@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.StrictSlice
@@ -49,18 +43,20 @@ def obj (S : StrictSlice X) : StrictSlice (F.obj X) :=
 /-- The domain of a mapped strict-slice object is the image of the original domain. -/
 @[simp]
 theorem obj_obj (S : StrictSlice X) :
-    (obj F S).obj = F.obj S.obj := sorry
+    (obj F S).obj = F.obj S.obj := by rfl
 
 /-- The structural arrow of a mapped strict-slice object is the image of the original
 structural arrow. -/
 @[simp]
 theorem obj_hom (S : StrictSlice X) :
-    (obj F S).hom = F.map S.hom := sorry
+    (obj F S).hom = F.map S.hom := by rfl
 
 /-- Applying `F` to the ambient map of a strict-slice morphism gives a commuting triangle
 between the mapped objects. -/
 theorem hom_comm {S T : StrictSlice X} (f : S ⟶ T) :
-    F.map (StrictSlice.Hom.hom f) ≫ (obj F T).hom = (obj F S).hom := sorry
+    F.map (StrictSlice.Hom.hom f) ≫ (obj F T).hom = (obj F S).hom := by
+  change F.map (StrictSlice.Hom.hom f) ≫ F.map T.hom = F.map S.hom
+  rw [← F.map_comp, StrictSlice.Hom.comm f]
 
 /-- Apply `F` to the ambient map of a strict-slice morphism. -/
 def hom {S T : StrictSlice X} (f : S ⟶ T) : obj F S ⟶ obj F T :=
@@ -70,7 +66,7 @@ def hom {S T : StrictSlice X} (f : S ⟶ T) : obj F S ⟶ obj F T :=
 map. -/
 @[simp]
 theorem hom_hom {S T : StrictSlice X} (f : S ⟶ T) :
-    StrictSlice.Hom.hom (hom F f) = F.map (StrictSlice.Hom.hom f) := sorry
+    StrictSlice.Hom.hom (hom F f) = F.map (StrictSlice.Hom.hom f) := by rfl
 
 /-- Applying `F.map₂` to the ambient cell of a strict-slice `2`-morphism is compatible with
 the mapped commuting triangles. -/
@@ -89,24 +85,44 @@ ambient cell. -/
 @[simp]
 theorem hom₂_hom {S T : StrictSlice X} {f g : S ⟶ T} (eta : f ⟶ g) :
     StrictSlice.Hom₂.hom (hom₂ F eta) =
-      F.map₂ (StrictSlice.Hom₂.hom eta) := sorry
+      F.map₂ (StrictSlice.Hom₂.hom eta) := by rfl
+
+private theorem hom₂_eqToHom {S T : StrictSlice X} {f g : S ⟶ T} (e : f = g) :
+    StrictSlice.Hom₂.hom (eqToHom e) =
+      eqToHom (congrArg StrictSlice.Hom.hom e) := by
+  subst e
+  rfl
 
 /-- Mapping strict-slice morphisms preserves identities strictly. -/
 private theorem hom_id (S : StrictSlice X) :
-    hom F (𝟙 S) = 𝟙 (obj F S) := sorry
+    hom F (𝟙 S) = 𝟙 (obj F S) := by
+  apply StrictSlice.Hom.ext
+  change F.map (𝟙 S.obj) = 𝟙 (F.obj S.obj)
+  exact F.map_id S.obj
 
 /-- Mapping strict-slice morphisms preserves composition strictly. -/
 private theorem hom_comp {R S T : StrictSlice X} (f : R ⟶ S) (g : S ⟶ T) :
-    hom F (f ≫ g) = hom F f ≫ hom F g := sorry
+    hom F (f ≫ g) = hom F f ≫ hom F g := by
+  apply StrictSlice.Hom.ext
+  change F.map (StrictSlice.Hom.hom f ≫ StrictSlice.Hom.hom g) =
+    F.map (StrictSlice.Hom.hom f) ≫ F.map (StrictSlice.Hom.hom g)
+  exact F.map_comp _ _
 
 /-- Mapping strict-slice `2`-morphisms preserves identity cells. -/
 private theorem hom₂_id {S T : StrictSlice X} (f : S ⟶ T) :
-    hom₂ F (𝟙 f) = 𝟙 (hom F f) := sorry
+    hom₂ F (𝟙 f) = 𝟙 (hom F f) := by
+  apply StrictSlice.Hom₂.ext
+  change F.map₂ (StrictSlice.Hom₂.hom (𝟙 f)) = _
+  rw [StrictSlice.Hom₂.id_hom, F.map₂_id]
+  rfl
 
 /-- Mapping strict-slice `2`-morphisms preserves vertical composition. -/
 private theorem hom₂_comp {S T : StrictSlice X} {f g h : S ⟶ T}
     (eta : f ⟶ g) (theta : g ⟶ h) :
-    hom₂ F (eta ≫ theta) = hom₂ F eta ≫ hom₂ F theta := sorry
+    hom₂ F (eta ≫ theta) = hom₂ F eta ≫ hom₂ F theta := by
+  apply StrictSlice.Hom₂.ext
+  simp [hom₂]
+  rfl
 
 /-- Mapping strict-slice `2`-morphisms is compatible with left whiskering. -/
 private theorem hom₂_whisker_left {R S T : StrictSlice X} (f : R ⟶ S)
@@ -151,23 +167,23 @@ namespace map
 /-- The object action of strict-slice mapping is `Map.obj`. -/
 @[simp]
 theorem obj (F : StrictPseudofunctor C D) (X : C) (S : StrictSlice X) :
-    (StrictSlice.map F X).obj S = Map.obj F S := sorry
+    (StrictSlice.map F X).obj S = Map.obj F S := by rfl
 
 /-- Strict-slice mapping applies `F.obj` to the domain of an object. -/
 @[simp]
 theorem obj_obj (F : StrictPseudofunctor C D) (X : C) (S : StrictSlice X) :
-    ((StrictSlice.map F X).obj S).obj = F.obj S.obj := sorry
+    ((StrictSlice.map F X).obj S).obj = F.obj S.obj := by rfl
 
 /-- Strict-slice mapping applies `F.map` to the structural arrow of an object. -/
 @[simp]
 theorem obj_hom (F : StrictPseudofunctor C D) (X : C) (S : StrictSlice X) :
-    ((StrictSlice.map F X).obj S).hom = F.map S.hom := sorry
+    ((StrictSlice.map F X).obj S).hom = F.map S.hom := by rfl
 
 /-- The `1`-morphism action of strict-slice mapping is `Map.hom`. -/
 @[simp]
 theorem hom (F : StrictPseudofunctor C D) (X : C)
     {S T : StrictSlice X} (f : S ⟶ T) :
-    (StrictSlice.map F X).map f = Map.hom F f := sorry
+    (StrictSlice.map F X).map f = Map.hom F f := by rfl
 
 /-- The ambient map of the image of a strict-slice morphism is the image under `F.map` of its
 ambient map. -/
@@ -175,13 +191,13 @@ ambient map. -/
 theorem hom_hom (F : StrictPseudofunctor C D) (X : C)
     {S T : StrictSlice X} (f : S ⟶ T) :
     StrictSlice.Hom.hom ((StrictSlice.map F X).map f) =
-      F.map (StrictSlice.Hom.hom f) := sorry
+      F.map (StrictSlice.Hom.hom f) := by rfl
 
 /-- The `2`-morphism action of strict-slice mapping is `Map.hom₂`. -/
 @[simp]
 theorem hom₂ (F : StrictPseudofunctor C D) (X : C)
     {S T : StrictSlice X} {f g : S ⟶ T} (eta : f ⟶ g) :
-    (StrictSlice.map F X).map₂ eta = Map.hom₂ F eta := sorry
+    (StrictSlice.map F X).map₂ eta = Map.hom₂ F eta := by rfl
 
 /-- The ambient cell of the image of a strict-slice `2`-morphism is the image under `F.map₂`
 of its ambient cell. -/
@@ -189,7 +205,7 @@ of its ambient cell. -/
 theorem hom₂_hom (F : StrictPseudofunctor C D) (X : C)
     {S T : StrictSlice X} {f g : S ⟶ T} (eta : f ⟶ g) :
     StrictSlice.Hom₂.hom ((StrictSlice.map F X).map₂ eta) =
-      F.map₂ (StrictSlice.Hom₂.hom eta) := sorry
+      F.map₂ (StrictSlice.Hom₂.hom eta) := by rfl
 
 end map
 

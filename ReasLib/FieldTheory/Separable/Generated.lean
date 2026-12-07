@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.FieldTheory.SeparablyGenerated
+public import ReasLib.Compat.Mathlib.FieldTheory.TranscendentalSeparable
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -35,26 +29,12 @@ variable (k : Type u) (K : Type v) [Field k] [Field K] [Algebra k K]
 
 namespace Algebra
 
-/-- A field extension `K / k` is separably generated if there exists a
-transcendence basis `s ⊆ K` over `k` such that `K / k(s)` is separable algebraic. -/
-@[stacks 030O "(1)"]
-class IsSeparablyGenerated : Prop where
-  /-- A separating transcendence basis exists. -/
-  existsSeparatingBasis :
-    ∃ s : Set K, IsTranscendenceBasis k (Subtype.val : s → K) ∧
-      Algebra.IsSeparable (IntermediateField.adjoin k s) K
-
-/-- `Algebra.IsSeparablyGenerated k K` is exactly the existence of a separating transcendence
-basis for `K / k`. -/
-@[stacks 030O "separably generated characterization"]
-theorem isSeparablyGenerated_iff :
-    IsSeparablyGenerated k K ↔
+variable {k K} in
+/-- Legacy name for the separating-basis field of the upstream-compatible predicate. -/
+theorem IsSeparablyGenerated.existsSeparatingBasis [IsSeparablyGenerated k K] :
       ∃ s : Set K, IsTranscendenceBasis k (Subtype.val : s → K) ∧
-        Algebra.IsSeparable (IntermediateField.adjoin k s) K := by
-  constructor
-  · rintro ⟨h⟩
-    exact h
-  · exact fun h ↦ ⟨h⟩
+        Algebra.IsSeparable (IntermediateField.adjoin k s) K :=
+  IsSeparablyGenerated.isSeparable
 
 /-- A field extension `K / k` is separable over `k` when every finitely
 generated intermediate extension is separably generated. -/

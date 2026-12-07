@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Connect
@@ -64,7 +58,7 @@ theorem fiberHomCosimplicial_obj (G : Sheaf (topology F J) AddCommGrpCat.{w})
     (n : SimplexCategory) :
     (fiberHomCosimplicial F J G).obj n =
       (preadditiveYoneda.obj G).obj (op ((fiberLowerShriekConstant F J).obj (op n))) :=
-  sorry
+  rfl
 
 /-- Functoriality of `n ↦ Hom(g_{n!} ℤ, G)` in the abelian sheaf `G`. -/
 def fiberHomCosimplicialFunctor :
@@ -82,7 +76,7 @@ abbrev fiberSectionsComplex (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
 theorem fiberSectionsComplex_X (G : Sheaf (topology F J) AddCommGrpCat.{w}) (n : ℕ) :
     (fiberSectionsComplex F J G).X n =
       (preadditiveYoneda.obj G).obj (op ((fiberLowerShriekConstant F J).obj (op ⦋n⦌))) :=
-  sorry
+  rfl
 
 /-- Differentials of `fiberSectionsComplex` are alternating sums of cofaces
 `Hom(fiberFace i, G)`. -/
@@ -90,7 +84,15 @@ theorem fiberSectionsComplex_d_eq (G : Sheaf (topology F J) AddCommGrpCat.{w}) (
     (fiberSectionsComplex F J G).d n (n + 1) =
       ∑ i : Fin (n + 2),
         (-1 : ℤ) ^ (i : ℕ) • (preadditiveYoneda.obj G).map (fiberFace F J n i).op :=
-  sorry
+  by
+    dsimp [fiberSectionsComplex, alternatingCofaceMapComplex,
+      AlternatingCofaceMapComplex.obj, CochainComplex.of,
+      AlternatingCofaceMapComplex.objD, fiberHomCosimplicial, fiberFace]
+    rw [CochainComplex.of_d]
+    simp only [AlternatingCofaceMapComplex.objD]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rfl
 
 /-- The Hom group `Hom(ℤ, G)` of morphisms from the constant integer sheaf on
 the total fiberwise site. -/
@@ -102,7 +104,7 @@ def fiberSectionsTotal (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
 theorem fiberSectionsTotal_eq (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     fiberSectionsTotal F J G =
       (preadditiveYoneda.obj G).obj (op (constantIntegerSheaf (topology F J))) :=
-  sorry
+  rfl
 
 /-- The Hom group `Hom(g_{n!} ℤ, G)` in degree `n`. -/
 def fiberSectionsStage (G : Sheaf (topology F J) AddCommGrpCat.{w})
@@ -114,7 +116,7 @@ theorem fiberSectionsStage_eq (G : Sheaf (topology F J) AddCommGrpCat.{w})
     (n : SimplexCategory) :
     fiberSectionsStage F J G n =
       (preadditiveYoneda.obj G).obj (op ((fiberLowerShriekConstant F J).obj (op n))) :=
-  sorry
+  rfl
 
 /-- Adjunction identification `Hom(g_{n!} ℤ, G) ≃ Hom(ℤ_n, G_n)`. -/
 def fiberSectionsStage_addEquivRestrict (G : Sheaf (topology F J) AddCommGrpCat.{w})
@@ -123,7 +125,17 @@ def fiberSectionsStage_addEquivRestrict (G : Sheaf (topology F J) AddCommGrpCat.
       (fiberConstantInteger F J n ⟶ (fiberRestrict F J AddCommGrpCat.{w} n).obj G) where
   toEquiv :=
     (fiberAbelianLowerShriek_adjunction F J n).homEquiv (fiberConstantInteger F J n) G
-  map_add' := sorry
+  map_add' := by
+    intro f g
+    change
+      (fiberAbelianLowerShriek_adjunction F J n).homEquiv
+          (fiberConstantInteger F J n) G (f + g) =
+        (fiberAbelianLowerShriek_adjunction F J n).homEquiv
+            (fiberConstantInteger F J n) G f +
+          (fiberAbelianLowerShriek_adjunction F J n).homEquiv
+            (fiberConstantInteger F J n) G g
+    exact Adjunction.homAddEquiv_add (fiberAbelianLowerShriek_adjunction F J n)
+      (fiberConstantInteger F J n) G f g
 
 /-- The coaugmentation `Hom(ℤ, G) ⟶ Hom(g_{0!} ℤ, G)`, dual to the degree-zero
 component of `fiberAugmentation`. -/
@@ -135,13 +147,57 @@ def fiberSectionsCoaugmentation (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
 theorem fiberSectionsCoaugmentation_eq (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     fiberSectionsCoaugmentation F J G =
       (preadditiveYoneda.obj G).map ((fiberAugmented F J).hom.app (op ⦋0⦌)).op :=
-  sorry
+  by
+    unfold fiberSectionsCoaugmentation
+    rw [fiberAugmentation_f_zero]
+    rfl
 
 /-- The coaugmentation equalizes the first coface differential. -/
 theorem fiberSectionsCoaugmentation_comp_d
     (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     fiberSectionsCoaugmentation F J G ≫ (fiberSectionsComplex F J G).d 0 1 = 0 :=
-  sorry
+  by
+    rw [fiberSectionsCoaugmentation_eq, fiberSectionsComplex_d_eq]
+    change
+      (preadditiveYoneda.obj G).map (fiberAugmented_hom_app F J (op ⦋0⦌)).op ≫
+          (∑ i : Fin 2, (-1 : ℤ) ^ (i : ℕ) •
+            (preadditiveYoneda.obj G).map (fiberFace F J 0 i).op) = 0
+    rw [Fin.sum_univ_two]
+    simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul]
+    rw [Preadditive.comp_add]
+    have hface :
+        (preadditiveYoneda.obj G).map (fiberAugmented_hom_app F J (op ⦋0⦌)).op ≫
+            (preadditiveYoneda.obj G).map (fiberFace F J 0 (1 : Fin 2)).op =
+          (preadditiveYoneda.obj G).map (fiberAugmented_hom_app F J (op ⦋0⦌)).op ≫
+            (preadditiveYoneda.obj G).map (fiberFace F J 0 (0 : Fin 2)).op := by
+      rw [← (preadditiveYoneda.obj G).map_comp, ← (preadditiveYoneda.obj G).map_comp]
+      change
+        (preadditiveYoneda.obj G).map
+            ((fiberLowerShriekConstant F J).map (SimplexCategory.δ (1 : Fin 2)).op ≫
+              fiberAugmented_hom_app F J (op ⦋0⦌)).op =
+          (preadditiveYoneda.obj G).map
+            ((fiberLowerShriekConstant F J).map (SimplexCategory.δ (0 : Fin 2)).op ≫
+              fiberAugmented_hom_app F J (op ⦋0⦌)).op
+      have hnat := fiberAugmented_hom_naturality F J
+        (f := (SimplexCategory.δ (1 : Fin 2)).op)
+      have hnat0 := fiberAugmented_hom_naturality F J
+        (f := (SimplexCategory.δ (0 : Fin 2)).op)
+      change
+        (fiberLowerShriekConstant F J).map (SimplexCategory.δ (1 : Fin 2)).op ≫
+            fiberAugmented_hom_app F J (op ⦋0⦌) =
+          fiberAugmented_hom_app F J (op ⦋1⦌) ≫
+            ((SimplicialObject.const _).obj
+              (constantIntegerSheaf (topology F J))).map (SimplexCategory.δ (1 : Fin 2)).op at hnat
+      change
+        (fiberLowerShriekConstant F J).map (SimplexCategory.δ (0 : Fin 2)).op ≫
+            fiberAugmented_hom_app F J (op ⦋0⦌) =
+          fiberAugmented_hom_app F J (op ⦋1⦌) ≫
+            ((SimplicialObject.const _).obj
+              (constantIntegerSheaf (topology F J))).map (SimplexCategory.δ (0 : Fin 2)).op at hnat0
+      rw [hnat, hnat0]
+      simp
+    rw [Preadditive.comp_neg, hface]
+    simp
 
 /-- The connecting differential `Hom(ℤ, G) ⟶ Hom(g_{0!} ℤ, G)` from
 `single₀ Hom(ℤ, G)` into the unaugmented Hom cochain. -/
@@ -153,19 +209,23 @@ def fiberSectionsConnect_d₀ (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
 /-- The connecting differential is the coaugmentation `Hom(ℤ, G) ⟶ Hom(g_{0!} ℤ, G)`. -/
 theorem fiberSectionsConnect_d₀_eq (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     fiberSectionsConnect_d₀ F J G = fiberSectionsCoaugmentation F J G :=
-  sorry
+  rfl
 
 /-- The connecting differential annihilates the outgoing differential of
 `single₀ Hom(ℤ, G)`. -/
 theorem fiberSectionsConnect_comp_d₀ (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     ((ChainComplex.single₀ _).obj (fiberSectionsTotal F J G)).d 1 0 ≫
       fiberSectionsConnect_d₀ F J G = 0 :=
-  sorry
+  by
+    change 0 ≫ fiberSectionsCoaugmentation F J G = 0
+    rw [zero_comp]
 
 /-- The connecting differential equalizes the first coface of the unaugmented Hom cochain. -/
 theorem fiberSectionsConnect_d₀_comp (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     fiberSectionsConnect_d₀ F J G ≫ (fiberSectionsComplex F J G).d 0 1 = 0 :=
-  sorry
+  by
+    unfold fiberSectionsConnect_d₀
+    exact fiberSectionsCoaugmentation_comp_d F J G
 
 /-- Connecting data for the ℤ-indexed Hom cochain, with `Hom(ℤ, G)` in degree `-1`. -/
 def fiberSectionsConnect (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
@@ -185,19 +245,19 @@ def fiberSectionsExtended (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
 /-- Degree `-1` of the extended complex is `Hom(ℤ, G)`, equivalently `Γ(C_total, G)`. -/
 theorem fiberSectionsExtended_X_negOne (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     (fiberSectionsExtended F J G).X (-1) = fiberSectionsTotal F J G :=
-  sorry
+  rfl
 
 /-- Nonnegative degrees of the extended complex recover the unaugmented Hom complex. -/
 theorem fiberSectionsExtended_X_ofNat (G : Sheaf (topology F J) AddCommGrpCat.{w})
     (n : ℕ) :
     (fiberSectionsExtended F J G).X n = (fiberSectionsComplex F J G).X n :=
-  sorry
+  rfl
 
 /-- The differential out of degree `-1` is the coaugmentation. -/
 theorem fiberSectionsExtended_d_negOne_zero
     (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     (fiberSectionsExtended F J G).d (-1) 0 = fiberSectionsConnect_d₀ F J G :=
-  sorry
+  rfl
 
 /-- The coaugmentation as a morphism from `Hom(ℤ, G)` concentrated in degree 0
 to the unaugmented Hom complex. -/

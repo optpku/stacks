@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SchemePullback
@@ -11,7 +5,11 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.AssociatedPoints
 public import ReasLib.AlgebraicGeometry.Scheme.Module.WeaklyAssociatedPoints
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.GeometricPoint.LargeFields
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian.EtaleChart
+public import ReasLib.AlgebraicGeometry.Scheme.Module.WeaklyAssociatedPoints.FiniteGeneration
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleLocalRing.Local
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleLocalRing.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Stalk
 public import Mathlib.Data.List.TFAE
 public import Mathlib.Tactic.CrossRefAttribute
@@ -135,21 +133,6 @@ theorem existsEtaleWeakAss_iff_forallEtaleWeakAss (F : X.Modules) [F.IsQuasicohe
     (x : Points X) : existsEtaleWeakAss F x ↔ forallEtaleWeakAss F x :=
   sorry
 
-/-- Weak association on some étale scheme chart is equivalent to weak association of the étale-local
-maximal ideal to the module stalk at every geometric point over `x`. -/
-theorem existsEtaleWeakAss_iff_etaleStalkWeakAss (F : X.Modules) [F.IsQuasicoherent]
-    (x : Points X) : existsEtaleWeakAss F x ↔ etaleStalkWeakAss F x :=
-  sorry
-
-/-- Weak association of the étale-local maximal ideal at every geometric point over `x` is
-equivalent to the same condition at some geometric point over `x`. -/
-theorem etaleStalkWeakAss_iff_exists (F : X.Modules) [F.IsQuasicoherent] (x : Points X) :
-    etaleStalkWeakAss F x ↔
-      ∃ xbar : GeometricPoint X, xbar.liesOver x ∧
-        Ideal.IsWeaklyAssociatedToModule (etaleLocalRing X xbar) (stalkModuleCat xbar F)
-          (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)) :=
-  sorry
-
 /-- Weak association on some étale scheme chart at the image of a geometric point is equivalent to
 weak association of the étale-local maximal ideal to the module stalk at that geometric point. -/
 theorem mem_weakAss_etaleStalk (F : X.Modules) [F.IsQuasicoherent]
@@ -159,30 +142,98 @@ theorem mem_weakAss_etaleStalk (F : X.Modules) [F.IsQuasicoherent]
         (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)) :=
   sorry
 
-/-- On a locally Noetherian algebraic space, association on some étale scheme chart is equivalent to
-association on every étale scheme chart. -/
-theorem existsEtaleAss_iff_forallEtaleAss (F : X.Modules) [F.IsQuasicoherent]
-    [IsLocallyNoetherian X] (x : Points X) :
-    existsEtaleAss F x ↔ forallEtaleAss F x :=
-  sorry
+/-- Weak association on some étale scheme chart is equivalent to weak association of the étale-local
+maximal ideal to the module stalk at every geometric point over `x`. -/
+theorem existsEtaleWeakAss_iff_etaleStalkWeakAss (F : X.Modules) [F.IsQuasicoherent]
+    (x : Points X) : existsEtaleWeakAss F x ↔ etaleStalkWeakAss F x := by
+  constructor
+  · intro h xbar hx
+    change xbar.image = x at hx
+    subst x
+    exact (mem_weakAss_etaleStalk F xbar).mp h
+  · intro h
+    obtain ⟨xbar, hx⟩ := geometricPoints_surjective x
+    change xbar.image = x at hx
+    subst x
+    exact (mem_weakAss_etaleStalk F xbar).mpr (h xbar rfl)
+
+/-- Weak association of the étale-local maximal ideal at every geometric point over `x` is
+equivalent to the same condition at some geometric point over `x`. -/
+theorem etaleStalkWeakAss_iff_exists (F : X.Modules) [F.IsQuasicoherent] (x : Points X) :
+    etaleStalkWeakAss F x ↔
+      ∃ xbar : GeometricPoint X, xbar.liesOver x ∧
+        Ideal.IsWeaklyAssociatedToModule (etaleLocalRing X xbar) (stalkModuleCat xbar F)
+          (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)) := by
+  constructor
+  · intro h
+    obtain ⟨xbar, hx⟩ := geometricPoints_surjective x
+    exact ⟨xbar, hx, h xbar hx⟩
+  · rintro ⟨xbar, hx, hbar⟩
+    subst x
+    exact (existsEtaleWeakAss_iff_etaleStalkWeakAss F xbar.image).mp
+      ((mem_weakAss_etaleStalk F xbar).mpr hbar)
 
 /-- On a locally Noetherian algebraic space, association on some étale scheme chart is equivalent to
 association of the étale-local maximal ideal to the module stalk at every geometric point over `x`.
 -/
 theorem existsEtaleAss_iff_etaleStalkAss (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (x : Points X) :
-    existsEtaleAss F x ↔ etaleStalkAss F x :=
-  sorry
+    existsEtaleAss F x ↔ etaleStalkAss F x := by
+  have hbar (xbar : GeometricPoint X) :
+      IsLocalRing.maximalIdeal (etaleLocalRing X xbar) ∈
+          associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) ↔
+        Ideal.IsWeaklyAssociatedToModule (etaleLocalRing X xbar) (stalkModuleCat xbar F)
+          (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)) := by
+    letI : IsNoetherianRing (etaleLocalRing X xbar) :=
+      etaleLocalRing.instIsNoetherianRing xbar
+    rw [mem_associatedPrimesOfModule_iff]
+    exact Ideal.IsAssociatedToModule.iff_isWeaklyAssociatedToModule_of_fg
+      (IsLocalRing.maximalIdeal (etaleLocalRing X xbar))
+      (Ideal.fg_of_isNoetherianRing (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)))
+  have hstalk : etaleStalkAss F x ↔ etaleStalkWeakAss F x := by
+    constructor
+    · intro h xbar hx
+      exact (hbar xbar).mp (h xbar hx)
+    · intro h xbar hx
+      exact (hbar xbar).mpr (h xbar hx)
+  have hExists : existsEtaleAss F x ↔ existsEtaleWeakAss F x := by
+    constructor
+    · rintro ⟨U, a, u, ha, hx, hu⟩
+      letI : Etale a := ha
+      letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+        isLocallyNoetherian_left_of_etaleChart a
+      have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+        (pullbackToScheme a F)
+      exact ⟨U, a, u, ha, hx, hEq ▸ hu⟩
+    · rintro ⟨U, a, u, ha, hx, hu⟩
+      letI : Etale a := ha
+      letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+        isLocallyNoetherian_left_of_etaleChart a
+      have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+        (pullbackToScheme a F)
+      exact ⟨U, a, u, ha, hx, hEq.symm ▸ hu⟩
+  exact hExists.trans ((existsEtaleWeakAss_iff_etaleStalkWeakAss F x).trans hstalk.symm)
 
-/-- On a locally Noetherian algebraic space, association of the étale-local maximal ideal at every
-geometric point over `x` is equivalent to the same condition at some geometric point over `x`. -/
-theorem etaleStalkAss_iff_exists (F : X.Modules) [F.IsQuasicoherent]
+/-- On a locally Noetherian algebraic space, association on some étale scheme chart agrees with weak
+association on some étale scheme chart. -/
+theorem existsEtaleAss_iff_existsEtaleWeakAss (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (x : Points X) :
-    etaleStalkAss F x ↔
-      ∃ xbar : GeometricPoint X, xbar.liesOver x ∧
-        IsLocalRing.maximalIdeal (etaleLocalRing X xbar) ∈
-          associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) :=
-  sorry
+    existsEtaleAss F x ↔ existsEtaleWeakAss F x := by
+  constructor
+  · rintro ⟨U, a, u, ha, hx, hu⟩
+    letI : Etale a := ha
+    letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+      isLocallyNoetherian_left_of_etaleChart a
+    have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+      (pullbackToScheme a F)
+    exact ⟨U, a, u, ha, hx, hEq ▸ hu⟩
+  · rintro ⟨U, a, u, ha, hx, hu⟩
+    letI : Etale a := ha
+    letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+      isLocallyNoetherian_left_of_etaleChart a
+    have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+      (pullbackToScheme a F)
+    exact ⟨U, a, u, ha, hx, hEq.symm ▸ hu⟩
 
 /-- On a locally Noetherian algebraic space, association on some étale scheme chart at the image of
 a geometric point is equivalent to association of the étale-local maximal ideal to the module stalk
@@ -191,23 +242,73 @@ theorem mem_associatedPoints_etaleStalk (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (xbar : GeometricPoint X) :
     existsEtaleAss F xbar.image ↔
       IsLocalRing.maximalIdeal (etaleLocalRing X xbar) ∈
-        associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) :=
-  sorry
+        associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) := by
+  letI : IsNoetherianRing (etaleLocalRing X xbar) :=
+    etaleLocalRing.instIsNoetherianRing xbar
+  have hbar :
+      IsLocalRing.maximalIdeal (etaleLocalRing X xbar) ∈
+          associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) ↔
+        Ideal.IsWeaklyAssociatedToModule (etaleLocalRing X xbar) (stalkModuleCat xbar F)
+          (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)) := by
+    rw [mem_associatedPrimesOfModule_iff]
+    exact Ideal.IsAssociatedToModule.iff_isWeaklyAssociatedToModule_of_fg
+      (IsLocalRing.maximalIdeal (etaleLocalRing X xbar))
+      (Ideal.fg_of_isNoetherianRing (IsLocalRing.maximalIdeal (etaleLocalRing X xbar)))
+  exact (existsEtaleAss_iff_existsEtaleWeakAss F xbar.image).trans
+    ((mem_weakAss_etaleStalk F xbar).trans hbar.symm)
 
-/-- On a locally Noetherian algebraic space, association on some étale scheme chart agrees with weak
-association on some étale scheme chart. -/
-theorem existsEtaleAss_iff_existsEtaleWeakAss (F : X.Modules) [F.IsQuasicoherent]
+/-- On a locally Noetherian algebraic space, association of the étale-local maximal ideal at every
+geometric point over `x` is equivalent to the same condition at some geometric point over `x`. -/
+theorem etaleStalkAss_iff_exists (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (x : Points X) :
-    existsEtaleAss F x ↔ existsEtaleWeakAss F x :=
-  sorry
+    etaleStalkAss F x ↔
+      ∃ xbar : GeometricPoint X, xbar.liesOver x ∧
+        IsLocalRing.maximalIdeal (etaleLocalRing X xbar) ∈
+          associatedPrimesOfModule (etaleLocalRing X xbar) (stalkModuleCat xbar F) := by
+  constructor
+  · intro h
+    obtain ⟨xbar, hx⟩ := geometricPoints_surjective x
+    exact ⟨xbar, hx, h xbar hx⟩
+  · rintro ⟨xbar, hx, hbar⟩
+    subst x
+    exact (existsEtaleAss_iff_etaleStalkAss F xbar.image).mp
+      ((mem_associatedPoints_etaleStalk F xbar).mpr hbar)
+
+/-- On a locally Noetherian algebraic space, association on some étale scheme chart is equivalent to
+association on every étale scheme chart. -/
+theorem existsEtaleAss_iff_forallEtaleAss (F : X.Modules) [F.IsQuasicoherent]
+    [IsLocallyNoetherian X] (x : Points X) :
+    existsEtaleAss F x ↔ forallEtaleAss F x := by
+  have hForall : forallEtaleWeakAss F x ↔ forallEtaleAss F x := by
+    constructor
+    · intro h U a u ha hx
+      letI : Etale a := ha
+      letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+        isLocallyNoetherian_left_of_etaleChart a
+      have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+        (pullbackToScheme a F)
+      exact hEq.symm ▸ h U a u ha hx
+    · intro h U a u ha hx
+      letI : Etale a := ha
+      letI : AlgebraicGeometry.IsLocallyNoetherian U.left :=
+        isLocallyNoetherian_left_of_etaleChart a
+      have hEq := Scheme.Modules.associatedPoints_eq_weakAss_of_isLocallyNoetherian
+        (pullbackToScheme a F)
+      exact hEq ▸ h U a u ha hx
+  have hExists : existsEtaleAss F x ↔ existsEtaleWeakAss F x := by
+    exact existsEtaleAss_iff_existsEtaleWeakAss F x
+  exact hExists.trans ((existsEtaleWeakAss_iff_forallEtaleWeakAss F x).trans hForall)
 
 /-- For a quasi-coherent module on an algebraic space, weak association on some étale scheme chart,
 weak association on every étale scheme chart, and weak association of the étale-local maximal ideal
 to the geometric module stalk are equivalent. -/
 @[stacks 0CTW]
 theorem weakAss_etaleChart_tfae (F : X.Modules) [F.IsQuasicoherent] (x : Points X) :
-    List.TFAE [existsEtaleWeakAss F x, forallEtaleWeakAss F x, etaleStalkWeakAss F x] :=
-  sorry
+    List.TFAE [existsEtaleWeakAss F x, forallEtaleWeakAss F x, etaleStalkWeakAss F x] := by
+  simp only [List.tfae_cons_cons, List.tfae_singleton, and_true]
+  exact ⟨existsEtaleWeakAss_iff_forallEtaleWeakAss F x,
+    (existsEtaleWeakAss_iff_forallEtaleWeakAss F x).symm.trans
+      (existsEtaleWeakAss_iff_etaleStalkWeakAss F x)⟩
 
 /-- For a quasi-coherent module on a locally Noetherian algebraic space, weak association on some or
 every étale scheme chart and weak association of the étale-local maximal ideal to the geometric
@@ -216,20 +317,30 @@ module stalk are equivalent to the three corresponding association conditions. -
 theorem associatedPoints_etaleChart_tfae (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (x : Points X) :
     List.TFAE [existsEtaleWeakAss F x, forallEtaleWeakAss F x, etaleStalkWeakAss F x,
-      existsEtaleAss F x, forallEtaleAss F x, etaleStalkAss F x] :=
-  sorry
+      existsEtaleAss F x, forallEtaleAss F x, etaleStalkAss F x] := by
+  simp only [List.tfae_cons_cons, List.tfae_singleton, and_true]
+  exact ⟨existsEtaleWeakAss_iff_forallEtaleWeakAss F x,
+    (existsEtaleWeakAss_iff_forallEtaleWeakAss F x).symm.trans
+      (existsEtaleWeakAss_iff_etaleStalkWeakAss F x),
+    (existsEtaleWeakAss_iff_etaleStalkWeakAss F x).symm.trans
+      (existsEtaleAss_iff_existsEtaleWeakAss F x).symm,
+    existsEtaleAss_iff_forallEtaleAss F x,
+    (existsEtaleAss_iff_forallEtaleAss F x).symm.trans
+      (existsEtaleAss_iff_etaleStalkAss F x)⟩
 
 /-- Weak association on every étale scheme chart is equivalent to the étale-stalk maximal-ideal
 condition. -/
 theorem forallEtaleWeakAss_iff_etaleStalk (F : X.Modules) [F.IsQuasicoherent]
-    (x : Points X) : forallEtaleWeakAss F x ↔ etaleStalkWeakAss F x :=
-  sorry
+    (x : Points X) : forallEtaleWeakAss F x ↔ etaleStalkWeakAss F x := by
+  exact (existsEtaleWeakAss_iff_forallEtaleWeakAss F x).symm.trans
+    (existsEtaleWeakAss_iff_etaleStalkWeakAss F x)
 
 /-- On a locally Noetherian algebraic space, association on every étale scheme chart is equivalent
 to the étale-stalk associated-prime condition. -/
 theorem forallEtaleAss_iff_etaleStalk (F : X.Modules) [F.IsQuasicoherent]
     [IsLocallyNoetherian X] (x : Points X) :
-    forallEtaleAss F x ↔ etaleStalkAss F x :=
-  sorry
+    forallEtaleAss F x ↔ etaleStalkAss F x := by
+  exact (existsEtaleAss_iff_forallEtaleAss F x).symm.trans
+    (existsEtaleAss_iff_etaleStalkAss F x)
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

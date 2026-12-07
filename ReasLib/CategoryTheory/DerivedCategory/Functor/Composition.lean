@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory
+public import ReasLib.Algebra.Homology.HomotopyCategory.Naturality
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerived
 public import Mathlib.CategoryTheory.Functor.Derived.RightDerived
 public import ReasLib.CategoryTheory.Functor.Derived.Composition
@@ -99,21 +94,13 @@ private theorem mapHomotopyCategoryComp_map_eq
 
 
 /-- Applying `mapHomotopyCategory` to a natural isomorphism of additive functors yields the
-corresponding isomorphism on homotopy categories. -/
-noncomputable def mapHomotopyCategoryIso
+corresponding isomorphism on homotopy categories. Compatibility abbreviation for
+`NatIso.mapHomotopyCategory` on cochain complexes. -/
+noncomputable abbrev mapHomotopyCategoryIso
     {F G : A ⥤ B} [F.Additive] [G.Additive] (e : F ≅ G) :
     F.mapHomotopyCategory (ComplexShape.up ℤ) ≅
-      G.mapHomotopyCategory (ComplexShape.up ℤ) where
-  hom := NatTrans.mapHomotopyCategory e.hom (up ℤ)
-  inv := NatTrans.mapHomotopyCategory e.inv (up ℤ)
-  hom_inv_id := by
-    rw [← NatTrans.mapHomotopyCategory_comp]
-    simpa using
-      congrArg (fun α ↦ NatTrans.mapHomotopyCategory α (up ℤ)) (Iso.hom_inv_id e)
-  inv_hom_id := by
-    rw [← NatTrans.mapHomotopyCategory_comp]
-    simpa using
-      congrArg (fun α ↦ NatTrans.mapHomotopyCategory α (up ℤ)) (Iso.inv_hom_id e)
+      G.mapHomotopyCategory (ComplexShape.up ℤ) :=
+  NatIso.mapHomotopyCategory e (up ℤ)
 
 end HomotopyCategoryComp
 

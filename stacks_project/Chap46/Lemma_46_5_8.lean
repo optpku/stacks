@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.FppfRestriction.Adequate
@@ -22,40 +16,40 @@ fppf realization and small-site restrictions. -/
 @[stacks 06VM] #check (SheafOfModules.IsAdequate.toFppf :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)},
-      SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ →
+      SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ →
         RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite .fppf S))
 #check (SheafOfModules.IsAdequate.toFppf_val :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ),
       hℱ.toFppf.val = ℱ.val)
 #check (SheafOfModules.IsAdequate.smallRestriction :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ) (σ : SmallStandardTopology),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ) (σ : SmallStandardTopology),
       RingedSite.ModuleCat.{u} (SmallStandardTopology.ringedSite σ S))
 #check (SheafOfModules.IsAdequate.smallRestriction_def :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ) (σ : SmallStandardTopology),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ) (σ : SmallStandardTopology),
       hℱ.smallRestriction σ =
         (SmallStandardTopology.FppfRestriction.restrict σ S).obj hℱ.toFppf)
 #check (SheafOfModules.IsAdequate.smallRestriction_zariski :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ),
       IsIsomorphic (hℱ.smallRestriction .zariski)
         ((Scheme.SiteRestriction.bigToZariski τ S).modulePushforward.obj ℱ))
 #check (SheafOfModules.IsAdequate.smallRestriction_etale :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ) (hτ : τ ≠ .zariski),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ) (hτ : τ ≠ .zariski),
       IsIsomorphic (hℱ.smallRestriction .etale)
         ((Scheme.SiteRestriction.bigToEtale τ S hτ).modulePushforward.obj ℱ))
 
@@ -65,8 +59,8 @@ quasi-coherent. -/
   (SheafOfModules.IsAdequate.zariskiRestriction_isQuasicoherent :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ),
       SheafOfModules.IsQuasicoherent.{u} (hℱ.smallRestriction .zariski))
 
 /- Lemma 46.5.8 (2): the small etale restriction of an adequate module sheaf is
@@ -75,8 +69,8 @@ quasi-coherent. -/
   (SheafOfModules.IsAdequate.etaleRestriction_isQuasicoherent :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ),
       SheafOfModules.IsQuasicoherent.{u} (hℱ.smallRestriction .etale))
 
 /- Lemma 46.5.8 (3): the small etale restriction is the module associated to the
@@ -85,8 +79,8 @@ small Zariski restriction. -/
   (SheafOfModules.IsAdequate.etaleRestriction_isomorphic_zariskiPullback :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ),
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ),
       IsIsomorphic (hℱ.smallRestriction .etale)
         ((Scheme.SiteRestriction.smallEtaleToZariski S).modulePullback.obj
           (hℱ.smallRestriction .zariski)))
@@ -97,8 +91,8 @@ over every affine scheme over the base. -/
   (SheafOfModules.IsAdequate.isZero_cohomology_of_isAffine :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ)
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ)
       (U : Over S) [IsAffine U.left] (q : ℕ)
       [HasSheafify (τ.overTopology S) AddCommGrpCat.{u}]
       [HasExt.{u} (Sheaf (τ.overTopology S) AddCommGrpCat.{u})],
@@ -113,8 +107,8 @@ isomorphic to the cohomology of the adequate module sheaf on the big site. -/
   (SheafOfModules.IsAdequate.cohomology_isomorphic_restriction :
     ∀ {S : Scheme.{u}} {τ : StandardTopology}
       {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)}
-      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ) (q : ℕ)
+      (hℱ : SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ) (q : ℕ)
       [HasSheafify (SmallStandardTopology.zariski.topology S) AddCommGrpCat.{u}]
       [HasExt.{u}
         (Sheaf (SmallStandardTopology.zariski.topology S) AddCommGrpCat.{u})]

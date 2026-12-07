@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.KInjectiveModel
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Induced.Cochain
+public import ReasLib.CategoryTheory.Functor.Derived.Deformation
+public import Mathlib.CategoryTheory.Localization.Opposite
 
 /-! # The K-injective universal model on the homotopy category
 
@@ -159,5 +155,175 @@ instance hasRightDerived :
     (Functor.Homotopy.toDerived F).HasRightDerivedFunctor
       (HomotopyCategory.quasiIso C (ComplexShape.up ℤ)) :=
   Functor.HasRightDerivedFunctor.mk' (RF := derived F) (α := unit F)
+
+/-- Compare the specified model with any supplied homotopy-source right-derived model.
+The source universal maps are the explicit augmentation maps above. -/
+def isoOfModel
+    (G : DerivedCategory C ⥤ DerivedCategory D)
+    (β : Functor.Homotopy.toDerived F ⟶ DerivedCategory.Qh ⋙ G)
+    [G.IsRightDerivedFunctor β (HomotopyCategory.quasiIso C (ComplexShape.up ℤ))] :
+    derived F ≅ G :=
+  Functor.rightDerivedUnique (RF := derived F) (RF' := G) (α := unit F) (α'₂ := β)
+    (W := HomotopyCategory.quasiIso C (ComplexShape.up ℤ))
+
+end CategoryTheory.Functor.KInjectiveModel.Homotopy
+
+
+namespace CategoryTheory.Functor.KInjectiveModel.Homotopy
+
+open CategoryTheory.Limits
+
+noncomputable section
+
+set_option backward.isDefEq.respectTransparency false
+
+universe h uH vH wG
+
+section DualWitness
+
+universe c₁ c₂ c₃ v₁ v₂ v₃
+
+/-- Opposite universal extension maps give the dual universal maps with their original components. -/
+private def dualWitness {C : Type c₁} {D : Type c₂} {H : Type c₃}
+    [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} H]
+    (L : C ⥤ D) (F : C ⥤ H) (T : D ⥤ H) (c : (L ⋙ T).op ⟶ F.op)
+    (w : (Functor.RightExtension.mk (L := L.op) (F := F.op) T.op c).IsUniversal) :
+    (Functor.LeftExtension.mk T c.removeOp).IsUniversal := by
+  let lift (E : Functor.LeftExtension L F) : T ⟶ E.right :=
+    (w.lift (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom))).removeOp
+  have fac (E : Functor.LeftExtension L F) :
+      c.removeOp ≫ Functor.whiskerLeft L (lift E) = E.hom := by
+    ext A
+    exact congrArg (fun t ↦ (t.app (Opposite.op A)).unop)
+      (w.fac (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom)))
+  refine IsInitial.ofUniqueHom (fun E ↦ StructuredArrow.homMk (lift E) (fac E)) ?_
+  intro E m
+  apply StructuredArrow.hom_ext
+  have hm : Functor.whiskerLeft L.op (NatTrans.op m.right) ≫ c = (NatTrans.op E.hom) := by
+    ext A
+    exact congrArg (fun t ↦ (t.app A.unop).op) (StructuredArrow.w m)
+  have h := w.hom_ext (hm.trans (w.fac
+    (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom))).symm)
+  ext A
+  exact congrArg (fun t ↦ (t.app (Opposite.op A)).unop) h
+
+end DualWitness
+
+section RightModel
+
+variable {C : Type uC} [Category.{vC} C] [Abelian C]
+  [IsGrothendieckAbelian.{wG} C] [HasDerivedCategory.{wC} C]
+  {D : Type uD} [Category.{vD} D] [Abelian D] [HasDerivedCategory.{wD} D]
+  (F : C ⥤ D) [F.Additive]
+
+/-- The K-injective deformation supplies actual initial extension maps after postcomposition. -/
+private theorem rightModel_postcompose {H : Type h} [Category.{vH} H]
+    (G : DerivedCategory D ⥤ H) :
+    (Functor.KInjectiveModel.derived F ⋙ G).IsRightDerivedFunctor
+      (Functor.whiskerRight (Functor.KInjectiveModel.Homotopy.unit F) G ≫
+        (Functor.associator DerivedCategory.Qh (Functor.KInjectiveModel.derived F) G).hom)
+      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ)) := by
+  let q := HomotopyCategory.quotient C (ComplexShape.up ℤ)
+  let L := DerivedCategory.Qh (C := C)
+  let U := HomologicalComplex.quasiIso C (ComplexShape.up ℤ)
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{wG} C
+  let η := CochainComplex.KInjectiveResolution.Construction.augmentation.{wG} C
+  let T := Functor.KInjectiveModel.derived F
+  let FH := Functor.Homotopy.toDerived F
+  let α := Functor.whiskerRight (Functor.KInjectiveModel.Homotopy.unit F) G ≫
+    (Functor.associator L T G).hom
+  let e₀ : (q ⋙ L) ⋙ T ≅ R ⋙ (q ⋙ FH) :=
+    Functor.isoWhiskerRight (DerivedCategory.quotientCompQhIso C) T ≪≫
+      Functor.KInjectiveModel.fac F ≪≫
+      Functor.isoWhiskerLeft R (Functor.Homotopy.cochainIso F).symm
+  let e : (q ⋙ L) ⋙ (T ⋙ G) ≅ R ⋙ ((q ⋙ FH) ⋙ G) :=
+    (Functor.associator (q ⋙ L) T G).symm ≪≫
+      Functor.isoWhiskerRight e₀ G ≪≫ Functor.associator R (q ⋙ FH) G
+  -- Local instance justification (defeq pin): opposite deformation uses precisely the original standard composite localization on cochain complexes.
+  letI : (q ⋙ L).IsLocalization U :=
+    Functor.IsLocalization.of_iso _ (DerivedCategory.quotientCompQhIso C).symm
+  have hη (A : (CochainComplex C ℤ)ᵒᵖ) : U.op ((NatTrans.op η).app A) :=
+    CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso C A.unop
+  have hAug (A : (CochainComplex C ℤ)ᵒᵖ) :
+      IsIso ((((q ⋙ FH) ⋙ G).op).map ((NatTrans.op η).app (R.op.obj A))) := by
+    -- Local instance justification (proof-local temporary data): both endpoints of this augmentation are the specified K-injective replacements.
+    letI : (R.obj A.unop).IsKInjective :=
+      CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective C A.unop
+    -- Local instance justification (proof-local temporary data): the second endpoint is the replacement of the first specified K-injective model.
+    letI : (R.obj (R.obj A.unop)).IsKInjective :=
+      CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective C
+        (R.obj A.unop)
+    let φ : R.obj A.unop ⟶ R.obj (R.obj A.unop) := η.app (R.obj A.unop)
+    have ht := (CochainComplex.IsKInjective.quasiIso_iff φ).mp
+        (CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso C
+          (R.obj A.unop))
+    have hi := HomotopyCategory.quotient_inverts_homotopyEquivalences
+      C (ComplexShape.up ℤ) _ ht
+    -- Local instance justification (proof-local temporary data): map this actual homotopy equivalence through the displayed functors and then take its opposite.
+    letI := hi
+    change IsIso ((G.map (FH.map (q.map (η.app (R.obj A.unop))))).op)
+    infer_instance
+  have hα : (Functor.associator q.op L.op (T ⋙ G).op).hom ≫
+      Functor.whiskerLeft q.op (NatTrans.op α) =
+      Functor.LeftDerived.Deformation.counit (q ⋙ L).op R.op (NatTrans.op η)
+        ((q ⋙ FH) ⋙ G).op (T ⋙ G).op (NatIso.op e.symm) := by
+    ext A
+    apply Quiver.Hom.unop_inj
+    change (G.map ((Functor.KInjectiveModel.Homotopy.unit F).app (q.obj A.unop)) ≫
+        𝟙 _) ≫ 𝟙 _ =
+      (𝟙 _ ≫ G.map ((q ⋙ FH).map (η.app A.unop))) ≫ e.inv.app A.unop
+    simp only [e, Iso.trans_inv, Iso.symm_inv, Functor.isoWhiskerRight_inv,
+      NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_inv_app,
+      Functor.associator_hom_app, Category.id_comp, Category.comp_id]
+    rw [← G.map_comp]
+    apply congrArg (fun a ↦ G.map a)
+    change (Functor.KInjectiveModel.Homotopy.unitOnCochains F).app A.unop = _
+    change (Functor.Homotopy.cochainIso F).hom.app A.unop ≫
+        (𝟙 _ ≫ (Functor.KInjectiveModel.ordinaryCochain F).map (η.app A.unop) ≫
+          (Functor.KInjectiveModel.fac F).inv.app A.unop) ≫
+        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop) ≫ 𝟙 _ =
+      (q ⋙ FH).map (η.app A.unop) ≫
+        ((Functor.Homotopy.cochainIso F).hom.app (R.obj A.unop) ≫
+          (Functor.KInjectiveModel.fac F).inv.app A.unop) ≫
+        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop)
+    simp only [Category.id_comp, Category.comp_id, Category.assoc]
+    exact ((Functor.Homotopy.cochainIso F).hom.naturality_assoc
+      (η.app A.unop) ((Functor.KInjectiveModel.fac F).inv.app A.unop ≫
+        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop))).symm
+  let w := Functor.LeftDerived.Deformation.terminalWitness (q ⋙ L).op U.op
+    R.op (NatTrans.op η) hη ((q ⋙ FH) ⋙ G).op (T ⋙ G).op (NatIso.op e.symm) hAug
+  let w' := Functor.LeftDerived.Deformation.terminalWitnessOfPrecomp q.op
+    (HomologicalComplex.homotopyEquivalences C (ComplexShape.up ℤ)).op
+    L.op (FH ⋙ G).op (T ⋙ G).op (NatTrans.op α) (hα.symm ▸ w)
+  exact ⟨⟨⟨dualWitness L (FH ⋙ G) (T ⋙ G) (NatTrans.op α) w'⟩⟩⟩
+
+/-- Any specified right-derived model inherits the actual postcomposed K-injective witness. -/
+theorem postcompose {H : Type h} [Category.{vH} H]
+    (RF : DerivedCategory C ⥤ DerivedCategory D)
+    (β : Functor.Homotopy.toDerived F ⟶ DerivedCategory.Qh ⋙ RF)
+    [RF.IsRightDerivedFunctor β (HomotopyCategory.quasiIso C (ComplexShape.up ℤ))]
+    (G : DerivedCategory D ⥤ H) :
+    (RF ⋙ G).IsRightDerivedFunctor (Functor.whiskerRight β G ≫
+      (Functor.associator DerivedCategory.Qh RF G).hom)
+      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ)) := by
+  let T := Functor.KInjectiveModel.derived F
+  let α := Functor.KInjectiveModel.Homotopy.unit F
+  let W := HomotopyCategory.quasiIso C (ComplexShape.up ℤ)
+  let e := Functor.rightDerivedUnique (RF := T) (RF' := RF) (α := α) (α'₂ := β) (W := W)
+  apply (Functor.isRightDerivedFunctor_iff_of_iso (RF := T ⋙ G) (RF' := RF ⋙ G)
+    (α := Functor.whiskerRight α G ≫ (Functor.associator _ T G).hom)
+    (α' := Functor.whiskerRight β G ≫ (Functor.associator _ RF G).hom)
+    (W := W) (e := Functor.isoWhiskerRight e G) ?_).mp (rightModel_postcompose F G)
+  ext K
+  have h := NatTrans.congr_app (Functor.rightDerivedNatTrans_fac T RF α β W (𝟙 _)) K
+  change (G.map (α.app K) ≫ 𝟙 _) ≫ G.map (e.hom.app (DerivedCategory.Qh.obj K)) =
+    G.map (β.app K) ≫ 𝟙 _
+  rw [Category.comp_id, Category.comp_id, ← G.map_comp]
+  exact congrArg (fun a ↦ G.map a) (h.trans (Category.id_comp _))
+
+end RightModel
+
+
+end
 
 end CategoryTheory.Functor.KInjectiveModel.Homotopy

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Projections
@@ -43,7 +37,8 @@ namespace Implementation
 
 /-- The source object lies in the fibre over its own image in the base. -/
 private theorem graphFstObj_mem (x : X.obj) :
-    X.p.obj x = X.p.obj x := sorry
+    X.p.obj x = X.p.obj x := by
+  rfl
 /- Proof strategy: reflexivity. This named statement supplies the proof field of the explicit
 fibre object without placing a proof script inside its data constructor. -/
 
@@ -57,7 +52,9 @@ private def graphObj (F : X ⥤ᵇ Y) (x : X.obj) :
 
 /-- The component pair `(a, F.map a)` respects the identity comparisons. -/
 private theorem graphMap_comm (F : X ⥤ᵇ Y) {x y : X.obj} (a : x ⟶ y) :
-    CommSq (F.map a) (𝟙 (F.obj x)) (𝟙 (F.obj y)) (F.map a) := sorry
+    CommSq (F.map a) (𝟙 (F.obj x)) (𝟙 (F.obj y)) (F.map a) := by
+  constructor
+  simp only [Category.comp_id, Category.id_comp]
 /- Proof strategy: unfold `CommSq`; functoriality of the identity functor and the unit laws reduce
 both sides to `F.map a`. -/
 
@@ -71,14 +68,20 @@ private def graphMap (F : X ⥤ᵇ Y) {x y : X.obj} (a : x ⟶ y) :
 
 /-- The graph assignment preserves identity morphisms. -/
 private theorem graphMap_id (F : X ⥤ᵇ Y) (x : X.obj) :
-    graphMap F (𝟙 x) = 𝟙 (graphObj F x) := sorry
+    graphMap F (𝟙 x) = 𝟙 (graphObj F x) := by
+  apply hom_ext
+  · rfl
+  · exact F.toFunctor.map_id x
 /- Proof strategy: apply `PseudoPullback.hom_ext`; the components are the identity-map equations
 for `X.p` and `F.toFunctor`. -/
 
 /-- The graph assignment preserves composition. -/
 private theorem graphMap_comp (F : X ⥤ᵇ Y) {x y z : X.obj}
     (a : x ⟶ y) (b : y ⟶ z) :
-    graphMap F (a ≫ b) = graphMap F a ≫ graphMap F b := sorry
+    graphMap F (a ≫ b) = graphMap F a ≫ graphMap F b := by
+  apply hom_ext
+  · rfl
+  · exact F.toFunctor.map_comp a b
 /- Proof strategy: apply `PseudoPullback.hom_ext`; the components are the composition-map
 equations for `X.p` and `F.toFunctor`. -/
 
@@ -92,7 +95,8 @@ private def graphFunctor (F : X ⥤ᵇ Y) :
 
 /-- The graph functor preserves the common base projection. -/
 private theorem graphFunctor_comm (F : X ⥤ᵇ Y) :
-    graphFunctor F ⋙ (PseudoPullback F (𝟭 Y)).p = X.p := sorry
+    graphFunctor F ⋙ (PseudoPullback F (𝟭 Y)).p = X.p := by
+  rfl
 /- Proof strategy: use functor extensionality; `graphObj` stores `X.p.obj x` and `graphMap` stores
 `X.p.map a` as their base components. -/
 
@@ -109,62 +113,72 @@ end GraphImplementation
 /-- The graph retains the source object's base object. -/
 @[simp]
 theorem graph.obj.base (F : X ⥤ᵇ Y) (x : X.obj) :
-    baseObj ((graph F).obj x) = X.p.obj x := sorry
+    baseObj ((graph F).obj x) = X.p.obj x := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit object constructor, and `baseObj`. -/
 
 /-- The first component of a graph object is the original object. -/
 @[simp]
 theorem graph.obj.fst (F : X ⥤ᵇ Y) (x : X.obj) :
-    fstObj ((graph F).obj x) = x := sorry
+    fstObj ((graph F).obj x) = x := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit object constructor, and `fstObj`. -/
 
 /-- The second component of a graph object is its image under `F`. -/
 @[simp]
 theorem graph.obj.snd (F : X ⥤ᵇ Y) (x : X.obj) :
-    sndObj ((graph F).obj x) = F.obj x := sorry
+    sndObj ((graph F).obj x) = F.obj x := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit object constructor, and `sndObj`. -/
 
 /-- The comparison carried by a graph object is the identity of its image under `F`. -/
 @[simp]
 theorem graph.obj.comparison (F : X ⥤ᵇ Y) (x : X.obj) :
-    comparison ((graph F).obj x) = 𝟙 (F.obj x) := sorry
+    comparison ((graph F).obj x) = 𝟙 (F.obj x) := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit object constructor, and `comparison`. -/
 
 /-- The objectwise comparison isomorphism of a graph object is the identity isomorphism. -/
 @[simp]
 theorem graph.obj.comparisonIso (F : X ⥤ᵇ Y) (x : X.obj) :
     comparisonIsoApp ((graph F).obj x) =
-      Iso.refl (F.obj x) := sorry
+      Iso.refl (F.obj x) := by
+  rfl
 
 /-- The common base component of a graph morphism is its image under the source projection. -/
 @[simp]
 theorem graph.map.base (F : X ⥤ᵇ Y) {x y : X.obj} (a : x ⟶ y) :
-    baseMap ((graph F).map a) = X.p.map a := sorry
+    baseMap ((graph F).map a) = X.p.map a := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit morphism constructor, and `baseMap`. -/
 
 /-- The first component of a graph morphism is the original morphism. -/
 @[simp]
 theorem graph.map.fst (F : X ⥤ᵇ Y) {x y : X.obj} (a : x ⟶ y) :
-    fstMap ((graph F).map a) = a := sorry
+    fstMap ((graph F).map a) = a := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit morphism constructor, and `fstMap`. -/
 
 /-- The second component of a graph morphism is its image under `F`. -/
 @[simp]
 theorem graph.map.snd (F : X ⥤ᵇ Y) {x y : X.obj} (a : x ⟶ y) :
-    sndMap ((graph F).map a) = F.map a := sorry
+    sndMap ((graph F).map a) = F.map a := by
+  rfl
 /- Proof strategy: unfold `graph`, its explicit morphism constructor, and `sndMap`. -/
 
 /-- The first projection of the graph is the identity based functor. -/
 @[simp]
 theorem graph.fst (F : X ⥤ᵇ Y) :
-    graph F ⋙ fst F (𝟭 Y) = 𝟭 X := sorry
+    graph F ⋙ fst F (𝟭 Y) = 𝟭 X := by
+  rfl
 /- Proof strategy: apply based-functor extensionality and use `graph.obj.fst` and
 `graph.map.fst`. -/
 
 /-- The second projection of the graph is the original based functor. -/
 @[simp]
 theorem graph.snd (F : X ⥤ᵇ Y) :
-    graph F ⋙ snd F (𝟭 Y) = F := sorry
+    graph F ⋙ snd F (𝟭 Y) = F := by
+  rfl
 /- Proof strategy: apply based-functor extensionality and use `graph.obj.snd` and
 `graph.map.snd`. -/
 

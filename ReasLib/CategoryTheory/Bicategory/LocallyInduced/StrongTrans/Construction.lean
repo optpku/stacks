@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -38,8 +32,24 @@ namespace StrongTrans
 
 set_option backward.privateInPublic true
 set_option backward.privateInPublic.warn false
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
 
 variable {A : Type uA} [Bicategory.{wA, vA} A]
+
+/-- Equality transports in a selected hom category project to ambient transports. -/
+private theorem selected_eqToHom_hom {X Y : LocallyInducedBicategory D F Q}
+    {f g : X ⟶ Y} (h : f = g) :
+    (eqToHom h).hom = eqToHom (congrArg (fun k : X ⟶ Y ↦ k.obj) h) := by
+  cases h
+  rfl
+
+/-- Equality transports in an induced hom category project to ambient transports. -/
+private theorem induced_eqToHom_hom {X Y : InducedBicategory D F}
+    {f g : X ⟶ Y} (h : f = g) :
+    (eqToHom h).hom = eqToHom (congrArg (fun k : X ⟶ Y ↦ k.hom) h) := by
+  cases h
+  rfl
 
 namespace Implementation.Lift
 variable (G H : Pseudofunctor A (InducedBicategory D F))
@@ -73,7 +83,9 @@ private theorem naturality₂ {X Y : A} {f g : X ⟶ Y} (τ : f ⟶ g) :
         (naturalityIso G H map_mem_G map_mem_H η app_mem g).hom =
       (naturalityIso G H map_mem_G map_mem_H η app_mem f).hom ≫
         component G H map_mem_G map_mem_H η app_mem X ◁
-          (liftPseudofunctor H map_mem_H).map₂ τ := sorry
+          (liftPseudofunctor H map_mem_H).map₂ τ := by
+  apply ObjectProperty.hom_ext
+  exact congrArg InducedBicategory.Hom₂.hom (η.naturality_naturality τ)
 
 /-- Identity coherence for a lifted strong transformation. -/
 private theorem naturalityId (X : A) :
@@ -83,7 +95,9 @@ private theorem naturalityId (X : A) :
       ((liftPseudofunctor G map_mem_G).mapId X).hom ▷
           component G H map_mem_G map_mem_H η app_mem X ≫
         (λ_ (component G H map_mem_G map_mem_H η app_mem X)).hom ≫
-        (ρ_ (component G H map_mem_G map_mem_H η app_mem X)).inv := sorry
+        (ρ_ (component G H map_mem_G map_mem_H η app_mem X)).inv := by
+  apply ObjectProperty.hom_ext
+  exact congrArg InducedBicategory.Hom₂.hom (η.naturality_id X)
 
 /-- Composition coherence for a lifted strong transformation. -/
 private theorem naturalityComp {X Y Z : A} (f : X ⟶ Y) (g : Y ⟶ Z) :
@@ -98,7 +112,9 @@ private theorem naturalityComp {X Y Z : A} (f : X ⟶ Y) (g : Y ⟶ Z) :
         (α_ _ _ _).inv ≫
         (naturalityIso G H map_mem_G map_mem_H η app_mem f).hom ▷
           (liftPseudofunctor H map_mem_H).map g ≫
-        (α_ _ _ _).hom := sorry
+        (α_ _ _ _).hom := by
+  apply ObjectProperty.hom_ext
+  exact congrArg InducedBicategory.Hom₂.hom (η.naturality_comp f g)
 
 end Implementation.Lift
 
@@ -145,9 +161,38 @@ def liftStrict
   app := fun X ↦ mkHom (η.app X).hom (app_mem X)
   naturality := fun f ↦
     (Q _ _).isoMk (InducedBicategory.Iso.toAmbient (η.naturality f))
-  naturality_naturality := sorry
-  naturality_id := sorry
-  naturality_comp := sorry
+  naturality_naturality := by
+    intro X Y f g τ
+    apply ObjectProperty.hom_ext
+    exact congrArg InducedBicategory.Hom₂.hom (η.naturality_naturality τ)
+  naturality_id := by
+    intro X
+    apply ObjectProperty.hom_ext
+    have h : (η.naturality (𝟙 X)).hom.hom ≫ (η.app X).hom ◁ (H.mapId X).hom.hom =
+        (G.mapId X).hom.hom ▷ (η.app X).hom ≫
+          (λ_ (η.app X).hom).hom ≫ (ρ_ (η.app X).hom).inv :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_id X)
+    simp only [G.mapId_eq_eqToIso, H.mapId_eq_eqToIso] at h
+    dsimp
+    simp only [LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+      eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+    exact h
+  naturality_comp := by
+    intro X Y Z f g
+    apply ObjectProperty.hom_ext
+    have h : (η.naturality (f ≫ g)).hom.hom ≫ (η.app X).hom ◁ (H.mapComp f g).hom.hom =
+        (G.mapComp f g).hom.hom ▷ (η.app Z).hom ≫
+          (α_ (G.map f).hom (G.map g).hom (η.app Z).hom).hom ≫
+          (G.map f).hom ◁ (η.naturality g).hom.hom ≫
+          (α_ (G.map f).hom (η.app Y).hom (H.map g).hom).inv ≫
+          (η.naturality f).hom.hom ▷ (H.map g).hom ≫
+          (α_ (η.app X).hom (H.map f).hom (H.map g).hom).hom :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_comp f g)
+    simp only [G.mapComp_eq_eqToIso, H.mapComp_eq_eqToIso] at h
+    dsimp
+    simp only [LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+      eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+    exact h
 
 namespace Implementation.ToId
 
@@ -178,7 +223,9 @@ private theorem naturality₂
         (naturalityIso G map_mem η app_mem g).hom =
       (naturalityIso G map_mem η app_mem f).hom ≫
         component G map_mem η app_mem X ◁
-          (Pseudofunctor.id (LocallyInducedBicategory D F Q)).map₂ τ := sorry
+          (Pseudofunctor.id (LocallyInducedBicategory D F Q)).map₂ τ := by
+  apply ObjectProperty.hom_ext
+  exact congrArg InducedBicategory.Hom₂.hom (η.naturality_naturality τ)
 
 /-- Identity coherence for a locally induced transformation to the identity. -/
 private theorem naturalityId (X : LocallyInducedBicategory D F Q) :
@@ -188,7 +235,17 @@ private theorem naturalityId (X : LocallyInducedBicategory D F Q) :
       ((LocallyInducedBicategory.lift G map_mem).mapId X).hom ▷
           component G map_mem η app_mem X ≫
         (λ_ (component G map_mem η app_mem X)).hom ≫
-        (ρ_ (component G map_mem η app_mem X)).inv := sorry
+        (ρ_ (component G map_mem η app_mem X)).inv := by
+  apply ObjectProperty.hom_ext
+  have h : (η.naturality (𝟙 X)).hom.hom ≫ (η.app X).hom ◁ ((ι D F Q).mapId X).hom.hom =
+        (G.mapId X).hom.hom ▷ (η.app X).hom ≫
+          (λ_ (η.app X).hom).hom ≫ (ρ_ (η.app X).hom).inv :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_id X)
+  simp only [G.mapId_eq_eqToIso, (ι D F Q).mapId_eq_eqToIso] at h
+  dsimp
+  simp only [component, naturalityIso, LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+    eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+  exact h
 
 /-- Composition coherence for a locally induced transformation to the identity. -/
 private theorem naturalityComp
@@ -204,7 +261,21 @@ private theorem naturalityComp
         (α_ _ _ _).inv ≫
         (naturalityIso G map_mem η app_mem f).hom ▷
           (Pseudofunctor.id (LocallyInducedBicategory D F Q)).map g ≫
-        (α_ _ _ _).hom := sorry
+        (α_ _ _ _).hom := by
+  apply ObjectProperty.hom_ext
+  have h : (η.naturality (f ≫ g)).hom.hom ≫ (η.app X).hom ◁ ((ι D F Q).mapComp f g).hom.hom =
+        (G.mapComp f g).hom.hom ▷ (η.app Z).hom ≫
+          (α_ (G.map f).hom (G.map g).hom (η.app Z).hom).hom ≫
+          (G.map f).hom ◁ (η.naturality g).hom.hom ≫
+          (α_ (G.map f).hom (η.app Y).hom ((ι D F Q).map g).hom).inv ≫
+          (η.naturality f).hom.hom ▷ ((ι D F Q).map g).hom ≫
+          (α_ (η.app X).hom ((ι D F Q).map f).hom ((ι D F Q).map g).hom).hom :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_comp f g)
+  simp only [G.mapComp_eq_eqToIso, (ι D F Q).mapComp_eq_eqToIso] at h
+  dsimp
+  simp only [component, naturalityIso, LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+    eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+  exact h
 
 end Implementation.ToId
 /-- Lift an ambient strong transformation to the canonical inclusion into a locally induced
@@ -254,7 +325,9 @@ private theorem naturality₂
         (naturalityIso G map_mem η app_mem g).hom =
       (naturalityIso G map_mem η app_mem f).hom ≫
         component G map_mem η app_mem X ◁
-          (LocallyInducedBicategory.lift G map_mem).map₂ τ := sorry
+          (LocallyInducedBicategory.lift G map_mem).map₂ τ := by
+  apply ObjectProperty.hom_ext
+  exact congrArg InducedBicategory.Hom₂.hom (η.naturality_naturality τ)
 
 /-- Identity coherence for a locally induced transformation from the identity. -/
 private theorem naturalityId (X : LocallyInducedBicategory D F Q) :
@@ -264,7 +337,17 @@ private theorem naturalityId (X : LocallyInducedBicategory D F Q) :
       ((Pseudofunctor.id (LocallyInducedBicategory D F Q)).mapId X).hom ▷
           component G map_mem η app_mem X ≫
         (λ_ (component G map_mem η app_mem X)).hom ≫
-        (ρ_ (component G map_mem η app_mem X)).inv := sorry
+        (ρ_ (component G map_mem η app_mem X)).inv := by
+  apply ObjectProperty.hom_ext
+  have h : (η.naturality (𝟙 X)).hom.hom ≫ (η.app X).hom ◁ (G.mapId X).hom.hom =
+        ((ι D F Q).mapId X).hom.hom ▷ (η.app X).hom ≫
+          (λ_ (η.app X).hom).hom ≫ (ρ_ (η.app X).hom).inv :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_id X)
+  simp only [G.mapId_eq_eqToIso, (ι D F Q).mapId_eq_eqToIso] at h
+  dsimp
+  simp only [component, naturalityIso, LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+    eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+  exact h
 
 /-- Composition coherence for a locally induced transformation from the identity. -/
 private theorem naturalityComp
@@ -280,7 +363,21 @@ private theorem naturalityComp
         (α_ _ _ _).inv ≫
         (naturalityIso G map_mem η app_mem f).hom ▷
           (LocallyInducedBicategory.lift G map_mem).map g ≫
-        (α_ _ _ _).hom := sorry
+        (α_ _ _ _).hom := by
+  apply ObjectProperty.hom_ext
+  have h : (η.naturality (f ≫ g)).hom.hom ≫ (η.app X).hom ◁ (G.mapComp f g).hom.hom =
+        ((ι D F Q).mapComp f g).hom.hom ▷ (η.app Z).hom ≫
+          (α_ ((ι D F Q).map f).hom ((ι D F Q).map g).hom (η.app Z).hom).hom ≫
+          ((ι D F Q).map f).hom ◁ (η.naturality g).hom.hom ≫
+          (α_ ((ι D F Q).map f).hom (η.app Y).hom (G.map g).hom).inv ≫
+          (η.naturality f).hom.hom ▷ (G.map g).hom ≫
+          (α_ (η.app X).hom (G.map f).hom (G.map g).hom).hom :=
+      congrArg InducedBicategory.Hom₂.hom (η.naturality_comp f g)
+  simp only [G.mapComp_eq_eqToIso, (ι D F Q).mapComp_eq_eqToIso] at h
+  dsimp
+  simp only [component, naturalityIso, LocallyInducedBicategory.lift, StrictPseudofunctor.mk', ι,
+    eqToIso.hom, selected_eqToHom_hom, induced_eqToHom_hom] at h ⊢
+  exact h
 
 end Implementation.FromId
 /-- Lift an ambient strong transformation from the canonical inclusion into a locally induced

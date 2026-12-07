@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommFiniteCoefficient
@@ -49,10 +43,46 @@ theorem primitive_spec : IsPrimitiveRoot
 /-- The specified root coordinate is exponentiation of that primitive root. -/
 def power : ZMod (Nat.card Λ) →+ RootValues (k := k) Λ where
   toFun z := Additive.ofMul (primitive Λ hΛ ^ z.val)
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := by
+    apply Additive.toMul.injective
+    apply Subtype.ext
+    simp
+  map_add' := by
+    intro x y
+    letI : NeZero (Nat.card Λ) := ⟨(NoncommFiniteCoefficient.card_pos Λ).ne'⟩
+    apply Additive.toMul.injective
+    apply Subtype.ext
+    change (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ (x + y).val =
+      (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ x.val *
+        (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ y.val
+    rw [ZMod.val_add]
+    calc
+      _ = (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ (x.val + y.val) := by
+        simpa only [← (primitive_spec Λ hΛ).eq_orderOf] using
+          pow_mod_orderOf (primitive Λ hΛ : (AlgebraicClosure k)ˣ) (x.val + y.val)
+      _ = _ := pow_add _ _ _
 
-theorem power_bijective : Function.Bijective (power Λ hΛ) := sorry
+/-- Every root is a unique power with exponent in `[0, card Λ)`.
+The inverse of `powerEquiv` therefore uses a proved discrete logarithm,
+relative to the already specified primitive root. -/
+theorem power_bijective : Function.Bijective (power Λ hΛ) := by
+  letI : NeZero (Nat.card Λ) := ⟨(NoncommFiniteCoefficient.card_pos Λ).ne'⟩
+  constructor
+  · intro x y hxy
+    apply ZMod.val_injective
+    apply (primitive_spec Λ hΛ).injOn_pow
+      (Finset.mem_range.mpr x.val_lt) (Finset.mem_range.mpr y.val_lt)
+    exact congrArg (fun z : RootValues (k := k) Λ ↦
+      (z.toMul : (AlgebraicClosure k)ˣ)) hxy
+  · intro z
+    obtain ⟨i, hi, he⟩ := (primitive_spec Λ hΛ).eq_pow_of_mem_rootsOfUnity
+      z.toMul.property
+    refine ⟨(i : ZMod (Nat.card Λ)), ?_⟩
+    apply Additive.toMul.injective
+    apply Subtype.ext
+    change (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^
+      (i : ZMod (Nat.card Λ)).val = (z.toMul : (AlgebraicClosure k)ˣ)
+    simpa only [ZMod.val_natCast, Nat.mod_eq_of_lt hi] using he
 
 def powerEquiv : ZMod (Nat.card Λ) ≃+ RootValues (k := k) Λ :=
   AddEquiv.ofBijective (power Λ hΛ) (power_bijective Λ hΛ)
@@ -77,7 +107,34 @@ theorem character_killed (χ : CharacterModule M) (m : M) :
 The exponent below is computed independently of this existence statement. -/
 theorem normalizedCharacter_preimage (χ : CharacterModule M) (m : M) :
     ∃! z : ZMod (Nat.card Λ),
-      ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ) z = χ m := sorry
+      ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ) z = χ m := by
+  have hpos : 0 < Nat.card Λ := Nat.card_pos
+  letI : NeZero (Nat.card Λ) := ⟨hpos.ne'⟩
+  obtain ⟨a, ha, heq⟩ := (AddCircle.nsmul_eq_zero_iff (p := (1 : ℚ)) hpos).mp
+    (character_killed Λ M χ m)
+  refine ⟨(a : ZMod (Nat.card Λ)), ?_, ?_⟩
+  · simpa only [ActualGeometricTraceCharacter.normalizedCharacter, AddMonoidHom.coe_mk,
+      ZeroHom.coe_mk, ZMod.val_natCast_of_lt ha, mul_one]
+      using heq
+  · intro z hz
+    have hbound (w : ZMod (Nat.card Λ)) :
+        (w.val : ℚ) / Nat.card Λ ∈ Set.Ico (0 : ℚ) (0 + 1) := by
+      constructor
+      · positivity
+      · rw [zero_add, div_lt_one (by exact_mod_cast hpos : (0 : ℚ) < Nat.card Λ)]
+        exact_mod_cast ZMod.val_lt w
+    have haeq : ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ)
+        (a : ZMod (Nat.card Λ)) = χ m := by
+      simpa only [ActualGeometricTraceCharacter.normalizedCharacter, AddMonoidHom.coe_mk,
+      ZeroHom.coe_mk, ZMod.val_natCast_of_lt ha, mul_one]
+        using heq
+    have hv := (AddCircle.coe_eq_coe_iff_of_mem_Ico (hbound z)
+      (hbound (a : ZMod (Nat.card Λ)))).mp (hz.trans haeq.symm)
+    have hval : z.val = (a : ZMod (Nat.card Λ)).val := by
+      exact_mod_cast (div_left_inj' (by exact_mod_cast hpos.ne' :
+        (Nat.card Λ : ℚ) ≠ 0)).mp hv
+    exact ZMod.val_injective _ hval
+
 
 /-- Compute the exponent from the rational representative in `[0, 1)`.
 Since `card Λ` kills the character value, its product with this representative

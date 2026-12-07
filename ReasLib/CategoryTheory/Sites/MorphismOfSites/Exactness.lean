@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -41,9 +35,7 @@ theorem abelianPullback_exact
     (u : C ⥤ D) [IsMorphismOfSites J K u]
     [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{w}, u.op.HasLeftKanExtension P]
     [HasSheafify J AddCommGrpCat.{w}]
-    [HasSheafify K AddCommGrpCat.{w}]
-    [PreservesFiniteLimits
-      (u.op.lan : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ Dᵒᵖ ⥤ AddCommGrpCat.{w})] :
+    [HasSheafify K AddCommGrpCat.{w}] :
     exactFunctor (Sheaf J AddCommGrpCat.{w}) (Sheaf K AddCommGrpCat.{w})
       (u.sheafPullback AddCommGrpCat.{w} J K) := sorry
 

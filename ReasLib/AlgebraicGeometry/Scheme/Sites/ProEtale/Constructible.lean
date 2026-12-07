@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.LocallyClosedReduction
+public import ReasLib.AlgebraicGeometry.Scheme.ProEtale.ModulePullback
+public import ReasLib.CategoryTheory.Sites.LocallyConstant.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import ReasLib.Topology.Stratification.Partition
 public import Mathlib.Topology.Constructible
@@ -21,15 +17,16 @@ open AlgebraicGeometry.Scheme
 open TopologicalSpace
 open Topology
 
-universe u v w
+universe u v w z
 
 namespace CategoryTheory.Sheaf
 
 variable {X : Scheme.{u}}
 
-/-- A sheaf on the small pro-étale site is constructible relative to a supplied local-constancy
-predicate when every affine open admits a finite partition into constructible locally closed
-subschemes on which the corresponding restrictions satisfy that predicate. -/
+/-- Auxiliary stratification predicate relative to supplied restriction and local-constancy
+operations. Every affine open must admit a finite partition into constructible locally closed
+subschemes on which the supplied restrictions satisfy the supplied predicate.
+The module-sheaf definition is `IsConstructibleProEtaleModule`. -/
 def IsConstructibleProEtale
     {D : Type w} [Category.{v} D]
     (restrict : ∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
@@ -63,16 +60,18 @@ theorem isConstructibleProEtale_iff
                 ⟨(s : Set U.toScheme), Q.locallyClosed_of_mem s.property⟩
               locallyConstant (restrict (Scheme.LocallyClosedReduction.ι T ≫ U.ι) F) := sorry
 
-/-- For a Noetherian ring `Λ`, a module-valued pro-étale sheaf is constructible when its
-restrictions to constructible locally closed strata are of finite type and locally constant. -/
+/-- For a Noetherian ring `Λ`, a module-valued pro-étale sheaf is constructible when every
+affine open admits a finite constructible locally closed stratification on which the canonical
+small pro-étale inverse images are locally constant with finite-type module models. -/
 abbrev IsConstructibleProEtaleModule
     {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ]
-    (restrict : ∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
-      Sheaf (ProEt.topology X) (ModuleCat.{w} Λ) →
-        Sheaf (ProEt.topology Y) (ModuleCat.{w} Λ))
-    (finiteTypeLocallyConstant : ∀ {Y : Scheme.{u}},
-      Sheaf (ProEt.topology Y) (ModuleCat.{w} Λ) → Prop)
-    (F : Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) : Prop :=
-  IsConstructibleProEtale restrict finiteTypeLocallyConstant F
+    [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{z} Λ)]
+    [∀ (Y : Scheme.{u}) (U : Y.ProEt),
+      HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{z} Λ)]
+    [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ),
+      (ProEt.baseChange f).op.HasLeftKanExtension P]
+    (F : Sheaf (ProEt.topology X) (ModuleCat.{z} Λ)) : Prop :=
+  IsConstructibleProEtale (fun {_} f ↦ ProEt.moduleRestrict f)
+    (fun {_} G ↦ IsFiniteTypeLocallyConstantModule G) F
 
 end CategoryTheory.Sheaf

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Module.SectionsWithSupport
@@ -43,7 +37,8 @@ abbrev inclusion (T : Set (PrimeSpectrum A)) : category T ⥤ ModuleCat.{u} A :=
 /-- The module of sections of `M` supported on `T` is itself supported on `T`. -/
 theorem sectionsSupported (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) :
     ModuleCat.supportedOn T
-      (ModuleCat.of A (Module.sectionsWithSupport T M)) := sorry
+      (ModuleCat.of A (Module.sectionsWithSupport T M)) :=
+  Module.support_sectionsWithSupport_subset T M
 
 /-- The supported object given by the sections of a module supported on `T`. -/
 def coreflectorObj (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) : category T :=
@@ -52,12 +47,13 @@ def coreflectorObj (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) : category 
 /-- The underlying module of the supported-sections coreflector object. -/
 theorem coreflectorObj_obj (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) :
     (coreflectorObj T M).obj =
-      ModuleCat.of A (Module.sectionsWithSupport T M) := sorry
+      ModuleCat.of A (Module.sectionsWithSupport T M) := rfl
 
 /-- A module map sends an element supported on `T` to an element supported on `T`. -/
 theorem coreflectorMapMem (T : Set (PrimeSpectrum A)) {M N : ModuleCat.{u} A}
     (f : M ⟶ N) (x : Module.sectionsWithSupport T M) :
-    f.hom x ∈ Module.sectionsWithSupport T N := sorry
+    f.hom x ∈ Module.sectionsWithSupport T N :=
+  (Module.elementSupport_map_subset f.hom x).trans x.property
 
 /-- The restriction of a module map to sections supported on `T`. -/
 def coreflectorLinearMap (T : Set (PrimeSpectrum A)) {M N : ModuleCat.{u} A}
@@ -74,16 +70,22 @@ def coreflectorMap (T : Set (PrimeSpectrum A)) {M N : ModuleCat.{u} A}
 /-- The ambient morphism underlying `coreflectorMap` is restriction to supported sections. -/
 theorem coreflectorMap_hom (T : Set (PrimeSpectrum A)) {M N : ModuleCat.{u} A}
     (f : M ⟶ N) :
-    (coreflectorMap T f).hom = ModuleCat.ofHom (coreflectorLinearMap T f) := sorry
+    (coreflectorMap T f).hom = ModuleCat.ofHom (coreflectorLinearMap T f) := rfl
 
 /-- Restriction to supported sections preserves identity maps. -/
 theorem coreflectorMap_id (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) :
-    coreflectorMap T (𝟙 M) = 𝟙 (coreflectorObj T M) := sorry
+    coreflectorMap T (𝟙 M) = 𝟙 (coreflectorObj T M) := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- Restriction to supported sections preserves composition. -/
 theorem coreflectorMap_comp (T : Set (PrimeSpectrum A)) {M N P : ModuleCat.{u} A}
     (f : M ⟶ N) (g : N ⟶ P) :
-    coreflectorMap T (f ≫ g) = coreflectorMap T f ≫ coreflectorMap T g := sorry
+    coreflectorMap T (f ≫ g) = coreflectorMap T f ≫ coreflectorMap T g := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The supported-sections coreflector on module categories. -/
 def coreflector (T : Set (PrimeSpectrum A)) : ModuleCat.{u} A ⥤ category T where
@@ -100,7 +102,9 @@ def subtypeHom (T : Set (PrimeSpectrum A)) (M : ModuleCat.{u} A) :
 /-- A map from a module supported on `T` lands in the supported sections of its target. -/
 theorem factorMem (T : Set (PrimeSpectrum A)) {X : category T} {M : ModuleCat.{u} A}
     (f : (inclusion T).obj X ⟶ M) (x : X.obj) :
-    f.hom x ∈ Module.sectionsWithSupport T M := sorry
+    f.hom x ∈ Module.sectionsWithSupport T M :=
+  (Module.elementSupport_map_subset f.hom x).trans
+    ((Module.elementSupport_subset_support x).trans X.property)
 
 /-- The underlying linear map of the factorization through supported sections. -/
 def factorLinearMap (T : Set (PrimeSpectrum A)) {X : category T}
@@ -116,12 +120,17 @@ def factor (T : Set (PrimeSpectrum A)) {X : category T} {M : ModuleCat.{u} A}
 /-- Composing the canonical factor with the supported-section inclusion recovers the map. -/
 theorem factor_comp_subtypeHom (T : Set (PrimeSpectrum A)) {X : category T}
     {M : ModuleCat.{u} A} (f : (inclusion T).obj X ⟶ M) :
-    (factor T f).hom ≫ subtypeHom T M = f := sorry
+    (factor T f).hom ≫ subtypeHom T M = f := by
+  ext x
+  rfl
 
 /-- Factoring a map already landing in supported sections recovers that map. -/
 theorem factor_subtypeHom_comp (T : Set (PrimeSpectrum A)) {X : category T}
     {M : ModuleCat.{u} A} (f : X ⟶ coreflectorObj T M) :
-    factor T (f.hom ≫ subtypeHom T M) = f := sorry
+    factor T (f.hom ≫ subtypeHom T M) = f := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The universal Hom equivalence for the supported-sections coreflection. -/
 def underivedHomEquiv (T : Set (PrimeSpectrum A))
@@ -137,14 +146,19 @@ theorem underivedHomEquiv_naturality_left_symm
     (T : Set (PrimeSpectrum A)) {X' X : category T} {M : ModuleCat.{u} A}
     (f : X' ⟶ X) (g : X ⟶ (coreflector T).obj M) :
     (underivedHomEquiv T X' M).symm (f ≫ g) =
-      (inclusion T).map f ≫ (underivedHomEquiv T X M).symm g := sorry
+      (inclusion T).map f ≫ (underivedHomEquiv T X M).symm g := by
+  ext x
+  rfl
 
 /-- The coreflection Hom equivalence is natural in the ambient target. -/
 theorem underivedHomEquiv_naturality_right
     (T : Set (PrimeSpectrum A)) {X : category T} {M N : ModuleCat.{u} A}
     (f : (inclusion T).obj X ⟶ M) (g : M ⟶ N) :
     underivedHomEquiv T X N (f ≫ g) =
-      underivedHomEquiv T X M f ≫ (coreflector T).map g := sorry
+      underivedHomEquiv T X M f ≫ (coreflector T).map g := by
+  apply ObjectProperty.hom_ext
+  ext x
+  rfl
 
 /-- The inclusion of modules supported on `T` is left adjoint to supported sections. -/
 def adjunction (T : Set (PrimeSpectrum A)) : inclusion T ⊣ coreflector T :=
@@ -166,7 +180,12 @@ noncomputable def hasDerivedCategory (T : Set (PrimeSpectrum A)) :
 
 /-- The supported-sections coreflector is additive. -/
 instance coreflectorAdditive (T : Set (PrimeSpectrum A)) :
-    (coreflector T).Additive := sorry
+    (coreflector T).Additive where
+  map_add := by
+    intro M N f g
+    apply ObjectProperty.hom_ext
+    ext x
+    rfl
 
 /-- The derived inclusion of modules supported on `T`. -/
 noncomputable abbrev derivedInclusion (T : Set (PrimeSpectrum A)) :
@@ -194,12 +213,37 @@ noncomputable def derivedAdjunctionOfNoetherianStable {A : Type u} [CommRing A]
 
 /-- Total right-derived supported sections is canonically a right adjoint. -/
 instance derivedSectionsIsRightAdjoint (T : Set (PrimeSpectrum A)) :
-    (derivedSections T).IsRightAdjoint := sorry
+    (derivedSections T).IsRightAdjoint :=
+  ⟨derivedInclusion T, ⟨derivedAdjunction T⟩⟩
 
 /-- The Hom equivalence induced by the derived supported-sections adjunction. -/
 noncomputable def derivedHomEquiv (T : Set (PrimeSpectrum A))
     (K : DerivedCategory (category T)) (L : DerivedCategory (ModuleCat.{u} A)) :
     ((derivedInclusion T).obj K ⟶ L) ≃ (K ⟶ (derivedSections T).obj L) :=
   (derivedAdjunction T).homEquiv K L
+
+/-- A specified supported-derived representative gives a map to derived sections directly
+from the adjunction unit.  No essential-surjectivity or counit-invertibility assertion is
+used to construct this map. -/
+noncomputable def derivedSectionsFromRepresentative (T : Set (PrimeSpectrum A))
+    (X : DerivedCategory (category T)) (K : DerivedCategory (ModuleCat.{u} A))
+    (e : (derivedInclusion T).obj X ≅ K) :
+    K ⟶ (derivedInclusion T).obj ((derivedSections T).obj K) :=
+  e.inv ≫ (derivedInclusion T).map
+    ((derivedAdjunction T).unit.app X ≫ (derivedSections T).map e.hom)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The triangle identity shows that the representative construction is a section of the
+actual derived-adjunction counit, even without Noetherian or dimension hypotheses. -/
+theorem derivedSectionsFromRepresentative_comp_counit (T : Set (PrimeSpectrum A))
+    (X : DerivedCategory (category T)) (K : DerivedCategory (ModuleCat.{u} A))
+    (e : (derivedInclusion T).obj X ≅ K) :
+    derivedSectionsFromRepresentative T X K e ≫ (derivedAdjunction T).counit.app K =
+      𝟙 K := by
+  dsimp only [derivedSectionsFromRepresentative]
+  erw [Functor.map_comp, Category.assoc, Category.assoc,
+    (derivedAdjunction T).counit.naturality e.hom]
+  simp only [Functor.id_map, ← Category.assoc,
+    (derivedAdjunction T).left_triangle_components, Category.id_comp, e.inv_hom_id]
 
 end CategoryTheory.ModuleCat.SupportedOn

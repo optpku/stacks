@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Differentials
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.DirectImage
@@ -38,7 +32,10 @@ def universalDerivation_typeHom {X Y : AlgebraicSpace S} (h : X ⟶ Y) :
       (ToInternal.underlying (structureSheaf X)).obj (relativeDifferentials h) :=
   InducedCategory.homMk
     { app := fun U ↦ ↾fun t ↦ (universalDerivation h).d (cast rfl t)
-      naturality := fun _ _ _ ↦ sorry }
+      naturality := by
+        intro U V ρ
+        ext t
+        exact (universalDerivation h).d_map ρ t }
 
 end AlgebraicGeometry.AlgebraicSpace.Hom
 
@@ -84,14 +81,29 @@ theorem comparisonSection_mul
       a • comparisonSection f h' b + b • comparisonSection f h' a :=
   sorry
 
+/-- A type-valued sheaf morphism into a module sheaf commutes with native
+module restrictions.  Keeping the module arbitrary avoids expanding its construction. -/
+private theorem sectionMap_naturality
+    {X : AlgebraicSpace S} (M : SheafOfModules (structureSheaf X))
+    {A : Sheaf (smallEtaleTopology X) (Type u)}
+    (τ : A ⟶ (ToInternal.underlying (structureSheaf X)).obj M)
+    {U V : (smallEtaleSite X)ᵒᵖ} (ρ : U ⟶ V) (t : A.obj.obj U) :
+    ToInternal.sectionEquiv (structureSheaf X) M V (τ.hom.app V (A.obj.map ρ t)) =
+      M.val.map ρ (ToInternal.sectionEquiv (structureSheaf X) M U (τ.hom.app U t)) := by
+  exact ConcreteCategory.congr_hom (τ.hom.naturality ρ) t
+
 /-- Naturality of the section map underlying the pullback comparison derivation. -/
 theorem comparisonSection_naturality
     {X X' Y' : AlgebraicSpace S} (f : X' ⟶ X) (h' : X' ⟶ Y')
     {U V : (smallEtaleSite X)ᵒᵖ} (ρ : U ⟶ V) (t : (commStructureSheaf X).obj.obj U) :
     comparisonSection f h' ((commStructureSheaf X).obj.map ρ t) =
       (((ringedToposHom f).modulePushforward.obj (relativeDifferentials h')).val.map ρ)
-        (comparisonSection f h' t) :=
-  sorry
+        (comparisonSection f h' t) := by
+  exact sectionMap_naturality
+    ((ringedToposHom f).modulePushforward.obj (relativeDifferentials h'))
+    (comparisonSectionTypeHom f h' ≫
+      (RingedSite.ToposHom.ModulePushforward.forgetIso (ringedToposHom f)).inv.app
+        (relativeDifferentials h')) ρ t
 
 /-- Commutativity of the square makes the pulled differential vanish on the inverse image of
 `𝒪_Y`. -/
@@ -120,7 +132,7 @@ theorem comparisonDerivation_d
     (sq : f ≫ h = h' ≫ g) {U : (smallEtaleSite X)ᵒᵖ}
     (t : (commStructureSheaf X).obj.obj U) :
     (comparisonDerivation f g h h' sq).d t = comparisonSection f h' t :=
-  sorry
+  rfl
 
 /-- The adjoint morphism `Ω_{X/Y} ⟶ f_* Ω_{X'/Y'}` induced by the comparison derivation. -/
 def comparisonAdjoint
@@ -152,12 +164,23 @@ def IsComparison
         ((universalDerivation h).d t) =
       comparisonSection f h' t
 
+set_option maxHeartbeats 800000 in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical comparison satisfies its sectionwise characterization. -/
 theorem comparison_isComparison
     {X X' Y Y' : AlgebraicSpace S} (f : X' ⟶ X) (g : Y' ⟶ Y) (h : X ⟶ Y) (h' : X' ⟶ Y')
     (sq : f ≫ h = h' ≫ g) :
-    IsComparison f h h' (comparison f g h h' sq) :=
-  sorry
+    IsComparison f h h' (comparison f g h h' sq) := by
+  intro U t
+  dsimp only [comparison]
+  rw [Equiv.apply_symm_apply]
+  dsimp only [comparisonAdjoint, universalDerivation]
+  exact PresheafOfModules.Derivation.congr_d
+    (SheafOfModules.RingedSite.relativeDifferentialDesc_fac
+      (commInverseImageStructureSheafMap h)
+      (F := (ringedToposHom f).modulePushforward.obj (relativeDifferentials h'))
+      (comparisonDerivation f g h h' sq)) t
 
 /-- The adjoint of the comparison carries the universal differential of `t` to the
 differential of its image under `f^♯`. -/
@@ -169,7 +192,7 @@ theorem comparison_d
         (comparison f g h h' sq)).val.app U
         ((universalDerivation h).d t) =
       comparisonSection f h' t :=
-  sorry
+  comparison_isComparison f g h h' sq t
 
 /-- A morphism satisfying the sectionwise characterization equals the canonical comparison. -/
 theorem eq_comparison
@@ -177,8 +200,12 @@ theorem eq_comparison
     (sq : f ≫ h = h' ≫ g)
     {tau : (Modules.pullback f).obj (relativeDifferentials h) ⟶ relativeDifferentials h'}
     (h_tau : IsComparison f h h' tau) :
-    tau = comparison f g h h' sq :=
-  sorry
+    tau = comparison f g h h' sq := by
+  apply ((Modules.pullbackPushforwardAdjunction f).homEquiv _ _).injective
+  apply SheafOfModules.RingedSite.relativeDifferential_postcomp_injective
+    (commInverseImageStructureSheafMap h)
+  ext U t
+  exact (h_tau t).trans (comparison_d f g h h' sq t).symm
 
 /-- A commutative square of algebraic spaces has a unique pullback comparison morphism on
 relative differentials. -/
@@ -186,8 +213,9 @@ theorem existsUnique_comparison
     {X X' Y Y' : AlgebraicSpace S} (f : X' ⟶ X) (g : Y' ⟶ Y) (h : X ⟶ Y) (h' : X' ⟶ Y')
     (sq : f ≫ h = h' ≫ g) :
     ∃! tau : (Modules.pullback f).obj (relativeDifferentials h) ⟶ relativeDifferentials h',
-      IsComparison f h h' tau :=
-  sorry
+      IsComparison f h h' tau := by
+  exact ⟨comparison f g h h' sq, comparison_isComparison f g h h' sq,
+    fun tau h_tau ↦ eq_comparison f g h h' sq h_tau⟩
 
 
 end AlgebraicGeometry.AlgebraicSpace.Hom.Differentials

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -105,7 +99,7 @@ theorem smul_inertiaUnder (m : Ideal B) (sigma : m.decompositionQuotient G) :
 /-- The decomposition quotient has trivial inertia at the contracted ideal of the inertia-fixed
 subalgebra. -/
 @[stacks 0BU6 "trivial inertia of the decomposition quotient"]
-theorem inertia_eq_bot (m : Ideal B) :
+theorem inertia_eq_bot (m : Ideal B) [m.IsPrime] :
     -- Local instance justification (defeq pin): inertia is computed for the named quotient
     -- action `action m`.
     letI : MulSemiringAction (m.decompositionQuotient G)

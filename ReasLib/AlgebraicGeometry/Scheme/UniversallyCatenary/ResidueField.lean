@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.UniversallyCatenary.Affine
@@ -24,10 +18,12 @@ namespace AlgebraicGeometry
 instance instUniversallyCatenary_specResidueField {X : Scheme.{u}} (x : X) :
     UniversallyCatenary (Spec (X.residueField x)) :=
   @instUniversallyCatenarySpec (X.residueField x) _
-    (@instUniversallyCatenaryRingOfField.{u, u} (X.residueField x) _)
+    (@instUniversallyCatenaryRingOfField.{u} (X.residueField x) _)
 
 /-- The spectrum of a residue field is locally Noetherian. -/
-instance instIsLocallyNoetherian_specResidueField {X : Scheme.{u}} (x : X) :
-    IsLocallyNoetherian (Spec (X.residueField x)) := sorry
+theorem instIsLocallyNoetherian_specResidueField {X : Scheme.{u}} (x : X) :
+    IsLocallyNoetherian (Spec (X.residueField x)) := by
+  letI : IsNoetherianRing (X.residueField x) := IsSimpleModule.instIsNoetherian (X.residueField x)
+  exact isLocallyNoetherian_Spec.mpr inferInstance
 
 end AlgebraicGeometry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
@@ -45,8 +39,8 @@ associated spectral sequence has the Kunneth first page; the four eventual stage
 boundedness, finite cohomology filtrations, and convergence. -/
 @[stacks 0H7Y "filtered Kunneth spectral sequence"]
 theorem exists_spectralSequence
-    (K L : FilteredCochainComplex (ModuleCat R)) :
-    ∃ (T : FilteredCochainComplex (ModuleCat R))
+    (K L : FilteredComplex (ModuleCat R)) :
+    ∃ (T : FilteredComplex (ModuleCat R))
       (representationIso :
         DerivedCategory.Q.obj T.underlying ≅
           (DerivedCategory.Q.obj K.underlying ⊗[R]^L

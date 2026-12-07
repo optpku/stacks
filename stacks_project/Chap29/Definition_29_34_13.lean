@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Smooth.DifferentialExterior
 import StacksCheckRecall
 
+@[expose] public section
+
 open CategoryTheory
+open scoped AlgebraicGeometry
 
 universe u
 
@@ -24,3 +21,30 @@ constant rank `d`. -/
 #check (AlgebraicGeometry.SmoothOfRelativeDimension.smooth :
   ∀ (d : ℕ) {X S : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ S)
     [AlgebraicGeometry.SmoothOfRelativeDimension d f], AlgebraicGeometry.Smooth f)
+
+namespace AlgebraicGeometry
+
+/-- The converse comparison with the differential-sheaf definition of relative dimension.
+No affineness, finiteness, or nonemptiness hypothesis on the schemes is needed. -/
+theorem SmoothOfRelativeDimension.of_smooth_of_differentials_rank
+    {X S : Scheme.{u}} (f : X ⟶ S) (d : ℕ) (hf : Smooth f)
+    (hΩ : SheafOfModules.IsFiniteLocallyFreeOfRank d (Ω[f.toShHom])) :
+    SmoothOfRelativeDimension d f := by
+  sorry
+
+/-- Stacks' differential-sheaf definition agrees with the canonical local
+standard-smooth-presentation predicate. -/
+@[stacks 02G2]
+theorem smoothOfRelativeDimension_iff_smooth_and_differentials_rank
+    {X S : Scheme.{u}} (f : X ⟶ S) (d : ℕ) :
+    SmoothOfRelativeDimension d f ↔
+      Smooth f ∧ SheafOfModules.IsFiniteLocallyFreeOfRank d (Ω[f.toShHom]) := by
+  constructor
+  · intro h
+    letI := h
+    exact ⟨SmoothOfRelativeDimension.smooth d f,
+      SmoothOfRelativeDimension.differentialsIsFiniteLocallyFreeOfRank f d⟩
+  · rintro ⟨hf, hΩ⟩
+    exact SmoothOfRelativeDimension.of_smooth_of_differentials_rank f d hf hΩ
+
+end AlgebraicGeometry

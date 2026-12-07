@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.Derived
@@ -33,7 +27,7 @@ universe u
   ∀ (τ : StandardTopology) (A : CommRingCat.{u}),
     Abelian (SheafOfModules.AffineAdeq τ A))
 
-/- The right adjoint to the inclusion of affine adequate module sheaves is additive. -/
+/- The specified affine-adequate coreflector is additive. -/
 #check (SheafOfModules.AffineAdeq.coreflectorAdditive :
   ∀ (τ : StandardTopology) (A : CommRingCat.{u}),
-    (SheafOfModules.AffineAdeq.inclusion τ A).rightAdjoint.Additive)
+    (SheafOfModules.AffineAdeq.coreflector τ A).Additive)

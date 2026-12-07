@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Groupoids.FixedPseudoPullback.Equivalence.Construction
@@ -39,7 +33,7 @@ theorem diagonalComparisonEquivalence.counit.hom (F : X ⟶ Y) :
     FiberedCategoryOver.Groupoids.toBasedNatTrans
         ((diagonalComparisonEquivalence F).counit.hom) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F)).hom := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F)).hom := rfl
 
 /-- The based projection of the inverse counit cell of the groupoid-fibration relative-inertia
 equivalence is the inverse explicit comparison counit. -/
@@ -48,7 +42,7 @@ theorem diagonalComparisonEquivalence.counit.inv (F : X ⟶ Y) :
     FiberedCategoryOver.Groupoids.toBasedNatTrans
         ((diagonalComparisonEquivalence F).counit.inv) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F)).inv := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F)).inv := rfl
 
 /-- The forward counit component of the groupoid-fibred relative-inertia comparison equivalence
 is the explicit based comparison-counit component. -/
@@ -61,7 +55,7 @@ theorem diagonalComparisonEquivalence.counit.app.hom
     (FiberedCategoryOver.Groupoids.toNatTrans
       ((diagonalComparisonEquivalence F).counit.hom)).app P =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := rfl
 
 /-- The inverse counit component of the groupoid-fibred relative-inertia comparison equivalence is
 the inverse explicit based comparison-counit component. -/
@@ -74,7 +68,7 @@ theorem diagonalComparisonEquivalence.counit.app.inv
     (FiberedCategoryOver.Groupoids.toNatTrans
       ((diagonalComparisonEquivalence F).counit.inv)).app P =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := rfl
 
 /-- The forward groupoid-fibred comparison-counit components are natural in morphisms of the
 fixed self-two-fibre-product. -/
@@ -91,7 +85,15 @@ theorem diagonalComparisonEquivalence.counit.naturality
         (FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.hom)).app Q =
       (FiberedCategoryOver.Groupoids.toNatTrans
-          ((diagonalComparisonEquivalence F).counit.hom)).app P ≫ φ := sorry
+          ((diagonalComparisonEquivalence F).counit.hom)).app P ≫ φ := by
+  let H := FiberedCategoryOver.Groupoids.toFunctor
+    ((diagonalComparisonEquivalence F).inv ≫ (diagonalComparisonEquivalence F).hom)
+  let η : H ⟶ 𝟭 (FiberedCategoryOver.Groupoids.total
+      (CategoryTheory.TwoFibreProduct.apex
+        (relativeDiagonal F) (relativeDiagonal F))) :=
+    FiberedCategoryOver.Groupoids.toNatTrans
+    ((diagonalComparisonEquivalence F).counit.hom)
+  simpa [η, H, diagonalComparisonEquivalence.counit.app.hom] using η.naturality φ
 
 /-- The inverse groupoid-fibred comparison-counit components satisfy the reverse naturality
 equation. -/
@@ -108,7 +110,15 @@ theorem diagonalComparisonEquivalence.counit.invNaturality
           ((diagonalComparisonEquivalence F).inv ≫
             (diagonalComparisonEquivalence F).hom)).map φ =
       φ ≫ (FiberedCategoryOver.Groupoids.toNatTrans
-        ((diagonalComparisonEquivalence F).counit.inv)).app Q := sorry
+        ((diagonalComparisonEquivalence F).counit.inv)).app Q := by
+  let H := FiberedCategoryOver.Groupoids.toFunctor
+    ((diagonalComparisonEquivalence F).inv ≫ (diagonalComparisonEquivalence F).hom)
+  let η : 𝟭 (FiberedCategoryOver.Groupoids.total
+      (CategoryTheory.TwoFibreProduct.apex
+        (relativeDiagonal F) (relativeDiagonal F))) ⟶ H :=
+    FiberedCategoryOver.Groupoids.toNatTrans
+    ((diagonalComparisonEquivalence F).counit.inv)
+  simpa [η, H, diagonalComparisonEquivalence.counit.app.inv] using (η.naturality φ).symm
 
 /-- Every forward groupoid-fibred comparison-counit component is vertical over its base
 object. -/
@@ -122,7 +132,9 @@ theorem diagonalComparisonEquivalence.counit.app.hom.isHomLift
       (𝟙 ((FiberedCategoryOver.Groupoids.p (CategoryTheory.TwoFibreProduct.apex
         (relativeDiagonal F) (relativeDiagonal F))).obj P))
       ((FiberedCategoryOver.Groupoids.toNatTrans
-        ((diagonalComparisonEquivalence F).counit.hom)).app P) := sorry
+        ((diagonalComparisonEquivalence F).counit.hom)).app P) := by
+  exact (FiberedCategoryOver.Groupoids.toBasedNatTrans
+    ((diagonalComparisonEquivalence F).counit.hom)).isHomLift' P
 
 /-- Every inverse groupoid-fibred comparison-counit component is vertical over its base
 object. -/
@@ -136,7 +148,9 @@ theorem diagonalComparisonEquivalence.counit.app.inv.isHomLift
       (𝟙 ((FiberedCategoryOver.Groupoids.p (CategoryTheory.TwoFibreProduct.apex
         (relativeDiagonal F) (relativeDiagonal F))).obj P))
       ((FiberedCategoryOver.Groupoids.toNatTrans
-        ((diagonalComparisonEquivalence F).counit.inv)).app P) := sorry
+        ((diagonalComparisonEquivalence F).counit.inv)).app P) := by
+  exact (FiberedCategoryOver.Groupoids.toBasedNatTrans
+    ((diagonalComparisonEquivalence F).counit.inv)).isHomLift' P
 
 /-- The base projection of the forward groupoid-fibred counit component is the neutral counit
 base component. -/
@@ -150,7 +164,7 @@ theorem diagonalComparisonEquivalence.counit.app.base.hom
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.hom)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.baseIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := rfl
 
 /-- The first projection of the forward groupoid-fibred counit component is the neutral first
 counit component. -/
@@ -164,7 +178,7 @@ theorem diagonalComparisonEquivalence.counit.app.fst.hom
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.hom)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.fstIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := rfl
 
 /-- The second projection of the forward groupoid-fibred counit component is the neutral second
 counit component. -/
@@ -178,7 +192,7 @@ theorem diagonalComparisonEquivalence.counit.app.snd.hom
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.hom)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.sndIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).hom := rfl
 
 /-- The base projection of the inverse groupoid-fibred counit component is the neutral inverse
 counit base component. -/
@@ -192,7 +206,7 @@ theorem diagonalComparisonEquivalence.counit.app.base.inv
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.inv)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.baseIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := rfl
 
 /-- The first projection of the inverse groupoid-fibred counit component is the neutral inverse
 first counit component. -/
@@ -206,7 +220,7 @@ theorem diagonalComparisonEquivalence.counit.app.fst.inv
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.inv)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.fstIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := rfl
 
 /-- The second projection of the inverse groupoid-fibred counit component is the neutral inverse
 second counit component. -/
@@ -220,7 +234,7 @@ theorem diagonalComparisonEquivalence.counit.app.snd.inv
         ((FiberedCategoryOver.Groupoids.toNatTrans
           ((diagonalComparisonEquivalence F).counit.inv)).app P) =
       (BasedFunctor.RelativeInertia.diagonalComparison.counitIso.app.sndIso
-        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := sorry
+        (FiberedCategoryOver.Groupoids.toBasedFunctor F) P).inv := rfl
 
 end FiberedCategoryOver.Groupoids.RelativeInertia
 end CategoryTheory

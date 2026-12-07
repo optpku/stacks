@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.CentralSimple.SimpleModule.Uniqueness
@@ -99,7 +93,7 @@ variable [Module k N] [IsScalarTower k A N]
 /-- Two finite left `A`-modules are isomorphic exactly when they have the same
 dimension over `k`. -/
 @[stacks 074E]
-theorem linearEquiv_iff_finrank_eq [IsSimpleModule A M] [Module.Finite A M]
+theorem linearEquiv_iff_finrank_eq [Module.Finite A M]
     [Module.Finite A N] :
     Nonempty (M ≃ₗ[A] N) ↔ Module.finrank k M = Module.finrank k N := by
   constructor

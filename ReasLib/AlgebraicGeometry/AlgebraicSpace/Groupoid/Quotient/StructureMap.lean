@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quotient.Atlas
@@ -120,6 +114,30 @@ def toBase_comp {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraicSp
     (CartesianBasedFunctor.precomp (stackInSets B).p
       (fppfQuotientStackPresentation G).comparison).obj (toBase G) ≅ preQuotientToBase G :=
   (toBaseLift G).comparison
+
+/-- Compare an explicitly supplied lift with the structure projection. The
+comparison is the existing descent comparison, not a choice from `toBase_unique`. -/
+def compareToBase {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B)
+    (F : CartesianBasedFunctor (fppfQuotientStack G).p (stackInSets B).p)
+    (α : (CartesianBasedFunctor.precomp (stackInSets B).p
+      (fppfQuotientStackPresentation G).comparison).obj F ≅ preQuotientToBase G) :
+    F ≅ toBase G :=
+  (CartesianBasedFunctor.IsStackification.LiftChoice.of F α).comparisonIso
+    (fppfQuotientStackPresentation G).isStackification (toBaseLift G)
+
+/-- The descent comparison recovers the specified prestack square. -/
+theorem compareToBase_spec {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B)
+    (F : CartesianBasedFunctor (fppfQuotientStack G).p (stackInSets B).p)
+    (α : (CartesianBasedFunctor.precomp (stackInSets B).p
+      (fppfQuotientStackPresentation G).comparison).obj F ≅ preQuotientToBase G) :
+    (CartesianBasedFunctor.precomp (stackInSets B).p
+      (fppfQuotientStackPresentation G).comparison).mapIso (compareToBase G F α) ≪≫
+        toBase_comp G = α :=
+  CartesianBasedFunctor.IsStackification.LiftChoice.comparisonIso_spec
+    (fppfQuotientStackPresentation G).isStackification
+    (CartesianBasedFunctor.IsStackification.LiftChoice.of F α) (toBaseLift G)
 
 /-- Any lift of the prestack structure morphism with a specified comparison admits a unique
 isomorphism from the selected structure morphism compatible with that comparison. -/

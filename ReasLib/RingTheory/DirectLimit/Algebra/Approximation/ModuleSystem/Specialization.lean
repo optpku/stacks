@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Approximation.Module.Core
@@ -37,20 +31,47 @@ def Module.toSystem (A : Module f M) : ModuleSystem f M where
   moduleMap_comp := A.moduleMap_comp
   moduleToLimit := A.moduleToLimit
   moduleToLimit_comp := A.moduleToLimit_comp
-  transitionBaseChange_spec := sorry
-  finalBaseChange_spec := sorry
+  transitionBaseChange_spec := by
+    intro i j h
+    letI : _root_.Module (A.target i) (A.moduleStage i) := A.moduleStage_module i
+    letI : Algebra (A.target i) (A.target j) := (A.targetMap i j h).toAlgebra
+    letI : _root_.Module (A.target i) (A.moduleStage j) :=
+      _root_.Module.compHom (A.moduleStage j) (A.targetMap i j h)
+    letI : IsScalarTower (A.target i) (A.target j) (A.moduleStage j) :=
+      RestrictScalars.isScalarTower (A.target i) (A.target j) (A.moduleStage j)
+    let e := LinearEquiv.ofBijective
+      ((A.moduleMap h).liftBaseChange (A.target j)) (A.transitionBaseChange_bijective h)
+    exact IsBaseChange.of_equiv e (by intro m; simp [e])
+  finalBaseChange_spec := by
+    intro i
+    letI : _root_.Module (A.target i) (A.moduleStage i) := A.moduleStage_module i
+    letI : Algebra (A.target i) S := (A.toHom.targetToLimit i).toAlgebra
+    letI : _root_.Module (A.target i) M :=
+      _root_.Module.compHom M (A.toHom.targetToLimit i)
+    letI : IsScalarTower (A.target i) S M :=
+      RestrictScalars.isScalarTower (A.target i) S M
+    let e := LinearEquiv.ofBijective
+      ((A.moduleToLimit i).liftBaseChange S) (A.finalBaseChange_bijective i)
+    exact IsBaseChange.of_equiv e (by intro m; simp [e])
 
 /-- The finite-type approximation module supplies a finite-stage predicate
 without claiming that arbitrary finite modules are finitely presented. -/
 @[stacks 00R1 "finite-type module-system specialization"]
 theorem Module.toSystem_finite (A : Module f M) :
-    (A.toSystem).hasFinite := sorry
+    (A.toSystem).hasFinite := by
+  intro i
+  exact A.moduleStage_finite i
 
 /-- The finite-type approximation module supplies the stage
 finite-presentation predicate required by the generic flatness theorem.  This
 uses the Noetherian target-stage consequence of the finite-type approximation. -/
 @[stacks 00R1 "finite-type module-system specialization"]
 theorem Module.toSystem_finitePresentation (A : Module f M) :
-    (A.toSystem).hasFinitePresentation := sorry
+    (A.toSystem).hasFinitePresentation := by
+  constructor
+  · intro i
+    exact FiniteType.map_finitePresentation A.toFiniteType i
+  · intro i
+    exact Module.stageModule_finitePresentation A i
 
 end Ring.DirectLimit.Algebra.Approximation

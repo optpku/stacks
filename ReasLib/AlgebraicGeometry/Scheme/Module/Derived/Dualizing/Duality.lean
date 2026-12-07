@@ -1,14 +1,22 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.Locality
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.InternalHom.Coherent
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
 public import ReasLib.CategoryTheory.Monoidal.RightInternalHom.Bidual
+
+/-!
+# Coherent duality for the canonical derived tensor
+
+All closed structures below are over `RingedSpace.ModuleDerived.monoidalCategory`,
+the K-flat derived tensor, and all bidual maps use its canonical symmetry.
+In particular, these statements do not apply to an unrelated transported tensor.
+The supplied closed owner represents actual derived sheaf Hom via the explicit
+`RingedSpace.ModuleDerived.InternalHom.targetFunctorIsoIhom`; its evaluation
+compatibility is `targetFunctorIsoIhom_evaluation`. The concrete owner
+`RingedSpace.ModuleDerived.InternalHom.monoidalClosed` specializes all the
+statements to actual K-injective sheaf Hom without any additional closed data.
+-/
 
 @[expose] public section
 open CategoryTheory
@@ -19,8 +27,9 @@ noncomputable section
 universe u
 namespace AlgebraicGeometry.Scheme.IsDualizingComplex
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
-variable [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-variable [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
+variable [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+variable [RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+variable [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
 variable (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
 variable (K : RingedSpace.ModuleDerived X.toRingedSpace)
 variable (hK : IsDualizingComplex K)

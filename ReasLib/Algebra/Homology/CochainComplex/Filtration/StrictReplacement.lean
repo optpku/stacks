@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BoundedBelowReplacement
@@ -38,7 +32,7 @@ variable {B : Type w} [Category.{v} B] [HasZeroMorphisms B]
 `filtered`, and which is a quasi-isomorphism after applying the chosen `graded` functor. -/
 @[stacks 05TW "strict graded replacement datum"]
 structure IsStrict
-    (filtered : B ⥤ FilteredObject A) (graded : B ⥤ GradedObject ℤ A)
+    (filtered : B ⥤ DecreasingFilteredObject A) (graded : B ⥤ GradedObject ℤ A)
     [graded.PreservesZeroMorphisms]
     (P : ObjectProperty B) (a : ℤ) {K : CochainComplex B ℤ}
     (I : Plus.TermsIn P) (α : K ⟶ I) : Prop extends
@@ -46,7 +40,7 @@ structure IsStrict
   /-- The comparison is a quasi-isomorphism after applying the chosen graded functor. -/
   quasiIso : QuasiIso ((graded.mapHomologicalComplex (ComplexShape.up ℤ)).map α)
   /-- Every component becomes a strict filtered morphism. -/
-  term_strict (n : ℤ) : FilteredObject.Hom.Strict (filtered.map (α.f n))
+  term_strict (n : ℤ) : DecreasingFilteredObject.Hom.Strict (filtered.map (α.f n))
 
 end FilteredReplacement
 

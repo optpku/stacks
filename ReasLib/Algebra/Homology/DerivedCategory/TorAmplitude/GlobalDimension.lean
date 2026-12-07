@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.TorAmplitude
+public import ReasLib.Algebra.Homology.DerivedCategory.TorAmplitude.UnitComparison
 public import ReasLib.RingTheory.WeakDimension
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.Tactic.CrossRefAttribute
@@ -100,7 +95,13 @@ variable {R : Type u} [CommRing R]
 theorem isZero_homology_of_not_mem
     {K : DerivedCategory (ModuleCat R)} {a b i : ℤ}
     (hK : HasTorAmplitudeIn (R := R) K a b) (hi : i ∉ Set.Icc a b) :
-    IsZero ((DerivedCategory.homologyFunctor (ModuleCat R) i).obj K) := sorry
+    IsZero ((DerivedCategory.homologyFunctor (ModuleCat R) i).obj K) := by
+  have htest :=
+    (DerivedTensor.hasTorAmplitudeIn_iff_homology K a b).mp hK
+      (ModuleCat.of R R) i hi
+  exact htest.of_iso
+    ((DerivedCategory.homologyFunctor (ModuleCat R) i).mapIso
+      (TorAmplitude.UnitComparison.rightUnitIso (R := R) K)).symm
 /- Proof strategy: specialize `hK` to the degree-zero unit module, identify derived tensoring
 with that unit with `K`, and transport the asserted homology vanishing across the unit
 comparison. -/

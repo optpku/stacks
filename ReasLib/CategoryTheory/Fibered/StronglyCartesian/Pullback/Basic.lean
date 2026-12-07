@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
@@ -49,7 +43,46 @@ theorem isPullback_of_base
     (a : w ⟶ z) [p.IsHomLift f χ]
     [p.IsStronglyCartesian (p.map φ) φ]
     [p.IsStronglyCartesian g a] (hχ : χ ≫ φ = a ≫ ψ) :
-    IsPullback χ a φ ψ := sorry
+    IsPullback χ a φ ψ := by
+  have hR : p.obj w = R := IsHomLift.domain_eq p f χ
+  subst R
+  have hf : f = p.map χ := IsHomLift.eq_of_isHomLift p f χ
+  have hg : g = p.map a := IsHomLift.eq_of_isHomLift p g a
+  subst f g
+  classical
+  refine ⟨⟨hχ⟩, ⟨PullbackCone.isLimitAux' (PullbackCone.mk χ a hχ) ?_⟩⟩
+  intro s
+  change { m : s.pt ⟶ w // m ≫ χ = s.fst ∧ m ≫ a = s.snd ∧
+    ∀ {m' : s.pt ⟶ w}, m' ≫ χ = s.fst → m' ≫ a = s.snd → m' = m }
+  have hs : p.map s.fst ≫ p.map φ = p.map s.snd ≫ p.map ψ := by
+    simpa only [← p.map_comp] using congrArg p.map s.condition
+  let l := hbase.lift (p.map s.fst) (p.map s.snd) hs
+  have hlf : l ≫ p.map χ = p.map s.fst :=
+    hbase.lift_fst (p.map s.fst) (p.map s.snd) hs
+  have hls : l ≫ p.map a = p.map s.snd :=
+    hbase.lift_snd (p.map s.fst) (p.map s.snd) hs
+  let m := IsStronglyCartesian.map p (p.map a) a hls.symm s.snd
+  have hm : m ≫ a = s.snd := IsStronglyCartesian.fac p (p.map a) a hls.symm s.snd
+  have hml : p.map m = l := (IsHomLift.eq_of_isHomLift p l m).symm
+  haveI : p.IsHomLift (p.map s.fst) (m ≫ χ) := by
+    rw [← hlf, ← hml, ← p.map_comp]
+    infer_instance
+  refine ⟨m, ?_, hm, ?_⟩
+  · apply IsStronglyCartesian.ext p (p.map φ) φ (p.map s.fst)
+    calc
+      (m ≫ χ) ≫ φ = (m ≫ a) ≫ ψ := by
+        simp only [Category.assoc, hχ]
+      _ = s.snd ≫ ψ := by rw [hm]
+      _ = s.fst ≫ φ := s.condition.symm
+  · intro m' hfst hsnd
+    have hmap : p.map m' = l := by
+      apply hbase.hom_ext
+      · rw [← p.map_comp, hfst, hlf]
+      · rw [← p.map_comp, hsnd, hls]
+    haveI : p.IsHomLift l m' := by
+      rw [← hmap]
+      infer_instance
+    exact IsStronglyCartesian.ext p (p.map a) a l (hsnd.trans hm.symm)
 
 /-- Canonical-lift form of `isPullback_of_base`: the first leg is selected by the strongly
 cartesian lifting property, so ordinary chosen-pullback clients need no separate lift witness. -/
@@ -62,7 +95,9 @@ theorem isPullback_of_base_map
     [p.IsStronglyCartesian g a] :
     IsPullback
       (IsStronglyCartesian.map p (p.map φ) φ hbase.w.symm (a ≫ ψ))
-      a φ ψ := sorry
+      a φ ψ := by
+  exact isPullback_of_base p φ ψ hbase a
+    (IsStronglyCartesian.fac p (p.map φ) φ hbase.w.symm (a ≫ ψ))
 
 /-- If `φ` and `a` are strongly cartesian over the first map and second projection of the chosen
 base pullback, then their induced square is a pullback square in the total category. -/
@@ -75,7 +110,9 @@ theorem isPullback_of_hasPullback
       (IsStronglyCartesian.map p (p.map φ) φ
         (IsPullback.of_hasPullback (p.map φ) (p.map ψ)).w.symm
         (a ≫ ψ))
-      a φ ψ := sorry
+      a φ ψ := by
+  exact isPullback_of_base_map p φ ψ
+    (IsPullback.of_hasPullback (p.map φ) (p.map ψ)) a
 
 namespace Pullback
 
@@ -99,7 +136,9 @@ noncomputable def fst
 theorem fst.isHomLift
     [p.IsPreFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ] :
-    p.IsHomLift (pullback.fst (p.map φ) (p.map ψ)) (fst p φ ψ) := sorry
+    p.IsHomLift (pullback.fst (p.map φ) (p.map ψ)) (fst p φ ψ) := by
+  unfold fst
+  infer_instance
 
 /-- The first and second maps of the canonical chosen-pullback square commute. -/
 @[reassoc (attr := simp), stacks 06N5 "canonical pullback projection compatibility"]
@@ -108,7 +147,11 @@ theorem fst_comp
     [p.IsStronglyCartesian (p.map φ) φ] :
     fst p φ ψ ≫ φ =
       IsPreFibered.pullbackMap (p := p) rfl
-        (pullback.snd (p.map φ) (p.map ψ)) ≫ ψ := sorry
+        (pullback.snd (p.map φ) (p.map ψ)) ≫ ψ := by
+  exact IsStronglyCartesian.fac p (p.map φ) φ
+    (IsPullback.of_hasPullback (p.map φ) (p.map ψ)).w.symm
+    (IsPreFibered.pullbackMap (p := p) rfl
+      (pullback.snd (p.map φ) (p.map ψ)) ≫ ψ)
 
 /-- The canonical first leg together with mathlib's chosen second lift forms a pullback square. -/
 @[stacks 06N5]
@@ -117,7 +160,8 @@ theorem isPullback
     [p.IsStronglyCartesian (p.map φ) φ] :
     IsPullback (fst p φ ψ)
       (IsPreFibered.pullbackMap (p := p) rfl
-        (pullback.snd (p.map φ) (p.map ψ))) φ ψ := sorry
+        (pullback.snd (p.map φ) (p.map ψ))) φ ψ := by
+  exact isPullback_of_hasPullback p φ ψ
 
 end Pullback
 end IsStronglyCartesian

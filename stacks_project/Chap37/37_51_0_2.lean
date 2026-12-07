@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -49,6 +43,10 @@ the derived sections of `F ⊗ 𝒪_P(m)` for `m : ℤ`. -/
                     (ring C.A) (grade C.A) (ring C.A).commRing (gradeSetLike C.A)
                     (gradeAddSubgroupClass C.A) (grading C.A) (grading_inst C.A)
                     C.twists m)))))))
+
+/- The strengthened comparison includes functoriality in `F` and compatibility with the
+   homogeneous `A`-action, as in more-morphisms.tex, equation-cohomology-torsor (14456--14464). -/
+#check AlgebraicGeometry.ProjSpec.derivedSectionsOpenTwistDecomposition
 
 end ProjSpec
 end AlgebraicGeometry

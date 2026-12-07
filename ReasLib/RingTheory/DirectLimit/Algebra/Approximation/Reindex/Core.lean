@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Approximation
@@ -58,32 +52,40 @@ noncomputable def reindex (A : Hom f) {J : Type x} [Preorder J]
   targetColimit :=
     (Ring.DirectLimit.Reindex.equiv e
       (fun i j h ↦ A.targetMap i j h)).trans A.targetColimit
-  colimit_comm := sorry
+  colimit_comm := by
+    apply Ring.DirectLimit.hom_ext
+    intro j
+    apply RingHom.ext
+    intro a
+    simpa [Ring.DirectLimit.Reindex.equiv, Ring.DirectLimit.Reindex.toFull,
+      RingHom.comp_apply] using
+      DFunLike.congr_fun A.colimit_comm
+        (Ring.DirectLimit.of A.source (fun i k h ↦ A.sourceMap i k h) (e j) a)
 
 /-- Reindexing pulls the source family back along the order isomorphism. -/
 @[simp, stacks 00R1 "reindexed directed approximation"]
 theorem reindex_source (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) :
-    (A.reindex e).source = fun j ↦ A.source (e j) := sorry
+    (A.reindex e).source = fun j ↦ A.source (e j) := rfl
 
 /-- Reindexing pulls the target family back along the order isomorphism. -/
 @[simp, stacks 00R1 "reindexed directed approximation"]
 theorem reindex_target (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) :
-    (A.reindex e).target = fun j ↦ A.target (e j) := sorry
+    (A.reindex e).target = fun j ↦ A.target (e j) := rfl
 
 /-- The stage map in a reindexed approximation is the original map at the
 corresponding stage. -/
 @[simp, stacks 00R1 "reindexed directed approximation"]
 theorem reindex_map (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) (j : J) :
-    (A.reindex e).map j = A.map (e j) := sorry
+    (A.reindex e).map j = A.map (e j) := rfl
 
 /-- Reindexed stage maps evaluate as the corresponding original stage maps. -/
 @[simp, stacks 00R1 "reindexed directed approximation"]
 theorem reindex_map_apply (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) (j : J) (a : A.source (e j)) :
-    (A.reindex e).map j a = A.map (e j) a := sorry
+    (A.reindex e).map j a = A.map (e j) a := rfl
 
 /-- A reindexed source transition is the corresponding original source
 transition. -/
@@ -91,7 +93,7 @@ transition. -/
 theorem reindex_sourceMap (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) {j k : J} (h : j ≤ k) :
     (A.reindex e).sourceMap j k h =
-      A.sourceMap (e j) (e k) (e.monotone h) := sorry
+      A.sourceMap (e j) (e k) (e.monotone h) := rfl
 
 /-- A reindexed target transition is the corresponding original target
 transition. -/
@@ -99,7 +101,7 @@ transition. -/
 theorem reindex_targetMap (A : Hom f) {J : Type x} [Preorder J]
     (e : J ≃o A.index) {j k : J} (h : j ≤ k) :
     (A.reindex e).targetMap j k h =
-      A.targetMap (e j) (e k) (e.monotone h) := sorry
+      A.targetMap (e j) (e k) (e.monotone h) := rfl
 
 /-- Reindexed source transitions evaluate as the corresponding original
 transitions. -/
@@ -108,7 +110,7 @@ theorem reindex_sourceMap_apply (A : Hom f) {J : Type x}
     [Preorder J] (e : J ≃o A.index) {j k : J} (h : j ≤ k)
     (a : A.source (e j)) :
     (A.reindex e).sourceMap j k h a =
-      A.sourceMap (e j) (e k) (e.monotone h) a := sorry
+      A.sourceMap (e j) (e k) (e.monotone h) a := rfl
 
 /-- Reindexed target transitions evaluate as the corresponding original
 transitions. -/
@@ -117,7 +119,7 @@ theorem reindex_targetMap_apply (A : Hom f) {J : Type x}
     [Preorder J] (e : J ≃o A.index) {j k : J} (h : j ≤ k)
     (b : A.target (e j)) :
     (A.reindex e).targetMap j k h b =
-      A.targetMap (e j) (e k) (e.monotone h) b := sorry
+      A.targetMap (e j) (e k) (e.monotone h) b := rfl
 
 end Hom
 
@@ -137,20 +139,20 @@ noncomputable def reindex (A : FiniteType f) {J : Type x}
 @[simp, stacks 00R1 "reindexed finite-type approximation"]
 theorem reindex_toHom (A : FiniteType f) {J : Type x}
     [Preorder J] (e : J ≃o A.index) :
-    (A.reindex e).toHom = A.toHom.reindex e := sorry
+    (A.reindex e).toHom = A.toHom.reindex e := rfl
 
 /-- The stage map of a reindexed finite-type approximation is the original
 stage map at the corresponding index. -/
 @[simp, stacks 00R1 "reindexed finite-type approximation"]
 theorem reindex_map (A : FiniteType f) {J : Type x}
     [Preorder J] (e : J ≃o A.index) (j : J) :
-    (A.reindex e).map j = A.map (e j) := sorry
+    (A.reindex e).map j = A.map (e j) := rfl
 
 /-- Reindexed finite-type stage maps agree pointwise with the original maps. -/
 @[simp, stacks 00R1 "reindexed finite-type approximation"]
 theorem reindex_map_apply (A : FiniteType f) {J : Type x}
     [Preorder J] (e : J ≃o A.index) (j : J) (a : A.source (e j)) :
-    (A.reindex e).map j a = A.map (e j) a := sorry
+    (A.reindex e).map j a = A.map (e j) a := rfl
 
 end FiniteType
 

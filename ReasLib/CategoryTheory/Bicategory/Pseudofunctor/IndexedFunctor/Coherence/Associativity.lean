@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.IndexedFunctor.Composition
@@ -61,7 +55,22 @@ theorem compAssocIso_naturality
           ((compAssocIsoApp H K T U).hom.app x) =
       (compAssocIsoApp H K T V).hom.app
           ((F.map f.op.toLoc).toFunctor.obj x) ≫
-        ((H.comp (K.comp T)).naturality f).hom.app x := sorry
+        ((H.comp (K.comp T)).naturality f).hom.app x := by
+  set_option backward.isDefEq.respectTransparency false in
+    let a := (K.app (u.obj V)).map ((H.naturality f).hom.app x)
+    let b := (K.naturality (u.map f)).hom.app ((H.app U).obj x)
+    let c := (T.naturality (v.map (u.map f))).hom.app
+      ((K.app (u.obj U)).obj ((H.app U).obj x))
+    change
+      (𝟙 _ ≫ (T.app (v.obj (u.obj V))).map
+          (𝟙 _ ≫ a ≫ 𝟙 _ ≫ b ≫ 𝟙 _) ≫ 𝟙 _ ≫ c ≫ 𝟙 _) ≫
+          (M.map (w.map (v.map (u.map f))).op.toLoc).toFunctor.map (𝟙 _) =
+        𝟙 _ ≫ (𝟙 _ ≫ (T.app (v.obj (u.obj V))).map a ≫ 𝟙 _ ≫
+          (𝟙 _ ≫ (T.app (v.obj (u.obj V))).map b ≫ 𝟙 _ ≫ c ≫ 𝟙 _) ≫ 𝟙 _)
+    simp only [Functor.map_comp, Functor.map_id, Category.id_comp,
+      Category.comp_id, Category.assoc]
+    exact congrArg (fun t ↦ (T.app (v.obj (u.obj V))).map a ≫
+      (T.app (v.obj (u.obj V))).map b ≫ t) (Category.comp_id c)
 
 /-- The two bracketings of a composite of three indexed functors are canonically isomorphic. -/
 noncomputable def compAssocIso
@@ -85,7 +94,8 @@ theorem compAssocIso_isoApp
     {M : LocallyDiscrete Iᵒᵖ ⥤ᵖ Cat.{vM, uM}}
     (H : IndexedFunctor u F G) (K : IndexedFunctor v G L)
     (T : IndexedFunctor w L M) (U : C) :
-    isoApp (compAssocIso H K T) U = compAssocIsoApp H K T U := sorry
+    isoApp (compAssocIso H K T) U = compAssocIsoApp H K T U := by
+  rfl
 
 /-- The component left unitor for composition with the identity indexed functor. -/
 noncomputable def idCompIsoApp
@@ -103,7 +113,15 @@ theorem idCompIso_naturality
           ((idCompIsoApp H U).hom.app x) =
       (idCompIsoApp H V).hom.app
           ((F.map f.op.toLoc).toFunctor.obj x) ≫
-        (H.naturality f).hom.app x := sorry
+        (H.naturality f).hom.app x := by
+  set_option backward.isDefEq.respectTransparency false in
+    change
+      (𝟙 _ ≫ (H.app V).map (𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _ ≫
+          (H.naturality f).hom.app x ≫ 𝟙 _) ≫
+          (G.map (u.map f).op.toLoc).toFunctor.map (𝟙 _) =
+        𝟙 _ ≫ (H.naturality f).hom.app x
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+    exact Category.comp_id ((H.naturality f).hom.app x)
 
 /-- Composition with the identity indexed functor on the source is canonically isomorphic to
 the original indexed functor. -/
@@ -116,7 +134,8 @@ noncomputable def idCompIso (H : IndexedFunctor u F G) :
 /-- Components of the indexed left unitor are ordinary functor left unitors. -/
 @[simp]
 theorem idCompIso_isoApp (H : IndexedFunctor u F G) (U : C) :
-    isoApp (idCompIso H) U = idCompIsoApp H U := sorry
+    isoApp (idCompIso H) U = idCompIsoApp H U := by
+  rfl
 
 /-- The component right unitor for composition with the identity indexed functor. -/
 noncomputable def compIdIsoApp
@@ -134,7 +153,15 @@ theorem compIdIso_naturality
           ((compIdIsoApp H U).hom.app x) =
       (compIdIsoApp H V).hom.app
           ((F.map f.op.toLoc).toFunctor.obj x) ≫
-        (H.naturality f).hom.app x := sorry
+        (H.naturality f).hom.app x := by
+  set_option backward.isDefEq.respectTransparency false in
+    change
+      (𝟙 _ ≫ (H.naturality f).hom.app x ≫ 𝟙 _ ≫
+          (𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫
+          (G.map (u.map f).op.toLoc).toFunctor.map (𝟙 _) =
+        𝟙 _ ≫ (H.naturality f).hom.app x
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+    exact Category.comp_id ((H.naturality f).hom.app x)
 
 /-- Composition with the identity indexed functor on the target is canonically isomorphic to
 the original indexed functor. -/
@@ -147,7 +174,8 @@ noncomputable def compIdIso (H : IndexedFunctor u F G) :
 /-- Components of the indexed right unitor are ordinary functor right unitors. -/
 @[simp]
 theorem compIdIso_isoApp (H : IndexedFunctor u F G) (U : C) :
-    isoApp (compIdIso H) U = compIdIsoApp H U := sorry
+    isoApp (compIdIso H) U = compIdIsoApp H U := by
+  rfl
 
 /-- The indexed associator is natural simultaneously in modifications of all three factors. -/
 theorem compAssocIso_hom_naturality
@@ -159,13 +187,39 @@ theorem compAssocIso_hom_naturality
     {K₁ K₂ : IndexedFunctor v G L} (β : K₁ ⟶ K₂)
     {T₁ T₂ : IndexedFunctor w L M} (γ : T₁ ⟶ T₂) :
     compHom (compHom α β) γ ≫ (compAssocIso H₂ K₂ T₂).hom =
-      (compAssocIso H₁ K₁ T₁).hom ≫ compHom α (compHom β γ) := sorry
+      (compAssocIso H₁ K₁ T₁).hom ≫ compHom α (compHom β γ) := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Hom.ext
+    funext U
+    apply NatTrans.ext
+    funext x
+    change
+      ((T₁.app (v.obj (u.obj U))).map
+          ((K₁.app (u.obj U)).map ((α.app U).app x) ≫
+            (β.app (u.obj U)).app ((H₂.app U).obj x)) ≫
+          (γ.app (v.obj (u.obj U))).app
+            ((K₂.app (u.obj U)).obj ((H₂.app U).obj x))) ≫ 𝟙 _ =
+        𝟙 _ ≫ (T₁.app (v.obj (u.obj U))).map
+          ((K₁.app (u.obj U)).map ((α.app U).app x)) ≫
+            ((T₁.app (v.obj (u.obj U))).map
+                ((β.app (u.obj U)).app ((H₂.app U).obj x)) ≫
+              (γ.app (v.obj (u.obj U))).app
+                ((K₂.app (u.obj U)).obj ((H₂.app U).obj x)))
+    simp only [Functor.map_comp, Category.id_comp, Category.comp_id, Category.assoc]
 
 /-- The indexed left unitor is natural in modifications. -/
 theorem idCompIso_hom_naturality
     {H K : IndexedFunctor u F G} (α : H ⟶ K) :
     precompHom (id F) α ≫ (idCompIso K).hom =
-      (idCompIso H).hom ≫ α := sorry
+      (idCompIso H).hom ≫ α := by
+  apply Hom.ext
+  funext U
+  apply NatTrans.ext
+  funext x
+  dsimp [precompHom, idCompIso, IndexedFunctor.mkIso,
+    Implementation.isoMkHom]
+  change (α.app U).app x ≫ 𝟙 _ = 𝟙 _ ≫ (α.app U).app x
+  simp
 
 variable (u F G) in
 /-- Left composition by the identity indexed functor is naturally isomorphic to the identity
@@ -183,13 +237,22 @@ noncomputable def idCompNatIso :
 unitors. -/
 @[simp]
 theorem idCompNatIso_app (H : IndexedFunctor u F G) :
-    (idCompNatIso u F G).app H = idCompIso H := sorry
+    (idCompNatIso u F G).app H = idCompIso H := by
+  apply NatIso.ofComponents.app
 
 /-- The indexed right unitor is natural in modifications. -/
 theorem compIdIso_hom_naturality
     {H K : IndexedFunctor u F G} (α : H ⟶ K) :
     postcompHom α (id G) ≫ (compIdIso K).hom =
-      (compIdIso H).hom ≫ α := sorry
+      (compIdIso H).hom ≫ α := by
+  apply Hom.ext
+  funext U
+  apply NatTrans.ext
+  funext x
+  dsimp [postcompHom, compIdIso, IndexedFunctor.mkIso,
+    Implementation.isoMkHom]
+  change (α.app U).app x ≫ 𝟙 _ = 𝟙 _ ≫ (α.app U).app x
+  simp
 
 variable (u F G) in
 /-- Right composition by the identity indexed functor is naturally isomorphic to the identity
@@ -207,7 +270,8 @@ noncomputable def compIdNatIso :
 unitors. -/
 @[simp]
 theorem compIdNatIso_app (H : IndexedFunctor u F G) :
-    (compIdNatIso u F G).app H = compIdIso H := sorry
+    (compIdNatIso u F G).app H = compIdIso H := by
+  apply NatIso.ofComponents.app
 
 /-- The associators for composition of indexed functors satisfy the pentagon identity. -/
 theorem compAssocIso_pentagon
@@ -223,7 +287,15 @@ theorem compAssocIso_pentagon
         (compAssocIso H K (T.comp S)).hom =
       postcompHom (compAssocIso H K T).hom S ≫
         (compAssocIso H (K.comp T) S).hom ≫
-          precompHom H (compAssocIso K T S).hom := sorry
+          precompHom H (compAssocIso K T S).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Hom.ext
+    funext U
+    apply NatTrans.ext
+    funext x
+    change 𝟙 _ ≫ 𝟙 _ =
+      (S.app (w.obj (v.obj (u.obj U)))).map (𝟙 _) ≫ 𝟙 _ ≫ 𝟙 _
+    simp
 
 /-- The associator and unitors for composition of indexed functors satisfy the triangle
 identity. -/
@@ -233,7 +305,14 @@ theorem compAssocIso_triangle
     (H : IndexedFunctor u F G) (K : IndexedFunctor v G L) :
     (compAssocIso H (id G) K).hom ≫
         precompHom H (idCompIso K).hom =
-      postcompHom (compIdIso H).hom K := sorry
+      postcompHom (compIdIso H).hom K := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Hom.ext
+    funext U
+    apply NatTrans.ext
+    funext x
+    change 𝟙 _ ≫ 𝟙 _ = (K.app (u.obj U)).map (𝟙 _)
+    simp
 
 
 end IndexedFunctor

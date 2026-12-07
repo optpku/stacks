@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
@@ -234,11 +228,11 @@ private theorem domainInfSite_exists_hom {X : AlgebraicSpace S}
         k.left ≫ domainInfSnd U.hom V.hom = b.left := by
   let w : a.left ≫ U.hom = b.left ≫ V.hom :=
     (MorphismProperty.Over.w a).trans (MorphismProperty.Over.w b).symm
-  let k := ReasLibPullback.pullbackLift U.hom V.hom a.left b.left w
+  let k := AlgebraicGeometry.AlgebraicSpace.pullbackLift U.hom V.hom a.left b.left w
   have hk₁ : k ≫ domainInfFst U.hom V.hom = a.left :=
-    ReasLibPullback.pullbackLift_fst _ _ _ _ _
+    AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
   have hk₂ : k ≫ domainInfSnd U.hom V.hom = b.left :=
-    ReasLibPullback.pullbackLift_snd _ _ _ _ _
+    AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _
   refine ⟨MorphismProperty.Over.homMk k ?_, hk₁, hk₂⟩
   change k ≫ (domainInfFst U.hom V.hom ≫ U.hom) = W.hom
   rw [← Category.assoc, hk₁]

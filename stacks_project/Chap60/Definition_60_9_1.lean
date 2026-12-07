@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -33,6 +27,12 @@ variable (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
 objects whose source over `X` is an open immersion. -/
 @[stacks 07IG] #check
   (AlgebraicGeometry.Scheme.Crystalline.smallCrystallineSite S I γ h_compatible X x₀ : Type (u + 1))
+
+/- The reusable construction needs only the divided-power scheme and source data. -/
+#check (AlgebraicGeometry.Scheme.Crystalline.SmallCrystalline.topology S I γ h_compatible X x₀ :
+  GrothendieckTopology (smallCrystallineSite S I γ h_compatible X x₀))
+#check (AlgebraicGeometry.Scheme.Crystalline.SmallCrystalline.topos S I γ h_compatible X x₀ :
+  Type (u + 2))
 
 /- Definition 60.9.1 (2) -/
 @[stacks 07IG]

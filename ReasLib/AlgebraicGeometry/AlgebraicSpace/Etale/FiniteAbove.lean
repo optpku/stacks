@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Data.Set.Finite.Lattice
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.FiniteFibers
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiberDegree
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.RelationFiniteFibre
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.PairFiber.Finite
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.QuasiCompact
 
 /-!
 # Fibres of a self-pullback over a point of an algebraic space
@@ -51,8 +48,9 @@ theorem mem_selfPullbackFibreOver_iff {S : Scheme.{u}} {X : AlgebraicSpace S}
 preimage along `pullback.snd φ φ ≫ φ`. -/
 theorem selfPullbackFibreOver_eq_snd {S : Scheme.{u}} {X : AlgebraicSpace S}
     {U : Over S} (φ : ofOver U ⟶ X) (x : Points X) :
-    selfPullbackFibreOver φ x = Points.map (pullback.snd φ φ ≫ φ) ⁻¹' {x} :=
-  sorry
+    selfPullbackFibreOver φ x = Points.map (pullback.snd φ φ ≫ φ) ⁻¹' {x} := by
+  unfold selfPullbackFibreOver
+  rw [pullback.condition]
 
 /-- The fibre of `|U ×_X U| → |X|` over `x` is finite. -/
 def selfPullbackFibreFiniteOver {S : Scheme.{u}} {X : AlgebraicSpace S}
@@ -64,6 +62,104 @@ theorem selfPullbackFibreFiniteOver_iff {S : Scheme.{u}} {X : AlgebraicSpace S}
     {U : Over S} (φ : ofOver U ⟶ X) (x : Points X) :
     selfPullbackFibreFiniteOver φ x ↔ (selfPullbackFibreOver φ x).Finite :=
   Iff.rfl
+
+/-- A finite chart fibre and finite relation fibres over pairs in that chart
+fibre give a finite self-pullback fibre. No affineness or étaleness is needed
+for this finite-union step. -/
+theorem selfPullbackFibreFiniteOver_of_finiteFibreOver_of_selfRelationFibreFinite
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {U : Over S}
+    (φ : ofOver U ⟶ X) (x : Points X) (hchart : finiteFibreOver φ x)
+    (hpair : ∀ u u' : U.left, Points.mapOfOver φ u = x →
+      Points.mapOfOver φ u' = x → selfRelationFibreFinite φ u u') :
+    selfPullbackFibreFiniteOver φ x := by
+  have hunion : (⋃ u ∈ Points.mapOfOver φ ⁻¹' {x},
+      ⋃ u' ∈ Points.mapOfOver φ ⁻¹' {x}, selfRelationFibre φ u u').Finite :=
+    hchart.biUnion fun u hu ↦ hchart.biUnion fun u' hu' ↦ hpair u u' hu hu'
+  apply hunion.subset
+  intro w hw
+  change Points.map (pullback.fst φ φ ≫ φ) w = x at hw
+  let u := (ofOver.pointsEquiv U).symm (Points.map (pullback.fst φ φ) w)
+  let u' := (ofOver.pointsEquiv U).symm (Points.map (pullback.snd φ φ) w)
+  have hu : Points.mapOfOver φ u = x := by
+    simpa [u, Points.mapOfOver, Points.map_comp] using hw
+  have hu' : Points.mapOfOver φ u' = x := by
+    have hw' : Points.map (pullback.snd φ φ ≫ φ) w = x := by
+      rw [← pullback.condition]
+      exact hw
+    simpa [u', Points.mapOfOver, Points.map_comp] using hw'
+  exact Set.mem_iUnion.2 ⟨u, Set.mem_iUnion.2 ⟨hu, Set.mem_iUnion.2
+    ⟨u', Set.mem_iUnion.2 ⟨hu', by simp [selfRelationFibre, relationFibre, u, u']⟩⟩⟩⟩
+
+/-- A quasi-compact monomorphic field-valued representative makes the fibre of an
+étale affine chart finite. This is the chart-fibre part of the direct decency
+argument. The represented pullback is quasi-compact and étale over the
+field, so its discrete space of points is finite; its image covers the chart
+fibre. -/
+theorem finiteFibreOver_of_quasiCompact_mono_fieldValuedPoint
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {U : Over S} [IsAffine U.left]
+    (φ : ofOver U ⟶ X) [Etale φ] (p : FieldValuedPoint X)
+    [QuasiCompact p.hom] [Mono p.hom] (x : Points X)
+    (hx : Points.mk p = x) : finiteFibreOver φ x := by
+  have hφ : (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf φ := by
+    simpa using Etale.of_etale (f := φ) (𝟙 _) (ofOver_id_presheaf_etale U)
+  let V := hφ.rep.pullback p.hom
+  let a : ofOver V ⟶ ofOver U := hφ.rep.fst p.hom
+  let b : V ⟶ p.overObj := hφ.rep.snd p.hom
+  have sq : IsPullback a (ofOverMap b) φ p.hom := by
+    let F : AlgebraicSpace S ⥤ ((Over S)ᵒᵖ ⥤ Type u) :=
+      { obj := fun Z ↦ Z.functorOfPoints, map := fun k ↦ k }
+    letI : F.Full := ⟨fun k ↦ ⟨k, rfl⟩⟩
+    letI : F.Faithful := ⟨fun hk ↦ hk⟩
+    exact (hφ.rep.isPullback p.hom).of_map F (hφ.rep.isPullback p.hom).w
+  letI : IsQuasiCompact (ofOver V) :=
+    QuasiCompact.pullback_isQuasiCompact (f := p.hom) sq
+  letI : CompactSpace (Points (ofOver V)) :=
+    (isQuasiCompact_iff_compactSpace (ofOver V)).mp inferInstance
+  letI : CompactSpace V.left := (ofOver.pointsHomeomorph V).symm.compactSpace
+  letI : AlgebraicGeometry.Etale b.left := hφ.property_snd p.hom
+  letI : IsLocallyArtinian p.overObj.left :=
+    inferInstanceAs (IsLocallyArtinian (Spec (@CommRingCat.of p.K p.field.toCommRing)))
+  letI : IsLocallyArtinian V.left :=
+    IsLocallyArtinian.of_locallyQuasiFinite b.left
+  have hfinite : (Set.univ : Set (Points (ofOver V))).Finite := by
+    letI : Finite V.left := finite_of_compact_of_discrete
+    letI : Finite (Points (ofOver V)) := Finite.of_equiv V.left (ofOver.pointsEquiv V)
+    exact Set.finite_univ
+  let z : Points (ofOver p.overObj) :=
+    Points.mk (FieldValuedPoint.of p.K p.structureHom (𝟙 _))
+  have hz : Points.map p.hom z = x := by
+    rw [← hx]
+    change Points.mk (FieldValuedPoint.of p.K p.structureHom (𝟙 _ ≫ p.hom)) = _
+    simp only [Category.id_comp]
+    apply congrArg Points.mk
+    cases p
+    rfl
+  apply (hfinite.image (fun v ↦ (ofOver.pointsEquiv U).symm (Points.map a v))).subset
+  intro u hu
+  obtain ⟨v, hv, _⟩ := Points.exists_of_map_eq sq (ofOver.pointsEquiv U u) z
+    (hu.trans hz.symm)
+  exact ⟨v, Set.mem_univ _, by simp [hv]⟩
+
+/-- A monomorphic field-valued representative of a decent target makes every
+self-relation fibre of an étale chart finite. -/
+theorem selfRelationFibreFinite_of_mono_fieldValuedPoint
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {U : Over S}
+    (φ : ofOver U ⟶ X) [Etale φ] [IsDecent X]
+    (p : FieldValuedPoint X) [Mono p.hom] (x : Points X)
+    (hx : Points.mk p = x) (u u' : U.left)
+    (hu : Points.mapOfOver φ u = x) (hu' : Points.mapOfOver φ u' = x) :
+    selfRelationFibreFinite φ u u' := by
+  have hg : QuasiFiniteAt φ (ofOver.pointsEquiv U u') := by
+    refine ⟨ofOver U, 𝟙 _, inferInstance, ?_, ?_⟩
+    · exact ⟨ofOver.pointsEquiv U u', by simp⟩
+    · simpa using (inferInstance : LocallyQuasiFinite φ)
+  have h := AlgebraicGeometry.AlgebraicSpace.Points.fibre_finite_of_mono_quasiFiniteAt
+    (IsPullback.of_hasPullback φ φ).flip
+    (ofOver.pointsEquiv U u) (ofOver.pointsEquiv U u') x hu hu' p hx hg
+  change (AlgebraicGeometry.AlgebraicSpace.Points.fibre
+    (pullback.fst φ φ) (pullback.snd φ φ)
+    (ofOver.pointsEquiv U u) (ofOver.pointsEquiv U u')).Finite
+  exact h
 
 /-- Finiteness of the chosen self-pullback fibre over `x` is equivalent to
 finiteness of the fibre of any `IsPullback` presentation of `U ×_X U`. -/
@@ -172,6 +268,18 @@ theorem spec {S : Scheme.{u}} {X : AlgebraicSpace S} {x : Points X}
   h U φ
 
 end forallAffineEtaleFiniteAbove
+
+/-- The affine chart test and the pointwise relation test combine to give both
+finite fibres. This isolates the finite-union step from the geometric inputs. -/
+theorem forallAffineEtaleFiniteAbove_of_chart_and_relation
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {x : Points X}
+    (hchart : forallAffineEtaleFiniteFibre X x)
+    (hpair : forallEtaleRelationFiniteFibre X x) :
+    forallAffineEtaleFiniteAbove X x := by
+  intro U _ φ _
+  exact ⟨hchart U φ,
+    selfPullbackFibreFiniteOver_of_finiteFibreOver_of_selfRelationFibreFinite
+      φ x (hchart U φ) (hpair U φ)⟩
 
 /-- There is a family of étale morphisms from schemes covering `X` with finite
 fibres of both `|U i| → |X|` and `|U i ×_X U i| → |X|` over `x`. -/

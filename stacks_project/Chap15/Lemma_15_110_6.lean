@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,7 +24,7 @@ and imply universal catenarity of the base in the unibranch case. -/
     (hgeom :
       (FieldAlgebraProperty.geometricallyNormal).HoldsOnFormalFibers A) ↦
   (UniversallyCatenaryRing.of_henselization (A := A) (Ah := Ah) hgeom :
-    UniversallyCatenaryRing.{v, w} Ah)
+    UniversallyCatenaryRing.{v} Ah)
 
 /- Lemma 15.110.6 (2), tag `0C2F`: universal catenarity in the unibranch case. -/
 @[stacks 0C2F "Lemma 15.110.6 (2)"]
@@ -39,4 +33,4 @@ and imply universal catenarity of the base in the unibranch case. -/
     (hgeom :
       (FieldAlgebraProperty.geometricallyNormal).HoldsOnFormalFibers A) ↦
   (UniversallyCatenaryRing.of_unibranch (A := A) hgeom :
-    UniversallyCatenaryRing.{u, w} A)
+    UniversallyCatenaryRing.{u} A)

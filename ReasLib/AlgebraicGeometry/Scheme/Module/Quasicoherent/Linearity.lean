@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
@@ -26,7 +20,8 @@ namespace AlgebraicGeometry.Scheme.Modules
 namespace toRingedSpace
 
 /-- The identity-on-data functor from scheme modules to ringed-space modules is additive. -/
-instance additive (X : Scheme.{u}) : (Scheme.Modules.toRingedSpace X).Additive := sorry
+instance additive (X : Scheme.{u}) : (Scheme.Modules.toRingedSpace X).Additive where
+  map_add := by intros; rfl
 
 end toRingedSpace
 
@@ -41,11 +36,44 @@ noncomputable def baseCenterHom (f : X ⟶ Spec (CommRingCat.of R)) :
         fromRingedSpaceMap X
           (((((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
             (Scheme.Hom.globalSectionsMap f)) r).app) (toRingedSpaceObj X M))
-      naturality := sorry }
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
+      naturality := by
+        intro M N g
+        exact ((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
+          (Scheme.Hom.globalSectionsMap f) r).naturality (toRingedSpaceMap X g) }
+  map_one' := by
+    apply CatCenter.ext
+    intro M
+    change fromRingedSpaceMap X
+      (((((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
+        (Scheme.Hom.globalSectionsMap f)) 1).app) (toRingedSpaceObj X M)) = 𝟙 M
+    rw [map_one]
+    rfl
+  map_mul' := by
+    intro r s
+    apply CatCenter.ext
+    intro M
+    change fromRingedSpaceMap X
+      (((((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
+        (Scheme.Hom.globalSectionsMap f)) (r * s)).app) (toRingedSpaceObj X M)) = _
+    rw [map_mul]
+    rfl
+  map_zero' := by
+    apply CatCenter.ext
+    intro M
+    change fromRingedSpaceMap X
+      (((((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
+        (Scheme.Hom.globalSectionsMap f)) 0).app) (toRingedSpaceObj X M)) = 0
+    rw [map_zero]
+    rfl
+  map_add' := by
+    intro r s
+    apply CatCenter.ext
+    intro M
+    change fromRingedSpaceMap X
+      (((((RingedSpace.GlobalSections.centerHom X.toRingedSpace).comp
+        (Scheme.Hom.globalSectionsMap f)) (r + s)).app) (toRingedSpaceObj X M)) = _
+    rw [map_add]
+    rfl
 
 /-- The `R`-linear structure on `X.Modules` induced by
 `f : X ⟶ Spec (CommRingCat.of R)`. -/
@@ -55,7 +83,7 @@ noncomputable def baseLinear (f : X ⟶ Spec (CommRingCat.of R)) : Linear R X.Mo
 /-- The relative scalar structure on scheme modules is induced by the transported
 global-section action. -/
 theorem baseLinear_def (f : X ⟶ Spec (CommRingCat.of R)) :
-    baseLinear f = Linear.ofRingMorphism (baseCenterHom f) := sorry
+    baseLinear f = Linear.ofRingMorphism (baseCenterHom f) := rfl
 
 end AlgebraicGeometry.Scheme.Modules
 
@@ -74,7 +102,7 @@ structure induced from all scheme modules. -/
 theorem baseLinear_def (f : X ⟶ Spec (CommRingCat.of R)) :
     baseLinear f =
       @CategoryTheory.Linear.fullSubcategory X.Modules _ _ R _
-        (Scheme.Modules.baseLinear f) (Scheme.quasiCoherentModuleProperty X) := sorry
+        (Scheme.Modules.baseLinear f) (Scheme.quasiCoherentModuleProperty X) := rfl
 
 /-- A functor of quasicoherent modules is linear over chosen maps to the same affine base
 when it is additive and linear for the scalar structures induced by those maps. -/
@@ -91,19 +119,31 @@ theorem linearOver_iff (x : X ⟶ Spec (CommRingCat.of R))
     LinearOver x y F ↔
       F.Additive ∧
         @Functor.Linear R _ (Scheme.QCoh X) (Scheme.QCoh Y) _ _ _ _
-          (baseLinear x) (baseLinear y) F := sorry
+          (baseLinear x) (baseLinear y) F := by
+  constructor
+  · intro h
+    exact ⟨h.toAdditive, h.toLinear⟩
+  · rintro ⟨h₁, h₂⟩
+    exact { toAdditive := h₁, toLinear := h₂ }
 
 namespace LinearOver
 
 /-- The identity functor is linear over a fixed affine-base structure morphism. -/
 instance id (x : X ⟶ Spec (CommRingCat.of R)) :
-    LinearOver x x (𝟭 (Scheme.QCoh X)) := sorry
+    LinearOver x x (𝟭 (Scheme.QCoh X)) :=
+  { toAdditive := inferInstance
+    toLinear := inferInstance }
 
 /-- A composite of relatively linear functors is relatively linear. -/
 theorem comp (x : X ⟶ Spec (CommRingCat.of R))
     (y : Y ⟶ Spec (CommRingCat.of R)) (z : Z ⟶ Spec (CommRingCat.of R))
     (F : Scheme.QCoh X ⥤ Scheme.QCoh Y) (G : Scheme.QCoh Y ⥤ Scheme.QCoh Z)
-    [LinearOver x y F] [LinearOver y z G] : LinearOver x z (F ⋙ G) := sorry
+    [LinearOver x y F] [LinearOver y z G] : LinearOver x z (F ⋙ G) :=
+  letI : Linear R (Scheme.QCoh X) := baseLinear x
+  letI : Linear R (Scheme.QCoh Y) := baseLinear y
+  letI : Linear R (Scheme.QCoh Z) := baseLinear z
+  { toAdditive := inferInstance
+    toLinear := by infer_instance }
 
 end LinearOver
 

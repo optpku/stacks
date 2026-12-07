@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.YonedaEvaluation.Explicit
@@ -45,7 +39,8 @@ section. -/
 theorem obj (p : S ⥤ C) [p.IsFibered] (U : C) (x : p.Fiber U) :
     (Chosen.functor p U).obj x =
       Functor.Cleavage.SliceSection.cartesian (BasedCategory.ofFunctor p)
-        (Functor.Cleavage.ofIsFibered p) U x := sorry
+        (Functor.Cleavage.ofIsFibered p) U x := by
+  rfl
 
 /-- The chosen cartesian Yoneda section sends a fiber morphism to the selected vertical
 transformation between its slice sections. -/
@@ -54,7 +49,8 @@ theorem map.hom (p : S ⥤ C) [p.IsFibered] {U : C}
     {x y : p.Fiber U} (f : x ⟶ y) :
     ((Chosen.functor p U).map f).hom =
       Functor.Cleavage.SliceSection.natTrans (BasedCategory.ofFunctor p)
-        (Functor.Cleavage.ofIsFibered p) f := sorry
+        (Functor.Cleavage.ofIsFibered p) f := by
+  rfl
 
 end functor
 
@@ -74,38 +70,44 @@ noncomputable def equivalence (p : S ⥤ C) [p.IsFibered] (U : C) :
 section. -/
 @[simp, stacks 0GWI "chosen cartesian Yoneda inverse readout"]
 theorem quasiInverse.inverse (p : S ⥤ C) [p.IsFibered] (U : C) :
-    (quasiInverse p U).inverse = CartesianBasedFunctor.Yoneda.Chosen.functor p U := sorry
+    (quasiInverse p U).inverse = CartesianBasedFunctor.Yoneda.Chosen.functor p U := by
+  rfl
 
 /-- The unit stored by the chosen cartesian Yoneda quasi-inverse is the unit associated to the
 selected cleavage. -/
 @[simp]
 theorem quasiInverse.unitIso (p : S ⥤ C) [p.IsFibered] (U : C) :
     (quasiInverse p U).unitIso =
-      CartesianBasedFunctor.Yoneda.unitIso p (Functor.Cleavage.ofIsFibered p) U := sorry
+      CartesianBasedFunctor.Yoneda.unitIso p (Functor.Cleavage.ofIsFibered p) U := by
+  rfl
 
 /-- The counit stored by the chosen cartesian Yoneda quasi-inverse is the counit associated to the
 selected cleavage. -/
 @[simp]
 theorem quasiInverse.counitIso (p : S ⥤ C) [p.IsFibered] (U : C) :
     (quasiInverse p U).counitIso =
-      CartesianBasedFunctor.Yoneda.counitIso p (Functor.Cleavage.ofIsFibered p) U := sorry
+      CartesianBasedFunctor.Yoneda.counitIso p (Functor.Cleavage.ofIsFibered p) U := by
+  rfl
 
 /-- The forward functor of the chosen cartesian Yoneda equivalence is evaluation. -/
 @[simp]
 theorem equivalence.functor (p : S ⥤ C) [p.IsFibered] (U : C) :
-    (equivalence p U).functor = evaluation p U := sorry
+    (equivalence p U).functor = evaluation p U := by
+  rfl
 
 /-- The inverse functor of the chosen cartesian Yoneda equivalence is the chosen section. -/
 @[simp, stacks 0GWI "chosen cartesian Yoneda equivalence readout"]
 theorem equivalence.inverse (p : S ⥤ C) [p.IsFibered] (U : C) :
-    (equivalence p U).inverse = CartesianBasedFunctor.Yoneda.Chosen.functor p U := sorry
+    (equivalence p U).inverse = CartesianBasedFunctor.Yoneda.Chosen.functor p U := by
+  rfl
 
 /-- The counit retained by the chosen cartesian Yoneda equivalence is the counit associated to the
 selected cleavage. -/
 @[simp]
 theorem equivalence.counitIso (p : S ⥤ C) [p.IsFibered] (U : C) :
     (equivalence p U).counitIso =
-      CartesianBasedFunctor.Yoneda.counitIso p (Functor.Cleavage.ofIsFibered p) U := sorry
+      CartesianBasedFunctor.Yoneda.counitIso p (Functor.Cleavage.ofIsFibered p) U := by
+  rfl
 
 end Chosen
 
@@ -113,7 +115,8 @@ end Chosen
 provided by `Chosen.quasiInverse`. -/
 @[stacks 0GWI "universe-polymorphic cartesian Yoneda equivalence"]
 noncomputable instance evaluation.isEquivalence (p : S ⥤ C) [p.IsFibered] (U : C) :
-    (evaluation p U).IsEquivalence := sorry
+    (evaluation p U).IsEquivalence := by
+  exact (Chosen.equivalence p U).isEquivalence_functor
 
 end CartesianBasedFunctor.Yoneda
 

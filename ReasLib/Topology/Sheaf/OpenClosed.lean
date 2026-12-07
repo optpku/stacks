@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.ExtensionByInitial
@@ -53,8 +47,10 @@ noncomputable def closedPart (U : Opens X) :
 
 /-- The counit `j_! j^{-1} ⟶ 𝟭` for the open part. -/
 noncomputable def openCounit (U : Opens X) : openPart U ⟶ 𝟭 _ :=
-  (TopCat.Sheaf.ExtensionByInitial.Properties.adjunction
-    (C := AddCommGrpCat.{u}) U).counit
+  let adj : TopCat.Sheaf.ExtensionByInitial.functor U ⊣
+      TopCat.Sheaf.pullback AddCommGrpCat.{u} (TopCat.Opens.Subspace.inclusion U) :=
+    TopCat.Sheaf.ExtensionByInitial.Properties.pullbackAdjunction U
+  adj.counit
 
 /-- The unit `𝟭 ⟶ i_* i^{-1}` for the closed part. -/
 noncomputable def closedUnit (U : Opens X) : 𝟭 _ ⟶ closedPart U :=
@@ -188,14 +184,18 @@ private theorem open_counit_stalk_isIso (U : Opens X) (F : X.Sheaf AddCommGrpCat
     (x : TopCat.Opens.Subspace.space U) :
     IsIso ((TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x.val).map
       ((openCounit U).app F).hom) := by
-  let adj := TopCat.Sheaf.ExtensionByInitial.Properties.adjunction
-    (C := AddCommGrpCat.{u}) U
+  let adj : TopCat.Sheaf.ExtensionByInitial.functor U ⊣
+      TopCat.Sheaf.pullback AddCommGrpCat.{u} (TopCat.Opens.Subspace.inclusion U) :=
+    TopCat.Sheaf.ExtensionByInitial.Properties.pullbackAdjunction U
   haveI : IsIso ((TopCat.Sheaf.pullback AddCommGrpCat.{u}
       (TopCat.Opens.Subspace.inclusion U)).map ((openCounit U).app F)) := by
     haveI : IsIso (adj.unit.app
         ((TopCat.Sheaf.pullback AddCommGrpCat.{u}
-          (TopCat.Opens.Subspace.inclusion U)).obj F)) :=
-      (TopCat.Sheaf.ExtensionByInitial.Properties.unitIso U _).isIso_hom
+          (TopCat.Opens.Subspace.inclusion U)).obj F)) := by
+      change IsIso ((TopCat.Sheaf.ExtensionByInitial.Properties.adjunction
+        (C := AddCommGrpCat.{u}) U).unit.app _ ≫
+        (U.isOpenEmbedding.sheafPullbackIso AddCommGrpCat.{u}).inv.app _)
+      infer_instance
     exact IsIso.of_isIso_fac_left (adj.right_triangle_components F)
   exact stalk_isIso_of_pullback_map_isIso (TopCat.Opens.Subspace.inclusion U) _ x
 

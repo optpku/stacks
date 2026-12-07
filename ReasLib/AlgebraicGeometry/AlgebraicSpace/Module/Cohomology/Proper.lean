@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -32,6 +26,7 @@ attribute [local instance 2000] Abelian.toPreadditive Preadditive.preadditiveHas
 
 /-- Cohomology of a coherent module on an algebraic space proper over `Spec A` is a finite
 `A`-module in every natural degree when `A` is Noetherian. -/
+@[stacks 08AS]
 instance cohomologyOver_isFinite
     {A : Type u} [CommRing A] [IsNoetherianRing A] {X : AlgebraicSpace S}
     (σA : Spec (CommRingCat.of A) ⟶ S) (f : X ⟶ ofOver (Over.mk σA)) [Proper f]

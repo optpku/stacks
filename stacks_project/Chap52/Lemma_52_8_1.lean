@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -23,9 +17,9 @@ namespace Ideal.LocalCohomology
 @[stacks 0EFH] #check (Ideal.LocalCohomology.exists_commonAnnihilator_derivedCompletion :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : DerivedCategory.CanonicalClosedPresentation (A := A))
       (h_dualizing :
-        ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+        ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
       (I J : Ideal A) (M : Type u)
       [AddCommGroup M] [Module A M] [Module.Finite A M]
       (p : PrimeSpectrum A) (s d : ℤ)

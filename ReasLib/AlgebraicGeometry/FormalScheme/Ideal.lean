@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Topology.Algebra.Ring.Ideal
 public import ReasLib.RingTheory.Topology.Adic.Complete
 public import ReasLib.RingTheory.Topology.IdealSystem
 public import ReasLib.AlgebraicGeometry.FormalScheme.Size
@@ -50,6 +45,19 @@ structure IdealSheafData (X : FormalScheme.{u}) where
     (f : (X.presheaf.obj (op U.1) : Type u)),
     (∀ (V : X.affineOpens) (hV : 𝒰 V),
       (X.presheaf.map (homOfLE (hle V hV)).op).val f ∈ ideal V) → f ∈ ideal U
+
+/-- The ideal sheaf on an affine open is cut out by its ideal of sections.
+Extension along restriction is completed: formal affine sections are inverse limits.
+For open section ideals this is the ideal of the corresponding affine quotient.
+This is an additional property, not a condition on arbitrary ideal-sheaf data. -/
+def IdealSheafData.IsCutOutOn {X : FormalScheme.{u}} (I : IdealSheafData X)
+    (U : X.affineOpens) : Prop :=
+  ∀ (V : X.affineOpens) (h : V.1 ≤ U.1),
+    I.ideal V = ((I.ideal U).map (X.presheaf.map (homOfLE h).op).val).closure
+
+/-- The ideal sheaf is cut out by sections on every affine open. -/
+def IdealSheafData.IsCutOut {X : FormalScheme.{u}} (I : IdealSheafData X) : Prop :=
+  ∀ U : X.affineOpens, I.IsCutOutOn U
 
 /-- Construct ideal-sheaf data from an affine-open family of ideals together
 with the restriction-compatibility of an ideal sheaf. -/
@@ -152,10 +160,11 @@ theorem isIdealOfDefinition_iff {X : FormalScheme.{u}} (I : IdealSheafData X) :
   Iff.rfl
 
 /-- Being an ideal of definition may be checked on the members of an affine
-open covering. -/
+open covering, provided the ideal is cut out there by affine sections. -/
 theorem isIdealOfDefinition_iff_affineCover {X : FormalScheme.{u}}
     (I : IdealSheafData X) {ι : Type u} (𝒰 : ι → X.affineOpens)
-    (hcover : ⨆ i, (𝒰 i).1 = ⊤) :
+    (hcover : ⨆ i, (𝒰 i).1 = ⊤)
+    (hcut : ∀ i, I.IsCutOutOn (𝒰 i)) :
     IsIdealOfDefinition I ↔
       ∀ i, TopologicalRing.Ideal.IsIdealOfDefinition (I.ideal (𝒰 i)) :=
   sorry

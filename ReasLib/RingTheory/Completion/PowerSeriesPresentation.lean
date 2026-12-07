@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -21,8 +15,8 @@ import Mathlib.Tactic.CrossRefAttribute
 # Power Series Presentations of Complete Local Homomorphisms
 
 A local homomorphism of Noetherian complete local rings admits compatible power series
-presentations.  The coefficient rings are fields in equal characteristic and Cohen rings in mixed
-characteristic.  The comparison map is flat and has regular closed fiber.
+presentations.  The coefficient rings are fields in residue characteristic zero and Cohen rings in
+positive residue characteristic.  The comparison map is flat and has regular closed fiber.
 
 @stack 07NN
 -/
@@ -37,14 +31,14 @@ universe u
 /-- Lemma 15.39.3 (Stacks `07NN`): a local homomorphism `A → B` of Noetherian complete local
 rings has a commutative surjective presentation by finite-variable power series rings.  A regular
 system of parameters on the source maps to part of one on the target, and the comparison map is
-flat with regular closed fiber.  The coefficient rings are fields in equal characteristic and
+flat with regular closed fiber.  The coefficient rings are fields in residue characteristic zero and
 Cohen rings in positive residue characteristic. -/
 @[stacks 07NN "compatible power series presentation"]
 theorem exists_powerSeries_presentation_of_localHom_completeLocal
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) [IsNoetherianRing A] [IsNoetherianRing B]
     [IsCompleteLocalRing A] [IsCompleteLocalRing B] [IsLocalHom f] :
-    (∃ _ : ringChar A = ringChar (ResidueField A),
+    (∃ _ : ringChar (ResidueField A) = 0,
       ∃ (σ τ : Type u) (_ : Finite σ) (_ : Finite τ)
         (K L : Type u) (_ : Field K) (_ : Field L),
         let P := MvPowerSeries σ K
@@ -70,7 +64,7 @@ theorem exists_powerSeries_presentation_of_localHom_completeLocal
           let P := MvPowerSeries σ R₀
           let Q := MvPowerSeries τ S₀
           ∃ (rToA : P →+* A) (sToB : Q →+* B) (rToS : P →+* Q),
-            -- Local instance justification (instance diamond): orient the mixed-characteristic
+            -- Local instance justification (instance diamond): orient the positive-residue-characteristic
             -- comparison algebra by the chosen vertical map only inside this branch.
             let _ : Algebra P Q := rToS.toAlgebra
             Function.Surjective rToA ∧

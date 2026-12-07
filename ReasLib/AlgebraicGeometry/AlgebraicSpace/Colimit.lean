@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeEmbedding
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeFunctor
 public import ReasLib.AlgebraicGeometry.Scheme.Etale.CartesianSystem
 
 /-!
@@ -29,7 +23,7 @@ universe u v
 namespace AlgebraicGeometry.AlgebraicSpace
 
 /-- A scheme colimit satisfying the étale base-change and descent criteria is also a colimit in
-algebraic spaces after applying `schemeFunctor`. -/
+algebraic spaces after applying `ofOverFunctor`. -/
 theorem isColimit_ofOver {J : Type v} [Category.{v} J] [Small.{u} J] {S : Scheme.{u}}
     (D : J ⥤ Over S) (c : Cocone D)
     (hc : IsColimit ((Over.forget S).mapCocone c))
@@ -39,7 +33,7 @@ theorem isColimit_ofOver {J : Type v} [Category.{v} J] [Small.{u} J] {S : Scheme
     (h_ess : ∀ U : Scheme.CartesianEtaleSystem D,
       (∀ i, AlgebraicGeometry.IsSeparated (U.π.app i)) →
         Scheme.IsInEtaleEssImage c U) :
-    Nonempty (IsColimit ((schemeFunctor S).mapCocone c)) :=
+    Nonempty (IsColimit ((ofOverFunctor S).mapCocone c)) :=
   sorry
 
 end AlgebraicGeometry.AlgebraicSpace

@@ -1,14 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
-public import ReasLib.AlgebraicGeometry.RingedSpace.IdealSubobject.LocalGeneration
-public import ReasLib.AlgebraicGeometry.Scheme.IdealSubobject
+public import ReasLib.AlgebraicGeometry.Scheme.IdealSubobject.IdealSheafData
 
 /-!
 # Quasi-coherent ideal subobjects
@@ -33,11 +26,37 @@ theorem isLocallyGeneratedBySections_iff_isQuasicoherent
     (I : Scheme.IdealSubobject X) :
     I.IsLocallyGeneratedBySections ↔ I.toModule.IsQuasicoherent := sorry
 
+/-- The affine-section construction applied to a quasi-coherent ideal subobject. -/
+def toIdealSheafDataOfQuasicoherent (I : Scheme.IdealSubobject X)
+    (hI : I.toModule.IsQuasicoherent) : X.IdealSheafData :=
+  toIdealSheafData I ((isLocallyGeneratedBySections_iff_isQuasicoherent I).mpr hI)
+
+@[simp]
+theorem toIdealSheafDataOfQuasicoherent_ideal (I : Scheme.IdealSubobject X)
+    (hI : I.toModule.IsQuasicoherent) (U : X.affineOpens) :
+    (toIdealSheafDataOfQuasicoherent I hI).ideal U = affineSectionIdeal I U := rfl
+
+@[simp]
+theorem toIdealSheafDataOfQuasicoherent_toSubobject (I : Scheme.IdealSubobject X)
+    (hI : I.toModule.IsQuasicoherent) :
+    (toIdealSheafDataOfQuasicoherent I hI).toSubobject = I :=
+  toIdealSheafData_toSubobject I
+    ((isLocallyGeneratedBySections_iff_isQuasicoherent I).mpr hI)
+
+/-- Inclusion is preserved and reflected on the quasi-coherent subclass. -/
+theorem toIdealSheafDataOfQuasicoherent_le_iff (I K : Scheme.IdealSubobject X)
+    (hI : I.toModule.IsQuasicoherent) (hK : K.toModule.IsQuasicoherent) :
+    toIdealSheafDataOfQuasicoherent I hI ≤ toIdealSheafDataOfQuasicoherent K hK ↔ I ≤ K :=
+  toIdealSheafData_le_iff I K
+    ((isLocallyGeneratedBySections_iff_isQuasicoherent I).mpr hI)
+    ((isLocallyGeneratedBySections_iff_isQuasicoherent K).mpr hK)
+
 /-- A locally generated ideal subobject of a scheme is represented by ideal-sheaf data. -/
 @[stacks 01QQ]
 theorem exists_idealSheafData_of_isLocallyGeneratedBySections
     (I : Scheme.IdealSubobject X) (hI : I.IsLocallyGeneratedBySections) :
-    ∃ J : X.IdealSheafData, J.toSubobject = I := sorry
+    ∃ J : X.IdealSheafData, J.toSubobject = I :=
+  ⟨toIdealSheafData I hI, toIdealSheafData_toSubobject I hI⟩
 
 /-- An ideal subobject identified with the kernel ideal of a closed immersion is
 quasi-coherent. -/
@@ -67,6 +86,32 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- The module sheaf represented by ideal-sheaf data on a scheme is quasi-coherent. -/
 theorem toModule_isQuasicoherent {X : Scheme.{u}} (I : X.IdealSheafData) :
-    I.toModule.IsQuasicoherent := sorry
+    I.toModule.IsQuasicoherent :=
+  Scheme.IdealSubobject.isQuasicoherent_of_eq_kernelIdealSubobject
+    I.toSubobject I.subschemeι rfl
+
+/-- Ideal-sheaf data classify precisely the quasi-coherent ideal subobjects,
+with their usual inclusion order. Both directions use the canonical constructions. -/
+def orderIsoQuasicoherent (X : Scheme.{u}) :
+    X.IdealSheafData ≃o
+      {I : Scheme.IdealSubobject X // I.toModule.IsQuasicoherent} where
+  toFun J := ⟨J.toSubobject, J.toModule_isQuasicoherent⟩
+  invFun I := Scheme.IdealSubobject.toIdealSheafDataOfQuasicoherent I.1 I.2
+  left_inv J := toSubobject_toIdealSheafData J
+    ((Scheme.IdealSubobject.isLocallyGeneratedBySections_iff_isQuasicoherent
+      J.toSubobject).mpr J.toModule_isQuasicoherent)
+  right_inv I := Subtype.ext
+    (Scheme.IdealSubobject.toIdealSheafDataOfQuasicoherent_toSubobject I.1 I.2)
+  map_rel_iff' := toSubobject_le_toSubobject_iff _ _
+
+@[simp]
+theorem orderIsoQuasicoherent_apply (X : Scheme.{u}) (J : X.IdealSheafData) :
+    ((orderIsoQuasicoherent X) J).1 = J.toSubobject := rfl
+
+@[simp]
+theorem orderIsoQuasicoherent_symm_apply (X : Scheme.{u})
+    (I : {I : Scheme.IdealSubobject X // I.toModule.IsQuasicoherent}) :
+    (orderIsoQuasicoherent X).symm I =
+      Scheme.IdealSubobject.toIdealSheafDataOfQuasicoherent I.1 I.2 := rfl
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.FormalCompletion.Comparison
@@ -62,7 +56,7 @@ theorem globalSectionsTensorLimit_isPerfect
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hE : RingedSpace.ModuleDerived.IsPerfect E) :
     let K : DerivedCategory X.Modules :=
-      ((@Functor.rightAdjoint _ _ _ _ (ModuleDerived.Quasicoherent.inclusion X)
+      ((inclusionCoheratorOfIsLeftAdjoint X
         (@inclusionIsLeftAdjoint X
           (Scheme.Hom.compactSpace_of_finitePresentation f)
           (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).obj Klim).obj
@@ -121,7 +115,7 @@ theorem globalSectionsTensorLimitBaseChangeMap_isIso
       (RingedSpace.Modules (Xn n).toRingedSpace) _ _ _ _ _ _ _)
     (n : ℕ) :
     let K : DerivedCategory X.Modules :=
-      ((@Functor.rightAdjoint _ _ _ _ (ModuleDerived.Quasicoherent.inclusion X)
+      ((inclusionCoheratorOfIsLeftAdjoint X
         (@inclusionIsLeftAdjoint X
           (Scheme.Hom.compactSpace_of_finitePresentation f)
           (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).obj Klim).obj
@@ -170,7 +164,7 @@ theorem globalHomLimit_isPerfect
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hE : RingedSpace.ModuleDerived.IsPerfect E) :
     let K : DerivedCategory X.Modules :=
-      ((@Functor.rightAdjoint _ _ _ _ (ModuleDerived.Quasicoherent.inclusion X)
+      ((inclusionCoheratorOfIsLeftAdjoint X
         (@inclusionIsLeftAdjoint X
           (Scheme.Hom.compactSpace_of_finitePresentation f)
           (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).obj Klim).obj
@@ -228,7 +222,7 @@ theorem globalHomLimitBaseChangeMap_isIso
       (RingedSpace.ModuleDerived.monoidalCategory (Xn n).toRingedSpace))
     (n : ℕ) :
     let K : DerivedCategory X.Modules :=
-      ((@Functor.rightAdjoint _ _ _ _ (ModuleDerived.Quasicoherent.inclusion X)
+      ((inclusionCoheratorOfIsLeftAdjoint X
         (@inclusionIsLeftAdjoint X
           (Scheme.Hom.compactSpace_of_finitePresentation f)
           (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).obj Klim).obj

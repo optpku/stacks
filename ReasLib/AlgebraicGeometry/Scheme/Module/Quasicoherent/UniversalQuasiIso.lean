@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pullback
@@ -17,14 +11,6 @@ open AlgebraicGeometry
 noncomputable section
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.QCoh.pullback
-
-/-- Pullback of quasicoherent modules along a scheme morphism is additive. -/
-instance additive {X Y : Scheme.{u}} (f : Y ⟶ X) :
-    (Scheme.QCoh.pullback f).Additive := sorry
-
-end AlgebraicGeometry.Scheme.QCoh.pullback
 
 namespace AlgebraicGeometry.Scheme.QCoh
 

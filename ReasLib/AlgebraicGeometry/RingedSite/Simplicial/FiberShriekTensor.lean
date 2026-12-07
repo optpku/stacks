@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Simplicial.FiberCartesian
@@ -60,7 +54,6 @@ private def mapExactAdjunction {X Y : RingedSite.{u, v, w}} [UnivLE.{max u v, w}
 
 variable (C : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (C.obj n))
 variable [IsFiberwiseSite C J]
-variable [UnivLE.{max u v, w}]
 variable [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
 variable [HasSheafify (topology C J) (Type w)]
 variable [∀ n, ∀ P : (C.obj (op n))ᵒᵖ ⥤ Type w,
@@ -80,23 +73,33 @@ variable [∀ n, (SheafOfModules.restrictScalars.{w}
 variable [∀ {m n : SimplexCategory} (φ : m ⟶ n),
     (SheafOfModules.restrictScalars.{w}
       (fiberRingedToposMap C J (Sheaf.ringSheafOfComm O) φ).structureMap).IsRightAdjoint]
-variable [∀ n, ToposHom.HasModulePullbackDerived
-    (fiberStageMorphism C J (Sheaf.ringSheafOfComm O) n)]
-variable [∀ {m n : SimplexCategory} (φ : m ⟶ n),
-    ToposHom.HasModulePullbackDerived
-      (fiberRingedToposMap C J (Sheaf.ringSheafOfComm O) φ)]
 variable [(topology C J).WEqualsLocallyBijective AddCommGrpCat.{w}]
 variable [∀ n, ((J n).toGrothendieck).WEqualsLocallyBijective AddCommGrpCat.{w}]
 
 /-- Geometric restriction with the restricted structure sheaf is an exact module functor. -/
 def componentExact (n : SimplexCategory) :
     SheafOfModules.{w} (Sheaf.ringSheafOfComm O) ⥤ₑ
-      SheafOfModules.{w} (fiberComponentRingSheaf C J (Sheaf.ringSheafOfComm O) n) :=
-  ⟨moduleComponent C J (Sheaf.ringSheafOfComm O) n,
+      SheafOfModules.{w} (fiberComponentRingSheaf C J (Sheaf.ringSheafOfComm O) n) := by
+  letI : (SheafOfModules.restrictScalars.{w}
+      (Cocontinuous.restrictionMorphism
+        (fiberTotalRingedSite C J (Sheaf.ringSheafOfComm O))
+        (J (op n)).toGrothendieck (ι C (op n))).structureMap).IsRightAdjoint := by
+    change (SheafOfModules.restrictScalars.{w}
+      (fiberStageMorphism C J (Sheaf.ringSheafOfComm O) n).structureMap).IsRightAdjoint
+    infer_instance
+  exact ⟨moduleComponent C J (Sheaf.ringSheafOfComm O) n,
     @ToposHom.IsFlat.pullback_exact _ _ inferInstance inferInstance
       (fiberStageMorphism C J (Sheaf.ringSheafOfComm O) n) inferInstance
       (Cocontinuous.restrictionMorphism_isFlat
         (fiberTotalRingedSite C J (Sheaf.ringSheafOfComm O)) (J (op n)).toGrothendieck (ι C (op n)))⟩
+
+variable [UnivLE.{max u v w, w}]
+variable [UnivLE.{max u v, w}]
+variable [∀ n, ToposHom.HasModulePullbackDerived
+    (fiberStageMorphism C J (Sheaf.ringSheafOfComm O) n)]
+variable [∀ {m n : SimplexCategory} (φ : m ⟶ n),
+    ToposHom.HasModulePullbackDerived
+      (fiberRingedToposMap C J (Sheaf.ringSheafOfComm O) φ)]
 
 /-- Exact restriction on derived categories agrees canonically with total left-derived restriction. -/
 def derivedComponentIso (n : SimplexCategory) :

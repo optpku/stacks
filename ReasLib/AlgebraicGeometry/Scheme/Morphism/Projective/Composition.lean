@@ -1,20 +1,21 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Basic
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Segre
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
+import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Comparison
+import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.QuasiProjective.Composition
 
 /-!
 # Composition of projective scheme morphisms
 
-This file collects the composition APIs for projective, H-projective, and locally projective
-morphisms.
+This file collects the composition APIs for projective and H-projective morphisms.
+
+Locally projective morphisms are not stable under composition, even over an affine,
+Noetherian final target. In the Hironaka example of Stacks, Tags 08J0 and 08J1,
+`V → ℙ³_ℂ` is locally projective and `ℙ³_ℂ → Spec ℂ` is projective, but `V → Spec ℂ`
+is not projective. Since `Spec ℂ` has only one nonempty open, the composite is not
+locally projective either.
 -/
 
 @[expose] public section
@@ -34,7 +35,11 @@ theorem Projective.comp
     {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     [CompactSpace Z] [QuasiSeparatedSpace Z]
     (hf : Projective f) (hg : Projective g) :
-    Projective (f ≫ g) := sorry
+    Projective (f ≫ g) := by
+  letI : IsProper f := hf.isProper
+  letI : IsProper g := hg.isProper
+  exact (projective_iff_quasiProjective_and_isProper (f ≫ g)).2
+    ⟨QuasiProjective.comp hf.toQuasiProjective hg.toQuasiProjective, inferInstance⟩
 
 /-- Typeclass form of projective composition over a quasi-compact, quasi-separated target. -/
 instance projective_comp
@@ -52,30 +57,16 @@ instance hProjective_isStableUnderComposition :
 theorem HProjective.comp
     {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : HProjective f) (hg : HProjective g) :
-    HProjective (f ≫ g) := sorry
+    HProjective (f ≫ g) :=
+  MorphismProperty.comp_mem (@HProjective) f g hf hg
 
 /-- Typeclass form of closure of H-projective morphisms under composition. -/
 @[stacks 01WE, instance]
 theorem hProjective_comp
     {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     [HProjective f] [HProjective g] :
-    HProjective (f ≫ g) := sorry
-
-/-- Locally projective morphisms are stable under composition. -/
-instance locallyProjective_isStableUnderComposition :
-    MorphismProperty.IsStableUnderComposition @LocallyProjective := sorry
-
-/-- The composite of two locally projective morphisms is locally projective. -/
-theorem LocallyProjective.comp
-    {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
-    (hf : LocallyProjective f) (hg : LocallyProjective g) :
-    LocallyProjective (f ≫ g) := sorry
-
-/-- Typeclass form of closure of locally projective morphisms under composition. -/
-instance locallyProjective_comp
-    {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    [LocallyProjective f] [LocallyProjective g] :
-    LocallyProjective (f ≫ g) := sorry
+    HProjective (f ≫ g) :=
+  HProjective.comp inferInstance inferInstance
 
 namespace Projective
 
@@ -83,7 +74,13 @@ namespace Projective
 theorem comp_of_isClosedImmersion
     {X Y S : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ S}
     (hf : IsClosedImmersion f) [Projective g] :
-    Projective (f ≫ g) := sorry
+    Projective (f ≫ g) := by
+  obtain ⟨P, π, ℰ, hfinite, hqc, hrep, i, hi⟩ :=
+    (inferInstance : Projective g).exists_presentation
+  letI : IsClosedImmersion f := hf
+  letI : IsClosedImmersion i := hi.isClosedImmersion
+  refine ⟨⟨P, π, ℰ, hfinite, hqc, hrep, f ≫ i, ?_⟩⟩
+  exact ⟨inferInstance, by rw [Category.assoc, hi.comp_eq]⟩
 
 end Projective
 

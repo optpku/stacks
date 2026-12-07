@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cech.PrincipalOpen.Quotient
@@ -11,6 +5,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.Cech.PrincipalOpen.Quotien
 @[expose] public section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits ComplexShape TopologicalSpace
+open scoped BigOperators
 
 noncomputable section
 
@@ -19,6 +14,22 @@ universe u
 namespace ModuleCech.LocalCohomology
 
 variable {X : Scheme.{u}}
+
+/-- The existing degree-zero module realization is canonically the derived single
+object. Both factors come from termwise functoriality and extension by zero. -/
+def moduleToDerivedSingleIso (ℱ : X.Modules) :
+    (ModuleCech.moduleToDerived X).obj ℱ ≅
+      (DerivedCategory.singleFunctor X.toRingedSpace.Modules 0).obj
+        ((Scheme.Modules.toRingedSpace X).obj ℱ) :=
+  DerivedCategory.Q.mapIso
+      ((embeddingUpNat.extendFunctor X.toRingedSpace.Modules).mapIso
+        ((HomologicalComplex.singleMapHomologicalComplex
+          (Scheme.Modules.toRingedSpace X) (up ℕ) 0).app ℱ)) ≪≫
+    DerivedCategory.Q.mapIso
+      (HomologicalComplex.extendSingleIso embeddingUpNat
+        ((Scheme.Modules.toRingedSpace X).obj ℱ) 0 0 rfl) ≪≫
+    (DerivedCategory.singleFunctorIsoCompQ X.toRingedSpace.Modules 0).symm.app
+      ((Scheme.Modules.toRingedSpace X).obj ℱ)
 
 /-- The degree-`c` cohomology of the principal-open Čech complex after passage to ambient
 ringed-space modules. -/
@@ -36,13 +47,104 @@ theorem cechCohomologyFunctor_obj {c : ℕ} (f : Fin c → Γ(X, ⊤)) (ℱ : X.
 
 /-- The canonical inclusion into `ULift` is strictly monotone. -/
 theorem fullTuple_strictMono (n : ℕ) :
-    StrictMono (fun i : Fin (n + 1) ↦ ULift.up i) := sorry
+    StrictMono (fun i : Fin (n + 1) ↦ ULift.up i) := fun _ _ h ↦ h
 
 /-- The canonical full ordered tuple indexing the top nonzero Čech summand. -/
 def fullTuple (n : ℕ) : OrderedCechIndex (ULift.{u} (Fin (n + 1))) n :=
   OrderEmbedding.ofStrictMono (fun i ↦ ULift.up i) (fullTuple_strictMono n)
 
-/-- The numerator map sends a section to its restriction over the full intersection, with a
+/-- The full ordered tuple in the unlifted finite index type. -/
+def finFullTuple (n : ℕ) : OrderedCechIndex (Fin (n + 1)) n :=
+  OrderEmbedding.ofStrictMono id (fun _ _ h ↦ h)
+
+/-- Remove the universe lift from an ordered Čech tuple; the inverse is entrywise
+`ULift.up`, so the ordering and the positions (hence the signs) are unchanged. -/
+def finTupleEquiv (c n : ℕ) :
+    OrderedCechIndex (ULift.{u} (Fin c)) n ≃ OrderedCechIndex (Fin c) n where
+  toFun σ := OrderEmbedding.ofStrictMono (fun i ↦ (σ i).down) (fun _ _ h ↦ σ.strictMono h)
+  invFun σ := OrderEmbedding.ofStrictMono (fun i ↦ ULift.up (σ i)) (fun _ _ h ↦ σ.strictMono h)
+  left_inv σ := by ext i; rfl
+  right_inv σ := by ext i; rfl
+
+@[simp]
+theorem finTupleEquiv_apply (c n : ℕ)
+    (σ : OrderedCechIndex (ULift.{u} (Fin c)) n) (i : Fin (n + 1)) :
+    finTupleEquiv c n σ i = (σ i).down := rfl
+
+@[simp]
+theorem finTupleEquiv_symm_apply (c n : ℕ)
+    (σ : OrderedCechIndex (Fin c) n) (i : Fin (n + 1)) :
+    (finTupleEquiv c n).symm σ i = ULift.up (σ i) := rfl
+
+/-- Relabelling commutes with deletion without any permutation sign. -/
+@[simp]
+theorem finTupleEquiv_delete (c n : ℕ)
+    (σ : OrderedCechIndex (ULift.{u} (Fin c)) (n + 1)) (j : Fin (n + 2)) :
+    finTupleEquiv c n (σ.delete j) = (finTupleEquiv c (n + 1) σ).delete j := by
+  ext i
+  rfl
+
+/-- The full lifted tuple becomes the identity ordered tuple. -/
+@[simp]
+theorem finTupleEquiv_fullTuple (n : ℕ) :
+    finTupleEquiv (n + 1) n (fullTuple n) = finFullTuple n := by
+  ext i
+  rfl
+
+/-- The full intersection is unchanged by removing the universe lift. -/
+theorem fullIntersection_reindex {n : ℕ} (f : Fin (n + 1) → Γ(X, ⊤)) :
+    TopCat.Presheaf.Cech.intersection
+        (fun i : ULift.{u} (Fin (n + 1)) ↦ X.basicOpen (f i.down))
+        (fullTuple n).toFun =
+      TopCat.Presheaf.Cech.intersection (fun i ↦ X.basicOpen (f i))
+        (finFullTuple n) := rfl
+
+/-- The open indexing the full top Čech summand. -/
+abbrev fullIntersection {n : ℕ} (f : Fin (n + 1) → Γ(X, ⊤)) : X.Opens :=
+  TopCat.Presheaf.Cech.intersection
+    (fun i : ULift.{u} (Fin (n + 1)) ↦ X.basicOpen (f i.down))
+    (fullTuple n).toFun
+
+/-- The product of the equations, restricted to the full intersection. -/
+noncomputable def fullDenominator {n : ℕ} (f : Fin (n + 1) → Γ(X, ⊤)) :
+    RingedSpace.globalSectionsRing
+      (X.toRingedSpace.restrict (fullIntersection f).isOpenEmbedding) :=
+  X.presheaf.map (homOfLE (show
+    (fullIntersection f).isOpenEmbedding.functor.obj ⊤ ≤ ⊤ from le_top)).op
+      (∏ i, f i)
+
+/-- Every equation is invertible on the full intersection, hence so is their product.
+This proof supplies the actual unit used for division, without an unproved invertibility claim. -/
+theorem fullDenominator_isUnit {n : ℕ} (f : Fin (n + 1) → Γ(X, ⊤)) :
+    IsUnit (fullDenominator f) := by
+  let U := fullIntersection f
+  let W := U.isOpenEmbedding.functor.obj ⊤
+  change IsUnit (X.presheaf.map (homOfLE (show W ≤ ⊤ from le_top)).op (∏ i, f i))
+  rw [map_prod]
+  apply IsUnit.prod_iff.mpr
+  intro i _
+  apply X.toRingedSpace.isUnit_of_isUnit_germ
+  intro x hx
+  rw [X.presheaf.germ_res_apply]
+  apply (X.toRingedSpace.mem_basicOpen (f i) x (by trivial)).mp
+  rcases hx with ⟨y, _, rfl⟩
+  exact (show U ≤ X.basicOpen (f i) from
+    iInf_le (fun j : Fin (n + 1) ↦ X.basicOpen (f j)) i) y.property
+
+/-- Division by the product on the full intersection, pushed forward to the ambient space. -/
+noncomputable def fullDenominatorInvMul {n : ℕ}
+    (f : Fin (n + 1) → Γ(X, ⊤)) (ℱ : X.Modules) :
+    AlgebraicGeometry.Scheme.ModuleCech.Ordered.summand
+        (fun i : ULift.{u} (Fin (n + 1)) ↦ X.basicOpen (f i.down)) ℱ n
+        (fullTuple n) ⟶
+      AlgebraicGeometry.Scheme.ModuleCech.Ordered.summand
+        (fun i : ULift.{u} (Fin (n + 1)) ↦ X.basicOpen (f i.down)) ℱ n
+        (fullTuple n) :=
+  (RingedSpace.modulePushforwardFromOpen (fullIntersection f)).map
+    (RingedSpace.globalSectionMul (↑((fullDenominator_isUnit f).unit⁻¹))
+      ((RingedSpace.moduleRestrictionToOpen X.toRingedSpace (fullIntersection f)).obj ℱ))
+
+/-- The numerator map sends a section to `s/(∏ i, f i)` on the full intersection, with a
 separate degree-zero branch for the empty family. -/
 noncomputable def numeratorTerm {c : ℕ} (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) :
     (Scheme.Modules.toRingedSpace X).obj ℱ ⟶
@@ -58,6 +160,7 @@ noncomputable def numeratorTerm {c : ℕ} (f : Fin c → Γ(X, ⊤)) (ℱ : X.Mo
               (TopCat.Presheaf.Cech.intersection
                 (fun i : ULift.{u} (Fin (n + 1)) ↦ X.basicOpen (f i.down))
                 (fullTuple n).toFun)).unit.app ℱ ≫
+          fullDenominatorInvMul f ℱ ≫
           biproduct.ι
             (fun σ : OrderedCechIndex (ULift.{u} (Fin (n + 1))) n ↦
               AlgebraicGeometry.Scheme.ModuleCech.Ordered.summand
@@ -102,8 +205,8 @@ noncomputable def numeratorClass {c : ℕ} (f : Fin c → Γ(X, ⊤)) :
   app ℱ := numeratorClassApp f ℱ
   naturality _ _ φ := numeratorClass_naturality f φ
 
-/-- For a nonempty family, the cycle representative of `numeratorClass` is restriction to the
-summand indexed by the full ordered tuple. -/
+/-- For a nonempty family, the cycle representative of `numeratorClass` is restriction followed by
+division by the product in the summand indexed by the full ordered tuple. -/
 theorem numeratorClass_fullTuple {n : ℕ} (f : Fin (n + 1) → Γ(X, ⊤))
     (ℱ : X.Modules) :
     numeratorCycleApp f ℱ ≫

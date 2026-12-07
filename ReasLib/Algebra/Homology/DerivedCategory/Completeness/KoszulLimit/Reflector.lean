@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness.KoszulLimit
@@ -177,7 +171,7 @@ noncomputable def adjunction
       right_triangle := right_triangle f L eta heta }
 
 /-- The reflector onto derived-complete objects determined by a powered-Koszul comparison unit. -/
-@[stacks 0920 "powered-Koszul derived-completion reflector"]
+@[reducible, stacks 0920 "powered-Koszul derived-completion reflector"]
 noncomputable def reflector
     (L : DerivedCategory (ModuleCat.{u} A) ⥤
       (_root_.DerivedCategory.derivedCompleteObjectProperty.{u, u} I).FullSubcategory)
@@ -185,8 +179,8 @@ noncomputable def reflector
       L ⋙ (_root_.DerivedCategory.derivedCompleteObjectProperty.{u, u} I).ι)
     (heta : ComparisonUnit f L eta) :
     _root_.DerivedCategory.DerivedCompletion.Reflector.{u, u} I where
-  toFullSubcategory := L
-  adjunction := adjunction f L eta heta
+  L := L
+  adj := adjunction f L eta heta
 
 /-- The unit of the powered-Koszul reflector is the supplied canonical comparison
 transformation. -/
@@ -197,6 +191,6 @@ theorem reflector_unit
     (eta : 𝟭 (DerivedCategory (ModuleCat.{u} A)) ⟶
       L ⋙ (_root_.DerivedCategory.derivedCompleteObjectProperty.{u, u} I).ι)
     (heta : ComparisonUnit f L eta) :
-    (reflector f L eta heta).unit = eta := sorry
+    (reflector f L eta heta).unit = eta := rfl
 
 end CategoryTheory.DerivedCategory.KoszulLimit.Reflector

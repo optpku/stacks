@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Finite
@@ -20,7 +14,7 @@ open CategoryTheory CategoryTheory.Limits
 noncomputable section
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A] [_root_.CategoryTheory.Category.{v₂} B]
@@ -28,7 +22,7 @@ variable {A : Type u₁} {B : Type u₂}
 variable (F : A ⥤ B) [F.Additive]
 
 /-- The images of mapped filtration-stage arrows form a decreasing filtration. -/
-theorem imageMap_monotone (X : FilteredObject A) :
+theorem imageMap_monotone (X : DecreasingFilteredObject A) :
     Monotone (fun p : ℤᵒᵈ ↦ imageSubobject (F.map (X.filtration p).arrow)) := by
   intro p q hpq
   simpa only [← F.map_comp, Subobject.ofLE_arrow] using
@@ -38,22 +32,22 @@ theorem imageMap_monotone (X : FilteredObject A) :
 
 /-- Applying an additive functor to a filtered object gives the filtration by images of the
 mapped stage inclusions on the image of its ambient object. -/
-noncomputable def imageMap (X : FilteredObject A) : FilteredObject B :=
-  FilteredObject.mk (F.obj X.obj)
+noncomputable def imageMap (X : DecreasingFilteredObject A) : DecreasingFilteredObject B :=
+  DecreasingFilteredObject.mk (F.obj X.obj)
     { toFun := fun p ↦ imageSubobject (F.map (X.filtration p).arrow)
       monotone' := imageMap_monotone F X }
 
 /-- The ambient object of the image filtration is the functor's value on the ambient object. -/
-@[simp] theorem imageMap_obj (X : FilteredObject A) :
+@[simp] theorem imageMap_obj (X : DecreasingFilteredObject A) :
     (imageMap F X).obj = F.obj X.obj := rfl
 
 /-- Each image-filtration stage is the image of the mapped original stage inclusion. -/
-@[simp] theorem imageMap_stage (X : FilteredObject A) (p : ℤ) :
+@[simp] theorem imageMap_stage (X : DecreasingFilteredObject A) (p : ℤ) :
     (imageMap F X).filtration.stage p =
       imageSubobject (F.map (X.filtration.stage p).arrow) := rfl
 
 /-- Applying an additive functor to a filtered morphism preserves the image filtrations. -/
-theorem imageMapHom_preserves {X Y : FilteredObject A} (f : X ⟶ Y) (p : ℤ) :
+theorem imageMapHom_preserves {X Y : DecreasingFilteredObject A} (f : X ⟶ Y) (p : ℤ) :
     ((imageMap F Y).filtration.stage p).Factors
       (((imageMap F X).filtration.stage p).arrow ≫ F.map f.hom) := by
   change (imageSubobject (F.map (Y.filtration.stage p).arrow)).Factors
@@ -68,26 +62,26 @@ theorem imageMapHom_preserves {X Y : FilteredObject A} (f : X ⟶ Y) (p : ℤ) :
 
 /-- The morphism between image filtrations has the mapped ambient morphism as its underlying
 map. -/
-noncomputable def imageMapHom {X Y : FilteredObject A} (f : X ⟶ Y) :
+noncomputable def imageMapHom {X Y : DecreasingFilteredObject A} (f : X ⟶ Y) :
     imageMap F X ⟶ imageMap F Y :=
   Hom.mk (F.map f.hom) (imageMapHom_preserves F f)
 
 /-- Image-filtration morphisms preserve identities. -/
-theorem imageMapHom_id (X : FilteredObject A) :
+theorem imageMapHom_id (X : DecreasingFilteredObject A) :
     imageMapHom F (𝟙 X) = 𝟙 (imageMap F X) := by
   apply Hom.ext
   change F.map (𝟙 X.obj) = 𝟙 _
   exact F.map_id _
 
 /-- Image-filtration morphisms preserve composition. -/
-theorem imageMapHom_comp {X Y Z : FilteredObject A} (f : X ⟶ Y) (g : Y ⟶ Z) :
+theorem imageMapHom_comp {X Y Z : DecreasingFilteredObject A} (f : X ⟶ Y) (g : Y ⟶ Z) :
     imageMapHom F (f ≫ g) = imageMapHom F f ≫ imageMapHom F g := by
   apply Hom.ext
   change F.map (f.hom ≫ g.hom) = F.map f.hom ≫ F.map g.hom
   exact F.map_comp _ _
 
 /-- The functor taking a filtered object to the images of its mapped filtration stages. -/
-noncomputable def imageMapFunctor : FilteredObject A ⥤ FilteredObject B where
+noncomputable def imageMapFunctor : DecreasingFilteredObject A ⥤ DecreasingFilteredObject B where
   obj := imageMap F
   map := imageMapHom F
   map_id := imageMapHom_id F
@@ -103,7 +97,7 @@ instance imageMapFunctor_additive : (imageMapFunctor F).Additive where
 namespace Finite
 
 /-- Image filtrations of finite filtrations under additive functors remain finite. -/
-theorem imageMap_isFinite {X : FilteredObject A} (hX : X.IsFinite) :
+theorem imageMap_isFinite {X : DecreasingFilteredObject A} (hX : X.IsFinite) :
     (imageMap F X).IsFinite := by
   change IndexedFiltration.IsFinite X.filtration at hX
   change IndexedFiltration.IsFinite (imageMap F X).filtration
@@ -121,8 +115,8 @@ theorem imageMap_isFinite {X : FilteredObject A} (hX : X.IsFinite) :
 
 /-- The restriction of the image-filtration functor to finite filtered objects. -/
 noncomputable def imageMapFunctor : category A ⥤ category B :=
-  ObjectProperty.lift (FilteredObject.IsFinite : ObjectProperty (FilteredObject B))
-    (inclusion A ⋙ FilteredObject.imageMapFunctor F)
+  ObjectProperty.lift (DecreasingFilteredObject.IsFinite : ObjectProperty (DecreasingFilteredObject B))
+    (inclusion A ⋙ DecreasingFilteredObject.imageMapFunctor F)
     (fun X ↦ imageMap_isFinite F X.property)
 
 /-- The finite image-filtration functor computes objects by the general image construction. -/
@@ -139,4 +133,4 @@ instance imageMapFunctor_additive : (imageMapFunctor F).Additive := by
   infer_instance
 
 end Finite
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.RingTheory.LocalRing.Quotient
 
@@ -15,7 +10,7 @@ public import ReasLib.RingTheory.LocalRing.Quotient
 /-!
 # Analytically Unramified Local Rings
 
-This module defines analytically unramified local rings through reducedness of
+This module defines analytically unramified Noetherian local rings through reducedness of
 their maximal-ideal adic completions.
 -/
 
@@ -38,10 +33,10 @@ section
 
 variable (R : Type u) [CommRing R] [IsLocalRing R]
 
-/-- A local ring is analytically unramified when its completion at the maximal ideal
+/-- A Noetherian local ring is analytically unramified when its completion at the maximal ideal
 is reduced. -/
 @[stacks 032X, mk_iff isAnalyticallyUnramified_iff]
-class IsAnalyticallyUnramified : Prop where
+class IsAnalyticallyUnramified [IsNoetherianRing R] : Prop where
   /-- The maximal-ideal adic completion is reduced. -/
   completion_isReduced : IsReduced (AdicCompletion (maximalIdeal R) R)
 
@@ -62,9 +57,9 @@ namespace PrimeSpectrum
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
 
-/-- A prime ideal is analytically unramified when its quotient local ring is
+/-- A prime ideal of a Noetherian local ring is analytically unramified when its quotient is
 analytically unramified. -/
-def IsAnalyticallyUnramified (p : PrimeSpectrum R) : Prop :=
+def IsAnalyticallyUnramified [IsNoetherianRing R] (p : PrimeSpectrum R) : Prop :=
   _root_.IsAnalyticallyUnramified (R ⧸ p.asIdeal)
 
 end PrimeSpectrum

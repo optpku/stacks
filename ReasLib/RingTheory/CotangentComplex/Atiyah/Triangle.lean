@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -46,13 +40,15 @@ open HomologicalComplex
 open AlgebraicTopology
 open Opposite
 open Algebra.CotangentComplex.Atiyah
-open scoped CategoryTheory
+open scoped CategoryTheory Simplicial
 
 noncomputable section
 
 universe u
 
 namespace Algebra.CotangentComplex.Atiyah
+
+open scoped ModuleCat.Algebra
 
 variable {R : Type u} [CommRing R]
 
@@ -486,18 +482,67 @@ instance restrictedExtendCounit_isIso (M : ModuleCat.{u} B) :
     IsIso (restrictedExtendCounit A B M) :=
   sorry
 
+/-- The augmentation of each standard polynomial-resolution term is surjective. -/
+theorem augmentationHom_surjective (n : SimplexCategoryᵒᵖ) :
+    Function.Surjective (augmentationHom A B n) := by
+  have h0 : Function.Surjective (augmentationHom A B (op ⦋0⦌)) := by
+    change Function.Surjective
+      (((Comonad.simplicialResolution.augmentation
+        (CommRingCat.Under.PolynomialResolution.comonad (CommRingCat.of A))).app
+          (op ⦋0⦌)).app (under A B)).right.hom
+    rw [Comonad.simplicialResolution.augmentation.app_zero]
+    intro b
+    refine ⟨CommRingCat.Under.FreeAlgebra.generator (CommRingCat.of A) b, ?_⟩
+    exact congrArg (fun f => f b)
+      ((CommRingCat.Under.FreeAlgebra.adjunction (CommRingCat.of A)).right_triangle_components
+        (under A B))
+  let φ : op ⦋0⦌ ⟶ n := (SimplexCategory.const n.unop ⦋0⦌ 0).op
+  intro b
+  obtain ⟨p, hp⟩ := h0 b
+  refine ⟨termMapHom A B φ p, ?_⟩
+  change ((augmentationHom A B n).comp (termMapHom A B φ)) p = b
+  unfold termMapHom augmentationHom
+  exact (congrArg (fun f => f p)
+    (CommRingCat.Under.CotangentComplex.standardMap_comp_augmentation_hom
+      (CommRingCat.of A) (under A B) φ).symm).trans hp
+
 /-- The inverse comparison `M ⟶ extendScalars (restrictScalars M)`, as a simplicial map. -/
 def restrictedExtendUnit (M : ModuleCat.{u} B) :
     simplicialConstant A B M ⟶
       (extensionDegreewise A B).obj (restrictedModule A B M) := by
   refine {
-    app n :=
-      -- Local instance justification (noncanonical choice): the augmentation P_n → B depends on n and selects the scalar action needed for the explicit tensor map m ↦ 1 ⊗ m.
+    app n := by
       letI : Algebra (standardTerm A B n).right B := (augmentationHom A B n).toAlgebra
-      ModuleCat.ofHom
+      letI : Module B
+          ((ModuleCat.restrictScalars (augmentationHom A B n)).obj (ModuleCat.of B B)) :=
+        inferInstanceAs (Module B B)
+      letI : IsScalarTower (standardTerm A B n).right B
+          ((ModuleCat.restrictScalars (augmentationHom A B n)).obj (ModuleCat.of B B)) :=
+        IsScalarTower.of_algebraMap_smul (fun _ _ => rfl)
+      letI : IsScalarTower (standardTerm A B n).right B (restrictModule A B M n) :=
+        IsScalarTower.of_algebraMap_smul (fun _ _ => rfl)
+      letI : SMulCommClass (standardTerm A B n).right B
+          ((ModuleCat.restrictScalars (augmentationHom A B n)).obj (ModuleCat.of B B)) :=
+        ModuleCat.RestrictScalars.baseSmulCommClass (augmentationHom A B n) (ModuleCat.of B B)
+      change M ⟶ (ModuleCat.extendScalars (augmentationHom A B n)).obj
+        (restrictModule A B M n)
+      refine ModuleCat.ofHom
         { toFun := fun m : M => (1 : B) ⊗ₜ[standardTerm A B n |>.right] m
-          map_add' := ?_
-          map_smul' := ?_ }
+          map_add' := by
+            intro x y
+            exact TensorProduct.tmul_add (R := (standardTerm A B n).right)
+              (M := (ModuleCat.restrictScalars (augmentationHom A B n)).obj (ModuleCat.of B B))
+              (N := restrictModule A B M n) (1 : B) x y
+          map_smul' := by
+            intro b m
+            obtain ⟨p, hp⟩ := augmentationHom_surjective A B n b
+            have h := TensorProduct.smul_tmul (R := (standardTerm A B n).right)
+              (M := (ModuleCat.restrictScalars (augmentationHom A B n)).obj (ModuleCat.of B B))
+              (N := restrictModule A B M n) p (1 : B) m
+            change ((augmentationHom A B n) p • (1 : B)) ⊗ₜ[standardTerm A B n |>.right] m =
+              (1 : B) ⊗ₜ[standardTerm A B n |>.right] ((augmentationHom A B n) p • m) at h
+            rw [hp] at h
+            exact h.symm }
     naturality := fun {X Y} f => ?_
   }
   all_goals sorry

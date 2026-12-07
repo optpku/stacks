@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -92,6 +86,36 @@ variable [HasWeakSheafify (X.p.obj ((toFunctor f).obj y')).left.smallEtaleTopolo
 variable [∀ P : (X.p.obj ((toFunctor f).obj y)).left.Etaleᵒᵖ ⥤ Type (u + 1),
     (smallEtalePullback (X.p.map ((toFunctor f).map ψY)).left).op.HasLeftKanExtension P]
 
+/-- Pullback commutes with reindexing along equalities of the base schemes. -/
+private theorem pullback_transport_obj_eq
+    {U V U₁ V₁ : Scheme.{u}} (hU : U₁ = U) (hV : V₁ = V)
+    (a : U ⟶ V) (b : U₁ ⟶ V₁)
+    (hab : b ≫ eqToHom hV = eqToHom hU ≫ a)
+    [HasWeakSheafify U.smallEtaleTopology (Type (u + 1))]
+    [HasWeakSheafify U₁.smallEtaleTopology (Type (u + 1))]
+    [∀ P : V.Etaleᵒᵖ ⥤ Type (u + 1),
+      (smallEtalePullback a).op.HasLeftKanExtension P]
+    [∀ P : V₁.Etaleᵒᵖ ⥤ Type (u + 1),
+      (smallEtalePullback b).op.HasLeftKanExtension P]
+    (G : Sheaf V₁.smallEtaleTopology (Type (u + 1)))
+    (G' : Sheaf V.smallEtaleTopology (Type (u + 1)))
+    (hG : G'.obj =
+      (eqToIso (congrArg (fun W : Scheme.{u} => Cat.of W.Etale) hV.symm)).hom.toFunctor.op ⋙
+        G.obj)
+    (W : U.Etaleᵒᵖ) :
+    ((EtaleSheaf.pullback a).obj G').obj.obj W =
+      ((EtaleSheaf.pullback b).obj G).obj.obj
+        (op ((eqToIso (congrArg (fun T : Scheme.{u} => Cat.of T.Etale)
+          hU.symm)).hom.toFunctor.obj (unop W))) := by
+  cases hU
+  cases hV
+  have hb : b = a := by simpa using hab
+  subst b
+  have hGG : G' = G := ObjectProperty.FullSubcategory.ext hG
+  subst G'
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Source identification of reindexed `c_{f(ψ)}` on an étale neighborhood of
 `p(y')`. -/
 private theorem restrictSmallEtaleSheaf_inverseImage_comp_app_source_eq
@@ -100,8 +124,17 @@ private theorem restrictSmallEtaleSheaf_inverseImage_comp_app_source_eq
         (restrictSmallEtaleSheaf_reindex f y F)).obj.obj V' =
       ((EtaleSheaf.pullback (X.p.map ((toFunctor f).map ψY)).left).obj
         (restrictSmallEtaleSheaf F ((toFunctor f).obj y))).obj.obj
-          (op (transportEtale f y' (unop V'))) :=
-  sorry
+          (op (transportEtale f y' (unop V'))) := by
+  apply pullback_transport_obj_eq (map_obj_left_eq f y') (map_obj_left_eq f y)
+    (Y.p.map ψY).left (X.p.map ((toFunctor f).map ψY)).left
+  · have h : (X.p.map ((toFunctor f).map ψY)).left =
+        eqToHom (map_obj_left_eq f y') ≫ (Y.p.map ψY).left ≫
+          eqToHom (map_obj_left_eq f y).symm := by
+      simpa only [Functor.comp_obj, Functor.comp_map, Over.comp_left, Over.eqToHom_left] using
+        congrArg Over.Hom.left (Functor.congr_hom (comm f) ψY)
+    rw [h]
+    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  · rfl
 
 /-- Component of the reindexed comparison `c_{f(ψ)}` on an étale neighborhood of
 `p(y')`. -/

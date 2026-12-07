@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
@@ -32,18 +26,25 @@ variable {S : C ⥤ D} {T : D}
 triangle commutes. -/
 theorem exists_hom_left_iff
     (A B : CostructuredArrow S T) (g : A.left ⟶ B.left) :
-    (∃ f : A ⟶ B, f.left = g) ↔ S.map g ≫ B.hom = A.hom := sorry
+    (∃ f : A ⟶ B, f.left = g) ↔ S.map g ≫ B.hom = A.hom := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact CostructuredArrow.w f
+  · intro h
+    exact ⟨CostructuredArrow.homMk g h, rfl⟩
 
 /-- The left component of a costructured-arrow morphism satisfies the defining triangle. -/
 theorem homEquiv.condition
     (A B : CostructuredArrow S T) (f : A ⟶ B) :
-    S.map f.left ≫ B.hom = A.hom := sorry
+    S.map f.left ≫ B.hom = A.hom := CostructuredArrow.w f
 
 /-- Reconstructing a costructured-arrow morphism from its left component recovers the original
 morphism. -/
 theorem homEquiv.leftInverse
     (A B : CostructuredArrow S T) (f : A ⟶ B) :
-    CostructuredArrow.homMk f.left (homEquiv.condition A B f) = f := sorry
+    CostructuredArrow.homMk f.left (homEquiv.condition A B f) = f := by
+  apply CostructuredArrow.hom_ext
+  rfl
 
 /-- Reconstructing and then projecting a compatible left component recovers the original
 subtype element. -/
@@ -52,7 +53,9 @@ theorem homEquiv.rightInverse
     (g : {g : A.left ⟶ B.left // S.map g ≫ B.hom = A.hom}) :
     (⟨(CostructuredArrow.homMk g.1 g.2).left,
         homEquiv.condition A B (CostructuredArrow.homMk g.1 g.2)⟩ :
-      {h : A.left ⟶ B.left // S.map h ≫ B.hom = A.hom}) = g := sorry
+      {h : A.left ⟶ B.left // S.map h ≫ B.hom = A.hom}) = g := by
+  apply Subtype.ext
+  rfl
 
 /-- Costructured-arrow morphisms are canonically equivalent to left-component maps satisfying
 the defining triangle. This is the intrinsic Hom interface; it requires no invertibility
@@ -69,14 +72,14 @@ def homEquiv (A B : CostructuredArrow S T) :
 @[simp]
 theorem homEquiv.apply_val
     (A B : CostructuredArrow S T) (f : A ⟶ B) :
-    ((homEquiv A B) f).1 = f.left := sorry
+    ((homEquiv A B) f).1 = f.left := rfl
 
 /-- The inverse intrinsic Hom equivalence has the supplied compatible map as left component. -/
 @[simp]
 theorem homEquiv.symm_apply_left
     (A B : CostructuredArrow S T)
     (g : {g : A.left ⟶ B.left // S.map g ≫ B.hom = A.hom}) :
-    ((homEquiv A B).symm g).left = g.1 := sorry
+    ((homEquiv A B).symm g).left = g.1 := rfl
 
 noncomputable section
 
@@ -85,7 +88,14 @@ inverse-form equation for the left component. -/
 theorem comp_eq_iff_map_eq
     (A B : CostructuredArrow S T) [IsIso B.hom]
     (g : A.left ⟶ B.left) :
-    S.map g ≫ B.hom = A.hom ↔ S.map g = A.hom ≫ (asIso B.hom).inv := sorry
+    S.map g ≫ B.hom = A.hom ↔ S.map g = A.hom ≫ (asIso B.hom).inv := by
+  constructor
+  · intro h
+    apply (cancel_mono B.hom).1
+    simpa [Category.assoc] using h
+  · intro h
+    rw [h, Category.assoc]
+    simp
 
 /-- Construct a costructured-arrow morphism from an inverse-form equation for its left component.
 Only the target structure map must be invertible. -/
@@ -102,19 +112,23 @@ theorem homMkInv_left
     (A B : CostructuredArrow S T) [IsIso B.hom]
     (g : A.left ⟶ B.left)
     (h : S.map g = A.hom ≫ (asIso B.hom).inv) :
-    (homMkInv A B g h).left = g := sorry
+    (homMkInv A B g h).left = g := rfl
 
 /-- The left component of a costructured-arrow morphism satisfies the inverse-form equation when
 the target structure map is invertible. -/
 theorem homEquivInv.condition
     (A B : CostructuredArrow S T) [IsIso B.hom] (f : A ⟶ B) :
-    S.map f.left = A.hom ≫ (asIso B.hom).inv := sorry
+    S.map f.left = A.hom ≫ (asIso B.hom).inv := by
+  apply (comp_eq_iff_map_eq A B f.left).mp
+  exact CostructuredArrow.w f
 
 /-- Reconstructing a costructured-arrow morphism through the inverse-form interface recovers the
 original morphism. -/
 theorem homEquivInv.leftInverse
     (A B : CostructuredArrow S T) [IsIso B.hom] (f : A ⟶ B) :
-    homMkInv A B f.left (homEquivInv.condition A B f) = f := sorry
+    homMkInv A B f.left (homEquivInv.condition A B f) = f := by
+  apply CostructuredArrow.hom_ext
+  rfl
 
 /-- Projecting a morphism reconstructed from inverse-form data recovers the original subtype
 element. -/
@@ -123,7 +137,9 @@ theorem homEquivInv.rightInverse
     (g : {g : A.left ⟶ B.left // S.map g = A.hom ≫ (asIso B.hom).inv}) :
     (⟨(homMkInv A B g.1 g.2).left,
         homEquivInv.condition A B (homMkInv A B g.1 g.2)⟩ :
-      {h : A.left ⟶ B.left // S.map h = A.hom ≫ (asIso B.hom).inv}) = g := sorry
+      {h : A.left ⟶ B.left // S.map h = A.hom ≫ (asIso B.hom).inv}) = g := by
+  apply Subtype.ext
+  rfl
 
 /-- Formal dual of Lemma 4.42.1 (Stacks 02Y5) (2): costructured-arrow morphisms are canonically
 equivalent to left-component maps satisfying the inverse-form equation when the target structure
@@ -142,14 +158,14 @@ def homEquivInv
 @[simp]
 theorem homEquivInv.apply_val
     (A B : CostructuredArrow S T) [IsIso B.hom] (f : A ⟶ B) :
-    ((homEquivInv A B) f).1 = f.left := sorry
+    ((homEquivInv A B) f).1 = f.left := rfl
 
 /-- The inverse of the inverse-form Hom equivalence has the supplied map as left component. -/
 @[simp]
 theorem homEquivInv.symm_apply_left
     (A B : CostructuredArrow S T) [IsIso B.hom]
     (g : {g : A.left ⟶ B.left // S.map g = A.hom ≫ (asIso B.hom).inv}) :
-    ((homEquivInv A B).symm g).left = g.1 := sorry
+    ((homEquivInv A B).symm g).left = g.1 := rfl
 
 end
 

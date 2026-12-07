@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.AssociatedPoints.Purity
@@ -23,7 +17,9 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules.IsPureAlong
 
 /-- For an elementary étale neighborhood, purity along a fibre is equivalent to coverage of
-the specializing relative associated points by the canonical comparison morphism. -/
+the specializing relative associated points by the canonical comparison morphism, assuming
+that the image of the fibre over the selected neighborhood point covers the associated
+points of the original fibre. -/
 theorem iff_relativeAssassin_subset_range {X S X' : Scheme.{u}} (f : X ⟶ S)
     [Scheme.Hom.FiniteType f] (ℱ : X.Modules) [ℱ.IsQuasicoherent] [ℱ.IsFiniteType]
     (s : S) (U : Scheme.EtaleNeighborhood S s) (hU : U.IsElementary)
@@ -32,7 +28,7 @@ theorem iff_relativeAssassin_subset_range {X S X' : Scheme.{u}} (f : X ⟶ S)
     (hflat : ∀ x : f.fiber s, flatOverAt ℱ f (f.fiberι s x))
     (hpure : ((Scheme.Modules.pullback g).obj ℱ).IsPureAlong f' U.point)
     (hass : ((Scheme.Modules.pullback (f.fiberι s)).obj ℱ).associatedPoints ⊆
-      (f.fiberι s) ⁻¹' Set.range g) :
+      (f.fiberι s) ⁻¹' Set.range (f'.fiberι U.point ≫ g)) :
     ℱ.IsPureAlong f s ↔
       relativeAssassin (pullback.snd f U.toEtale.hom)
           ((Scheme.Modules.pullback (pullback.fst f U.toEtale.hom)).obj ℱ) ∩

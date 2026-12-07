@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded.SingleFunctor
@@ -31,6 +25,11 @@ universe u
 namespace AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus
 
 variable {X Y : RingedSpace.{u}}
+
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_enoughInjectives
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_additive
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_hasDerived
+
 
 /-- The bounded-below cochain map from `G[0]` to the termwise pushforward of `F[0]` induced by an
 `f`-map `G ⟶ f_* F`. -/
@@ -83,6 +82,6 @@ theorem comparison_eq (f : X ⟶ Y) {G : Y.Modules} {F : X.Modules}
               ((CochainComplex.Plus.singleFunctorCompQuotientIso
                 X.Modules 0).hom.app F) ≫
             (DerivedCategory.Plus.singleFunctor.fromHomotopy.iso
-              X.Modules 0).hom.app F) := sorry
+              X.Modules 0).hom.app F) := rfl
 
 end AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus

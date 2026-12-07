@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
@@ -34,6 +28,20 @@ noncomputable def pushforwardIso
       moduleSpecΓFunctor (R := S) ⋙ ModuleCat.restrictScalars φ.hom :=
   Functor.isoWhiskerRight (pushforwardCompModulesSpecToSheafIso φ)
     (TopCat.Sheaf.forget (ModuleCat R) (Spec R) ⋙ (evaluation _ _).obj (.op ⊤))
+
+/-- The pushforward comparison preserves the underlying top-open section. -/
+@[simp]
+theorem pushforwardIso_hom_app_apply {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    (F : (Spec S).Modules)
+    (s : (moduleSpecΓFunctor (R := R)).obj
+      ((Scheme.Modules.pushforward (Spec.map φ)).obj F)) :
+    ((pushforwardIso φ).hom.app F).hom s = s := rfl
+
+/-- The inverse pushforward comparison also preserves the underlying section. -/
+@[simp]
+theorem pushforwardIso_inv_app_apply {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    (F : (Spec S).Modules) (s : (moduleSpecΓFunctor (R := S)).obj F) :
+    ((pushforwardIso φ).inv.app F).hom s = s := rfl
 
 end AlgebraicGeometry.ModuleSpecΓ
 

@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Rees
 
 /-!
 # The categorical universal property of a blowup
@@ -55,11 +49,32 @@ noncomputable def blowupObjectIsTerminal {X X' : Scheme.{u}} (I : X.IdealSheafDa
         m.hom.w
         (IsBlowup.existsUnique_lift (I := I) (f := b) Y.obj.hom Y.property).exists.choose_spec)
 
+/-- A relative Proj/Rees presentation supplies the hypotheses needed by the terminal-object
+construction.  This is the source-facing entry point for the universal property; the preceding
+declaration remains the compatibility wrapper for callers that already have `IsBlowup`. -/
+noncomputable def blowupObjectIsTerminal_of_reesPresentation
+    {X X' : Scheme.{u}} (I : X.IdealSheafData) (b : X' ⟶ X)
+    (P : Scheme.Hom.ReesPresentation b I) :
+    letI : IsBlowup b I := P.isBlowup
+    IsTerminal (blowupObject I b) := by
+  letI : IsBlowup b I := P.isBlowup
+  exact blowupObjectIsTerminal I b
+
 end effectiveCartierPullbackOverCategory
 
 /-- The identity morphism is the blowup in an effective Cartier divisor. -/
 @[stacks 0807 "identity blowup"]
 instance instIsBlowupIdentity (X : Scheme.{u}) (I : X.IdealSheafData)
-    [IsEffectiveCartierDivisor I.subschemeι] : IsBlowup (𝟙 X) I := sorry
+    [IsEffectiveCartierDivisor I.subschemeι] : IsBlowup (𝟙 X) I := by
+  refine
+    { toIsEffectiveCartierDivisor := ?_
+      lift_unique := ?_ }
+  · rw [Scheme.IdealSheafData.comap_id]
+    exact inferInstance
+  · intro Y g hg
+    refine ⟨g, ?_, ?_⟩
+    · simp
+    · intro h hh
+      simpa using hh
 
 end AlgebraicGeometry

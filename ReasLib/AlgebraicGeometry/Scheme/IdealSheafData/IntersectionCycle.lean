@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.IntersectionMultiplicity
@@ -55,7 +49,8 @@ theorem expectedIntersectionDimension_def {k : Type u} [Field k]
 /-- The component-weighted Serre intersection multiplicities have locally finite support
 on the ambient scheme. -/
 theorem intersectionCycleLocallyFiniteSupport [IsLocallyNoetherian X]
-    (V W : X.IdealSheafData) (hproper : Closeds.IntersectProperly V.support W.support) :
+    (V W : X.IdealSheafData) (hproper : Closeds.IntersectProperly V.support W.support)
+    [Scheme.Regular X] :
     LocallyFiniteSupport (fun x : X ↦
       ∑ᶠ Z : irreducibleComponents (V ⊔ W).subscheme,
         @ite ℤ (x = (V ⊔ W).subschemeι (genericPoints.ofComponent Z).1)
@@ -65,7 +60,8 @@ theorem intersectionCycleLocallyFiniteSupport [IsLocallyNoetherian X]
 /-- The intersection cycle of two properly intersecting closed subschemes is the explicit
 sum of their Serre multiplicities at the generic points of the intersection components. -/
 noncomputable def intersectionCycle [IsLocallyNoetherian X]
-    (V W : X.IdealSheafData) (hproper : Closeds.IntersectProperly V.support W.support) :
+    (V W : X.IdealSheafData) (hproper : Closeds.IntersectProperly V.support W.support)
+    [Scheme.Regular X] :
     AlgebraicCycle X ℤ where
   toFun := fun x ↦
     ∑ᶠ Z : irreducibleComponents (V ⊔ W).subscheme,
@@ -80,7 +76,7 @@ noncomputable def intersectionCycle [IsLocallyNoetherian X]
 multiplicities of the intersection components with that ambient generic point. -/
 theorem intersectionCycle_apply [IsLocallyNoetherian X]
     (V W : X.IdealSheafData) (hproper : Closeds.IntersectProperly V.support W.support)
-    (x : X) :
+    (x : X) [Scheme.Regular X] :
     intersectionCycle V W hproper x =
       ∑ᶠ Z : irreducibleComponents (V ⊔ W).subscheme,
         @ite ℤ (x = (V ⊔ W).subschemeι (genericPoints.ofComponent Z).1)

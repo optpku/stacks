@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.FiniteDual
@@ -39,7 +33,8 @@ noncomputable def dualObject {k : Type u} [Field k]
     (K : Dᵇ[SheafOfModules.isCoherent (Over.left U.obj).ringCatSheaf]) :
     Dᵇ[SheafOfModules.isCoherent (Over.left U.obj).ringCatSheaf] :=
   (@Scheme.IsDualizingComplex.boundedDuality U.obj.left inferInstance
-      (D.monoidal (toFiniteTypeOver U)) (D.braided (toFiniteTypeOver U))
+      (D.homotopyTensorDescends (toFiniteTypeOver U))
+        (D.tensorDescends (toFiniteTypeOver U)) (D.isLocalization (toFiniteTypeOver U))
       (D.closed (toFiniteTypeOver U)) (D.omega (toFiniteTypeOver U)).obj.obj
       (D.dualizing (toFiniteTypeOver U)) inferInstance).obj (op K)
 
@@ -56,7 +51,8 @@ theorem dualObject_def {k : Type u} [Field k]
     (K : Dᵇ[SheafOfModules.isCoherent (Over.left U.obj).ringCatSheaf]) :
     dualObject D U K =
       (@Scheme.IsDualizingComplex.boundedDuality U.obj.left inferInstance
-        (D.monoidal (toFiniteTypeOver U)) (D.braided (toFiniteTypeOver U))
+        (D.homotopyTensorDescends (toFiniteTypeOver U))
+        (D.tensorDescends (toFiniteTypeOver U)) (D.isLocalization (toFiniteTypeOver U))
         (D.closed (toFiniteTypeOver U)) (D.omega (toFiniteTypeOver U)).obj.obj
         (D.dualizing (toFiniteTypeOver U)) inferInstance).obj (op K) := sorry
 

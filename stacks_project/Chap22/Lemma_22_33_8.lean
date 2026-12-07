@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.BaseChange.Derived.KFlat
@@ -18,18 +12,19 @@ noncomputable section
 open DifferentialGradedModule.BaseChange
 
 /- Lemma 22.33.8 (0BYZ) (1): for a K-flat cochain DGA `A` over `R`, relative derived
-tensoring along `A ⟶ A ⊗[R] S` is the total right derived functor of `M ↦ M ⊗[R] S`. -/
-section RightDerived
+tensoring along `A ⟶ A ⊗[R] S` is the total left derived functor of `M ↦ M ⊗[R] S`. -/
+section LeftDerived
 
 universe uR uS uA
 
 variable {R : Type uR} {S : Type uS} [CommRing R] [CommRing S] [Algebra R S]
 variable (A : CochainDGAlgebra.{uR, uA} R) (hA : A.IsKFlat)
 
-@[stacks 0BYZ "Lemma 22.33.8 (0BYZ) (1): relative tensor is right-derived base change"]
-#check derivedRightIso (S := S) A hA
+@[stacks 0BYZ "Lemma 22.33.8 (0BYZ) (1): relative tensor is left-derived base change"]
+#check derivedIso (S := S) A
+#check tensorDerived_isLeftDerived (S := S) A
 
-end RightDerived
+end LeftDerived
 
 /- Lemma 22.33.8 (0BYZ) (2): the ordinary restriction-of-scalars square for base change
 commutes on derived categories. -/

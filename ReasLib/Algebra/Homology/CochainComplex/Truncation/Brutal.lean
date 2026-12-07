@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -64,7 +58,7 @@ theorem comparison_f (K : CochainComplex A ℤ) {p q : ℤ} (hpq : p ≤ q) (i :
 /-- The degree component of the stage inclusion is the stupid-filtration subobject inclusion. -/
 @[simp]
 theorem ι_f (K : CochainComplex A ℤ) (p i : ℤ) :
-    (ι K p).f i = (FilteredObject.Stage.toForget p).app (K.stupidFiltration.X i) := sorry
+    (ι K p).f i = (DecreasingFilteredObject.Stage.toForget p).app (K.stupidFiltration.X i) := sorry
 
 /-- The canonical identification of an active stage term with the corresponding term of `K`. -/
 noncomputable abbrev xIso (K : CochainComplex A ℤ) (p i : ℤ) (hpi : p ≤ i) :

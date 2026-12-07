@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -35,10 +29,6 @@ theorem sheafifiedRepresentable_isConstructibleEtaleSet
       HasWeakSheafify (Y.smallEtaleTopology.over V) (Type (u + 1))]
     [HasWeakSheafify X.smallEtaleTopology (Type (u + 1))] :
     CategoryTheory.Sheaf.IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ CategoryTheory.Sheaf.IsFiniteLocallyConstant G)
       (X.smallEtaleTopology.sheafifiedRepresentable
         (MorphismProperty.Over.mk ⊤ j inferInstance)) := sorry
 
@@ -50,11 +40,7 @@ theorem abelianExtensionByZero_constant_isConstructibleEtaleAddCommGrp
       (etaleRestriction j).op.HasLeftKanExtension F]
     [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1}]
     [HasWeakSheafify U.smallEtaleTopology AddCommGrpCat.{u + 1}] :
-    CategoryTheory.Sheaf.IsConstructibleEtaleAddCommGrp
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ CategoryTheory.Sheaf.IsFiniteLocallyConstantAddCommGrp G)
+    CategoryTheory.Sheaf.IsConstructibleEtaleAddCommGrp.{u, u + 1}
       ((abelianExtensionByZero j).obj
         ((constantSheaf U.smallEtaleTopology AddCommGrpCat.{u + 1}).obj
           (.of M))) := sorry
@@ -75,10 +61,6 @@ theorem moduleExtensionByZero_constant_isConstructibleEtaleModule
       (P : Z.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension P] :
     CategoryTheory.Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ CategoryTheory.Sheaf.IsFiniteTypeLocallyConstantModule G)
       ((moduleExtensionByZero j).obj
         ((constantSheaf U.smallEtaleTopology (ModuleCat.{w} Λ)).obj
           (.of Λ M))) := sorry

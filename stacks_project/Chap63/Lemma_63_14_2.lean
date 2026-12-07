@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.CompactSupport.Constructible
@@ -84,11 +78,7 @@ pushforward of the constant étale sheaf of `M` has constructible cohomology. -/
 @[stacks 0GKX] #check (AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek_constantModule_cohomology_isConstructible X (M := M) P :
   AddMonoid.IsTorsion Λ → topologicalKrullDim S < ⊤ →
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            S.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek X P).obj
         ((DerivedCategory.singleFunctor
             (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) (0 : ℤ)).obj
@@ -99,10 +89,6 @@ pushforward of the constant étale sheaf of `M` has constructible cohomology. -/
 #check (AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek.constantModule_homology_isConstructible X (M := M) P :
   AddMonoid.IsTorsion Λ → topologicalKrullDim S < ⊤ → ∀ n : ℤ,
     Sheaf.IsConstructibleEtaleModule
-      (fun {Z} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          S.smallEtaleTopology Z.smallEtaleTopology).obj)
-      (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)
       ((DerivedCategory.homologyFunctor
           (Sheaf S.smallEtaleTopology (ModuleCat.{u} Λ)) n).obj
         ((etaleDerivedLowerShriek X P).obj

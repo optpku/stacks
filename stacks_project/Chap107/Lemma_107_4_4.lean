@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.FormalBranches.Multiplicity
@@ -30,13 +24,12 @@ formal branch equals the multiplicity of its image irreducible component of
     [AlgebraicGeometry.LocallyOfFiniteType x0.structureHom]
     (s : S) (hs : x0.structureHom (closedPoint x0.K) = s)
     [IsGRing (S.presheaf.stalk s)]
-    {τ : TopologicalSpace (AlgebraicGeometry.AlgebraicStack.Points X)}
-    (hτ : AlgebraicGeometry.AlgebraicStack.IsPointsTopology X τ)
     (ξ : GroupoidsOver.FormalObject X)
     [GroupoidsOver.FormalObject.IsVersal ξ]
     (hξ : AlgebraicGeometry.AlgebraicStack.StageOneMarking x0 ξ)
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)),
     Scheme.irreducibleComponentMultiplicity (Spec (CommRingCat.of ξ.base.carrier)) Z =
-      AlgebraicGeometry.AlgebraicStack.irreducibleComponentMultiplicity X τ
-        (AlgebraicGeometry.AlgebraicStack.FormalBranches.toComponent x0 hτ
+      AlgebraicGeometry.AlgebraicStack.irreducibleComponentMultiplicity X
+        (AlgebraicGeometry.AlgebraicStack.FormalBranches.toComponent x0
+          (AlgebraicGeometry.AlgebraicStack.isPointsTopology_pointsTopology X)
           (AlgebraicGeometry.AlgebraicStack.FormalBranches.mk x0 ξ hξ Z)))

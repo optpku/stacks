@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Morphism.IsLevelwiseIso.Base
@@ -43,7 +37,7 @@ compatible levelwise-isomorphic map of Postnikov systems. -/
 noncomputable def isoMk (e : P.base ≅ Q.base)
     (ψ : PostnikovSystem.Morphism P.system Q.system e.hom)
     (hψ : ψ.IsLevelwiseIso) : P ≅ Q :=
-  isoOfComponents { base := e.hom, systemMap := ψ }
+  isoOfComponents { base := e.hom, displayed := ψ }
     (inferInstance : IsIso e.hom) hψ
 
 /-- The base component of the forward map of `isoMk` is the supplied base isomorphism. -/

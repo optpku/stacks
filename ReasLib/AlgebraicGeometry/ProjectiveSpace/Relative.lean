@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Basic
+public import ReasLib.AlgebraicGeometry.ProjectiveSpace.ProjectiveBundle
+public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Twist
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.Basic
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import Mathlib.Tactic.CrossRefAttribute
@@ -70,6 +66,42 @@ noncomputable abbrev ProjectiveSpaceOver.tautologicalSheaf
 @[stacks 01VM "invertibility of the relative projective-space tautological module"]
 theorem ProjectiveSpaceOver.tautologicalSheaf_isInvertible
     {S : Scheme.{u}} {n : ℕ} (P : ProjectiveSpaceOver S n) :
-    Scheme.Modules.Invertible P.tautologicalSheaf := sorry
+    Scheme.Modules.Invertible P.tautologicalSheaf :=
+  Scheme.ProjectiveBundle.tautologicalSheaf_isInvertible P.hom P.isProjectiveBundle
+
+/-- Over an affine base, a chosen relative projective space agrees with the standard
+polynomial `Proj`, including its canonical Serre `O(1)`. The same comparison isomorphism
+respects the structure morphism and pulls `O(1)` back to the tautological sheaf.
+
+This is an existence statement, so it does not select comparison data from a representability
+theorem. No field or Noetherian hypothesis is needed. -/
+@[stacks 01NF "comparison with polynomial Proj and its first twist"]
+theorem ProjectiveSpaceOver.exists_iso_standard_with_twistingSheaf_one
+    (R : Type u) [CommRing R] {n : ℕ}
+    (P : ProjectiveSpaceOver (Spec (CommRingCat.of R)) n) :
+    ∃ e : P.scheme ≅ ProjectiveSpace.scheme R n,
+      e.hom ≫ ProjectiveSpace.toSpec R n = P.hom ∧
+        Nonempty ((Scheme.Modules.pullback e.hom).obj
+          (ProjectiveSpace.twistingSheaf R n 1) ≅ P.tautologicalSheaf) := sorry
+
+/-- The base-change model over `Spec R` has a projective-bundle representation and a
+comparison with polynomial `Proj` that identifies its tautological sheaf with canonical `O(1)`.
+Both the representation and the comparison are asserted in `Prop`, without selecting data. -/
+@[stacks 01NF "base-change projective space and its first twist"]
+theorem ProjectiveSpace.exists_iso_standard_with_twistingSheaf_one
+    (R : Type u) [CommRing R] (n : ℕ) :
+    ∃ hπ : Scheme.ProjectiveBundle.Representation
+        (ProjectiveSpace.toBase n (Spec (CommRingCat.of R)))
+        (ProjectiveSpaceOver.standardModule (Spec (CommRingCat.of R)) n),
+      ∃ e : ProjectiveSpace n (Spec (CommRingCat.of R)) ≅ ProjectiveSpace.scheme R n,
+        e.hom ≫ ProjectiveSpace.toSpec R n =
+            ProjectiveSpace.toBase n (Spec (CommRingCat.of R)) ∧
+          Nonempty ((Scheme.Modules.pullback e.hom).obj
+            (ProjectiveSpace.twistingSheaf R n 1) ≅
+              Scheme.ProjectiveBundle.tautologicalSheaf _ hπ) := by
+  obtain ⟨hπ⟩ :=
+    ProjectiveSpace.toBase_hasProjectiveBundleRepresentation (Spec (CommRingCat.of R)) n
+  exact ⟨hπ, ProjectiveSpaceOver.exists_iso_standard_with_twistingSheaf_one R
+    (ProjectiveSpaceOver.ofRepresentation _ _ hπ)⟩
 
 end AlgebraicGeometry

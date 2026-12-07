@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Trivial
@@ -52,7 +46,7 @@ The trivial crystalline functor sends `U` to the identity thickening `(U, U, ∅
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))),
     Nonempty ((crystallineTrivialFunctor p S I γ h_compatible s X x₀ h_p) ⋙
-      crystallineForgetful S I γ h_compatible s X x₀ h_p ≅ 𝟭 (Over X)))
+      crystallineForgetful S I γ h_compatible X x₀ ≅ 𝟭 (Over X)))
 
 #check (crystallineTrivialFunctor_leftAdjoint : ∀ (p : ℕ) [Fact (Nat.Prime p)]
     (S : Scheme.{u}) (I : S.IdealSheafData)
@@ -65,7 +59,7 @@ The trivial crystalline functor sends `U` to the identity thickening `(U, U, ∅
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))),
     Nonempty (crystallineTrivialFunctor p S I γ h_compatible s X x₀ h_p ⊣
-      crystallineForgetful S I γ h_compatible s X x₀ h_p))
+      crystallineForgetful S I γ h_compatible X x₀))
 
 #check (crystallineTrivialFunctor_obj : ∀ (p : ℕ) [Fact (Nat.Prime p)]
     (S : Scheme.{u}) (I : S.IdealSheafData)

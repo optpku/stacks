@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness.Criteria
@@ -35,10 +29,11 @@ export _root_.DerivedCategory
     isDerivedCompleteWithRespectTo_iff derivedCompleteObjectProperty)
 
 /- Lemma 15.92.1 (Stacks `091P`): the localization map `A → A_f` is an epimorphism of
-commutative rings.  The reusable instance is owned by `ReasLib.RingTheory.Algebra.IsEpi.Localization`.
+commutative rings.  This follows from mathlib's general `Localization.epi` instance.
 -/
 @[stacks 091P "localization-away ring epimorphism"]
-#check @RingHom.localizationAway_epi
+#check (fun {R : Type u} [CommRing R] (f : R) =>
+  (inferInstance : Epi (CommRingCat.ofHom (algebraMap R (Localization.Away f)))))
 
 end CategoryTheory.DerivedCategory
 

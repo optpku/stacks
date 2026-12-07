@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -34,7 +28,13 @@ preserves all small limits. -/
 theorem toSheaf_preservesLimits
     {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
     (𝒪 : Sheaf J RingCat.{max u v}) :
-    PreservesLimits (toSheaf.{max u v} 𝒪) := sorry
+    PreservesLimits (toSheaf.{max u v} 𝒪) := by
+  letI : PreservesLimits (toSheaf.{max u v} 𝒪 ⋙
+      sheafToPresheaf J AddCommGrpCat.{max u v}) := by
+    change PreservesLimits (forget 𝒪 ⋙ PresheafOfModules.toPresheaf 𝒪.obj)
+    infer_instance
+  exact preservesLimits_of_reflects_of_preserves
+    (toSheaf.{max u v} 𝒪) (sheafToPresheaf J AddCommGrpCat.{max u v})
 
 /-- Forgetting a sheaf of modules over a ring sheaf to its underlying additive sheaf
 preserves all small colimits when additive sheafification is available. -/
@@ -44,7 +44,25 @@ theorem toSheaf_preservesColimits
     (𝒪 : Sheaf J RingCat.{max u v})
     [HasWeakSheafify J AddCommGrpCat.{max u v}]
     [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}] :
-    PreservesColimits (toSheaf.{max u v} 𝒪) := sorry
+    PreservesColimits (toSheaf.{max u v} 𝒪) := by
+  let L := PresheafOfModules.sheafification.{max u v} (𝟙 𝒪.obj)
+  let adj := PresheafOfModules.sheafificationAdjunction.{max u v} (𝟙 𝒪.obj)
+  letI : PreservesColimits (L ⋙ toSheaf.{max u v} 𝒪) :=
+    preservesColimits_of_natIso
+      (PresheafOfModules.sheafificationCompToSheaf.{max u v} (𝟙 𝒪.obj)).symm
+  constructor
+  intro K _
+  constructor
+  intro F
+  let c := colimit.cocone (F ⋙ forget 𝒪)
+  let hc := colimit.isColimit (F ⋙ forget 𝒪)
+  letI : PreservesColimit ((F ⋙ forget 𝒪) ⋙ L) (toSheaf.{max u v} 𝒪) :=
+    preservesColimit_of_preserves_colimit_cocone
+      (isColimitOfPreserves L hc)
+      (isColimitOfPreserves (L ⋙ toSheaf.{max u v} 𝒪) hc)
+  let e : F ≅ (F ⋙ forget 𝒪) ⋙ L :=
+    Functor.isoWhiskerLeft F (asIso adj.counit).symm
+  exact preservesColimit_of_iso_diagram (toSheaf.{max u v} 𝒪) e.symm
 
 /-- The forgetful functor from sheaves of modules to additive sheaves is exact. -/
 @[stacks 03DA]
@@ -54,7 +72,9 @@ theorem toSheaf_exact
     [HasWeakSheafify J AddCommGrpCat.{max u v}]
     [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}] :
     exactFunctor (SheafOfModules.{max u v} 𝒪)
-      (Sheaf J AddCommGrpCat.{max u v}) (toSheaf.{max u v} 𝒪) := sorry
+      (Sheaf J AddCommGrpCat.{max u v}) (toSheaf.{max u v} 𝒪) := by
+  rw [exactFunctor_iff]
+  exact ⟨inferInstance, inferInstance⟩
 
 /-- The category of sheaves of modules over a ring sheaf satisfies `AB5` when additive
 sheafification is available. -/
@@ -77,7 +97,7 @@ instance hasSeparator
   ⟨LargeSite.generator J 𝒪, LargeSite.generator_isSeparator J 𝒪⟩
 
 /-- Sheaves of modules over a ring sheaf form a Grothendieck abelian category. -/
-@[stacks 0142, stacks 01DU "Grothendieck-abelian owner"]
+@[stacks 01DU "Grothendieck-abelian owner"]
 instance isGrothendieckAbelian
     {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
     [HasSheafify J AddCommGrpCat.{max u v}]

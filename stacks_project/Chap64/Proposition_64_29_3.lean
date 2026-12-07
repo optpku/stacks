@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CurveDuality
 import StacksCheckRecall
@@ -156,3 +150,11 @@ transports the same derived comparison to the profinite-integer residual group. 
 end FiniteField
 
 end
+
+/- The same full compact comparison also accepts coefficients in Type 0 over any base universe.
+In particular this supplies ZMod n on Scheme.{0}, via the specified coefficient
+and completed-ring transports, including naturality. -/
+@[stacks 03VM]
+#check @SourceFaithful03VM.SmallCoefficients.compactComparison_isIso
+@[stacks 03VM]
+#check @SourceFaithful03VM.SmallCoefficients.compactNaturalIso

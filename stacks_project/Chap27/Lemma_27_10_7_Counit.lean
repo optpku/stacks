@@ -1,23 +1,19 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Presentation
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TensorUnit
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.TwistedGlobalSections
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.CanonicalAlgebra
 
 /-!
 # The twisted-global-sections counit on `Proj`
 
-This file isolates the categorical counit used by Lemma 27.10.7.  The category of graded
-modules and the two functors are explicit parameters until the project has a canonical bundled
-implementation; their object formula is pinned degreewise to the concrete twist-section
-functors below.
+This file records the degree-zero formula for the comparison map of Lemma 27.10.7.
+Its source is the sheaf associated to the actual direct sum of integral twisted sections;
+the standard-open contraction formula specifies the comparison map. The categorical helpers
+below are separate from this concrete formula.
 -/
 
 @[expose] public section
@@ -94,15 +90,15 @@ section Counit
 variable {C D E : Type v} [Category.{u} C] [Category.{u} D] [Category.{u} E]
 
 /-- The canonical counit associated to a graded associated-sheaf/global-sections adjunction. -/
-def counit (associated : C ⥤ D) (twistedSections : D ⥤ C)
+def adjunctionCounit (associated : C ⥤ D) (twistedSections : D ⥤ C)
     (adjunction : associated ⊣ twistedSections) :
     twistedSections ⋙ associated ⟶ 𝟭 D :=
   adjunction.counit
 
-/-- The component of `counit` is the counit component of the supplied adjunction. -/
+/-- The component of `adjunctionCounit` is the counit component of the supplied adjunction. -/
 theorem counit_app (associated : C ⥤ D) (twistedSections : D ⥤ C)
     (adjunction : associated ⊣ twistedSections) (F : D) :
-    (counit associated twistedSections adjunction).app F = adjunction.counit.app F := sorry
+    (adjunctionCounit associated twistedSections adjunction).app F = adjunction.counit.app F := sorry
 
 /-- The degree-zero section map obtained by applying a degree-zero functor to the adjunction
 unit and then identifying the degree-zero part of twisted global sections. -/
@@ -133,38 +129,35 @@ theorem degreeZeroSection_comp_counit (associated : C ⥤ D) (twistedSections : 
     (degreeZeroIso : twistedSections ⋙ degreeZero ≅ globalSections) (F : D) :
     (degreeZeroSection associated twistedSections degreeZero globalSections adjunction
           degreeZeroIso).app (twistedSections.obj F) ≫
-        globalSections.map ((counit associated twistedSections adjunction).app F) =
+        globalSections.map ((adjunctionCounit associated twistedSections adjunction).app F) =
       degreeZeroIso.hom.app F := sorry
 
 end Counit
 
 section Proj
 
-variable {C : Type (u + 1)} [Category.{u} C]
+variable (calA0 : ℕ → Submodule ℤ A) [GradedAlgebra calA0]
 
-/-- For the functor `F ↦ ⨁ n : Int, Γ(Proj calA, F(n))`, the counit from the associated sheaf
-back to `F` induces in degree zero the canonical map obtained from `F(0) ≅ F`.
+/-- For the actual graded module `⨁ n : ℤ, Γ(Proj calA0, F(n))`, the comparison map
+from its associated sheaf to `F` sends a degree-zero global section to that same section
+under the canonical identification `F(0) ≅ F`.
 
-The abstract category `C`, its degree functors, and the adjunction are the narrow interface for
-the presently unavailable bundled category of graded `A`-modules and functorial Proj associated
-sheaf.  The family `pieceIso` fixes every homogeneous piece to the source formula, so the
-comparison map itself is not an input. -/
-theorem counit_degreeZero (P : ProjTwistPresentation calA)
-    (associated : C ⥤ Scheme.QCoh (Proj calA))
-    (twistedSections : Scheme.QCoh (Proj calA) ⥤ C)
-    (piece : Int -> C ⥤
-      ModuleCat (RingedSpace.globalSectionsRing (Proj calA).toRingedSpace))
-    (pieceIso : forall n : Int,
-      twistedSections ⋙ piece n ≅ twistSectionsFunctor calA P n)
-    (adjunction : associated ⊣ twistedSections) (F : Scheme.QCoh (Proj calA)) :
-    (degreeZeroSection associated twistedSections (piece 0)
-          (Scheme.QCoh.inclusion (Proj calA) ⋙
-            RingedSpace.moduleGlobalSectionsFunctor (Proj calA).toRingedSpace)
-          adjunction (pieceIso 0 ≪≫ twistZeroIso calA P)).app (twistedSections.obj F) ≫
-        (Scheme.QCoh.inclusion (Proj calA) ⋙
-            RingedSpace.moduleGlobalSectionsFunctor (Proj calA).toRingedSpace).map
-          ((counit associated twistedSections adjunction).app F) =
-      (pieceIso 0).hom.app F ≫ (twistZeroIso calA P).hom.app F := sorry
+The map `e` uses the explicit same-fraction inverse of `CanonicalAlgebra.unitHom` and the
+right unitor. The data `C` are specified separately for each `F`; functoriality in `F` is a
+separate assertion of 0B5I, beyond this degree-zero formula. -/
+theorem counit_degreeZero (F : (Proj calA0).Modules) [F.IsQuasicoherent]
+    (C : AlgebraicGeometry.ProjTwistedGlobalSections calA0 F)
+    (x : degree calA0 F 0) :
+    letI : Module A (carrier calA0 F) := C.moduleAction
+    letI : SetLike.GradedSMul calA0 (grading calA0 F) := C.gradedAction
+    let e : tensorObj F (Proj.AssociatedModule.twistingSheaf calA0 0) ⟶ F :=
+      (𝟙 F ⊗ₘ Proj.AssociatedModule.CanonicalAlgebra.unitInv calA0) ≫
+        (𝟙 F ⊗ₘ RingedSpace.unitModuleToTensorUnit (Proj calA0).toRingedSpace) ≫
+          (ρ_ F).hom
+    (Scheme.Modules.globalSectionsMap C.counit).hom
+        (Proj.AssociatedModule.degreeZeroToGlobalSections calA0 (grading calA0 F)
+          ⟨DirectSum.lof ℤ ℤ _ 0 x, ⟨x, rfl⟩⟩) =
+      (Scheme.Modules.globalSectionsMap e).hom x := sorry
 
 end Proj
 

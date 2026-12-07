@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.BaseChange
@@ -56,7 +50,9 @@ theorem rightMate_mate
       (fAdj.comp (pullbackPushforwardCohomologyAdjunction g))).symm
         (rightMate g' f' f g sq a a' fAdj f'Adj) =
       map g' f' f g sq :=
-  sorry
+  (conjugateEquiv
+    ((pullbackPushforwardCohomologyAdjunction g').comp f'Adj)
+    (fAdj.comp (pullbackPushforwardCohomologyAdjunction g))).symm_apply_apply _
 
 /-- Invertibility of derived base change transfers canonically to its right-adjoint mate. -/
 noncomputable instance rightMateIsIso
@@ -67,8 +63,9 @@ noncomputable instance rightMateIsIso
     (a : DerivedQCoh Y ⥤ DerivedQCoh X) (a' : DerivedQCoh Y' ⥤ DerivedQCoh X')
     (fAdj : pushforwardCohomologyIn f ⊣ a) (f'Adj : pushforwardCohomologyIn f' ⊣ a')
     [IsIso (map g' f' f g sq)] :
-    IsIso (rightMate g' f' f g sq a a' fAdj f'Adj) :=
-  sorry
+    IsIso (rightMate g' f' f g sq a a' fAdj f'Adj) := by
+  unfold rightMate
+  infer_instance
 
 /-- For a cartesian square of algebraic spaces, Tor independence makes the
 right-adjoint base-change mate invertible. -/
@@ -80,8 +77,9 @@ theorem rightMate_isIso_of_torIndependent
     (a : DerivedQCoh Y ⥤ DerivedQCoh X) (a' : DerivedQCoh Y' ⥤ DerivedQCoh X')
     (fAdj : pushforwardCohomologyIn f ⊣ a) (f'Adj : pushforwardCohomologyIn f' ⊣ a')
     (hTor : TorIndependentOver (Over.mk f) (Over.mk g)) :
-    IsIso (rightMate g' f' f g sq.toCommSq a a' fAdj f'Adj) :=
-  sorry
+    IsIso (rightMate g' f' f g sq.toCommSq a a' fAdj f'Adj) := by
+  letI := map_isIso_of_torIndependent g' f' f g sq hTor
+  infer_instance
 
 section Square
 
@@ -110,7 +108,9 @@ theorem twistedMap_mate :
       (pullbackPushforwardCohomologyAdjunction g'))
         (twistedMap g' f' f g sq a a' fAdj f'Adj hTor) =
       (@asIso _ _ _ _ (rightMate g' f' f g sq.toCommSq a a' fAdj f'Adj)
-        (rightMate_isIso_of_torIndependent g' f' f g sq a a' fAdj f'Adj hTor)).inv := sorry
+        (rightMate_isIso_of_torIndependent g' f' f g sq a a' fAdj f'Adj hTor)).inv := by
+  exact (mateEquiv (pullbackPushforwardCohomologyAdjunction g)
+    (pullbackPushforwardCohomologyAdjunction g')).apply_symm_apply _
 
 end Square
 

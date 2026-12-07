@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Monoidal.Functor
@@ -83,6 +77,16 @@ theorem restrictionComplex_tensorComparison_isIso
       (restriction O U : SheafOfModules.{w} (ringSheaf J O) ⥤
         SheafOfModules.{w} ((ringSheaf J O).over U)) _
       (restrictionMonoidal O U) K L _ _ _) := sorry
+
+-- Pin the canonical totalized tensor through the commutative ring-sheaf presentation.
+-- Instance search on the direct `ringSheaf.over` presentation cannot recover this parameter.
+noncomputable def sliceComplexMonoidal :
+    MonoidalCategory
+      (CochainComplex (SheafOfModules.{w} ((ringSheaf J O).over U)) ℤ) :=
+  inferInstanceAs (MonoidalCategory (CochainComplex
+    (ringedSiteModuleCategory.{max u v, v, w, w} (J.over U) (O.over U)) ℤ))
+
+attribute [local instance] sliceComplexMonoidal
 
 /-- Termwise restriction of unbounded complexes is canonically strong monoidal. -/
 @[stacks 0FRV "strong-monoidal restriction of complexes", implicit_reducible]

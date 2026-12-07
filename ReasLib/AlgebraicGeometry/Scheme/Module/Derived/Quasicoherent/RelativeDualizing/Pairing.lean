@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.RelativeDualizing
@@ -49,10 +43,12 @@ theorem relativeCupProductTrace_curry
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj K.obj)
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj M.obj)
         (structureSheaf Y).obj
-        (@RingedSite.Hom.modulePushforwardDerived.cupProduct _ _
-            (RingedSpace.opensRingedSiteHom f.toShHom) _ _ _ _ _ _ _ _
-            (Functor.Monoidal.toOplaxMonoidal
-              (F := RingedSpace.modulePullbackDerived f.toShHom)) K.obj M.obj ≫
+        (RingedSite.Hom.modulePushforwardDerived.genericCupProductOfComparison
+            (RingedSpace.opensRingedSiteHom f.toShHom)
+            (@Functor.OplaxMonoidal.δ _ _ _ _ _ _
+              (RingedSpace.modulePullbackDerived f.toShHom)
+              (Functor.Monoidal.toOplaxMonoidal
+                (F := RingedSpace.modulePullbackDerived f.toShHom))) K.obj M.obj ≫
           (RingedSpace.moduleDerivedPushforward f.toShHom).map pairing ≫
           (pushforwardCohomologyIn.inclusionIso f).inv.app
             (relativeDualizingComplex f a aAdjunction) ≫
@@ -90,10 +86,12 @@ theorem relativeCupProductTraceCurryIsIso
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj K.obj)
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj M.obj)
         (structureSheaf Y).obj
-        (@RingedSite.Hom.modulePushforwardDerived.cupProduct _ _
-            (RingedSpace.opensRingedSiteHom f.toShHom) _ _ _ _ _ _ _ _
-            (Functor.Monoidal.toOplaxMonoidal
-              (F := RingedSpace.modulePullbackDerived f.toShHom)) K.obj M.obj ≫
+        (RingedSite.Hom.modulePushforwardDerived.genericCupProductOfComparison
+            (RingedSpace.opensRingedSiteHom f.toShHom)
+            (@Functor.OplaxMonoidal.δ _ _ _ _ _ _
+              (RingedSpace.modulePullbackDerived f.toShHom)
+              (Functor.Monoidal.toOplaxMonoidal
+                (F := RingedSpace.modulePullbackDerived f.toShHom))) K.obj M.obj ≫
           (RingedSpace.moduleDerivedPushforward f.toShHom).map pairing ≫
           (pushforwardCohomologyIn.inclusionIso f).inv.app
             (relativeDualizingComplex f a aAdjunction) ≫

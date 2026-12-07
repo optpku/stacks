@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.Views
@@ -34,14 +28,14 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 quasi-isomorphism. -/
 @[stacks 05TW "bounded filtered quasi-isomorphism of a strict filtered-injective resolution"]
 theorem comparison_quasiIso
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)} (R : Resolution K) :
-    FilteredObject.Finite.Plus.QuasiIso C R.comparison := sorry
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} (R : Resolution K) :
+    DecreasingFilteredObject.Finite.Plus.QuasiIso C R.comparison := sorry
 
 /-- The comparison on every graded piece of a strict filtered-injective resolution is an
 ordinary quasi-isomorphism. -/
 @[stacks 05TW "graded-piece quasi-isomorphism of a strict filtered-injective resolution"]
 theorem gradedPieceComparison_quasiIso
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :
     _root_.QuasiIso (R.gradedPieceComparison p).hom := sorry
 
@@ -49,7 +43,7 @@ theorem gradedPieceComparison_quasiIso
 ordinary quasi-isomorphism. -/
 @[stacks 05TW "underlying quasi-isomorphism of a strict filtered-injective resolution"]
 theorem underlyingComparison_quasiIso
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)} (R : Resolution K) :
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} (R : Resolution K) :
     _root_.QuasiIso R.underlyingComparison.hom := sorry
 
 end CochainComplex.FilteredInjectivePlus.Resolution

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Single
@@ -62,7 +56,7 @@ def powDegreeZeroQuotientMap {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) 
 theorem powDegreeZeroQuotientMap_apply {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ)
     (x : (pow f n).X 0) :
     powDegreeZeroQuotientMap f n x =
-      Ideal.Quotient.mk (Ideal.powerSpan f n) ((powDegreeZeroIso f n).hom x) := sorry
+      Ideal.Quotient.mk (Ideal.powerSpan f n) ((powDegreeZeroIso f n).hom x) := rfl
 
 /-- The exact-power Koszul differential entering degree zero is killed by the canonical quotient
 map. -/
@@ -85,7 +79,7 @@ map. -/
 theorem powAugmentationChainMap_f_zero {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
     (powAugmentationChainMap f n).f 0 =
       powDegreeZeroQuotientMap f n ≫
-        (ChainDGAlgebra.degreeZeroIso R (R ⧸ Ideal.powerSpan f n)).inv := sorry
+        (ChainDGAlgebra.degreeZeroIso R (R ⧸ Ideal.powerSpan f n)).inv := rfl
 
 /-- The canonical Koszul augmentation preserves the homogeneous unit. -/
 @[stacks 0GZ4 "unit law for the exact-power Koszul augmentation"]
@@ -115,7 +109,7 @@ def augmentation {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
 /-- The chain map underlying the canonical Koszul augmentation is the explicit single-term map. -/
 @[simp, stacks 0GZ4 "underlying map of the exact-power Koszul augmentation"]
 theorem augmentation_toChainMap {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
-    (augmentation f n).toChainMap = powAugmentationChainMap f n := sorry
+    (augmentation f n).toChainMap = powAugmentationChainMap f n := rfl
 
 /-- The canonical augmentation map on zeroth Koszul homology is a bijection onto the
 finite-power quotient. -/
@@ -139,7 +133,12 @@ def presentation {ι : Type u} (f : ι → R) (n : ℕ) :
 surjective. -/
 @[stacks 0GZ4 "surjectivity of the power-family quotient presentation"]
 theorem presentation_surjective {ι : Type u} (f : ι → R) (n : ℕ) :
-    Function.Surjective (presentation f n) := sorry
+    Function.Surjective (presentation f n) := by
+  intro z
+  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective z
+  obtain ⟨q, hq⟩ := (MvPolynomial.isEmptyAlgEquiv R Empty).surjective p
+  refine ⟨q, ?_⟩
+  simpa [presentation, hq] using hp
 
 end KoszulComplex.PowerQuotient
 
@@ -202,13 +201,86 @@ noncomputable def basis (f : ι → R) (n : ℕ) :
     ((orderedCoordinateBasis (R := R) (ι := ι)).exteriorPower (2 * (d + 1))).map
       (pieceEquiv f n (2 * (d + 1))).symm
 
+-- Reduce parity-restricted multiplication to the homogeneous graded-algebra laws.
+private theorem pieceCast_heq (A : NonnegGradedAlgebra.{u, x} R) {m n : ℕ}
+    (h : m = n) (x : A.piece m) : HEq (A.pieceCast h x) x := by
+  subst h
+  rfl
+
+private theorem pieceCast_mul_heq (A : NonnegGradedAlgebra.{u, x} R) {i j k : ℕ}
+    (h : i = j) (x : A.piece i) (y : A.piece k) :
+    HEq (GradedMonoid.GMul.mul (A.pieceCast h x) y) (GradedMonoid.GMul.mul x y) := by
+  subst h
+  rfl
+
+private theorem mul_pieceCast_heq (A : NonnegGradedAlgebra.{u, x} R) {i j k : ℕ}
+    (h : i = j) (x : A.piece k) (y : A.piece i) :
+    HEq (GradedMonoid.GMul.mul x (A.pieceCast h y)) (GradedMonoid.GMul.mul x y) := by
+  subst h
+  rfl
+
+private theorem evenMul_hom (A : NonnegGradedAlgebra.{u, x} R) (i j : ℕ)
+    (x : A.piece (2 * i)) (y : A.piece (2 * j)) :
+    A.evenMul (A.evenHom i x) (A.evenHom j y) =
+      A.evenHom (i + j) (A.pieceCast (NonnegGradedAlgebra.evenMulDegree i j)
+        (GradedMonoid.GMul.mul x y)) := by
+  simp [NonnegGradedAlgebra.evenMul, NonnegGradedAlgebra.evenMulTermMap]
+
+private theorem evenMul_comm (A : NonnegGradedAlgebra.{u, x} R) (x y : A.evenPart) :
+    A.evenMul x y = A.evenMul y x := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | add x y hx hy => simp [map_add, LinearMap.add_apply, hx, hy]
+  | of i x =>
+    induction y using DirectSum.induction_on with
+    | zero => simp
+    | add y z hy hz => simp [map_add, LinearMap.add_apply, hy, hz]
+    | of j y =>
+      change A.evenMul (A.evenHom i x) (A.evenHom j y) =
+        A.evenMul (A.evenHom j y) (A.evenHom i x)
+      rw [evenMul_hom, evenMul_hom]
+      apply DirectSum.of_eq_of_gradedMonoid_eq
+      apply Sigma.ext (Nat.add_comm i j)
+      have hs : (-1 : R) ^ ((2 * i) * (2 * j)) = 1 := by
+        simp [Nat.mul_assoc, pow_mul]
+      have h := DirectSum.Graded.IsCommutative.mul_comm (R := R) (A := A.piece)
+        (2 * i) (2 * j) x y
+      rw [hs, one_smul] at h
+      exact (pieceCast_heq A _ _).trans
+        ((heq_of_eq h).trans ((cast_heq _ _).trans (pieceCast_heq A _ _).symm))
+
+private theorem evenMul_assoc (A : NonnegGradedAlgebra.{u, x} R) (x y z : A.evenPart) :
+    A.evenMul (A.evenMul x y) z = A.evenMul x (A.evenMul y z) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | add x x' hx hx' => simp [map_add, LinearMap.add_apply, hx, hx']
+  | of i x =>
+    induction y using DirectSum.induction_on with
+    | zero => simp
+    | add y y' hy hy' => simp [map_add, LinearMap.add_apply, hy, hy']
+    | of j y =>
+      induction z using DirectSum.induction_on with
+      | zero => simp
+      | add z z' hz hz' => simp [map_add, LinearMap.add_apply, hz, hz']
+      | of k z =>
+        change A.evenMul (A.evenMul (A.evenHom i x) (A.evenHom j y)) (A.evenHom k z) =
+          A.evenMul (A.evenHom i x) (A.evenMul (A.evenHom j y) (A.evenHom k z))
+        simp only [evenMul_hom]
+        apply DirectSum.of_eq_of_gradedMonoid_eq
+        apply Sigma.ext (Nat.add_assoc i j k)
+        exact (pieceCast_heq A _ _).trans ((pieceCast_mul_heq A _ _ _).trans
+          ((Sigma.mk.inj (GradedMonoid.GMonoid.mul_assoc (GradedMonoid.mk (2 * i) x)
+            (GradedMonoid.mk (2 * j) y) (GradedMonoid.mk (2 * k) z))).2.trans
+            ((mul_pieceCast_heq A _ _ _).symm.trans (pieceCast_heq A _ _).symm)))
+
 end Internal
 
 /-- Multiplication on the even part of a powered Koszul algebra is commutative. -/
 theorem evenMul_comm (f : ι → R) (n : ℕ)
     (x y : (ChainDGA.pow f n).nonnegativePart.evenPart) :
     (ChainDGA.pow f n).nonnegativePart.evenMul x y =
-      (ChainDGA.pow f n).nonnegativePart.evenMul y x := sorry
+      (ChainDGA.pow f n).nonnegativePart.evenMul y x := by
+  exact Internal.evenMul_comm (ChainDGA.pow f n).nonnegativePart x y
 
 /-- Multiplication on the even part of a powered Koszul algebra is associative. -/
 theorem evenMul_assoc (f : ι → R) (n : ℕ)
@@ -216,7 +288,8 @@ theorem evenMul_assoc (f : ι → R) (n : ℕ)
     (ChainDGA.pow f n).nonnegativePart.evenMul
         ((ChainDGA.pow f n).nonnegativePart.evenMul x y) z =
       (ChainDGA.pow f n).nonnegativePart.evenMul x
-        ((ChainDGA.pow f n).nonnegativePart.evenMul y z) := sorry
+        ((ChainDGA.pow f n).nonnegativePart.evenMul y z) := by
+  exact Internal.evenMul_assoc (ChainDGA.pow f n).nonnegativePart x y z
 
 /-- The canonical commutativity instance used to fold finite products in the even part. -/
 instance instEvenMulCommutative (f : ι → R) (n : ℕ) :
@@ -231,6 +304,20 @@ instance instEvenMulAssociative (f : ι → R) (n : ℕ) :
   ⟨evenMul_assoc f n⟩
 
 namespace Internal
+
+private theorem evenMul_one (A : NonnegGradedAlgebra.{u, x} R) (x : A.evenPart) :
+    A.evenMul x A.oneEven = x := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of d x =>
+    change A.evenMul (A.evenHom d x) (A.evenHom 0 A.one) = A.evenHom d x
+    simp only [NonnegGradedAlgebra.evenMul, DirectSum.toModule_lof,
+      LinearMap.flip_apply, NonnegGradedAlgebra.evenMulTermMap,
+      LinearMap.compr₂_apply, LinearMap.comp_apply]
+    change A.evenHom d (GradedMonoid.GMul.mul x A.one) = A.evenHom d x
+    exact congrArg (A.evenHom d) (eq_of_heq
+      (Sigma.mk.inj (GradedMonoid.GMonoid.mul_one (GradedMonoid.mk (2 * d) x))).2)
+  | add x y hx hy => simp [map_add, hx, hy]
 
 /-- The scalar-weighted exterior monomial contributed by one internal basis coordinate. -/
 def basisFactor (f : ι → R) (n : ℕ)
@@ -282,12 +369,20 @@ theorem gamma_degree (f : ι → R) (n q d : ℕ)
 /-- The first canonical divided power is the positive-even inclusion. -/
 theorem gamma_one (f : ι → R) (n : ℕ)
     (x : (ChainDGA.pow f n).nonnegativePart.evenPositivePart) :
-    gamma f n 1 x = (ChainDGA.pow f n).nonnegativePart.evenPositiveToEven x := sorry
+    gamma f n 1 x = (ChainDGA.pow f n).nonnegativePart.evenPositiveToEven x := by
+  classical
+  simp only [gamma, Finset.powersetCard_one, Finset.sum_map, Function.Embedding.coeFn_mk,
+    Internal.basisProduct, Finset.fold_singleton, Internal.evenMul_one]
+  unfold Internal.basisFactor
+  rw [← map_sum]
+  congr 1
+  exact (Internal.basis f n).linearCombination_repr x
 
 /-- The zeroth canonical divided power is the graded unit. -/
 theorem gamma_zero (f : ι → R) (n : ℕ)
     (x : (ChainDGA.pow f n).nonnegativePart.evenPositivePart) :
-    gamma f n 0 x = (ChainDGA.pow f n).nonnegativePart.oneEven := sorry
+    gamma f n 0 x = (ChainDGA.pow f n).nonnegativePart.oneEven := by
+  simp [gamma, Internal.basisProduct, Finset.powersetCard_zero]
 
 /-- Products of canonical divided powers satisfy the binomial identity. -/
 theorem gamma_mul (f : ι → R) (stage q p : ℕ)
@@ -344,7 +439,7 @@ def dividedPowers (f : ι → R) (n : ℕ) :
 @[simp, stacks 0GZ4 "evaluation of canonical powered Koszul divided powers"]
 theorem dividedPowers_apply (f : ι → R) (n q : ℕ)
     (x : (ChainDGA.pow f n).nonnegativePart.evenPositivePart) :
-    dividedPowers f n q x = gamma f n q x := sorry
+    dividedPowers f n q x = gamma f n q x := rfl
 
 /-- The canonical divided powers on a powered Koszul stage are compatible with its differential. -/
 @[stacks 0GZ4 "differential compatibility of canonical powered Koszul divided powers"]
@@ -380,7 +475,8 @@ theorem dividedPowers_naturality {ι κ : Type u} [Finite ι] [Finite κ]
     (ChainDGA.Reindex.powIso f e n).hom.nonnegativePart.evenMap
         (dividedPowers f n q x) =
       dividedPowers (fun j ↦ f (e.symm j)) n q
-        ((ChainDGA.Reindex.powIso f e n).hom.nonnegativePart.evenPositiveMap x) := sorry
+        ((ChainDGA.Reindex.powIso f e n).hom.nonnegativePart.evenPositiveMap x) := by
+  exact gamma_naturality f e n q x
 
 end Reindex
 
@@ -399,7 +495,7 @@ def system {ι : Type u} [Finite ι] (f : ι → R) : System f where
 standard exterior-basis divided powers. -/
 @[simp, stacks 0GZ4 "canonical divided powers stored in the powered Koszul system"]
 theorem system_gamma {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
-    (system f).gamma n = Canonical.dividedPowers f n := sorry
+    (system f).gamma n = Canonical.dividedPowers f n := rfl
 
 namespace System
 
@@ -424,7 +520,7 @@ def stage (K : System f) (n : ℕ) : DividedPowerChainAlgebra R where
 Koszul DGA. -/
 @[simp, stacks 0GZ4 "underlying chain DGA of a divided-power Koszul stage"]
 theorem stage_toChainDGAlgebra (K : System f) (n : ℕ) :
-    (K.stage n).toChainDGAlgebra = ChainDGA.pow f n := sorry
+    (K.stage n).toChainDGAlgebra = ChainDGA.pow f n := rfl
 
 /-- The divided-power homomorphism between two exact-power Koszul stages. -/
 @[stacks 0GZ4 "exact-power divided-power Koszul transition"]
@@ -435,18 +531,25 @@ def transition (K : System f) {n m : ℕ} (h : n ≤ m) : K.stage m ⟶ K.stage 
 /-- Forgetting divided powers from an exact-power transition gives the canonical Koszul map. -/
 @[simp, stacks 0GZ4 "underlying map of a divided-power Koszul transition"]
 theorem transition_toChainHom (K : System f) {n m : ℕ} (h : n ≤ m) :
-    (K.transition h).toChainHom = ChainDGA.powMap f h := sorry
+    (K.transition h).toChainHom = ChainDGA.powMap f h := rfl
 
 /-- The exact-power divided-power transition at a fixed exponent is the identity. -/
 @[simp, stacks 0GZ5 "reflexive divided-power Koszul transition"]
 theorem transition_refl (K : System f) (n : ℕ) :
-    K.transition (le_refl n) = 𝟙 (K.stage n) := sorry
+    K.transition (le_refl n) = 𝟙 (K.stage n) := by
+  apply DividedPowerChainAlgebra.Hom.ext_toChainHom
+  change ChainDGA.powMap f (le_refl n) = 𝟙 (ChainDGA.pow f n)
+  exact ChainDGA.powMap_refl f n
 
 /-- Exact-power divided-power Koszul transitions compose according to transitivity. -/
 @[simp, stacks 0GZ5 "composition of divided-power Koszul transitions"]
 theorem transition_comp (K : System f) {n m l : ℕ}
     (h_nm : n ≤ m) (h_ml : m ≤ l) :
-    K.transition h_ml ≫ K.transition h_nm = K.transition (h_nm.trans h_ml) := sorry
+    K.transition h_ml ≫ K.transition h_nm = K.transition (h_nm.trans h_ml) := by
+  apply DividedPowerChainAlgebra.Hom.ext_toChainHom
+  change ChainDGA.powMap f h_ml ≫ ChainDGA.powMap f h_nm =
+    ChainDGA.powMap f (h_nm.trans h_ml)
+  exact ChainDGA.powMap_comp f h_nm h_ml
 
 /-- Zero-based stage `j` is exact exponent `j + 1`, with its compatible divided powers. -/
 @[stacks 0GZ5 "zero-based divided-power Koszul stage"]
@@ -466,43 +569,92 @@ def system (K : System f) : ℕᵒᵖ ⥤ DividedPowerChainAlgebra R :=
 /-- Object `j` of the zero-based divided-power system is exact exponent `j + 1`. -/
 @[simp, stacks 0GZ5 "object of a powered divided-power Koszul system"]
 theorem system_obj (K : System f) (j : ℕ) :
-    K.system.obj (op j) = K.stage (j + 1) := sorry
+    K.system.obj (op j) = K.stage (j + 1) := rfl
 
 /-- An arbitrary zero-based system map is the exact-power transition between exponents increased
 by one. -/
 @[stacks 0GZ5 "arbitrary powered Koszul divided-power transition"]
 theorem system_map (K : System f) {i j : ℕ} (h : i ≤ j) :
     K.system.map (homOfLE h).op =
-      K.transition (Nat.add_le_add_right h 1) := sorry
+      K.transition (Nat.add_le_add_right h 1) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  induction k with
+  | zero =>
+      simpa using K.transition_refl (i + 1)
+  | succ k ih =>
+      have h₁ : i ≤ i + k := Nat.le_add_right i k
+      have h₂ : i + k ≤ i + k + 1 := Nat.le_succ (i + k)
+      have hcomp : (homOfLE (Nat.le_add_right i (k + 1))).op =
+          (homOfLE h₂).op ≫ (homOfLE h₁).op := by
+        apply Subsingleton.elim
+      rw [hcomp, Functor.map_comp]
+      have hs : K.system.map (homOfLE h₂).op = K.step (i + k) := by
+        change (Functor.ofOpSequence K.step).map (homOfLE h₂).op = K.step (i + k)
+        convert Functor.ofOpSequence_map_homOfLE_succ K.step (i + k) using 1
+      rw [hs]
+      rw [ih]
+      simpa [System.step, Nat.add_assoc, Nat.succ_eq_add_one] using
+        (K.transition_comp (Nat.add_le_add_right h₁ 1)
+          (Nat.add_le_add_right h₂ 1)).symm
 
 /-- Forgetting divided powers from the zero-based divided-power system recovers the canonical
 powered Koszul chain-DGA system. -/
 @[stacks 0GZ5 "underlying powered Koszul chain-DGA system"]
 theorem system_comp_forget (K : System f) :
-    K.system ⋙ DividedPowerChainAlgebra.forget R = ChainDGA.system f := sorry
+    K.system ⋙ DividedPowerChainAlgebra.forget R = ChainDGA.system f := by
+  refine CategoryTheory.Functor.ext
+    (F := K.system ⋙ DividedPowerChainAlgebra.forget R)
+    (G := ChainDGA.system f) (fun _ ↦ rfl) ?_
+  intro a b g
+  simp only [Functor.comp_map]
+  have hg : g = (homOfLE (leOfHom g.unop)).op := Subsingleton.elim _ _
+  rw [hg]
+  change (K.system.map (homOfLE (leOfHom g.unop)).op).toChainHom =
+    (ChainDGA.system f).map (homOfLE (leOfHom g.unop)).op
+  rw [System.system_map]
+  rw [ChainDGA.system_map]
+  rfl
 
 /-- The canonical divided-power structure on the powered Koszul exterior system exists. -/
 @[stacks 0GZ4 "existence of powered Koszul divided powers"]
-theorem nonempty (f : ι → R) : Nonempty (System f) := sorry
+theorem nonempty (f : ι → R) : Nonempty (System f) := by
+  exact ⟨KoszulComplex.DP.system f⟩
+  
 
 /-- A powered Koszul divided-power system is determined by its stagewise operations. -/
 @[ext]
 theorem ext {f : ι → R} (K L : System f)
-    (hgamma : ∀ n, K.gamma n = L.gamma n) : K = L := sorry
+    (hgamma : ∀ n, K.gamma n = L.gamma n) : K = L := by
+  cases K with
+  | mk Kg Kc Km =>
+    cases L with
+    | mk Lg Lc Lm =>
+      have h : Kg = Lg := funext hgamma
+      cases h
+      rfl
 
 /-- The explicit system constructor satisfies the canonicality specification. -/
 @[stacks 0GZ4 "canonical powered Koszul system satisfies its specification"]
-theorem isCanonical_system (f : ι → R) : IsCanonical (KoszulComplex.DP.system f) := sorry
+theorem isCanonical_system (f : ι → R) : IsCanonical (KoszulComplex.DP.system f) := by
+  intro n
+  rfl
 
 /-- A canonicality witness identifies a supplied divided-power system with the owner `system`. -/
 @[stacks 0GZ4 "uniqueness of the canonical powered Koszul system"]
 theorem IsCanonical.eq {K : System f} (hK : K.IsCanonical) :
-    K = KoszulComplex.DP.system f := sorry
+    K = KoszulComplex.DP.system f := by
+  apply ext K (KoszulComplex.DP.system f)
+  exact hK
 
 /-- The canonical divided-power system is the unique system satisfying its specification. -/
 @[stacks 0GZ4 "unique canonical powered Koszul divided-power system"]
 theorem existsUnique_isCanonical (f : ι → R) :
-    ∃! K : System f, K.IsCanonical := sorry
+    ∃! K : System f, K.IsCanonical := by
+  refine ⟨KoszulComplex.DP.system f, ?_, ?_⟩
+  · intro n
+    rfl
+  · intro K hK
+    exact IsCanonical.eq hK
 
 end System
 
@@ -515,13 +667,13 @@ abbrev stage {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) : DividedPowerCh
 DGA at the same exact exponent. -/
 @[simp, stacks 0GZ4 "underlying chain DGA of a divided-power Koszul stage"]
 theorem stage_toChainDGAlgebra {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
-    (stage f n).toChainDGAlgebra = ChainDGA.pow f n := sorry
+    (stage f n).toChainDGAlgebra = ChainDGA.pow f n := rfl
 
 /-- The divided powers of the canonical exact-power stage are the explicit standard-basis
 operations of `Canonical.dividedPowers`. -/
 @[simp, stacks 0GZ4 "divided powers of a canonical exact-power Koszul stage"]
 theorem stage_gamma {ι : Type u} [Finite ι] (f : ι → R) (n : ℕ) :
-    (stage f n).gamma = Canonical.dividedPowers f n := sorry
+    (stage f n).gamma = Canonical.dividedPowers f n := rfl
 
 /-- The canonical divided-power transition from exact exponent `m` to exact exponent `n`. -/
 @[stacks 0GZ4 "canonical exact-power divided-power Koszul transition"]
@@ -533,7 +685,7 @@ def transition {ι : Type u} [Finite ι] (f : ι → R) {n m : ℕ} (h : n ≤ m
 powered Koszul chain-DGA map. -/
 @[simp, stacks 0GZ4 "underlying map of a divided-power Koszul transition"]
 theorem transition_toChainHom {ι : Type u} [Finite ι] (f : ι → R) {n m : ℕ} (h : n ≤ m) :
-    (transition f h).toChainHom = ChainDGA.powMap f h := sorry
+    (transition f h).toChainHom = ChainDGA.powMap f h := rfl
 
 /-- The canonical zero-based inverse system of powered Koszul divided-power chain DGAs. -/
 @[stacks 0GZ5 "canonical powered Koszul divided-power tower"]
@@ -543,19 +695,21 @@ def tower {ι : Type u} [Finite ι] (f : ι → R) : ℕᵒᵖ ⥤ DividedPowerC
 /-- Object `j` of the canonical powered Koszul tower is exact exponent `j + 1`. -/
 @[simp, stacks 0GZ5 "object of the canonical powered divided-power tower"]
 theorem tower_obj {ι : Type u} [Finite ι] (f : ι → R) (j : ℕ) :
-    (tower f).obj (op j) = stage f (j + 1) := sorry
+    (tower f).obj (op j) = stage f (j + 1) := rfl
 
 /-- An arbitrary map in the canonical zero-based tower is the canonical exact-power transition
 between exponents increased by one. -/
 @[stacks 0GZ5 "map in the canonical powered divided-power tower"]
 theorem tower_map {ι : Type u} [Finite ι] (f : ι → R) {i j : ℕ} (h : i ≤ j) :
-    (tower f).map (homOfLE h).op = transition f (Nat.add_le_add_right h 1) := sorry
+    (tower f).map (homOfLE h).op = transition f (Nat.add_le_add_right h 1) := by
+  exact System.system_map (system f) h
 
 /-- Forgetting divided powers from the canonical tower gives the canonical powered Koszul
 chain-DGA system. -/
 @[stacks 0GZ5 "underlying chain-DGA system of the canonical powered Koszul tower"]
 theorem tower_comp_forget {ι : Type u} [Finite ι] (f : ι → R) :
-    tower f ⋙ DividedPowerChainAlgebra.forget R = ChainDGA.system f := sorry
+    tower f ⋙ DividedPowerChainAlgebra.forget R = ChainDGA.system f := by
+  exact System.system_comp_forget (system f)
 
 end KoszulComplex.DP
 
@@ -639,12 +793,14 @@ variable {K : System f} {n : ℕ+}
 /-- Degree zero of a powered Koszul--Tate approximation is canonically the base ring. -/
 @[stacks 0GZ4 "degree zero of a powered Koszul--Tate approximation"]
 theorem degreeZeroIsBase (A : Approximation.{u, x} K n) :
-    A.resolution.algebra.toChainDGAlgebra.DegreeZeroIsBase := sorry
+    A.resolution.algebra.toChainDGAlgebra.DegreeZeroIsBase := by
+  exact TateResolution.degreeZeroIsBase A.resolution
 
 /-- The augmentation of a powered Koszul--Tate approximation is a genuine quasi-isomorphism. -/
 @[stacks 0GZ4 "quasi-isomorphism of a powered Koszul--Tate approximation"]
 theorem augmentation_quasiIso (A : Approximation.{u, x} K n) :
-    QuasiIso A.resolution.augmentation.toChainMap := sorry
+    QuasiIso A.resolution.augmentation.toChainMap := by
+  infer_instance
 
 /-- Over a Noetherian ring, the canonical powered Koszul divided-power stage admits a finite-cell
 Tate approximation from a later exact-power stage. -/

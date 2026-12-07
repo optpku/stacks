@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.Basic
@@ -64,7 +58,10 @@ theorem isN2Ring_of_separable_fractionRingExtension [IsN2Ring B] :
 the fraction-field extension is separable, then `A` is Nagata. -/
 @[stacks 0GLS "Lemma 15.117.2: Nagata descent"]
 theorem nagataRing_of_separable_fractionRingExtension [NagataRing B] :
-    NagataRing A := sorry
+    NagataRing A := by
+  letI : IsN2Ring B := NagataRing.iff_isN2Ring_of_discreteValuationRing.mp inferInstance
+  letI : IsN2Ring A := isN2Ring_of_separable_fractionRingExtension (A := A) (B := B)
+  exact NagataRing.iff_isN2Ring_of_discreteValuationRing.mpr inferInstance
 -- Proof strategy: convert the target Nagata hypothesis to `IsN2Ring B` with the DVR equivalence
 -- `NagataRing.iff_isN2Ring_of_discreteValuationRing`, apply
 -- `isN2Ring_of_separable_fractionRingExtension`, and convert the resulting `IsN2Ring A` back to

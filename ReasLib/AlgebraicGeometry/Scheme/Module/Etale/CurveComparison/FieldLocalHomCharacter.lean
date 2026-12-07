@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldLocalHomStalk
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommCompactCharacters
@@ -50,9 +44,43 @@ include hnzero in
 actual stalk. The normalized Z/n character identifies all n-torsion characters. -/
 theorem moduleMap_bijective [Finite B.obj.V] : Function.Bijective (moduleMap k n h hc B) := by sorry
 
+/-- The prescribed character map, bundled as a morphism of modules. -/
+def moduleMorphism : ModuleCat.of Rᵐᵒᵖ (source k n h hc B).obj.V ⟶
+    (NoncommCompactCharacters.dual R B.obj.V).toModule :=
+  ModuleCat.ofHom (moduleMap k n h hc B)
+
+/-- Invertibility of the specified stalk-evaluation character morphism. -/
+theorem moduleMorphism_isIso [Finite B.obj.V] : IsIso (moduleMorphism k n h hc B) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr (moduleMap_bijective k n h hc B)
+
+/-- The unique inverse of the specified stalk-evaluation character morphism. -/
+def moduleInverse [Finite B.obj.V] :
+    (NoncommCompactCharacters.dual R B.obj.V).toModule →ₗ[Rᵐᵒᵖ] (source k n h hc B).obj.V :=
+  (@inv _ _ _ _ (moduleMorphism k n h hc B) (moduleMorphism_isIso k n h hc B)).hom
+
 def moduleEquiv [Finite B.obj.V] : (source k n h hc B).obj.V ≃ₗ[Rᵐᵒᵖ]
     (NoncommCompactCharacters.dual R B.obj.V).toModule :=
-  LinearEquiv.ofBijective (moduleMap k n h hc B) (moduleMap_bijective k n h hc B)
+  (@asIso _ _ _ _ (moduleMorphism k n h hc B) (moduleMorphism_isIso k n h hc B)).toLinearEquiv
+
+@[simp]
+theorem moduleEquiv_apply [Finite B.obj.V] (α : (source k n h hc B).obj.V) :
+    moduleEquiv k n h hc B α = moduleMap k n h hc B α := rfl
+
+@[simp]
+theorem moduleEquiv_symm_apply [Finite B.obj.V]
+    (χ : (NoncommCompactCharacters.dual R B.obj.V).toModule) :
+    (moduleEquiv k n h hc B).symm χ = moduleInverse k n h hc B χ := rfl
+
+@[simp]
+theorem moduleMap_moduleInverse [Finite B.obj.V]
+    (χ : (NoncommCompactCharacters.dual R B.obj.V).toModule) :
+    moduleMap k n h hc B (moduleInverse k n h hc B χ) = χ :=
+  (moduleEquiv k n h hc B).apply_symm_apply χ
+
+@[simp]
+theorem moduleInverse_moduleMap [Finite B.obj.V] (α : (source k n h hc B).obj.V) :
+    moduleInverse k n h hc B (moduleMap k n h hc B α) = α :=
+  (moduleEquiv k n h hc B).symm_apply_apply α
 
 /-- Field-point natural automorphisms give precisely contragredient action on
 the resulting characters; the trace coefficient has its actual trivial action. -/

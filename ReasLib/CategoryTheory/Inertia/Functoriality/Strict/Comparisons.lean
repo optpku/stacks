@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Inertia.Functoriality.Strict.Action
@@ -31,45 +25,56 @@ namespace Inertia
 @[simp]
 theorem strictPseudofunctor.map_id (C : Cat.{v, u}) :
     (strictPseudofunctor).map (𝟙 C) =
-      𝟙 ((strictPseudofunctor).obj C) := sorry
+      𝟙 ((strictPseudofunctor).obj C) := by
+  exact StrictlyUnitaryPseudofunctor.map_id
+    strictPseudofunctor.toStrictlyUnitaryPseudofunctor C
 
 /-- The strict inertia pseudofunctor preserves horizontal composition on the nose. -/
 @[simp]
 theorem strictPseudofunctor.map_comp
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) :
     (strictPseudofunctor).map (F ≫ G) =
-      (strictPseudofunctor).map F ≫ (strictPseudofunctor).map G := sorry
+      (strictPseudofunctor).map F ≫ (strictPseudofunctor).map G := by
+  exact StrictPseudofunctor.map_comp strictPseudofunctor F G
 
 /-- The identity comparison of the strict inertia pseudofunctor is the explicit componentwise
 identity comparison. -/
 @[simp]
 theorem strictPseudofunctor.mapId (C : Cat.{v, u}) :
     (strictPseudofunctor).mapId C =
-      Cat.Hom.isoMk (mapIdIso (C := C)) := sorry
+      Cat.Hom.isoMk (mapIdIso (C := C)) := by rfl
 
 /-- The forward component of the strict identity comparison is the explicit inertia component. -/
 @[simp]
 theorem strictPseudofunctor.mapId.hom.app (C : Cat.{v, u}) (X : Inertia C) :
     (Cat.Hom.toNatIso ((strictPseudofunctor).mapId C)).hom.app X =
-      (mapIdIso.app X).hom := sorry
+      (mapIdIso.app X).hom := by
+  rw [strictPseudofunctor.mapId]
+  simpa using mapIdIso.hom.app X
 
 /-- The inverse component of the strict identity comparison is the explicit inertia component. -/
 @[simp]
 theorem strictPseudofunctor.mapId.inv.app (C : Cat.{v, u}) (X : Inertia C) :
     (Cat.Hom.toNatIso ((strictPseudofunctor).mapId C)).inv.app X =
-      (mapIdIso.app X).inv := sorry
+      (mapIdIso.app X).inv := by
+  rw [strictPseudofunctor.mapId]
+  simpa using mapIdIso.inv.app X
 
 /-- The forward identity-comparison component has identity underlying arrow. -/
 @[simp]
 theorem strictPseudofunctor.mapId.hom.app.underlying (C : Cat.{v, u}) (X : Inertia C) :
     Inertia.hom ((Cat.Hom.toNatIso ((strictPseudofunctor).mapId C)).hom.app X) =
-      𝟙 X.obj := sorry
+      𝟙 X.obj := by
+  rw [strictPseudofunctor.mapId.hom.app]
+  exact mapIdIso.app.hom.underlying X
 
 /-- The inverse identity-comparison component has identity underlying arrow. -/
 @[simp]
 theorem strictPseudofunctor.mapId.inv.app.underlying (C : Cat.{v, u}) (X : Inertia C) :
     Inertia.hom ((Cat.Hom.toNatIso ((strictPseudofunctor).mapId C)).inv.app X) =
-      𝟙 X.obj := sorry
+      𝟙 X.obj := by
+  rw [strictPseudofunctor.mapId.inv.app]
+  exact mapIdIso.app.inv.underlying X
 
 /-- The composition comparison of the strict inertia pseudofunctor is the explicit componentwise
 composition comparison. -/
@@ -77,35 +82,43 @@ composition comparison. -/
 theorem strictPseudofunctor.mapComp
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) :
     (strictPseudofunctor).mapComp F G =
-      Cat.Hom.isoMk (mapCompIso F.toFunctor G.toFunctor) := sorry
+      Cat.Hom.isoMk (mapCompIso F.toFunctor G.toFunctor) := by rfl
 
 /-- The forward component of the strict composition comparison is the explicit inertia component. -/
 @[simp]
 theorem strictPseudofunctor.mapComp.hom.app
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) (X : Inertia C) :
     (Cat.Hom.toNatIso ((strictPseudofunctor).mapComp F G)).hom.app X =
-      (mapCompIso.app F.toFunctor G.toFunctor X).hom := sorry
+      (mapCompIso.app F.toFunctor G.toFunctor X).hom := by
+  rw [strictPseudofunctor.mapComp]
+  simpa using mapCompIso.hom.app F.toFunctor G.toFunctor X
 
 /-- The inverse component of the strict composition comparison is the explicit inertia component. -/
 @[simp]
 theorem strictPseudofunctor.mapComp.inv.app
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) (X : Inertia C) :
     (Cat.Hom.toNatIso ((strictPseudofunctor).mapComp F G)).inv.app X =
-      (mapCompIso.app F.toFunctor G.toFunctor X).inv := sorry
+      (mapCompIso.app F.toFunctor G.toFunctor X).inv := by
+  rw [strictPseudofunctor.mapComp]
+  simpa using mapCompIso.inv.app F.toFunctor G.toFunctor X
 
 /-- The forward composition-comparison component has identity underlying arrow. -/
 @[simp]
 theorem strictPseudofunctor.mapComp.hom.app.underlying
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) (X : Inertia C) :
     Inertia.hom ((Cat.Hom.toNatIso ((strictPseudofunctor).mapComp F G)).hom.app X) =
-      𝟙 (((Inertia.map F.toFunctor ⋙ Inertia.map G.toFunctor).obj X).obj) := sorry
+      𝟙 (((Inertia.map F.toFunctor ⋙ Inertia.map G.toFunctor).obj X).obj) := by
+  rw [strictPseudofunctor.mapComp.hom.app]
+  exact mapCompIso.app.hom.underlying F.toFunctor G.toFunctor X
 
 /-- The inverse composition-comparison component has identity underlying arrow. -/
 @[simp]
 theorem strictPseudofunctor.mapComp.inv.app.underlying
     {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) (X : Inertia C) :
     Inertia.hom ((Cat.Hom.toNatIso ((strictPseudofunctor).mapComp F G)).inv.app X) =
-      𝟙 (((Inertia.map F.toFunctor ⋙ Inertia.map G.toFunctor).obj X).obj) := sorry
+      𝟙 (((Inertia.map F.toFunctor ⋙ Inertia.map G.toFunctor).obj X).obj) := by
+  rw [strictPseudofunctor.mapComp.inv.app]
+  exact mapCompIso.app.inv.underlying F.toFunctor G.toFunctor X
 
 end Inertia
 end CategoryTheory

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.Derived
@@ -19,11 +13,11 @@ universe u
 
 namespace CategoryTheory.ModuleCat.SupportedOn
 
-variable {A : Type u} [CommRing A] [IsNoetherianRing A]
+variable {A : Type u} [CommRing A]
 
 /-- For a Noetherian ring and specialization-stable support, the bounded-below
 comparison from supported modules to complexes with supported cohomology is an equivalence. -/
-noncomputable instance boundedBelowComparisonIsEquivalence
+noncomputable instance boundedBelowComparisonIsEquivalence [IsNoetherianRing A]
     (T : Set (PrimeSpectrum A)) [hT : Fact (StableUnderSpecialization T)] :
     Functor.IsEquivalence
       (DerivedCategory.Plus.CohomologyIn.Comparison.functor

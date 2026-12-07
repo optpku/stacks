@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
@@ -34,7 +28,6 @@ variable {R : Type u} [CommRing R]
 
 /-- The canonical `R ⧸ I`-linear identification of scalar extension with quotienting a module by
 the multiples of `I`. -/
-@[stacks 00DV "tensor description of a module modulo a base ideal"]
 def tensorModuleEquiv (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] :
     ((R ⧸ I) ⊗[R] M) ≃ₗ[R ⧸ I] M ⧸ (I • (⊤ : Submodule R M)) :=
   (TensorProduct.quotTensorEquivQuotSMul M I).extendScalarsOfSurjective
@@ -53,7 +46,6 @@ theorem tensorModuleEquiv_one_tmul (I : Ideal R) (M : Type v)
 /- The scalar-linear form is the preferred rewrite for downstream basis and tensor arguments. -/
 /-- The quotient-ring/tensor equivalence sends a pure tensor to scalar multiplication of the
 quotient class. -/
-@[stacks 00DV "tensor quotient pure-tensor scalar formula"]
 theorem tensorModuleEquiv_tmul (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] (r : R ⧸ I) (x : M) :
     tensorModuleEquiv I M (r ⊗ₜ[R] x) = r • Submodule.Quotient.mk x := by
@@ -66,7 +58,6 @@ theorem tensorModuleEquiv_tmul (I : Ideal R) (M : Type v)
 /- The inverse formula avoids forcing consumers to unfold the scalar extension construction. -/
 /-- The inverse quotient-ring/tensor equivalence sends a quotient class to the pure tensor with
 coefficient one. -/
-@[stacks 00DV "inverse tensor quotient pure-tensor formula"]
 theorem tensorModuleEquiv_symm_mk (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] (x : M) :
     (tensorModuleEquiv I M).symm (Submodule.Quotient.mk x) = 1 ⊗ₜ[R] x := by
@@ -86,7 +77,6 @@ variable {M' : Type w} [AddCommGroup M'] [Module R M']
 
 /-- The canonical `R ⧸ I`-linear map induced by an `R`-linear map on quotients by the multiples
 of `I`.  The longer `quotientMapByIdeal_over_quotient` name remains as a compatibility bridge. -/
-@[stacks 00DV "linear maps modulo a base ideal"]
 abbrev map (f : M →ₗ[R] M') (I : Ideal R) [I.IsTwoSided] :
     M ⧸ (I • (⊤ : Submodule R M)) →ₗ[R ⧸ I]
       M' ⧸ (I • (⊤ : Submodule R M')) :=
@@ -109,7 +99,6 @@ variable {M : Type v} [AddCommGroup M] [Module R M]
 variable {M' : Type w} [AddCommGroup M'] [Module R M']
 
 /-- Historical long name for `LinearMap.IdealQuotient.map`; retained for source compatibility. -/
-@[stacks 00DV "compatibility alias for quotient-ring linear maps"]
 abbrev quotientMapByIdeal_over_quotient
     (f : M →ₗ[R] M') (I : Ideal R) [I.IsTwoSided] :
     M ⧸ (I • (⊤ : Submodule R M)) →ₗ[R ⧸ I]
@@ -136,7 +125,6 @@ variable {M' : Type w} [AddCommGroup M'] [Module R M']
 
 /-- Descend an `R`-linear map with values modulo `I` to an `R ⧸ I`-linear map on the
 source modulo `I`. -/
-@[stacks 00DV "linear descent between modules modulo a base ideal"]
 def descend (I : Ideal R)
     (f : M →ₗ[R] M' ⧸ (I • (⊤ : Submodule R M')))
     (hf : I • (⊤ : Submodule R M) ≤ LinearMap.ker f) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.LocalConditions
@@ -39,6 +33,55 @@ structure SmallRefinement {U : C} (R : J.Cover U) where
 
 variable (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{vF, uF})
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Completion morphisms are detected by their actual restrictions to a covering
+family. The witnesses of local quotient equality are bound to one common cover;
+no inverse or fullness witness for the completion is used. -/
+theorem hom_ext_of_cover {ι : Type w} {U : C} {a b : Object J F U}
+    (V : ι → C) (f : ∀ i, V i ⟶ U) (hcover : Sieve.ofArrows V f ∈ J U)
+    (φ ψ : a ⟶ b)
+    (h : ∀ i, (pullbackFunctor J F (f i)).map φ = (pullbackFunctor J F (f i)).map ψ) :
+    φ = ψ := by
+  classical
+  revert h
+  refine _root_.Quotient.inductionOn₂ φ ψ ?_
+  intro φ ψ h
+  have hi (i : ι) : RawHom.Equivalent J F (pullbackRawHom J F (f i) φ)
+      (pullbackRawHom J F (f i) ψ) := _root_.Quotient.exact (h i)
+  choose Ri li ri ei using hi
+  let T : J.Cover U := ⟨Sieve.generate
+    (Presieve.bindOfArrows V f (fun i ↦ (Ri i : Sieve (V i)).arrows)),
+      J.bindOfArrows hcover (fun i ↦ by simpa using (Ri i).2)⟩
+  have hleft : T ≤ φ.cover := by
+    apply (Sieve.generate_le_iff _ _).mpr
+    rintro W g ⟨i, g, hg⟩
+    exact li i g hg
+  have hright : T ≤ ψ.cover := by
+    apply (Sieve.generate_le_iff _ _).mpr
+    rintro W g ⟨i, g, hg⟩
+    exact ri i g hg
+  apply _root_.Quotient.sound
+  refine ⟨T, hleft, hright, ?_⟩
+  apply Pseudofunctor.DescentData.hom_ext
+  rintro ⟨W, g, hg⟩
+  obtain ⟨Z, k, l, hl, hkl⟩ := hg
+  cases hl with
+  | mk i l hl =>
+    have hk := (Ri i : Sieve (V i)).downward_closed hl k
+    have heq := congrArg (fun δ ↦ δ.hom (⟨W, k ≫ l, hk⟩ : (Ri i).Arrow)) (ei i)
+    rw [← Category.assoc] at hkl
+    subst g
+    let P : {t : W ⟶ U // φ.cover t ∧ ψ.cover t} → Prop := fun t ↦
+      φ.arrow.hom ⟨W, t.1, t.2.1⟩ = ψ.arrow.hom ⟨W, t.1, t.2.2⟩
+    let t₁ : {t : W ⟶ U // φ.cover t ∧ ψ.cover t} :=
+      ⟨(k ≫ l) ≫ f i, li i (k ≫ l) hk, ri i (k ≫ l) hk⟩
+    let t₂ : {t : W ⟶ U // φ.cover t ∧ ψ.cover t} :=
+      ⟨k ≫ l ≫ f i, (Category.assoc k l (f i)) ▸ t₁.2.1,
+        (Category.assoc k l (f i)) ▸ t₁.2.2⟩
+    have ht : t₁ = t₂ := Subtype.ext (Category.assoc k l (f i))
+    have heq' : P t₁ := heq
+    exact (show P t₂ from ht ▸ heq')
+
 /-- Restrict an actual completion morphism and compare its local endpoints
 to the original local models stored by the two descent objects. -/
 def localHom {U : C} {a b : Object J F U} (φ : a ⟶ b)
@@ -71,13 +114,24 @@ def encodeHom (hF : F.IsPrestack J) {U : C} {a b : Object J F U}
   fun i ↦ (equivShrink _) (localHomPreimage J F hF φ (R.arrow i)
     (R.member i).1 (R.member i).2)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Equality of original local preimages on an actual covering family detects
 the original completion morphism. The supplied prestack hypothesis is retained. -/
 theorem encodeHom_injective (hF : F.IsPrestack J) {U : C} {a b : Object J F U}
     (R : SmallRefinement.{u, v, w} J (a.cover ⊓ b.cover))
     [∀ i, Small.{w} (a.datum.obj ⟨R.object i, R.arrow i, (R.member i).1⟩ ⟶
       b.datum.obj ⟨R.object i, R.arrow i, (R.member i).2⟩)] :
-    Function.Injective (encodeHom J F hF R) := sorry
+    Function.Injective (encodeHom J F hF R) := by
+  intro φ ψ h
+  apply hom_ext_of_cover J F R.object R.arrow R.covering φ ψ
+  intro i
+  have hi : localHomPreimage J F hF φ (R.arrow i) (R.member i).1 (R.member i).2 =
+      localHomPreimage J F hF ψ (R.arrow i) (R.member i).1 (R.member i).2 :=
+    (equivShrink _).injective (congrFun h i)
+  have hi' := congrArg ((unitFunctor J F (R.object i)).map) hi
+  simp only [localHomPreimage, unitPreimage_map_preimage] at hi'
+  dsimp only [localHom] at hi'
+  simpa only [cancel_epi, cancel_mono] using hi'
 
 /-- Completion Hom smallness is witnessed by the specified injection into
 the concrete small product, rather than an admitted size assertion. -/

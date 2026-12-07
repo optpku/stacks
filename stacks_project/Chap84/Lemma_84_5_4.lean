@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Derived.CohomologyComparison
@@ -42,6 +36,12 @@ the cohomology of the identity inverse image on the small étale site. -/
           ((etalePiInverseImage X).mapDerivedCategory.obj K)))
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} n).obj
         ((Cochain.functor (globalSections X)).obj K)))
+
+/- The maps in (1) come from one natural comparison compatible with the derived unit. -/
+@[stacks 0DGB] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Derived.piInverseImageSectionsComparison_unit
+@[stacks 0DGB] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Derived.piInverseImageSectionsComparison_isIso
 
 /- Lemma 84.5.4 (2): module-valued derived cohomology on the big étale site agrees with the
 cohomology of the identity pullback on the small étale site. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening.Solution.AlgebraExtension
@@ -38,6 +32,8 @@ universe u
 
 namespace AlgebraicGeometry.RingedSpace.Thickening
 namespace Solution
+
+set_option backward.isDefEq.respectTransparency false
 
 variable {S X : RingedSpace.{u}} {f : X ⟶ S} {G : X.Modules}
 
@@ -117,7 +113,9 @@ theorem presentationHom_baseSq (sol : Solution (𝟙 S) f G (zeroKernelMap f G))
     (α : E ⟶ FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder f))
     (hα : assignOf sol E α' = α) :
     FreeAlgebra.base ((TopCat.Sheaf.pullback CommRingCat.{u} f.hom.base).obj S.sheaf) E ≫
-      eval' sol E α' = structureMap sol ≫ 𝟙 (inverseImageX' sol) := sorry
+      eval' sol E α' = structureMap sol ≫ 𝟙 (inverseImageX' sol) := by
+  exact (FreeAlgebra.evaluation_base (Under.mk (structureMap sol)) E α').trans
+    (Category.comp_id _).symm
 
 /-- Polynomial evaluation commutes with reduction to the given assignment. -/
 theorem presentationHom_targetSq (sol : Solution (𝟙 S) f G (zeroKernelMap f G))
@@ -126,7 +124,8 @@ theorem presentationHom_targetSq (sol : Solution (𝟙 S) f G (zeroKernelMap f G
     (α : E ⟶ FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder f))
     (hα : assignOf sol E α' = α) :
     (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right ≫ 𝟙 X.sheaf =
-      eval' sol E α' ≫ inverseImageStructureSheafHomComm sol.i := sorry
+      eval' sol E α' ≫ inverseImageStructureSheafHomComm sol.i := by
+  exact (Category.comp_id _).trans (eval'_comp_proj sol E α' α hα).symm
 
 /-- Presentation morphism from the polynomial presentation of `f` to the thickening
 `sol.i`, determined by a triangle of generators. -/
@@ -244,7 +243,13 @@ theorem extClass_spec (sol : Solution (𝟙 S) f G (zeroKernelMap f G))
       (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right]
     (hα : assignOf sol E α' = α) :
     Presentation.derivedComparison E α ≫ extClass sol E α' α hα =
-      presentationExtClass sol E α' α hα := sorry
+      presentationExtClass sol E α' α hα := by
+  change Presentation.derivedComparison E α ≫
+    (Presentation.derivedComparisonInv E α ≫ presentationExtClass sol E α' α hα) = _
+  exact (Category.assoc _ _ _).symm.trans
+    ((congrArg (fun k ↦ k ≫ presentationExtClass sol E α' α hα)
+      (Presentation.derivedComparison_comp_derivedComparisonInv E α)).trans
+        (Category.id_comp _))
 
 /-- A locally surjective lift of generators to a square-zero extension induces a locally
 surjective polynomial evaluation on the quotient. -/
@@ -272,10 +277,14 @@ theorem underlying_eval_isLocallySurjective
     (sol : Solution (𝟙 S) f G (zeroKernelMap f G)) :
     Sheaf.IsLocallySurjective
       (eval (underlyingSets sol)
-        (assignOf sol (underlyingSets sol) (underlyingAssign' sol))) := sorry
+        (assignOf sol (underlyingSets sol) (underlyingAssign' sol))) := by
+  exact eval_assignOf_isLocallySurjective sol (underlyingSets sol) (underlyingAssign' sol)
 
-/-- The class determined by a lifted polynomial presentation is the class of the
-square-zero extension under the canonical Ext¹ classification. -/
+/-- The class determined by a lifted polynomial presentation is the negative of the inverse
+obstruction chart at the split extension. Indeed, `compare` puts its first argument at the
+back, and `mapObstruction` uses back minus front. Thus the inverse chart of `sol` is
+`obstruction (trivialSolution f G) sol`, the negative of its conormal class as in Stacks,
+Remark 0GQ0. -/
 theorem extClass_eq_extensionEquiv_symm
     (sol : Solution (𝟙 S) f G (zeroKernelMap f G))
     (E : Sheaf (Opens.grothendieckTopology X) (Type u))
@@ -284,7 +293,196 @@ theorem extClass_eq_extensionEquiv_symm
     [Sheaf.IsLocallySurjective
       (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right]
     (hα : assignOf sol E α' = α) :
-    extClass sol E α' α hα = (extensionEquiv f G).symm (isoClassMk sol) := sorry
+    extClass sol E α' α hα = -((extensionEquiv f G).symm (isoClassMk sol)) := sorry
+
+
+/-! Polynomial generators lifted to an actual identity-base solution by a fiber product.
+This is the second enlargement in the proof of Stacks, choices-ringed-spaces;
+it is separate from the `E ×_Ω H` enlargement used to obtain a representative. -/
+namespace BasedPresentation
+
+variable (S0 : Solution (𝟙 S) f G (zeroKernelMap f G))
+variable (E : Sheaf (Opens.grothendieckTopology X) (Type u))
+variable (α : E ⟶ FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder f))
+
+/-- The pullback gives actual pairs of generators and lifts, without selecting lifts. -/
+def generators := Limits.pullback α
+  ((sheafForget (Opens.grothendieckTopology X)).map
+    (inverseImageStructureSheafHomComm S0.i))
+
+/-- The specified lift is the second projection. -/
+def lift : generators S0 E α ⟶ underlyingSets S0 := Limits.pullback.snd _ _
+
+/-- Reduction of the lifted generators. -/
+def assignment : generators S0 E α ⟶
+    FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder f) :=
+  Limits.pullback.fst _ _ ≫ α
+
+/-- The pullback square supplies the required triangle of generators. -/
+theorem assignOf_lift : assignOf S0 _ (lift S0 E α) = assignment S0 E α :=
+  (Limits.pullback.condition).symm
+
+/-- Comparison with the original polynomial presentation, induced by the first projection. -/
+def comparisonHom :
+    Presentation.Hom
+      (FreeAlgebra.base _ (generators S0 E α))
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f)
+        (generators S0 E α) (assignment S0 E α)).right
+      (FreeAlgebra.base _ E)
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right where
+  base := 𝟙 _
+  middle := (FreeAlgebra.evaluation
+    (Under.mk (FreeAlgebra.base _ E)) (generators S0 E α)
+    (Limits.pullback.fst _ _ ≫ FreeAlgebra.generator _ E)).right
+  target := 𝟙 _
+  baseSq := ⟨by
+    rw [Category.id_comp]
+    exact (FreeAlgebra.evaluation_base (Under.mk (FreeAlgebra.base _ E))
+      (generators S0 E α) (Limits.pullback.fst _ _ ≫ FreeAlgebra.generator _ E)).symm⟩
+  targetSq := ⟨by
+    rw [Category.comp_id]
+    apply FreeAlgebra.evaluation_unique (inverseImageStructureSheafUnder f)
+      (generators S0 E α) (assignment S0 E α)
+    · rw [← Category.assoc, FreeAlgebra.evaluation_base]
+      exact FreeAlgebra.evaluation_base (inverseImageStructureSheafUnder f) E α
+    · rw [Functor.map_comp, ← Category.assoc, FreeAlgebra.evaluation_generator,
+        Category.assoc, FreeAlgebra.evaluation_generator]
+      rfl⟩
+
+set_option maxHeartbeats 800000 in
+/-- The induced map of conormal modules. -/
+def conormalComparison :
+    (Presentation.ofGenerators (B := inverseImageStructureSheafUnder f) (generators S0 E α) (assignment S0 E α)).X (-1) ⟶
+      (Presentation.ofGenerators E α).X (-1) := by
+  change conormalSource.{u, u, u} (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f)
+    (generators S0 E α) (assignment S0 E α)).right ⟶
+    conormalSource.{u, u, u} (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right
+  let k := Presentation.Hom.Conormal.map (comparisonHom S0 E α)
+  change (extendAlong (𝟙 X.sheaf)).obj
+      (conormalSource.{u, u, u} (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f)
+        (generators S0 E α) (assignment S0 E α)).right) ⟶
+    conormalSource.{u, u, u} (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right at k
+  exact (extendIdIso.{u, u, u} X.sheaf).inv.app _ ≫ k
+
+/-- Restriction of evaluation at the actual lift to the polynomial kernel. -/
+def front :
+    (Presentation.ofGenerators (B := inverseImageStructureSheafUnder f) (generators S0 E α) (assignment S0 E α)).X (-1) ⟶ G :=
+  conormalHom S0 _ (lift S0 E α) (assignment S0 E α) (assignOf_lift S0 E α)
+
+/-- In the back-minus-front convention the new conormal map is front minus δ.
+The zero-based realization takes the negative of its input, so its input is δ minus front. -/
+def difference (δ : (Presentation.ofGenerators E α).X (-1) ⟶ G) :
+    (Presentation.ofGenerators (B := inverseImageStructureSheafUnder f) (generators S0 E α) (assignment S0 E α)).X (-1) ⟶ G :=
+  conormalComparison S0 E α ≫ δ - front S0 E α
+
+/-- The sign of the graph coefficient is explicit at the level of module maps. -/
+theorem neg_difference (δ : (Presentation.ofGenerators E α).X (-1) ⟶ G) :
+    -difference S0 E α δ = front S0 E α - conormalComparison S0 E α ≫ δ := by
+  exact neg_sub _ _
+
+/-- Enlarging generators by their lifts preserves local surjectivity of evaluation. -/
+theorem evaluation_isLocallySurjective
+    [Sheaf.IsLocallySurjective
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right] :
+    Sheaf.IsLocallySurjective
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f)
+        (generators S0 E α) (assignment S0 E α)).right := sorry
+
+end BasedPresentation
+
+/-! Change of coefficient ring for a supplied conormal representative. -/
+namespace RelativeBasedPresentation
+
+variable {S S' X : RingedSpace.{u}} (t : S ⟶ S') (f : X ⟶ S)
+
+/-- Reduction from the inverse image of the ambient base to the original base. -/
+def coefficients :
+    (TopCat.Sheaf.pullback CommRingCat.{u} (f ≫ t).hom.base).obj S'.sheaf ⟶
+      (TopCat.Sheaf.pullback CommRingCat.{u} f.hom.base).obj S.sheaf :=
+  (Hom.StructureSheaf.compIso f t).inv ≫
+    (TopCat.Sheaf.pullback CommRingCat.{u} f.hom.base).map
+      (inverseImageStructureSheafHomComm t)
+
+/-- The coefficient reduction is compatible with evaluation on `X`. -/
+theorem coefficients_comp :
+    coefficients t f ≫ inverseImageStructureSheafHomComm f =
+      inverseImageStructureSheafHomComm (f ≫ t) := by
+  dsimp only [coefficients]
+  rw [Category.assoc]
+  change (Hom.StructureSheaf.compIso f t).inv ≫ Hom.StructureSheaf.compositeMap f t = _
+  rw [Hom.StructureSheaf.compositeMap_eq, Iso.inv_hom_id_assoc]
+
+variable (E : Sheaf (Opens.grothendieckTopology X) (Type u))
+variable (α : E ⟶ FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder f))
+
+/-- The same assignment, regarded over the ambient base. -/
+def assignment : E ⟶
+    FreeAlgebra.Presentation.generators (inverseImageStructureSheafUnder (f ≫ t)) := α
+
+/-- Reduction of coefficients induces a specified morphism of polynomial presentations. -/
+def comparisonHom :
+    Presentation.Hom
+      (FreeAlgebra.base _ E)
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder (f ≫ t)) E
+        (assignment t f E α)).right
+      (FreeAlgebra.base _ E)
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right where
+  base := coefficients t f
+  middle := (FreeAlgebra.evaluation
+    (Under.mk (coefficients t f ≫ FreeAlgebra.base _ E)) E
+    (FreeAlgebra.generator _ E)).right
+  target := 𝟙 _
+  baseSq := ⟨by
+    exact (FreeAlgebra.evaluation_base
+      (Under.mk (coefficients t f ≫ FreeAlgebra.base _ E)) E
+      (FreeAlgebra.generator _ E)).symm⟩
+  targetSq := ⟨by
+    rw [Category.comp_id]
+    apply FreeAlgebra.evaluation_unique (inverseImageStructureSheafUnder (f ≫ t))
+      E (assignment t f E α)
+    · rw [← Category.assoc, FreeAlgebra.evaluation_base]
+      change (coefficients t f ≫ FreeAlgebra.base _ E) ≫
+        (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right = _
+      rw [Category.assoc, FreeAlgebra.evaluation_base]
+      exact coefficients_comp t f
+    · rw [Functor.map_comp, ← Category.assoc, FreeAlgebra.evaluation_generator,
+        FreeAlgebra.evaluation_generator]
+      rfl⟩
+
+set_option maxHeartbeats 800000 in
+/-- The conormal comparison uses coefficient reduction and the identity on generators. -/
+def conormalComparison :
+    (Presentation.ofGenerators (B := inverseImageStructureSheafUnder (f ≫ t)) E
+      (assignment t f E α)).X (-1) ⟶
+        (Presentation.ofGenerators E α).X (-1) := by
+  change conormalSource.{u, u, u} (FreeAlgebra.evaluation
+    (inverseImageStructureSheafUnder (f ≫ t)) E (assignment t f E α)).right ⟶
+      conormalSource.{u, u, u}
+        (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right
+  let k := Presentation.Hom.Conormal.map (comparisonHom t f E α)
+  change (extendAlong (𝟙 X.sheaf)).obj
+      (conormalSource.{u, u, u} (FreeAlgebra.evaluation
+        (inverseImageStructureSheafUnder (f ≫ t)) E (assignment t f E α)).right) ⟶
+    conormalSource.{u, u, u}
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right at k
+  exact (extendIdIso.{u, u, u} X.sheaf).inv.app _ ≫ k
+
+/-- A representative over `S` gives a representative over `S'` by coefficient reduction. -/
+def representative {G : X.Modules}
+    (δ : (Presentation.ofGenerators E α).X (-1) ⟶ G) :
+    (Presentation.ofGenerators (B := inverseImageStructureSheafUnder (f ≫ t)) E
+      (assignment t f E α)).X (-1) ⟶ G :=
+  conormalComparison t f E α ≫ δ
+
+/-- Surjective base reduction preserves the polynomial generating presentation. -/
+theorem evaluation_isLocallySurjective [IsFirstOrderThickening t]
+    [Sheaf.IsLocallySurjective
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder f) E α).right] :
+    Sheaf.IsLocallySurjective
+      (FreeAlgebra.evaluation (inverseImageStructureSheafUnder (f ≫ t)) E
+        (assignment t f E α)).right := sorry
+
+end RelativeBasedPresentation
 
 end Solution
 end AlgebraicGeometry.RingedSpace.Thickening

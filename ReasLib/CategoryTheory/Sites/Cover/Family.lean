@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Cover.Basic
@@ -29,7 +23,7 @@ variable {J : GrothendieckTopology C} {U : C}
 
 /-- The fixed-target family indexed by all arrows of a bundled Grothendieck cover. -/
 def family (T : J.Cover U) : SemiRepresentableFamily.Over U where
-  index := T.Arrow
+  I := T.Arrow
   obj := fun I ↦ Over.mk I.f
 
 /-- A member of `T.family` is the corresponding cover arrow, viewed in the slice over `U`. -/

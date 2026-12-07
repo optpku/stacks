@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -224,6 +218,7 @@ variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [K.toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable (aSharp : O_D ⟶ (IsAugmentation.totalTopos F J K u0).ringDirectImage.obj O)
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [HasSheafify (topology F J) (Type w)]

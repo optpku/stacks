@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DirectSum.Ring
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.GlobalSections
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Algebra
 
 /-!
 # Section rings of chosen twists on projective spectra
@@ -33,34 +28,46 @@ variable (calA : Nat -> sigma) [GradedRing calA]
 /-- Explicit graded commutative-ring data on the global sections of an integral twist family,
 compatible with a unit, homogeneous multiplication, and homogeneous section maps. -/
 structure RingStructure where
+  /-- The coherent Serre twist algebra providing the actual twists and section maps. -/
+  presentation : ProjTwistAlgebra calA
   /-- The integral family of twists whose global sections form the homogeneous pieces. -/
   twist : ProjTwistFamily calA
+  /-- The selected family is the actual family of the presentation. -/
+  twist_eq : twist = presentation.actualTwist
   /-- The canonical additive map from each homogeneous piece to the corresponding global
   sections. -/
   sectionMap : ∀ n : Nat,
     AddCommGrpCat.of (calA n) ⟶ AddCommGrpCat.of (degree calA twist n)
+  /-- The section maps are the canonical maps of the presentation. -/
+  sectionMap_eq : ∀ n : Nat, HEq (sectionMap n) (presentation.actualSectionMap n)
   /-- The selected degree-zero global section. -/
   oneSection : degree calA twist 0
+  /-- The selected unit is the canonical unit of the presentation. -/
+  oneSection_eq : HEq oneSection (presentation.algebra.one (Opposite.op ⊤))
   /-- The selected homogeneous multiplication of global sections. -/
   sectionMul : ∀ m n : Nat,
     degree calA twist m → degree calA twist n → degree calA twist (m + n)
+  /-- The selected multiplication is the canonical multiplication of the presentation. -/
+  sectionMul_eq : ∀ (m n : Nat), HEq (sectionMul m n)
+    (presentation.algebra.mul (Opposite.op ⊤) (m : Int) (n : Int))
   /-- The graded commutative-ring structure on the homogeneous global sections. -/
   gradedCommRing : DirectSum.GCommRing (degree calA twist)
-  /-- The graded unit is the selected degree-zero global section. -/
+  /-- The graded unit is the canonical degree-zero global section. -/
   one_eq :
-    gradedCommRing.toGRing.toGSemiring.toGMonoid.toGOne.one = oneSection
-  /-- The graded multiplication is the selected homogeneous multiplication. -/
+    gradedCommRing.toGRing.toGSemiring.toGMonoid.toGOne.one =
+      oneSection
+  /-- The graded multiplication is the canonical homogeneous multiplication. -/
   mul_eq : ∀ {m n : Nat} (x : degree calA twist m)
       (y : degree calA twist n),
     gradedCommRing.toGRing.toGSemiring.toGNonUnitalNonAssocSemiring.toGMul.mul x y =
       sectionMul m n x y
-  /-- The degree-zero section map preserves the selected unit. -/
+  /-- The degree-zero section map preserves the canonical unit. -/
   map_one :
     DirectSum.of (degree calA twist) 0
         ((AddCommGrpCat.Hom.hom (sectionMap 0)) (1 : calA 0)) =
       DirectSum.of (degree calA twist) 0
         gradedCommRing.toGRing.toGSemiring.toGMonoid.toGOne.one
-  /-- The homogeneous section maps preserve the selected multiplication. -/
+  /-- The homogeneous section maps preserve canonical multiplication. -/
   map_mul : ∀ {m n : Nat} (x : calA m) (y : calA n),
     DirectSum.of (degree calA twist) (m + n)
         ((AddCommGrpCat.Hom.hom (sectionMap (m + n)))

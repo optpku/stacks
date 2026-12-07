@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Product.Finite
@@ -66,19 +60,30 @@ def factorMap : projective.{max u v, w} (R × S) →+
 @[simp]
 theorem leftFactorMap_of (M : ModuleCat.FiniteProjective.{max u v, w} (R × S)) :
     leftFactorMap.{u, v, w} R S (projectiveOf.{max u v, w} (R × S) M) =
-      projectiveOf.{u, w} R (ModuleCat.Product.FiniteProjective.left R S M) := sorry
+      projectiveOf.{u, w} R (ModuleCat.Product.FiniteProjective.left R S M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.leftExactFunctor R S)
+      (fun M hM ↦ ModuleCat.Product.FiniteProjective.left_mem R S M hM)
+      (projectiveOf (R × S) M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The right projective factor map evaluates on a generator by taking its right factor. -/
 @[simp]
 theorem rightFactorMap_of (M : ModuleCat.FiniteProjective.{max u v, w} (R × S)) :
     rightFactorMap.{u, v, w} R S (projectiveOf.{max u v, w} (R × S) M) =
-      projectiveOf.{v, w} S (ModuleCat.Product.FiniteProjective.right R S M) := sorry
+      projectiveOf.{v, w} S (ModuleCat.Product.FiniteProjective.right R S M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.rightExactFunctor R S)
+      (fun M hM ↦ ModuleCat.Product.FiniteProjective.right_mem R S M hM)
+      (projectiveOf (R × S) M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The projective factor map evaluates on a generator by taking its two idempotent factors. -/
 @[simp]
 theorem factorMap_of (M : ModuleCat.FiniteProjective.{max u v, w} (R × S)) :
     factorMap.{u, v, w} R S (projectiveOf.{max u v, w} (R × S) M) =
-      factorClass.{u, v, w} R S M := sorry
+      factorClass.{u, v, w} R S M := by
+  rfl
 
 /-- The projective Grothendieck homomorphism induced by the first product projection. -/
 @[stacks 00JH "projective K0 left embedding map"]
@@ -98,7 +103,12 @@ projection. -/
 theorem leftEmbedMap_of (M : ModuleCat.FiniteProjective.{u, w} R) :
     leftEmbedMap.{u, v, w} R S (projectiveOf.{u, w} R M) =
       projectiveOf.{max u v, w} (R × S)
-        ((ModuleCat.Product.FiniteProjective.leftEmbed R S).obj M) := sorry
+        ((ModuleCat.Product.FiniteProjective.leftEmbed R S).obj M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.leftEmbedExact R S)
+      (fun M hM ↦ ModuleCat.Product.FiniteProjective.leftEmbed_mem R S M hM)
+      (projectiveOf R M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The right projective embedding map evaluates on a generator by restriction along the second
 projection. -/
@@ -106,7 +116,12 @@ projection. -/
 theorem rightEmbedMap_of (M : ModuleCat.FiniteProjective.{v, w} S) :
     rightEmbedMap.{u, v, w} R S (projectiveOf.{v, w} S M) =
       projectiveOf.{max u v, w} (R × S)
-        ((ModuleCat.Product.FiniteProjective.rightEmbed R S).obj M) := sorry
+        ((ModuleCat.Product.FiniteProjective.rightEmbed R S).obj M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.rightEmbedExact R S)
+      (fun M hM ↦ ModuleCat.Product.FiniteProjective.rightEmbed_mem R S M hM)
+      (projectiveOf S M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The candidate inverse to the projective factor map, obtained by adding the two embeddings. -/
 @[stacks 00JH "projective K0 factor map inverse"]
@@ -118,7 +133,8 @@ def inverse : projective.{u, w} R × projective.{v, w} S →+
 @[simp]
 theorem inverse_apply (x : projective.{u, w} R × projective.{v, w} S) :
     inverse.{u, v, w} R S x =
-      leftEmbedMap.{u, v, w} R S x.1 + rightEmbedMap.{u, v, w} R S x.2 := sorry
+      leftEmbedMap.{u, v, w} R S x.1 + rightEmbedMap.{u, v, w} R S x.2 := by
+  rfl
 
 /-- Factoring after the two projective embeddings is the identity. -/
 theorem factorMap_comp_inverse :
@@ -133,12 +149,14 @@ theorem inverse_comp_factorMap :
 /-- Factoring after the inverse projective factor map acts as the identity on elements. -/
 @[simp]
 theorem factorMap_inverse_apply (x : projective.{u, w} R × projective.{v, w} S) :
-    factorMap.{u, v, w} R S (inverse.{u, v, w} R S x) = x := sorry
+    factorMap.{u, v, w} R S (inverse.{u, v, w} R S x) = x := by
+  simpa using DFunLike.congr_fun (factorMap_comp_inverse.{u, v, w} R S) x
 
 /-- Applying the inverse after the projective factor map acts as the identity on elements. -/
 @[simp]
 theorem inverse_factorMap_apply (x : projective.{max u v, w} (R × S)) :
-    inverse.{u, v, w} R S (factorMap.{u, v, w} R S x) = x := sorry
+    inverse.{u, v, w} R S (factorMap.{u, v, w} R S x) = x := by
+  simpa using DFunLike.congr_fun (inverse_comp_factorMap.{u, v, w} R S) x
 
 /-- Stacks 00JH (1): the canonical product decomposition of projective Grothendieck groups. -/
 @[stacks 00JH]
@@ -154,7 +172,8 @@ def equiv : projective.{max u v, w} (R × S) ≃+
 @[simp, stacks 00JH]
 theorem equiv_apply_of (M : ModuleCat.FiniteProjective.{max u v, w} (R × S)) :
     equiv.{u, v, w} R S (projectiveOf.{max u v, w} (R × S) M) =
-      factorClass.{u, v, w} R S M := sorry
+      factorClass.{u, v, w} R S M := by
+  exact factorMap_of R S M
 
 end Projective
 
@@ -189,19 +208,30 @@ def factorMap : finite.{max u v, w} (R × S) →+ finite.{u, w} R × finite.{v, 
 @[simp]
 theorem leftFactorMap_of (M : FGModuleCat.{w} (R × S)) :
     leftFactorMap.{u, v, w} R S (finiteOf.{max u v, w} (R × S) M) =
-      finiteOf.{u, w} R (ModuleCat.Product.Finite.left R S M) := sorry
+      finiteOf.{u, w} R (ModuleCat.Product.Finite.left R S M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.leftExactFunctor R S)
+      (fun M hM ↦ ModuleCat.Product.Finite.left_mem R S M hM)
+      (finiteOf (R × S) M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The right finite-module factor map evaluates on a generator by taking its right factor. -/
 @[simp]
 theorem rightFactorMap_of (M : FGModuleCat.{w} (R × S)) :
     rightFactorMap.{u, v, w} R S (finiteOf.{max u v, w} (R × S) M) =
-      finiteOf.{v, w} S (ModuleCat.Product.Finite.right R S M) := sorry
+      finiteOf.{v, w} S (ModuleCat.Product.Finite.right R S M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.rightExactFunctor R S)
+      (fun M hM ↦ ModuleCat.Product.Finite.right_mem R S M hM)
+      (finiteOf (R × S) M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The finite-module factor map evaluates on a generator by taking its two idempotent factors. -/
 @[simp]
 theorem factorMap_of (M : FGModuleCat.{w} (R × S)) :
     factorMap.{u, v, w} R S (finiteOf.{max u v, w} (R × S) M) =
-      factorClass.{u, v, w} R S M := sorry
+      factorClass.{u, v, w} R S M := by
+  rfl
 
 /-- The finite-module Grothendieck homomorphism induced by the first product projection. -/
 @[stacks 00JH "finite K0 left embedding map"]
@@ -220,14 +250,24 @@ projection. -/
 @[simp]
 theorem leftEmbedMap_of (M : FGModuleCat.{w} R) :
     leftEmbedMap.{u, v, w} R S (finiteOf.{u, w} R M) =
-      finiteOf.{max u v, w} (R × S) ((ModuleCat.Product.Finite.leftEmbed R S).obj M) := sorry
+      finiteOf.{max u v, w} (R × S) ((ModuleCat.Product.Finite.leftEmbed R S).obj M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.leftEmbedExact R S)
+      (fun M hM ↦ ModuleCat.Product.Finite.leftEmbed_mem R S M hM)
+      (finiteOf R M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The right finite-module embedding map evaluates on a generator by restriction along the second
 projection. -/
 @[simp]
 theorem rightEmbedMap_of (M : FGModuleCat.{w} S) :
     rightEmbedMap.{u, v, w} R S (finiteOf.{v, w} S M) =
-      finiteOf.{max u v, w} (R × S) ((ModuleCat.Product.Finite.rightEmbed R S).obj M) := sorry
+      finiteOf.{max u v, w} (R × S) ((ModuleCat.Product.Finite.rightEmbed R S).obj M) := by
+  change ObjectProperty.GrothendieckGroup.mapExact (ModuleCat.Product.rightEmbedExact R S)
+      (fun M hM ↦ ModuleCat.Product.Finite.rightEmbed_mem R S M hM)
+      (finiteOf S M) = _
+  rw [ObjectProperty.GrothendieckGroup.mapExact_of]
+  congr 1
 
 /-- The candidate inverse to the finite-module factor map, obtained by adding the two embeddings.
 -/
@@ -239,7 +279,8 @@ def inverse : finite.{u, w} R × finite.{v, w} S →+ finite.{max u v, w} (R × 
 @[simp]
 theorem inverse_apply (x : finite.{u, w} R × finite.{v, w} S) :
     inverse.{u, v, w} R S x =
-      leftEmbedMap.{u, v, w} R S x.1 + rightEmbedMap.{u, v, w} R S x.2 := sorry
+      leftEmbedMap.{u, v, w} R S x.1 + rightEmbedMap.{u, v, w} R S x.2 := by
+  rfl
 
 /-- Factoring after the two finite-module embeddings is the identity. -/
 theorem factorMap_comp_inverse :
@@ -255,12 +296,14 @@ theorem inverse_comp_factorMap :
 /-- Factoring after the inverse finite factor map acts as the identity on elements. -/
 @[simp]
 theorem factorMap_inverse_apply (x : finite.{u, w} R × finite.{v, w} S) :
-    factorMap.{u, v, w} R S (inverse.{u, v, w} R S x) = x := sorry
+    factorMap.{u, v, w} R S (inverse.{u, v, w} R S x) = x := by
+  simpa using DFunLike.congr_fun (factorMap_comp_inverse.{u, v, w} R S) x
 
 /-- Applying the inverse after the finite factor map acts as the identity on elements. -/
 @[simp]
 theorem inverse_factorMap_apply (x : finite.{max u v, w} (R × S)) :
-    inverse.{u, v, w} R S (factorMap.{u, v, w} R S x) = x := sorry
+    inverse.{u, v, w} R S (factorMap.{u, v, w} R S x) = x := by
+  simpa using DFunLike.congr_fun (inverse_comp_factorMap.{u, v, w} R S) x
 
 /-- Stacks 00JH (2): the canonical product decomposition of finite-module Grothendieck groups. -/
 @[stacks 00JH]
@@ -275,7 +318,8 @@ def equiv : finite.{max u v, w} (R × S) ≃+ finite.{u, w} R × finite.{v, w} S
 @[simp, stacks 00JH]
 theorem equiv_apply_of (M : FGModuleCat.{w} (R × S)) :
     equiv.{u, v, w} R S (finiteOf.{max u v, w} (R × S) M) =
-      factorClass.{u, v, w} R S M := sorry
+      factorClass.{u, v, w} R S M := by
+  exact factorMap_of R S M
 
 end Finite
 

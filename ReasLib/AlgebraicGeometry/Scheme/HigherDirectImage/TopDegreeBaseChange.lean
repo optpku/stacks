@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.HigherDirectImage
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.HigherDirectImage.BaseChange
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
 
 /-!
@@ -60,11 +55,32 @@ quasicoherent module commutes with every further cartesian base change. -/
 def CommutesWithBaseChangeAfterBaseChange (f : X ⟶ Y) (d : ℕ) : Prop :=
   ∀ {X' Y' : Scheme.{u}} (g' : X' ⟶ X) (f' : X' ⟶ Y') (g : Y' ⟶ Y),
     IsPullback g' f' f g → ∀ (ℱ' : X'.Modules) [ℱ'.IsQuasicoherent]
-      {X'' Y'' : Scheme.{u}} (h' : X'' ⟶ X') (f'' : X'' ⟶ Y'') (h : Y'' ⟶ Y'),
-      IsPullback h' f'' f' h →
-      IsIsomorphic
-        ((Scheme.Modules.pullback h).obj (higherDirectImageModule f'.toShHom ℱ' d))
-        (higherDirectImageModule f''.toShHom ((Scheme.Modules.pullback h').obj ℱ') d)
+      {X'' Y'' : Scheme.{u}} (h' : X'' ⟶ X') (f'' : X'' ⟶ Y'') (h : Y'' ⟶ Y')
+      (hcart : IsPullback h' f'' f' h),
+      IsIso
+        (AlgebraicGeometry.RingedSpace.Hom.higherDirectImageModuleBaseChangeMap
+          (hcart.toCommSq.map
+            (Scheme.forgetToLocallyRingedSpace ⋙
+              LocallyRingedSpace.forgetToSheafedSpace))
+          ℱ' d)
+
+/-- The canonical base-change isomorphism is recovered from the specified invertibility
+of its comparison map. -/
+theorem commutesWithBaseChangeAfterBaseChange_isIsomorphic
+    {f : X ⟶ Y} {d : ℕ}
+    (hf : CommutesWithBaseChangeAfterBaseChange f d)
+    {X' Y' : Scheme.{u}} (g' : X' ⟶ X) (f' : X' ⟶ Y') (g : Y' ⟶ Y)
+    (h₁ : IsPullback g' f' f g) (ℱ' : X'.Modules) [ℱ'.IsQuasicoherent]
+    {X'' Y'' : Scheme.{u}} (h' : X'' ⟶ X') (f'' : X'' ⟶ Y'') (h : Y'' ⟶ Y')
+    (h₂ : IsPullback h' f'' f' h) :
+    IsIsomorphic
+      ((Scheme.Modules.pullback h).obj (higherDirectImageModule f'.toShHom ℱ' d))
+      (higherDirectImageModule f''.toShHom ((Scheme.Modules.pullback h').obj ℱ') d) := by
+  let γ := AlgebraicGeometry.RingedSpace.Hom.higherDirectImageModuleBaseChangeMap
+      (h₂.toCommSq.map
+        (Scheme.forgetToLocallyRingedSpace ⋙ LocallyRingedSpace.forgetToSheafedSpace))
+      ℱ' d
+  exact ⟨@asIso _ _ _ _ γ (hf g' f' g h₁ ℱ' h' f'' h h₂)⟩
 
 /-- A morphism satisfies top-degree base change in degree `d` if its source and target are
 quasi-compact and quasi-separated, its higher direct images vanish above `d`, and the

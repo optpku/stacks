@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.NormalCrossings.EtaleLocal
@@ -37,9 +31,9 @@ namespace AlgebraicGeometry
 open Scheme.Hom.FiberPower
 
 /-- A closed subscheme of a locally Noetherian scheme is a normal crossings divisor exactly
-when it is reduced, its normalization is unramified, and every positive pairwise-distinct
-normalization fibre power is regular and locally complete intersection over the ambient scheme,
-with conormal sheaf of rank equal to the number of factors. -/
+when it is reduced, its normalization is unramified, and every positive normalization fibre
+power with all relative diagonals removed is regular and locally complete intersection over the
+ambient scheme, with conormal sheaf of rank equal to the number of factors. -/
 theorem isNormalCrossingsDivisor_iff_normalizationConfiguration
     {X : Scheme.{u}} [IsLocallyNoetherian X] (D : X.IdealSheafData) :
     IsNormalCrossingsDivisor D ↔
@@ -61,12 +55,14 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 /-- A normal crossings divisor is reduced. -/
 @[instance]
 theorem instIsReducedSubscheme (D : X.IdealSheafData) [IsNormalCrossingsDivisor D] :
-    IsReduced D.subscheme := sorry
+    IsReduced D.subscheme :=
+  (isNormalCrossingsDivisor_iff_normalizationConfiguration D).mp inferInstance |>.1
 
 /-- The normalization of a normal crossings divisor is unramified. -/
 @[instance]
 theorem instUnramifiedNormalization (D : X.IdealSheafData) [IsNormalCrossingsDivisor D] :
-    Unramified D.subscheme.normalizationTo := sorry
+    Unramified D.subscheme.normalizationTo :=
+  (isNormalCrossingsDivisor_iff_normalizationConfiguration D).mp inferInstance |>.2.1
 
 /-- Every positive pairwise-distinct normalization fibre power of a normal crossings divisor
 is regular. -/
@@ -74,7 +70,8 @@ is regular. -/
 theorem instRegularConfiguration (D : X.IdealSheafData) [IsNormalCrossingsDivisor D]
     (n : ℕ+) :
     Scheme.Regular
-      (configurationOpen D.subscheme.normalizationTo n).toScheme := sorry
+      (configurationOpen D.subscheme.normalizationTo n).toScheme :=
+  ((isNormalCrossingsDivisor_iff_normalizationConfiguration D).mp inferInstance).2.2 n |>.1
 
 /-- The map from every positive pairwise-distinct normalization fibre power of a normal
 crossings divisor to the ambient scheme is locally of complete-intersection type. -/
@@ -82,7 +79,8 @@ crossings divisor to the ambient scheme is locally of complete-intersection type
 theorem instLciConfiguration (D : X.IdealSheafData) [IsNormalCrossingsDivisor D]
     (n : ℕ+) :
     LocallyOfType RingHom.IsLocalCompleteIntersection
-      (configurationToBase D.subscheme.normalizationTo n ≫ D.subschemeι) := sorry
+      (configurationToBase D.subscheme.normalizationTo n ≫ D.subschemeι) :=
+  ((isNormalCrossingsDivisor_iff_normalizationConfiguration D).mp inferInstance).2.2 n |>.2.1
 
 /-- The conormal sheaf of every positive configuration map of a normal crossings divisor has
 rank equal to the number of factors. -/
@@ -91,7 +89,8 @@ theorem instConfigurationConormalRank (D : X.IdealSheafData)
     [IsNormalCrossingsDivisor D] (n : ℕ+) :
     Scheme.Modules.IsFiniteLocallyFreeOfRank n
       (Scheme.Hom.conormalSheaf
-        (configurationToBase D.subscheme.normalizationTo n ≫ D.subschemeι)) := sorry
+        (configurationToBase D.subscheme.normalizationTo n ≫ D.subschemeι)) :=
+  ((isNormalCrossingsDivisor_iff_normalizationConfiguration D).mp inferInstance).2.2 n |>.2.2
 
 /-- A reduced closed subscheme whose normalization is unramified and whose positive
 pairwise-distinct normalization fibre powers are regular local complete intersections with
@@ -106,7 +105,9 @@ theorem of_normalizationConfiguration (D : X.IdealSheafData)
     (h_conormal : ∀ n : ℕ+, Scheme.Modules.IsFiniteLocallyFreeOfRank n
       (Scheme.Hom.conormalSheaf
         (configurationToBase D.subscheme.normalizationTo n ≫ D.subschemeι))) :
-    IsNormalCrossingsDivisor D := sorry
+    IsNormalCrossingsDivisor D :=
+  (isNormalCrossingsDivisor_iff_normalizationConfiguration D).mpr
+      ⟨h_reduced, h_unramified, fun n => ⟨h_regular n, h_lci n, h_conormal n⟩⟩
 
 end IsNormalCrossingsDivisor
 

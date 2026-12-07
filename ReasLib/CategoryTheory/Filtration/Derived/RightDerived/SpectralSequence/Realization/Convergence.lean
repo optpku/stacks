@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Views
@@ -47,14 +41,54 @@ theorem isBounded {K : FilteredComplex A} (S : Realization F K)
 theorem finite {K : FilteredComplex A} (S : Realization F K)
     (hvanish : StageCohomology.eventuallyVanishesAbove F K)
     (hstabilize : StageCohomology.eventuallyStabilizesBelow F K) :
-    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := sorry
+    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := by
+  intro n
+  obtain ⟨a, ha⟩ := hstabilize n
+  obtain ⟨b, hb⟩ := hvanish n
+  haveI : IsIso (cochainCohomologyMap F (K.stageInclusion a) n) := ha le_rfl
+  have hsq := (S.comparison.stageInclusionSq a n).w
+  have heq : S.filtered.cohomologyMap a n =
+      (S.comparison.stageIso a n).hom ≫
+        cochainCohomologyMap F (K.stageInclusion a) n ≫
+          (S.comparison.underlyingIso n).inv := by
+    rw [← Category.assoc, ← hsq]
+    simp
+  haveI : IsIso (S.filtered.cohomologyMap a n) := by
+    rw [heq]
+    infer_instance
+  refine ⟨a, b, ?_, ?_⟩
+  · change imageSubobject (S.filtered.cohomologyMap a n) = ⊤
+    rw [imageSubobject_mono, Subobject.mk_eq_top_of_isIso]
+  · have hz : IsZero ((S.filtered.stage b).homology n) :=
+      (hb le_rfl).of_iso (S.comparison.stageIso b n)
+    change imageSubobject (S.filtered.cohomologyMap b n) = ⊥
+    rw [hz.eq_of_src (S.filtered.cohomologyMap b n) 0, imageSubobject_zero]
 
 /-- Stagewise vanishing and stabilization imply convergence of a right-derived realization. -/
 @[stacks 0BKK "convergence of an unbounded filtered right-derived spectral sequence"]
 theorem converges {K : FilteredComplex A} (S : Realization F K)
     (hvanish : StageCohomology.eventuallyVanishesAbove F K)
     (hstabilize : StageCohomology.eventuallyStabilizesBelow F K) :
-    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := sorry
+    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := by
+  apply FilteredComplex.StageCohomology.associated_converges S.filtered S.sequence
+    ⟨S.association⟩
+  · intro n
+    obtain ⟨b, hb⟩ := hvanish n
+    exact ⟨b, fun p hp => (hb hp).of_iso (S.comparison.stageIso p n)⟩
+  · intro n
+    obtain ⟨a, ha⟩ := hstabilize n
+    refine ⟨a, ?_⟩
+    intro p hp
+    haveI : IsIso (cochainCohomologyMap F (K.stageInclusion p) n) := ha hp
+    have hsq := (S.comparison.stageInclusionSq p n).w
+    have heq : S.filtered.cohomologyMap p n =
+        (S.comparison.stageIso p n).hom ≫
+          cochainCohomologyMap F (K.stageInclusion p) n ≫
+            (S.comparison.underlyingIso n).inv := by
+      rw [← Category.assoc, ← hsq]
+      simp
+    rw [heq]
+    infer_instance
 
 /-- Generic model stage criteria imply boundedness of the right-derived realization. -/
 @[stacks 0BKK "generic-model boundedness of an unbounded filtered right-derived realization"]
@@ -72,7 +106,16 @@ theorem finite_of_generic {K : FilteredComplex A} (S : Realization F K)
       (model F S.resolution))
     (hstabilize : FilteredComplex.StageCohomology.eventuallyStabilizesBelow
       (model F S.resolution)) :
-    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := sorry
+    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := by
+  intro n
+  obtain ⟨a, ha⟩ := hstabilize n
+  obtain ⟨b, hb⟩ := hvanish n
+  haveI : IsIso (S.filtered.cohomologyMap a n) := ha le_rfl
+  refine ⟨a, b, ?_, ?_⟩
+  · change imageSubobject (S.filtered.cohomologyMap a n) = ⊤
+    rw [imageSubobject_mono, Subobject.mk_eq_top_of_isIso]
+  · change imageSubobject (S.filtered.cohomologyMap b n) = ⊥
+    rw [(hb le_rfl).eq_of_src (S.filtered.cohomologyMap b n) 0, imageSubobject_zero]
 
 /-- Generic model stage criteria imply convergence of the right-derived realization. -/
 @[stacks 0BKK "generic-model convergence of an unbounded filtered right-derived realization"]
@@ -81,7 +124,9 @@ theorem converges_of_generic {K : FilteredComplex A} (S : Realization F K)
       (model F S.resolution))
     (hstabilize : FilteredComplex.StageCohomology.eventuallyStabilizesBelow
       (model F S.resolution)) :
-    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := sorry
+    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := by
+  exact FilteredComplex.StageCohomology.associated_converges S.filtered S.sequence
+    ⟨S.association⟩ hvanish hstabilize
 
 end SpectralSequence.Realization
 

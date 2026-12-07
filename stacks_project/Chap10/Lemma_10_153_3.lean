@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Henselian.Criteria
@@ -30,7 +24,10 @@ theorems in the shared owner provide the corresponding downstream operations.
 to the simple-root, coprime-factorization, etale-neighborhood, finite-algebra,
 finite-type, and quasi-finite criteria collected by the reusable owner below.
 The original textbook packaging is therefore a recall of the canonical
-`List.TFAE`, not a second chapter-local implementation. -/
+`List.TFAE`, not a second chapter-local implementation.  The sixth
+factorization clause uses the owner's necessary correction `g ≠ 0`, omitted in
+the source: with `Polynomial.degree 0 = ⊥`, the literal clause is false over
+the henselian local ring `ℤ/4ℤ` for `f = C 2`, `g₀ = 0`, and `h₀ = 1`. -/
 @[stacks 04GG]
 #check @HenselianLocalRing.Criteria.tfae
 

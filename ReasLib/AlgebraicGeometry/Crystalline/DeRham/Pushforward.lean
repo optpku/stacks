@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Basic
@@ -100,8 +94,8 @@ theorem derivedSmallCrystallinePushforward_deRhamTruncation_isIso
 has zero derived crystalline direct image. -/
 theorem derivedSmallCrystallinePushforward_tensorOmegaPower_isZero
     [CrisModuleSheaf.IsCrystal F] [CrisModuleSheaf.IsLocallyQuasiCoherent F]
-    (Ω : CrystallineDifferentials p B.scheme B.ideal B.dividedPowers B.compatible
-      B.quasiCoherent B.toSpec B.source B.sourceToClosed B.prime_nilpotent)
+    (Ω : CrystallineDifferentials B.scheme B.ideal B.dividedPowers B.compatible
+      B.source B.sourceToClosed)
     [HasWeakSheafify
       (smallCrystallineTopology p B.scheme B.ideal B.dividedPowers B.compatible
         B.toSpec B.source B.sourceToClosed B.prime_nilpotent) AddCommGrpCat.{u}]

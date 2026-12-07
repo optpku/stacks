@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.ExteriorPower
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Sheafification
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SheafificationAdjunction
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -45,7 +39,7 @@ noncomputable abbrev presheaf
 theorem presheaf_obj
     (F : ringedSiteModuleCategory J 𝒪) (n : ℕ) (U : Cᵒᵖ) :
     (presheaf 𝒪 F n).obj U =
-      PresheafOfModules.ExteriorPower.obj 𝒪.obj F.val n U := sorry
+      PresheafOfModules.ExteriorPower.obj 𝒪.obj F.val n U := rfl
 
 /-- The morphism of sectionwise exterior-power presheaves induced by a module-sheaf morphism. -/
 @[stacks 01CG "map on sectionwise exterior powers on a ringed site"]
@@ -74,7 +68,7 @@ presheaf. -/
 theorem sheaf_eq_sheafification
     (F : ringedSiteModuleCategory J 𝒪) (n : ℕ) :
     sheaf 𝒪 F n =
-      (moduleSheafification 𝒪).obj (presheaf 𝒪 F n) := sorry
+      (moduleSheafification 𝒪).obj (presheaf 𝒪 F n) := rfl
 
 /-- The canonical definitional isomorphism from the sheafification model to the exterior-power
 sheaf. -/
@@ -83,6 +77,18 @@ noncomputable def sheafificationIso
     (F : ringedSiteModuleCategory J 𝒪) (n : ℕ) :
     (moduleSheafification 𝒪).obj (presheaf 𝒪 F n) ≅ sheaf 𝒪 F n :=
   Iso.refl _
+
+/-- Descend a specified morphism on sectionwise exterior powers to a module sheaf. -/
+noncomputable def desc {F G : ringedSiteModuleCategory J 𝒪} (n : ℕ)
+    (a : presheaf 𝒪 F n ⟶ G.val) : sheaf 𝒪 F n ⟶ G :=
+  (moduleSheafificationHomEquiv 𝒪 (presheaf 𝒪 F n) G).symm a
+
+/-- The sheafified map recovers the specified sectionwise map under the universal property. -/
+@[simp]
+theorem desc_spec {F G : ringedSiteModuleCategory J 𝒪} (n : ℕ)
+    (a : presheaf 𝒪 F n ⟶ G.val) :
+    moduleSheafificationHomEquiv 𝒪 (presheaf 𝒪 F n) G (desc 𝒪 n a) = a :=
+  Equiv.apply_symm_apply _ _
 
 /-- The morphism on degree-`n` exterior-power sheaves induced by a module-sheaf morphism. -/
 @[stacks 01CG "map on exterior powers on a ringed site"]
@@ -104,6 +110,6 @@ sectionwise exterior-power map. -/
 @[stacks 01CG "exterior-power map as a sheafification"]
 theorem map_eq_sheafification
     {F G : ringedSiteModuleCategory J 𝒪} (f : F ⟶ G) (n : ℕ) :
-    map 𝒪 f n = (moduleSheafification 𝒪).map (presheafMap 𝒪 f n) := sorry
+    map 𝒪 f n = (moduleSheafification 𝒪).map (presheafMap 𝒪 f n) := rfl
 
 end SheafOfModules.RingedSite.ExteriorPower

@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DeRham.Map
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Restrict
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham
+public import ReasLib.Algebra.Homology.Embedding.Functor
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Adjunction.Complex
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite
 public import ReasLib.Topology.Sheaves.Algebraic.DeRham.DirectImage
 public import Mathlib.CategoryTheory.CommSq
@@ -26,7 +22,7 @@ direct image complex.
 
 @[expose] public section
 
-open CategoryTheory ComplexShape TopologicalSpace
+open CategoryTheory ComplexShape TopologicalSpace CategoryTheory.Limits
 open SheafOfModules.RingedSite
 
 noncomputable section
@@ -195,5 +191,59 @@ theorem map_f (sq : CommSq f h' h g) (p : ℕ) :
           (TopCat.Sheaf.DeRham.DirectImage.mapApp
             f.hom.base (structureMap h') p) ≫
         ((pushforwardComplexIso sq).hom.app (complex h')).f p := sorry
+
+/-- The inverse-image form of the de Rham comparison, extended by zero to integer degrees.
+It is the adjoint of the existing de Rham map; no inverse of a Kunneth map is used. -/
+noncomputable def pullbackMapInt {X' X S' S : RingedSpace.{u}}
+    {f : X' ⟶ X} {h' : X' ⟶ S'} {h : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq f h' h g)
+    [(RingedSite.Hom.modulePushforward.{u} (baseChangeHom sq)).IsRightAdjoint] :
+    (RingedSite.Hom.modulePullbackComplex.{u} (baseChangeHom sq)).obj
+        ((complex h).extend embeddingUpNat) ⟶
+      (complex h').extend embeddingUpNat :=
+  ((RingedSite.Hom.modulePullbackPushforwardComplexAdjunction.{u}
+    (baseChangeHom sq)).homEquiv _ _).symm
+      (HomologicalComplex.extendMap (map sq) embeddingUpNat ≫
+        (embeddingUpNat.mapAppIso (pushforward sq) (complex h')).inv)
+
+/-- Component formula in every non-negative integer degree. -/
+theorem pullbackMapInt_f_nonneg {X' X S' S : RingedSpace.{u}}
+    {f : X' ⟶ X} {h' : X' ⟶ S'} {h : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq f h' h g)
+    [(RingedSite.Hom.modulePushforward.{u} (baseChangeHom sq)).IsRightAdjoint]
+    (p : ℕ) :
+    (pullbackMapInt sq).f (p : ℤ) =
+      (((RingedSite.Hom.modulePullbackPushforwardComplexAdjunction.{u}
+        (baseChangeHom sq)).homEquiv _ _).symm
+        (HomologicalComplex.extendMap (map sq) embeddingUpNat ≫
+          (embeddingUpNat.mapAppIso (pushforward sq) (complex h')).inv)).f (p : ℤ) := rfl
+
+/-- Negative integer degrees are the zero extension component. -/
+theorem pullbackMapInt_f_neg {X' X S' S : RingedSpace.{u}}
+    {f : X' ⟶ X} {h' : X' ⟶ S'} {h : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq f h' h g)
+    [(RingedSite.Hom.modulePushforward.{u} (baseChangeHom sq)).IsRightAdjoint]
+    (p : ℕ) : (pullbackMapInt sq).f (-((p + 1 : ℕ) : ℤ)) = 0 := by
+  have hz : IsZero (((complex h).extend embeddingUpNat).X
+      (-((p + 1 : ℕ) : ℤ))) :=
+    (complex h).isZero_extend_X' embeddingUpNat _ (by
+      apply embeddingUpNat.r_eq_none
+      intro i hi
+      have hi' : (i : ℤ) = -((p + 1 : ℕ) : ℤ) := by
+        simpa [embeddingUpNat] using hi
+      have hp : (0 : ℤ) < ((p + 1 : ℕ) : ℤ) := by
+        exact_mod_cast (Nat.zero_lt_succ p)
+      have hneg : -((p + 1 : ℕ) : ℤ) < 0 := neg_lt_zero.mpr hp
+      have hnon : (0 : ℤ) ≤ (i : ℤ) := by omega
+      have hneg' : (i : ℤ) < 0 := by rw [hi']; exact hneg
+      exact (not_lt_of_ge hnon) hneg')
+  have hz' : IsZero
+      (((RingedSite.Hom.modulePullbackComplex.{u} (baseChangeHom sq)).obj
+        ((complex h).extend embeddingUpNat)).X
+        (-((p + 1 : ℕ) : ℤ))) := by
+    change IsZero ((RingedSite.Hom.modulePullback.{u} (baseChangeHom sq)).obj
+      (((complex h).extend embeddingUpNat).X (-((p + 1 : ℕ) : ℤ))))
+    exact Functor.map_isZero _ hz
+  exact hz'.eq_of_src _ _
 
 end AlgebraicGeometry.RingedSpace.DeRham

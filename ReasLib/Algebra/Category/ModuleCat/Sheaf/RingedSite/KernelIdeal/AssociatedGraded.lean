@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Graded.Commutative
@@ -29,9 +23,11 @@ algebra sheaf.
 open CategoryTheory
 open CategoryTheory.MonoidalCategory
 open CategoryTheory.Functor.LaxMonoidal
-open scoped TensorProduct
+open scoped TensorProduct ChangeOfRings
 
 noncomputable section
+
+set_option backward.isDefEq.respectTransparency false
 
 universe u v w
 
@@ -67,12 +63,68 @@ noncomputable def mapGrade (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) (n : 
 /-- Restriction on homogeneous kernel-ideal grades preserves addition. -/
 theorem mapGrade_add (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) (n : ℕ)
     (x y : gradeObj pi n U) :
-    mapGrade pi f n (x + y) = mapGrade pi f n x + mapGrade pi f n y := sorry
+    mapGrade pi f n (x + y) = mapGrade pi f n x + mapGrade pi f n y := by
+  exact Subtype.ext <|
+    (Ideal.AssociatedGraded.map (A.obj.map f).hom (sectionIdeal_le_comap pi f)).map_add x y
 
 /-- Restriction on homogeneous kernel-ideal grades is semilinear over restriction of rings. -/
 theorem mapGrade_smul (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) (n : ℕ)
     (r : A.obj.obj U) (x : gradeObj pi n U) :
-    mapGrade pi f n (r • x) = A.obj.map f r • mapGrade pi f n x := sorry
+    mapGrade pi f n (r • x) = A.obj.map f r • mapGrade pi f n x := by
+  apply Subtype.ext
+  change Ideal.AssociatedGraded.map (A.obj.map f).hom (sectionIdeal_le_comap pi f)
+      (r • (x : Ideal.AssociatedGraded.ring (KernelIdeal.sectionIdeal pi U))) =
+    A.obj.map f r •
+      Ideal.AssociatedGraded.map (A.obj.map f).hom (sectionIdeal_le_comap pi f) x
+  rw [Algebra.smul_def, map_mul, Algebra.smul_def]
+  congr 1
+  change Ideal.Quotient.mk _
+      (ReesAlgebra.Grading.map (A.obj.map f).hom (sectionIdeal_le_comap pi f)
+        (algebraMap (A.obj.obj U) (reesAlgebra (KernelIdeal.sectionIdeal pi U)) r)) =
+    Ideal.Quotient.mk _
+      (algebraMap (A.obj.obj V) (reesAlgebra (KernelIdeal.sectionIdeal pi V))
+        (A.obj.map f r))
+  congr 1
+  apply Subtype.ext
+  exact Polynomial.map_C _
+
+/-- Restriction by the identity fixes homogeneous grades. -/
+theorem mapGrade_id (pi : A ⟶ O₂) (U : Cᵒᵖ) (n : ℕ) (x : gradeObj pi n U) :
+    mapGrade pi (𝟙 U) n x = x := by
+  apply Subtype.ext
+  change Ideal.AssociatedGraded.map (A.obj.map (𝟙 U)).hom
+    (sectionIdeal_le_comap pi (𝟙 U))
+    (x : Ideal.AssociatedGraded.ring (KernelIdeal.sectionIdeal pi U)) = x
+  refine Quotient.inductionOn (x : Ideal.AssociatedGraded.ring (KernelIdeal.sectionIdeal pi U)) ?_
+  intro p
+  change Ideal.Quotient.mk _ (ReesAlgebra.Grading.map _ _ p) = Ideal.Quotient.mk _ p
+  congr 1
+  apply Subtype.ext
+  change Polynomial.map (A.obj.map (𝟙 U)).hom p.val = p.val
+  rw [show (A.obj.map (𝟙 U)).hom = RingHom.id _ from
+    congrArg CommRingCat.Hom.hom (A.obj.map_id U), Polynomial.map_id]
+
+/-- Homogeneous restriction maps respect composition. -/
+theorem mapGrade_comp (pi : A ⟶ O₂) {U V W : Cᵒᵖ} (f : U ⟶ V) (g : V ⟶ W)
+    (n : ℕ) (x : gradeObj pi n U) :
+    mapGrade pi (f ≫ g) n x = mapGrade pi g n (mapGrade pi f n x) := by
+  apply Subtype.ext
+  change Ideal.AssociatedGraded.map (A.obj.map (f ≫ g)).hom
+    (sectionIdeal_le_comap pi (f ≫ g))
+    (x : Ideal.AssociatedGraded.ring (KernelIdeal.sectionIdeal pi U)) =
+      Ideal.AssociatedGraded.map (A.obj.map g).hom (sectionIdeal_le_comap pi g)
+        (Ideal.AssociatedGraded.map (A.obj.map f).hom (sectionIdeal_le_comap pi f) x)
+  refine Quotient.inductionOn (x : Ideal.AssociatedGraded.ring (KernelIdeal.sectionIdeal pi U)) ?_
+  intro p
+  change Ideal.Quotient.mk _ (ReesAlgebra.Grading.map _ _ p) =
+    Ideal.Quotient.mk _ (ReesAlgebra.Grading.map _ _ (ReesAlgebra.Grading.map _ _ p))
+  congr 1
+  apply Subtype.ext
+  change Polynomial.map (A.obj.map (f ≫ g)).hom p.val =
+    Polynomial.map (A.obj.map g).hom (Polynomial.map (A.obj.map f).hom p.val)
+  rw [Polynomial.map_map]
+  congr 1
+  exact congrArg CommRingCat.Hom.hom (A.obj.map_comp f g)
 
 /-- Restriction on homogeneous kernel-ideal grades as a semilinear map. -/
 noncomputable def mapGradeSemilinear (pi : A ⟶ O₂) {U V : Cᵒᵖ}
@@ -124,12 +176,49 @@ noncomputable def restriction (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) (n
   ((ModuleCat.extendRestrictScalarsAdj (pi.hom.app U).hom).homEquiv _ _).symm
     (restrictionAdjoint pi f n)
 
+/-- Restriction sends a scalar-extension generator to the restricted homogeneous grade. -/
+theorem restriction_one_tmul (pi : A ⟶ O₂) {U V : Cᵒᵖ}
+    (f : U ⟶ V) (n : ℕ) (x : gradeObj pi n U) :
+    restriction pi f n ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) =
+      (1 : O₂.obj.obj V) ⊗ₜ[A.obj.obj V, (pi.hom.app V).hom] mapGrade pi f n x := by
+  change ((ModuleCat.extendRestrictScalarsAdj (pi.hom.app U).hom).homEquiv _ _
+    (restriction pi f n)) x = (restrictionAdjoint pi f n) x
+  unfold restriction
+  rw [Equiv.apply_symm_apply]
+
+/-- Restriction on scalar extension computes by restricting both tensor factors. -/
+theorem restriction_tmul (pi : A ⟶ O₂) {U V : Cᵒᵖ}
+    (f : U ⟶ V) (n : ℕ) (r : O₂.obj.obj U) (x : gradeObj pi n U) :
+    restriction pi f n (r ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) =
+      O₂.obj.map f r ⊗ₜ[A.obj.obj V, (pi.hom.app V).hom] mapGrade pi f n x := by
+  letI := (pi.hom.app U).hom.toAlgebra
+  letI := (pi.hom.app V).hom.toAlgebra
+  have h := (restriction pi f n).hom.map_smul r
+    ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x)
+  change restriction pi f n (r •
+    ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x)) =
+      O₂.obj.map f r • restriction pi f n
+        ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) at h
+  rw (config := { transparency := .all })
+    [ModuleCat.ExtendScalars.smul_tmul (pi.hom.app U).hom r 1 x, mul_one,
+      restriction_one_tmul pi f n x,
+      ModuleCat.ExtendScalars.smul_tmul (pi.hom.app V).hom (O₂.obj.map f r) 1
+        (mapGrade pi f n x), mul_one] at h
+  exact h
+
 /-- Restriction on scalar-extended grades respects identity morphisms. -/
 theorem restriction_id (pi : A ⟶ O₂) (U : Cᵒᵖ) (n : ℕ) :
     restriction pi (𝟙 U) n =
       (ModuleCat.restrictScalarsId' (O₂.obj.map (𝟙 U)).hom
-        (congrArg CommRingCat.Hom.hom (O₂.obj.map_id U))).inv.app _ := sorry
+        (congrArg CommRingCat.Hom.hom (O₂.obj.map_id U))).inv.app _ := by
+  apply ModuleCat.ExtendScalars.hom_ext
+  intro x
+  change restriction pi (𝟙 U) n
+    ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) =
+      (1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x
+  rw (config := { transparency := .all }) [restriction_one_tmul, mapGrade_id]
 
+set_option maxHeartbeats 800000 in
 /-- Restriction on scalar-extended grades respects composition. -/
 theorem restriction_comp (pi : A ⟶ O₂) {U V W : Cᵒᵖ}
     (f : U ⟶ V) (g : V ⟶ W) (n : ℕ) :
@@ -138,7 +227,16 @@ theorem restriction_comp (pi : A ⟶ O₂) {U V W : Cᵒᵖ}
         (ModuleCat.restrictScalars (O₂.obj.map f).hom).map (restriction pi g n) ≫
         (ModuleCat.restrictScalarsComp' (O₂.obj.map f).hom (O₂.obj.map g).hom
           (O₂.obj.map (f ≫ g)).hom
-          (congrArg CommRingCat.Hom.hom (O₂.obj.map_comp f g))).inv.app _ := sorry
+          (congrArg CommRingCat.Hom.hom (O₂.obj.map_comp f g))).inv.app _ := by
+  apply ModuleCat.ExtendScalars.hom_ext
+  intro x
+  change restriction pi (f ≫ g) n
+    ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) =
+      restriction pi g n (restriction pi f n
+        ((1 : O₂.obj.obj U) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x))
+  rw (config := { transparency := .all })
+    [restriction_one_tmul pi (f ≫ g) n x, restriction_one_tmul pi f n x,
+      restriction_one_tmul pi g n (mapGrade pi f n x), mapGrade_comp pi f g n x]
 
 /-- The presheaf of scalar-extended degree-`n` homogeneous kernel-ideal grades. -/
 noncomputable def presheaf (pi : A ⟶ O₂) (n : ℕ) :
@@ -150,7 +248,7 @@ noncomputable def presheaf (pi : A ⟶ O₂) (n : ℕ) :
 
 /-- Evaluation of the homogeneous-grade presheaf. -/
 theorem presheaf_obj (pi : A ⟶ O₂) (n : ℕ) (U : Cᵒᵖ) :
-    (presheaf pi n).obj U = obj pi n U := sorry
+    (presheaf pi n).obj U = obj pi n U := rfl
 
 /-- The scalar extension of the successive quotient `I ^ n / I ^ (n + 1)` on an object of
 the site. -/
@@ -218,7 +316,8 @@ theorem gradePieceIso_naturality (pi : A ⟶ O₂) (n : ℕ) {U V : Cᵒᵖ}
     restriction pi f n ≫
         (ModuleCat.restrictScalars (O₂.obj.map f).hom).map
           (gradePieceObjIso pi n V).hom =
-      (gradePieceObjIso pi n U).hom ≫ pieceRestriction pi f n := sorry
+      (gradePieceObjIso pi n U).hom ≫ pieceRestriction pi f n := by
+  simp only [pieceRestriction, Iso.hom_inv_id_assoc]
 
 /-- The presheaf-level isomorphism between homogeneous grades and successive ideal-power
 quotients. -/
@@ -331,17 +430,104 @@ noncomputable def oneObj (pi : A ⟶ O₂) (U : Cᵒᵖ) :
     (ModuleCat.extendScalars (pi.hom.app U).hom).map
       (gradeOneHom (KernelIdeal.sectionIdeal pi U))
 
+/-- The extended degree-zero unit is represented by the scalar tensor the grade unit. -/
+theorem oneObj_apply (pi : A ⟶ O₂) (U : Cᵒᵖ) (r : O₂.obj.obj U) :
+    oneObj pi U r = r ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom]
+      (⟨1, SetLike.one_mem_graded (Ideal.AssociatedGraded.grade
+        (KernelIdeal.sectionIdeal pi U))⟩ : gradeObj pi 0 U) := by
+  letI := (pi.hom.app U).hom.toAlgebra
+  dsimp only [oneObj, ModuleCat.comp_apply]
+  rw [ModuleCat.extendScalars_ε]
+  change (ModuleCat.extendScalars (pi.hom.app U).hom).map
+    (gradeOneHom (KernelIdeal.sectionIdeal pi U))
+    ((TensorProduct.AlgebraTensorModule.rid (A.obj.obj U) (O₂.obj.obj U)
+      (O₂.obj.obj U)).symm r) = _
+  rw (config := { transparency := .all })
+    [TensorProduct.AlgebraTensorModule.rid_symm_apply, ModuleCat.ExtendScalars.map_tmul]
+  change r ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom]
+    ((1 : A.obj.obj U) • (⟨1, SetLike.one_mem_graded (Ideal.AssociatedGraded.grade
+      (KernelIdeal.sectionIdeal pi U))⟩ : gradeObj pi 0 U)) = _
+  rw [one_smul]
+
+/-- Extended homogeneous multiplication computes by multiplying both tensor factors. -/
+theorem mulObj_tmul (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
+    (r s : O₂.obj.obj U) (x : gradeObj pi n U) (y : gradeObj pi m U) :
+    mulObj pi U n m
+      ((r ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] x) ⊗ₜ[O₂.obj.obj U]
+        (s ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom] y)) =
+      (r * s) ⊗ₜ[A.obj.obj U, (pi.hom.app U).hom]
+        (gradeMulLinear (KernelIdeal.sectionIdeal pi U) n m x y) := by
+  letI := (pi.hom.app U).hom.toAlgebra
+  dsimp only [mulObj, ModuleCat.comp_apply]
+  rw [ModuleCat.extendScalars_μ]
+  change (ModuleCat.extendScalars (pi.hom.app U).hom).map
+    (gradeMulHom (KernelIdeal.sectionIdeal pi U) n m)
+    ((TensorProduct.AlgebraTensorModule.distribBaseChange (A.obj.obj U) (O₂.obj.obj U)
+      (gradeObj pi n U) (gradeObj pi m U)).symm ((r ⊗ₜ x) ⊗ₜ (s ⊗ₜ y))) = _
+  rw (config := { transparency := .all })
+    [TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul,
+      ModuleCat.ExtendScalars.map_tmul]
+  rfl
+
 /-- Objectwise degree-zero units commute with restriction. -/
 theorem one_naturality (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) :
     (𝟙_ (PresheafOfModules (ringSheaf J O₂).obj)).map f ≫
         (ModuleCat.restrictScalars (O₂.obj.map f).hom).map (oneObj pi V) =
-      oneObj pi U ≫ restriction pi f 0 := sorry
+      oneObj pi U ≫ restriction pi f 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro r
+  change oneObj pi V (O₂.obj.map f r) = restriction pi f 0 (oneObj pi U r)
+  rw (config := { transparency := .all }) [oneObj_apply, oneObj_apply, restriction_tmul]
+  congr 1
+  apply Subtype.ext
+  exact (Ideal.AssociatedGraded.map (A.obj.map f).hom
+    (sectionIdeal_le_comap pi f)).map_one.symm
 
+set_option maxHeartbeats 800000 in
 /-- Objectwise homogeneous multiplication commutes with restriction. -/
 theorem mul_naturality (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) (n m : ℕ) :
     (PresheafOfModules.Monoidal.tensorObj (presheaf pi n) (presheaf pi m)).map f ≫
         (ModuleCat.restrictScalars (O₂.obj.map f).hom).map (mulObj pi V n m) =
-      mulObj pi U n m ≫ restriction pi f (n + m) := sorry
+      mulObj pi U n m ≫ restriction pi f (n + m) := by
+  letI := (pi.hom.app U).hom.toAlgebra
+  letI := (pi.hom.app V).hom.toAlgebra
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro x y
+  change (mulObj pi V n m).hom ((restriction pi f n).hom x ⊗ₜ[O₂.obj.obj V]
+    (restriction pi f m).hom y) = (restriction pi f (n + m)).hom
+      ((mulObj pi U n m).hom (x ⊗ₜ[O₂.obj.obj U] y))
+  induction x using TensorProduct.induction_on with
+  | zero =>
+      repeat' first
+        | rw (config := { transparency := .all }) [LinearMap.map_zero]
+        | rw (config := { transparency := .all }) [TensorProduct.zero_tmul]
+      all_goals rfl
+  | add x x' hx hx' =>
+      rw (config := { transparency := .all })
+        [LinearMap.map_add, TensorProduct.add_tmul, LinearMap.map_add,
+          TensorProduct.add_tmul, LinearMap.map_add, LinearMap.map_add]
+      exact congrArg₂ (· + ·) hx hx'
+  | tmul r a =>
+      induction y using TensorProduct.induction_on with
+      | zero =>
+          repeat' first
+            | rw (config := { transparency := .all }) [LinearMap.map_zero]
+            | rw (config := { transparency := .all }) [TensorProduct.tmul_zero]
+          all_goals rfl
+      | add y y' hy hy' =>
+          rw (config := { transparency := .all })
+            [LinearMap.map_add, TensorProduct.tmul_add, LinearMap.map_add,
+              TensorProduct.tmul_add, LinearMap.map_add, LinearMap.map_add]
+          exact congrArg₂ (· + ·) hy hy'
+      | tmul s b =>
+          rw (config := { transparency := .all })
+            [restriction_tmul, restriction_tmul, mulObj_tmul, mulObj_tmul, restriction_tmul]
+          congr 1
+          · exact ((O₂.obj.map f).hom.map_mul r s).symm
+          · apply Subtype.ext
+            exact ((Ideal.AssociatedGraded.map (A.obj.map f).hom
+              (sectionIdeal_le_comap pi f)).map_mul a b).symm
 
 /-- The degree-zero unit morphism of the associated-graded module presheaves. -/
 noncomputable def oneHom (pi : A ⟶ O₂) :
@@ -384,14 +570,20 @@ noncomputable def mulSection (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
 theorem mulSection_add_right (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
     (x : (sheaf pi n).val.obj U) (y y' : (sheaf pi m).val.obj U) :
     mulSection pi U n m x (y + y') =
-      mulSection pi U n m x y + mulSection pi U n m x y' := sorry
+      mulSection pi U n m x y + mulSection pi U n m x y' := by
+  unfold mulSection
+  rw [tensorSection_add_right]
+  exact (mul pi n m).val.app U |>.hom.map_add _ _
 
 /-- Homogeneous local multiplication is linear in its right argument. -/
 theorem mulSection_smul_right (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
     (x : (sheaf pi n).val.obj U) (r : O₂.obj.obj U)
     (y : (sheaf pi m).val.obj U) :
     mulSection pi U n m x (r • y) =
-      (RingHom.id (O₂.obj.obj U)) r • mulSection pi U n m x y := sorry
+      (RingHom.id (O₂.obj.obj U)) r • mulSection pi U n m x y := by
+  unfold mulSection
+  rw [tensorSection_smul_right]
+  exact (mul pi n m).val.app U |>.hom.map_smul _ _
 
 /-- Right-linear multiplication by a fixed homogeneous local section. -/
 noncomputable def mulSectionRight (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
@@ -405,13 +597,27 @@ noncomputable def mulSectionRight (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
 theorem mulSectionRight_add (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
     (x x' : (sheaf pi n).val.obj U) :
     mulSectionRight pi U n m (x + x') =
-      mulSectionRight pi U n m x + mulSectionRight pi U n m x' := sorry
+      mulSectionRight pi U n m x + mulSectionRight pi U n m x' := by
+  ext y
+  change mulSection pi U n m (x + x') y = _
+  unfold mulSection
+  change ((mul pi n m).val.app U).hom
+      ((tensorSectionRight O₂ U (G := sheaf pi m) (x + x')) y) = _
+  rw [tensorSectionRight_add]
+  exact ((mul pi n m).val.app U).hom.map_add _ _
 
 /-- Right-linear homogeneous multiplication is linear in its fixed left argument. -/
 theorem mulSectionRight_smul (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
     (r : O₂.obj.obj U) (x : (sheaf pi n).val.obj U) :
     mulSectionRight pi U n m (r • x) =
-      r • mulSectionRight pi U n m x := sorry
+      r • mulSectionRight pi U n m x := by
+  ext y
+  change mulSection pi U n m (r • x) y = _
+  unfold mulSection
+  change ((mul pi n m).val.app U).hom
+      ((tensorSectionRight O₂ U (G := sheaf pi m) (r • x)) y) = _
+  rw [tensorSectionRight_smul]
+  exact ((mul pi n m).val.app U).hom.map_smul _ _
 
 /-- Bilinear multiplication on local sections of two homogeneous degrees. -/
 noncomputable def mulSectionLinear (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ) :
@@ -424,7 +630,11 @@ noncomputable def mulSectionLinear (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ) :
 
 /-- The degree-zero unit section commutes with restriction. -/
 theorem oneSection_map (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V) :
-    ((sheaf pi 0).val.map f).hom (oneSection pi U) = oneSection pi V := sorry
+    ((sheaf pi 0).val.map f).hom (oneSection pi U) = oneSection pi V := by
+  have h :=
+    (PresheafOfModules.naturality_apply (one pi).val f (1 : O₂.obj.obj U)).symm
+  rw (config := { transparency := .all }) [PresheafOfModules.unit_map_one] at h
+  exact h
 
 /-- Homogeneous local multiplication commutes with restriction. -/
 theorem mulSection_map (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V)
@@ -432,7 +642,17 @@ theorem mulSection_map (pi : A ⟶ O₂) {U V : Cᵒᵖ} (f : U ⟶ V)
     ((sheaf pi (n + m)).val.map f).hom (mulSection pi U n m x y) =
       mulSection pi V n m
         (((sheaf pi n).val.map f).hom x)
-        (((sheaf pi m).val.map f).hom y) := sorry
+        (((sheaf pi m).val.map f).hom y) := by
+  change (sheaf pi (n + m)).val.map f
+      ((mul pi n m).val.app U (tensorSection O₂ U x y)) = _
+  rw [← PresheafOfModules.naturality_apply (mul pi n m).val f]
+  unfold mulSection tensorSection
+  rw [← PresheafOfModules.naturality_apply
+    (ModuleSheafification.tensorObjIso O₂ (sheaf pi n) (sheaf pi m)).inv.val f]
+  rw (config := { transparency := .all }) [← PresheafOfModules.naturality_apply
+    (moduleSheafificationUnitToVal O₂
+      (PresheafOfModules.Monoidal.tensorObj (sheaf pi n).val (sheaf pi m).val)) f]
+  rfl
 
 /-- Homogeneous local multiplication is associative. -/
 theorem mulSection_assoc (pi : A ⟶ O₂) (U : Cᵒᵖ) (i j k : ℕ)
@@ -446,15 +666,17 @@ theorem oneSection_mul (pi : A ⟶ O₂) (U : Cᵒᵖ) (n : ℕ)
     (a : (sheaf pi n).val.obj U) :
     HEq (mulSection pi U 0 n (oneSection pi U) a) a := sorry
 
-/-- The degree-zero local section is a right unit. -/
-theorem mulSection_one (pi : A ⟶ O₂) (U : Cᵒᵖ) (n : ℕ)
-    (a : (sheaf pi n).val.obj U) :
-    HEq (mulSection pi U n 0 a (oneSection pi U)) a := sorry
-
 /-- Homogeneous local multiplication is commutative. -/
 theorem mulSection_comm (pi : A ⟶ O₂) (U : Cᵒᵖ) (n m : ℕ)
     (a : (sheaf pi n).val.obj U) (b : (sheaf pi m).val.obj U) :
     HEq (mulSection pi U n m a b) (mulSection pi U m n b a) := sorry
+
+/-- The degree-zero local section is a right unit. -/
+theorem mulSection_one (pi : A ⟶ O₂) (U : Cᵒᵖ) (n : ℕ)
+    (a : (sheaf pi n).val.obj U) :
+    HEq (mulSection pi U n 0 a (oneSection pi U)) a := by
+  exact (mulSection_comm pi U n 0 a (oneSection pi U)).trans
+    (oneSection_mul pi U n a)
 
 /-- The sheafified associated graded of a kernel ideal as a naturally graded algebra sheaf. -/
 noncomputable def algebra (pi : A ⟶ O₂) : GradedAlgebraSheaf O₂ ℕ where
@@ -470,7 +692,7 @@ noncomputable def algebra (pi : A ⟶ O₂) : GradedAlgebraSheaf O₂ ℕ where
 /-- The degree-`n` object of the kernel associated graded algebra is the sheafification of the
 scalar-extended homogeneous grade. -/
 theorem algebra_obj (pi : A ⟶ O₂) (n : ℕ) :
-    (algebra pi).obj n = sheaf pi n := sorry
+    (algebra pi).obj n = sheaf pi n := rfl
 
 /-- The kernel associated graded algebra sheaf is ordinarily commutative. -/
 instance algebra_isCommutative (pi : A ⟶ O₂) : (algebra pi).IsCommutative where

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -34,10 +28,11 @@ open AlgebraicGeometry.Scheme.Hom
       (((E.map f).obj (DerivedQCoh.structureSheafPlus X.obj.left)).obj.obj) 0) →
     (U : Scheme.affineOpens X.obj.left) → (V : Scheme.affineOpens Y.obj.left) →
     (hVU : V ≤ f.hom.left ⁻¹ᵁ U) →
+    (P : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U V hVU)) →
     (RingedSpace.moduleSectionsEvaluationFunctor (Y.obj.left).toRingedSpace V).obj
         (RingedSpace.ModuleDerived.cohomologySheaf
           (((E.map f).obj (DerivedQCoh.structureSheafPlus X.obj.left)).obj.obj) 0) ≅
-      (W.presentation U V hVU).module
+      P.module
         (IsLocallyNoetherian.component_noetherian U)
         (IsLocallyNoetherian.component_noetherian V)
         (affineQuasiFinite f.hom.left U V hVU))
@@ -53,11 +48,13 @@ open AlgebraicGeometry.Scheme.Hom
     (U U' : Scheme.affineOpens X.obj.left) → (hU : U' ≤ U) →
     (V V' : Scheme.affineOpens Y.obj.left) → (hV : V' ≤ V) →
     (hVU : V ≤ f.hom.left ⁻¹ᵁ U) → (hVU' : V' ≤ f.hom.left ⁻¹ᵁ U') →
+    (P : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U V hVU)) →
+    (Q : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U' V' hVU')) →
     (s : Γ(RingedSpace.ModuleDerived.cohomologySheaf
       (((E.map f).obj (DerivedQCoh.structureSheafPlus X.obj.left)).obj.obj) 0, V)) →
-    RelativeDualizingSheaf.transition f.hom.left W U U' hU V V' hV hVU hVU'
-        ((E.affineRelativeDualizingIso f W hW U V hVU).hom s) =
-      (E.affineRelativeDualizingIso f W hW U' V' hVU').hom
+    RelativeDualizingSheaf.transition f.hom.left W U U' hU V V' hV hVU hVU' P Q
+        ((E.affineRelativeDualizingIso f W hW U V hVU P).hom s) =
+      (E.affineRelativeDualizingIso f W hW U' V' hVU' Q).hom
         (restrictSections
           (RingedSpace.ModuleDerived.cohomologySheaf
             (((E.map f).obj (DerivedQCoh.structureSheafPlus X.obj.left)).obj.obj) 0)
@@ -90,9 +87,10 @@ open AlgebraicGeometry.Scheme.Hom
     (hW : W.module.obj = D.dualizingModule f) →
     (U : Scheme.affineOpens X.obj.left) → (V : Scheme.affineOpens Y.obj.left) →
     (hVU : V ≤ f.hom.left ⁻¹ᵁ U) →
+    (P : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U V hVU)) →
     (RingedSpace.moduleSectionsEvaluationFunctor (Y.obj.left).toRingedSpace V).obj
         (D.dualizingModule f) ≅
-      (W.presentation U V hVU).module
+      P.module
         (IsLocallyNoetherian.component_noetherian U)
         (IsLocallyNoetherian.component_noetherian V)
         (affineQuasiFinite f.hom.left U V hVU))
@@ -112,10 +110,12 @@ open AlgebraicGeometry.Scheme.Hom
     (U U' : Scheme.affineOpens X.obj.left) → (hU : U' ≤ U) →
     (V V' : Scheme.affineOpens Y.obj.left) → (hV : V' ≤ V) →
     (hVU : V ≤ f.hom.left ⁻¹ᵁ U) → (hVU' : V' ≤ f.hom.left ⁻¹ᵁ U') →
+    (P : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U V hVU)) →
+    (Q : Algebra.RelativeDualizingModule.Presentation (f.hom.left.appLE U' V' hVU')) →
     (s : Γ(D.dualizingModule f, V)) →
-    RelativeDualizingSheaf.transition f.hom.left W U U' hU V V' hV hVU hVU'
-        ((D.affineRelativeDualizingIso f W hW U V hVU).hom s) =
-      (D.affineRelativeDualizingIso f W hW U' V' hVU').hom
+    RelativeDualizingSheaf.transition f.hom.left W U U' hU V V' hV hVU hVU' P Q
+        ((D.affineRelativeDualizingIso f W hW U V hVU P).hom s) =
+      (D.affineRelativeDualizingIso f W hW U' V' hVU' Q).hom
         (restrictSections (D.dualizingModule f) V V' hV s))
 
 /- Lemma 49.15.1 -/

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.SpectralSequence.Grothendieck
+public import ReasLib.CategoryTheory.Homology.SpectralSequence.FirstQuadrant
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Pushforward.BoundedBelow
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.HigherDirectImage
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward.Acyclic
@@ -88,7 +83,8 @@ variable [HasInjectiveResolutions (ModuleCat.{z} X)]
 variable [HasInjectiveResolutions (ModuleCat.{z} Y)]
 
 /-- A relative Leray spectral-sequence realization for a module sheaf.  Its second page is
-`R^p g_* (R^q f_* F)` and its abutment is `R^n (Hom.comp f g)_* F`. -/
+`R^p g_* (R^q f_* F)` in the first quadrant and zero outside it. Its abutment is
+`R^n (Hom.comp f g)_* F` in nonnegative degrees and zero in negative degrees. -/
 @[stacks 0734 "relative Leray spectral-sequence realization"]
 structure RelativeLeray (f : Hom X Y) (g : Hom Y Z) (F : ModuleCat.{z} X)
     extends FilteredComplex.SpectralSequence.Realization (C := ModuleCat.{z} Z) where
@@ -96,15 +92,20 @@ structure RelativeLeray (f : Hom X Y) (g : Hom Y Z) (F : ModuleCat.{z} X)
   pageTwoIso : ∀ p q : ℕ,
     (sequence.page 2).X (Int.ofNat p, Int.ofNat q) ≅
       RelativeLeray.pageTwo (X := X) (Y := Y) (Z := Z) f g F p q
+  /-- Negative derived degrees vanish: the whole second page lies in the first quadrant. -/
+  pageTwo_supported :
+    CohomologicalSpectralSequence.PageSupportedInFirstQuadrant 2 (sequence.page 2)
   /-- The comparison with the higher direct image along the composite. -/
   abutmentIso : ∀ n : ℕ,
     filtered.underlying.homology (Int.ofNat n) ≅
       RelativeLeray.abutment (X := X) (Y := Y) (Z := Z) f g F n
+  /-- The composite right-derived functor on a module has no negative cohomology. -/
+  abutment_isZero_of_neg : ∀ n : ℤ, n < 0 → IsZero (filtered.underlying.homology n)
 
 namespace RelativeLeray
 
-/-- Construct a relative Leray realization from neutral realization data and the two canonical
-families of comparison isomorphisms. -/
+/-- Construct a relative Leray realization from neutral realization data, the two canonical
+families of comparison isomorphisms, and vanishing in negative derived degrees. -/
 @[stacks 0734 "constructing a relative Leray realization"]
 def ofRealization (f : Hom X Y) (g : Hom Y Z) (F : ModuleCat.{z} X)
     (S : FilteredComplex.SpectralSequence.Realization (C := ModuleCat.{z} Z))
@@ -113,11 +114,17 @@ def ofRealization (f : Hom X Y) (g : Hom Y Z) (F : ModuleCat.{z} X)
         pageTwo (X := X) (Y := Y) (Z := Z) f g F p q)
     (abutmentIso : ∀ n : ℕ,
       S.filtered.underlying.homology (Int.ofNat n) ≅
-        abutment (X := X) (Y := Y) (Z := Z) f g F n) :
+        abutment (X := X) (Y := Y) (Z := Z) f g F n)
+    (pageTwo_supported :
+      CohomologicalSpectralSequence.PageSupportedInFirstQuadrant 2 (S.sequence.page 2))
+    (abutment_isZero_of_neg : ∀ n : ℤ, n < 0 →
+      IsZero (S.filtered.underlying.homology n)) :
     RelativeLeray (X := X) (Y := Y) (Z := Z) f g F where
   toRealization := S
   pageTwoIso := pageTwoIso
+  pageTwo_supported := pageTwo_supported
   abutmentIso := abutmentIso
+  abutment_isZero_of_neg := abutment_isZero_of_neg
 
 /-- A map of relative Leray realizations over a morphism of module sheaves. -/
 @[stacks 0734 "map of relative Leray spectral sequences"]
@@ -146,7 +153,13 @@ theorem ext {f : Hom X Y} {g : Hom Y Z} {F G : ModuleCat.{z} X} {φ : F ⟶ G}
     {T : RelativeLeray (X := X) (Y := Y) (Z := Z) f g G}
     {m n : RelativeLeray.Map (X := X) (Y := Y) (Z := Z) φ S T}
     (hFiltered : m.filteredMap = n.filteredMap)
-    (hSequence : m.sequenceMap = n.sequenceMap) : m = n := sorry
+    (hSequence : m.sequenceMap = n.sequenceMap) : m = n := by
+  have h : m.toMap = n.toMap :=
+    FilteredComplex.SpectralSequence.Realization.Map.ext hFiltered hSequence
+  cases m
+  cases n
+  cases h
+  rfl
 
 /-- Identity maps commute with the relative Leray second-page comparisons. -/
 theorem idPageTwo {f : Hom X Y} {g : Hom Y Z} {F : ModuleCat.{z} X}
@@ -154,7 +167,15 @@ theorem idPageTwo {f : Hom X Y} {g : Hom Y Z} {F : ModuleCat.{z} X}
     CommSq (((𝟙 S.sequence : S.sequence ⟶ S.sequence).hom 2).f
         (Int.ofNat p, Int.ofNat q))
       (S.pageTwoIso p q).hom (S.pageTwoIso p q).hom
-      (pageTwoMap (X := X) (Y := Y) (Z := Z) f g (𝟙 F) p q) := sorry
+      (pageTwoMap (X := X) (Y := Y) (Z := Z) f g (𝟙 F) p q) := by
+  intro p q
+  constructor
+  change (𝟙 ((S.sequence.page 2).X (Int.ofNat p, Int.ofNat q))) ≫
+      (S.pageTwoIso p q).hom =
+    (S.pageTwoIso p q).hom ≫
+      (higherDirectImageModuleFunctor g p).map
+        ((higherDirectImageModuleFunctor f q).map (𝟙 F))
+  simp
 
 /-- Identity maps commute with the relative Leray abutment comparisons. -/
 theorem idAbutment {f : Hom X Y} {g : Hom Y Z} {F : ModuleCat.{z} X}
@@ -162,7 +183,16 @@ theorem idAbutment {f : Hom X Y} {g : Hom Y Z} {F : ModuleCat.{z} X}
     CommSq (HomologicalComplex.homologyMap
         (S.filtered.underlyingMap (𝟙 S.filtered)) (Int.ofNat n))
       (S.abutmentIso n).hom (S.abutmentIso n).hom
-      (abutmentMap (X := X) (Y := Y) (Z := Z) f g (𝟙 F) n) := sorry
+      (abutmentMap (X := X) (Y := Y) (Z := Z) f g (𝟙 F) n) := by
+  intro n
+  constructor
+  change HomologicalComplex.homologyMap
+      ((FilteredComplex.underlyingFunctor (𝒜 := ModuleCat.{z} Z)).map (𝟙 S.filtered))
+      (Int.ofNat n) ≫
+      (S.abutmentIso n).hom =
+    (S.abutmentIso n).hom ≫
+      (higherDirectImageModuleFunctor (Hom.comp f g) n).map (𝟙 F)
+  simp
 
 /-- The identity map of a relative Leray realization. -/
 @[stacks 0734 "identity map of a relative Leray spectral sequence"]
@@ -183,7 +213,16 @@ theorem compPageTwo {f : Hom X Y} {g : Hom Y Z} {F G H : ModuleCat.{z} X}
     (n : RelativeLeray.Map (X := X) (Y := Y) (Z := Z) ψ T U) : ∀ p q : ℕ,
     CommSq (((m.sequenceMap ≫ n.sequenceMap).hom 2).f (Int.ofNat p, Int.ofNat q))
       (S.pageTwoIso p q).hom (U.pageTwoIso p q).hom
-      (pageTwoMap (X := X) (Y := Y) (Z := Z) f g (φ ≫ ψ) p q) := sorry
+      (pageTwoMap (X := X) (Y := Y) (Z := Z) f g (φ ≫ ψ) p q) := by
+  intro p q
+  change CommSq
+    ((m.sequenceMap.hom 2).f (Int.ofNat p, Int.ofNat q) ≫
+      (n.sequenceMap.hom 2).f (Int.ofNat p, Int.ofNat q))
+    (S.pageTwoIso p q).hom (U.pageTwoIso p q).hom
+    ((higherDirectImageModuleFunctor g p).map
+      ((higherDirectImageModuleFunctor f q).map (φ ≫ ψ)))
+  simp only [Functor.map_comp]
+  exact (m.pageTwoSq p q).horiz_comp (n.pageTwoSq p q)
 
 /-- Composite maps commute with the relative Leray abutment comparisons. -/
 theorem compAbutment {f : Hom X Y} {g : Hom Y Z} {F G H : ModuleCat.{z} X}
@@ -196,7 +235,16 @@ theorem compAbutment {f : Hom X Y} {g : Hom Y Z} {F G H : ModuleCat.{z} X}
     CommSq (HomologicalComplex.homologyMap
         (S.filtered.underlyingMap (m.filteredMap ≫ n.filteredMap)) (Int.ofNat k))
       (S.abutmentIso k).hom (U.abutmentIso k).hom
-      (abutmentMap (X := X) (Y := Y) (Z := Z) f g (φ ≫ ψ) k) := sorry
+      (abutmentMap (X := X) (Y := Y) (Z := Z) f g (φ ≫ ψ) k) := by
+  intro k
+  change CommSq
+    (HomologicalComplex.homologyMap
+      ((FilteredComplex.underlyingFunctor (𝒜 := ModuleCat.{z} Z)).map
+        (m.filteredMap ≫ n.filteredMap)) (Int.ofNat k))
+    (S.abutmentIso k).hom (U.abutmentIso k).hom
+    ((higherDirectImageModuleFunctor (Hom.comp f g) k).map (φ ≫ ψ))
+  rw [Functor.map_comp, HomologicalComplex.homologyMap_comp, Functor.map_comp]
+  exact (m.abutmentSq k).horiz_comp (n.abutmentSq k)
 
 /-- Composition of maps of relative Leray realizations. -/
 @[stacks 0734 "composition of maps of relative Leray spectral sequences"]
@@ -250,7 +298,8 @@ injective module sheaf is right-acyclic for the second pushforward. -/
 theorem isAcyclic (f : Hom X Y) (g : Hom Y Z)
     (I : ModuleCat.{z} X) [Injective I] :
     Functor.RightAcyclic.Bounded g.modulePushforward
-      (f.modulePushforward.obj I) := sorry
+      (f.modulePushforward.obj I) := by
+  apply modulePushforward.rightAcyclic_of_isTotallyAcyclic g
 
 end Acyclicity
 
@@ -272,7 +321,9 @@ theorem functorial (f : Hom X Y) (g : Hom Y Z) :
 /-- A relative Leray spectral-sequence realization exists for every module sheaf. -/
 @[stacks 0734 "existence of a relative Leray spectral sequence"]
 theorem nonempty (f : Hom X Y) (g : Hom Y Z) (F : ModuleCat.{z} X) :
-    Nonempty (RelativeLeray (X := X) (Y := Y) (Z := Z) f g F) := sorry
+    Nonempty (RelativeLeray (X := X) (Y := Y) (Z := Z) f g F) := by
+  obtain ⟨S⟩ := functorial f g
+  exact ⟨S.obj F⟩
 
 /-- A morphism of module sheaves admits compatible relative Leray realizations and a map between
 them.  For a coherent choice, use `RelativeLeray.Functorial.map`. -/
@@ -280,7 +331,9 @@ them.  For a coherent choice, use `RelativeLeray.Functorial.map`. -/
 theorem existsMap (f : Hom X Y) (g : Hom Y Z) {F G : ModuleCat.{z} X} (φ : F ⟶ G) :
     ∃ (S : RelativeLeray (X := X) (Y := Y) (Z := Z) f g F)
       (T : RelativeLeray (X := X) (Y := Y) (Z := Z) f g G),
-      Nonempty (RelativeLeray.Map (X := X) (Y := Y) (Z := Z) φ S T) := sorry
+      Nonempty (RelativeLeray.Map (X := X) (Y := Y) (Z := Z) φ S T) := by
+  obtain ⟨S⟩ := functorial f g
+  exact ⟨S.obj F, S.obj G, ⟨S.map φ⟩⟩
 
 end OrdinaryExistence
 
@@ -376,13 +429,20 @@ variable [HasExt.{z} (Sheaf Y.siteTopology AddCommGrpCat.{z})]
 derived module. -/
 @[stacks 0734 "functorial bounded-below relative Leray existence"]
 theorem BoundedBelow.functorial (f : Hom X Y) (g : Hom Y Z) :
-    Nonempty (BoundedBelow.Functorial (X := X) (Y := Y) (Z := Z) f g) := sorry
+    Nonempty (BoundedBelow.Functorial (X := X) (Y := Y) (Z := Z) f g) := by
+  exact Functor.RightDerived.Grothendieck.functorial
+    (F := f.modulePushforward) (G := g.modulePushforward)
+    (fun I => isAcyclic f g I)
 
 /-- The bounded-below relative Leray realization exists for every derived module object. -/
 @[stacks 0734 "bounded-below relative Leray existence"]
 theorem BoundedBelow.nonempty (f : Hom X Y) (g : Hom Y Z)
     (K : DerivedCategory.Plus (ModuleCat.{z} X)) :
-    Nonempty (BoundedBelow (X := X) (Y := Y) (Z := Z) f g K) := sorry
+    Nonempty (BoundedBelow (X := X) (Y := Y) (Z := Z) f g K) := by
+  apply Functor.RightDerived.Grothendieck.nonempty
+    (F := f.modulePushforward) (G := g.modulePushforward)
+  intro I
+  exact isAcyclic f g I
 
 /-- A bounded-below derived-object morphism admits compatible relative Leray realizations and a
 map between them. -/
@@ -391,7 +451,10 @@ theorem BoundedBelow.existsMap (f : Hom X Y) (g : Hom Y Z)
     {K L : DerivedCategory.Plus (ModuleCat.{z} X)} (φ : K ⟶ L) :
     ∃ (S : BoundedBelow (X := X) (Y := Y) (Z := Z) f g K)
       (T : BoundedBelow (X := X) (Y := Y) (Z := Z) f g L),
-      Nonempty (BoundedBelow.Map (X := X) (Y := Y) (Z := Z) φ S T) := sorry
+      Nonempty (BoundedBelow.Map (X := X) (Y := Y) (Z := Z) φ S T) := by
+  exact Functor.RightDerived.Grothendieck.existsMap
+    (F := f.modulePushforward) (G := g.modulePushforward)
+    (fun I => isAcyclic f g I) φ
 
 end BoundedBelowExistence
 

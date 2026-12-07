@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,9 +24,9 @@ variable {p : ℕ} [Fact p.Prime] (B : AlgebraicGeometry.Scheme.Crystalline.Base
 /- Cocontinuity uses the quasi-coherent ideal of the prime-local crystalline base. -/
 #check (AlgebraicGeometry.Scheme.Crystalline.crystallineForgetful_isCocontinuous
     B.scheme B.ideal (h_quasiCoherent := B.quasiCoherent)
-    B.dividedPowers B.compatible B.toSpec B.source B.sourceToClosed B.prime_nilpotent :
-      (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-        B.source B.sourceToClosed B.prime_nilpotent).IsCocontinuous
+    B.dividedPowers B.compatible B.source B.sourceToClosed :
+      (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible
+        B.source B.sourceToClosed).IsCocontinuous
         (crystallineZariskiTopology B.scheme B.ideal B.dividedPowers B.compatible
           B.source B.sourceToClosed) B.source.bigZariskiTopology)
 
@@ -40,6 +34,6 @@ variable {p : ℕ} [Fact p.Prime] (B : AlgebraicGeometry.Scheme.Crystalline.Base
 #check (AlgebraicGeometry.Scheme.Crystalline.Base.forgetful_preservesLimits :
     ∀ {p : ℕ} [Fact p.Prime] (B : AlgebraicGeometry.Scheme.Crystalline.Base.{u} p),
       PreservesLimitsOfSize.{v, w}
-        (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-          B.source B.sourceToClosed B.prime_nilpotent))
+        (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible
+          B.source B.sourceToClosed))
 

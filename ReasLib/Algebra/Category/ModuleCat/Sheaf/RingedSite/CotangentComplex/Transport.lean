@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex.Functoriality
@@ -26,18 +20,18 @@ set_option backward.privateInPublic true
 
 noncomputable section
 
-universe u
+universe c v w
 
 namespace SheafOfModules.RingedSite.CotangentComplex.Transport
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
-variable [HasWeakSheafify J CommRingCat.{u}]
-variable [HasWeakSheafify J AddCommGrpCat.{u}]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-variable {A A' B B' : Sheaf J CommRingCat.{u}}
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{w})]
+variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{w}]
+variable {A A' B B' : Sheaf J CommRingCat.{w}}
 variable (eA : A ≅ A') (eB : B ≅ B') (φ : A ⟶ B) (φ' : A' ⟶ B')
 
 private theorem standardTermIso_laws (n : SimplexCategoryᵒᵖ) :
@@ -69,8 +63,8 @@ private theorem inverseSquare (h : eA.hom ≫ φ' = φ ≫ eB.hom) :
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
   rw [← h, ← Category.assoc, eA.inv_hom_id, Category.id_comp]
 
-private def moduleMap {D D' : Sheaf J CommRingCat.{u}}
-    {E E' : Sheaf J CommRingCat.{u}} (α : D ⟶ D') (β : E ⟶ E')
+private def moduleMap {D D' : Sheaf J CommRingCat.{w}}
+    {E E' : Sheaf J CommRingCat.{w}} (α : D ⟶ D') (β : E ⟶ E')
     (ψ : D ⟶ E) (ψ' : D' ⟶ E') (h : α ≫ ψ' = ψ ≫ β)
     (n : SimplexCategoryᵒᵖ) :
     (simplicialModule D (Under.mk ψ)).obj n ⟶

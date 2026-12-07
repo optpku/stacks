@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -90,6 +84,47 @@ theorem existsFlatLift_iff_existsFlatLift_extendScalars
     existsFlatLift A' P' M ↔
       existsFlatLift A' Q' ((ModuleCat.extendScalars (algebraMap P Q)).obj M) :=
   sorry
+
+
+/-- Principal-open lifts are invariant under a commuting equivalence of the
+quotient rings. The localized equivalence is induced by the original ring map. -/
+theorem existsFlatLift_away_restrictScalars_iff_of_ringEquiv {A' P' R T : Type u}
+    [CommRing A'] [CommRing P'] [CommRing R] [CommRing T]
+    [Algebra A' P'] [Algebra P' R] [Algebra P' T]
+    (e : R ≃+* T) (he : e.toRingHom.comp (algebraMap P' R) = algebraMap P' T)
+    (r : P') (M : ModuleCat.{u} T) :
+    existsFlatLift_away A' P' r ((ModuleCat.restrictScalars e.toRingHom).obj M) ↔
+      existsFlatLift_away A' P' r M := by
+  let a := algebraMap P' R r
+  let b := algebraMap P' T r
+  have hab : e a = b := DFunLike.congr_fun he r
+  let d : Localization.Away a ≃+* Localization.Away b :=
+    IsLocalization.ringEquivOfRingEquiv (M := Submonoid.powers a)
+      (T := Submonoid.powers b) _ _ e (by simp [hab])
+  have hd (x : R) : d (algebraMap R (Localization.Away a) x) =
+      algebraMap T (Localization.Away b) (e x) := by
+    exact IsLocalization.ringEquivOfRingEquiv_eq _ x
+  letI : Algebra (Localization.Away r) (Localization.Away a) :=
+    Localization.Away.Relative.algebraMapAlgebra r
+  letI : Algebra (Localization.Away r) (Localization.Away b) :=
+    Localization.Away.Relative.algebraMapAlgebra r
+  have hdleft : d.toRingHom.comp (algebraMap (Localization.Away r) (Localization.Away a)) =
+      algebraMap (Localization.Away r) (Localization.Away b) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers r)
+    ext x
+    change d (Localization.awayMap (algebraMap P' R) r
+      (algebraMap P' (Localization.Away r) x)) =
+        Localization.awayMap (algebraMap P' T) r (algebraMap P' (Localization.Away r) x)
+    simp only [Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_eq]
+    rw [hd]
+    exact congrArg (algebraMap T (Localization.Away b)) (DFunLike.congr_fun he x)
+  have hdright : d.toRingHom.comp (algebraMap R (Localization.Away a)) =
+      (algebraMap T (Localization.Away b)).comp e.toRingHom := RingHom.ext hd
+  exact (existsFlatLift_extendScalars_iff_of_ringEquiv
+    (A' := A') (P' := Localization.Away r) d hdleft _).trans
+    (existsFlatLift_iso_iff (extendScalars_restrictScalarsIsoOfRingEquiv
+      (algebraMap R (Localization.Away a)) (algebraMap T (Localization.Away b))
+      e d hdright M))
 
 end CategoryTheory.ModuleCat.NilpotentLift
 

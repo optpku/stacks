@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
@@ -529,6 +523,60 @@ theorem associatedMeromorphicFunctionSheaf_isQuasicoherent {S : Scheme.{u}} (T :
         (unitModule (smallEtaleTopology (ofOver T))
           (associatedMeromorphicFunctionSheaf T))).IsQuasicoherent :=
   sorry
+
+/-! The comparison below is obtained from the localization universal property.  In
+particular, its data do not come from choosing an arbitrary representative of the
+`IsIsomorphic` statement below. -/
+
+/-- The specified structure-sheaf map sends every regular section to a unit in the
+associated meromorphic sheaf.  The finite-component and weakly-associated-point
+hypotheses are exactly those used in the affine calculation. -/
+theorem associatedRegularSections_inverts {S : Scheme.{u}} (T : Over S)
+    [HasFiniteIrreducibleComponentsOnCompactOpens (ofOver T)]
+    (hweak : (ofOver T).weakAss ⊆ codimZeroPoints (ofOver T)) :
+    (regularStructureSections (ofOver T)).Inverts
+      (associatedToMeromorphicFunctionSheafHom T) := by
+  sorry
+
+/-- The canonical comparison from the meromorphic-function localization sheaf to the
+associated Zariski--étale meromorphic sheaf.  It is the universal localization lift of
+`associatedToMeromorphicFunctionSheafHom`; no arbitrary isomorphism is selected. -/
+noncomputable def meromorphicFunctionSheafToAssociatedHom {S : Scheme.{u}} (T : Over S)
+    [HasFiniteIrreducibleComponentsOnCompactOpens (ofOver T)]
+    (hweak : (ofOver T).weakAss ⊆ codimZeroPoints (ofOver T)) :
+    meromorphicFunctionSheaf (ofOver T) ⟶ associatedMeromorphicFunctionSheaf T :=
+  CategoryTheory.Presheaf.SubmonoidPresheaf.LocalizationSheaf.lift
+    (regularStructureSections (ofOver T))
+    (associatedToMeromorphicFunctionSheafHom T)
+    (associatedRegularSections_inverts T hweak)
+
+@[reassoc]
+theorem meromorphicFunctionSheafToAssociatedHom_fac {S : Scheme.{u}} (T : Over S)
+    [HasFiniteIrreducibleComponentsOnCompactOpens (ofOver T)]
+    (hweak : (ofOver T).weakAss ⊆ codimZeroPoints (ofOver T)) :
+    toMeromorphicFunctionSheafHom (ofOver T) ≫
+        meromorphicFunctionSheafToAssociatedHom T hweak =
+      associatedToMeromorphicFunctionSheafHom T := by
+  exact CategoryTheory.Presheaf.SubmonoidPresheaf.LocalizationSheaf.lift_fac
+    (regularStructureSections (ofOver T))
+    (associatedToMeromorphicFunctionSheafHom T)
+    (associatedRegularSections_inverts T hweak)
+
+/-- The affine comparison is an isomorphism under the hypotheses of 0EN7.  This is
+kept as a named proposition so that the inverse is the uniquely determined `asIso`
+inverse of the canonical comparison above. -/
+theorem meromorphicFunctionSheafToAssociatedHom_isIso {S : Scheme.{u}} (T : Over S)
+    [HasFiniteIrreducibleComponentsOnCompactOpens (ofOver T)]
+    (hweak : (ofOver T).weakAss ⊆ codimZeroPoints (ofOver T)) :
+    IsIso (meromorphicFunctionSheafToAssociatedHom T hweak) := by
+  sorry
+
+noncomputable def meromorphicFunctionSheafToAssociatedIso {S : Scheme.{u}} (T : Over S)
+    [HasFiniteIrreducibleComponentsOnCompactOpens (ofOver T)]
+    (hweak : (ofOver T).weakAss ⊆ codimZeroPoints (ofOver T)) :
+    meromorphicFunctionSheaf (ofOver T) ≅ associatedMeromorphicFunctionSheaf T := by
+  letI := meromorphicFunctionSheafToAssociatedHom_isIso T hweak
+  exact asIso (meromorphicFunctionSheafToAssociatedHom T hweak)
 
 /-- If every weakly associated point of the representable algebraic space `ofOver T` has
 codimension zero and it has finitely many irreducible components on compact opens, its

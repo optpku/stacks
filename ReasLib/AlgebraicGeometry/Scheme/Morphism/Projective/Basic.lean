@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Relative
@@ -55,12 +49,14 @@ def ofClosedImmersion
 @[reassoc (attr := simp)]
 theorem w
     (h : ProjectivePresentation f π i) :
-    i ≫ π = f := sorry
+    i ≫ π = f :=
+  h.comp_eq
 
 /-- The closed-immersion component of a projective presentation. -/
 theorem closedImmersion
     (h : ProjectivePresentation f π i) :
-    IsClosedImmersion i := sorry
+    IsClosedImmersion i :=
+  h.isClosedImmersion
 
 end ProjectivePresentation
 
@@ -68,7 +64,8 @@ end ProjectivePresentation
 base morphism. -/
 theorem projectivePresentation_iff
     {P : Scheme.{u}} {π : P ⟶ S} {i : X ⟶ P} :
-    ProjectivePresentation f π i ↔ IsClosedImmersion i ∧ i ≫ π = f := sorry
+    ProjectivePresentation f π i ↔ IsClosedImmersion i ∧ i ≫ π = f :=
+  ⟨fun h => ⟨h.isClosedImmersion, h.comp_eq⟩, fun h => ⟨h.1, h.2⟩⟩
 
 /-- A scheme morphism is projective when it admits a closed-immersion presentation in a projective
 bundle associated to a finite-type quasi-coherent module. -/
@@ -106,7 +103,8 @@ theorem Projective.presentation
     ∃ (P : Scheme.{u}) (π : P ⟶ S) (ℰ : S.Modules),
       ℰ.IsFiniteType ∧ ℰ.IsQuasicoherent ∧
         ∃ _ : Scheme.ProjectiveBundle.Representation π ℰ, ∃ i : X ⟶ P,
-          ProjectivePresentation f π i := sorry
+          ProjectivePresentation f π i :=
+  h.exists_presentation
 
 /-- Projectivity is equivalent to the existence of a finite-type quasi-coherent projective-bundle
 presentation. -/
@@ -115,42 +113,56 @@ theorem projective_iff :
       ∃ (P : Scheme.{u}) (π : P ⟶ S) (ℰ : S.Modules),
         ℰ.IsFiniteType ∧ ℰ.IsQuasicoherent ∧
           ∃ _ : Scheme.ProjectiveBundle.Representation π ℰ, ∃ i : X ⟶ P,
-            ProjectivePresentation f π i := sorry
+            ProjectivePresentation f π i :=
+  ⟨fun h => h.exists_presentation, fun h => ⟨h⟩⟩
 
 /-- The relative-projective-space presentation carried by an H-projective morphism. -/
 theorem HProjective.presentation
     (h : HProjective f) :
     ∃ (n : ℕ) (P : ProjectiveSpaceOver S n) (i : X ⟶ P.scheme),
-      ProjectivePresentation f P.hom i := sorry
+      ProjectivePresentation f P.hom i :=
+  h.exists_presentation
 
 /-- H-projectivity is equivalent to the existence of a closed-immersion presentation in a relative
 projective space. -/
 theorem hProjective_iff :
     HProjective f ↔
       ∃ (n : ℕ) (P : ProjectiveSpaceOver S n) (i : X ⟶ P.scheme),
-        ProjectivePresentation f P.hom i := sorry
+        ProjectivePresentation f P.hom i :=
+  ⟨fun h => h.exists_presentation, fun h => ⟨h⟩⟩
 
 /-- The target open cover carried by a locally projective morphism. -/
 theorem LocallyProjective.openCover
     (h : LocallyProjective f) :
     ∃ 𝒰 : Scheme.OpenCover.{u} S, ∀ i : 𝒰.I₀,
-      Projective (f ∣_ ((𝒰.f i).opensRange)) := sorry
+      Projective (f ∣_ ((𝒰.f i).opensRange)) :=
+  h.exists_cover
 
 /-- Local projectivity is equivalent to projectivity after restricting to the members of one
 target open cover. -/
 theorem locallyProjective_iff :
     LocallyProjective f ↔
       ∃ 𝒰 : Scheme.OpenCover.{u} S, ∀ i : 𝒰.I₀,
-        Projective (f ∣_ ((𝒰.f i).opensRange)) := sorry
+        Projective (f ∣_ ((𝒰.f i).opensRange)) :=
+  ⟨fun h => h.exists_cover, fun h => ⟨h⟩⟩
 
 /-- Every H-projective morphism is projective. -/
 theorem HProjective.toProjective
     (h : HProjective f) :
-    Projective f := sorry
+    Projective f := by
+  obtain ⟨n, P, i, hi⟩ := h.exists_presentation
+  let G := SheafOfModules.free.generatingSections
+    (R := S.ringCatSheaf) (ULift.{u} (Fin (n + 1)))
+  have hfinite : (ProjectiveSpaceOver.standardModule S n).IsFiniteType := by
+    refine ⟨G.localGeneratorsData, ⟨fun _ => ?_⟩⟩
+    exact ⟨inferInstanceAs (Finite (ULift.{u} (Fin (n + 1))))⟩
+  exact ⟨P.scheme, P.hom, ProjectiveSpaceOver.standardModule S n, hfinite,
+    P.isProjectiveBundle.quasicoherent, P.isProjectiveBundle, i, hi⟩
 
 /-- H-projectivity supplies a projective morphism structure. -/
 instance instProjectiveOfHProjective [HProjective f] :
-    Projective f := sorry
+    Projective f :=
+  HProjective.toProjective f inferInstance
 
 /-- Every projective morphism is locally projective. -/
 theorem Projective.toLocallyProjective
@@ -159,7 +171,8 @@ theorem Projective.toLocallyProjective
 
 /-- Projectivity supplies a locally projective morphism structure. -/
 instance instLocallyProjectiveOfProjective [Projective f] :
-    LocallyProjective f := sorry
+    LocallyProjective f :=
+  Projective.toLocallyProjective f inferInstance
 
 end
 

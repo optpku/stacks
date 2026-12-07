@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.UpperShriek
@@ -51,7 +45,7 @@ theorem isomorphicDualityExtension
     (hωA : ωA.IsDualizingComplex CA.comparison.closed) :
     IsIsomorphic
       ((DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι ⋙ p.functor)
-      ((DerivedCategory.IsDualizingComplex.coherentDuality CA.comparison.closed ωA hωA).rightOp ⋙
+      ((DerivedCategory.IsDualizingComplex.coherentDuality CA ωA hωA).rightOp ⋙
         (DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι.op ⋙
         (derivedExtensionOfScalars φ).op ⋙
         (RightInternalHom.ofBraidedClosedOf CB.comparison.closed).dualFunctor
@@ -66,7 +60,7 @@ theorem objIsomorphicDualityExtension
     (ωA : DerivedCategory (ModuleCat.{u, u} A))
     (hωA : ωA.IsDualizingComplex CA.comparison.closed) (K : D[ModuleCat.isFG A]) :
     IsIsomorphic (p.functor.obj K.obj)
-      (((DerivedCategory.IsDualizingComplex.coherentDuality CA.comparison.closed ωA hωA).rightOp ⋙
+      (((DerivedCategory.IsDualizingComplex.coherentDuality CA ωA hωA).rightOp ⋙
         (DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι.op ⋙
         (derivedExtensionOfScalars φ).op ⋙
         (RightInternalHom.ofBraidedClosedOf CB.comparison.closed).dualFunctor

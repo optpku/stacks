@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization
@@ -29,7 +23,7 @@ noncomputable section
 
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -40,24 +34,24 @@ variable {A : Type u₁} {B : Type u₂}
 left-exact functor to finite filtered objects. -/
 @[stacks 05TZ]
 noncomputable def homotopy (T : A ⥤ₗ B) :
-    HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤
-      HomotopyCategory.Plus (FilteredObject.Finite.category B) :=
-  (FilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategoryPlus
+    HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤
+      HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category B) :=
+  (DecreasingFilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategoryPlus
 
 /-- Objectwise computation for the bounded-below homotopy functor induced by `T`. -/
 @[simp]
 theorem homotopy_obj_obj (T : A ⥤ₗ B)
-    (K : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+    (K : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     ((homotopy T).obj K).obj =
-      ((FilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategory
+      ((DecreasingFilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategory
         (ComplexShape.up ℤ)).obj K.obj := sorry
 
 /-- Morphismwise computation for the bounded-below homotopy functor induced by `T`. -/
 @[simp]
 theorem homotopy_map_hom (T : A ⥤ₗ B)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category A)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)} (f : K ⟶ L) :
     ((homotopy T).map f).hom =
-      ((FilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategory
+      ((DecreasingFilteredObject.Finite.mapFunctor T.obj).mapHomotopyCategory
         (ComplexShape.up ℤ)).map f.hom := sorry
 
 variable [HasDerivedCategory (GradedObject ℤ A)]
@@ -129,10 +123,10 @@ theorem unit_fac_app [Has T hB]
     (G : Plus.Category A hA ⥤ Plus.Category B hB)
     (β : homotopy T ⋙ Plus.Quotient.functor B hB ⟶
       Plus.Quotient.functor A hA ⋙ G)
-    (K : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+    (K : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     (unit T hA hB).app K ≫
         ((functor T hA hB).rightDerivedDesc
           (unit T hA hB) (Plus.QuasiIso A) G β).app
           ((Plus.Quotient.functor A hA).obj K) = β.app K := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact

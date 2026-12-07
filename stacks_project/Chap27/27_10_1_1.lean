@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Multiplication
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.CanonicalAlgebra
 import StacksCheckRecall
 
 @[expose] public section
@@ -16,10 +11,14 @@ open CategoryTheory.MonoidalCategory
 
 universe u v
 
-/- 27.10.1.1: for `X = Proj(calA)`, multiplication on an integral twist family consists of
-morphisms `P.twist n ⊗ P.twist m ⟶ P.twist (n + m)` for every `n m : Int`. -/
+/- 27.10.1.1: for `X = Proj(S)`, the canonical multiplication maps of the twists are
+`O_X(n) ⊗ O_X(m) ⟶ O_X(n + m)` for every `n m : Int`. -/
 @[stacks 01MO] #check
-  (AlgebraicGeometry.ProjTwistFamily.Multiplication :
-    forall {A : Type u} {sigma : Type v} [CommRing A] [SetLike sigma A]
-      [AddSubgroupClass sigma A] {calA : Nat -> sigma} [GradedRing calA],
-      AlgebraicGeometry.ProjTwistFamily calA -> Type u)
+  (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.mulHom :
+    forall {A : Type u} [CommRing A]
+      (calA : Nat → Submodule ℤ A) [GradedAlgebra calA] (n m : Int),
+      (tensorObj
+        (AlgebraicGeometry.Proj.AssociatedModule.twistingSheaf calA n)
+        (AlgebraicGeometry.Proj.AssociatedModule.twistingSheaf calA m) :
+          (AlgebraicGeometry.Proj calA).Modules) ⟶
+        AlgebraicGeometry.Proj.AssociatedModule.twistingSheaf calA (n + m))

@@ -1,10 +1,4 @@
 /-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
-/-
 Released under Apache 2.0 license as described in the file LICENSE.
 This module specializes Mathlib's actual group-theoretic torsion and quotient
 constructions to the canonical functor-of-points group of a scheme.

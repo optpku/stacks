@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.PageOne
@@ -32,7 +26,5 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 @[stacks 012N "additivity of the boundary-model first-page functor"]
 noncomputable instance functor_additive :
     (functor (C := C)).Additive := sorry
-
-#synth (functor (C := C)).Additive
 
 end CategoryTheory.FilteredComplex.Page.One

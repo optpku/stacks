@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -200,38 +194,49 @@ def freeForgetAdjunction {X : AlgebraicSpace S}
     Sheaf.composeAndSheafify (smallEtaleTopology X) CommRingCat.free ⋙ Under.costar A ⊣
       Under.forget A ⋙
         sheafCompose (smallEtaleTopology X) (CategoryTheory.forget CommRingCat.{u + 1}) :=
-  (Sheaf.adjunction (smallEtaleTopology X) CommRingCat.adj).comp (Under.costarAdjForget A)
+  SheafOfModules.RingedSite.CotangentComplex.freeForgetAdjunction A
 
 /-- The free-forgetful comonad endofunctor on lifted algebras under a fixed base sheaf. -/
 def freeForgetEndo {X : AlgebraicSpace S}
     (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) :
     Under A ⥤ Under A :=
-  Under.forget A ⋙
-    sheafCompose (smallEtaleTopology X) (CategoryTheory.forget CommRingCat.{u + 1}) ⋙
-      Sheaf.composeAndSheafify (smallEtaleTopology X) CommRingCat.free ⋙
-        Under.costar A
+  (freeForgetAdjunction A).toComonad.toFunctor
 
 /-- The degree-`n` algebra of the standard resolution of `B` over `A`. -/
 abbrev standardTerm {X : AlgebraicSpace S}
     (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A)
     (n : SimplexCategoryᵒᵖ) : Under A :=
-  (Endofunctor.iterate (freeForgetEndo A) (n.unop.len + 1)).obj B
+  SheafOfModules.RingedSite.CotangentComplex.standardTerm A B n
 
 /-- The augmentation from a standard-resolution term to the resolved algebra sheaf. -/
 abbrev standardAugmentation {X : AlgebraicSpace S}
     (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A)
     (n : SimplexCategoryᵒᵖ) :
     (standardTerm A B n).right ⟶ B.right :=
-  (Endofunctor.iterate.fold (freeForgetEndo A)
-      ((freeForgetAdjunction A).counit.app B) (n.unop.len + 1)).right
+  SheafOfModules.RingedSite.CotangentComplex.standardAugmentation A B n
+
+/-- The native resolution retains its explicit positive-iterate presentation. -/
+theorem standardTerm_eq_comonadIterate {X : AlgebraicSpace S}
+    (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A)
+    (n : SimplexCategoryᵒᵖ) :
+    standardTerm A B n =
+      (Endofunctor.iterate (freeForgetEndo A) (n.unop.len + 1)).obj B := rfl
+
+/-- The native augmentation is the original iterated evaluation map. -/
+theorem standardAugmentation_eq_fold {X : AlgebraicSpace S}
+    (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A)
+    (n : SimplexCategoryᵒᵖ) :
+    standardAugmentation A B n =
+      (Endofunctor.iterate.fold (freeForgetEndo A)
+        ((freeForgetAdjunction A).counit.app B) (n.unop.len + 1)).right :=
+  SheafOfModules.RingedSite.CotangentComplex.standardAugmentation_eq_fold A B n.unop.len
 
 /-- The morphism of standard-resolution terms induced by a simplex operator. -/
 def standardMap {X : AlgebraicSpace S}
     (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A)
     {n m : SimplexCategoryᵒᵖ} (s : n ⟶ m) :
     standardTerm A B n ⟶ standardTerm A B m :=
-  (EndofunctorResolution.simplicial.map (freeForgetAdjunction A).counit
-      (freeForgetAdjunction A).toComonad.δ s).app B
+  SheafOfModules.RingedSite.CotangentComplex.standardMap A B s
 
 /-- Extension of scalars of lifted module sheaves along a morphism of lifted ring sheaves. -/
 abbrev extendAlong {X : AlgebraicSpace S}
@@ -290,7 +295,7 @@ theorem standardMap_w {X : AlgebraicSpace S}
     {n m : SimplexCategoryᵒᵖ} (s : n ⟶ m) :
     (standardTerm A B n).hom ≫ (standardMap A B s).right =
       (standardTerm A B m).hom :=
-  sorry
+  (standardMap A B s).w
 
 /-- Forgetting commutativity identifies the two successive restriction paths of a simplex
 operator. -/
@@ -299,7 +304,7 @@ theorem standardMap_comp_augmentation_ring {X : AlgebraicSpace S}
     {n m : SimplexCategoryᵒᵖ} (s : n ⟶ m) :
     ringOfMap (standardAugmentation A B n) =
       ringOfMap (standardMap A B s).right ≫ ringOfMap (standardAugmentation A B m) :=
-  sorry
+  SheafOfModules.RingedSite.CotangentComplex.standardMap_comp_augmentation_ringSheaf A B s
 
 /-- The map of relative differentials induced by a simplex operator of the standard
 resolution. -/
@@ -309,10 +314,7 @@ def simplicialDifferentialsMap {X : AlgebraicSpace S}
     differentialsOn (standardTerm A B n).hom ⟶
       (restrictAlong (standardMap A B s).right).obj
         (differentialsOn (standardTerm A B m).hom) :=
-  @RelativeDifferentials.map.{u + 1, u, u + 1} (smallEtaleSite X) _
-      (smallEtaleTopology X) _
-      (CategoryTheory.hasWeakSheafify_addCommGrp (smallEtaleTopology X)) _ _ _ _ _ _ _ _ _
-    ⟨(Category.id_comp (standardTerm A B m).hom).trans (standardMap_w s).symm⟩
+  SheafOfModules.RingedSite.CotangentComplex.simplicialDifferentialsMap A B s
 
 /-- The map of `B`-modules induced by a simplicial operator of the standard resolution. -/
 def simplicialModuleMap {X : AlgebraicSpace S}
@@ -322,15 +324,7 @@ def simplicialModuleMap {X : AlgebraicSpace S}
       (differentialsOn (standardTerm A B n).hom) ⟶
     (extendAlong (standardAugmentation A B m)).obj
       (differentialsOn (standardTerm A B m).hom) :=
-  ((extendRestrictAdj (standardAugmentation A B n)).homEquiv _ _).symm
-    (simplicialDifferentialsMap s ≫
-      (restrictAlong (standardMap A B s).right).map
-        ((extendRestrictAdj (standardAugmentation A B m)).unit.app _) ≫
-      (SheafOfModules.Restriction.compIso'
-          (ringOfMap (standardMap A B s).right)
-          (ringOfMap (standardAugmentation A B m))
-          (ringOfMap (standardAugmentation A B n))
-          (standardMap_comp_augmentation_ring s)).hom.app _)
+  SheafOfModules.RingedSite.CotangentComplex.simplicialModuleMap A B s
 
 /-- The identity simplicial operator acts as the identity on the associated module. -/
 theorem simplicialModuleMap_id {X : AlgebraicSpace S}
@@ -339,8 +333,9 @@ theorem simplicialModuleMap_id {X : AlgebraicSpace S}
     simplicialModuleMap (X := X) (A := A) (B := B) (𝟙 n) =
       𝟙 ((extendAlong (standardAugmentation A B n)).obj
         (differentialsOn (standardTerm A B n).hom)) :=
-  sorry
+  SheafOfModules.RingedSite.CotangentComplex.simplicialModuleMap_id A B n
 
+set_option maxHeartbeats 800000 in
 /-- Simplicial-operator composition is preserved by the associated module maps. -/
 theorem simplicialModuleMap_comp {X : AlgebraicSpace S}
     {A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}} {B : Under A}
@@ -348,34 +343,26 @@ theorem simplicialModuleMap_comp {X : AlgebraicSpace S}
     simplicialModuleMap (X := X) (A := A) (B := B) (s ≫ t) =
       simplicialModuleMap (X := X) (A := A) (B := B) s ≫
         simplicialModuleMap (X := X) (A := A) (B := B) t :=
-  sorry
+  SheafOfModules.RingedSite.CotangentComplex.simplicialModuleMap_comp A B s t
 
 /-- The simplicial `B`-module `Ω_{P_•/A} ⊗_{P_•} B` attached to the standard resolution. -/
 def simplicialModule {X : AlgebraicSpace S}
     (A : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}) (B : Under A) :
-    SimplicialObject (SheafOfModules.{u + 1} (ringOf B.right)) where
-  obj n := (extendAlong (standardAugmentation A B n)).obj
-    (differentialsOn (standardTerm A B n).hom)
-  map s := simplicialModuleMap s
-  map_id n := simplicialModuleMap_id n
-  map_comp s t := simplicialModuleMap_comp s t
+    SimplicialObject (SheafOfModules.{u + 1} (ringOf B.right)) :=
+  SheafOfModules.RingedSite.CotangentComplex.simplicialModule A B
 
 /-- The cotangent complex of a morphism of lifted commutative ring sheaves, as the
 alternating-face cochain complex of the standard-resolution simplicial module. -/
 def cotangentCochainObj {X : AlgebraicSpace S}
     {O₀ O₁ : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}} (α : O₀ ⟶ O₁) :
     CochainComplex (SheafOfModules.{u + 1} (ringOf O₁)) ℤ :=
-  ((alternatingFaceMapComplex (SheafOfModules.{u + 1} (ringOf O₁))).obj
-      (simplicialModule O₀ (Under.mk α))).extend embeddingDownNat
+  SheafOfModules.RingedSite.CotangentComplex.obj O₀ (Under.mk α)
 
 /-- The cohomological degree `-n` term of a sheaf-level cotangent complex. -/
 def cotangentXIso {X : AlgebraicSpace S}
     {O₀ O₁ : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}} (α : O₀ ⟶ O₁) (n : ℕ) :
     (cotangentCochainObj α).X (-n) ≅ (simplicialModule O₀ (Under.mk α)).obj (op ⦋n⦌) :=
-  extendXIso
-    ((alternatingFaceMapComplex (SheafOfModules.{u + 1} (ringOf O₁))).obj
-      (simplicialModule O₀ (Under.mk α)))
-    embeddingDownNat rfl
+  SheafOfModules.RingedSite.CotangentComplex.objXIso O₀ (Under.mk α) n
 
 /-- The cotangent complex `L_{X/Y}` of a morphism of algebraic spaces, as a cochain complex
 of lifted `𝒪_X`-modules. -/

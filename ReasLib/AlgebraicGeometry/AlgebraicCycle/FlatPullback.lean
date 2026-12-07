@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -76,7 +70,7 @@ theorem flatPullback_apply
           ((Scheme.PointClosure.reducedStructure y).ideal.comap f.left)
           (X.hom.relativeDimensionFunction δ) k :
             dimensionSubgroup (X.hom.relativeDimensionFunction δ) k) :
-          AlgebraicCycle X.left ℤ) x := sorry
+          AlgebraicCycle X.left ℤ) x := rfl
 
 /-- Flat pullback at target degree `k` is supported in relative `δ`-dimension `k`. -/
 theorem flatPullback_mem_dimensionSubgroup
@@ -85,7 +79,18 @@ theorem flatPullback_mem_dimensionSubgroup
     (f : X ⟶ Y) (r : ℕ) [Flat f.left] [Scheme.Hom.RelativeDimension f.left r]
     (k : ℤ) (c : AlgebraicCycle Y.left ℤ) :
     flatPullback δ X Y f r k c ∈
-      dimensionSubgroup (X.hom.relativeDimensionFunction δ) k := sorry
+      dimensionSubgroup (X.hom.relativeDimensionFunction δ) k := by
+  classical
+  letI : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  apply (mem_dimensionSubgroup _ _ _).mpr
+  intro x hx
+  by_contra hd
+  apply hx
+  rw [flatPullback_apply]
+  apply finsum_eq_zero_of_forall_eq_zero
+  intro y
+  rw [Scheme.IdealSheafData.associatedCycle_apply_eq_zero_of_dimension_ne _
+    (X.hom.relativeDimensionFunction δ) k x hd, mul_zero]
 
 /-- Flat pullback sends the zero cycle to zero. -/
 theorem flatPullback_zero

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.ChainGradedAlgebra.Derivation.SquareZero
@@ -38,6 +32,7 @@ noncomputable section
 open CategoryTheory
 open ChainGradedAlgebra
 open RingHom.SquareZeroExtension
+open scoped TensorProduct
 
 universe u v w
 
@@ -59,7 +54,9 @@ def annihilatorQuotientPredifferential (A : DividedPowerChainAlgebra.{u, w} R) :
 theorem annihilatorQuotientPredifferential_isSquareZero
     (A : DividedPowerChainAlgebra.{u, w} R) :
     ChainGradedAlgebra.Predifferential.IsSquareZero
-      (A.annihilatorQuotientPredifferential (f := f)) := sorry
+      (A.annihilatorQuotientPredifferential (f := f)) := by
+  exact ChainGradedAlgebra.Predifferential.isSquareZero_quotientByIdeal
+    A.toGradedPredifferential_isSquareZero (kernelAnnihilator f)
 
 /-- The canonical chain DGA obtained by quotienting a divided-power chain algebra by the
 annihilator of a square-zero kernel. -/
@@ -73,7 +70,7 @@ quotient of the original divided-power graded algebra. -/
 theorem annihilatorQuotient_toChainGradedAlgebra (A : DividedPowerChainAlgebra.{u, w} R) :
     (A.annihilatorQuotient (f := f)).toChainGradedAlgebra =
       A.toGradedAlgebra.toChainGradedAlgebra.quotientByIdeal
-        (kernelAnnihilator f) := sorry
+        (kernelAnnihilator f) := rfl
 
 /-- A lift of a free divided-power chain algebra across a principal square-zero extension.
 
@@ -170,22 +167,154 @@ theorem sourceObstruction_recovery (L : A.SquareZeroLift g P) (i : ℤ)
           LinearMap.range
             (g.moduleMul (L.algebra.toChainGradedAlgebra.X (i + (-2))))) :
         L.algebra.toChainGradedAlgebra.X (i + (-2))) =
-      (DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation i x := sorry
+      (DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation i x := by
+  exact L.square_divisible.quotientEquivRange_divide_mk i x
 
 /-- The source obstruction is closed under the quotient predifferential. -/
 theorem sourceObstruction_isClosed (L : A.SquareZeroLift g P) :
     ChainGradedAlgebra.Derivation.IsClosed L.sourceObstruction
-      L.sourcePredifferential := sorry
+      L.sourcePredifferential := by
+  apply (ChainGradedAlgebra.Derivation.isClosed_iff_commutes _ _).mpr
+  unfold ChainGradedAlgebra.HomogeneousMap.Commutes
+  funext i
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := ChainGradedAlgebra.IdealQuotient.mk_surjective
+    L.algebra.toChainGradedAlgebra (sourceKernelAnnihilator f) i x
+  obtain ⟨y, hy⟩ := ChainGradedAlgebra.IdealQuotient.mk_surjective
+    L.algebra.toChainGradedAlgebra (sourceKernelAnnihilator f) (i + (-2))
+    (L.sourceObstruction i
+      (ChainGradedAlgebra.IdealQuotient.mk _ _ i x))
+  obtain ⟨z, hz⟩ := ChainGradedAlgebra.IdealQuotient.mk_surjective
+    L.algebra.toChainGradedAlgebra (sourceKernelAnnihilator f) (i + (-1) + (-2))
+    (L.sourceObstruction (i + (-1))
+      (ChainGradedAlgebra.IdealQuotient.mk _ _ _
+        (L.predifferential.toPredifferential i x)))
+  have hy' := L.sourceObstruction_recovery i x
+  rw [← hy, ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+    Generator.quotientEquivRange_apply_mk] at hy'
+  have hz' := L.sourceObstruction_recovery (i + (-1))
+    (L.predifferential.toPredifferential i x)
+  rw [← hz, ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+    Generator.quotientEquivRange_apply_mk] at hz'
+  change L.sourceQuotientAlgebra.reindex (add_assoc i (-2) (-1))
+      (L.sourcePredifferential (i + (-2))
+        (L.sourceObstruction i (ChainGradedAlgebra.IdealQuotient.mk _ _ i x))) =
+    L.sourceQuotientAlgebra.reindex (congrArg (fun k : ℤ ↦ i + k) (add_comm (-1) (-2)))
+      (L.sourceQuotientAlgebra.reindex (add_assoc i (-1) (-2))
+        (L.sourceObstruction (i + (-1))
+          (L.sourcePredifferential i (ChainGradedAlgebra.IdealQuotient.mk _ _ i x))))
+  rw [← hy]
+  change _ = L.sourceQuotientAlgebra.reindex _
+    (L.sourceQuotientAlgebra.reindex _
+      (L.sourceObstruction _
+        (ChainGradedAlgebra.Derivation.quotientByIdeal _ _ _ _)))
+  rw [ChainGradedAlgebra.Derivation.quotientByIdeal_mk, ← hz]
+  change L.sourceQuotientAlgebra.reindex _
+    (ChainGradedAlgebra.Derivation.quotientByIdeal _ _ _ _) = _
+  rw [ChainGradedAlgebra.Derivation.quotientByIdeal_mk,
+    ChainGradedAlgebra.IdealQuotient.reindex_mk,
+    ChainGradedAlgebra.IdealQuotient.reindex_mk,
+    ChainGradedAlgebra.IdealQuotient.reindex_mk]
+  apply (g.quotientEquivRange _ (L.square_divisible.exact _)).injective
+  apply Subtype.ext
+  rw [ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+    ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+    Generator.quotientEquivRange_apply_mk, Generator.quotientEquivRange_apply_mk]
+  have h := ChainGradedAlgebra.Predifferential.square_commutes
+    L.predifferential.toPredifferential
+  have hi := congrArg (fun F : ChainGradedAlgebra.HomogeneousMap
+    L.algebra.toChainGradedAlgebra (-3) ↦ F i x) h
+  change L.algebra.toChainGradedAlgebra.reindex (add_assoc i (-2) (-1))
+      (L.predifferential.toPredifferential (i + (-2))
+        ((DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation i x)) =
+    L.algebra.toChainGradedAlgebra.reindex
+      (congrArg (fun k : ℤ ↦ i + k) (add_comm (-1) (-2)))
+      (L.algebra.toChainGradedAlgebra.reindex (add_assoc i (-1) (-2))
+        ((DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation
+          (i + (-1)) (L.predifferential.toPredifferential i x))) at hi
+  rw [← hy', ← hz'] at hi
+  simpa only [map_smul] using hi
+
+/-- Division preserves a homogeneous product identity for the lifted differential square. -/
+theorem sourceObstruction_mul_right (L : A.SquareZeroLift g P) {i j m : ℤ}
+    (h : (i + (-2)) + j = m + (-2))
+    (x : L.algebra.toChainGradedAlgebra.X i)
+    (y : L.algebra.toChainGradedAlgebra.X j)
+    (z : L.algebra.toChainGradedAlgebra.X m)
+    (hz : (DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation m z =
+      L.algebra.toChainGradedAlgebra.reindex h
+        (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j
+          ((DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).toDerivation i x)
+          y)) :
+    L.sourceObstruction m
+        (ChainGradedAlgebra.IdealQuotient.mk _ _ m z) =
+      L.sourceQuotientAlgebra.reindex h
+        (L.sourceQuotientAlgebra.mul (i + (-2)) j
+          (L.sourceObstruction i (ChainGradedAlgebra.IdealQuotient.mk _ _ i x))
+          (ChainGradedAlgebra.IdealQuotient.mk _ _ j y)) := by
+  obtain ⟨a, ha⟩ := ChainGradedAlgebra.IdealQuotient.mk_surjective
+    L.algebra.toChainGradedAlgebra (sourceKernelAnnihilator f) (i + (-2))
+    (L.sourceObstruction i (ChainGradedAlgebra.IdealQuotient.mk _ _ i x))
+  have hx := L.sourceObstruction_recovery i x
+  rw [← ha, ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+    Generator.quotientEquivRange_apply_mk] at hx
+  calc
+    _ = ChainGradedAlgebra.IdealQuotient.mk _ _ (m + (-2))
+        (L.algebra.toChainGradedAlgebra.reindex h
+          (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j a y)) := by
+      apply (g.quotientEquivRange _ (L.square_divisible.exact _)).injective
+      apply Subtype.ext
+      rw [L.sourceObstruction_recovery, ChainGradedAlgebra.IdealQuotient.mk_eq_mk,
+        Generator.quotientEquivRange_apply_mk]
+      calc
+        _ = L.algebra.toChainGradedAlgebra.reindex h
+            (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j
+              ((DividedPowerGradedAlgebra.DPDerivation.square
+                L.predifferential).toDerivation i x) y) := hz
+        _ = L.algebra.toChainGradedAlgebra.reindex h
+            (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j (g.element • a) y) :=
+          congrArg (fun t ↦ L.algebra.toChainGradedAlgebra.reindex h
+            (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j t y)) hx.symm
+        _ = _ := by simp only [map_smul, LinearMap.smul_apply]
+    _ = _ := by
+      symm
+      calc
+        _ = L.sourceQuotientAlgebra.reindex h
+            (L.sourceQuotientAlgebra.mul (i + (-2)) j
+              (ChainGradedAlgebra.IdealQuotient.mk _ _ (i + (-2)) a)
+              (ChainGradedAlgebra.IdealQuotient.mk _ _ j y)) :=
+          congrArg (fun t ↦ L.sourceQuotientAlgebra.reindex h
+            (L.sourceQuotientAlgebra.mul (i + (-2)) j t
+              (ChainGradedAlgebra.IdealQuotient.mk _ _ j y))) ha.symm
+        _ = L.sourceQuotientAlgebra.reindex h
+            (ChainGradedAlgebra.IdealQuotient.mk _ _ ((i + (-2)) + j)
+              (L.algebra.toChainGradedAlgebra.mul (i + (-2)) j a y)) :=
+          congrArg (L.sourceQuotientAlgebra.reindex h)
+            (ChainGradedAlgebra.IdealQuotient.mul_mk L.algebra.toChainGradedAlgebra
+              (sourceKernelAnnihilator f) (i + (-2)) j a y)
+        _ = _ := ChainGradedAlgebra.IdealQuotient.reindex_mk
+          L.algebra.toChainGradedAlgebra (sourceKernelAnnihilator f) h _
 
 /-- The source obstruction satisfies the divided-power derivation formula on quotient classes. -/
 theorem sourceObstruction_preservesDP (L : A.SquareZeroLift g P) :
-    L.algebra.PreservesDPModulo (sourceKernelAnnihilator f) L.sourceObstruction := sorry
+    L.algebra.PreservesDPModulo (sourceKernelAnnihilator f) L.sourceObstruction := by
+  intro n d x
+  exact L.sourceObstruction_mul_right
+    (i := (2 * (d + 1) : ℕ))
+    (j := (2 * (((n : ℕ) - 1) * (d + 1)) : ℕ))
+    (m := (2 * ((n : ℕ) * (d + 1)) : ℕ))
+    (DividedPowerGradedAlgebra.preservesDPIndex (-2) n d)
+    x (L.algebra.gamma.gammaPiece ((n : ℕ) - 1) d x)
+    (L.algebra.gamma.gammaPiece (n : ℕ) d x)
+    ((DividedPowerGradedAlgebra.DPDerivation.square L.predifferential).preservesDP n d x)
 
 /-- The quotient comparison transports the source quotient predifferential to the target quotient
 predifferential. -/
 theorem conjugate_sourcePredifferential (L : A.SquareZeroLift g P) :
     L.quotientComparison.conjugatePredifferential L.sourcePredifferential =
-      A.annihilatorQuotientPredifferential := sorry
+      A.annihilatorQuotientPredifferential := by
+  exact L.quotientComparison_d
 
 /-- The underlying target obstruction derivation, obtained by semilinear conjugation from the
 divided source square. -/
@@ -201,13 +330,64 @@ the forward quotient comparison. -/
 theorem obstructionDerivation_map (L : A.SquareZeroLift g P) (i : ℤ)
     (x : L.sourceQuotientAlgebra.X i) :
     L.obstructionDerivation i (L.quotientComparison.map i x) =
-      L.quotientComparison.map (i + (-2)) (L.sourceObstruction i x) := sorry
+      L.quotientComparison.map (i + (-2)) (L.sourceObstruction i x) := by
+  change L.quotientComparison.conjugateDerivation L.sourceObstruction i
+      (L.quotientComparison.map i x) = _
+  rw [ChainGradedAlgebra.SemilinearEquiv.conjugateDerivation_apply]
+  rw [(L.quotientComparison.map i).symm_apply_apply]
+
+/-- Every homogeneous element of the reduction has a lifted representative, since the scalar
+map of a square-zero extension is surjective. -/
+theorem reduction_mapPieceTo_surjective (L : A.SquareZeroLift g P) (n : ℕ) :
+    Function.Surjective (L.reduction.mapPieceTo L.identify.hom n) := by
+  letI : Algebra R' R := f.toAlgebra
+  have ht : ∀ z : R ⊗[R'] L.algebra.toGradedAlgebra.piece n,
+      ∃ x, (1 : R) ⊗ₜ[R'] x = z := by
+    intro z
+    induction z using TensorProduct.induction_on with
+    | zero => exact ⟨0, by simp only [TensorProduct.tmul_zero]⟩
+    | tmul r x =>
+      obtain ⟨r', rfl⟩ := RingHom.IsSquareZeroExtension.surjective (f := f) r
+      refine ⟨r' • x, ?_⟩
+      rw [TensorProduct.tmul_smul]
+      change (f r' * 1) ⊗ₜ[R'] x = _
+      rw [_root_.mul_one]
+    | add z t hz ht =>
+      obtain ⟨x, rfl⟩ := hz
+      obtain ⟨y, rfl⟩ := ht
+      exact ⟨x + y, TensorProduct.tmul_add _ _ _⟩
+  intro x
+  obtain ⟨y, hy⟩ := ht ((L.reduction.pieceIso n).symm
+    (L.identify.inv.toGradedHom.map n x))
+  refine ⟨y, ?_⟩
+  change L.identify.hom.toGradedHom.map n (L.reduction.pieceIso n (1 ⊗ₜ[R'] y)) = x
+  rw [hy, LinearEquiv.apply_symm_apply]
+  have h := congrArg (fun e => e.toGradedHom.map n x) L.identify.inv_hom_id
+  change L.identify.hom.toGradedHom.map n (L.identify.inv.toGradedHom.map n x) = x at h
+  exact h
 
 /-- The transported obstruction satisfies the divided-power derivation formula on the original
 annihilator quotient. -/
 theorem obstructionDerivation_preservesDP (L : A.SquareZeroLift g P) :
     A.toGradedAlgebra.PreservesDPModulo (kernelAnnihilator f)
-      L.obstructionDerivation := sorry
+      L.obstructionDerivation := by
+  have hreindex {i j : ℤ} (h : i = j) (x : L.sourceQuotientAlgebra.X i) :
+      L.quotientComparison.map j (L.sourceQuotientAlgebra.reindex h x) =
+        (A.toGradedAlgebra.toChainGradedAlgebra.quotientByIdeal
+          (kernelAnnihilator f)).reindex h (L.quotientComparison.map i x) := by
+    cases h
+    rfl
+  intro n d x
+  obtain ⟨x, rfl⟩ := L.reduction_mapPieceTo_surjective (2 * (d + 1)) x
+  rw [← L.quotientComparison_gamma, L.obstructionDerivation_map,
+    L.sourceObstruction_preservesDP n d x, hreindex, L.quotientComparison.map_mul,
+    ← L.obstructionDerivation_map, L.quotientComparison_gamma]
+  have hx : L.quotientComparison.map (2 * (d + 1) : ℕ)
+      (L.algebra.quotientPiece (sourceKernelAnnihilator f) (2 * (d + 1)) x) =
+      A.toGradedAlgebra.quotientPiece (kernelAnnihilator f) (2 * (d + 1))
+        (L.reduction.mapPieceTo L.identify.hom (2 * (d + 1)) x) := by
+    exact L.quotientComparison_mk (2 * (d + 1) : ℕ) x
+  rw [hx]
 
 /-- The degree-`-2` divided-power obstruction derivation on the original algebra modulo the
 annihilator of the square-zero kernel. -/
@@ -224,14 +404,15 @@ def obstruction (L : A.SquareZeroLift g P) :
 square. -/
 @[simp]
 theorem obstruction_toDerivation (L : A.SquareZeroLift g P) :
-    L.obstruction.toDerivation = L.obstructionDerivation := sorry
+    L.obstruction.toDerivation = L.obstructionDerivation := rfl
 
 /-- The obstruction evaluates on comparison images by transporting the divided source square. -/
 @[simp]
 theorem obstruction_map (L : A.SquareZeroLift g P) (i : ℤ)
     (x : L.sourceQuotientAlgebra.X i) :
     L.obstruction i (L.quotientComparison.map i x) =
-      L.quotientComparison.map (i + (-2)) (L.sourceObstruction i x) := sorry
+      L.quotientComparison.map (i + (-2)) (L.sourceObstruction i x) := by
+  rw [obstruction_toDerivation, obstructionDerivation_map]
 
 /-- The homogeneous-map data of the obstruction on the chain DGA quotient.  Its components are
 definitionally the components of the obstruction on the underlying annihilator quotient, so no
@@ -247,7 +428,8 @@ def chainObstructionMap (L : A.SquareZeroLift g P) :
 theorem chainObstructionMap_satisfiesLeibniz (L : A.SquareZeroLift g P) :
     ChainGradedAlgebra.SatisfiesLeibniz
       (A.annihilatorQuotient (f := f)).toChainGradedAlgebra (-2)
-        L.chainObstructionMap := sorry
+        L.chainObstructionMap := by
+  exact ChainGradedAlgebra.Derivation.satisfiesLeibniz L.obstruction.toDerivation
 
 /-- The obstruction derivation on the chain-graded algebra underlying the quotient chain DGA. -/
 @[stacks 09PS "chain obstruction derivation"]
@@ -261,24 +443,35 @@ map. -/
 @[simp, stacks 09PS "chain obstruction underlying map"]
 theorem chainObstruction_toHomogeneousMap (L : A.SquareZeroLift g P) :
     ChainGradedAlgebra.Derivation.toHomogeneousMap L.chainObstruction =
-      L.chainObstructionMap := sorry
+      L.chainObstructionMap := rfl
 
 /-- The chain obstruction evaluates by the transported divided-power obstruction in every
 degree. -/
 @[simp, stacks 09PS "chain obstruction evaluation"]
 theorem chainObstruction_apply (L : A.SquareZeroLift g P) (i : ℤ)
     (x : (A.annihilatorQuotient (f := f)).toChainGradedAlgebra.X i) :
-    L.chainObstruction i x = L.obstruction i x := sorry
+    L.chainObstruction i x = L.obstruction i x := rfl
 
 /-- The transported obstruction is closed under the quotient chain differential. -/
 @[stacks 09PS "chain obstruction closedness"]
 theorem chainObstruction_isClosed (L : A.SquareZeroLift g P) :
     ChainGradedAlgebra.Derivation.IsClosed L.chainObstruction
-      (A.annihilatorQuotient (f := f)).predifferential := sorry
+      (A.annihilatorQuotient (f := f)).predifferential := by
+  have hd : (A.annihilatorQuotient (f := f)).predifferential =
+      A.annihilatorQuotientPredifferential (f := f) := by
+    change (ChainGradedAlgebra.Predifferential.toChainDGAlgebra _ _).predifferential = _
+    rw [ChainGradedAlgebra.Predifferential.toChainDGAlgebra_predifferential]
+    change ChainGradedAlgebra.Predifferential.quotientByIdeal
+      (ChainGradedAlgebra.Predifferential.toChainDGAlgebra _ _).predifferential _ = _
+    rw [ChainGradedAlgebra.Predifferential.toChainDGAlgebra_predifferential]
+    rfl
+  change ChainGradedAlgebra.Derivation.IsClosed L.obstruction.toDerivation _
+  rw [hd]
+  exact L.obstruction.isClosed
 
 /-- Applying a degree-`-2` map in degree two lands in degree zero. -/
 @[stacks 09PS "degree of the square-zero obstruction"]
-theorem obstructionHomologyDegree : (2 : ℤ) + (-2) = 0 := sorry
+theorem obstructionHomologyDegree : (2 : ℤ) + (-2) = 0 := by norm_num
 
 /-- The map from second to zeroth homology induced by the square-zero lifting obstruction. -/
 @[stacks 09PT "obstruction map from second to zeroth homology"]
@@ -295,7 +488,9 @@ theorem obstructionHomologyMap_homologyπ (L : A.SquareZeroLift g P)
         ((A.annihilatorQuotient (f := f)).homologyπ 2 x) =
       (A.annihilatorQuotient (f := f)).homologyπ 0
         (ChainGradedAlgebra.Derivation.cyclesMapTo L.chainObstruction
-          L.chainObstruction_isClosed obstructionHomologyDegree x) := sorry
+          L.chainObstruction_isClosed obstructionHomologyDegree x) := by
+  exact ChainGradedAlgebra.Derivation.homologyMapTo_homologyπ
+    L.chainObstruction L.chainObstruction_isClosed obstructionHomologyDegree x
 
 /-- A finite free divided-power chain algebra admits a compatible lift across a principal
 square-zero extension. -/
@@ -315,7 +510,9 @@ theorem exists_obstruction_of_finite (A : DividedPowerChainAlgebra.{u, w} R) (g 
       (θ : ChainGradedAlgebra.Derivation
         (A.toGradedAlgebra.toChainGradedAlgebra.quotientByIdeal
           (kernelAnnihilator f)) (-2)),
-      θ = L.obstruction.toDerivation := sorry
+      θ = L.obstruction.toDerivation := by
+  obtain ⟨L⟩ := nonempty_of_finite A g P h_finite
+  exact ⟨L, L.obstruction.toDerivation, rfl⟩
 
 end SquareZeroLift
 

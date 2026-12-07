@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Tail.Core
@@ -51,7 +45,8 @@ theorem directLimitAlgebra_algebraMap
       (Ring.DirectLimit (fun j : Set.Ici i0 ↦ A j.1)
         (fun j k h ↦ f j.1 k.1 h)) =
       Ring.DirectLimit.of (fun j : Set.Ici i0 ↦ A j.1)
-        (fun j k h ↦ f j.1 k.1 h) ⟨i0, le_rfl⟩ := sorry
+        (fun j k h ↦ f j.1 k.1 h) ⟨i0, le_rfl⟩ := by
+  rfl
 
 /-- The canonical map from a tail stage into its tail direct limit, as an
 algebra homomorphism over the tail base stage. -/
@@ -72,7 +67,12 @@ noncomputable def of
       (fun k l h ↦ f k.1 l.1 h)) := directLimitAlgebra f i0
   { toRingHom := Ring.DirectLimit.of (fun k : Set.Ici i0 ↦ A k.1)
       (fun k l h ↦ f k.1 l.1 h) j
-    commutes' := sorry }
+    commutes' := by
+      intro x
+      exact Ring.DirectLimit.of_f
+        (G := fun k : Set.Ici i0 ↦ A k.1)
+        (f := fun k l h ↦ f k.1 l.1 h)
+        (i := ⟨i0, le_rfl⟩) (j := j) j.2 x }
 
 /-- The tail-stage algebra map evaluates through the underlying direct-limit
 stage map. -/
@@ -82,7 +82,8 @@ theorem of_apply
     (i0 : I) (j : Set.Ici i0) (x : A j.1) :
     of f i0 j x =
       Ring.DirectLimit.of (fun k : Set.Ici i0 ↦ A k.1)
-        (fun k l h ↦ f k.1 l.1 h) j x := sorry
+        (fun k l h ↦ f k.1 l.1 h) j x := by
+  rfl
 
 /-- The canonical map from a tail stage into the full direct limit, as an
 algebra homomorphism over the tail base stage. -/
@@ -100,7 +101,11 @@ noncomputable def ofFull
     (Ring.DirectLimit A (fun i j h ↦ f i j h)) :=
       Ring.DirectLimit.Algebra.stageAlgebra f i0
   { toRingHom := Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1
-    commutes' := sorry }
+    commutes' := by
+      intro x
+      exact Ring.DirectLimit.of_f
+        (G := A) (f := fun i j h ↦ f i j h)
+        (i := i0) (j := j.1) j.2 x }
 
 /-- The full-limit algebra map from a tail stage evaluates through the
 underlying full direct-limit stage map. -/
@@ -108,7 +113,8 @@ underlying full direct-limit stage map. -/
 theorem ofFull_apply
     (f : ∀ i j, i ≤ j → A i →+* A j)
     (i0 : I) (j : Set.Ici i0) (x : A j.1) :
-    ofFull f i0 j x = Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1 x := sorry
+    ofFull f i0 j x = Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1 x := by
+  rfl
 
 /-- The canonical tail-stage map respects transitions inside the tail. -/
 @[stacks 00QV "direct-limit algebra tail"]
@@ -121,7 +127,12 @@ theorem of_comp_transition
     letI : Algebra (A i0)
       (Ring.DirectLimit (fun l : Set.Ici i0 ↦ A l.1)
         (fun l m h ↦ f l.1 m.1 h)) := directLimitAlgebra f i0
-    (of f i0 k).comp (transition f i0 hjk) = of f i0 j := sorry
+    (of f i0 k).comp (transition f i0 hjk) = of f i0 j := by
+  apply DFunLike.ext _ _
+  intro x
+  exact Ring.DirectLimit.of_f
+    (G := fun l : Set.Ici i0 ↦ A l.1)
+    (f := fun l m h ↦ f l.1 m.1 h) hjk x
 
 /-- The canonical tail-stage map into the full direct limit respects tail
 transitions. -/
@@ -135,7 +146,11 @@ theorem ofFull_comp_transition
     letI : Algebra (A i0)
       (Ring.DirectLimit A (fun i j h ↦ f i j h)) :=
         Ring.DirectLimit.Algebra.stageAlgebra f i0
-    (ofFull f i0 k).comp (transition f i0 hjk) = ofFull f i0 j := sorry
+    (ofFull f i0 k).comp (transition f i0 hjk) = ofFull f i0 j := by
+  apply DFunLike.ext _ _
+  intro x
+  exact Ring.DirectLimit.of_f
+    (G := A) (f := fun i j h ↦ f i j h) hjk x
 
 /-- The tail direct limit is canonically equivalent to the full direct limit
 as an algebra over its tail base stage. -/
@@ -159,7 +174,9 @@ noncomputable def equiv [IsDirectedOrder I]
     (Ring.DirectLimit A (fun i j h ↦ f i j h)) :=
       Ring.DirectLimit.Algebra.stageAlgebra f i0
   { __ := Ring.DirectLimit.Tail.equiv f i0
-    commutes' := sorry }
+    commutes' := by
+      intro x
+      exact Ring.DirectLimit.Tail.toFull_of f i0 ⟨i0, le_rfl⟩ x }
 
 /-- The algebra tail/full equivalence has the underlying forward map of the
 corresponding ring tail/full equivalence. -/
@@ -169,7 +186,8 @@ theorem equiv_apply [IsDirectedOrder I]
     [DirectedSystem A (fun i j h ↦ f i j h)] (i0 : I)
     (x : Ring.DirectLimit (fun j : Set.Ici i0 ↦ A j.1)
       (fun j k h ↦ f j.1 k.1 h)) :
-    equiv f i0 x = Ring.DirectLimit.Tail.toFull f i0 x := sorry
+    equiv f i0 x = Ring.DirectLimit.Tail.toFull f i0 x := by
+  rfl
 
 /-- The tail/full algebra equivalence sends a tail-stage class to the same
 class in the full direct limit. -/
@@ -187,7 +205,8 @@ theorem equiv_of [IsDirectedOrder I]
     equiv f i0
         (Ring.DirectLimit.of (fun k : Set.Ici i0 ↦ A k.1)
           (fun k l h ↦ f k.1 l.1 h) j x) =
-      Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1 x := sorry
+      Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1 x := by
+  exact Ring.DirectLimit.Tail.toFull_of f i0 j x
 
 /-- The inverse algebra tail/full equivalence sends a full generator from the
 tail to the corresponding tail generator. -/
@@ -205,7 +224,8 @@ theorem equiv_symm_of [IsDirectedOrder I]
     (equiv f i0).symm
         (Ring.DirectLimit.of A (fun i j h ↦ f i j h) j.1 x) =
       Ring.DirectLimit.of (fun k : Set.Ici i0 ↦ A k.1)
-        (fun k l h ↦ f k.1 l.1 h) j x := sorry
+        (fun k l h ↦ f k.1 l.1 h) j x := by
+  exact Ring.DirectLimit.Tail.equiv_symm_apply_of f i0 j x
 
 /-- The tail/full algebra equivalence intertwines the canonical stage maps. -/
 @[stacks 00QV "direct-limit algebra tail"]
@@ -220,7 +240,10 @@ theorem equiv_comp_of [IsDirectedOrder I]
     letI : Algebra (A i0)
       (Ring.DirectLimit A (fun i j h ↦ f i j h)) :=
         Ring.DirectLimit.Algebra.stageAlgebra f i0
-    (equiv f i0).toAlgHom.comp (of f i0 j) = ofFull f i0 j := sorry
+    (equiv f i0).toAlgHom.comp (of f i0 j) = ofFull f i0 j := by
+  apply DFunLike.ext _ _
+  intro x
+  exact equiv_of f i0 j x
 
 /-- Applying the inverse tail/full algebra equivalence after a full stage map
 recovers the canonical map from that stage into the tail direct limit. -/
@@ -236,6 +259,9 @@ theorem equiv_symm_comp_ofFull [IsDirectedOrder I]
     letI : Algebra (A i0)
       (Ring.DirectLimit A (fun i j h ↦ f i j h)) :=
         Ring.DirectLimit.Algebra.stageAlgebra f i0
-    ((equiv f i0).symm.toAlgHom).comp (ofFull f i0 j) = of f i0 j := sorry
+    ((equiv f i0).symm.toAlgHom).comp (ofFull f i0 j) = of f i0 j := by
+  apply DFunLike.ext _ _
+  intro x
+  exact equiv_symm_of f i0 j x
 
 end Ring.DirectLimit.Algebra.Tail

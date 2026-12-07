@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.StrictCostructuredArrow
@@ -53,18 +47,19 @@ abbrev hom (S : StrictSlice X) : S.obj ⟶ X :=
 /-- The domain of a constructed strict-slice object is the supplied domain. -/
 @[simp]
 theorem mk_obj (obj : C) (hom : obj ⟶ X) :
-    (mk obj hom).obj = obj := sorry
+    (mk obj hom).obj = obj := rfl
 
 /-- The structural arrow of a constructed strict-slice object is the supplied arrow. -/
 @[simp]
 theorem mk_hom (obj : C) (hom : obj ⟶ X) :
-    (mk obj hom).hom = hom := sorry
+    (mk obj hom).hom = hom := rfl
 
 /-- Strict-slice objects are determined by their domain and structural arrow. -/
 @[ext]
 theorem ext {S T : StrictSlice X} (hobj : S.obj = T.obj)
     (hhom : HEq S.hom T.hom) :
-    S = T := sorry
+    S = T := by
+  exact StrictCostructuredArrow.ext hobj hhom
 
 /-- The bicategory structure on a strict slice. -/
 instance bicategory : Bicategory (StrictSlice X) :=
@@ -87,7 +82,8 @@ abbrev hom {S T : StrictSlice X} (f : S ⟶ T) :
 
 /-- The ambient map of a strict-slice morphism commutes with the structural arrows. -/
 theorem comm {S T : StrictSlice X} (f : S ⟶ T) :
-    Hom.hom f ≫ StrictSlice.hom T = StrictSlice.hom S := sorry
+    Hom.hom f ≫ StrictSlice.hom T = StrictSlice.hom S := by
+  exact f.property.choose
 
 namespace Implementation
 
@@ -96,7 +92,8 @@ strict costructured-arrow comparison equation. -/
 theorem homMk_comm {S T : StrictSlice X} (hom : S.obj ⟶ T.obj)
     (comm : hom ≫ StrictSlice.hom T = StrictSlice.hom S) :
     (StrictPseudofunctor.id C).map hom ≫ StrictSlice.hom T =
-      StrictSlice.hom S := sorry
+      StrictSlice.hom S := by
+  exact comm
 
 end Implementation
 
@@ -110,23 +107,27 @@ def mk {S T : StrictSlice X} (hom : S.obj ⟶ T.obj)
 @[simp]
 theorem mk_hom {S T : StrictSlice X} (hom : S.obj ⟶ T.obj)
     (comm : hom ≫ StrictSlice.hom T = StrictSlice.hom S) :
-    Hom.hom (mk hom comm) = hom := sorry
+    Hom.hom (mk hom comm) = hom := rfl
 
 /-- The ambient map of a strict-slice identity is an identity. -/
 @[simp]
 theorem id_hom (S : StrictSlice X) :
-    Hom.hom (𝟙 S) = 𝟙 S.obj := sorry
+    Hom.hom (𝟙 S) = 𝟙 S.obj := rfl
 
 /-- The ambient map of a composite strict-slice morphism is the composite ambient map. -/
 @[simp]
 theorem comp_hom {R S T : StrictSlice X} (f : R ⟶ S) (g : S ⟶ T) :
-    Hom.hom (f ≫ g) = Hom.hom f ≫ Hom.hom g := sorry
+    Hom.hom (f ≫ g) = Hom.hom f ≫ Hom.hom g := rfl
 
 /-- Strict-slice morphisms are determined by their ambient maps. -/
 @[ext]
 theorem ext {S T : StrictSlice X} {f g : S ⟶ T}
     (h : Hom.hom f = Hom.hom g) :
-    f = g := sorry
+    f = g := by
+  apply ObjectProperty.FullSubcategory.ext
+  apply ColaxCostructuredArrow.hom_ext f.obj g.obj h
+  rw [f.property.choose_spec, g.property.choose_spec, eqToHom_map]
+  exact eqToHom_trans _ _
 
 end Hom
 
@@ -141,7 +142,16 @@ abbrev hom {S T : StrictSlice X} {f g : S ⟶ T} (η : f ⟶ g) :
 triangles. -/
 theorem comm {S T : StrictSlice X} {f g : S ⟶ T} (η : f ⟶ g) :
     Hom₂.hom η ▷ StrictSlice.hom T ≫ eqToHom (Hom.comm g) =
-      eqToHom (Hom.comm f) := sorry
+      eqToHom (Hom.comm f) := by
+  have hf : ColaxCostructuredArrow.fac f.obj = eqToHom (Hom.comm f) :=
+    f.property.choose_spec
+  have hg : ColaxCostructuredArrow.fac g.obj = eqToHom (Hom.comm g) :=
+    g.property.choose_spec
+  have h := ColaxCostructuredArrow.map₂_fac η.hom
+  change Hom₂.hom η ▷ T.hom ≫ ColaxCostructuredArrow.fac g.obj =
+    ColaxCostructuredArrow.fac f.obj at h
+  rw [← hf, ← hg]
+  exact h
 
 namespace Implementation
 
@@ -153,7 +163,8 @@ theorem hom₂Mk_comm {S T : StrictSlice X} {f g : S ⟶ T}
       eqToHom (Hom.comm f)) :
     (StrictPseudofunctor.id C).map₂ hom ▷ StrictSlice.hom T ≫
         eqToHom (StrictCostructuredArrow.comm g) =
-      eqToHom (StrictCostructuredArrow.comm f) := sorry
+      eqToHom (StrictCostructuredArrow.comm f) := by
+  exact comm
 
 end Implementation
 
@@ -171,39 +182,41 @@ theorem mk_hom {S T : StrictSlice X} {f g : S ⟶ T}
     (hom : Hom.hom f ⟶ Hom.hom g)
     (comm : hom ▷ StrictSlice.hom T ≫ eqToHom (Hom.comm g) =
       eqToHom (Hom.comm f)) :
-    Hom₂.hom (mk hom comm) = hom := sorry
+    Hom₂.hom (mk hom comm) = hom := rfl
 
 /-- The ambient cell of a strict-slice identity `2`-morphism is an identity cell. -/
 @[simp]
 theorem id_hom {S T : StrictSlice X} (f : S ⟶ T) :
-    Hom₂.hom (𝟙 f) = 𝟙 (Hom.hom f) := sorry
+    Hom₂.hom (𝟙 f) = 𝟙 (Hom.hom f) := rfl
 
 /-- The ambient cell of a vertically composite strict-slice `2`-morphism is the vertical
 composite of the ambient cells. -/
 @[simp]
 theorem comp_hom {S T : StrictSlice X} {f g h : S ⟶ T}
     (η : f ⟶ g) (θ : g ⟶ h) :
-    Hom₂.hom (η ≫ θ) = Hom₂.hom η ≫ Hom₂.hom θ := sorry
+    Hom₂.hom (η ≫ θ) = Hom₂.hom η ≫ Hom₂.hom θ := rfl
 
 /-- The ambient cell of a left-whiskered strict-slice `2`-morphism is the corresponding
 left whiskering of ambient data. -/
 @[simp]
 theorem whiskerLeft_hom {S T U : StrictSlice X}
     (f : S ⟶ T) {g h : T ⟶ U} (η : g ⟶ h) :
-    Hom₂.hom (f ◁ η) = Hom.hom f ◁ Hom₂.hom η := sorry
+    Hom₂.hom (f ◁ η) = Hom.hom f ◁ Hom₂.hom η := rfl
 
 /-- The ambient cell of a right-whiskered strict-slice `2`-morphism is the corresponding
 right whiskering of ambient data. -/
 @[simp]
 theorem whiskerRight_hom {S T U : StrictSlice X}
     {f g : S ⟶ T} (η : f ⟶ g) (h : T ⟶ U) :
-    Hom₂.hom (η ▷ h) = Hom₂.hom η ▷ Hom.hom h := sorry
+    Hom₂.hom (η ▷ h) = Hom₂.hom η ▷ Hom.hom h := rfl
 
 /-- Strict-slice `2`-morphisms are determined by their ambient cells. -/
 @[ext]
 theorem ext {S T : StrictSlice X} {f g : S ⟶ T} {η θ : f ⟶ g}
     (h : Hom₂.hom η = Hom₂.hom θ) :
-    η = θ := sorry
+    η = θ := by
+  apply ObjectProperty.hom_ext
+  exact ColaxCostructuredArrow.hom₂_ext h
 
 end Hom₂
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.TangentSpace.Tensor
@@ -17,6 +11,8 @@ and a natural linear comparison with evaluation on finite square-zero extensions
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 noncomputable section
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
@@ -70,7 +64,7 @@ def recodeModulePullback {m n : SimplexCategory} {φ ψ : m ⟶ n} (h : φ = ψ)
 /-- `recodeModulePullback` is the identity when the operator equality is `rfl`. -/
 theorem recodeModulePullback_refl {m n : SimplexCategory} (φ : m ⟶ n) :
     recodeModulePullback C J O (rfl : φ = φ) = Iso.refl _ :=
-  sorry
+  rfl
 
 /-- The pullback of `α` along a 2-face `δ i`, as a morphism of `O_2`-modules. -/
 def facePullback (i : Fin 3)
@@ -98,7 +92,7 @@ theorem facePullback_eq (i : Fin 3)
         (ringedToposMap C J O (SimplexCategory.δ i)).modulePullback.map α.hom ≫
         (ringedModulePullbackCompIso C J O (SimplexCategory.δ (0 : Fin 2))
             (SimplexCategory.δ i)).inv.app F :=
-  sorry
+  rfl
 
 /-- `(f_{δ 1})^* α` transported to a morphism out of `(f_{δ 1 ≫ δ 2})^* F`. -/
 def cocycleLeft
@@ -140,7 +134,7 @@ theorem cocycleLeft_eq
       (recodeModulePullback C J O
           (SimplexCategory.δ_comp_δ_self (i := (1 : Fin 2))).symm).hom.app F ≫
         facePullback C J O 1 α :=
-  sorry
+  rfl
 
 /-- `cocycleRight` is `(f_{δ 0})^* α ∘ (f_{δ 2})^* α` after the `δ_comp_δ` identifications. -/
 theorem cocycleRight_eq
@@ -155,8 +149,24 @@ theorem cocycleRight_eq
         facePullback C J O 0 α ≫
         (recodeModulePullback C J O
             (SimplexCategory.δ_comp_δ (i := (0 : Fin 2)) (j := (0 : Fin 2))
-              le_rfl).symm).hom.app F :=
-  sorry
+              le_rfl).symm).hom.app F := by
+  -- Keep the two operator-equality proofs abstract to avoid reducing the pullback data.
+  unfold cocycleRight
+  apply congrArg₂ (fun f g ↦ f ≫ g)
+  · rfl
+  · apply congrArg₂ (fun f g ↦ f ≫ g)
+    · exact congrArg
+        (fun h : SimplexCategory.δ (0 : Fin 2) ≫ SimplexCategory.δ (2 : Fin 3) =
+            SimplexCategory.δ (1 : Fin 2) ≫ SimplexCategory.δ (0 : Fin 3) ↦
+          (recodeModulePullback C J O h).hom.app F)
+        (Subsingleton.elim _ _)
+    · apply congrArg₂ (fun f g ↦ f ≫ g)
+      · rfl
+      · exact congrArg
+          (fun h : SimplexCategory.δ (0 : Fin 2) ≫ SimplexCategory.δ (0 : Fin 3) =
+              SimplexCategory.δ (0 : Fin 2) ≫ SimplexCategory.δ (1 : Fin 3) ↦
+            (recodeModulePullback C J O h).hom.app F)
+          (Subsingleton.elim _ _)
 
 /-- A pair `(F, α)` with `F` an `O_0`-module and
 `α : (f_{δ 1})^* F ≅ (f_{δ 0})^* F` an isomorphism of `O_1`-modules satisfying the `O_2`
@@ -207,7 +217,8 @@ theorem hom_id_comm (D : FaceDescentData C J O) :
         D.iso.hom =
       D.iso.hom ≫
         (ringedToposMap C J O (SimplexCategory.δ (0 : Fin 2))).modulePullback.map (𝟙 D.module) :=
-  sorry
+  by
+    simp
 
 /-- The composite of commuting module maps commutes with the coface isomorphisms. -/
 theorem hom_comp_comm {D E F : FaceDescentData C J O}
@@ -225,7 +236,10 @@ theorem hom_comp_comm {D E F : FaceDescentData C J O}
       D.iso.hom ≫
         (ringedToposMap C J O (SimplexCategory.δ (0 : Fin 2))).modulePullback.map
           (f ≫ g) :=
-  sorry
+  by
+    simp only [Functor.map_comp, Category.assoc]
+    rw [hg, ← Category.assoc, hf]
+    simp only [Category.assoc]
 
 end FaceDescent
 
@@ -268,7 +282,7 @@ def ofIso (F : SheafOfModules.{w} (componentRingedSite C J O ⦋0⦌).structureS
 /-- The defining cocycle of a face-descent pair. -/
 theorem spec (D : FaceDescent C J O) :
     cocycleLeft C J O D.iso = cocycleRight C J O D.iso :=
-  sorry
+  D.property
 
 /-- A morphism of face-descent pairs is a map of the underlying `O_0`-modules commuting
 with `α`. -/
@@ -309,23 +323,23 @@ theorem homMk_hom {D E : FaceDescent C J O} (f : D.module ⟶ E.module)
         D.iso.hom ≫
           (ringedToposMap C J O (SimplexCategory.δ (0 : Fin 2))).modulePullback.map f) :
     (homMk f comm).hom = f :=
-  sorry
+  rfl
 
 /-- Composing with the identity on the source leaves a face-descent morphism unchanged. -/
 theorem Hom.id_comp {D E : FaceDescent C J O} (f : Hom D E) :
     Hom.comp (Hom.id D) f = f :=
-  sorry
+  Category.id_comp f
 
 /-- Composing with the identity on the target leaves a face-descent morphism unchanged. -/
 theorem Hom.comp_id {D E : FaceDescent C J O} (f : Hom D E) :
     Hom.comp f (Hom.id E) = f :=
-  sorry
+  Category.comp_id f
 
 /-- Composition of face-descent morphisms is associative. -/
 theorem Hom.assoc {D E F G : FaceDescent C J O}
     (f : Hom D E) (g : Hom E F) (h : Hom F G) :
     Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h) :=
-  sorry
+  Category.assoc f g h
 
 /-- The category of pairs `(F, α)` of an `O_0`-module and a coface isomorphism of
 `O_1`-modules satisfying the `O_2` cocycle. -/
@@ -368,16 +382,16 @@ theorem transitionOf_eq {n m : SimplexCategory} (φ : n ⟶ m) (D : FaceDescent 
             (SimplexCategory.Hom.ext_zero_left
               (SimplexCategory.δ (0 : Fin 2) ≫ edgeOp φ)
               (vertexOp m))).hom.app D.module :=
-  sorry
+  rfl
 
 /-- The identity morphism of face-descent pairs is the identity on the underlying module. -/
 theorem Hom.id_hom (D : FaceDescent C J O) : (Hom.id D).hom = 𝟙 D.module :=
-  sorry
+  rfl
 
 /-- Composition of face-descent pairs is composition of the underlying module morphisms. -/
 theorem Hom.comp_hom {D E F : FaceDescent C J O} (f : Hom D E) (g : Hom E F) :
     (Hom.comp f g).hom = f.hom ≫ g.hom :=
-  sorry
+  rfl
 
 end FaceDescent
 

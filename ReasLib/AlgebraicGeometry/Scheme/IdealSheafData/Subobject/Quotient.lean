@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSubobject
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.KernelIdeal.ModuleCokernel
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Ideal.Quotient
 public import Mathlib.Topology.Sheaves.LocallySurjective
 
 /-! # Module quotients for closed-subscheme ideals
@@ -156,5 +151,51 @@ theorem π_comp_toSubobjectCokernelIso_hom :
   simpa [toSubobjectCokernelIso, toSubobjectCokernelSameSiteIso] using
     congrArg (fun f ↦ f ≫ I.quotientTargetIso.hom)
       (KernelIdeal.π_comp_moduleCokernelIso_hom I.quotientCoefficientMap)
+
+/-- A map out of the structure module which kills the ideal descends to the actual
+direct-image quotient. The map is the cokernel descent transported along the existing
+comparison, so its target is fixed by the closed-subscheme inclusion. -/
+def directQuotientDesc {M : RingedSpace.Modules X.toRingedSpace}
+    (g : SheafOfModules.unit X.toRingedSpace.ringCatSheaf ⟶ M)
+    (h : I.toSubobject.arrow ≫ g = 0) : I.directQuotientTarget ⟶ M :=
+  I.toSubobjectCokernelIso.inv ≫ cokernel.desc I.toSubobject.arrow g h
+
+/-- Descent through the direct-image quotient recovers the specified structure-module map. -/
+@[reassoc (attr := simp)]
+theorem directQuotientMap_comp_desc {M : RingedSpace.Modules X.toRingedSpace}
+    (g : SheafOfModules.unit X.toRingedSpace.ringCatSheaf ⟶ M)
+    (h : I.toSubobject.arrow ≫ g = 0) :
+    I.directQuotientMap ≫ I.directQuotientDesc g h = g := by
+  dsimp only [directQuotientDesc]
+  rw [← I.π_comp_toSubobjectCokernelIso_hom, Category.assoc,
+    Iso.hom_inv_id_assoc, cokernel.π_desc]
+
+/-- The direct quotient descent is uniquely determined by its composite with the
+specified quotient map. -/
+theorem directQuotientDesc_unique {M : RingedSpace.Modules X.toRingedSpace}
+    (g : SheafOfModules.unit X.toRingedSpace.ringCatSheaf ⟶ M)
+    (h : I.toSubobject.arrow ≫ g = 0) (k : I.directQuotientTarget ⟶ M)
+    (hk : I.directQuotientMap ≫ k = g) : k = I.directQuotientDesc g h := by
+  letI := I.directQuotientMap_epi
+  apply (cancel_epi I.directQuotientMap).1
+  rw [hk, I.directQuotientMap_comp_desc]
+
+/-- The conormal presentation from the first ideal-power action is the quotient of the ideal
+by its actual square image. This specializes the ringed-site comparison to a scheme ideal. -/
+def conormalProductCokernelIso :
+    cokernel (IdealSheaf.powerAction I.toSubobject
+      (I.toSubobject : RingedSpace.Modules X.toRingedSpace) 1) ≅
+        IdealSheaf.Quotient.productModule.{u, u, u} I.toSubobject I.toSubobject :=
+  IdealSheaf.powerActionProductCokernelIso.{u, u, u} I.toSubobject I.toSubobject
+
+/-- The scheme conormal comparison preserves the canonical ideal quotient projection. -/
+@[reassoc (attr := simp)]
+theorem π_comp_conormalProductCokernelIso_hom :
+    cokernel.π (IdealSheaf.powerAction I.toSubobject
+      (I.toSubobject : RingedSpace.Modules X.toRingedSpace) 1) ≫
+        I.conormalProductCokernelIso.hom =
+      IdealSheaf.Quotient.productModuleProjection.{u, u, u} I.toSubobject I.toSubobject :=
+  IdealSheaf.π_comp_powerActionProductCokernelIso_hom.{u, u, u}
+    I.toSubobject I.toSubobject
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.ObjectProperty.WeakSerre
@@ -66,7 +60,9 @@ def inclusionExactFunctor : P.FullSubcategory ⥤ₑ A :=
 /-- The canonical localization functor is exact. -/
 @[stacks 02MS]
 theorem quotient_exact :
-    exactFunctor A P.isoModSerre.Localization P.isoModSerre.Q := sorry
+    exactFunctor A P.isoModSerre.Localization P.isoModSerre.Q := by
+  rw [exactFunctor_iff]
+  exact ⟨quotient_preservesFiniteLimits P, quotient_preservesFiniteColimits P⟩
 
 /-- The canonical localization functor, bundled as an exact functor. -/
 @[stacks 02MS]
@@ -76,26 +72,28 @@ def quotientExactFunctor : A ⥤ₑ P.isoModSerre.Localization :=
 /-- The exact inclusion has the original full-subcategory inclusion as its underlying functor. -/
 @[stacks 02MS "underlying object of the exact Serre inclusion", simp]
 theorem inclusionExactFunctor_obj (X : P.FullSubcategory) :
-    (inclusionExactFunctor P).obj.obj X = X.1 := sorry
+    (inclusionExactFunctor P).obj.obj X = X.1 := rfl
 
 /-- The exact inclusion acts on maps by the original full-subcategory morphism. -/
 @[stacks 02MS "underlying map of the exact Serre inclusion", simp]
 theorem inclusionExactFunctor_map {X Y : P.FullSubcategory} (f : X ⟶ Y) :
-    (inclusionExactFunctor P).obj.map f = P.ι.map f := sorry
+    (inclusionExactFunctor P).obj.map f = P.ι.map f := rfl
 
 /-- The exact quotient has the canonical localization as its underlying functor. -/
 @[stacks 02MS "underlying object of the exact Serre quotient", simp]
 theorem quotientExactFunctor_obj (X : A) :
-    (quotientExactFunctor P).obj.obj X = P.isoModSerre.Q.obj X := sorry
+    (quotientExactFunctor P).obj.obj X = P.isoModSerre.Q.obj X := rfl
 
 /-- The exact quotient acts on maps by the canonical localization functor. -/
 @[stacks 02MS "underlying map of the exact Serre quotient", simp]
 theorem quotientExactFunctor_map {X Y : A} (f : X ⟶ Y) :
-    (quotientExactFunctor P).obj.map f = P.isoModSerre.Q.map f := sorry
+    (quotientExactFunctor P).obj.map f = P.isoModSerre.Q.map f := rfl
 
 /-- The kernel of the canonical Serre quotient functor is the original Serre class. -/
 @[stacks 02MS]
-theorem quotientKernel_eq : (quotientExactFunctor P).obj.kernel = P := sorry
+theorem quotientKernel_eq : (quotientExactFunctor P).obj.kernel = P := by
+  ext X
+  exact isZero_obj_iff P.isoModSerre.Q P X
 
 /-- An exact functor factors through the Serre quotient exactly when its kernel contains the
 Serre class. -/
@@ -103,7 +101,9 @@ Serre class. -/
 theorem exactFunctor_mem_essImage_iff
     {B : Type uB} [Category.{vB} B] [Abelian B] (G : A ⥤ₑ B) :
     (whiskeringLeft P.isoModSerre.Q P B).essImage G ↔
-      P ≤ G.obj.kernel := sorry
+      P ≤ G.obj.kernel := by
+  rw [essImage_whiskeringLeft P.isoModSerre.Q P B]
+  exact P.isoModSerre_isInvertedBy_iff G.obj
 
 /-- The functor induced on the Serre quotient by an exact functor whose kernel contains the
 Serre class. -/
@@ -153,7 +153,7 @@ theorem inducedExactFunctor_obj
     {B : Type uB} [Category.{vB} B] [Abelian B]
     (G : A ⥤ₑ B) (hPker : P ≤ G.obj.kernel)
     (X : P.isoModSerre.Localization) :
-    (inducedExactFunctor P G hPker).obj.obj X = (inducedFunctor P G hPker).obj X := sorry
+    (inducedExactFunctor P G hPker).obj.obj X = (inducedFunctor P G hPker).obj X := rfl
 
 /-- The underlying map of the induced exact functor is given by `inducedFunctor`. -/
 @[stacks 06XK, simp]
@@ -161,7 +161,7 @@ theorem inducedExactFunctor_map
     {B : Type uB} [Category.{vB} B] [Abelian B]
     (G : A ⥤ₑ B) (hPker : P ≤ G.obj.kernel)
     {X Y : P.isoModSerre.Localization} (f : X ⟶ Y) :
-    (inducedExactFunctor P G hPker).obj.map f = (inducedFunctor P G hPker).map f := sorry
+    (inducedExactFunctor P G hPker).obj.map f = (inducedFunctor P G hPker).map f := rfl
 
 /-- An exact functor has exactly the prescribed Serre kernel if and only if the induced functor
 on the Serre quotient is faithful. -/
@@ -216,7 +216,12 @@ theorem mem_homology_of_map_acyclic
     (L : A ⥤ B) [L.IsLocalization P.isoModSerre] [L.Additive]
     {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex A c}
     (hK : ((L.mapHomologicalComplex c).obj K).Acyclic) (i : ι) :
-    P (K.homology i) := sorry
+    P (K.homology i) := by
+  letI := preservesFiniteLimits L P
+  letI := preservesFiniteColimits L P
+  apply (isZero_obj_iff L P (K.homology i)).1
+  apply IsZero.of_iso (((hK i).isZero_homology))
+  exact (K.sc i).mapHomologyIso L |>.symm
 
 /-- A homology object of a complex acyclic in the canonical Serre quotient, regarded as an object
 of the Serre full subcategory. -/
@@ -234,6 +239,6 @@ theorem acyclicHomology_obj
     {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex A c}
     (hK : ((P.isoModSerre.Q.mapHomologicalComplex c).obj K).Acyclic)
     (i : ι) :
-    (acyclicHomology P hK i).1 = K.homology i := sorry
+    (acyclicHomology P hK i).1 = K.homology i := rfl
 
 end CategoryTheory.ObjectProperty.SerreClassLocalization

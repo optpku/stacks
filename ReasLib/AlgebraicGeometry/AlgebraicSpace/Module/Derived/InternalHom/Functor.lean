@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InternalHom.Adjunction
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Tensor.Bif
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Perfect
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.PseudoCoherent
 public import Mathlib.Algebra.Homology.DerivedCategory.KInjective
+public import Mathlib.CategoryTheory.Adjunction.Additive
 
 /-! # Functorial derived sheaf Hom and tensor adjunction -/
 
@@ -306,6 +301,36 @@ def adjunction (E : ModuleDerived X) : DerivedTensor.Right.functor E ⊣ functor
     { homEquiv := homEquiv E
       homEquiv_naturality_left_symm := homEquiv_laws.1 E
       homEquiv_naturality_right := homEquiv_laws.2 E }
+
+/-- The canonical derived sheaf Hom is additive in its target, by tensor–Hom adjunction. -/
+instance functor_additive (E : ModuleDerived X) : (functor E).Additive :=
+  (adjunction E).right_adjoint_additive
+
+/-- The additive tensor–Hom transpose uses the same cochain currying and K-injective model. -/
+def homAddEquiv (E M N : ModuleDerived X) :
+    ((DerivedTensor.Right.functor E).obj M ⟶ N) ≃+ (M ⟶ (functor E).obj N) :=
+  (adjunction E).homAddEquiv M N
+
+/-- The additive transpose has exactly the original, explicitly cell-computed forward map. -/
+theorem homAddEquiv_apply (E M N : ModuleDerived X)
+    (f : (DerivedTensor.Right.functor E).obj M ⟶ N) :
+    homAddEquiv E M N f = homEquiv E M N f := by
+  change (adjunction E).homEquiv M N f = _
+  simp only [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
+
+/-- Derived evaluation is the inverse transpose of the identity, for the specified adjunction. -/
+def evaluation (E N : ModuleDerived X) :
+    (DerivedTensor.Right.functor E).obj ((functor E).obj N) ⟶ N :=
+  (homEquiv E ((functor E).obj N) N).symm (𝟙 _)
+
+/-- The specified derived evaluation is the counit of the cell-computed adjunction. -/
+theorem evaluation_eq_counit (E N : ModuleDerived X) :
+    evaluation E N = (adjunction E).counit.app N := rfl
+
+/-- Derived evaluation transposes to the identity on the concrete RHom functor. -/
+theorem homEquiv_evaluation (E N : ModuleDerived X) :
+    homEquiv E ((functor E).obj N) N (evaluation E N) = 𝟙 _ :=
+  (homEquiv E ((functor E).obj N) N).apply_symm_apply _
 
 /-- Derived sheaf Hom from a perfect complex preserves quasi-coherent cohomology. -/
 theorem derivedQCoh_of_isPerfect (E : ModuleDerived X) (K : DerivedQCoh X)

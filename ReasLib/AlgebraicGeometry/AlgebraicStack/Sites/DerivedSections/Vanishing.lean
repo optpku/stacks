@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -39,8 +33,10 @@ theorem derivedGlobalSections_isZero_of_derivedSections_isZero_on_affine_flat
     (h_sections :
       ∀ (x : X.total),
         IsAffine (X.p.obj x).left → isFlat X x →
-          IsZero ((siteAbelianSectionsDerived (inheritedFppfTopology X) x).obj K)) :
-    IsZero ((siteAbelianGlobalSectionsDerived (inheritedFppfTopology X)).obj K) :=
+          IsZero ((siteAbelianSectionsDerived.{u + 1, u, z}
+            (inheritedFppfTopology X) x).obj K)) :
+    IsZero ((siteAbelianGlobalSectionsDerived.{u + 1, u, z}
+      (inheritedFppfTopology X)).obj K) :=
   sorry
 
 /-- If an unbounded derived abelian sheaf has zero derived sections on every affine object
@@ -50,11 +46,13 @@ theorem cohomology_isZero_of_derivedSections_isZero_on_affine_flat
     (h_sections :
       ∀ (x : X.total),
         IsAffine (X.p.obj x).left → isFlat X x →
-          IsZero ((siteAbelianSectionsDerived (inheritedFppfTopology X) x).obj K))
+          IsZero ((siteAbelianSectionsDerived.{u + 1, u, z}
+            (inheritedFppfTopology X) x).obj K))
     (i : ℤ) :
     IsZero
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{z} i).obj
-        ((siteAbelianGlobalSectionsDerived (inheritedFppfTopology X)).obj K)) :=
+        ((siteAbelianGlobalSectionsDerived.{u + 1, u, z}
+          (inheritedFppfTopology X)).obj K)) :=
   sorry
 
 end AlgebraicGeometry.AlgebraicStack

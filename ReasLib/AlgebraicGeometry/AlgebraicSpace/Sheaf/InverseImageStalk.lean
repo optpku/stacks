@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Point.Skyscraper
@@ -45,8 +39,14 @@ def inverseStalkChart {X Y : AlgebraicSpace S} (f : X ⟶ Y) (V : smallEtaleSite
 def inverseStalkChartArrow {X Y : AlgebraicSpace S} (f : X ⟶ Y) (V : smallEtaleSite Y) :
     (smallEtaleToSpaces X).obj (inverseStalkChart f V) ⟶ (etaleBaseChange f).obj V :=
   MorphismProperty.Over.homMk
-    (etaleBaseChangeAtlasMap f V :
-      ofOver (etaleBaseChangeAtlasScheme f V) ⟶ etaleBaseChangeSpace f V) sorry
+    (by
+      let p := SmallEtale.AtlasCharts.atlasMap X
+      let r := Functor.relativelyRepresentable.of_diag Y.representableDiagonal (homFunctor V.hom)
+      exact (IsPullback.of_hasPullback (homFunctor f) (homFunctor V.hom)).flip.lift
+        (r.fst (p ≫ homFunctor f)) (yoneda.map (r.snd (p ≫ homFunctor f)) ≫ p)
+        ((r.w (p ≫ homFunctor f)).trans (Category.assoc _ _ _).symm))
+    (by
+      exact (IsPullback.of_hasPullback (homFunctor f) (homFunctor V.hom)).flip.lift_snd _ _ _)
 
 /-- Pullback's universal lift combines the given target lift with the actual atlas lift. -/
 def inverseStalkChartPoint {X Y : AlgebraicSpace S} (f : X ⟶ Y)

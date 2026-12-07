@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -39,6 +33,7 @@ simplex operators induce flat morphisms of ringed topoi. -/
     [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C.obj m)ᵒᵖ ⥤ Type w),
     ((C.map φ).toFunctor).op.HasLeftKanExtension P]
     [IsMorphismDiagram C J]
+    [UnivLE.{max u v w, w}]
     [UnivLE.{max u v, w}]
     (O : Sheaf (topology C J) RingCat.{w})
     [(topology C J).HasSheafCompose (forget RingCat.{w})]
@@ -64,6 +59,7 @@ simplex operators induce flat morphisms of ringed topoi. -/
 @[stacks 0D74] #check (CategoryTheory.Grothendieck.fiberModuleLowerShriek_exact :
   ∀ (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
     [IsFiberwiseSite F J]
+    [UnivLE.{max u v w, w}]
     [UnivLE.{max u v, w}]
     (O : Sheaf (topology F J) RingCat.{w})
     [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]

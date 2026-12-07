@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -25,11 +19,11 @@ universe u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 /-- The filtration on `V` that is whole in degrees `p ≤ n` and zero in later degrees. -/
 def step (k : Type u) [Field k] (n : ℤ) (V : ModuleCat.{u} k) :
-    FilteredObject (ModuleCat.{u} k) where
+    DecreasingFilteredObject (ModuleCat.{u} k) where
   obj := V
   filtration :=
     { toFun := fun p ↦ if OrderDual.ofDual p ≤ n then ⊤ else ⊥
@@ -41,7 +35,7 @@ theorem step_stage (k : Type u) [Field k] (n : ℤ) (V : ModuleCat.{u} k) (p : �
 
 /-- The one-dimensional vector space equipped with the jump filtration at `n`. -/
 def line (k : Type u) [Field k] (n : ℤ) :
-    FilteredObject (ModuleCat.{u} k) :=
+    DecreasingFilteredObject (ModuleCat.{u} k) :=
   step k n (ModuleCat.of k k)
 
 /-- The underlying vector space of `line k n` is `ModuleCat.of k k`. -/
@@ -62,6 +56,6 @@ theorem lineId_hom (k : Type u) [Field k] :
 theorem not_isIso_coimageImageComparison_lineId (k : Type u) [Field k] :
     ¬ IsIso (Hom.coimageImageComparison (lineId k)) := sorry
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject
 
 end

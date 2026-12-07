@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Stupid.Naturality.Total
@@ -51,7 +45,8 @@ noncomputable abbrev abutmentTarget (n : ℤ) :
 theorem abutmentComparison_naturality (n : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentSource F n).map m ≫ (T.obj.targetIso n).hom =
-      (S.obj.targetIso n).hom ≫ (abutmentTarget F n).map m := sorry
+      (S.obj.targetIso n).hom ≫ (abutmentTarget F n).map m := by
+  exact m.displayed.target_hom n
 
 /-- The degree-`n` abutment comparison, natural in total stupid realization maps. -/
 @[stacks 0FLK "total stupid abutment comparison"]
@@ -63,55 +58,64 @@ noncomputable def abutmentComparison (n : ℤ) :
 /-- The abutment source evaluates to homology of the stored filtered model. -/
 @[simp, stacks 0FLK "abutment source object on total stupid realizations"]
 theorem abutmentSource_obj (n : ℤ) (S : Realization.Total F) :
-    (abutmentSource F n).obj S = S.obj.filtered.underlying.homology n := sorry
+    (abutmentSource F n).obj S = S.obj.filtered.underlying.homology n := by
+  rfl
 
 /-- The abutment source maps by homology of the filtered realization map. -/
 @[simp, stacks 0FLK "abutment source map on total stupid realizations"]
 theorem abutmentSource_map (n : ℤ) {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentSource F n).map m =
       HomologicalComplex.homologyMap
-        (FilteredComplex.underlyingMap m.displayed.filteredMap) n := sorry
+        (FilteredComplex.underlyingMap m.displayed.filteredMap) n := by
+  rfl
 
 /-- The abutment target evaluates to total right-derived cohomology of the source complex. -/
 @[simp, stacks 0FLK "abutment target object on total stupid realizations"]
 theorem abutmentTarget_obj (n : ℤ) (S : Realization.Total F) :
     (abutmentTarget F n).obj S =
-      Functor.RightDerived.Homotopy.cochainCohomology F S.base n := sorry
+      Functor.RightDerived.Homotopy.cochainCohomology F S.base n := by
+  rfl
 
 /-- The abutment target maps by the cochain-level total right-derived functor. -/
 @[simp, stacks 0FLK "abutment target map on total stupid realizations"]
 theorem abutmentTarget_map (n : ℤ) {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentTarget F n).map m =
-      Functor.RightDerived.Homotopy.cochainCohomologyMap F m.base n := sorry
+      Functor.RightDerived.Homotopy.cochainCohomologyMap F m.base n := by
+  rfl
 
 /-- A component of the total stupid abutment comparison is the stored target isomorphism. -/
 @[simp, stacks 0FLK "component of the total stupid abutment comparison"]
 theorem abutmentComparison_app (n : ℤ) (S : Realization.Total F) :
-    (abutmentComparison F n).app S = S.obj.targetIso n := sorry
+    (abutmentComparison F n).app S = S.obj.targetIso n := by
+  rfl
 
 /-- The forward component of the total stupid abutment comparison. -/
 @[simp, stacks 0FLK "forward component of the total stupid abutment comparison"]
 theorem abutmentComparison_hom_app (n : ℤ) (S : Realization.Total F) :
-    (abutmentComparison F n).hom.app S = (S.obj.targetIso n).hom := sorry
+    (abutmentComparison F n).hom.app S = (S.obj.targetIso n).hom := by
+  rfl
 
 /-- The inverse component of the total stupid abutment comparison. -/
 @[simp, stacks 0FLK "inverse component of the total stupid abutment comparison"]
 theorem abutmentComparison_inv_app (n : ℤ) (S : Realization.Total F) :
-    (abutmentComparison F n).inv.app S = (S.obj.targetIso n).inv := sorry
+    (abutmentComparison F n).inv.app S = (S.obj.targetIso n).inv := by
+  rfl
 
 /-- Naturality of the forward total stupid abutment comparison. -/
 @[reassoc, stacks 0FLK "forward naturality of the total stupid abutment comparison"]
 theorem abutmentComparison_hom_naturality (n : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentSource F n).map m ≫ (abutmentComparison F n).hom.app T =
-      (abutmentComparison F n).hom.app S ≫ (abutmentTarget F n).map m := sorry
+      (abutmentComparison F n).hom.app S ≫ (abutmentTarget F n).map m := by
+  exact (abutmentComparison F n).hom.naturality m
 
 /-- Naturality of the inverse total stupid abutment comparison. -/
 @[reassoc, stacks 0FLK "inverse naturality of the total stupid abutment comparison"]
 theorem abutmentComparison_inv_naturality (n : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentTarget F n).map m ≫ (abutmentComparison F n).inv.app T =
-      (abutmentComparison F n).inv.app S ≫ (abutmentSource F n).map m := sorry
+      (abutmentComparison F n).inv.app S ≫ (abutmentSource F n).map m := by
+  exact (abutmentComparison F n).inv.naturality m
 
 /-- Conjugating a target abutment map by the comparison recovers the source map. -/
 @[reassoc, stacks 0FLK "source-map computation for the total stupid abutment"]
@@ -119,7 +123,8 @@ theorem abutmentComparison_source_map (n : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentComparison F n).hom.app S ≫ (abutmentTarget F n).map m ≫
         (abutmentComparison F n).inv.app T =
-      (abutmentSource F n).map m := sorry
+      (abutmentSource F n).map m := by
+  exact NatIso.naturality_2 (abutmentComparison F n) m
 
 /-- Conjugating a source abutment map by the inverse comparison recovers the target map. -/
 @[reassoc, stacks 0FLK "target-map computation for the total stupid abutment"]
@@ -127,6 +132,7 @@ theorem abutmentComparison_target_map (n : ℤ)
     {S T : Realization.Total F} (m : S ⟶ T) :
     (abutmentComparison F n).inv.app S ≫ (abutmentSource F n).map m ≫
         (abutmentComparison F n).hom.app T =
-      (abutmentTarget F n).map m := sorry
+      (abutmentTarget F n).map m := by
+  exact NatIso.naturality_1 (abutmentComparison F n) m
 
 end CategoryTheory.FilteredComplex.RightDerived.SpectralSequence.Stupid.Realization.Total

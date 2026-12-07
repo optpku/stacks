@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.QuotientChart
@@ -30,6 +24,149 @@ open scoped AlgebraicGeometry
 noncomputable section
 
 universe u
+
+namespace AlgebraicGeometry.Scheme.Hom.RelativeProjPresentation.SymmetricOpenCoordinates
+
+open Opposite RelativeProjAffineSectionRing
+open RelativeProjAffineSectionRing.SymmetricBaseChange
+
+variable {X T P : Scheme.{u}} {π : P ⟶ X}
+variable (E : X.Modules) (f : T ⟶ X) (U : T.Opens)
+
+/-- The affine test model uses sections of the actual pulled-back module. -/
+abbrev generators := ((Scheme.Modules.pullback f).obj E).val.obj (op U)
+
+abbrev symmetricRing := _root_.SymmetricAlgebra (T.presheaf.obj (op U)) (generators E f U)
+
+abbrev symmetricGrading := _root_.SymmetricAlgebra.grading
+  (T.presheaf.obj (op U)) (generators E f U)
+
+/-- Restrict the actual module to the test open, then use the canonical pullback composition
+comparison. No section, quotient splitting or choice of coordinates enters this map. -/
+def sectionMap : generators E f U →+
+    SectionCoordinates.generators ((Scheme.Modules.pullback (U.ι ≫ f)).obj E) :=
+  (((Scheme.Modules.pullbackComp U.ι f).hom.app E).val.app (op ⊤)).hom.toAddMonoidHom.comp
+    ((((Scheme.Modules.restrictFunctorIsoPullback U.ι).hom.app
+      ((Scheme.Modules.pullback f).obj E)).val.app (op ⊤)).hom.toAddMonoidHom.comp
+        ((((Scheme.Modules.pullback f).obj E).presheaf.map
+          (eqToHom (show op U = op (U.ι ''ᵁ ⊤) by simp))).hom))
+
+/-- Restriction carries the scalar ring along the canonical top-open isomorphism. -/
+theorem sectionMap_smul (r : T.presheaf.obj (op U)) (x : generators E f U) :
+    sectionMap E f U (r • x) = U.topIso.inv.hom r • sectionMap E f U x := sorry
+
+/-- The bundled semilinear map on the actual sections. -/
+def generatorMap : ModuleCat.of (T.presheaf.obj (op U)) (generators E f U) ⟶
+    (ModuleCat.restrictScalars U.topIso.inv.hom).obj
+      (ModuleCat.of (baseRing U.toScheme)
+        (SectionCoordinates.generators ((Scheme.Modules.pullback (U.ι ≫ f)).obj E))) :=
+  ModuleCat.semilinearMapAddEquiv U.topIso.inv.hom _ _
+    { toFun := sectionMap E f U
+      map_add' := map_add _
+      map_smul' := sectionMap_smul E f U }
+
+/-- The universal symmetric lift of the specified restriction map. -/
+def ringMap : symmetricRing E f U →+*
+    SectionCoordinates.symmetricRing ((Scheme.Modules.pullback (U.ι ≫ f)).obj E) :=
+  ModuleCat.symmetricAlgebra.mapRestrictScalarsRingHom U.topIso.inv.hom (generatorMap E f U)
+
+@[simp]
+theorem ringMap_algebraMap (r : T.presheaf.obj (op U)) :
+    ringMap E f U (algebraMap _ (symmetricRing E f U) r) =
+      algebraMap (baseRing U.toScheme) _ (U.topIso.inv.hom r) := by
+  letI : Algebra (T.presheaf.obj (op U))
+      (SectionCoordinates.symmetricRing ((Scheme.Modules.pullback (U.ι ≫ f)).obj E)) :=
+    Algebra.compHom _ U.topIso.inv.hom
+  exact (_root_.SymmetricAlgebra.lift _).commutes r
+
+@[simp]
+theorem ringMap_ι (x : generators E f U) :
+    ringMap E f U (_root_.SymmetricAlgebra.ι _ _ x) =
+      _root_.SymmetricAlgebra.ι _ _ (sectionMap E f U x) := by
+  letI : Algebra (T.presheaf.obj (op U))
+      (SectionCoordinates.symmetricRing ((Scheme.Modules.pullback (U.ι ≫ f)).obj E)) :=
+    Algebra.compHom _ U.topIso.inv.hom
+  exact _root_.SymmetricAlgebra.lift_ι_apply _ x
+
+/-- The actual symmetric restriction preserves homogeneous degree. -/
+theorem ringMap_mem (n : ℕ) (x : symmetricRing E f U)
+    (hx : x ∈ symmetricGrading E f U n) :
+    ringMap E f U x ∈
+      SectionCoordinates.symmetricGrading ((Scheme.Modules.pullback (U.ι ≫ f)).obj E) n := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    rw [ringMap_algebraMap]
+    exact (SectionCoordinates.baseToZero _ _).property
+  | add x y i hx hy ihx ihy =>
+    rw [map_add]
+    exact add_mem ihx ihy
+  | mem_mul m hm i x hx ih =>
+    obtain ⟨m, rfl⟩ := hm
+    rw [map_mul, ringMap_ι]
+    simpa only [Nat.add_comm, Nat.add_one] using
+      SetLike.mul_mem_graded (_root_.SymmetricAlgebra.generator_mem_degreeOne
+        (sectionMap E f U m)) ih
+
+def gradedMap : symmetricGrading E f U →+*ᵍ
+    SectionCoordinates.symmetricGrading ((Scheme.Modules.pullback (U.ι ≫ f)).obj E) where
+  toRingHom := ringMap E f U
+  map_mem := fun {n x} hx ↦ ringMap_mem E f U n x hx
+
+/-- Restriction to an open and the composition comparison are invertible on these sections. -/
+theorem domain_eq_top : projMapDomain (gradedMap E f U) = ⊤ := sorry
+
+/-- The forward comparison is fixed by restriction of coefficients and generators. -/
+def comparison : SectionCoordinates.proj ((Scheme.Modules.pullback (U.ι ≫ f)).obj E) ⟶
+    Proj (symmetricGrading E f U) :=
+  Proj.AssociatedModule.GradedMap.fullMap (gradedMap E f U) (domain_eq_top E f U)
+
+/-- D1: the inverse is unique for the already specified section-restriction comparison. -/
+theorem comparison_isIso : IsIso (comparison E f U) := sorry
+
+variable (D : RelativeProjPresentation π)
+variable (e : ∀ n : ℕ, SymmetricPower.sheaf X.sheaf E n ≅ D.algebra (n : ℤ))
+variable (he : PiecesCompatible E D.algebra e)
+
+/-- The algebra on the affine test scheme is the canonical symmetric algebra sheaf. -/
+abbrev testAlgebra := Scheme.ProjectiveBundle.canonicalIntGraded
+  ((Scheme.Modules.pullback (U.ι ≫ f)).obj E)
+
+local instance testAlgebra_isCommutative : (testAlgebra E f U).IsCommutative :=
+  Scheme.ProjectiveBundle.canonicalIntGraded_isCommutative _
+
+/-- The prescribed affine comparison followed by actual base change of the open inclusion.
+The only inverse used here is the unique inverse of the section-restriction comparison. -/
+def toPullback (hE : E.IsQuasicoherent) (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((D.affineChart x).baseOpen : X.Opens)) :
+    Proj (symmetricGrading E f U) ⟶ pullback π f := by
+  letI : IsAffine U.toScheme := hU
+  letI := comparison_isIso E f U
+  exact inv (comparison E f U) ≫
+    Displayed.symmetricComparison (U.ι ≫ f) E D.algebra (testAlgebra E f U)
+      e (fun _ ↦ Iso.refl _) (D.affineChart x) he ⟨fun _ ↦ rfl, fun _ _ _ _ _ ↦ HEq.rfl⟩
+      hE h ≫ Displayed.pullbackTestMap f U.ι
+
+/-- Base change of an open inclusion remains an open immersion in the actual fibre product. -/
+theorem toPullback_isOpenImmersion (hE : E.IsQuasicoherent) (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((D.affineChart x).baseOpen : X.Opens)) :
+    IsOpenImmersion (toPullback E f U D e he hE hU x h) := by
+  letI : IsAffine U.toScheme := hU
+  letI := comparison_isIso E f U
+  letI := Displayed.symmetricComparison_isIso (U.ι ≫ f) E D.algebra (testAlgebra E f U)
+    e (fun _ ↦ Iso.refl _) (D.affineChart x) he
+    ⟨fun _ ↦ rfl, fun _ _ _ _ _ ↦ HEq.rfl⟩ hE h
+  letI : IsOpenImmersion (Displayed.pullbackTestMap (p := π) f U.ι) := by
+    have hmap : Displayed.pullbackTestMap (p := π) f U.ι =
+        (pullbackLeftPullbackSndIso π f U.ι).inv ≫ pullback.fst _ _ := by
+      apply pullback.hom_ext
+      · simp [Displayed.pullbackTestMap, pullback.lift_fst, pullback.lift_snd]
+      · simp [Displayed.pullbackTestMap, pullback.lift_fst, pullback.lift_snd]
+    rw [hmap]
+    infer_instance
+  unfold toPullback
+  infer_instance
+
+end AlgebraicGeometry.Scheme.Hom.RelativeProjPresentation.SymmetricOpenCoordinates
 
 namespace AlgebraicGeometry.Scheme.ProjectiveBundle.SymmetricPresentation
 
@@ -77,98 +214,96 @@ abbrev ambientSectionRing {T : Scheme.{u}} {f : T ⟶ X} (σ : Lift π f) (U : T
 abbrev sectionStructureMap {T : Scheme.{u}} {f : T ⟶ X} (σ : Lift π f) :=
   RingedSpace.Hom.inverseImageStructureSheafHomComm σ.baseChangeSection.toShHom
 
-/-- A standard-open factorization of a split quotient over an arbitrary affine refinement of
-the test scheme.  The ambient open is identified with a genuine degree-one basic open in an
-affine model of the supplied symmetric relative-Proj presentation, and its coordinate algebra
-is identified over the ring of functions on the source open. -/
+/-- The symmetric coordinates of the supplied presentation preserve its graded algebra. -/
+theorem symmetricPieces_compatible (S : SymmetricPresentation π ℰ) :
+    Scheme.RelativeProjAffineSectionRing.SymmetricBaseChange.PiecesCompatible
+      ℰ S.relativeProj.algebra S.symmetricPieceIso :=
+  ⟨S.symmetricUnit_compatible, S.symmetricMul_compatible⟩
+
+namespace StandardOpenCoordinates
+
+variable (S : SymmetricPresentation π ℰ) {T : Scheme.{u}} (f : T ⟶ X) (U : T.Opens)
+variable (C : AlgebraicGeometry.Proj.SymmetricQuotientChart
+  (T.presheaf.obj (op U)) (((Scheme.Modules.pullback f).obj ℰ).val.obj (op U)))
+
+/-- The genuine basic open of `Proj(Sym Γ(U, f*E))` at the chosen quotient generator. -/
+def basicOpen : (Proj (SymmetricAlgebra.grading (T.presheaf.obj (op U))
+    (((Scheme.Modules.pullback f).obj ℰ).val.obj (op U)))).Opens :=
+  Proj.basicOpen _ C.denominator
+
+/-- The standard spectrum coordinate of the homogeneous localization, with no free iso. -/
+def basicOpenIsoSpec : (basicOpen f U C).toScheme ≅ Spec (CommRingCat.of C.away) :=
+  Proj.basicOpenIsoSpec _ C.denominator (C.denominatorAt_mem_degreeOne C.generatorLift)
+    (by omega)
+
+/-- The map of the actual basic open into the actual base-changed projective bundle. -/
+def ambientMap (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((S.relativeProj.affineChart x).baseOpen : X.Opens)) :
+    (basicOpen f U C).toScheme ⟶ pullback π f :=
+  (basicOpen f U C).ι ≫
+    Scheme.Hom.RelativeProjPresentation.SymmetricOpenCoordinates.toPullback
+      ℰ f U S.relativeProj S.symmetricPieceIso S.symmetricPieces_compatible
+      (inferInstance : ℰ.IsQuasicoherent) hU x h
+
+instance ambientMap_isOpenImmersion (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((S.relativeProj.affineChart x).baseOpen : X.Opens)) :
+    IsOpenImmersion (ambientMap S f U C hU x h) := by
+  letI := Scheme.Hom.RelativeProjPresentation.SymmetricOpenCoordinates.toPullback_isOpenImmersion
+    ℰ f U S.relativeProj S.symmetricPieceIso S.symmetricPieces_compatible
+    (inferInstance : ℰ.IsQuasicoherent) hU x h
+  unfold ambientMap
+  infer_instance
+
+/-- The ambient open is the image of the prescribed base-changed basic-open map. -/
+def ambientOpen (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((S.relativeProj.affineChart x).baseOpen : X.Opens)) :
+    (pullback π f).Opens := (ambientMap S f U C hU x h).opensRange
+
+/-- The target coordinate is fixed by the actual standard-open equivalence: kernel
+coordinates are sent to `k/s`, then along the specified base-change comparison. -/
+def targetCoordinate (hU : IsAffineOpen U) (x : X)
+    (h : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ ((S.relativeProj.affineChart x).baseOpen : X.Opens)) :
+    Spec (CommRingCat.of (SymmetricAlgebra (T.presheaf.obj (op U))
+      (LinearMap.ker C.quotient))) ≅ (ambientOpen S f U C hU x h).toScheme :=
+  (Scheme.Spec.mapIso
+    (C.standardOpenEquiv C.generatorLift C.generatorLift_spec).toRingEquiv.toCommRingCatIso.op) ≪≫
+    (basicOpenIsoSpec f U C).symm ≪≫ (ambientMap S f U C hU x h).isoOpensRange
+
+/-- The source coordinate uses the canonical affinization of the affine test open. -/
+def sourceCoordinate (hU : IsAffineOpen U) :
+    Spec (CommRingCat.of
+      (SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ⧸
+        SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
+          (LinearMap.ker C.quotient))) ≅ U.toScheme :=
+  (Scheme.Spec.mapIso
+    (SymmetricAlgebra.augmentationQuotientEquiv
+      (T.presheaf.obj (op U)) (LinearMap.ker C.quotient)).toCommRingCatIso.op).symm ≪≫
+    hU.isoSpec.symm
+
+end StandardOpenCoordinates
+
+/-- An affine test open refining a presentation chart, with the section's factorization
+through its prescribed base-changed symmetric standard open. The ambient open and all
+coordinates are derived, rather than supplied as arbitrary isomorphisms. -/
 structure StandardOpenFactorization (S : SymmetricPresentation π ℰ)
     {T : Scheme.{u}} (f : T ⟶ X) (σ : Lift π f) (U : T.Opens)
     (C : AlgebraicGeometry.Proj.SymmetricQuotientChart
       (T.presheaf.obj (op U)) (((Scheme.Modules.pullback f).obj ℰ).val.obj (op U))) where
-  /-- A point selecting one of the affine relative-Proj models in the symmetric presentation. -/
+  baseIsAffine : IsAffineOpen U
   relativeProjPoint : X
-  /-- The degree-one homogeneous element defining the standard open in that affine model. -/
-  degreeOneDenominator :
-    (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.ring
-  /-- The denominator is homogeneous of degree one. -/
-  degreeOneDenominator_mem :
-    degreeOneDenominator ∈
-      @SetLike.coe
-        (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.grade
-        (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.ring
-        (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.gradeSetLike
-        ((S.relativeProj.affineChart relativeProjPoint).affineAlgebra.grading 1)
-  /-- The affine ambient open through which the restricted section factors. -/
-  ambientOpen : (pullback π f).Opens
-  /-- The ambient open is the actual basic open cut out by the degree-one denominator in the
-  chosen affine relative-Proj model. -/
-  ambientBasicOpenIso : ambientOpen.toScheme ≅
-    (relativeProjBasicOpen
-      (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-      degreeOneDenominator).toScheme
-  /-- The base-section ring acts on the degree-zero homogeneous localization of the affine
-  relative-Proj model. -/
-  relativeProjBaseMap : T.presheaf.obj (op U) →+*
-    relativeProjAwayRing
-      (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-      degreeOneDenominator
-  /-- The split-quotient coordinate is an algebra equivalence over the base-section ring with
-  the actual degree-zero homogeneous localization. -/
-  standardOpenAlgebraEquiv :
-    -- Local instance justification (noncanonical choice): the explicit coordinate carries a chosen relative-Proj base map that must not become a global algebra instance.
-    letI : Algebra (T.presheaf.obj (op U))
-        (relativeProjAwayRing
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-          degreeOneDenominator) := relativeProjBaseMap.toAlgebra
-    SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ≃ₐ[
-      T.presheaf.obj (op U)]
-        relativeProjAwayRing
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-          degreeOneDenominator
-  /-- An affine coordinate on the source open. -/
-  baseCoordinate :
-    Spec (CommRingCat.of (T.presheaf.obj (op U))) ≅ U.toScheme
-  /-- The base-section ring acts on the actual ambient section ring. -/
-  ambientBaseMap : T.presheaf.obj (op U) →+* ambientSectionRing σ U
-  /-- The actual ambient section ring is identified with the symmetric algebra of the quotient
-  kernel as an algebra over the base-section ring. -/
-  ambientSectionsEquiv :
-    -- Local instance justification (noncanonical choice): the explicit ambient coordinate carries a chosen base map that must not become a global algebra instance.
-    letI : Algebra (T.presheaf.obj (op U)) (ambientSectionRing σ U) :=
-      ambientBaseMap.toAlgebra
-    SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ≃ₐ[
-      T.presheaf.obj (op U)] ambientSectionRing σ U
-  /-- The ambient coordinate intertwines the inverse-image structure map with symmetric-algebra
-  augmentation. -/
-  ambientSections_comm : ∀ x,
-    ((sectionStructureMap σ).hom.app (op U)).hom (ambientSectionsEquiv x) =
-      SymmetricAlgebra.algebraMapInv x
-  /-- The section restricted to the chosen source and ambient opens. -/
-  restrictedSection : U.toScheme ⟶ ambientOpen.toScheme
-  /-- The restricted section is compatible with the two open immersions. -/
-  restrictedSection_comm :
-    restrictedSection ≫ ambientOpen.ι = U.ι ≫ σ.baseChangeSection
-  /-- In the chosen affine coordinates, the restricted section is the augmentation morphism. -/
+  lands : ⊤ ≤ (U.ι ≫ f) ⁻¹ᵁ
+    ((S.relativeProj.affineChart relativeProjPoint).baseOpen : X.Opens)
+  restrictedSection : U.toScheme ⟶
+    (StandardOpenCoordinates.ambientOpen S f U C baseIsAffine relativeProjPoint lands).toScheme
+  restrictedSection_comm : restrictedSection ≫
+      (StandardOpenCoordinates.ambientOpen S f U C baseIsAffine relativeProjPoint lands).ι =
+    U.ι ≫ σ.baseChangeSection
   coordinateSquare :
-    -- Local instance justification (noncanonical choice): the coordinate square uses the factorization's explicitly stored relative-Proj base map.
-    letI : Algebra (T.presheaf.obj (op U))
-        (relativeProjAwayRing
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-          degreeOneDenominator) := relativeProjBaseMap.toAlgebra
     Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
         (SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
           (LinearMap.ker C.quotient)))) ≫
-        ((Scheme.Spec.mapIso
-            standardOpenAlgebraEquiv.toRingEquiv.toCommRingCatIso.op).symm ≪≫
-          (relativeProjBasicOpenIsoSpec
-            (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-            degreeOneDenominator degreeOneDenominator_mem).symm ≪≫
-          ambientBasicOpenIso.symm).hom =
-      ((Scheme.Spec.mapIso
-          (SymmetricAlgebra.augmentationQuotientEquiv
-            (T.presheaf.obj (op U))
-            (LinearMap.ker C.quotient)).toCommRingCatIso.op).symm ≪≫
-        baseCoordinate).hom ≫ restrictedSection
+      (StandardOpenCoordinates.targetCoordinate S f U C baseIsAffine relativeProjPoint lands).hom =
+    (StandardOpenCoordinates.sourceCoordinate f U C baseIsAffine).hom ≫ restrictedSection
 
 namespace StandardOpenFactorization
 
@@ -177,136 +312,42 @@ variable {σ : Lift π f} {U : T.Opens}
 variable {C : AlgebraicGeometry.Proj.SymmetricQuotientChart
   (T.presheaf.obj (op U)) (((Scheme.Modules.pullback f).obj ℰ).val.obj (op U))}
 
-/-- Construct a standard-open factorization from affine source and ambient coordinates whose
-restricted section is the symmetric-algebra augmentation. -/
-def ofCoordinates (S : SymmetricPresentation π ℰ) {T : Scheme.{u}}
-    (f : T ⟶ X) (σ : Lift π f) (U : T.Opens)
-    (C : AlgebraicGeometry.Proj.SymmetricQuotientChart
-      (T.presheaf.obj (op U)) (((Scheme.Modules.pullback f).obj ℰ).val.obj (op U)))
-    (relativeProjPoint : X)
-    (degreeOneDenominator :
-      (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.ring)
-    (degreeOneDenominator_mem :
-      degreeOneDenominator ∈
-        @SetLike.coe
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.grade
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.ring
-          (S.relativeProj.affineChart relativeProjPoint).affineAlgebra.gradeSetLike
-          ((S.relativeProj.affineChart relativeProjPoint).affineAlgebra.grading 1))
-    (ambientOpen : (pullback π f).Opens)
-    (ambientBasicOpenIso : ambientOpen.toScheme ≅
-      (relativeProjBasicOpen
-        (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-        degreeOneDenominator).toScheme)
-    (relativeProjBaseMap : T.presheaf.obj (op U) →+*
-      relativeProjAwayRing
-        (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-        degreeOneDenominator)
-    (standardOpenAlgebraEquiv :
-      -- Local instance justification (noncanonical choice): the supplied algebra equivalence uses its explicit relative-Proj base map only in this parameter type.
-      letI : Algebra (T.presheaf.obj (op U))
-          (relativeProjAwayRing
-            (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-            degreeOneDenominator) := relativeProjBaseMap.toAlgebra
-      SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ≃ₐ[
-        T.presheaf.obj (op U)]
-          relativeProjAwayRing
-            (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-            degreeOneDenominator)
-    (baseCoordinate : Spec (CommRingCat.of (T.presheaf.obj (op U))) ≅ U.toScheme)
-    (ambientBaseMap : T.presheaf.obj (op U) →+* ambientSectionRing σ U)
-    (ambientSectionsEquiv :
-      -- Local instance justification (noncanonical choice): the supplied ambient equivalence uses its explicit base map only in this parameter type.
-      letI : Algebra (T.presheaf.obj (op U)) (ambientSectionRing σ U) :=
-        ambientBaseMap.toAlgebra
-      SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ≃ₐ[
-        T.presheaf.obj (op U)] ambientSectionRing σ U)
-    (ambientSections_comm : ∀ x,
-      ((sectionStructureMap σ).hom.app (op U)).hom (ambientSectionsEquiv x) =
-        SymmetricAlgebra.algebraMapInv x)
-    (restrictedSection : U.toScheme ⟶ ambientOpen.toScheme)
-    (restrictedSection_comm :
-      restrictedSection ≫ ambientOpen.ι = U.ι ≫ σ.baseChangeSection)
-    (coordinateSquare :
-      -- Local instance justification (noncanonical choice): the supplied coordinate square uses its explicit relative-Proj base map only in this parameter type.
-      letI : Algebra (T.presheaf.obj (op U))
-          (relativeProjAwayRing
-            (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-            degreeOneDenominator) := relativeProjBaseMap.toAlgebra
-      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
-          (SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
-            (LinearMap.ker C.quotient)))) ≫
-          ((Scheme.Spec.mapIso
-              standardOpenAlgebraEquiv.toRingEquiv.toCommRingCatIso.op).symm ≪≫
-            (relativeProjBasicOpenIsoSpec
-              (S.relativeProj.affineChart relativeProjPoint).affineAlgebra
-              degreeOneDenominator degreeOneDenominator_mem).symm ≪≫
-            ambientBasicOpenIso.symm).hom =
-        ((Scheme.Spec.mapIso
-            (SymmetricAlgebra.augmentationQuotientEquiv
-              (T.presheaf.obj (op U))
-              (LinearMap.ker C.quotient)).toCommRingCatIso.op).symm ≪≫
-          baseCoordinate).hom ≫ restrictedSection) :
-    StandardOpenFactorization S f σ U C :=
-  { relativeProjPoint
-    degreeOneDenominator
-    degreeOneDenominator_mem
-    ambientOpen
-    ambientBasicOpenIso
-    relativeProjBaseMap
-    standardOpenAlgebraEquiv
-    baseCoordinate
-    ambientBaseMap
-    ambientSectionsEquiv
-    ambientSections_comm
-    restrictedSection
-    restrictedSection_comm
-    coordinateSquare }
+/-- The internal constructor uses the prescribed base-change coordinates. -/
+abbrev ofCoordinates := @StandardOpenFactorization.mk
 
-/-- The actual relative-Proj basic open underlying a standard-open factorization. -/
-def relativeProjOpen (F : StandardOpenFactorization S f σ U C) :
-    (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra.proj.Opens :=
-  relativeProjBasicOpen
-    (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra
-    F.degreeOneDenominator
+/-- The genuine ambient open, in the actual fibre product over the test scheme. -/
+def ambientOpen (F : StandardOpenFactorization S f σ U C) : (pullback π f).Opens :=
+  StandardOpenCoordinates.ambientOpen S f U C F.baseIsAffine F.relativeProjPoint F.lands
 
-/-- The canonical spectrum coordinate on the relative-Proj basic open of a standard-open
-factorization. -/
-noncomputable def relativeProjOpenIsoSpec (F : StandardOpenFactorization S f σ U C) :
-    F.relativeProjOpen.toScheme ≅
-      Spec (relativeProjAwayRing
-        (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra
-        F.degreeOneDenominator) :=
-  relativeProjBasicOpenIsoSpec
-    (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra
-    F.degreeOneDenominator F.degreeOneDenominator_mem
+def baseCoordinate (F : StandardOpenFactorization S f σ U C) :
+    Spec (CommRingCat.of (T.presheaf.obj (op U))) ≅ U.toScheme := F.baseIsAffine.isoSpec.symm
 
-/-- The symmetric-algebra coordinate on the ambient open, derived from the actual
-relative-Proj basic-open coordinate. -/
-noncomputable def targetCoordinate (F : StandardOpenFactorization S f σ U C) :
+/-- The standard open in the symmetric algebra of the actual test-open sections. -/
+def relativeProjOpen (_F : StandardOpenFactorization S f σ U C) :=
+  StandardOpenCoordinates.basicOpen f U C
+
+def relativeProjOpenIsoSpec (_F : StandardOpenFactorization S f σ U C) :=
+  StandardOpenCoordinates.basicOpenIsoSpec f U C
+
+/-- The canonical algebra equivalence sends a kernel generator to the actual `k/s`. -/
+def standardOpenAlgebraEquiv (_F : StandardOpenFactorization S f σ U C) :=
+  (C.standardOpenEquiv C.generatorLift C.generatorLift_spec).symm
+
+@[simp]
+theorem standardOpenAlgebraEquiv_ι (F : StandardOpenFactorization S f σ U C)
+    (k : LinearMap.ker C.quotient) :
+    F.standardOpenAlgebraEquiv (SymmetricAlgebra.ι _ _ k) =
+      C.symmetricQuotientFraction k :=
+  C.standardOpenInv_ι C.generatorLift k
+
+def targetCoordinate (F : StandardOpenFactorization S f σ U C) :
     Spec (CommRingCat.of
       (SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient))) ≅
-      F.ambientOpen.toScheme := by
-  -- Local instance justification (noncanonical choice): deriving the target coordinate temporarily interprets the factorization's explicit relative-Proj base map.
-  letI : Algebra (T.presheaf.obj (op U))
-      (relativeProjAwayRing
-        (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra
-        F.degreeOneDenominator) := F.relativeProjBaseMap.toAlgebra
-  exact
-    (Scheme.Spec.mapIso F.standardOpenAlgebraEquiv.toRingEquiv.toCommRingCatIso.op).symm ≪≫
-      F.relativeProjOpenIsoSpec.symm ≪≫ F.ambientBasicOpenIso.symm
+      F.ambientOpen.toScheme :=
+  StandardOpenCoordinates.targetCoordinate S f U C F.baseIsAffine F.relativeProjPoint F.lands
 
-/-- The affine source coordinate obtained from the augmentation quotient and the chosen affine
-coordinate on the source open. -/
-noncomputable def sourceCoordinate (F : StandardOpenFactorization S f σ U C) :
-    Spec (CommRingCat.of
-      (SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) ⧸
-        SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
-          (LinearMap.ker C.quotient))) ≅ U.toScheme :=
-  (Scheme.Spec.mapIso
-    (SymmetricAlgebra.augmentationQuotientEquiv
-      (T.presheaf.obj (op U)) (LinearMap.ker C.quotient)).toCommRingCatIso.op).symm ≪≫
-    F.baseCoordinate
+def sourceCoordinate (F : StandardOpenFactorization S f σ U C) :=
+  StandardOpenCoordinates.sourceCoordinate f U C F.baseIsAffine
 
 /-- The closed immersion defined by symmetric-algebra augmentation. -/
 def augmentationMorphism (_ : StandardOpenFactorization S f σ U C) :
@@ -320,43 +361,69 @@ def augmentationMorphism (_ : StandardOpenFactorization S f σ U C) :
     (SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
       (LinearMap.ker C.quotient))))
 
-/-- The source coordinate is the spectrum of the canonical augmentation quotient equivalence. -/
+/-- The source coordinate is fixed by the augmentation quotient and canonical affinization. -/
 theorem sourceCoordinate_eq_augmentation (F : StandardOpenFactorization S f σ U C) :
     F.sourceCoordinate =
       (Scheme.Spec.mapIso
         (SymmetricAlgebra.augmentationQuotientEquiv
           (T.presheaf.obj (op U)) (LinearMap.ker C.quotient)).toCommRingCatIso.op).symm ≪≫
-        F.baseCoordinate := sorry
+        F.baseCoordinate := rfl
 
-/-- In the chosen source and target coordinates, the restricted section is the augmentation
-closed immersion. -/
+/-- The prescribed source and target coordinates identify the section with augmentation. -/
 theorem sectionAugmentation_comm (F : StandardOpenFactorization S f σ U C) :
     F.augmentationMorphism ≫ F.targetCoordinate.hom =
-      F.sourceCoordinate.hom ≫ F.restrictedSection := sorry
+      F.sourceCoordinate.hom ≫ F.restrictedSection := F.coordinateSquare
 
 /-- The restricted-section square in the standard-open coordinates is cartesian. -/
 theorem restrictedSection_pullback (F : StandardOpenFactorization S f σ U C) :
     IsPullback F.sourceCoordinate.hom F.augmentationMorphism
       F.restrictedSection F.targetCoordinate.hom := sorry
 
+/-- The source open lies in the inverse image of the ambient chart. -/
+theorem source_le_preimage (F : StandardOpenFactorization S f σ U C) :
+    U ≤ σ.baseChangeSection ⁻¹ᵁ F.ambientOpen := by
+  intro x hx
+  change (U.ι ≫ σ.baseChangeSection) ⟨x, hx⟩ ∈ F.ambientOpen
+  rw [← F.restrictedSection_comm]
+  exact (F.restrictedSection ⟨x, hx⟩).property
+
+/-- Restrict a function on the affine ambient chart to its germ along the section.
+This is a ring map, not an equivalence: even over a point the target can be a local ring. -/
+noncomputable def ambientSectionsMap (F : StandardOpenFactorization S f σ U C) :
+    SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient) →+*
+      ambientSectionRing σ U :=
+  ((Scheme.ΓSpecIso (CommRingCat.of
+      (SymmetricAlgebra (T.presheaf.obj (op U)) (LinearMap.ker C.quotient)))).inv ≫
+    F.targetCoordinate.inv.appTop ≫ F.ambientOpen.topIso.hom ≫
+    (((TopCat.Sheaf.pullbackPushforwardAdjunction CommRingCat.{u}
+      σ.baseChangeSection.toShHom.hom.base).unit.app
+        (pullback π f).sheaf).hom.app (op F.ambientOpen)) ≫
+    ((TopCat.Sheaf.pullback CommRingCat.{u} σ.baseChangeSection.toShHom.hom.base).obj
+      (pullback π f).sheaf).obj.map (homOfLE F.source_le_preimage).op).hom
+
+/-- The germ of an ambient coordinate pulls back along the section by augmentation. -/
+theorem ambientSections_comm (F : StandardOpenFactorization S f σ U C) (x) :
+    ((sectionStructureMap σ).hom.app (op U)).hom (F.ambientSectionsMap x) =
+      SymmetricAlgebra.algebraMapInv x := sorry
+
 /-- The augmentation ideal maps to the sectionwise conormal ideal through the actual ambient
-coordinate ring isomorphism. -/
+coordinate ring map. -/
 def coordinateIdealMap (F : StandardOpenFactorization S f σ U C) :
     SymmetricAlgebra.augmentationIdeal (T.presheaf.obj (op U))
         (LinearMap.ker C.quotient) →+
       conormalIdeal (sectionStructureMap σ) (op U) where
   toFun x :=
-    ⟨F.ambientSectionsEquiv x.1, by
+    ⟨F.ambientSectionsMap x.1, by
       change ((sectionStructureMap σ).hom.app (op U)).hom
-          (F.ambientSectionsEquiv x.1) = 0
+          (F.ambientSectionsMap x.1) = 0
       rw [F.ambientSections_comm]
       exact x.2⟩
   map_zero' := by
     apply Subtype.ext
-    exact F.ambientSectionsEquiv.map_zero
+    exact F.ambientSectionsMap.map_zero
   map_add' x y := by
     apply Subtype.ext
-    exact F.ambientSectionsEquiv.map_add x.1 y.1
+    exact F.ambientSectionsMap.map_add x.1 y.1
 
 /-- The additive generator map from the augmentation ideal to local conormal sections. -/
 noncomputable def conormalGenerator (F : StandardOpenFactorization S f σ U C) :
@@ -387,7 +454,7 @@ noncomputable def conormalTransportAdd (F : StandardOpenFactorization S f σ U C
       apply congrArg ((conormalSourcePresheafUnit (sectionStructureMap σ)).app
         (op U)).hom
       apply ((conormalIdeal (sectionStructureMap σ) (op U)).toCotangent_eq_zero _).2
-      change F.ambientSectionsEquiv (x.1 * y.1) ∈
+      change F.ambientSectionsMap (x.1 * y.1) ∈
         conormalIdeal (sectionStructureMap σ) (op U) ^ 2
       rw [pow_two, map_mul]
       exact Ideal.mul_mem_mul
@@ -416,46 +483,20 @@ noncomputable def conormalTransport (F : StandardOpenFactorization S f σ U C) :
 theorem conormalTransport_isIso (F : StandardOpenFactorization S f σ U C) :
     IsIso F.conormalTransport := sorry
 
-/-- A standard-open factorization uses a degree-one basic open in the supplied relative-Proj
-presentation, algebra coordinates over the base-section ring, and the restricted augmentation
-square. -/
+/-- The factorization uses the prescribed symmetric basic-open coordinates and the actual
+section square. In particular no augmentation-preserving coordinate twist is allowed. -/
 theorem spec (F : StandardOpenFactorization S f σ U C) :
-    -- Local instance justification (noncanonical choice): these algebra-coordinate laws temporarily interpret the factorization's explicit relative-Proj base map.
-    letI : Algebra (T.presheaf.obj (op U))
-        (relativeProjAwayRing
-          (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra
-          F.degreeOneDenominator) := F.relativeProjBaseMap.toAlgebra
-    -- Local instance justification (noncanonical choice): these algebra-coordinate laws temporarily interpret the factorization's explicit ambient base map.
-    letI : Algebra (T.presheaf.obj (op U)) (ambientSectionRing σ U) :=
-      F.ambientBaseMap.toAlgebra
-    F.degreeOneDenominator ∈
-        @SetLike.coe
-          (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra.grade
-          (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra.ring
-          (S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra.gradeSetLike
-          ((S.relativeProj.affineChart F.relativeProjPoint).affineAlgebra.grading 1) ∧
-      F.targetCoordinate =
-        (Scheme.Spec.mapIso
-            F.standardOpenAlgebraEquiv.toRingEquiv.toCommRingCatIso.op).symm ≪≫
-          F.relativeProjOpenIsoSpec.symm ≪≫ F.ambientBasicOpenIso.symm ∧
-      (∀ r : T.presheaf.obj (op U),
-        F.standardOpenAlgebraEquiv
-            (algebraMap (T.presheaf.obj (op U))
-              (SymmetricAlgebra (T.presheaf.obj (op U))
-                (LinearMap.ker C.quotient)) r) =
-          F.relativeProjBaseMap r) ∧
-      (∀ r : T.presheaf.obj (op U),
-        F.ambientSectionsEquiv
-            (algebraMap (T.presheaf.obj (op U))
-              (SymmetricAlgebra (T.presheaf.obj (op U))
-                (LinearMap.ker C.quotient)) r) =
-          F.ambientBaseMap r) ∧
+    (∀ k : LinearMap.ker C.quotient,
+      F.standardOpenAlgebraEquiv (SymmetricAlgebra.ι _ _ k) =
+        C.symmetricQuotientFraction k) ∧
       F.augmentationMorphism ≫ F.targetCoordinate.hom =
         F.sourceCoordinate.hom ≫ F.restrictedSection ∧
       (∀ x,
-        ((sectionStructureMap σ).hom.app (op U)).hom (F.ambientSectionsEquiv x) =
+        ((sectionStructureMap σ).hom.app (op U)).hom (F.ambientSectionsMap x) =
           SymmetricAlgebra.algebraMapInv x) ∧
-      F.restrictedSection ≫ F.ambientOpen.ι = U.ι ≫ σ.baseChangeSection := sorry
+      F.restrictedSection ≫ F.ambientOpen.ι = U.ι ≫ σ.baseChangeSection :=
+  ⟨F.standardOpenAlgebraEquiv_ι, F.sectionAugmentation_comm,
+    F.ambientSections_comm, F.restrictedSection_comm⟩
 
 end StandardOpenFactorization
 

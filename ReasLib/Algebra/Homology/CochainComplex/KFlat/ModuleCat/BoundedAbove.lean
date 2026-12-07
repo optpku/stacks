@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.AB
@@ -38,6 +32,7 @@ theorem isKFlat_of_boundedAbove_of_flat
     (P : CochainComplex (ModuleCat R) ℤ)
     (hbounded : CochainComplex.minus (ModuleCat R) P)
     (hFlat : P.IsTermwiseFlat) :
-    P.IsKFlat := sorry
+    P.IsKFlat := by
+  exact HomologicalComplex.IsTermwiseFlat.isKFlat_of_boundedAbove hFlat hbounded
 
 end CochainComplex

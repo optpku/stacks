@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -199,6 +193,43 @@ instance category : Category.{u} (FlatSchemeCat Λ k) where
   comp_id := Hom.comp_id
   assoc := Hom.assoc
 
+namespace Hom
+
+/-- Cartesian flat-scheme morphisms are determined by their two underlying maps. -/
+theorem ext {src tgt : FlatSchemeCat Λ k} {f g : src ⟶ tgt}
+    (hb : f.baseHom = g.baseHom) (hs : f.schemeHom = g.schemeHom) : f = g := by
+  cases f
+  cases g
+  cases hb
+  cases hs
+  rfl
+
+/-- A cartesian square gives unique factorization over a prescribed base map. -/
+theorem existsUnique_factor {P Q R : FlatSchemeCat Λ k} (f : P ⟶ Q) (g : P ⟶ R)
+    (h : Q.base ⟶ R.base) (hb : g.baseHom = f.baseHom ≫ h) :
+    ∃! l : Q ⟶ R, l.baseHom = h ∧ f ≫ l = g := by
+  have hg : IsPullback g.schemeHom R.structureHom P.structureHom
+      (specMap h ≫ specMap f.baseHom) := by
+    rw [← specMap_comp, ← hb]
+    exact g.isPullback
+  let l : Q ⟶ R := Hom.of h
+    (f.isPullback.lift g.schemeHom (R.structureHom ≫ specMap h)
+      (by rw [hg.w, Category.assoc]))
+    (IsPullback.of_right' hg f.isPullback)
+  have hlb : l.baseHom = h := rfl
+  have hlf : l.schemeHom ≫ f.schemeHom = g.schemeHom :=
+    f.isPullback.lift_fst _ _ _
+  have hls : l.schemeHom ≫ Q.structureHom = R.structureHom ≫ specMap h :=
+    f.isPullback.lift_snd _ _ _
+  refine ⟨l, ⟨hlb, Hom.ext hb.symm hlf⟩, ?_⟩
+  rintro m ⟨hmb, hmf⟩
+  apply Hom.ext (hmb.trans hlb.symm)
+  apply f.isPullback.hom_ext
+  · exact (congrArg Hom.schemeHom hmf).trans hlf.symm
+  · exact (m.isPullback.w.trans (by rw [hmb])).trans hls.symm
+
+end Hom
+
 section Forget
 
 variable (Λ k)
@@ -217,8 +248,43 @@ theorem forget_obj (P : FlatSchemeCat Λ k) : (forget Λ k).obj P = P.base := rf
 theorem forget_map {src tgt : FlatSchemeCat Λ k} (f : src ⟶ tgt) :
     (forget Λ k).map f = f.baseHom := rfl
 
+/-- Every cartesian spectrum square is strongly cartesian for the opposite projection. -/
+theorem isStronglyCartesian_op {x y : (FlatSchemeCat Λ k)ᵒᵖ} (φ : x ⟶ y) :
+    (forget Λ k).op.IsStronglyCartesian ((forget Λ k).op.map φ) φ where
+  universal_property' := by
+    intro z g φ' hφ'
+    have hb : φ'.unop.baseHom = φ.unop.baseHom ≫ g.unop := by
+      have he := IsHomLift.eq_of_isHomLift (forget Λ k).op
+        (g ≫ (forget Λ k).op.map φ) φ'
+      exact congrArg Quiver.Hom.unop he.symm
+    obtain ⟨l, hl, huniq⟩ := Hom.existsUnique_factor φ.unop φ'.unop g.unop hb
+    refine ⟨l.op, ⟨?_, ?_⟩, ?_⟩
+    · have he : g = (forget Λ k).op.map l.op :=
+        Quiver.Hom.unop_inj hl.1.symm
+      rw [he]
+      infer_instance
+    · exact Quiver.Hom.unop_inj hl.2
+    · rintro m ⟨hm, hmf⟩
+      apply Quiver.Hom.unop_inj
+      apply huniq
+      refine ⟨?_, congrArg Quiver.Hom.unop hmf⟩
+      exact congrArg Quiver.Hom.unop
+        (IsHomLift.eq_of_isHomLift (forget Λ k).op g m).symm
+
 /-- The flat-scheme projection is cofibered in groupoids. -/
-instance instIsFiberedInGroupoids_forget : IsFibered.InGroupoids (forget Λ k).op := sorry
+instance instIsFiberedInGroupoids_forget : IsFibered.InGroupoids (forget Λ k).op where
+  toIsFibered := IsFibered.of_exists_isStronglyCartesian (by
+    intro a R f
+    letI : AlgebraicGeometry.Flat a.unop.structureHom := a.unop.flatness
+    let P : FlatSchemeCat Λ k := of R.unop
+      (Limits.pullback a.unop.structureHom (specMap f.unop))
+      (Limits.pullback.snd _ _) (inferInstance)
+    let φ : a.unop ⟶ P := Hom.of f.unop (Limits.pullback.fst _ _)
+      (IsPullback.of_hasPullback _ _)
+    exact ⟨Opposite.op P, φ.op, isStronglyCartesian_op Λ k φ.op⟩)
+  all_isCartesian φ := by
+    letI := isStronglyCartesian_op Λ k φ
+    infer_instance
 
 end Forget
 

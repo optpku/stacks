@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
@@ -79,15 +73,90 @@ def cechDPIdeal (n : ℕ) : Ideal (E.cechD n) :=
 /-- Divided powers on the product ideal act componentwise, and vanish outside that ideal. -/
 def cechDDividedPowers (n : ℕ) : DividedPowers (E.cechDPIdeal n) where
   dpow k x := @ite (E.cechD n) (x ∈ E.cechDPIdeal n) (Classical.propDecidable _)
-    (fun σ ↦ (E.γhat n σ).dpow k (x σ)) 0
-  dpow_null := sorry
-  dpow_zero := sorry
-  dpow_one := sorry
-  dpow_mem := sorry
-  dpow_add := sorry
-  dpow_mul := sorry
-  mul_dpow := sorry
-  dpow_comp := sorry
+    (fun σ ↦ (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow k (x σ)) 0
+  dpow_null := by
+    intro k x hx
+    simp only [if_neg hx]
+  dpow_zero := by
+    intro x hx
+    have hxi := hx
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx
+    simp only [if_pos hxi]
+    funext σ
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_zero (hx σ)
+  dpow_one := by
+    intro x hx
+    have hxi := hx
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx
+    simp only [if_pos hxi]
+    funext σ
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_one (hx σ)
+  dpow_mem := by
+    intro k x hk hx
+    have hxi := hx
+    simp only [if_pos hxi]
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx ⊢
+    intro σ
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_mem hk (hx σ)
+  dpow_add := by
+    intro k x y hx hy
+    have hxi := hx
+    have hyi := hy
+    have hxy : x + y ∈ E.cechDPIdeal n := (E.cechDPIdeal n).add_mem hx hy
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx hy
+    simp only [if_pos hxy, if_pos hxi, if_pos hyi]
+    funext σ
+    simp only [Finset.sum_apply, Pi.mul_apply]
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_add (hx σ) (hy σ)
+  dpow_mul := by
+    intro k a x hx
+    have hax : a * x ∈ E.cechDPIdeal n := E.cechDPIdeal n |>.mul_mem_left a hx
+    have hxi := hx
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx
+    simp only [if_pos hax, if_pos hxi]
+    funext σ
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_mul (hx σ)
+  mul_dpow := by
+    intro k l x hx
+    have hxi := hx
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx
+    simp only [if_pos hxi]
+    funext σ
+    simp only [Pi.mul_apply]
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.mul_dpow (hx σ)
+  dpow_comp := by
+    intro k l x hl hx
+    have hxi := hx
+    simp only [cechDPIdeal, Ideal.mem_pi] at hx
+    have hdp : (fun σ ↦ (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+        (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+        (E.γhat n σ)).dividedPowers.dpow l (x σ)) ∈ E.cechDPIdeal n := by
+      simp only [cechDPIdeal, Ideal.mem_pi]
+      intro σ
+      exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+        (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+        (E.γhat n σ)).dividedPowers.dpow_mem hl (hx σ)
+    rw [if_pos hxi]
+    rw [if_pos hdp]
+    rw [if_pos hxi]
+    funext σ
+    exact (envelopeCompletionRing p A (c.simplexPolynomial n σ) IA γA
+      (c.simplexKernel n σ) (E.hIJ n σ) (E.E n σ) (E.N n σ) (E.hN n σ)
+      (E.γhat n σ)).dividedPowers.dpow_comp (m := k) hl (hx σ)
 
 /-- The degreewise product of completed simplex divided-power rings. -/
 def cechDPRing (n : ℕ) : DividedPowerRing.{u} :=
@@ -153,7 +222,16 @@ theorem homDP_quotient {n m : SimplexCategory} (f : n ⟶ m)
 theorem chartRestriction_spec {n m : SimplexCategory} (f : n ⟶ m)
     (σ : Fin (m.len + 1) → c.Λ) :
     Spec.map (CommRingCat.ofHom (chartRestriction f σ)) ≫
-        c.simplexSpecι n.len (reindex f σ) = c.simplexSpecι m.len σ := sorry
+        c.simplexSpecι n.len (reindex f σ) = c.simplexSpecι m.len σ := by
+  change Spec.map (X.presheaf.map
+      (homOfLE (c.simplexOpen_reindex_le (SimplexCategory.Hom.toOrderHom f) σ)).op) ≫
+      (c.isAffineIntersection n.len (reindex f σ)).isoSpec.inv ≫
+        (c.simplexOpen n.len (reindex f σ)).ι =
+    (c.isAffineIntersection m.len σ).isoSpec.inv ≫ (c.simplexOpen m.len σ).ι
+  have h := (c.isAffineIntersection n.len (reindex f σ)).map_fromSpec
+    (c.isAffineIntersection m.len σ)
+    (homOfLE (c.simplexOpen_reindex_le (SimplexCategory.Hom.toOrderHom f) σ)).op
+  convert h using 1 <;> rfl
 
 /-- Degreewise product module `M(n) = ∏_σ M_σ` of values of `F`. -/
 abbrev cechM
@@ -243,11 +321,104 @@ noncomputable def cechCrisComplex
   (AlgebraicTopology.alternatingCofaceMapComplex AddCommGrpCat.{u}).obj
     (E.cechMCosimplicial s h_p hI hγ F)
 
+/-- The base ring acts on each product envelope through its specified structure maps. -/
+def cechDBase (n : ℕ) : A →+* E.cechD n :=
+  RingHom.pi fun σ ↦ (E.completedSimplex h_p n σ).base.toRingHom
+
+/-- Every envelope comparison preserves the action of the base ring. -/
+theorem cechDHom_base {n m : SimplexCategory} (f : n ⟶ m) (a : A) :
+    E.cechDHom f (E.cechDBase h_p n.len a) = E.cechDBase h_p m.len a := by
+  funext σ
+  exact congrArg (fun g ↦ g a) (E.homDP_base h_p f σ)
+
+/-- The product coefficient module restricted along its actual base action. -/
+def cechAModule
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) (n : ℕ) :
+    ModuleCat.{u} A :=
+  (ModuleCat.restrictScalars (E.cechDBase h_p n)).obj (E.cechMModule s h_p hI hγ F n)
+
+/-- Envelope comparison maps are linear over the base ring. -/
+theorem cechAModuleHom_smul
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀)
+    {n m : SimplexCategory} (f : n ⟶ m) (a : A)
+    (x : E.cechAModule s h_p hI hγ F n.len) :
+    E.cechMHom s h_p hI hγ F f
+        ((E.cechAModule s h_p hI hγ F n.len).isModule.smul a x) =
+      (E.cechAModule s h_p hI hγ F m.len).isModule.smul a
+        (E.cechMHom s h_p hI hγ F f x) := by
+  change E.cechMHom s h_p hI hγ F f
+      (E.cechMSmul s h_p hI hγ F n.len (E.cechDBase h_p n.len a) x) =
+    E.cechMSmul s h_p hI hγ F m.len (E.cechDBase h_p m.len a) _
+  rw [E.cechMHom_smul, E.cechDHom_base]
+
+/-- The actual coefficient comparison regarded as an `A`-linear map. -/
+def cechAModuleHom
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀)
+    {n m : SimplexCategory} (f : n ⟶ m) :
+    E.cechAModule s h_p hI hγ F n.len ⟶ E.cechAModule s h_p hI hγ F m.len :=
+  @ModuleCat.ofHom A _
+    (E.cechAModule s h_p hI hγ F n.len) (E.cechAModule s h_p hI hγ F m.len)
+    (ModuleCat.isAddCommGroup _) (ModuleCat.isModule _)
+    (ModuleCat.isAddCommGroup _) (ModuleCat.isModule _)
+    { toFun := E.cechMHom s h_p hI hγ F f
+      map_add' := fun x y ↦ map_add _ x y
+      map_smul' := E.cechAModuleHom_smul s h_p hI hγ F f }
+
+/-- The cosimplicial coefficients with the base action retained. -/
+def cechAModuleCosimplicial
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) :
+    CosimplicialObject (ModuleCat.{u} A) where
+  obj n := E.cechAModule s h_p hI hγ F n.len
+  map f := E.cechAModuleHom s h_p hI hγ F f
+  map_id n := by
+    apply (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u}).map_injective
+    exact (E.cechMCosimplicial s h_p hI hγ F).map_id n
+  map_comp f g := by
+    apply (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u}).map_injective
+    exact (E.cechMCosimplicial s h_p hI hγ F).map_comp f g
+
+/-- Forgetting the base action retains the specified coefficient modules and
+all their cosimplicial comparison maps. -/
+theorem cechAModuleCosimplicial_forget
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) :
+    E.cechAModuleCosimplicial s h_p hI hγ F ⋙
+        forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u} =
+      E.cechMCosimplicial s h_p hI hγ F := rfl
+
+/-- The polynomial-envelope Čech complex of actual `A`-modules. -/
+def cechAModuleComplex
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) :
+    CochainComplex (ModuleCat.{u} A) ℕ :=
+  (AlgebraicTopology.alternatingCofaceMapComplex (ModuleCat.{u} A)).obj
+    (E.cechAModuleCosimplicial s h_p hI hγ F)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The additive complex underlying the base-linear Čech complex is the given
+crystalline Čech complex, including its differentials. -/
+theorem cechAModuleComplex_forget
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) :
+    ((forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u}).mapHomologicalComplex
+        (ComplexShape.up ℕ)).obj (E.cechAModuleComplex s h_p hI hγ F) =
+      E.cechCrisComplex s h_p hI hγ F := by
+  refine HomologicalComplex.ext ?_ ?_
+  · rfl
+  · intro i j hij
+    obtain rfl : i + 1 = j := hij
+    change (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u}).map
+        ((E.cechAModuleComplex s h_p hI hγ F).d i (i + 1)) =
+      (E.cechCrisComplex s h_p hI hγ F).d i (i + 1)
+    simp only [cechAModuleComplex, cechCrisComplex,
+      AlgebraicTopology.alternatingCofaceMapComplex,
+      AlgebraicTopology.AlternatingCofaceMapComplex.obj, CochainComplex.of_d,
+      AlgebraicTopology.AlternatingCofaceMapComplex.objD, Functor.map_sum,
+      Functor.map_zsmul]
+    rfl
+
 /-- Degree-`n` cochains are isomorphic to the product module `M(n)`. -/
 theorem cechCrisComplex_obj
     (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible X x₀) (n : ℕ) :
     IsIsomorphic ((E.cechCrisComplex s h_p hI hγ F).X n)
-      (AddCommGrpCat.of (E.cechM s h_p hI hγ F n)) := sorry
+      (AddCommGrpCat.of (E.cechM s h_p hI hγ F n)) := ⟨Iso.refl _⟩
 
 
 end CechCrisEnvelope

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Algebra.Quasicoherent
@@ -42,7 +36,7 @@ def etaleBaseChangeMapOfPrecomp {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     etaleBaseChangeSpace (t ≫ f) W ⟶ etaleBaseChangeSpace f W :=
   pullback.map (homFunctor (t ≫ f)) (homFunctor W.hom) (homFunctor f) (homFunctor W.hom)
-    t (𝟙 _) (𝟙 _) sorry sorry
+    t (𝟙 _) (𝟙 _) (by exact rfl) (by exact rfl)
 
 /-- After composing with the first projection, `etaleBaseChangeMapOfPrecomp t f W` recovers
 `t` on the `T`-factor. -/
@@ -50,27 +44,37 @@ theorem etaleBaseChangeMapOfPrecomp_comp_fst {X Y : AlgebraicSpace S} {T : Over 
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     etaleBaseChangeMapOfPrecomp t f W ≫ etaleBaseChangeHom f W =
       etaleBaseChangeHom (t ≫ f) W ≫ t :=
-  sorry
+  by
+    change (pullback.lift
+        (pullback.fst (homFunctor (t ≫ f)) (homFunctor W.hom) ≫ t)
+        (pullback.snd (homFunctor (t ≫ f)) (homFunctor W.hom) ≫ 𝟙 _) _)
+        ≫ pullback.fst (homFunctor f) (homFunctor W.hom) =
+      pullback.fst (homFunctor (t ≫ f)) (homFunctor W.hom) ≫ t
+    exact pullback.lift_fst _ _ _
 
 /-- The pullback-associator `T ×_Y W ⟶ T ×_X (X ×_Y W)` as a morphism of algebraic spaces. -/
 def etaleBaseChangeAssocHom {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     etaleBaseChangeSpace (t ≫ f) W ⟶ pullback (etaleBaseChangeHom f W) t :=
-  pullback.lift (etaleBaseChangeMapOfPrecomp t f W) (etaleBaseChangeHom (t ≫ f) W) sorry
+  pullback.lift (etaleBaseChangeMapOfPrecomp t f W) (etaleBaseChangeHom (t ≫ f) W)
+    (etaleBaseChangeMapOfPrecomp_comp_fst t f W)
 
 /-- The associator projects to `T ×_Y W ⟶ X ×_Y W` along `pullback.fst`. -/
 theorem etaleBaseChangeAssocHom_fst {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     etaleBaseChangeAssocHom t f W ≫ pullback.fst (etaleBaseChangeHom f W) t =
       etaleBaseChangeMapOfPrecomp t f W :=
-  sorry
+  pullback.lift_fst _ _ _
 
 /-- The associator `T ×_Y W ⟶ T ×_X (X ×_Y W)` in the spaces étale site of `ofOver T`. -/
 def etaleBaseChangeAssoc {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     etaleBaseChangeObj (t ≫ f) W ⟶
       (spacesEtalePullback t).obj (etaleBaseChangeObj f W) :=
-  MorphismProperty.Over.homMk (etaleBaseChangeAssocHom t f W) sorry
+  MorphismProperty.Over.homMk (etaleBaseChangeAssocHom t f W) (by
+    change etaleBaseChangeAssocHom t f W ≫ pullback.snd (etaleBaseChangeHom f W) t =
+      etaleBaseChangeHom (t ≫ f) W
+    exact pullback.lift_snd _ _ _)
 
 /-- The underlying algebraic-space morphism of `etaleBaseChangeAssoc` is
 `etaleBaseChangeAssocHom`. -/
@@ -85,7 +89,17 @@ def etaleBaseChangeAssocInvHom {X Y : AlgebraicSpace S} {T : Over S}
     pullback (etaleBaseChangeHom f W) t ⟶ etaleBaseChangeSpace (t ≫ f) W :=
   (CategoryTheory.Limits.pullback.lift
       (pullback.snd (etaleBaseChangeHom f W) t)
-      (pullback.fst (etaleBaseChangeHom f W) t ≫ etaleBaseChangeSnd f W) sorry :
+      (pullback.fst (etaleBaseChangeHom f W) t ≫ etaleBaseChangeSnd f W) (by
+        calc
+          pullback.snd (etaleBaseChangeHom f W) t ≫ t ≫ f =
+              pullback.fst (etaleBaseChangeHom f W) t ≫ etaleBaseChangeHom f W ≫ f :=
+            (pullback.condition_assoc (f := etaleBaseChangeHom f W) (g := t) f).symm
+          _ = pullback.fst (etaleBaseChangeHom f W) t ≫
+                etaleBaseChangeSnd f W ≫ W.hom := by
+            change _ ≫ pullback.fst (homFunctor f) (homFunctor W.hom) ≫ homFunctor f =
+              _ ≫ pullback.snd (homFunctor f) (homFunctor W.hom) ≫ homFunctor W.hom
+            rw [pullback.condition]
+            rfl) :
     (pullback (etaleBaseChangeHom f W) t).functorOfPoints ⟶
       (etaleBaseChangeSpace (t ≫ f) W).functorOfPoints)
 
@@ -93,7 +107,16 @@ def etaleBaseChangeAssocInvHom {X Y : AlgebraicSpace S} {T : Over S}
 def etaleBaseChangeAssocInv {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
     (spacesEtalePullback t).obj (etaleBaseChangeObj f W) ⟶ etaleBaseChangeObj (t ≫ f) W :=
-  MorphismProperty.Over.homMk (etaleBaseChangeAssocInvHom t f W) sorry
+  MorphismProperty.Over.homMk (etaleBaseChangeAssocInvHom t f W) (by
+    change
+      (CategoryTheory.Limits.pullback.lift
+          (pullback.snd (etaleBaseChangeHom f W) t)
+          (pullback.fst (etaleBaseChangeHom f W) t ≫ etaleBaseChangeSnd f W) _ :
+        (pullback (etaleBaseChangeHom f W) t).functorOfPoints ⟶
+          pullback (homFunctor (t ≫ f)) (homFunctor W.hom)) ≫
+          pullback.fst (homFunctor (t ≫ f)) (homFunctor W.hom) =
+        pullback.snd (etaleBaseChangeHom f W) t
+    exact pullback.lift_fst _ _ _)
 
 /-- The underlying algebraic-space morphism of `etaleBaseChangeAssocInv` is
 `etaleBaseChangeAssocInvHom`. -/
@@ -109,7 +132,16 @@ def etaleBaseChangeToSpacesPullback {X : AlgebraicSpace S} {T : Over S}
     etaleBaseChangeObj t V ⟶
       (spacesEtalePullback t).obj ((AlgebraicGeometry.AlgebraicSpace.smallEtaleToSpaces X).obj V) :=
   MorphismProperty.Over.homMk
-    (pullback.lift (etaleBaseChangeSnd t V) (etaleBaseChangeHom t V) sorry) sorry
+    (pullback.lift (f := V.hom) (g := t) (etaleBaseChangeSnd t V) (etaleBaseChangeHom t V)
+      (by
+        change
+          pullback.snd (homFunctor t) (homFunctor V.hom) ≫ homFunctor V.hom =
+            pullback.fst (homFunctor t) (homFunctor V.hom) ≫ homFunctor t
+        exact (pullback.condition).symm)) (by
+      change (pullback.lift (f := V.hom) (g := t) (etaleBaseChangeSnd t V)
+          (etaleBaseChangeHom t V) _)
+          ≫ pullback.snd V.hom t = etaleBaseChangeHom t V
+      exact pullback.lift_snd _ _ _)
 
 /-- The comparison `etaleBaseChangeToSpacesPullback t V` projects to `t_* V ⟶ T` along
 `pullback.snd`. -/
@@ -117,7 +149,10 @@ theorem etaleBaseChangeToSpacesPullback_snd {X : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (V : smallEtaleSite X) :
     (etaleBaseChangeToSpacesPullback t V).left ≫ pullback.snd V.hom t =
       etaleBaseChangeHom t V :=
-  sorry
+  by
+    change (pullback.lift (f := V.hom) (g := t) (etaleBaseChangeSnd t V)
+        (etaleBaseChangeHom t V) _ ≫ pullback.snd V.hom t) = etaleBaseChangeHom t V
+    exact pullback.lift_snd _ _ _
 
 /-- The morphism `T ×_X V ⟶ T ×_Y W` associated to an arrow `V ⟶ X ×_Y W` in the spaces
 étale site of `X`. -/
@@ -138,6 +173,7 @@ theorem etaleBaseChangeStructuredArrowHom_eq {X Y : AlgebraicSpace S} {T : Over 
         (spacesEtalePullback t).map a.hom.unop ≫ etaleBaseChangeAssocInv t f W :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The cone of Kan-counit components presenting `(t ≫ f)_* 𝒪_T ⟶ f_* (t_* 𝒪_T)` at `W`. -/
 def commRingPushforwardPrecompCounitCone {X Y : AlgebraicSpace S} {T : Over S}
     (t : ofOver T ⟶ X) (f : X ⟶ Y) (W : smallEtaleSite Y) :
@@ -151,7 +187,34 @@ def commRingPushforwardPrecompCounitCone {X Y : AlgebraicSpace S} {T : Over S}
         ((commRingPushforwardComp t f).inv.app (commStructureSheaf (ofOver T))).hom.app (op W) ≫
           commRingPushforwardEvaluation f
             ((commRingPushforward t).obj (commStructureSheaf (ofOver T))) a.hom.unop
-      naturality := fun _ _ _ ↦ sorry }
+      naturality := fun a b i ↦ by
+        apply CommRingCat.hom_ext
+        apply RingHom.ext
+        intro r
+        let R := (commRingPushforward t).obj (commStructureSheaf (ofOver T))
+        let Q := (commRingUnderlying X).obj R
+        let P := ((EtaleTopos.extension X).obj Q).obj
+        let ε := ((EtaleTopos.extensionRestrictionIso X).hom.app Q).hom
+        have hε : P.map ((smallEtaleToSpaces X).op.map i.right) ≫ ε.app b.right =
+            ε.app a.right ≫ Q.obj.map i.right := ε.naturality i.right
+        have h : P.map b.hom ≫ ε.app b.right =
+            P.map a.hom ≫ ε.app a.right ≫ Q.obj.map i.right := by
+          calc
+            _ = P.map (a.hom ≫ (smallEtaleToSpaces X).op.map i.right) ≫
+                ε.app b.right :=
+              congrArg (fun k ↦ P.map k ≫ ε.app b.right) (StructuredArrow.w i).symm
+            _ = (P.map a.hom ≫ P.map ((smallEtaleToSpaces X).op.map i.right)) ≫
+                ε.app b.right :=
+              congrArg (fun k ↦ k ≫ ε.app b.right) (P.map_comp _ _)
+            _ = P.map a.hom ≫
+                (P.map ((smallEtaleToSpaces X).op.map i.right) ≫ ε.app b.right) :=
+              Category.assoc _ _ _
+            _ = _ := congrArg (fun k ↦ P.map a.hom ≫ k) hε
+        exact congrArg
+          (fun k ↦ k
+            ((((commRingPushforwardUnderlyingIso f).hom.app R).hom.app (op W))
+              ((((commRingPushforwardComp t f).inv.app
+                (commStructureSheaf (ofOver T))).hom.app (op W)) r))) h }
 
 /-- The component at `W` of the Kan-counit comparison `(t ≫ f)_* 𝒪_T ⟶ f_* (t_* 𝒪_T)`. -/
 def commRingPushforwardPrecompCounit_app {X Y : AlgebraicSpace S} {T : Over S}
@@ -248,7 +311,7 @@ theorem isCompatibleWithKernelPairProjection_iff {X : AlgebraicSpace S} {A : X.Q
         e.right.app (op (atlasKernelPairImage X φ hφ W)) ≫
             (relativeSpectrumTarget g).right.obj.map (op (kernelPairOpenHom X φ hφ wφ W)) =
           A.obj.right.obj.map (op (kernelPairOpenHom X φ hφ wφ W)) ≫ k.app (op W) :=
-  sorry
+  Iff.rfl
 
 /-- Descent of an atlas algebra map is existence of a common kernel-pair algebra map compatible
 with both projections. -/
@@ -262,7 +325,28 @@ theorem isDescendedAtlasAlgebraMap_iff {X : AlgebraicSpace S} {A : X.QcAlgebraUn
       (atlasKernelPair_t_isOpenMap X) rfl e k ∧
           isCompatibleWithKernelPairProjection (atlasKernelPair_s X)
       (atlasKernelPair_s_isOpenMap X) (atlasKernelPair_t_comp_eq_s_comp X).symm e k :=
-  sorry
+  Iff.rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Postcomposition with a global algebra map preserves the kernel-pair descent condition. -/
+theorem isDescendedAtlasAlgebraMap_comp {X : AlgebraicSpace S} {A : X.QcAlgebraUnder}
+    {T T' : Over S} {g : ofOver T ⟶ X} {g' : ofOver T' ⟶ X}
+    (e : restrictUnder A.obj ⟶ restrictUnder (relativeSpectrumTarget g))
+    (α : relativeSpectrumTarget g ⟶ relativeSpectrumTarget g')
+    (he : isDescendedAtlasAlgebraMap e) :
+    isDescendedAtlasAlgebraMap (e ≫ restrictUnderMap α) := by
+  obtain ⟨k, ht, hs⟩ := he
+  refine ⟨k ≫ whiskerLeft (kernelPairOpenToSmallEtale X).op
+    (InducedCategory.Hom.hom α.right), ?_, ?_⟩
+  all_goals
+    intro W
+    dsimp only [isCompatibleWithKernelPairProjection] at ht hs
+    change (e.right.app _ ≫ (InducedCategory.Hom.hom α.right).app _) ≫ _ =
+      _ ≫ (k.app _ ≫ (InducedCategory.Hom.hom α.right).app _)
+    rw [Category.assoc, ← (InducedCategory.Hom.hom α.right).naturality,
+      ← Category.assoc]
+    first | rw [ht W, Category.assoc] | rw [hs W, Category.assoc]
+    rfl
 
 /-- Type `u` encoding of an `𝒪_X`-algebra map `A ⟶ g_* 𝒪_T`: a morphism of the restrictions of
 both algebras to the Zariski site of an étale atlas of `X` that is invariant under the two
@@ -288,7 +372,48 @@ theorem relativeSpectrumAlgebraMap.val_eq {X : AlgebraicSpace S} {A : X.QcAlgebr
 def relativeSpectrumAlgebraMap.ofHom {X : AlgebraicSpace S} {A : X.QcAlgebraUnder}
     {T : Over S} {g : ofOver T ⟶ X} (α : A.obj ⟶ relativeSpectrumTarget g) :
     relativeSpectrumAlgebraMap A g :=
-  ⟨restrictUnderMap α, sorry⟩
+  ⟨restrictUnderMap α, by
+    let k : restrictToKernelPairPresheaf A.obj.right ⟶
+        restrictToKernelPairPresheaf (relativeSpectrumTarget g).right :=
+      whiskerLeft (kernelPairOpenToSmallEtale X).op (InducedCategory.Hom.hom α.right)
+    refine ⟨k, ?_, ?_⟩
+    · intro W
+      change
+        (InducedCategory.Hom.hom α.right).app
+            (op (atlasOpenToSmallEtaleObj X
+              (atlasKernelPairImage X (atlasKernelPair_t X)
+                (atlasKernelPair_t_isOpenMap X) W))) ≫
+          (relativeSpectrumTarget g).right.obj.map
+            (op (kernelPairOpenHom X (atlasKernelPair_t X)
+              (atlasKernelPair_t_isOpenMap X) rfl W)) =
+        A.obj.right.obj.map
+            (op (kernelPairOpenHom X (atlasKernelPair_t X)
+              (atlasKernelPair_t_isOpenMap X) rfl W)) ≫
+          (InducedCategory.Hom.hom α.right).app
+            (op (kernelPairOpenToSmallEtaleObj X W))
+      exact ((InducedCategory.Hom.hom α.right).naturality
+        (op (kernelPairOpenHom X (atlasKernelPair_t X)
+          (atlasKernelPair_t_isOpenMap X) rfl W))).symm
+    · intro W
+      change
+        (InducedCategory.Hom.hom α.right).app
+            (op (atlasOpenToSmallEtaleObj X
+              (atlasKernelPairImage X (atlasKernelPair_s X)
+                (atlasKernelPair_s_isOpenMap X) W))) ≫
+          (relativeSpectrumTarget g).right.obj.map
+            (op (kernelPairOpenHom X (atlasKernelPair_s X)
+              (atlasKernelPair_s_isOpenMap X)
+              (atlasKernelPair_t_comp_eq_s_comp X).symm W)) =
+        A.obj.right.obj.map
+            (op (kernelPairOpenHom X (atlasKernelPair_s X)
+              (atlasKernelPair_s_isOpenMap X)
+              (atlasKernelPair_t_comp_eq_s_comp X).symm W)) ≫
+          (InducedCategory.Hom.hom α.right).app
+            (op (kernelPairOpenToSmallEtaleObj X W))
+      exact ((InducedCategory.Hom.hom α.right).naturality
+        (op (kernelPairOpenHom X (atlasKernelPair_s X)
+          (atlasKernelPair_s_isOpenMap X)
+          (atlasKernelPair_t_comp_eq_s_comp X).symm W))).symm⟩
 
 /-- `ofHom` is restriction of algebra maps to the descended atlas subtype. -/
 theorem relativeSpectrumAlgebraMap.ofHom_val {X : AlgebraicSpace S} {A : X.QcAlgebraUnder}
@@ -308,7 +433,7 @@ theorem relativeSpectrumAlgebraMap.restrict_bijective {X : AlgebraicSpace S}
 theorem yonedaEquiv_symm_yonedaEquiv_hom {X : AlgebraicSpace S} {T : Over S}
     (toX : ofOver T ⟶ X) :
     yonedaEquiv.symm (yonedaEquiv (toX : yoneda.obj T ⟶ X.functorOfPoints)) = toX :=
-  sorry
+  Equiv.symm_apply_apply yonedaEquiv toX
 
 /-- A `T`-point of the relative spectrum of a quasi-coherent `𝒪_X`-algebra. -/
 abbrev relativeSpectrumPair {X : AlgebraicSpace S} (A : X.QcAlgebraUnder) (T : Over S) :
@@ -360,7 +485,8 @@ def relativeSpectrumPairMap {X : AlgebraicSpace S} {A : X.QcAlgebraUnder} {T T' 
         (Equiv.symm_apply_apply yonedaEquiv
           ((ofOverFunctor S).map φ ≫ yonedaEquiv.symm p.1)).symm)
       ⟨p.2.1 ≫ restrictUnderMap (relativeSpectrumTargetMap (yonedaEquiv.symm p.1) φ),
-        sorry⟩⟩
+        isDescendedAtlasAlgebraMap_comp p.2.1
+          (relativeSpectrumTargetMap (yonedaEquiv.symm p.1) φ) p.2.2⟩⟩
 
 /-- The structure morphism of a pulled-back point is the composite with `(ofOverFunctor S).map φ`. -/
 theorem relativeSpectrumPairMap_fst {X : AlgebraicSpace S} {A : X.QcAlgebraUnder}
@@ -368,7 +494,7 @@ theorem relativeSpectrumPairMap_fst {X : AlgebraicSpace S} {A : X.QcAlgebraUnder
     (relativeSpectrumPairMap φ p).1 =
       yonedaEquiv
         (((ofOverFunctor S).map φ ≫ yonedaEquiv.symm p.1 : yoneda.obj T' ⟶ X.functorOfPoints)) :=
-  sorry
+  rfl
 
 /-- The action on relative-spectrum points induced by a morphism in `(Over S)ᵒᵖ`. -/
 def relativeSpectrumFunctorMap {X : AlgebraicSpace S} (A : X.QcAlgebraUnder)

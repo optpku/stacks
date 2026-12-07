@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.CommSq
@@ -67,7 +61,7 @@ theorem pullbackExactCompIso_eq {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B)
       (CategoryTheory.exactFunctor
           (Sheaf A.smallEtaleTopology AddCommGrpCat.{u})
           (Sheaf C.smallEtaleTopology AddCommGrpCat.{u})).isoMk
-        (etaleAbelianSheafPullback_comp p q) := sorry
+        (etaleAbelianSheafPullback_comp p q) := rfl
 
 /-- Derived inverse image along a composite morphism is the iterated inverse image. -/
 noncomputable def inverseImageCompIso {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B) :
@@ -82,7 +76,7 @@ theorem inverseImageCompIso_eq {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B) 
     inverseImageCompIso p q =
       (ExactFunctor.Derived.Plus.compFunctorIso
           (etalePullbackExact p) (etalePullbackExact q)).symm ≪≫
-        ExactFunctor.Derived.Plus.mapIso (pullbackExactCompIso p q) := sorry
+        ExactFunctor.Derived.Plus.mapIso (pullbackExactCompIso p q) := rfl
 
 /-- Direct image of abelian small-étale sheaves along a composite is the iterated direct image. -/
 noncomputable def abelianPushforwardAlong_comp {A B C : Scheme.{u}}
@@ -108,7 +102,7 @@ theorem abelianPushforwardAlong_comp_eq {A B C : Scheme.{u}} (p : B ⟶ A) (q : 
             B.smallEtaleTopology C.smallEtaleTopology))
         ((smallEtalePullback (q ≫ p)).sheafAdjunctionContinuous AddCommGrpCat.{u}
           A.smallEtaleTopology C.smallEtaleTopology)
-        (etaleAbelianSheafPullback_comp p q).symm := sorry
+        (etaleAbelianSheafPullback_comp p q).symm := rfl
 
 /-- Canonical comparison `R(g ∘ f)_* ⟶ Rf_* ⋙ Rg_*` on `D⁺` of abelian small-étale sheaves. -/
 noncomputable def pushforwardCompComparison {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
@@ -124,12 +118,7 @@ theorem pushforwardCompComparison_eq {A B C : Scheme.{u}} (f : A ⟶ B) (g : B �
     pushforwardCompComparison f g =
       (sourceIsoOfIso (abelianPushforwardAlong f) (abelianPushforwardAlong g)
           (abelianPushforwardAlong_comp g f).symm).hom ≫
-        comparison (abelianPushforwardAlong f) (abelianPushforwardAlong g) := sorry
-
-/-- Derived pushforward along a composite of scheme morphisms is isomorphic to the
-composition of derived pushforwards on `D⁺` of abelian small-étale sheaves. -/
-instance pushforwardCompComparison_isIso {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
-    IsIso (pushforwardCompComparison f g) := sorry
+        comparison (abelianPushforwardAlong f) (abelianPushforwardAlong g) := rfl
 
 /-- Composition of derived direct images, constructed as the mate of the inverse-image
 composition isomorphism. Both directions are supplied by the adjunctions; this construction
@@ -150,6 +139,18 @@ noncomputable def pushforwardCompIso {A B C : Scheme.{u}} (f : A ⟶ B) (g : B �
         C.smallEtaleTopology A.smallEtaleTopology))
     (inverseImageCompIso g f).symm
 
+/-- The inverse of the explicit mate is the canonical right-derived composition comparison. -/
+@[simp]
+theorem pushforwardCompIso_inv {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
+    (pushforwardCompIso f g).inv = pushforwardCompComparison f g := sorry
+
+/-- Derived pushforward along a composite of scheme morphisms is isomorphic to the
+composition of derived pushforwards on `D⁺` of abelian small-étale sheaves. -/
+instance pushforwardCompComparison_isIso {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) :
+    IsIso (pushforwardCompComparison f g) := by
+  rw [← pushforwardCompIso_inv f g]
+  exact Iso.isIso_inv (pushforwardCompIso f g)
+
 /-- The unit of the bounded-below derived adjunction `p⁻¹ ⊣ Rp_*` at `K`. -/
 noncomputable def unitApp {A B : Scheme.{u}} (p : A ⟶ B)
     (K : DerivedCategory.Plus (Sheaf B.smallEtaleTopology AddCommGrpCat.{u})) :
@@ -164,7 +165,7 @@ theorem unitApp_eq {A B : Scheme.{u}} (p : A ⟶ B)
     unitApp p K =
       (Adjunction.Derived.Plus.adjunction (etalePullbackExact p) (abelianPushforwardAlong p)
           ((smallEtalePullback p).sheafAdjunctionContinuous AddCommGrpCat.{u}
-            B.smallEtaleTopology A.smallEtaleTopology)).unit.app K := sorry
+            B.smallEtaleTopology A.smallEtaleTopology)).unit.app K := rfl
 
 /-- The canonical comparison from `K` to the derived pushforward along the center. -/
 noncomputable def toCenter (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
@@ -178,7 +179,7 @@ noncomputable def toCenter (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
 /-- `toCenter` is the image under `Plus.ι` of the derived adjunction unit along the center. -/
 theorem toCenter_def (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
     (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})) :
-    toCenter I b K = DerivedCategory.Plus.ι.map (unitApp I.subschemeι K) := sorry
+    toCenter I b K = DerivedCategory.Plus.ι.map (unitApp I.subschemeι K) := rfl
 
 /-- The canonical comparison from `K` to the derived pushforward along the blow-up. -/
 noncomputable def toBlowup (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
@@ -191,7 +192,7 @@ noncomputable def toBlowup (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
 /-- `toBlowup` is the image under `Plus.ι` of the derived adjunction unit along the blow-up. -/
 theorem toBlowup_def (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]
     (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})) :
-    toBlowup I b K = DerivedCategory.Plus.ι.map (unitApp b K) := sorry
+    toBlowup I b K = DerivedCategory.Plus.ι.map (unitApp b K) := rfl
 
 /-- Identification of derived pushforward along the two composites around the blow-up square. -/
 noncomputable def composite_pushforwardIso (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I] :
@@ -217,7 +218,7 @@ theorem composite_pushforwardIso_eq (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlo
       eqToIso (congrArg (fun p : (I.comap b).subscheme ⟶ X ↦ etaleDerivedPushforward p)
         ((Scheme.IdealSheafData.subschemeMap_subschemeι (I.comap b) I b
             (I.le_map_comap b)).symm :
-          (I.comap b).subschemeι ≫ b = composite I b)) := sorry
+          (I.comap b).subschemeι ≫ b = composite I b)) := rfl
 
 /-- `composite_inverseImageIso` is transport of derived inverse image along the two composites. -/
 theorem composite_inverseImageIso_eq (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I] :
@@ -225,7 +226,7 @@ theorem composite_inverseImageIso_eq (I : X.IdealSheafData) (b : X' ⟶ X) [IsBl
       eqToIso (congrArg (fun p : (I.comap b).subscheme ⟶ X ↦ etaleDerivedInverseImage p)
         ((Scheme.IdealSheafData.subschemeMap_subschemeι (I.comap b) I b
             (I.le_map_comap b)).symm :
-          (I.comap b).subschemeι ≫ b = composite I b)) := sorry
+          (I.comap b).subschemeι ≫ b = composite I b)) := rfl
 
 /-- The comparison from the center term to the exceptional term of the blow-up square. -/
 noncomputable def centerToExceptional (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I]

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommCompactificationTransport
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Proper
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 
 @[expose] public section
 open CategoryTheory CategoryTheory.Limits
@@ -32,18 +27,15 @@ def siteIso : etaleRestriction (Compactification.Of.ι (object X)) ≅ 𝟭 X.le
   MorphismProperty.Over.mapId (P := @Etale) (Q := (⊤ : MorphismProperty Scheme))
     X.left (Compactification.Of.ι (object X)) rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The induced equivalence on sheaves of R-modules. -/
 def restrictionIso : etaleRestrictionSheaf (Compactification.Of.ι (object X))
-    (ModuleCat.{u + 1} R) ≅ 𝟭 (Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R)) :=
-  NatIso.ofComponents (fun F ↦
-    { hom := ObjectProperty.homMk
-        { app := fun U ↦ F.obj.map (((siteIso X).inv.app U.unop).op)
-          naturality := by sorry }
-      inv := ObjectProperty.homMk
-        { app := fun U ↦ F.obj.map (((siteIso X).hom.app U.unop).op)
-          naturality := by sorry }
-      hom_inv_id := by sorry
-      inv_hom_id := by sorry }) (by sorry)
+    (ModuleCat.{u + 1} R) ≅ 𝟭 (Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R)) := by
+  letI : (etaleRestriction (Compactification.Of.ι (object X))).IsContinuous
+      X.left.smallEtaleTopology X.left.smallEtaleTopology :=
+    etaleRestriction_isContinuous (Compactification.Of.ι (object X))
+  exact Functor.sheafPushforwardContinuousId' (siteIso X)
+    (ModuleCat.{u + 1} R) X.left.smallEtaleTopology
 
 /-- Naturality of the hom component of the sheaf restriction equivalence. -/
 theorem restrictionIso_hom_naturality (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R)) :
@@ -118,9 +110,54 @@ def map :
         (injectiveResolution ((etaleExtensionByZero (Compactification.Of.ι (object X))
           (ModuleCat.{u + 1} R)).obj F)))) ComplexShape.embeddingUpNat
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Descend both directions of the identity-extension coefficient isomorphism.
+The inverse is a resolution map, rather than a choice from quasi-isomorphism. -/
+def resolutionEquiv : HomotopyEquiv
+    (injectiveResolution ((etaleExtensionByZero (Compactification.Of.ι (object X))
+      (ModuleCat.{u + 1} R)).obj F)).cocomplex
+    (injectiveResolution F).cocomplex where
+  hom := InjectiveResolution.desc ((extensionIso R X).hom.app F)
+    (injectiveResolution F) (injectiveResolution _)
+  inv := InjectiveResolution.desc ((extensionIso R X).inv.app F)
+    (injectiveResolution _) (injectiveResolution F)
+  homotopyHomInvId :=
+    (InjectiveResolution.descCompHomotopy ((extensionIso R X).hom.app F)
+      ((extensionIso R X).inv.app F) _ _ _).symm.trans (by
+        simpa only [Iso.hom_inv_id_app] using
+          InjectiveResolution.descIdHomotopy _ (injectiveResolution _))
+  homotopyInvHomId :=
+    (InjectiveResolution.descCompHomotopy ((extensionIso R X).inv.app F)
+      ((extensionIso R X).hom.app F) _ _ _).symm.trans (by
+        simpa only [Iso.inv_hom_id_app, Functor.id_obj, object] using
+          InjectiveResolution.descIdHomotopy _ (injectiveResolution F))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Additive geometric sections and extension by zero preserve the explicit
+resolution homotopies. Its forward map is definitionally `map`. -/
+def cochainEquiv : HomotopyEquiv
+    (NoncommGeometricSource.arithmeticCochain R X
+      ((etaleExtensionByZero (Compactification.Of.ι (object X)) (ModuleCat.{u + 1} R)).obj F))
+    (NoncommGeometricSource.arithmeticCochain R X F) := by
+  let e := (NoncommGeometricSource.completedSections R X).mapHomotopyEquiv
+    (resolutionEquiv R X F)
+  exact
+    { hom := HomologicalComplex.extendMap e.hom ComplexShape.embeddingUpNat
+      inv := HomologicalComplex.extendMap e.inv ComplexShape.embeddingUpNat
+      homotopyHomInvId := by
+        simpa only [NoncommGeometricSource.arithmeticCochain,
+          HomologicalComplex.extendMap_comp, HomologicalComplex.extendMap_id]
+          using e.homotopyHomInvId.extend ComplexShape.embeddingUpNat
+      homotopyInvHomId := by
+        simpa only [NoncommGeometricSource.arithmeticCochain,
+          HomologicalComplex.extendMap_comp, HomologicalComplex.extendMap_id]
+          using e.homotopyInvHomId.extend ComplexShape.embeddingUpNat }
+
 /-- Resolution comparison for an actual coefficient isomorphism is a homotopy
 equivalence and remains so after geometric sections. -/
-instance map_quasiIso : QuasiIso (map R X F) := sorry
+instance map_quasiIso : QuasiIso (map R X F) := by
+  change QuasiIso (cochainEquiv R X F).hom
+  infer_instance
 
 variable [HasDerivedCategory (ModuleCat.{u + 1}
   (completedGroupRing R Gal(AlgebraicClosure k/k)))]
@@ -129,7 +166,14 @@ variable [HasDerivedCategory (ModuleCat.{u + 1}
 def derivedIso :
     DerivedCategory.Q.obj (NoncommGeometricSource.arithmeticCochain R X
       ((etaleExtensionByZero (Compactification.Of.ι (object X)) (ModuleCat.{u + 1} R)).obj F)) ≅
-    DerivedCategory.Q.obj (NoncommGeometricSource.arithmeticCochain R X F) :=
-  asIso (DerivedCategory.Q.map (map R X F))
+    DerivedCategory.Q.obj (NoncommGeometricSource.arithmeticCochain R X F) where
+  hom := DerivedCategory.Q.map (map R X F)
+  inv := DerivedCategory.Q.map (cochainEquiv R X F).inv
+  hom_inv_id := by
+    rw [← DerivedCategory.Q.map_comp, ← DerivedCategory.Q.map_id]
+    exact DerivedCategory.Q_map_eq_of_homotopy _ (cochainEquiv R X F).homotopyHomInvId
+  inv_hom_id := by
+    rw [← DerivedCategory.Q.map_comp, ← DerivedCategory.Q.map_id]
+    exact DerivedCategory.Q_map_eq_of_homotopy _ (cochainEquiv R X F).homotopyInvHomId
 
 end NoncommIdentityCompactification

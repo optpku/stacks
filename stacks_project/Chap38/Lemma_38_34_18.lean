@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.Presentation
@@ -100,9 +94,9 @@ variable
 /- Lemma 38.34.18 (8): direct image is computed by evaluating on the
 pullback slice object `U ×_S T/T`. -/
 @[stacks 0EU6] #check
-  (CategoryTheory.Over.Site.WithPullbacks.DirectImage.obj_eq.{v, u, max u v}
+  (CategoryTheory.Over.Site.WithPullbacks.DirectImage.objIso.{v, u, max u v}
       X.toGrothendieck X.hasPullbacks f F U :
-    ((CategoryTheory.Over.Site.directImage X.toGrothendieck f).obj F).obj.obj (op U) =
+    ((CategoryTheory.Over.Site.directImage X.toGrothendieck f).obj F).obj.obj (op U) ≅
       F.obj.obj (op ((CategoryTheory.Over.Site.WithPullbacks.pullbackFunctor
         X.hasPullbacks f).obj U)))
 

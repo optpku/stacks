@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.DegreeOneQuotient
@@ -84,7 +78,7 @@ theorem twistOne_spec_of_generatedByDegreeOne
             ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom)
               ((model U' d).symm x)) =
           (sectionRestrict h).gradedAddHom d x)
-    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
       sectionRestrict sectionRestrict_spec)
     (presentation : RelativeProjTwist.Presentation 𝒜 A σ sectionGrading P
       (fun U d ↦ (model U d).toEquiv) R.toBase)
@@ -126,7 +120,7 @@ theorem twistOne_relativelyVeryAmple_of_generatedByDegreeOne
             ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom)
               ((model U' d).symm x)) =
           (sectionRestrict h).gradedAddHom d x)
-    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
       sectionRestrict sectionRestrict_spec)
     (presentation : RelativeProjTwist.Presentation 𝒜 A σ sectionGrading P
       (fun U d ↦ (model U d).toEquiv) R.toBase)

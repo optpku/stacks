@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Additive
@@ -63,12 +57,21 @@ variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (forget AddCommGrpCat.{w
 /-- The Čech cochain functor on abelian sheaves on `C_total` preserves zero morphisms. -/
 instance globalSectionsComplexFunctor_preservesZeroMorphisms :
     (globalSectionsComplexFunctor C J).PreservesZeroMorphisms :=
-  sorry
+  ⟨fun X Y => by
+    ext n
+    simp [globalSectionsComplexFunctor, homCosimplicialFunctor]
+    rfl
+  ⟩
 
 /-- The Čech cochain functor on abelian sheaves on `C_total` is additive. -/
 instance globalSectionsComplexFunctor_additive :
     (globalSectionsComplexFunctor C J).Additive :=
-  sorry
+  ⟨by
+      intro X Y f g
+      ext n
+      simp [globalSectionsComplexFunctor, homCosimplicialFunctor]
+      rfl
+  ⟩
 
 /-- The ℕ-indexed cochain of vertical complexes `p ↦ (q ↦ Γ(C_p, I^q_p))`. -/
 def sectionsColumnsFunctor :
@@ -95,14 +98,25 @@ theorem sectionsBicomplex_X_ofNat
     (p : ℕ) (q : ℤ) :
     ((sectionsBicomplex C J I).X p).X q =
       (globalSectionsComplex C J (I.X q)).X p :=
-  sorry
+  by
+    simp [sectionsBicomplex, sectionsBicomplexFunctor, sectionsColumnsFunctor,
+      HomologicalComplex₂.flip, HomologicalComplex.extend,
+      HomologicalComplex.extend.X, ComplexShape.Embedding.r,
+      ComplexShape.embeddingUpNat]
+    rfl
 
 /-- Negative Čech columns of `sectionsBicomplex` vanish. -/
 theorem sectionsBicomplex_isZero_of_neg
     (I : CochainComplex (Sheaf (topology C J) AddCommGrpCat.{w}) ℤ)
     {p : ℤ} (hp : p < 0) :
     IsZero ((sectionsBicomplex C J I).X p) :=
-  sorry
+  by
+    simpa [sectionsBicomplex, sectionsBicomplexFunctor] using
+      (HomologicalComplex.isZero_extend_X ((sectionsColumnsFunctor C J).obj I)
+        ComplexShape.embeddingUpNat p (by
+          intro i hi
+          simp [ComplexShape.embeddingUpNat] at hi
+          omega))
 
 /-- The functor `F ↦ Hom(ℤ, F)`, equivalently `Γ(C_total, F)` after Yoneda. -/
 def globalSectionsTotalFunctor :
@@ -113,12 +127,14 @@ def globalSectionsTotalFunctor :
 theorem globalSectionsTotalFunctor_obj
     (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     (globalSectionsTotalFunctor C J).obj F = globalSectionsTotal C J F :=
-  sorry
+  by rfl
 
 /-- Global sections of the total site, as a Hom functor, preserve zero morphisms. -/
 instance globalSectionsTotalFunctor_preservesZeroMorphisms :
     (globalSectionsTotalFunctor C J).PreservesZeroMorphisms :=
-  sorry
+  by
+    change (preadditiveYoneda.flip.obj (op (constantIntegerSheaf (topology C J)))).PreservesZeroMorphisms
+    infer_instance
 
 /-- The coaugmentation source `Γ(C_total, I^•)` as a cochain complex. -/
 def sectionsTotalComplex
@@ -131,13 +147,27 @@ def sectionsCoaugmentation
     (I : CochainComplex (Sheaf (topology C J) AddCommGrpCat.{w}) ℤ) :
     sectionsTotalComplex C J I ⟶ ((sectionsColumnsFunctor C J).obj I).X 0 where
   f q := globalSectionsCoaugmentation C J (I.X q)
-  comm' := sorry
+  comm' := by
+    intro q q' hq
+    dsimp [sectionsTotalComplex, sectionsColumnsFunctor]
+    -- Naturality of the augmentation under the differential of `I`.
+    change globalSectionsCoaugmentation C J (I.X q) ≫
+        ((globalSectionsComplexFunctor C J).map (I.d q q')).f 0 =
+      (globalSectionsTotalFunctor C J).map (I.d q q') ≫
+        globalSectionsCoaugmentation C J (I.X q')
+    exact ((preadditiveYoneda.map (I.d q q')).naturality
+      ((augmentation C J).f 0).op).symm
 
 /-- The coaugmentation is killed by the first Čech differential. -/
 theorem sectionsCoaugmentation_comp_d
     (I : CochainComplex (Sheaf (topology C J) AddCommGrpCat.{w}) ℤ) :
     sectionsCoaugmentation C J I ≫ ((sectionsColumnsFunctor C J).obj I).d 0 1 = 0 :=
-  sorry
+  by
+    ext q x
+    change ((globalSectionsComplex C J (I.X q)).d 0 1)
+        ((globalSectionsCoaugmentation C J (I.X q)) x) = 0
+    simpa using congrArg (fun k => k x)
+      (globalSectionsCoaugmentation_comp_d C J (I.X q))
 
 /-- Degree-`n` functor sending an abelian sheaf on `C_total` to `Γ(C_n, F_n)`. -/
 def sectionsStageGamma (n : ℕ) :
@@ -148,13 +178,22 @@ def sectionsStageGamma (n : ℕ) :
 /-- Stagewise global sections are additive. -/
 instance sectionsStageGamma_additive (n : ℕ) :
     (sectionsStageGamma C J n).Additive :=
-  sorry
+  ⟨by
+    intro X Y f g
+    change ((globalSectionsComplexFunctor C J).map (f + g)).f n =
+      ((globalSectionsComplexFunctor C J).map f).f n +
+        ((globalSectionsComplexFunctor C J).map g).f n
+    rw [(globalSectionsComplexFunctor C J).map_add]
+    rfl
+  ⟩
 
 /-- The Čech differential as a natural transformation of stagewise global sections. -/
 def sectionsStageGamma_d (n : ℕ) :
     sectionsStageGamma C J n ⟶ sectionsStageGamma C J (n + 1) where
   app F := (globalSectionsComplex C J F).d n (n + 1)
-  naturality := sorry
+  naturality := by
+    intro F G f
+    exact (globalSectionsComplexFunctor C J).map f |>.comm n (n + 1)
 
 variable [∀ n : ℕ,
     (sectionsStageGamma C J n).toBoundedBelowDerived.HasRightDerivedFunctor
@@ -208,7 +247,9 @@ theorem pageOneFunctor_neg
     (K : DerivedCategory.Plus (Sheaf (topology C J) AddCommGrpCat.{w}))
     {p : ℤ} (hp : p < 0) (q : ℤ) :
     IsZero ((pageOneFunctor C J p q).obj K) :=
-  sorry
+  by
+    simp only [pageOneFunctor, if_neg (not_le_of_gt hp)]
+    simpa using (isZero_zero (AddCommGrpCat.{max u w}))
 
 /-- Abutment functor `K ↦ H^n(C_total, K)`. -/
 def abutmentFunctor (n : ℤ) :
@@ -225,7 +266,7 @@ theorem abutmentFunctor_obj
       (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{max u w} n).obj
         ((Functor.RightDerived.Bounded.functor
           (globalSectionsTotalFunctor C J)).obj K) :=
-  sorry
+  by rfl
 
 /-- For a bounded-below complex of injectives representing `K`, vertical homology of
 `sectionsBicomplex` recovers the first-page target. -/
@@ -252,7 +293,31 @@ theorem sectionsToTotal_quasiIso
       (HomologicalComplex₂.CoaugmentedResolution.ToTotal.map
         ((sectionsColumnsFunctor C J).obj I)
         (sectionsCoaugmentation C J I)
-        (sectionsCoaugmentation_comp_d C J I)) :=
-  sorry
+        (sectionsCoaugmentation_comp_d C J I)) := by
+  have hmono (q : ℤ) : Mono (globalSectionsCoaugmentation C J (I.X q)) := by
+    have h := (HomologicalComplex.exactAt_iff'
+      (globalSectionsExtended C J (I.X q)) (-1) (i := -2) (k := 0)
+      (by simp) (by simp)).mp
+        ((globalSectionsExtended_acyclic_of_injective C J (I.X q)) (-1))
+    exact (((globalSectionsExtended C J (I.X q)).sc' (-2) (-1) 0).exact_iff_mono
+      (by
+        change ((ChainComplex.single₀ _).obj (globalSectionsTotal C J (I.X q))).d 1 0 = 0
+        simp)).mp h
+  letI : Mono (sectionsCoaugmentation C J I) :=
+    HomologicalComplex.mono_of_mono_f _ hmono
+  apply HomologicalComplex₂.CoaugmentedResolution.ToTotal.quasiIso_of_exact
+  · apply (HomologicalComplex.exact_iff_degreewise_exact _).mpr
+    intro q
+    exact (HomologicalComplex.exactAt_iff' (globalSectionsExtended C J (I.X q))
+      0 (i := -1) (k := 1) (by simp) (by simp)).mp
+        ((globalSectionsExtended_acyclic_of_injective C J (I.X q)) 0)
+  · intro n
+    apply (HomologicalComplex.exact_iff_degreewise_exact _).mpr
+    intro q
+    change (globalSectionsComplex C J (I.X q)).ExactAt (n + 1)
+    rw [HomologicalComplex.exactAt_iff_isZero_homology]
+    exact (Iso.isZero_iff ((globalSectionsConnect C J (I.X q)).homologyIsoPos
+      (n + 1) (n + 1) (by simp))).mp
+        ((globalSectionsExtended_acyclic_of_injective C J (I.X q)) (n + 1)).isZero_homology
 
 end CategoryTheory.SimplicialSites

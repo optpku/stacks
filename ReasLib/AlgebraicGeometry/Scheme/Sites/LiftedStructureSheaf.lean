@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.KanExtension
@@ -111,6 +105,18 @@ instance ringUniverseLift_hasSheafCompose
       Limits.reflectsLimit_of_reflectsIsomorphisms F (CategoryTheory.forget RingCat.{max w l})
     exact ⟨Limits.isLimitOfReflects (CategoryTheory.forget RingCat.{max w l}) h⟩
 
+/-- The commutative-ring view of the same explicit coefficient lift. -/
+def commRingUniverseLift : CommRingCat.{w} ⥤ CommRingCat.{max w l} where
+  obj R := CommRingCat.of (ULift.{l} R)
+  map f := CommRingCat.ofHom (RingHom.ulift.{l, l} f.hom)
+  map_id R := by ext x; rfl
+  map_comp f g := by ext x; rfl
+
+/-- Forgetting commutativity commutes with the coefficient lift on the nose. -/
+theorem commRingUniverseLift_forgetRing : commRingUniverseLift.{w, l} ⋙ forget₂ CommRingCat RingCat =
+    forget₂ CommRingCat RingCat ⋙ ringUniverseLift.{w, l} := rfl
+
+
 end AlgebraicGeometry.Scheme.Site
 
 namespace AlgebraicGeometry.StandardTopology.Big
@@ -163,6 +169,20 @@ abbrev liftedRingedSite (T : Scheme.{u}) : RingedSite.{u + 1, u, u + 1} :=
 /-- The lifted small-étale ringed site's structure sheaf is the lifted global-sections sheaf. -/
 theorem liftedRingedSite_structureSheaf (T : Scheme.{u}) :
     (liftedRingedSite T).structureSheaf = liftedStructureSheaf T := rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The commutative-ring view of the existing lifted étale structure sheaf. -/
+noncomputable def liftedCommRingStructureSheaf (S : Scheme.{u}) :
+    Sheaf S.smallEtaleTopology CommRingCat.{u + 1} := by
+  refine ⟨(Scheme.smallEtaleToScheme S).op ⋙ Scheme.Γ ⋙
+    Site.commRingUniverseLift.{u, u + 1}, ?_⟩
+  exact Presheaf.isSheaf_of_isSheaf_comp _ _ (forget₂ CommRingCat RingCat)
+    (liftedStructureSheaf S).property
+
+/-- The commutative view retains precisely the existing coefficient data. -/
+theorem liftedCommRingStructureSheaf_forgetRing (S : Scheme.{u}) :
+    Sheaf.ringSheafOfComm (liftedCommRingStructureSheaf S) = liftedStructureSheaf S := rfl
+
 
 end AlgebraicGeometry.Scheme.Etale.Small
 

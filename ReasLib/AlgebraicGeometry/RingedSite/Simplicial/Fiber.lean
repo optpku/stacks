@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Sites.Simplicial.TotalSquare
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.LowerShriek
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.HomOfCocontinuous
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
@@ -35,6 +30,24 @@ noncomputable section
 universe u v w
 
 namespace CategoryTheory.Grothendieck
+
+section TotalSquareSpecialization
+
+variable {F F' : SimplicialObject Cat.{v, u}} (α : F ⟶ F') (n : SimplexCategory)
+variable [∀ Q : (Grothendieck F)ᵒᵖ ⥤ Type w,
+  (Grothendieck.map α).op.HasPointwiseRightKanExtension Q]
+variable [∀ Q : (F.obj (op n))ᵒᵖ ⥤ Type w,
+  (α.app (op n)).toFunctor.op.HasPointwiseRightKanExtension Q]
+variable (J : ∀ n, Precoverage (F.obj n)) (J' : ∀ n, Precoverage (F'.obj n))
+variable [IsFiberwiseSite F J] [IsFiberwiseSite F' J'] [IsFiberwiseMorphism J J' α]
+variable [(Grothendieck.map α).IsCocontinuous (topology F J) (topology F' J')]
+
+/-- Coefficient specialization of the common total/fiber square owner. -/
+abbrev fiberRestrictPushforwardTypeIso :=
+  CategoryTheory.SimplicialSites.TotalSquare.fiberRestrictPushforwardIso
+    (A := Type w) α n J J'
+
+end TotalSquareSpecialization
 
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]
@@ -70,7 +83,6 @@ theorem fiberComponentRingedSite_structureSheaf (n : SimplexCategory) :
     (fiberComponentRingedSite F J O n).structureSheaf = fiberComponentRingSheaf F J O n :=
   rfl
 
-variable [UnivLE.{max u v, w}]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
@@ -87,7 +99,7 @@ def fiberStageIdentityComparison (n : SimplexCategory) :
       (fiberComponentRingedSite F J O n).structureSheaf.obj :=
   𝟙 ((ι F (op n)).op ⋙ O.obj)
 
-omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
+omit [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), (J n).toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), HasSheafify (J n).toGrothendieck (Type w)] [HasSheafify (topology F J) (Type
   w)] [∀ (n : SimplexCategory) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w), (ι F (op
@@ -104,7 +116,7 @@ def fiberStageMorphism (n : SimplexCategory) :
     ToposHom (fiberComponentRingedSite F J O n) (fiberTotalRingedSite F J O) :=
   Cocontinuous.toRingedTopos (ι F (op n)) (fiberStageIdentityComparison F J O n)
 
-omit [UnivLE.{max u v, w}] [HasSheafify (topology F J) (Type w)] [∀ (m n : SimplexCategory) (φ : m ⟶
+omit [HasSheafify (topology F J) (Type w)] [∀ (m n : SimplexCategory) (φ : m ⟶
   n) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w), (F.map φ.op).toFunctor.op.HasPointwiseRightKanExtension P]
   in
 /-- The underlying topos morphism of `fiberStageMorphism F J O n` is `fiberMorphism F J n`. -/
@@ -118,7 +130,7 @@ def fiberRingedToposMapComparison {m n : SimplexCategory} (φ : m ⟶ n) :
       (fiberComponentRingedSite F J O n).structureSheaf.obj :=
   whiskerRight (NatTrans.op (ιNatTrans φ.op)) O.obj
 
-omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
+omit [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), (J n).toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), HasSheafify (J n).toGrothendieck (Type w)] [HasSheafify (topology F J) (Type
   w)] [∀ (n : SimplexCategory) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w), (ι F (op
@@ -136,7 +148,7 @@ def fiberRingedToposMap {m n : SimplexCategory} (φ : m ⟶ n) :
     ToposHom (fiberComponentRingedSite F J O n) (fiberComponentRingedSite F J O m) :=
   Cocontinuous.toRingedTopos (F.map φ.op).toFunctor (fiberRingedToposMapComparison F J O φ)
 
-omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)]
+omit [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)]
   [HasSheafify (topology F J) (Type w)] [∀ (n : SimplexCategory) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w),
   (ι F (op n)).op.HasPointwiseRightKanExtension P] in
 /-- The underlying topos morphism of `fiberRingedToposMap F J O φ` is `toposMap F J φ`. -/
@@ -144,12 +156,26 @@ theorem fiberRingedToposMap_toTopos {m n : SimplexCategory} (φ : m ⟶ n) :
     (fiberRingedToposMap F J O φ).toTopos = toposMap F J φ :=
   rfl
 
-/-- Module lower shriek `g_{n!}` along the degree-`n` fiber inclusion. -/
+/-- The fiber inclusion identifies its inverse-image structure ring with `O_n`.
+The inverse is the explicit sheafification-unit map of `structureMapIso`. -/
+instance fiberStageMorphism_structureMap_isIso (n : SimplexCategory) :
+    IsIso (fiberStageMorphism F J O n).structureMap :=
+  (Cocontinuous.structureMapIso
+    (X := fiberComponentRingedSite F J O n) (Y := fiberTotalRingedSite F J O)
+    (ι F (op n)) (Iso.refl _)).isIso_hom
+
+section LowerShriek
+
+variable [UnivLE.{max u v, w}]
+
+/-- Module lower shriek `g_{n!}` along the degree-`n` fiber inclusion, in module
+universe `w`, using the proved bounded-site adjunction. -/
 abbrev fiberModuleLowerShriek (n : SimplexCategory) :
     SheafOfModules.{w} (fiberComponentRingSheaf F J O n) ⥤ SheafOfModules.{w} O :=
-  Cocontinuous.moduleLowerShriek (ι F (op n)) O
+  @Functor.leftAdjoint _ _ _ _ (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O) (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+    (F := ι F (op n)) (𝟙 (fiberComponentRingSheaf F J O n)))
 
-omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
+omit [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), (J n).toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), HasSheafify (J n).toGrothendieck (Type w)] [HasSheafify (topology F J) (Type
   w)] [∀ (n : SimplexCategory) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w), (ι F (op
@@ -157,15 +183,17 @@ omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forge
   n) : Type u)ᵒᵖ ⥤ Type w), (F.map φ.op).toFunctor.op.HasPointwiseRightKanExtension P] in
 /-- `fiberModuleLowerShriek` is the lower shriek along `ι F (op n)`. -/
 theorem fiberModuleLowerShriek_eq (n : SimplexCategory) :
-    fiberModuleLowerShriek F J O n = Cocontinuous.moduleLowerShriek (ι F (op n)) O :=
+    fiberModuleLowerShriek F J O n = @Functor.leftAdjoint _ _ _ _ (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O) (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+    (F := ι F (op n)) (𝟙 (fiberComponentRingSheaf F J O n))) :=
   rfl
 
 /-- The canonical adjunction `g_{n!} ⊣` module inverse image along `ι F (op n)`. -/
 def fiberModuleLowerShriek.adjunction (n : SimplexCategory) :
-    fiberModuleLowerShriek F J O n ⊣ Cocontinuous.moduleInverseImage (ι F (op n)) O :=
-  Cocontinuous.moduleLowerShriek.adjunction (ι F (op n)) O
+    fiberModuleLowerShriek F J O n ⊣ Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O :=
+  @Adjunction.ofIsRightAdjoint _ _ _ _ (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O) (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+    (F := ι F (op n)) (𝟙 (fiberComponentRingSheaf F J O n)))
 
-omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
+omit [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), (J n).toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat)] [∀ (n :
   SimplexCategoryᵒᵖ), HasSheafify (J n).toGrothendieck (Type w)] [HasSheafify (topology F J) (Type
   w)] [∀ (n : SimplexCategory) (P : (F.obj (op n) : Type u)ᵒᵖ ⥤ Type w), (ι F (op
@@ -174,14 +202,17 @@ omit [UnivLE.{max u v, w}] [(topology F J).HasSheafCompose (CategoryTheory.forge
 /-- The adjunction is the lower-shriek/inverse-image adjunction along `ι`. -/
 theorem fiberModuleLowerShriek.adjunction_eq (n : SimplexCategory) :
     fiberModuleLowerShriek.adjunction F J O n =
-      Cocontinuous.moduleLowerShriek.adjunction (ι F (op n)) O :=
+      @Adjunction.ofIsRightAdjoint _ _ _ _ (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O) (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+    (F := ι F (op n)) (𝟙 (fiberComponentRingSheaf F J O n))) :=
   rfl
+
+end LowerShriek
 
 /-- The identity component functions commute with presheaf restriction. -/
 private theorem fiberModuleInverseImage_underlyingIso_naturality (n : SimplexCategory)
     (M : SheafOfModules.{w} O) :
     let A := (sheafToPresheaf _ (Type w)).obj ((Sheaf.InternalModule.ToInternal.underlying (fiberComponentRingSheaf F J O n)).obj
-      ((Cocontinuous.moduleInverseImage (ι F (op n)) O).obj M))
+      ((Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O).obj M))
     let B := (sheafToPresheaf _ (Type w)).obj (((ι F (op n)).sheafPushforwardContinuous (Type w)
         (J (op n)).toGrothendieck (topology F J)).obj
         ((Sheaf.InternalModule.ToInternal.underlying O).obj M))
@@ -194,7 +225,7 @@ private theorem fiberModuleInverseImage_underlyingIso_naturality (n : SimplexCat
 def fiberModuleInverseImage_underlyingIso (n : SimplexCategory)
     (M : SheafOfModules.{w} O) :
     (Sheaf.InternalModule.ToInternal.underlying (fiberComponentRingSheaf F J O n)).obj
-      ((Cocontinuous.moduleInverseImage (ι F (op n)) O).obj M) ≅
+      ((Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O).obj M) ≅
       ((ι F (op n)).sheafPushforwardContinuous (Type w)
         (J (op n)).toGrothendieck (topology F J)).obj
         ((Sheaf.InternalModule.ToInternal.underlying O).obj M) :=
@@ -270,7 +301,7 @@ def fiberModulePullback_underlyingIso (n : SimplexCategory)
         (ι F (op n)) (Iso.refl _))
         (((fiberStageMorphism F J O n).toTopos.moduleInverseImage O).obj M))).symm ≪≫
     ((fiberStageMorphism F J O n).toTopos.moduleInverseImageForgetIso O).app M ≪≫
-    (Functor.CocontinuousPullback.comparisonIso (ι F (op n))
+    (Functor.CocontinuousPullback.comparisonIso.{w} (ι F (op n))
       (J (op n)).toGrothendieck (topology F J)).app
       ((Sheaf.InternalModule.ToInternal.underlying O).obj M)
 
@@ -304,7 +335,7 @@ private theorem fiberModuleInverseImageIsoModulePullback_laws (n : SimplexCatego
 
 /-- Module inverse image along the component inclusion is canonically isomorphic to ringed-topos module pullback. -/
 def fiberModuleInverseImageIsoModulePullback (n : SimplexCategory) :
-    Cocontinuous.moduleInverseImage (ι F (op n)) O ≅ (fiberStageMorphism F J O n).modulePullback := by
+    Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ι F (op n)) O ≅ (fiberStageMorphism F J O n).modulePullback := by
   let R := fiberComponentRingSheaf F J O n
   let A := Cocontinuous.moduleInverseImage (J := (J (op n)).toGrothendieck) (ι F (op n)) O
   let B := (fiberStageMorphism F J O n).modulePullback
@@ -358,6 +389,8 @@ theorem fiberRingedToposMap_restrictScalars_forgetIso_hom_inv_id {m n : SimplexC
       (fiberRingedToposMap_restrictScalars_forgetIso F J O φ N).inv =
     𝟙 _ :=
   (fiberRingedToposMap_restrictScalars_forgetIso F J O φ N).hom_inv_id
+
+variable [UnivLE.{max u v, w}]
 
 /-- The `ιNatTrans` 2-cell on underlying type-valued sheaves. -/
 private def fiberModuleLowerShriek_component_underlying {n m : SimplexCategory} (φ : n ⟶ m)

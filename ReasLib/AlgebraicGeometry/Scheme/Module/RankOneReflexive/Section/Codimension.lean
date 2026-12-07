@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RankOneReflexive.Section
@@ -31,7 +25,10 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
-variable [MonoidalCategory X.Modules] [BraidedCategory X.Modules] [MonoidalClosed X.Modules]
+
+-- Keep the source-facing section notation tied to the canonical scheme-module tensor.
+local instance (X : Scheme.{u}) : MonoidalCategory X.Modules :=
+  AlgebraicGeometry.Scheme.Modules.instMonoidalCategory X
 
 namespace RankOneReflexiveSection
 

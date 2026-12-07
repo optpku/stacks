@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Stackification.Construction
@@ -156,7 +150,7 @@ def largeTargetModel {U : Over S} (z : (smallProjection p χ).Fiber U) :
 /-- Both object models differ only by the native identity-on-objects Hom equivalence. -/
 def largeTargetModelIso {U : Over S} (z : (smallProjection p χ).Fiber U) :
     ((shrinkCartesian p χ).fiberFunctor U).obj (largeTargetModel p χ z) ≅ z :=
-  eqToIso (by sorry)
+  eqToIso (by rfl)
 
 /-- The original stored local object models are mapped by the actual Hom
 equivalence and compared using its actual Cartesian restriction maps. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.MapObstruction
@@ -42,7 +36,7 @@ attribute [local instance] monoidalCategory
 
 /- Lemma 91.16.6: The canonical obstruction class of a map between derived reductions lies in
 the degree-one Ext group with coefficients in the derived tensor with the kernel ideal. -/
-#check (RingedSite.Hom.ModuleDerived.mapObstruction :
+#check (RingedSite.Hom.ModuleDerived.Canonical.mapObstruction :
   ∀ {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
     [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
     [UnivLE.{max u v, w}]
@@ -76,16 +70,9 @@ the degree-one Ext group with coefficients in the derived tensor with the kernel
     [KFlat.TensorDescends 𝒪₀]
     [KFlat.IsLocalization 𝒪₀]
     [Tensor.Has 𝒪₀]
-    [(tensorO0 π).OplaxMonoidal]
     [(pushforwardO0 π).CommShift ℤ]
     [∀ (L : ModuleDerived.{w, u, v, w}
         (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
-    [∀ (L : ModuleDerived.{w, u, v, w}
-        (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
-        (M : ModuleDerived.{w, u, v, w}
-          (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)),
-      IsIso ((moduleDerivedAdjunction.{w} (sameSiteHom π)).projectionFormulaMate L M)]
-    [IsIso (pushforwardSingleUnit π (unitModule J 𝒪₀))]
     {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
     (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L),
     Ext⁽(1 : ℤ)⁾((tensorO0 π).obj K,

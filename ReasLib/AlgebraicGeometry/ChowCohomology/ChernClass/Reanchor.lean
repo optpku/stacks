@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Theory
@@ -32,7 +26,6 @@ def Theory.reanchor {S X : Scheme.{u}} {δ : S → ℤ} {π : X ⟶ S}
   component_mem_center := classes.component_mem_center
   component_biprod := classes.component_biprod
   component_one_tensor := classes.component_one_tensor
-  splitting_principle := classes.splitting_principle
 
 /-- Reanchoring does not change the base-wide Chern components. -/
 theorem Theory.reanchor_baseComponent {S X : Scheme.{u}} {δ : S → ℤ} {π : X ⟶ S}

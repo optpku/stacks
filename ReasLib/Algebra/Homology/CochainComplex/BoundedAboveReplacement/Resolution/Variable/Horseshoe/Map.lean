@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BoundedAboveReplacement.Resolution.Variable.Horseshoe
@@ -35,7 +29,12 @@ variable {A : Type u} [Category.{v} A] [Abelian A]
 @[reassoc]
 theorem f_naturality (H : Horseshoe S R) :
     (Minus.TermsIn.ι P).map H.f ≫ H.middleResolution.comparison =
-      H.leftResolution.comparison ≫ S.f := sorry
+      H.leftResolution.comparison ≫ S.f := by
+  have h := H.comparison.comm₁₂
+  change H.comparison.τ₁ ≫ S.f =
+    (Minus.TermsIn.ι P).map H.f ≫ H.comparison.τ₂ at h
+  rw [H.comparison_left] at h
+  exact h.symm
 
 /-- The left arrow of a property-indexed horseshoe as a left-resolution map over `S.f`. -/
 @[stacks 064C "left map of a property-indexed bounded-above horseshoe"]
@@ -46,24 +45,30 @@ def leftMap (H : Horseshoe S R) :
 /-- The left resolution map retains the horseshoe left model morphism. -/
 @[simp]
 theorem leftMap_modelHom (H : Horseshoe S R) :
-    H.leftMap.modelHom = H.f := sorry
+    H.leftMap.modelHom = H.f := rfl
 
 /-- The underlying cochain map of the left resolution map is induced by the model inclusion. -/
 @[simp]
 theorem leftMap_hom (H : Horseshoe S R) :
-    H.leftMap.hom = (Minus.TermsIn.ι P).map H.f := sorry
+    H.leftMap.hom = (Minus.TermsIn.ι P).map H.f := rfl
 
 /-- The left resolution map commutes with the property-indexed resolution comparisons. -/
 @[reassoc]
 theorem leftMap_naturality (H : Horseshoe S R) :
     H.leftMap.hom ≫ H.middleResolution.comparison =
-      H.leftResolution.comparison ≫ S.f := sorry
+      H.leftResolution.comparison ≫ S.f := by
+  exact Map.comparison_naturality H.leftMap
 
 /-- The horseshoe right model morphism satisfies the comparison square over `S.g`. -/
 @[reassoc]
 theorem g_naturality (H : Horseshoe S R) :
     (Minus.TermsIn.ι P).map H.g ≫ R.comparison =
-      H.middleResolution.comparison ≫ S.g := sorry
+      H.middleResolution.comparison ≫ S.g := by
+  have h := H.comparison.comm₂₃
+  change H.comparison.τ₂ ≫ S.g =
+    (Minus.TermsIn.ι P).map H.g ≫ H.comparison.τ₃ at h
+  rw [H.comparison_right] at h
+  exact h.symm
 
 /-- The right arrow of a property-indexed horseshoe as a left-resolution map over `S.g`. -/
 @[stacks 064C "right map of a property-indexed bounded-above horseshoe"]
@@ -73,35 +78,43 @@ def rightMap (H : Horseshoe S R) : Map S.g H.middleResolution R :=
 /-- The right resolution map retains the horseshoe right model morphism. -/
 @[simp]
 theorem rightMap_modelHom (H : Horseshoe S R) :
-    H.rightMap.modelHom = H.g := sorry
+    H.rightMap.modelHom = H.g := rfl
 
 /-- The underlying cochain map of the right resolution map is induced by the model inclusion. -/
 @[simp]
 theorem rightMap_hom (H : Horseshoe S R) :
-    H.rightMap.hom = (Minus.TermsIn.ι P).map H.g := sorry
+    H.rightMap.hom = (Minus.TermsIn.ι P).map H.g := rfl
 
 /-- The right resolution map commutes with the property-indexed resolution comparisons. -/
 @[reassoc]
 theorem rightMap_naturality (H : Horseshoe S R) :
     H.rightMap.hom ≫ R.comparison =
-      H.middleResolution.comparison ≫ S.g := sorry
+      H.middleResolution.comparison ≫ S.g := by
+  exact Map.comparison_naturality H.rightMap
 
 /-- The two left-resolution maps in a property-indexed horseshoe compose to zero after
 reindexing along the zero relation of the source short complex. -/
 @[simp]
 theorem maps_comp (H : Horseshoe S R) :
     Map.reindex S.zero (Map.comp H.leftMap H.rightMap) =
-      Map.zero H.leftResolution R := sorry
+      Map.zero H.leftResolution R := by
+  apply Map.ext
+  change H.f ≫ H.g = 0
+  exact H.zero
 
 /-- The composite of the two horseshoe model morphisms is zero. -/
 @[reassoc (attr := simp)]
 theorem maps_comp_modelHom (H : Horseshoe S R) :
-    H.leftMap.modelHom ≫ H.rightMap.modelHom = 0 := sorry
+    H.leftMap.modelHom ≫ H.rightMap.modelHom = 0 := by
+  change H.f ≫ H.g = 0
+  exact H.zero
 
 /-- The composite of the underlying cochain maps is zero. -/
 @[reassoc (attr := simp)]
 theorem maps_comp_hom (H : Horseshoe S R) :
-    H.leftMap.hom ≫ H.rightMap.hom = 0 := sorry
+    H.leftMap.hom ≫ H.rightMap.hom = 0 := by
+  change (Minus.TermsIn.ι P).map H.f ≫ (Minus.TermsIn.ι P).map H.g = 0
+  rw [← Functor.map_comp, H.zero, Functor.map_zero]
 
 
 end CochainComplex.Minus.TermsIn.QuasiIsoFrom.Horseshoe

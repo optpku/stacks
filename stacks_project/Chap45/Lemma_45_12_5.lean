@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChernClass.Adams.Total
@@ -25,7 +19,7 @@ coefficient of a total Chern class by `2 ^ i`. -/
     {C : Type u} → [Category.{v} C] → (toScheme : C ⥤ Scheme.{w}) →
     (A : Cᵒᵖ ⥤ RingCat.{x}) →
     (Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X))) →
-    [∀ X, GradedAlgebra (Agrade X)] → (S : AlgebraicGeometry.ChernClass.CohomologyTheory toScheme A Agrade) →
+    [∀ X, GradedAlgebra (Agrade X)] → {D : AlgebraicGeometry.ChernClass.Domain toScheme} → (S : AlgebraicGeometry.ChernClass.CohomologyTheory toScheme D A Agrade) →
     (c : AlgebraicGeometry.ChernClass.TotalChernClass
       toScheme A Agrade S.firstChernClass) →
     (X : C) → (α : Scheme.VectorBundleK0 (toScheme.obj X)) → (i : ℕ) →
@@ -41,7 +35,7 @@ coefficient of a Chern character by `2 ^ i`. -/
     (A : Cᵒᵖ ⥤ RingCat.{x}) →
     (Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X))) →
     [∀ X, GradedAlgebra (Agrade X)] → [∀ X, Algebra ℚ (A.obj (Opposite.op X))] →
-    (S : AlgebraicGeometry.ChernClass.CohomologyTheory toScheme A Agrade) →
+    {D : AlgebraicGeometry.ChernClass.Domain toScheme} → (S : AlgebraicGeometry.ChernClass.CohomologyTheory toScheme D A Agrade) →
     (ch : AlgebraicGeometry.ChernClass.ChernCharacter
       toScheme A Agrade S.firstChernClass) →
     (X : C) → (α : Scheme.VectorBundleK0 (toScheme.obj X)) → (i : ℕ) →

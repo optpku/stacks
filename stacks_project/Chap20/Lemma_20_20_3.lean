@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.ExtensionByInitial
@@ -157,12 +151,15 @@ private noncomputable def generatorMapToRestrictedSection
     (ψ : j!ℤ[U.toOpens] ⟶ F) :
     (Subobject.underlying.obj (Subobject.restrict F U.toOpens)).1.obj
       (Opposite.op (⊤ : Opens (TopCat.Opens.Subspace.space U.toOpens))) := by
+  let adj : TopCat.Sheaf.ExtensionByInitial.functor U.toOpens ⊣
+      TopCat.Sheaf.pullback AddCommGrpCat.{u}
+        (TopCat.Opens.Subspace.inclusion U.toOpens) :=
+    TopCat.Sheaf.ExtensionByInitial.Properties.pullbackAdjunction U.toOpens
   let ψrestricted :
       constantIntegerSheaf (TopCat.Opens.Subspace.space U.toOpens) ⟶
         (TopCat.Sheaf.pullback AddCommGrpCat.{u}
           (TopCat.Opens.Subspace.inclusion U.toOpens)).obj F :=
-    (TopCat.Sheaf.ExtensionByInitial.Properties.adjunction
-      (C := AddCommGrpCat.{u}) U.toOpens).homEquiv _ _ ψ
+    adj.homEquiv _ _ ψ
   letI : Mono ((TopCat.Sheaf.pullback AddCommGrpCat.{u}
       (TopCat.Opens.Subspace.inclusion U.toOpens)).map F.arrow) :=
     Subobject.restrict_mono F U.toOpens

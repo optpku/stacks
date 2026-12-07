@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.DeltaFunctor.Definition
@@ -34,7 +28,11 @@ the identity triangle morphism. -/
 @[simp, stacks 0150 "identity map of delta-functor triangles"]
 theorem triangleMap_id (F : DeltaFunctor A D) {S : ShortComplex A}
     (hS : S.ShortExact) :
-    F.triangleMap hS hS (𝟙 S) = 𝟙 (F.triangle hS) := sorry
+    F.triangleMap hS hS (𝟙 S) = 𝟙 (F.triangle hS) := by
+  apply Triangle.hom_ext
+  · exact F.toFunctor.map_id S.X₁
+  · exact F.toFunctor.map_id S.X₂
+  · exact F.toFunctor.map_id S.X₃
 
 /-- Triangle maps induced by maps of short exact sequences preserve
 composition. -/
@@ -43,7 +41,11 @@ theorem triangleMap_comp (F : DeltaFunctor A D) {S T U : ShortComplex A}
     (hS : S.ShortExact) (hT : T.ShortExact) (hU : U.ShortExact)
     (f : S ⟶ T) (g : T ⟶ U) :
     F.triangleMap hS hU (f ≫ g) =
-      F.triangleMap hS hT f ≫ F.triangleMap hT hU g := sorry
+      F.triangleMap hS hT f ≫ F.triangleMap hT hU g := by
+  apply Triangle.hom_ext
+  · exact F.toFunctor.map_comp f.τ₁ g.τ₁
+  · exact F.toFunctor.map_comp f.τ₂ g.τ₂
+  · exact F.toFunctor.map_comp f.τ₃ g.τ₃
 
 /-- A morphism of pretriangulated delta functors is a natural transformation
 of the underlying functors that commutes with every connecting morphism. -/
@@ -65,17 +67,23 @@ equality with the connecting maps first. -/
 theorem comm_eq {F G : DeltaFunctor A D} (f : Hom F G)
     {S : ShortComplex A} (hS : S.ShortExact) :
     F.δ hS ≫ (f.app.app S.X₁)⟦(1 : ℤ)⟧' =
-      f.app.app S.X₃ ≫ G.δ hS := sorry
+      f.app.app S.X₃ ≫ G.δ hS := by
+  exact (f.comm hS).w.symm
 
 /-- The identity morphism of a pretriangulated delta functor. -/
 def id (F : DeltaFunctor A D) : Hom F F where
   app := 𝟙 F.toFunctor
-  comm := sorry
+  comm := by
+    intro S hS
+    exact ⟨by simp⟩
 
 /-- Composition of morphisms of pretriangulated delta functors. -/
 def comp {F G H : DeltaFunctor A D} (f : Hom F G) (g : Hom G H) : Hom F H where
   app := f.app ≫ g.app
-  comm := sorry
+  comm := by
+    intro S hS
+    simpa only [NatTrans.comp_app, Functor.map_comp] using
+      (f.comm hS).horiz_comp (g.comm hS)
 
 end Hom
 
@@ -85,42 +93,54 @@ instance : Category (DeltaFunctor A D) where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by
+    intro F G f
+    apply Hom.ext
+    exact Category.id_comp f.app
+  comp_id := by
+    intro F G f
+    apply Hom.ext
+    exact Category.comp_id f.app
+  assoc := by
+    intro F G H I f g h
+    apply Hom.ext
+    exact Category.assoc f.app g.app h.app
 
 /-- The underlying natural transformation of the identity delta-functor
 morphism is the identity. -/
 @[simp]
 theorem id_app (F : DeltaFunctor A D) :
-    (𝟙 F : F ⟶ F).app = 𝟙 F.toFunctor := sorry
+    (𝟙 F : F ⟶ F).app = 𝟙 F.toFunctor := rfl
 
 /-- The underlying natural transformation of a composite delta-functor
 morphism is the composite transformation. -/
 @[simp]
 theorem comp_app {F G H : DeltaFunctor A D} (f : F ⟶ G) (g : G ⟶ H) :
-    (f ≫ g).app = f.app ≫ g.app := sorry
+    (f ≫ g).app = f.app ≫ g.app := rfl
 
 /-- Forget the connecting maps of a pretriangulated delta functor. -/
 @[stacks 0150 "forgetful functor from delta functors"]
 def forget : DeltaFunctor A D ⥤ A ⥤ D where
   obj F := F.toFunctor
   map f := f.app
-  map_id := sorry
-  map_comp := sorry
+  map_id := fun _ ↦ rfl
+  map_comp := fun _ _ ↦ rfl
 
 /-- The forgetful functor from pretriangulated delta functors is faithful. -/
-instance forget_faithful : (forget : DeltaFunctor A D ⥤ A ⥤ D).Faithful := sorry
+instance forget_faithful : (forget : DeltaFunctor A D ⥤ A ⥤ D).Faithful where
+  map_injective := by
+    intro F G f g h
+    exact Hom.ext h
 
 /-- Forgetting a delta functor returns its underlying functor. -/
 @[simp]
 theorem forget_obj (F : DeltaFunctor A D) :
-    (forget : DeltaFunctor A D ⥤ A ⥤ D).obj F = F.toFunctor := sorry
+    (forget : DeltaFunctor A D ⥤ A ⥤ D).obj F = F.toFunctor := rfl
 
 /-- Forgetting a delta-functor morphism returns its underlying natural
 transformation. -/
 @[simp]
 theorem forget_map {F G : DeltaFunctor A D} (f : F ⟶ G) :
-    (forget : DeltaFunctor A D ⥤ A ⥤ D).map f = f.app := sorry
+    (forget : DeltaFunctor A D ⥤ A ⥤ D).map f = f.app := rfl
 
 end CategoryTheory.DeltaFunctor

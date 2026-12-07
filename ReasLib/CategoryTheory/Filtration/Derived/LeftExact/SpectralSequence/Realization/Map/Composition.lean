@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Map.Definition
@@ -24,7 +18,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -36,7 +30,7 @@ namespace Realization.Map
 /-- Composite resolution and sequence morphisms preserve the outer associations. -/
 @[stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem compAssociationCompatible {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     FilteredComplex.Association.IsCompatible S.association U.association
@@ -46,7 +40,7 @@ theorem compAssociationCompatible {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The association component of a composite finite right-derived realization map. -/
 @[stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 noncomputable def compAssociationMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     FilteredComplex.Association.Hom S.association U.association
@@ -57,7 +51,7 @@ noncomputable def compAssociationMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Composite maps commute with the first-page comparison. -/
 @[stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem compPageOne {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     ∀ p q : ℤ,
@@ -68,7 +62,7 @@ theorem compPageOne {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Composite maps commute with the abutment comparison. -/
 @[stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem compTarget {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     ∀ k : ℤ,
@@ -81,7 +75,7 @@ theorem compTarget {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The composite of finite right-derived realization maps. -/
 @[stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 noncomputable def comp {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     Map (f ≫ g) S U where
@@ -93,7 +87,7 @@ noncomputable def comp {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The resolution component of a composite realization map is the composite resolution map. -/
 @[simp, stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem comp_resolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     (comp m n).resolutionMap = Resolution.Map.comp m.resolutionMap n.resolutionMap := sorry
@@ -101,7 +95,7 @@ theorem comp_resolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The filtered-model component of a composite realization map is the composite. -/
 @[simp, stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem comp_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     (comp m n).filteredMap = m.filteredMap ≫ n.filteredMap := sorry
@@ -109,7 +103,7 @@ theorem comp_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The spectral-sequence component of a composite realization map is the composite. -/
 @[simp, stacks 015W "composition of finite filtered right-derived spectral-sequence maps"]
 theorem comp_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     (comp m n).sequenceMap = m.sequenceMap ≫ n.sequenceMap := sorry
@@ -118,11 +112,11 @@ theorem comp_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
 association morphism. -/
 @[simp, stacks 015W "composite association component of finite filtered right-derived maps"]
 theorem comp_associationMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {S : Realization T K}
     {R : Realization T L} {U : Realization T M} (m : Map f S R) (n : Map g R U) :
     (comp m n).associationMap = compAssociationMap m n := sorry
 
 end Realization.Map
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

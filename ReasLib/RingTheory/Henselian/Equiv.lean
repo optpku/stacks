@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Henselian
@@ -41,12 +35,10 @@ namespace StrictHenselianLocalRing
 
 /-- A ring equivalence transports a strictly henselian local-ring structure to its target,
 possibly across universes. -/
-@[stacks 04GK "strictly henselian local rings under ring equivalence"]
 theorem of_ringEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     [StrictHenselianLocalRing R] (e : R ≃+* S) : StrictHenselianLocalRing S := sorry
 
 /-- Strict henselian local-ring structure is invariant under ring equivalence. -/
-@[stacks 04GK "strict henselianity and ring equivalence"]
 theorem iff_of_ringEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     (e : R ≃+* S) : StrictHenselianLocalRing R ↔ StrictHenselianLocalRing S := sorry
 

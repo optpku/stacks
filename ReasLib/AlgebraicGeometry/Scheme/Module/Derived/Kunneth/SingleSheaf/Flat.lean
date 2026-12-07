@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -64,14 +58,6 @@ variable [(RingedSpace.modulePullbackDerived
   (Limits.pullback.fst a b ≫ a).toShHom).OplaxMonoidal]
 variable [MonoidalCategory (Tensor.globalSectionsDerived S.toRingedSpace)]
 variable [(GlobalSections.functor S.toRingedSpace).LaxMonoidal]
-
-/-- Relative flatness of two module sheaves makes their canonical derived-to-underived
-external tensor comparison invertible. -/
-instance externalTensorComparison_isIso
-    (F : X.Modules) (G : Y.Modules)
-    [SheafOfModules.IsFlatOver F a.toShHom]
-    [SheafOfModules.IsFlatOver G b.toShHom] :
-    IsIso (externalTensorComparison a b F G) := sorry
 
 /-- Over an affine base, the canonical degree-zero global Künneth morphism is invertible
 for relatively flat quasicoherent modules on compact schemes with affine diagonal. -/

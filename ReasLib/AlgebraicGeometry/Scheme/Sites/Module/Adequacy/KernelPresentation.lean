@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Cover.Open
@@ -51,8 +45,8 @@ variable (ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S))
 /-- Adequacy is equivalent to admitting quasicoherent kernel presentations after restriction to
 the members of an affine open cover. -/
 theorem iff_exists_affineOpenCover_kernelPresentation :
-    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        affineEvaluationUnderlying ℱ ↔
+    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        affineEvaluationBundled ℱ ↔
       ∃ 𝒰 : S.AffineOpenCover, ∀ i : 𝒰.I₀,
         HasQuasicoherentKernelPresentation
           ((@RingedSite.Hom.modulePullback _ _
@@ -63,8 +57,8 @@ theorem iff_exists_affineOpenCover_kernelPresentation :
 /-- Adequacy is equivalent to admitting quasicoherent kernel presentations after pullback along
 every member of some `τ`-cover. -/
 theorem iff_exists_cover_kernelPresentation :
-    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        affineEvaluationUnderlying ℱ ↔
+    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        affineEvaluationBundled ℱ ↔
       ∃ 𝒰 : SemiRepresentableFamily.Over.{u} S,
         SemiRepresentableFamily.Over.IsCovering τ.precoverage 𝒰 ∧
           ∀ i : 𝒰.index,
@@ -77,13 +71,13 @@ theorem iff_exists_cover_kernelPresentation :
 /-- Adequacy is equivalent to becoming adequate after pullback along every member of some
 `τ`-cover. -/
 theorem iff_exists_cover_pullback :
-    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        affineEvaluationUnderlying ℱ ↔
+    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        affineEvaluationBundled ℱ ↔
       ∃ 𝒰 : SemiRepresentableFamily.Over.{u} S,
         SemiRepresentableFamily.Over.IsCovering τ.precoverage 𝒰 ∧
           ∀ i : 𝒰.index,
-            SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-              affineEvaluationUnderlying
+            SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+              affineEvaluationBundled
               ((@RingedSite.Hom.modulePullback _ _
                 (StandardTopology.Big.pullbackRingedHom τ (𝒰.obj i).hom)
                 (StandardTopology.Big.pullbackRingedHom_modulePushforward_isRightAdjoint
@@ -92,8 +86,8 @@ theorem iff_exists_cover_pullback :
 /-- Adequacy is equivalent to admitting a quasicoherent kernel presentation after pullback to
 every affine scheme over the base. -/
 theorem iff_forall_affine_kernelPresentation :
-    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        affineEvaluationUnderlying ℱ ↔
+    SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        affineEvaluationBundled ℱ ↔
       ∀ (U : Over S) [IsAffine U.left],
         HasQuasicoherentKernelPresentation
           ((@RingedSite.Hom.modulePullback _ _

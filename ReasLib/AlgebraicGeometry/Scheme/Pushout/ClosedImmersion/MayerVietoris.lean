@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
@@ -66,22 +60,38 @@ def fromProduct :
 structure module. -/
 theorem toProduct_fst :
     toProduct i j ≫ Limits.prod.fst =
-      SheafOfModules.unitToPushforwardObjUnit (pushout.inl i j).toRingCatSheafHom := sorry
+      SheafOfModules.unitToPushforwardObjUnit (pushout.inl i j).toRingCatSheafHom := by
+  change (Limits.prod.lift _ _ ≫ Limits.prod.fst) = _
+  rw [Limits.prod.lift_fst]
 
 /-- The second component of `toProduct` is the canonical map to the second
 pushed-forward structure module. -/
 theorem toProduct_snd :
     toProduct i j ≫ Limits.prod.snd =
-      SheafOfModules.unitToPushforwardObjUnit (pushout.inr i j).toRingCatSheafHom := sorry
+      SheafOfModules.unitToPushforwardObjUnit (pushout.inr i j).toRingCatSheafHom := by
+  change (Limits.prod.lift _ _ ≫ Limits.prod.snd) = _
+  rw [Limits.prod.lift_snd]
 
 /-- Restricting `fromProduct` to its first summand gives `leftToCommon`. -/
 theorem inl_fromProduct :
-    Limits.prod.lift (𝟙 _) 0 ≫ fromProduct i j = leftToCommon i j := sorry
+    Limits.prod.lift (𝟙 _) 0 ≫ fromProduct i j = leftToCommon i j := by
+  rw [fromProduct]
+  change _ ≫ (_ - _) = _
+  rw [Preadditive.comp_sub]
+  rw [← Category.assoc, ← Category.assoc]
+  rw [Limits.prod.lift_fst, Limits.prod.lift_snd]
+  simp
 
 /-- Restricting `fromProduct` to its second summand gives the negative of
 `rightToCommon`. -/
 theorem inr_fromProduct :
-    Limits.prod.lift 0 (𝟙 _) ≫ fromProduct i j = -rightToCommon i j := sorry
+    Limits.prod.lift 0 (𝟙 _) ≫ fromProduct i j = -rightToCommon i j := by
+  rw [fromProduct]
+  change _ ≫ (_ - _) = _
+  rw [Preadditive.comp_sub]
+  rw [← Category.assoc, ← Category.assoc]
+  rw [Limits.prod.lift_fst, Limits.prod.lift_snd]
+  simp
 
 /-- On sections, `leftToCommon` is the composite of pushforward of the structure map
 with the canonical comparison for composition. -/
@@ -90,7 +100,8 @@ theorem leftToCommon_app (U : (pushout i j).Opens) :
       ((Scheme.Modules.pushforward (pushout.inl i j)).map
           (SheafOfModules.unitToPushforwardObjUnit i.toRingCatSheafHom)).app U ≫
         ((Scheme.Modules.pushforwardComp i (pushout.inl i j)).hom.app
-          (SheafOfModules.unit Z.ringCatSheaf)).app U := sorry
+          (SheafOfModules.unit Z.ringCatSheaf)).app U := by
+  rfl
 
 /-- On sections, `rightToCommon` is the composite of pushforward of the structure map,
 the comparison for composition, and transport along `common_eq`. -/
@@ -101,10 +112,32 @@ theorem rightToCommon_app (U : (pushout i j).Opens) :
         ((Scheme.Modules.pushforwardComp j (pushout.inr i j)).hom.app
           (SheafOfModules.unit Z.ringCatSheaf)).app U ≫
         ((Scheme.Modules.pushforwardCongr (common_eq i j)).inv.app
-          (SheafOfModules.unit Z.ringCatSheaf)).app U := sorry
+          (SheafOfModules.unit Z.ringCatSheaf)).app U := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The two maps in the structure-sheaf Mayer–Vietoris sequence compose to zero. -/
-theorem toProduct_comp_fromProduct : toProduct i j ≫ fromProduct i j = 0 := sorry
+theorem toProduct_comp_fromProduct : toProduct i j ≫ fromProduct i j = 0 := by
+  rw [fromProduct]
+  change _ ≫ (_ - _) = _
+  rw [Preadditive.comp_sub, ← Category.assoc, ← Category.assoc,
+    toProduct_fst, toProduct_snd, sub_eq_zero]
+  apply (SheafOfModules.unitHomEquiv ((common i j).pushforwardStructureModule)).injective
+  ext U
+  change Scheme.Modules.Hom.app (X := pushout i j)
+      (SheafOfModules.unitToPushforwardObjUnit
+        (pushout.inl i j).toRingCatSheafHom ≫ leftToCommon i j) U.unop
+          (1 : (pushout i j).ringCatSheaf.obj.obj U) =
+    Scheme.Modules.Hom.app (X := pushout i j)
+      (SheafOfModules.unitToPushforwardObjUnit
+        (pushout.inr i j).toRingCatSheafHom ≫ rightToCommon i j) U.unop
+          (1 : (pushout i j).ringCatSheaf.obj.obj U)
+  simp only [Scheme.Modules.Hom.comp_app, leftToCommon_app, rightToCommon_app,
+    Scheme.Modules.pushforward_map_app, Scheme.Modules.pushforwardComp_hom_app_app,
+    Scheme.Modules.pushforwardCongr_inv_app_app, AddCommGrpCat.comp_apply]
+  change i.app _ ((pushout.inl i j).app _ 1) =
+    Z.presheaf.map _ (j.app _ ((pushout.inr i j).app _ 1))
+  simp only [map_one]
 
 /-- The structure-sheaf Mayer–Vietoris short complex of the pushout of two closed
 immersions. -/
@@ -113,11 +146,13 @@ def structureSheafShortComplex : ShortComplex (pushout i j).Modules :=
 
 /-- The first map of `structureSheafShortComplex` is `toProduct`. -/
 theorem structureSheafShortComplex_f :
-    (structureSheafShortComplex i j).f = toProduct i j := sorry
+    (structureSheafShortComplex i j).f = toProduct i j := by
+  rfl
 
 /-- The second map of `structureSheafShortComplex` is `fromProduct`. -/
 theorem structureSheafShortComplex_g :
-    (structureSheafShortComplex i j).g = fromProduct i j := sorry
+    (structureSheafShortComplex i j).g = fromProduct i j := by
+  rfl
 
 /-- The structure-sheaf Mayer–Vietoris complex of the pushout of two closed immersions
 is short exact. -/

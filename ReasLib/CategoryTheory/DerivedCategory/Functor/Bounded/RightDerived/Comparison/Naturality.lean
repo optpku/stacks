@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Degree.Naturality
@@ -62,20 +56,22 @@ theorem map_app
     (map τ i).app X =
       (DerivedCategory.Plus.homologyFunctor B i).map
         (τ.app
-          ((DerivedCategory.Plus.singleFunctor.fromHomotopy A 0).obj X)) := sorry
+          ((DerivedCategory.Plus.singleFunctor.fromHomotopy A 0).obj X)) := rfl
 
 /-- Localization-model degree maps preserve identity transformations. -/
 @[simp]
 theorem map_id
     (RF : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B) (i : ℤ) :
-    map (𝟙 RF) i = 𝟙 ((modelFunctor i).obj RF) := sorry
+    map (𝟙 RF) i = 𝟙 ((modelFunctor i).obj RF) :=
+  (modelFunctor i).map_id RF
 
 /-- Localization-model degree maps preserve composition. -/
 @[simp]
 theorem map_comp
     {RF RG RH : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (τ : RF ⟶ RG) (σ : RG ⟶ RH) (i : ℤ) :
-    map (τ ≫ σ) i = map τ i ≫ map σ i := sorry
+    map (τ ≫ σ) i = map τ i ≫ map σ i :=
+  (modelFunctor i).map_comp τ σ
 
 /-- An isomorphism of right-derived models acts on localization-model degree
 functors. -/
@@ -92,7 +88,7 @@ the induced localization-model degree map. -/
 theorem mapIso_hom
     {RF RG : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (e : RF ≅ RG) (i : ℤ) :
-    (mapIso e i).hom = map e.hom i := sorry
+    (mapIso e i).hom = map e.hom i := rfl
 
 /-- The inverse transformation of a localization-model degree isomorphism is
 the induced localization-model degree map. -/
@@ -100,7 +96,7 @@ the induced localization-model degree map. -/
 theorem mapIso_inv
     {RF RG : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (e : RF ≅ RG) (i : ℤ) :
-    (mapIso e i).inv = map e.inv i := sorry
+    (mapIso e i).inv = map e.inv i := rfl
 
 /-- The localization-model comparison is natural in the chosen right-derived
 model. -/
@@ -110,12 +106,30 @@ noncomputable def iso (i : ℤ) :
       RightDerived.degree.modelFunctor i where
   hom :=
     { app := fun RF ↦ (RightDerived.degree.fromHomotopyIso RF i).hom
-      naturality := sorry }
+      naturality := by
+        intro RF RG τ
+        ext X
+        let H := DerivedCategory.Plus.homologyFunctor B i
+        let e := DerivedCategory.Plus.singleFunctor.fromHomotopy.iso A 0
+        change H.map (τ.app _) ≫ H.map (RG.map (e.hom.app X)) =
+          H.map (RF.map (e.hom.app X)) ≫ H.map (τ.app _)
+        rw [← H.map_comp, ← H.map_comp, τ.naturality] }
   inv :=
     { app := fun RF ↦ (RightDerived.degree.fromHomotopyIso RF i).inv
-      naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      naturality := by
+        intro RF RG τ
+        ext X
+        let H := DerivedCategory.Plus.homologyFunctor B i
+        let e := DerivedCategory.Plus.singleFunctor.fromHomotopy.iso A 0
+        change H.map (τ.app _) ≫ H.map (RG.map (e.inv.app X)) =
+          H.map (RF.map (e.inv.app X)) ≫ H.map (τ.app _)
+        rw [← H.map_comp, ← H.map_comp, τ.naturality] }
+  hom_inv_id := by
+    ext RF X
+    exact Iso.hom_inv_id_app (RightDerived.degree.fromHomotopyIso RF i) X
+  inv_hom_id := by
+    ext RF X
+    exact Iso.inv_hom_id_app (RightDerived.degree.fromHomotopyIso RF i) X
 
 /-- The component of the natural model comparison is the original pointwise
 comparison isomorphism. -/
@@ -123,7 +137,9 @@ comparison isomorphism. -/
 theorem iso_app
     (RF : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B) (i : ℤ) :
     (iso (A := A) (B := B) i).app RF =
-      RightDerived.degree.fromHomotopyIso RF i := sorry
+      RightDerived.degree.fromHomotopyIso RF i := by
+  apply Iso.ext
+  rfl
 
 namespace iso
 
@@ -135,7 +151,8 @@ theorem hom_naturality
     (τ : RF ⟶ RG) (i : ℤ) :
     map τ i ≫ (RightDerived.degree.fromHomotopyIso RG i).hom =
       (RightDerived.degree.fromHomotopyIso RF i).hom ≫
-        RightDerived.degree.map τ i := sorry
+        RightDerived.degree.map τ i :=
+  (iso (A := A) (B := B) i).hom.naturality τ
 
 /-- The inverse model comparison commutes with transformations of
 right-derived models. -/
@@ -145,7 +162,8 @@ theorem inv_naturality
     (τ : RF ⟶ RG) (i : ℤ) :
     RightDerived.degree.map τ i ≫
         (RightDerived.degree.fromHomotopyIso RG i).inv =
-      (RightDerived.degree.fromHomotopyIso RF i).inv ≫ map τ i := sorry
+      (RightDerived.degree.fromHomotopyIso RF i).inv ≫ map τ i :=
+  (iso (A := A) (B := B) i).inv.naturality τ
 
 /-- Componentwise forward naturality of the right-derived model comparison. -/
 @[reassoc (attr := simp)]
@@ -155,7 +173,8 @@ theorem hom_naturality_app
     (map τ i).app X ≫
         (RightDerived.degree.fromHomotopyIso RG i).hom.app X =
       (RightDerived.degree.fromHomotopyIso RF i).hom.app X ≫
-        (RightDerived.degree.map τ i).app X := sorry
+        (RightDerived.degree.map τ i).app X :=
+  congrArg (fun α ↦ α.app X) (hom_naturality τ i)
 
 /-- Componentwise inverse naturality of the right-derived model comparison. -/
 @[reassoc (attr := simp)]
@@ -165,7 +184,8 @@ theorem inv_naturality_app
     (RightDerived.degree.map τ i).app X ≫
         (RightDerived.degree.fromHomotopyIso RG i).inv.app X =
       (RightDerived.degree.fromHomotopyIso RF i).inv.app X ≫
-        (map τ i).app X := sorry
+        (map τ i).app X :=
+  congrArg (fun α ↦ α.app X) (inv_naturality τ i)
 
 end iso
 

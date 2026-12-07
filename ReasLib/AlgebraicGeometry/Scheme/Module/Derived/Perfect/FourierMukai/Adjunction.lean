@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Perfect.FourierMukai
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.FourierMukai.LeftAdjoint
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Gorenstein
@@ -280,5 +275,128 @@ instance instIsLeftAdjoint_perfectNoetherian_dualKernel
     (perfectNoetherian g f (perfectLeftKernel f g H K hK a aAdjunction)).IsLeftAdjoint where
   exists_rightAdjoint := ⟨perfectNoetherian f g K,
     perfectNoetherian_leftAdjunction f g H K hK a aAdjunction⟩
+
+/-! The following specializations use the existing concrete closed owner for the K-flat
+tensor. In particular, the dual is the actual K-injective sheaf RHom into `𝒪`, rather than
+an internal Hom supplied by the caller. The tensor/localization hypotheses remain explicit:
+the deferred localization theorem must not be used to select monoidal data. -/
+
+/-- The specified right kernel with the actual sheaf RHom closed owner. -/
+noncomputable abbrev perfectRightKernelCanonical
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [IsProper g] [Flat g]
+    [AlgebraicGeometry.Gorenstein f]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh X)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn f ⊣ a) :
+    @RingedSpace.ModuleDerived.Perfect (Limits.pullback g f).toRingedSpace :=
+  perfectRightKernel f g
+    (RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+      (Limits.pullback f g).toRingedSpace) K hK a aAdjunction
+
+/-- The specified left kernel with the actual sheaf RHom closed owner. -/
+noncomputable abbrev perfectLeftKernelCanonical
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [Flat f] [IsProper g]
+    [AlgebraicGeometry.Gorenstein g]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh Y)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn g ⊣ a) :
+    @RingedSpace.ModuleDerived.Perfect (Limits.pullback g f).toRingedSpace :=
+  perfectLeftKernel f g
+    (RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+      (Limits.pullback f g).toRingedSpace) K hK a aAdjunction
+
+/-- The right kernel is the swap-pullback of `Lpr₁* ω ⊗ RHom(K, 𝒪)` for the
+specified K-flat derived tensor. -/
+theorem perfectRightKernelCanonical_obj
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [IsProper g] [Flat g]
+    [AlgebraicGeometry.Gorenstein f]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh X)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn f ⊣ a) :
+    (perfectRightKernelCanonical f g K hK a aAdjunction).obj =
+      (RingedSpace.modulePullbackDerived
+        (Limits.pullbackSymmetry g f).hom.toShHom).obj
+        (MonoidalCategory.tensorObj
+          ((Scheme.DerivedQCoh.pullback (Limits.pullback.fst f g)).obj
+            (Scheme.DerivedQCoh.relativeDualizingComplex f a aAdjunction)).obj
+          ((RingedSpace.ModuleDerived.InternalHom.targetFunctor
+            (Limits.pullback f g).toRingedSpace K.obj).obj
+            (Scheme.DerivedQCoh.structureSheaf (Limits.pullback f g)).obj)) := rfl
+
+/-- The left kernel is the swap-pullback of `RHom(K, 𝒪) ⊗ Lpr₂* ω`. By the
+symmetry of the specified K-flat tensor this is the left kernel of 0FYY (4). -/
+theorem perfectLeftKernelCanonical_obj
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [Flat f] [IsProper g]
+    [AlgebraicGeometry.Gorenstein g]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh Y)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn g ⊣ a) :
+    (perfectLeftKernelCanonical f g K hK a aAdjunction).obj =
+      (RingedSpace.modulePullbackDerived
+        (Limits.pullbackSymmetry g f).hom.toShHom).obj
+        (MonoidalCategory.tensorObj
+          ((RingedSpace.ModuleDerived.InternalHom.targetFunctor
+            (Limits.pullback f g).toRingedSpace K.obj).obj
+            (Scheme.DerivedQCoh.structureSheaf (Limits.pullback f g)).obj)
+          ((Scheme.DerivedQCoh.pullback (Limits.pullback.snd f g)).obj
+            (Scheme.DerivedQCoh.relativeDualizingComplex g a aAdjunction)).obj) := rfl
+
+/-- The right adjunction specialized to the actual sheaf RHom, with the remaining
+K-flat tensor/localization proof boundaries explicit. -/
+theorem perfectNoetherian_rightAdjunction_canonical
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [IsProper g] [Flat g]
+    [AlgebraicGeometry.Gorenstein f]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh X)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn f ⊣ a) :
+    Nonempty (perfectNoetherian f g K ⊣
+      perfectNoetherian g f (perfectRightKernelCanonical f g K hK a aAdjunction)) :=
+  perfectNoetherian_rightAdjunction f g
+    (RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+      (Limits.pullback f g).toRingedSpace) K hK a aAdjunction
+
+/-- The left adjunction specialized to the actual sheaf RHom, with the remaining
+K-flat tensor/localization proof boundaries explicit. -/
+theorem perfectNoetherian_leftAdjunction_canonical
+    {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    [IsNoetherian S] [IsProper f] [Flat f] [IsProper g]
+    [AlgebraicGeometry.Gorenstein g]
+    [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
+    [TensorDescends (Limits.pullback f g).toRingedSpace]
+    [IsLocalization (Limits.pullback f g).toRingedSpace]
+    (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
+    (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
+    (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh Y)
+    (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn g ⊣ a) :
+    Nonempty (perfectNoetherian g f (perfectLeftKernelCanonical f g K hK a aAdjunction) ⊣
+      perfectNoetherian f g K) :=
+  perfectNoetherian_leftAdjunction f g
+    (RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+      (Limits.pullback f g).toRingedSpace) K hK a aAdjunction
 
 end AlgebraicGeometry.Scheme.FourierMukai

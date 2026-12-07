@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.AlternativeFiltrations.Realization
@@ -34,13 +28,14 @@ variable {E : Type u₃} [Category.{v₃} E]
 
 namespace Second
 
-variable [HasInjectiveResolutions A]
+variable [HasInjectiveResolutions A] [HasDerivedCategory.{w} A]
 
 /-- A comparison from a canonical-truncation realization to the second standard
 Cartan--Eilenberg spectral sequence. -/
 @[stacks 015X "second Cartan-Eilenberg spectral-sequence comparison"]
 structure Comparison
     (T : A ⥤ B) [T.Additive] [PreservesFiniteLimits T]
+    [T.PreservesMonomorphisms] [Functor.RightDerived.KInjective.HasDerived T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     (Q : HomotopyCategory.Plus A ⥤ E)
@@ -56,7 +51,7 @@ structure Comparison
   gradedPieceComparisons :
     HomologicalComplex₂.Second.GradedPiece.Comparisons (I.mapBicomplex T)
   /-- The morphism from the alternative spectral sequence to the standard one. -/
-  comparison : alternative.sequence ⟶ standard.sequence
+  comparison : alternative.sequence ⟶ SpectralSequence.Page.Two.ofZero standard.sequence
   /-- The comparison commutes with the canonical second-page derived-functor identifications. -/
   pageTwoCommSq : ∀ (p : ℕ) (q : ℤ),
     CommSq
@@ -65,8 +60,8 @@ structure Comparison
       (CochainComplex.CartanEilenbergResolution.Second.Association.pageTwoIso
         I T standard.association gradedPieceComparisons p q).hom
       (𝟙 _)
-  /-- The comparison is an isomorphism on every page from page one onward. -/
-  isIsoFromPageOne : comparison.IsIsoFrom 1 zero_le_one
+  /-- The comparison is an isomorphism on every page from page two onward. -/
+  isIsoFromPageTwo : comparison.IsIsoFrom 2 le_rfl
 
 namespace Comparison
 
@@ -74,6 +69,7 @@ namespace Comparison
 @[stacks 015X "second-page comparison map computation"]
 theorem pageTwo_map_eq
     {T : A ⥤ B} [T.Additive] [PreservesFiniteLimits T]
+    [T.PreservesMonomorphisms] [Functor.RightDerived.KInjective.HasDerived T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     {Q : HomotopyCategory.Plus A ⥤ E}
@@ -89,6 +85,7 @@ theorem pageTwo_map_eq
 @[stacks 015X "inverse transport for the second-page comparison"]
 theorem pageTwo_inv_naturality
     {T : A ⥤ B} [T.Additive] [PreservesFiniteLimits T]
+    [T.PreservesMonomorphisms] [Functor.RightDerived.KInjective.HasDerived T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     {Q : HomotopyCategory.Plus A ⥤ E}
@@ -103,11 +100,12 @@ theorem pageTwo_inv_naturality
 end Comparison
 
 /-- Lemma 13.26.15 (`015X`): the canonical-truncation spectral sequence has a comparison with
-the second standard Cartan--Eilenberg spectral sequence that is an isomorphism from page one
+the second standard Cartan--Eilenberg spectral sequence that is an isomorphism from page two
 onward. -/
 @[stacks 015X "comparison with the second Cartan-Eilenberg spectral sequence"]
 theorem comparison
     (T : A ⥤ B) [T.Additive] [PreservesFiniteLimits T]
+    [T.PreservesMonomorphisms] [Functor.RightDerived.KInjective.HasDerived T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     (Q : HomotopyCategory.Plus A ⥤ E)

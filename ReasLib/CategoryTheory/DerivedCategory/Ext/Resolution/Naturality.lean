@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Ext.Resolution.Computation
@@ -46,7 +40,13 @@ theorem homAddEquiv_symm_naturality_left
     (f : M' ⟶ M)
     (α : DerivedCategory.Qh.obj M ⟶ DerivedCategory.Qh.obj ((KQ).obj I)) :
     (homAddEquiv M' I).symm (DerivedCategory.Qh.map f ≫ α) =
-      f ≫ (homAddEquiv M I).symm α := sorry
+      f ≫ (homAddEquiv M I).symm α := by
+  apply (homAddEquiv M' I).injective
+  rw [AddEquiv.apply_symm_apply]
+  change _ = DerivedCategory.Qh.map (f ≫ (homAddEquiv M I).symm α)
+  rw [Functor.map_comp]
+  change _ = DerivedCategory.Qh.map f ≫ (homAddEquiv M I) ((homAddEquiv M I).symm α)
+  rw [AddEquiv.apply_symm_apply]
 
 /-- Stacks 070I: the inverse K-injective Hom equivalence is covariantly natural in its
 K-injective target. -/
@@ -57,7 +57,13 @@ theorem homAddEquiv_symm_naturality_right
     (α : DerivedCategory.Qh.obj M ⟶ DerivedCategory.Qh.obj ((KQ).obj I))
     (g : (KQ).obj I ⟶ (KQ).obj J) :
     (homAddEquiv M J).symm (α ≫ DerivedCategory.Qh.map g) =
-      (homAddEquiv M I).symm α ≫ g := sorry
+      (homAddEquiv M I).symm α ≫ g := by
+  apply (homAddEquiv M J).injective
+  rw [AddEquiv.apply_symm_apply]
+  change _ = DerivedCategory.Qh.map ((homAddEquiv M I).symm α ≫ g)
+  rw [Functor.map_comp]
+  change _ = (homAddEquiv M I) ((homAddEquiv M I).symm α) ≫ DerivedCategory.Qh.map g
+  rw [AddEquiv.apply_symm_apply]
 
 end IsKInjective
 
@@ -74,7 +80,13 @@ theorem homAddEquiv_symm_naturality_left
     (f : (KQ).obj P ⟶ (KQ).obj P')
     (α : DerivedCategory.Qh.obj ((KQ).obj P') ⟶ DerivedCategory.Qh.obj K) :
     (homAddEquiv P K).symm (DerivedCategory.Qh.map f ≫ α) =
-      f ≫ (homAddEquiv P' K).symm α := sorry
+      f ≫ (homAddEquiv P' K).symm α := by
+  apply (homAddEquiv P K).injective
+  rw [AddEquiv.apply_symm_apply]
+  change _ = DerivedCategory.Qh.map (f ≫ (homAddEquiv P' K).symm α)
+  rw [Functor.map_comp]
+  change _ = DerivedCategory.Qh.map f ≫ (homAddEquiv P' K) ((homAddEquiv P' K).symm α)
+  rw [AddEquiv.apply_symm_apply]
 
 /-- Stacks 064B: the inverse K-projective Hom equivalence is covariantly natural in its target. -/
 @[stacks 064B "inverse K-projective Hom naturality in the target"]
@@ -83,7 +95,13 @@ theorem homAddEquiv_symm_naturality_right
     (α : DerivedCategory.Qh.obj ((KQ).obj P) ⟶ DerivedCategory.Qh.obj K)
     (g : K ⟶ K') :
     (homAddEquiv P K').symm (α ≫ DerivedCategory.Qh.map g) =
-      (homAddEquiv P K).symm α ≫ g := sorry
+      (homAddEquiv P K).symm α ≫ g := by
+  apply (homAddEquiv P K').injective
+  rw [AddEquiv.apply_symm_apply]
+  change _ = DerivedCategory.Qh.map ((homAddEquiv P K).symm α ≫ g)
+  rw [Functor.map_comp]
+  change _ = (homAddEquiv P K) ((homAddEquiv P K).symm α) ≫ DerivedCategory.Qh.map g
+  rw [AddEquiv.apply_symm_apply]
 
 end IsKProjective
 
@@ -97,7 +115,8 @@ theorem shiftAddEquiv_naturality_left
     {X X' Y : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     shiftAddEquiv X' Y i (Q.map f ≫ α) =
-      Q.map f ≫ shiftAddEquiv X Y i α := sorry
+      Q.map f ≫ shiftAddEquiv X Y i α := by
+  simp [shiftAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: `shiftAddEquiv` is covariantly natural in the target complex. -/
 @[stacks 06XR "target naturality of the derived shift comparison"]
@@ -105,7 +124,9 @@ theorem shiftAddEquiv_naturality_right
     {X Y Y' : CochainComplex 𝒜 ℤ} (g : Y ⟶ Y') (i : ℤ)
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     shiftAddEquiv X Y' i (α ≫ (Q.map g)⟦i⟧') =
-      shiftAddEquiv X Y i α ≫ Q.map (g⟦i⟧') := sorry
+      shiftAddEquiv X Y i α ≫ Q.map (g⟦i⟧') := by
+  simpa [shiftAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc] using
+    congrArg (fun k ↦ α ≫ k) ((Q.commShiftIso i).inv.naturality g)
 
 /-- Stacks 06XR: the inverse derived shift comparison is contravariantly natural in the source.
 -/
@@ -114,7 +135,8 @@ theorem shiftAddEquiv_symm_naturality_left
     {X X' Y : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     (shiftAddEquiv X' Y i).symm (Q.map f ≫ α) =
-      Q.map f ≫ (shiftAddEquiv X Y i).symm α := sorry
+      Q.map f ≫ (shiftAddEquiv X Y i).symm α := by
+  simp [shiftAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: the inverse derived shift comparison is covariantly natural in the target.
 -/
@@ -123,7 +145,9 @@ theorem shiftAddEquiv_symm_naturality_right
     {X Y Y' : CochainComplex 𝒜 ℤ} (g : Y ⟶ Y') (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     (shiftAddEquiv X Y' i).symm (α ≫ Q.map (g⟦i⟧')) =
-      (shiftAddEquiv X Y i).symm α ≫ (Q.map g)⟦i⟧' := sorry
+      (shiftAddEquiv X Y i).symm α ≫ (Q.map g)⟦i⟧' := by
+  simpa [shiftAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc] using
+    congrArg (fun k ↦ α ≫ k) ((Q.commShiftIso i).hom.naturality g)
 
 /-! ### Homotopy-category shift comparison -/
 
@@ -134,7 +158,8 @@ theorem shiftedHomAddEquiv_naturality_left
     (α : (KQ).obj X ⟶ (KQ).obj (Y⟦i⟧)) :
     shiftedHomAddEquiv X' Y i
         ((HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ α) =
-      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ shiftedHomAddEquiv X Y i α := sorry
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ shiftedHomAddEquiv X Y i α := by
+  simp [shiftedHomAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: `shiftedHomAddEquiv` is covariantly natural in the target complex. -/
 @[stacks 06XR "target naturality of the homotopy shift comparison"]
@@ -144,7 +169,9 @@ theorem shiftedHomAddEquiv_naturality_right
     shiftedHomAddEquiv X Y' i
         (α ≫ (HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧')) =
       shiftedHomAddEquiv X Y i α ≫
-        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧' := sorry
+        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧' := by
+  simpa [shiftedHomAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc] using
+    congrArg (fun k ↦ α ≫ k) (((HomotopyCategory.quotient 𝒜 (up ℤ)).commShiftIso i).hom.naturality g)
 
 /-- Stacks 06XR: the inverse homotopy shift comparison is contravariantly natural in the source.
 -/
@@ -155,7 +182,8 @@ theorem shiftedHomAddEquiv_symm_naturality_left
     (shiftedHomAddEquiv X' Y i).symm
         (((HomotopyCategory.quotient 𝒜 (up ℤ)).map f) ≫ α) =
       ((HomotopyCategory.quotient 𝒜 (up ℤ)).map f) ≫
-        (shiftedHomAddEquiv X Y i).symm α := sorry
+        (shiftedHomAddEquiv X Y i).symm α := by
+  simp [shiftedHomAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: the inverse homotopy shift comparison is covariantly natural in the target.
 -/
@@ -166,7 +194,9 @@ theorem shiftedHomAddEquiv_symm_naturality_right
     (shiftedHomAddEquiv X Y' i).symm
         (α ≫ ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧') =
       (shiftedHomAddEquiv X Y i).symm α ≫
-        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧')) := sorry
+        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧')) := by
+  simpa [shiftedHomAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc] using
+    congrArg (fun k ↦ α ≫ k) (((HomotopyCategory.quotient 𝒜 (up ℤ)).commShiftIso i).inv.naturality g)
 
 end Resolution
 
@@ -182,7 +212,8 @@ theorem resolutionAddEquiv_naturality_left
     (I : InjectiveResolution Y) {X X' : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     resolutionAddEquiv I X' i (Q.map f ≫ α) =
-      Q.map f ≫ resolutionAddEquiv I X i α := sorry
+      Q.map f ≫ resolutionAddEquiv I X i α := by
+  simp [resolutionAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: inverse source naturality for injective resolution transport. -/
 @[stacks 06XR "inverse source naturality of injective resolution transport"]
@@ -190,7 +221,8 @@ theorem resolutionAddEquiv_symm_naturality_left
     (I : InjectiveResolution Y) {X X' : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (β : Q.obj X ⟶ Q.obj (I⟦i⟧)) :
     (resolutionAddEquiv I X' i).symm (Q.map f ≫ β) =
-      Q.map f ≫ (resolutionAddEquiv I X i).symm β := sorry
+      Q.map f ≫ (resolutionAddEquiv I X i).symm β := by
+  simp [resolutionAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: the injective homotopy transport is contravariantly natural in the source. -/
 @[stacks 06XR "source naturality of injective homotopy transport"]
@@ -198,7 +230,12 @@ theorem homotopyAddEquiv_naturality_left
     (I : InjectiveResolution Y) {X X' : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (I⟦i⟧)) :
     homotopyAddEquiv I X' i (Q.map f ≫ α) =
-      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ homotopyAddEquiv I X i α := sorry
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ homotopyAddEquiv I X i α := by
+  apply (homotopyAddEquiv I X' i).symm.injective
+  change _ = DerivedCategory.Qh.map (_ ≫ _)
+  rw [AddEquiv.symm_apply_apply, Functor.map_comp]
+  change _ = Q.map f ≫ (homotopyAddEquiv I X i).symm (homotopyAddEquiv I X i α)
+  rw [AddEquiv.symm_apply_apply]
 
 /-- Stacks 06XR: inverse source naturality for injective homotopy transport. -/
 @[stacks 06XR "inverse source naturality of injective homotopy transport"]
@@ -207,7 +244,10 @@ theorem homotopyAddEquiv_symm_naturality_left
     (β : (KQ).obj X ⟶ (KQ).obj (I⟦i⟧)) :
     (homotopyAddEquiv I X' i).symm
         ((HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ β) =
-      Q.map f ≫ (homotopyAddEquiv I X i).symm β := sorry
+      Q.map f ≫ (homotopyAddEquiv I X i).symm β := by
+  change DerivedCategory.Qh.map (_ ≫ _) = _
+  rw [Functor.map_comp]
+  rfl
 
 /-- Stacks 06XR: compatible maps of injective resolutions commute with target transport.
 
@@ -221,7 +261,11 @@ theorem resolutionAddEquiv_naturality_right
     (hι : I.ι ≫ h = g ≫ J.ι) (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     resolutionAddEquiv J X i (α ≫ Q.map (g⟦i⟧')) =
-      resolutionAddEquiv I X i α ≫ Q.map (h⟦i⟧') := sorry
+      resolutionAddEquiv I X i α ≫ Q.map (h⟦i⟧') := by
+  simp only [resolutionAddEquiv_apply, Category.assoc, ← Q.map_comp, ← Functor.map_comp]
+  rw [← hι]
+  erw [Functor.map_comp, Functor.map_comp, Category.assoc]
+  rfl
 
 /-- Stacks 06XR: inverse target naturality for compatible injective resolution transports.
 
@@ -236,7 +280,9 @@ theorem resolutionAddEquiv_symm_naturality_right
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     (resolutionAddEquiv J X i).symm
         (resolutionAddEquiv I X i α ≫ Q.map (h⟦i⟧')) =
-      α ≫ Q.map (g⟦i⟧') := sorry
+      α ≫ Q.map (g⟦i⟧') := by
+  rw [← resolutionAddEquiv_naturality_right I J g h hι i α]
+  exact (resolutionAddEquiv J X i).symm_apply_apply _
 
 /-- Stacks 06XR: the injective homotopy transport is natural in a map of resolving complexes. -/
 @[stacks 06XR "target naturality of injective homotopy transport"]
@@ -247,7 +293,12 @@ theorem homotopyAddEquiv_naturality_right
     (α : Q.obj X ⟶ Q.obj (I⟦i⟧)) :
     homotopyAddEquiv J X i (α ≫ Q.map (h⟦i⟧')) =
       homotopyAddEquiv I X i α ≫
-        (HomotopyCategory.quotient 𝒜 (up ℤ)).map (h⟦i⟧') := sorry
+        (HomotopyCategory.quotient 𝒜 (up ℤ)).map (h⟦i⟧') := by
+  apply (homotopyAddEquiv J X i).symm.injective
+  change _ = DerivedCategory.Qh.map (_ ≫ _)
+  rw [AddEquiv.symm_apply_apply, Functor.map_comp]
+  change _ = (homotopyAddEquiv I X i).symm (homotopyAddEquiv I X i α) ≫ Q.map (h⟦i⟧')
+  rw [AddEquiv.symm_apply_apply]
 
 /-- Stacks 06XR: inverse target naturality for compatible injective homotopy transports. -/
 @[stacks 06XR "inverse target naturality of injective homotopy transport"]
@@ -259,7 +310,9 @@ theorem homotopyAddEquiv_symm_naturality_right
     (homotopyAddEquiv J X i).symm
         (homotopyAddEquiv I X i α ≫
           (HomotopyCategory.quotient 𝒜 (up ℤ)).map (h⟦i⟧')) =
-      α ≫ Q.map (h⟦i⟧') := sorry
+      α ≫ Q.map (h⟦i⟧') := by
+  rw [← homotopyAddEquiv_naturality_right I J h i α]
+  exact (homotopyAddEquiv J X i).symm_apply_apply _
 
 /-- Stacks 06XR: the full injective-resolution Ext equivalence is source-natural. -/
 @[stacks 06XR "source naturality of injective Ext computation"]
@@ -267,7 +320,10 @@ theorem extAddEquiv_naturality_left
     (I : InjectiveResolution Y) {X X' : CochainComplex 𝒜 ℤ} (f : X' ⟶ X) (i : ℤ)
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     I.extAddEquiv X' i (Q.map f ≫ α) =
-      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ I.extAddEquiv X i α := sorry
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ I.extAddEquiv X i α := by
+  simp only [extAddEquiv_apply, Resolution.shiftAddEquiv_naturality_left,
+    resolutionAddEquiv_naturality_left, homotopyAddEquiv_naturality_left,
+    Resolution.shiftedHomAddEquiv_naturality_left]
 
 /-- Stacks 06XR: inverse source naturality for injective Ext computation. -/
 @[stacks 06XR "inverse source naturality of injective Ext computation"]
@@ -276,7 +332,9 @@ theorem extAddEquiv_symm_naturality_left
     (β : Ext⁽i⁾((KQ).obj X, (KQ).obj I)) :
     (I.extAddEquiv X' i).symm
         ((HomotopyCategory.quotient 𝒜 (up ℤ)).map f ≫ β) =
-      Q.map f ≫ (I.extAddEquiv X i).symm β := sorry
+      Q.map f ≫ (I.extAddEquiv X i).symm β := by
+  apply (I.extAddEquiv X' i).injective
+  rw [AddEquiv.apply_symm_apply, extAddEquiv_naturality_left, AddEquiv.apply_symm_apply]
 
 /-- Stacks 06XR: compatible maps of injective resolutions induce target-natural Ext computation. -/
 @[stacks 06XR "target naturality of injective Ext computation"]
@@ -288,7 +346,10 @@ theorem extAddEquiv_naturality_right
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     J.extAddEquiv X i (α ≫ (Q.map g)⟦i⟧') =
       I.extAddEquiv X i α ≫
-        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧' := sorry
+        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧' := by
+  simp only [extAddEquiv_apply, Resolution.shiftAddEquiv_naturality_right,
+    resolutionAddEquiv_naturality_right I J g h hι,
+    homotopyAddEquiv_naturality_right, Resolution.shiftedHomAddEquiv_naturality_right]
 
 /-- Stacks 06XR: inverse target naturality for compatible injective Ext computations. -/
 @[stacks 06XR "inverse target naturality of injective Ext computation"]
@@ -301,7 +362,9 @@ theorem extAddEquiv_symm_naturality_right
     (J.extAddEquiv X i).symm
         (I.extAddEquiv X i α ≫
           ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧') =
-      α ≫ (Q.map g)⟦i⟧' := sorry
+      α ≫ (Q.map g)⟦i⟧' := by
+  rw [← extAddEquiv_naturality_right I J g h hι i α]
+  exact (J.extAddEquiv X i).symm_apply_apply _
 
 /-- Stacks 06XR: Ext computations made with two injective resolutions of the same complex agree
 after transport along any compatible comparison map.  This identity specialization of
@@ -313,7 +376,8 @@ theorem extAddEquiv_comparison
     (hι : I.ι ≫ h = J.ι) (i : ℤ) (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     J.extAddEquiv X i α =
       I.extAddEquiv X i α ≫
-        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧' := sorry
+        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧' := by
+  simpa using extAddEquiv_naturality_right I J (𝟙 Y) h (by simpa using hι) i α
 
 /-- Stacks 06XR: inverse comparison invariance for injective Ext computation. -/
 @[stacks 06XR "inverse comparison invariance of injective Ext computation"]
@@ -323,7 +387,9 @@ theorem extAddEquiv_comparison_symm
     (hι : I.ι ≫ h = J.ι) (i : ℤ) (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     (J.extAddEquiv X i).symm
         (I.extAddEquiv X i α ≫
-          ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧') = α := sorry
+          ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h)⟦i⟧') = α := by
+  rw [← extAddEquiv_comparison I J h hι i α]
+  exact (J.extAddEquiv X i).symm_apply_apply _
 
 end InjectiveResolution
 
@@ -339,7 +405,8 @@ theorem resolutionAddEquiv_naturality_right
     (P : ProjectiveResolution X) {Y Y' : CochainComplex 𝒜 ℤ} (g : Y ⟶ Y') (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     resolutionAddEquiv P Y' i (α ≫ Q.map (g⟦i⟧')) =
-      resolutionAddEquiv P Y i α ≫ Q.map (g⟦i⟧') := sorry
+      resolutionAddEquiv P Y i α ≫ Q.map (g⟦i⟧') := by
+  simp [resolutionAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: inverse target naturality for projective resolution transport. -/
 @[stacks 06XR "inverse target naturality of projective resolution transport"]
@@ -347,7 +414,8 @@ theorem resolutionAddEquiv_symm_naturality_right
     (P : ProjectiveResolution X) {Y Y' : CochainComplex 𝒜 ℤ} (g : Y ⟶ Y') (i : ℤ)
     (β : Q.obj (P : CochainComplex 𝒜 ℤ) ⟶ Q.obj (Y⟦i⟧)) :
     (resolutionAddEquiv P Y' i).symm (β ≫ Q.map (g⟦i⟧')) =
-      (resolutionAddEquiv P Y i).symm β ≫ Q.map (g⟦i⟧') := sorry
+      (resolutionAddEquiv P Y i).symm β ≫ Q.map (g⟦i⟧') := by
+  simp [resolutionAddEquiv, Iso.homCongrAddEquiv, Iso.homCongr, Category.assoc]
 
 /-- Stacks 06XR: the projective homotopy transport is covariantly natural in the target. -/
 @[stacks 06XR "target naturality of projective homotopy transport"]
@@ -356,7 +424,14 @@ theorem homotopyAddEquiv_naturality_right
     (α : Q.obj (P : CochainComplex 𝒜 ℤ) ⟶ Q.obj (Y⟦i⟧)) :
     homotopyAddEquiv P Y' i (α ≫ Q.map (g⟦i⟧')) =
       homotopyAddEquiv P Y i α ≫
-        (HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧') := sorry
+        (HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧') := by
+  apply (homotopyAddEquiv P Y' i).symm.injective
+  rw [AddEquiv.symm_apply_apply]
+  change _ = DerivedCategory.Qh.map
+    (homotopyAddEquiv P Y i α ≫ (KQ).map (g⟦i⟧'))
+  rw [Functor.map_comp]
+  change _ = (homotopyAddEquiv P Y i).symm (homotopyAddEquiv P Y i α) ≫ Q.map (g⟦i⟧')
+  rw [AddEquiv.symm_apply_apply]
 
 /-- Stacks 06XR: inverse target naturality for projective homotopy transport. -/
 @[stacks 06XR "inverse target naturality of projective homotopy transport"]
@@ -365,7 +440,10 @@ theorem homotopyAddEquiv_symm_naturality_right
     (β : (KQ).obj P ⟶ (KQ).obj (Y⟦i⟧)) :
     (homotopyAddEquiv P Y' i).symm
         (β ≫ (HomotopyCategory.quotient 𝒜 (up ℤ)).map (g⟦i⟧')) =
-      (homotopyAddEquiv P Y i).symm β ≫ Q.map (g⟦i⟧') := sorry
+      (homotopyAddEquiv P Y i).symm β ≫ Q.map (g⟦i⟧') := by
+  change DerivedCategory.Qh.map (_ ≫ _) = _
+  rw [Functor.map_comp]
+  rfl
 
 /-- Stacks 06XR: compatible maps of projective resolutions commute with source transport.
 
@@ -379,7 +457,11 @@ theorem resolutionAddEquiv_naturality_left
     (hπ : h ≫ P.π = P'.π ≫ f) (i : ℤ)
     (α : Q.obj X ⟶ Q.obj (Y⟦i⟧)) :
     resolutionAddEquiv P' Y i (Q.map f ≫ α) =
-      Q.map h ≫ resolutionAddEquiv P Y i α := sorry
+      Q.map h ≫ resolutionAddEquiv P Y i α := by
+  simp only [resolutionAddEquiv_apply, comparisonIso_hom, ← Category.assoc, ← Q.map_comp]
+  rw [← hπ]
+  erw [Functor.map_comp, Category.assoc]
+  rfl
 
 /-- Stacks 06XR: inverse source naturality for compatible projective resolution transports.
 
@@ -394,7 +476,10 @@ theorem resolutionAddEquiv_symm_naturality_left
     (β : Q.obj (P : CochainComplex 𝒜 ℤ) ⟶ Q.obj (Y⟦i⟧)) :
     (resolutionAddEquiv P' Y i).symm
         (Q.map h ≫ β) =
-      Q.map f ≫ (resolutionAddEquiv P Y i).symm β := sorry
+      Q.map f ≫ (resolutionAddEquiv P Y i).symm β := by
+  apply (resolutionAddEquiv P' Y i).injective
+  rw [AddEquiv.apply_symm_apply, resolutionAddEquiv_naturality_left P P' f h hπ,
+    AddEquiv.apply_symm_apply]
 
 /-- Stacks 06XR: the projective homotopy transport is natural in a map of resolving complexes. -/
 @[stacks 06XR "source naturality of projective homotopy transport"]
@@ -404,7 +489,13 @@ theorem homotopyAddEquiv_naturality_left
     (h : (P' : CochainComplex 𝒜 ℤ) ⟶ (P : CochainComplex 𝒜 ℤ)) (i : ℤ)
     (α : Q.obj (P : CochainComplex 𝒜 ℤ) ⟶ Q.obj (Y⟦i⟧)) :
     homotopyAddEquiv P' Y i (Q.map h ≫ α) =
-      (HomotopyCategory.quotient 𝒜 (up ℤ)).map h ≫ homotopyAddEquiv P Y i α := sorry
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map h ≫ homotopyAddEquiv P Y i α := by
+  apply (homotopyAddEquiv P' Y i).symm.injective
+  rw [AddEquiv.symm_apply_apply]
+  change _ = DerivedCategory.Qh.map ((KQ).map h ≫ homotopyAddEquiv P Y i α)
+  rw [Functor.map_comp]
+  change _ = Q.map h ≫ (homotopyAddEquiv P Y i).symm (homotopyAddEquiv P Y i α)
+  rw [AddEquiv.symm_apply_apply]
 
 /-- Stacks 06XR: inverse source naturality for compatible projective homotopy transports. -/
 @[stacks 06XR "inverse source naturality of projective homotopy transport"]
@@ -415,7 +506,10 @@ theorem homotopyAddEquiv_symm_naturality_left
     (β : (KQ).obj P ⟶ (KQ).obj (Y⟦i⟧)) :
     (homotopyAddEquiv P' Y i).symm
         ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h ≫ β) =
-      Q.map h ≫ (homotopyAddEquiv P Y i).symm β := sorry
+      Q.map h ≫ (homotopyAddEquiv P Y i).symm β := by
+  change DerivedCategory.Qh.map (_ ≫ _) = _
+  rw [Functor.map_comp]
+  rfl
 
 /-- Stacks 06XR: the full projective-resolution Ext equivalence is target-natural. -/
 @[stacks 06XR "target naturality of projective Ext computation"]
@@ -424,7 +518,10 @@ theorem extAddEquiv_naturality_right
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     P.extAddEquiv Y' i (α ≫ (Q.map g)⟦i⟧') =
       P.extAddEquiv Y i α ≫
-        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧' := sorry
+        ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧' := by
+  simp only [extAddEquiv_apply, Resolution.shiftAddEquiv_naturality_right,
+    resolutionAddEquiv_naturality_right, homotopyAddEquiv_naturality_right,
+    Resolution.shiftedHomAddEquiv_naturality_right]
 
 /-- Stacks 06XR: inverse target naturality for projective Ext computation. -/
 @[stacks 06XR "inverse target naturality of projective Ext computation"]
@@ -433,7 +530,9 @@ theorem extAddEquiv_symm_naturality_right
     (α : Ext⁽i⁾((KQ).obj P, (KQ).obj Y)) :
     (P.extAddEquiv Y' i).symm
         (α ≫ ((HomotopyCategory.quotient 𝒜 (up ℤ)).map g)⟦i⟧') =
-      (P.extAddEquiv Y i).symm α ≫ (Q.map g)⟦i⟧' := sorry
+      (P.extAddEquiv Y i).symm α ≫ (Q.map g)⟦i⟧' := by
+  apply (P.extAddEquiv Y' i).injective
+  rw [AddEquiv.apply_symm_apply, extAddEquiv_naturality_right, AddEquiv.apply_symm_apply]
 
 /-- Stacks 06XR: compatible maps of projective resolutions induce source-natural Ext computation. -/
 @[stacks 06XR "source naturality of projective Ext computation"]
@@ -444,7 +543,10 @@ theorem extAddEquiv_naturality_left
     (hπ : h ≫ P.π = P'.π ≫ f) (i : ℤ)
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     P'.extAddEquiv Y i (Q.map f ≫ α) =
-      ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α := sorry
+      ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α := by
+  simp only [extAddEquiv_apply, Resolution.shiftAddEquiv_naturality_left,
+    resolutionAddEquiv_naturality_left P P' f h hπ,
+    homotopyAddEquiv_naturality_left, Resolution.shiftedHomAddEquiv_naturality_left]
 
 /-- Stacks 06XR: inverse source naturality for compatible projective Ext computations. -/
 @[stacks 06XR "inverse source naturality of projective Ext computation"]
@@ -456,7 +558,9 @@ theorem extAddEquiv_symm_naturality_left
     (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     (P'.extAddEquiv Y i).symm
         (((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α) =
-      Q.map f ≫ α := sorry
+      Q.map f ≫ α := by
+  rw [← extAddEquiv_naturality_left P P' f h hπ i α]
+  exact (P'.extAddEquiv Y i).symm_apply_apply _
 
 /-- Stacks 06XR: Ext computations made with two projective resolutions of the same complex agree
 after transport along any compatible comparison map.  This identity specialization of
@@ -467,7 +571,8 @@ theorem extAddEquiv_comparison
     (h : (P' : CochainComplex 𝒜 ℤ) ⟶ (P : CochainComplex 𝒜 ℤ))
     (hπ : h ≫ P.π = P'.π) (i : ℤ) (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     P'.extAddEquiv Y i α =
-      ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α := sorry
+      ((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α := by
+  simpa using extAddEquiv_naturality_left P P' (𝟙 X) h (by simpa using hπ) i α
 
 /-- Stacks 06XR: inverse comparison invariance for projective Ext computation. -/
 @[stacks 06XR "inverse comparison invariance of projective Ext computation"]
@@ -476,7 +581,9 @@ theorem extAddEquiv_comparison_symm
     (h : (P' : CochainComplex 𝒜 ℤ) ⟶ (P : CochainComplex 𝒜 ℤ))
     (hπ : h ≫ P.π = P'.π) (i : ℤ) (α : Ext⁽i⁾(Q.obj X, Q.obj Y)) :
     (P'.extAddEquiv Y i).symm
-        (((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α) = α := sorry
+        (((HomotopyCategory.quotient 𝒜 (up ℤ)).map h) ≫ P.extAddEquiv Y i α) = α := by
+  rw [← extAddEquiv_comparison P P' h hπ i α]
+  exact (P'.extAddEquiv Y i).symm_apply_apply _
 
 end ProjectiveResolution
 

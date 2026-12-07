@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Quasicoherent.CechSpectralSequence
@@ -36,7 +30,11 @@ explained above for the pinned source's displayed `E₂` formula. -/
     [Groupoids.Hom.Surjective f] [Groupoids.Hom.Flat f]
     [Groupoids.Hom.LocallyOfFinitePresentation f]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
-    [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g],
+    [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    [∀ p : ℕ, HasInjectiveResolutions
+      (AlgebraicStack.fppfModules
+        (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌))],
     ∃ (E : CohomologicalSpectralSequenceNat (QCoh Y) 1)
       (pageOneIso : ∀ p q,
         (E.page 1 le_rfl).X (p, q) ≅

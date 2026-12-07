@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Algebra
+import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Exact
 
 /-!
 # Differential graded module sheaves
@@ -52,7 +47,7 @@ structure DifferentialGradedModule (𝒜 : DGA(𝒪)) where
   /-- The underlying cochain complex of `𝒪`-modules. -/
   toComplex : CpxO
   /-- The degreewise right action. -/
-  smul : ∀ n m : ℤ, toComplex.X n ⊗ 𝒜.toComplex.X m ⟶ toComplex.X (n + m)
+  smul : ∀ n m : ℤ, tensorObj (toComplex.X n) (𝒜.toComplex.X m) ⟶ toComplex.X (n + m)
   /-- Compatibility of the action with multiplication on `𝒜`. -/
   smul_assoc :
     ∀ n m k : ℤ,
@@ -113,12 +108,11 @@ instance instCoeFun {𝒜 : DGA(𝒪)} :
 /-- Coercion of a differential graded module sheaf recovers its degree-`n` component. -/
 @[simp]
 theorem coe_apply {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) (n : ℤ) :
-    ℳ n = ℳ.toComplex.X n := sorry
+    ℳ n = ℳ.toComplex.X n := rfl
 
 /-- The underlying cochain complex evaluates to the degree-`n` component of the module sheaf. -/
-@[simp]
 theorem toComplex_X {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) (n : ℤ) :
-    ℳ.toComplex.X n = ℳ n := sorry
+    ℳ.toComplex.X n = ℳ n := rfl
 
 /-- A homomorphism of differential graded `𝒜`-module sheaves is a
 cochain map compatible with the right action. -/
@@ -145,57 +139,78 @@ instance instCoeFunHom {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} :
 /-- Coercion of a differential graded module homomorphism recovers its degree-`n` component. -/
 @[simp]
 theorem hom_coe_apply {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} (f : Hom ℳ N) (n : ℤ) :
-    f n = f.toCochainMap.f n := sorry
+    f n = f.toCochainMap.f n := rfl
 
 /-- The cochain-map component of a differential graded module homomorphism is its degreewise
 component. -/
-@[simp]
 theorem toCochainMap_f {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} (f : Hom ℳ N) (n : ℤ) :
-    f.toCochainMap.f n = f n := sorry
+    f.toCochainMap.f n = f n := rfl
 
 /-- Two differential graded module homomorphisms are equal when their degreewise components
 agree. -/
 @[ext]
 theorem hom_ext {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} (f g : Hom ℳ N)
-    (h : ∀ n : ℤ, f n = g n) : f = g := sorry
+    (h : ∀ n : ℤ, f n = g n) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      congr 1
+      apply HomologicalComplex.hom_ext
+      intro n
+      exact h n
 
 /-- The underlying cochain map determines a differential graded module homomorphism. -/
 theorem toCochainMap_injective {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} :
-    Function.Injective (fun f : Hom ℳ N ↦ f.toCochainMap) := sorry
+    Function.Injective (fun f : Hom ℳ N ↦ f.toCochainMap) := by
+  intro f g hfg
+  apply hom_ext f g
+  intro n
+  exact congrArg (fun k => k.f n) hfg
 
 namespace Hom
 
 /-- The identity homomorphism of a differential graded module sheaf. -/
 def id {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) : Hom ℳ ℳ where
   toCochainMap := 𝟙 ℳ.toComplex
-  comm := sorry
+  comm := by
+    intro n m
+    change ℳ.smul n m ≫ HomologicalComplex.Hom.f (𝟙 ℳ.toComplex) (n + m) =
+      (HomologicalComplex.Hom.f (𝟙 ℳ.toComplex) n ▷ 𝒜.toComplex.X m) ≫ ℳ.smul n m
+    rw [HomologicalComplex.id_f, HomologicalComplex.id_f]
+    rw [MonoidalCategory.id_whiskerRight, Category.comp_id, Category.id_comp]
 
 /-- The composite of differential graded module homomorphisms. -/
 def comp {𝒜 : DGA(𝒪)} {ℳ N P : Mod(𝒜, d)} (f : Hom ℳ N) (g : Hom N P) : Hom ℳ P where
   toCochainMap := f.toCochainMap ≫ g.toCochainMap
-  comm := sorry
+  comm := by
+    intro n m
+    change ℳ.smul n m ≫ (f.toCochainMap.f (n + m) ≫ g.toCochainMap.f (n + m)) =
+      ((f.toCochainMap.f n ≫ g.toCochainMap.f n) ▷ 𝒜.toComplex.X m) ≫ P.smul n m
+    rw [← Category.assoc, f.comm, Category.assoc, g.comm,
+      MonoidalCategory.comp_whiskerRight, Category.assoc]
 
 /-- The underlying cochain map of the identity module homomorphism is the identity. -/
 @[simp]
 theorem id_toCochainMap {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) :
-    (id ℳ).toCochainMap = 𝟙 ℳ.toComplex := sorry
+    (id ℳ).toCochainMap = 𝟙 ℳ.toComplex := rfl
 
 /-- The degree-`n` component of the identity module homomorphism is the identity. -/
 @[simp]
 theorem id_apply {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) (n : ℤ) :
-    id ℳ n = 𝟙 (ℳ n) := sorry
+    id ℳ n = 𝟙 (ℳ n) := by rfl
 
 /-- The underlying cochain map of a composite is the composite of underlying cochain maps. -/
 @[simp]
 theorem comp_toCochainMap {𝒜 : DGA(𝒪)} {ℳ N P : Mod(𝒜, d)}
     (f : Hom ℳ N) (g : Hom N P) :
-    (comp f g).toCochainMap = f.toCochainMap ≫ g.toCochainMap := sorry
+    (comp f g).toCochainMap = f.toCochainMap ≫ g.toCochainMap := rfl
 
 /-- The degree-`n` component of a composite is the composite of degree-`n` components. -/
 @[simp]
 theorem comp_apply {𝒜 : DGA(𝒪)} {ℳ N P : Mod(𝒜, d)}
     (f : Hom ℳ N) (g : Hom N P) (n : ℤ) :
-    comp f g n = f n ≫ g n := sorry
+    comp f g n = f n ≫ g n := by rfl
 
 end Hom
 
@@ -203,29 +218,53 @@ end Hom
 instance instZeroHom {𝒜 : DGA(𝒪)} (ℳ N : Mod(𝒜, d)) : Zero (Hom ℳ N) where
   zero :=
     { toCochainMap := 0
-      comm := sorry }
+      comm := by
+        intro n m
+        simp only [HomologicalComplex.zero_f, MonoidalPreadditive.zero_whiskerRight,
+          comp_zero, zero_comp] }
 
 /-- Compatible cochain maps make differential graded module sheaves into a category. -/
 instance instCategory (𝒜 : DGA(𝒪)) : Category (Mod(𝒜, d)) where
   Hom ℳ N := Hom ℳ N
   id := Hom.id
   comp := Hom.comp
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by
+    intro ℳ N f
+    apply toCochainMap_injective
+    change 𝟙 ℳ.toComplex ≫ f.toCochainMap = f.toCochainMap
+    exact Category.id_comp _
+  comp_id := by
+    intro ℳ N f
+    apply toCochainMap_injective
+    change f.toCochainMap ≫ 𝟙 N.toComplex = f.toCochainMap
+    exact Category.comp_id _
+  assoc := by
+    intro ℳ N P Q f g h
+    apply toCochainMap_injective
+    change (f.toCochainMap ≫ g.toCochainMap) ≫ h.toCochainMap =
+      f.toCochainMap ≫ (g.toCochainMap ≫ h.toCochainMap)
+    exact Category.assoc _ _ _
 
 /-- Differential graded module sheaves have canonical zero morphisms induced by zero cochain
 maps. -/
 @[stacks 0FSC "zero morphisms of differential graded modules"]
 noncomputable instance hasZeroMorphisms (𝒜 : DGA(𝒪)) : HasZeroMorphisms Mod(𝒜, d) where
   zero ℳ N := instZeroHom ℳ N
-  comp_zero := sorry
-  zero_comp := sorry
+  comp_zero := by
+    intro ℳ N f P
+    apply toCochainMap_injective
+    change f.toCochainMap ≫ 0 = 0
+    exact comp_zero
+  zero_comp := by
+    intro ℳ N P f
+    apply toCochainMap_injective
+    change 0 ≫ f.toCochainMap = 0
+    exact zero_comp
 
 /-- The underlying cochain map of the zero DG-module morphism is zero. -/
 @[simp]
 theorem zero_toCochainMap {𝒜 : DGA(𝒪)} (ℓ N : Mod(𝒜, d)) :
-    (0 : ℓ ⟶ N).toCochainMap = 0 := sorry
+    (0 : ℓ ⟶ N).toCochainMap = 0 := rfl
 
 /-- The category of differential graded `𝒜`-module sheaves. -/
 @[stacks 0FRI]
@@ -234,33 +273,37 @@ abbrev moduleCategory (𝒜 : DGA(𝒪)) := Mod(𝒜, d)
 /-- The named module category is definitionally the bundled differential graded module type. -/
 @[simp]
 theorem moduleCategory_def (𝒜 : DGA(𝒪)) :
-    moduleCategory 𝒜 = Mod(𝒜, d) := sorry
+    moduleCategory 𝒜 = Mod(𝒜, d) := rfl
 
 /-- Forget the differential graded module structure while retaining the cochain complex. -/
 def forgetToComplex (𝒜 : DGA(𝒪)) : Mod(𝒜, d) ⥤ CpxO where
   obj ℳ := ℳ.toComplex
   map f := f.toCochainMap
-  map_id := sorry
-  map_comp := sorry
+  map_id := by intro ℳ; rfl
+  map_comp := by intro ℳ N P f g; rfl
 
 /-- Forgetting a differential graded module sheaf recovers its underlying cochain complex. -/
 @[simp]
 theorem forgetToComplex_obj {𝒜 : DGA(𝒪)} (ℳ : Mod(𝒜, d)) :
-    (forgetToComplex 𝒜).obj ℳ = ℳ.toComplex := sorry
+    (forgetToComplex 𝒜).obj ℳ = ℳ.toComplex := rfl
 
 /-- Forgetting a differential graded module map recovers its underlying cochain map. -/
 @[simp]
 theorem forgetToComplex_map {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} (f : ℳ ⟶ N) :
-    (forgetToComplex 𝒜).map f = f.toCochainMap := sorry
+    (forgetToComplex 𝒜).map f = f.toCochainMap := rfl
 
 /-- The degree-`n` component of the forgotten cochain map is the original degree-`n` component. -/
 @[simp]
 theorem forgetToComplex_map_f {𝒜 : DGA(𝒪)} {ℳ N : Mod(𝒜, d)} (f : ℳ ⟶ N) (n : ℤ) :
-    ((forgetToComplex 𝒜).map f).f n = f.toCochainMap.f n := sorry
+    ((forgetToComplex 𝒜).map f).f n = f.toCochainMap.f n := rfl
 
 /-- Forgetting to cochain complexes is faithful. -/
 instance forgetToComplex_faithful (𝒜 : DGA(𝒪)) : Functor.Faithful (forgetToComplex 𝒜) where
-  map_injective := sorry
+  map_injective := by
+    intro ℳ N f g h
+    apply hom_ext
+    intro n
+    exact congrArg (fun k => k.f n) h
 
 end DifferentialGradedModule
 

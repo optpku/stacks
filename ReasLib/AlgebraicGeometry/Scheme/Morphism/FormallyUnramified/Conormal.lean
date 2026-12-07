@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -52,8 +46,12 @@ variable [HasBinaryCoproducts
 /-- For composable formally unramified scheme morphisms, the conormal transitivity complex is
 short exact when the first morphism is locally of complete-intersection type. -/
 theorem conormalTransitivity_shortExact_of_localCompleteIntersection
-    (i : Z ⟶ Y) (j : Y ⟶ X) [FormallyUnramified i] [FormallyUnramified j]
+    {X : Scheme.{u}} (T U : Thickening.Over X)
+    [Thickening.IsUniversalFirstOrder T] [Thickening.IsUniversalFirstOrder U]
+    (i : T.left.left ⟶ U.left.left) (hi : i ≫ U.left.hom = T.left.hom)
+    [FormallyUnramified T.left.hom] [FormallyUnramified U.left.hom]
+    [FormallyUnramified i]
     [LocallyOfType RingHom.IsLocalCompleteIntersection i] :
-    (complex i j).ShortExact := sorry
+    (UniversalConormal.complex T U i hi).ShortExact := sorry
 
 end AlgebraicGeometry.FormallyUnramified

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.WeilDivisor
@@ -84,7 +78,12 @@ theorem pointClosureMeromorphicSection_genericGerm {X : Scheme.{u}}
       (Scheme.PointClosure.scheme x).toLocallyRingedSpace.meromorphicSectionStalkMap
         ((Scheme.Modules.pullback (Scheme.PointClosure.ι x)).obj D.lineBundle)
         (genericPoint (Scheme.PointClosure.scheme x))
-        (pointClosureGenericGerm D x hx) := sorry
+        (pointClosureGenericGerm D x hx) := by
+  exact @Scheme.Modules.meromorphicSectionOfGenericGerm_spec
+    (Scheme.PointClosure.scheme x) inferInstance
+    ((Scheme.Modules.pullback (Scheme.PointClosure.ι x)).obj D.lineBundle)
+    (Scheme.Modules.Invertible.pullback (Scheme.PointClosure.ι x) D.invertible)
+    (pointClosureGenericGerm D x hx)
 
 /-- The meromorphic section induced on a point closure from a nowhere-vanishing complement
 section is nonzero. -/
@@ -107,7 +106,13 @@ theorem pointClosureDivisorCycle_mem {S X : Scheme.{u}} (p : X ⟶ S)
         (pointClosureMeromorphicSection D x hx)
         (pointClosureMeromorphicSection_ne_zero D x hx) ∈
       AlgebraicCycle.dimensionSubgroup
-        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) k := sorry
+        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) k := by
+  letI := Scheme.Modules.Invertible.pullback (Scheme.PointClosure.ι x) D.invertible
+  exact Scheme.Modules.MeromorphicSection.relativeDivisorCycle_mem
+    (Scheme.PointClosure.ι x ≫ p) δ
+    ((Scheme.Modules.pullback (Scheme.PointClosure.ι x)).obj D.lineBundle)
+    (pointClosureMeromorphicSection D x hx) (pointClosureMeromorphicSection_ne_zero D x hx)
+    k ((Scheme.Modules.pointClosure_genericPoint_relativeDimensionFunction p δ x).trans hdim)
 
 /-- The degree-`k` divisor cycle on the reduced closure of a point outside the support of
 `D`. -/
@@ -145,6 +150,31 @@ noncomputable def intersectionGeneratorCycle {S X : Scheme.{u}} (p : X ⟶ S)
         (p.relativeDimensionFunction δ) k
         (pointClosureDivisorCycle p δ D k x hmem hx))
 
+/-- A pseudo-divisor generator is supported on the closure of its source point. -/
+theorem intersectionGeneratorCycle_support {S X : Scheme.{u}} (p : X ⟶ S)
+    [UniversallyCatenary S] [LocallyOfFiniteType p]
+    (δ : S → ℤ) [IsDimensionFunction δ] (D : PseudoDivisor X)
+    (k : ℤ) (x : X) (hx : p.relativeDimensionFunction δ x = k + 1) :
+    (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+      (intersectionGeneratorCycle p δ D k x hx)).support ⊆ closure ({x} : Set X) := by
+  classical
+  intro z hz
+  unfold intersectionGeneratorCycle at hz
+  split_ifs at hz with hm
+  · exact @Scheme.Modules.firstChernGeneratorCycle_support X
+      (LocallyOfFiniteType.isLocallyNoetherian p)
+      (p.relativeDimensionFunction δ) inferInstance D.lineBundle D.invertible k x hx z hz
+  · change AlgebraicCycle.map (Scheme.PointClosure.ι x)
+      ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ)
+      (p.relativeDimensionFunction δ)
+      (CycleGroup.toAlgebraicCycle
+        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) k
+        (pointClosureDivisorCycle p δ D k x hm hx)) z ≠ 0 at hz
+    simp only [AlgebraicCycle.map, Function.locallyFinsupp.map_apply] at hz
+    obtain ⟨w, hw, _⟩ := exists_ne_zero_of_finsum_mem_ne_zero hz
+    rw [← Scheme.PointClosure.range_ι x]
+    exact ⟨w, hw⟩
+
 /-- The coefficient-weighted pseudo-divisor generator cycles of a supported cycle form a
 locally finite family. -/
 theorem intersectionGeneratorTermsLocallyFinite {S X : Scheme.{u}} (p : X ⟶ S)
@@ -157,7 +187,41 @@ theorem intersectionGeneratorTermsLocallyFinite {S X : Scheme.{u}} (p : X ⟶ S)
           (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1)
             (CycleGroup.onClosedPushforward p δ T (k + 1) α) x) •
               intersectionGeneratorCycle p δ D k x hx
-        else 0)).support := sorry
+        else 0)).support := by
+  classical
+  let a := CycleGroup.onClosedPushforward p δ T (k + 1) α
+  intro y
+  obtain ⟨U, hU, hfinite⟩ := a.1.locallyFiniteSupport y
+  obtain ⟨V, hVU, hV, hyV⟩ := mem_nhds_iff.mp hU
+  refine ⟨V, hV.mem_nhds hyV, hfinite.subset ?_⟩
+  rintro x ⟨z, hz, hzV⟩
+  change CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+    (if hx : p.relativeDimensionFunction δ x = k + 1 then
+      (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1) a x) •
+        intersectionGeneratorCycle p δ D k x hx else 0) z ≠ 0 at hz
+  by_cases hx : p.relativeDimensionFunction δ x = k + 1
+  · simp only [dif_pos hx] at hz
+    have ha : a.1 x ≠ 0 := by
+      intro he
+      apply hz
+      change a.1 x •
+        (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+          (intersectionGeneratorCycle p δ D k x hx)) z = 0
+      rw [he, zero_smul]
+    have hzgen : z ∈
+        (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+          (intersectionGeneratorCycle p δ D k x hx)).support := by
+      intro he
+      apply hz
+      change a.1 x •
+        (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+          (intersectionGeneratorCycle p δ D k x hx)) z = 0
+      rw [he, smul_zero]
+    have hzcl := intersectionGeneratorCycle_support p δ D k x hx hzgen
+    obtain ⟨w, hwV, hwx⟩ := (mem_closure_iff.mp hzcl) V hV hzV
+    have hw : w = x := hwx
+    exact ⟨hVU (hw ▸ hwV), ha⟩
+  · simp [hx] at hz
 
 /-- The explicit ambient cycle obtained by extending pseudo-divisor intersection from
 degree-`k + 1` point generators. -/
@@ -188,7 +252,18 @@ theorem ambientIntersectionCycle_zero {S X : Scheme.{u}} (p : X ⟶ S)
     [UniversallyCatenary S] [LocallyOfFiniteType p]
     (δ : S → ℤ) [IsDimensionFunction δ] (D : PseudoDivisor X)
     (T : TopologicalSpace.Closeds X) (k : ℤ) :
-    ambientIntersectionCycle p δ D T k 0 = 0 := sorry
+    ambientIntersectionCycle p δ D T k 0 = 0 := by
+  apply Subtype.ext
+  apply Function.locallyFinsuppWithin.ext
+  intro y
+  change (∑ᶠ x, CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+    (if hx : p.relativeDimensionFunction δ x = k + 1 then
+      (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1)
+        (CycleGroup.onClosedPushforward p δ T (k + 1) 0) x) •
+          intersectionGeneratorCycle p δ D k x hx else 0) y) = 0
+  apply finsum_eq_zero_of_forall_eq_zero
+  intro x
+  split_ifs <;> simp
 
 /-- The ambient pseudo-divisor intersection cycle preserves addition. -/
 theorem ambientIntersectionCycle_add {S X : Scheme.{u}} (p : X ⟶ S)
@@ -197,7 +272,29 @@ theorem ambientIntersectionCycle_add {S X : Scheme.{u}} (p : X ⟶ S)
     (T : TopologicalSpace.Closeds X) (k : ℤ)
     (α β : CycleGroup.onClosed p δ T (k + 1)) :
     ambientIntersectionCycle p δ D T k (α + β) =
-      ambientIntersectionCycle p δ D T k α + ambientIntersectionCycle p δ D T k β := sorry
+      ambientIntersectionCycle p δ D T k α + ambientIntersectionCycle p δ D T k β := by
+  classical
+  let c (γ : CycleGroup.onClosed p δ T (k + 1)) (x : X) :=
+    if hx : p.relativeDimensionFunction δ x = k + 1 then
+      (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1)
+        (CycleGroup.onClosedPushforward p δ T (k + 1) γ) x) •
+          intersectionGeneratorCycle p δ D k x hx else 0
+  have hc (x : X) : c (α + β) x = c α x + c β x := by
+    dsimp [c]
+    split_ifs <;> simp [map_add, add_smul]
+  apply Subtype.ext
+  apply Function.locallyFinsuppWithin.ext
+  intro y
+  have hfinite (γ : CycleGroup.onClosed p δ T (k + 1)) :
+      Function.HasFiniteSupport (fun x ↦
+        CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k (c γ x) y) :=
+    (intersectionGeneratorTermsLocallyFinite p δ D T k γ).point_finite y
+  change (∑ᶠ x, CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k
+      (c (α + β) x) y) =
+    (∑ᶠ x, CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k (c α x) y) +
+    (∑ᶠ x, CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) k (c β x) y)
+  simp only [hc, map_add, Function.locallyFinsuppWithin.coe_add, Pi.add_apply]
+  exact finsum_add_distrib (hfinite α) (hfinite β)
 
 /-- The additive ambient cycle map underlying pseudo-divisor intersection. -/
 noncomputable def ambientIntersectionCycleHom {S X : Scheme.{u}} (p : X ⟶ S)
@@ -229,7 +326,12 @@ theorem intersectionCycle_support {S X : Scheme.{u}} (p : X ⟶ S)
       (CycleGroup.toAlgebraicCycle
         (((Scheme.IdealSheafData.vanishingIdeal (D.support ⊓ T)).subschemeι ≫ p).relativeDimensionFunction δ)
         k (intersectionCycle p δ D T k α)).support
-      (D.support ⊓ T : Set X) := sorry
+      (D.support ⊓ T : Set X) := by
+  intro z _
+  have h := Set.mem_range_self (f :=
+    (Scheme.IdealSheafData.vanishingIdeal (D.support ⊓ T)).subschemeι) z
+  rw [Scheme.IdealSheafData.range_vanishingIdeal_subschemeι] at h
+  exact h
 
 /-- Pseudo-divisor intersection sends rational boundaries to rational boundaries. -/
 theorem intersectionCycle_mem_boundaries {S X : Scheme.{u}} (p : X ⟶ S)
@@ -295,7 +397,8 @@ theorem intersection_chowClass {S X : Scheme.{u}} (p : X ⟶ S)
           (Scheme.IdealSheafData.vanishingIdeal (D.support ⊓ T)))
         (((Scheme.IdealSheafData.vanishingIdeal (D.support ⊓ T)).subschemeι ≫ p).relativeDimensionFunction δ)
         inferInstance k
-        (intersectionCycle p δ D T k α) := sorry
+        (intersectionCycle p δ D T k α) := by
+  rfl
 
 /-- Intersect an ambient Chow class presented with explicit closed support by a pseudo-divisor.
 The resulting supported class has support `D.support ∩ α.support`. -/
@@ -314,7 +417,8 @@ theorem intersectionSupported_spec {S X : Scheme.{u}} (p : X ⟶ S)
     (α : ChowGroup.Supported p δ (k + 1)) :
     (intersectionSupported p δ D k α).support = D.support ⊓ α.support ∧
       (intersectionSupported p δ D k α).class_ =
-        intersection p δ D α.support k α.class_ := sorry
+        intersection p δ D α.support k α.class_ := by
+  exact ⟨rfl, rfl⟩
 
 /-- Proper pushforward identifies the ambient view of supported pseudo-divisor intersection
 with the pushforward of its support-refined Chow class. -/
@@ -324,7 +428,8 @@ theorem intersectionSupported_toAmbient {S X : Scheme.{u}} (p : X ⟶ S)
     (α : ChowGroup.Supported p δ (k + 1)) :
     (intersectionSupported p δ D k α).toAmbient =
       ChowGroup.onClosedPushforward p δ (D.support ⊓ α.support) k
-        (intersection p δ D α.support k α.class_) := sorry
+        (intersection p δ D α.support k α.class_) := by
+  rfl
 
 /-- For the pseudo-divisor of a global section, supported intersection agrees after ambient
 pushforward with the Gysin construction for that section. -/

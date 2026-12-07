@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Reflective
@@ -15,9 +9,9 @@ public import Mathlib.Tactic.CrossRefAttribute
 
 @stack 0G3E
 
-This file owns the data of a reflector onto a full subcategory defined by an object property.
-It also provides the noncanonical construction from an explicit right-adjoint witness.  Consumers
-can pass the reflector data explicitly without installing a global `Reflective` instance.
+This file exposes the canonical mathlib `Reflective` datum for an object-property
+inclusion.  Compatibility accessors retain the object-property API while keeping
+the reflector data owned by mathlib.
 -/
 
 @[expose] public section
@@ -30,33 +24,39 @@ universe v u
 
 variable {C : Type u} [Category.{v} C]
 
-/-- A chosen reflector onto the full subcategory determined by `P`. -/
+/-! A chosen reflector is exactly the canonical reflective datum for `P.ι`. -/
 @[stacks 0G3E "reflector of an object-property subcategory"]
-structure Reflector (P : ObjectProperty C) where
-  /-- The functor sending an ambient object to its reflected object. -/
-  toFullSubcategory : C ⥤ P.FullSubcategory
-  /-- The universal reflection adjunction. -/
-  adjunction : toFullSubcategory ⊣ P.ι
+abbrev Reflector (P : ObjectProperty C) := Reflective P.ι
 
 namespace Reflector
+
+/-- The left adjoint functor stored in a reflector. -/
+abbrev toFullSubcategory {P : ObjectProperty C} (R : Reflector P) :
+    C ⥤ P.FullSubcategory := R.L
+
+/-- The universal reflection adjunction stored in a reflector. -/
+abbrev adjunction {P : ObjectProperty C} (R : Reflector P) :
+    R.toFullSubcategory ⊣ P.ι := R.adj
 
 /-- The ambient endofunctor induced by a reflector. -/
 @[stacks 0G3E "reflection endofunctor"]
 def reflection {P : ObjectProperty C} (R : Reflector P) : C ⥤ C :=
-  R.toFullSubcategory ⋙ P.ι
+  letI : Reflective P.ι := R
+  CategoryTheory.reflector P.ι ⋙ P.ι
 
 /-- The universal map from an object to its reflection. -/
 @[stacks 0G3E "unit of an object-property reflection"]
 def unit {P : ObjectProperty C} (R : Reflector P) : 𝟭 C ⟶ R.reflection :=
-  R.adjunction.unit
+  letI : Reflective P.ι := R
+  (CategoryTheory.reflectorAdjunction P.ι).unit
 
 /-- A noncanonical reflector built from an explicit right-adjoint witness for the inclusion. -/
-@[stacks 0G3E "reflector from a right adjoint"]
+@[reducible, stacks 0G3E "reflector from a right adjoint"]
 noncomputable def ofIsRightAdjoint (P : ObjectProperty C) (h : P.ι.IsRightAdjoint) :
     Reflector P := by
-  -- Local instance justification (noncanonical choice): the explicit witness `h` selects the adjoint only inside this constructor and must not become a global instance.
+  -- Local instance justification: the explicit witness `h` selects the adjoint only inside this constructor.
   letI : P.ι.IsRightAdjoint := h
-  exact ⟨P.ι.leftAdjoint, Adjunction.ofIsRightAdjoint P.ι⟩
+  exact { L := P.ι.leftAdjoint, adj := Adjunction.ofIsRightAdjoint P.ι }
 
 end Reflector
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.Pushforward.SheafyTrace.Coherator
@@ -17,7 +11,9 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoher
 If both derived internal Hom objects in the sheafy-trace comparison have
 quasi-coherent cohomology, or if `L` and `Rf_* L` are perfect, or if `K` is
 bounded below and `L` and `Rf_* L` are pseudo-coherent, then `sheafyTraceMap` is
-an isomorphism.
+an isomorphism. The tensor comparisons and compatibility laws below identify the
+chosen closed presentation with the native derived tensor, as in
+`sheafyTraceMap_isCanonical`.
 -/
 
 @[expose] public section
@@ -25,6 +21,7 @@ an isomorphism.
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicSpace
 open AlgebraicGeometry.AlgebraicSpace.Modules
 open CategoryTheory CategoryTheory.MonoidalClosed
+open CategoryTheory.DerivedCategory CategoryTheory.MonoidalCategory
 
 universe u
 
@@ -40,6 +37,22 @@ theorem sheafyTrace_isIso_of_derivedQCoh {S : Scheme.{u}} {X Y : AlgebraicSpace 
     [MonoidalClosed (ModuleDerived X)] [MonoidalClosed (ModuleDerived Y)]
     [ModuleDerived.HasDerivedAdjunction f]
     [Functor.Monoidal (ModuleDerived.pullback f)]
+    (tX : ∀ E : ModuleDerived X, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (tY : ∀ E : ModuleDerived Y, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (hX : ∀ {E E' : ModuleDerived X} (g : E ⟶ E') (A : ModuleDerived X),
+      (g ▷ A) ≫ (tX E').hom.app A =
+        (tX E).hom.app A ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E
+            (Modules.hasDerivedTensorRightCompatible X E) A).hom ≫
+          (DerivedTensor.Bifunctor.leftFunctor A).map g ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E'
+            (Modules.hasDerivedTensorRightCompatible X E') A).inv)
+    (hpull : ∀ A B : ModuleDerived Y,
+      (ModuleDerived.pullback f).map ((tY B).hom.app A) ≫
+          (ModuleDerived.pullbackTensorIso f A B).hom =
+        Functor.OplaxMonoidal.δ (ModuleDerived.pullback f) B A ≫
+          (tX ((ModuleDerived.pullback f).obj B)).hom.app
+            ((ModuleDerived.pullback f).obj A))
     (a : DerivedQCoh Y ⥤ DerivedQCoh X) (adj : pushforwardCohomologyIn f ⊣ a)
     (L : DerivedQCoh X) (K : DerivedQCoh Y)
     (h_source : derivedQuasiCoherentModuleProperty X
@@ -58,6 +71,22 @@ theorem sheafyTrace_isIso_of_isPerfect {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     [MonoidalClosed (ModuleDerived X)] [MonoidalClosed (ModuleDerived Y)]
     [ModuleDerived.HasDerivedAdjunction f]
     [Functor.Monoidal (ModuleDerived.pullback f)]
+    (tX : ∀ E : ModuleDerived X, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (tY : ∀ E : ModuleDerived Y, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (hX : ∀ {E E' : ModuleDerived X} (g : E ⟶ E') (A : ModuleDerived X),
+      (g ▷ A) ≫ (tX E').hom.app A =
+        (tX E).hom.app A ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E
+            (Modules.hasDerivedTensorRightCompatible X E) A).hom ≫
+          (DerivedTensor.Bifunctor.leftFunctor A).map g ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E'
+            (Modules.hasDerivedTensorRightCompatible X E') A).inv)
+    (hpull : ∀ A B : ModuleDerived Y,
+      (ModuleDerived.pullback f).map ((tY B).hom.app A) ≫
+          (ModuleDerived.pullbackTensorIso f A B).hom =
+        Functor.OplaxMonoidal.δ (ModuleDerived.pullback f) B A ≫
+          (tX ((ModuleDerived.pullback f).obj B)).hom.app
+            ((ModuleDerived.pullback f).obj A))
     (a : DerivedQCoh Y ⥤ DerivedQCoh X) (adj : pushforwardCohomologyIn f ⊣ a)
     (L : DerivedQCoh X) (K : DerivedQCoh Y)
     (hL : ModuleDerived.IsPerfect L.obj)
@@ -74,6 +103,22 @@ theorem sheafyTrace_isIso_of_isPseudoCoherent {S : Scheme.{u}} {X Y : AlgebraicS
     [MonoidalClosed (ModuleDerived X)] [MonoidalClosed (ModuleDerived Y)]
     [ModuleDerived.HasDerivedAdjunction f]
     [Functor.Monoidal (ModuleDerived.pullback f)]
+    (tX : ∀ E : ModuleDerived X, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (tY : ∀ E : ModuleDerived Y, tensorLeft E ≅ DerivedTensor.Right.functor E)
+    (hX : ∀ {E E' : ModuleDerived X} (g : E ⟶ E') (A : ModuleDerived X),
+      (g ▷ A) ≫ (tX E').hom.app A =
+        (tX E).hom.app A ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E
+            (Modules.hasDerivedTensorRightCompatible X E) A).hom ≫
+          (DerivedTensor.Bifunctor.leftFunctor A).map g ≫
+          (DerivedTensor.Bifunctor.Right.isoAppOf E'
+            (Modules.hasDerivedTensorRightCompatible X E') A).inv)
+    (hpull : ∀ A B : ModuleDerived Y,
+      (ModuleDerived.pullback f).map ((tY B).hom.app A) ≫
+          (ModuleDerived.pullbackTensorIso f A B).hom =
+        Functor.OplaxMonoidal.δ (ModuleDerived.pullback f) B A ≫
+          (tX ((ModuleDerived.pullback f).obj B)).hom.app
+            ((ModuleDerived.pullback f).obj A))
     (a : DerivedQCoh Y ⥤ DerivedQCoh X) (adj : pushforwardCohomologyIn f ⊣ a)
     (L : DerivedQCoh X) (K : DerivedQCoh Y)
     (hK : K.obj.IsBoundedBelow) (hL : IsPseudoCoherent X L.obj)

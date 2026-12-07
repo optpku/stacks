@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Module.Internal
@@ -44,26 +38,39 @@ def smul (φ : R ⟶ S) (M : ModuleObjCat S) : R.X ⊗ M.X ⟶ M.X :=
 
 /-- The restricted action is unital. -/
 theorem one_smul (φ : R ⟶ S) (M : ModuleObjCat S) :
-    η[R.X] ▷ M.X ≫ smul φ M = (λ_ M.X).hom := sorry
+    η[R.X] ▷ M.X ≫ smul φ M = (λ_ M.X).hom := by
+  letI := M.moduleObj
+  exact (Mod.scalarRestriction φ.hom M.X).one_smul
 
 /-- The restricted action is associative. -/
 theorem mul_smul (φ : R ⟶ S) (M : ModuleObjCat S) :
     μ[R.X] ▷ M.X ≫ smul φ M =
-      (α_ R.X R.X M.X).hom ≫ R.X ◁ smul φ M ≫ smul φ M := sorry
+      (α_ R.X R.X M.X).hom ≫ R.X ◁ smul φ M ≫ smul φ M := by
+  letI := M.moduleObj
+  exact (Mod.scalarRestriction φ.hom M.X).mul_smul
 
 /-- Addition of restricted scalars distributes over the action. -/
 theorem add_smul (φ : R ⟶ S) (M : ModuleObjCat S) :
     σ[R.X] ▷ M.X ≫ smul φ M =
       lift (fst R.X R.X ▷ M.X ≫ smul φ M)
           (snd R.X R.X ▷ M.X ≫ smul φ M) ≫
-        @AddMonObj.add C _ _ _ M.moduleObj.toAddGrpObj.toAddMonObj := sorry
+        @AddMonObj.add C _ _ _ M.moduleObj.toAddGrpObj.toAddMonObj := by
+  letI := M.moduleObj
+  dsimp [smul]
+  rw [← comp_whiskerRight_assoc, IsAddMonHom.add_hom, comp_whiskerRight_assoc,
+    ModuleObj.add_smul]
+  simp only [comp_lift_assoc, ← comp_whiskerRight_assoc, tensorHom_fst, tensorHom_snd]
 
 /-- The restricted action distributes over addition in the module. -/
 theorem smul_add (φ : R ⟶ S) (M : ModuleObjCat S) :
     R.X ◁ @AddMonObj.add C _ _ _ M.moduleObj.toAddGrpObj.toAddMonObj ≫ smul φ M =
       lift ((R.X ◁ fst M.X M.X) ≫ smul φ M)
           ((R.X ◁ snd M.X M.X) ≫ smul φ M) ≫
-        @AddMonObj.add C _ _ _ M.moduleObj.toAddGrpObj.toAddMonObj := sorry
+        @AddMonObj.add C _ _ _ M.moduleObj.toAddGrpObj.toAddMonObj := by
+  letI := M.moduleObj
+  dsimp [smul]
+  rw [whisker_exchange_assoc, ModuleObj.smul_add]
+  simp only [comp_lift_assoc, whisker_exchange_assoc]
 
 /-- The internal `R`-module structure obtained by restricting an internal `S`-module along
 `φ : R ⟶ S`. -/
@@ -84,7 +91,13 @@ noncomputable def obj (φ : R ⟶ S) (M : ModuleObjCat S) : ModuleObjCat R :=
 
 /-- Restricting scalars preserves an internal module morphism. -/
 theorem isModuleHom (φ : R ⟶ S) {M N : ModuleObjCat S} (f : M ⟶ N) :
-    @IsModuleHom C _ _ _ R M.X N.X (moduleObj φ M) (moduleObj φ N) f.1 := sorry
+    @IsModuleHom C _ _ _ R M.X N.X (moduleObj φ M) (moduleObj φ N) f.1 := by
+  letI := M.moduleObj
+  letI := N.moduleObj
+  letI := f.2
+  refine @IsModuleHom.mk C _ _ _ R M.X N.X (moduleObj φ M) (moduleObj φ N) f.1 ?_ ?_
+  · exact f.2.toIsAddMonHom
+  · exact Mod.scalarRestriction_hom φ.hom M.X N.X f.1
 
 /-- The morphism between restricted internal modules induced by an `S`-module morphism. -/
 noncomputable def map (φ : R ⟶ S) {M N : ModuleObjCat S} (f : M ⟶ N) :
@@ -93,11 +106,15 @@ noncomputable def map (φ : R ⟶ S) {M N : ModuleObjCat S} (f : M ⟶ N) :
 
 /-- Restriction of scalars preserves identity morphisms. -/
 theorem map_id (φ : R ⟶ S) (M : ModuleObjCat S) :
-    map φ (𝟙 M) = 𝟙 (obj φ M) := sorry
+    map φ (𝟙 M) = 𝟙 (obj φ M) := by
+  apply Subtype.ext
+  rfl
 
 /-- Restriction of scalars preserves composition of morphisms. -/
 theorem map_comp (φ : R ⟶ S) {M N P : ModuleObjCat S} (f : M ⟶ N) (g : N ⟶ P) :
-    map φ (f ≫ g) = map φ f ≫ map φ g := sorry
+    map φ (f ≫ g) = map φ f ≫ map φ g := by
+  apply Subtype.ext
+  rfl
 
 end RestrictScalars
 
@@ -114,19 +131,22 @@ noncomputable def restrictScalars (φ : R ⟶ S) : ModuleObjCat S ⥤ ModuleObjC
 /-- The carrier of an internal module is unchanged by restriction of scalars. -/
 @[simp]
 theorem restrictScalars_obj_X (φ : R ⟶ S) (M : ModuleObjCat S) :
-    ((restrictScalars φ).obj M).X = M.X := sorry
+    ((restrictScalars φ).obj M).X = M.X := by
+  rfl
 
 /-- The action on a restricted internal module is obtained by precomposing with the ring
 morphism. -/
 @[simp]
 theorem restrictScalars_obj_smul (φ : R ⟶ S) (M : ModuleObjCat S) :
     ((restrictScalars φ).obj M).moduleObj.toModObj.smul =
-      (φ.hom ▷ M.X) ≫ M.moduleObj.toModObj.smul := sorry
+      (φ.hom ▷ M.X) ≫ M.moduleObj.toModObj.smul := by
+  rfl
 
 /-- The underlying morphism is unchanged by restriction of scalars. -/
 @[simp]
 theorem restrictScalars_map_hom (φ : R ⟶ S) {M N : ModuleObjCat S} (f : M ⟶ N) :
-    ((restrictScalars φ).map f).1 = f.1 := sorry
+    ((restrictScalars φ).map f).1 = f.1 := by
+  rfl
 
 /-- Forgetting after restriction of scalars agrees with the original forgetful functor on
 carriers and morphisms. -/
@@ -137,12 +157,14 @@ noncomputable def restrictScalarsForgetIso (φ : R ⟶ S) :
 /-- The forward carrier comparison after restriction of scalars is the identity. -/
 @[simp]
 theorem restrictScalarsForgetIso_hom_app (φ : R ⟶ S) (M : ModuleObjCat S) :
-    (restrictScalarsForgetIso φ).hom.app M = 𝟙 M.X := sorry
+    (restrictScalarsForgetIso φ).hom.app M = 𝟙 M.X := by
+  rfl
 
 /-- The inverse carrier comparison after restriction of scalars is the identity. -/
 @[simp]
 theorem restrictScalarsForgetIso_inv_app (φ : R ⟶ S) (M : ModuleObjCat S) :
-    (restrictScalarsForgetIso φ).inv.app M = 𝟙 M.X := sorry
+    (restrictScalarsForgetIso φ).inv.app M = 𝟙 M.X := by
+  rfl
 
 namespace RestrictScalars
 
@@ -153,12 +175,17 @@ variable {φ ψ : R ⟶ S}
 /-- The identity on carriers is linear from restriction along `φ` to restriction along an
 equal ring morphism `ψ`. -/
 theorem homIsModuleHom (h : φ = ψ) (M : ModuleObjCat S) :
-    @IsModuleHom C _ _ _ R M.X M.X (moduleObj φ M) (moduleObj ψ M) (𝟙 M.X) := sorry
+    @IsModuleHom C _ _ _ R M.X M.X (moduleObj φ M) (moduleObj ψ M) (𝟙 M.X) := by
+  subst h
+  letI := moduleObj φ M
+  exact { toIsAddMonHom := inferInstance, toIsModHom := inferInstance }
 
 /-- The identity on carriers is linear from restriction along `ψ` to restriction along an
 equal ring morphism `φ`. -/
 theorem invIsModuleHom (h : φ = ψ) (M : ModuleObjCat S) :
-    @IsModuleHom C _ _ _ R M.X M.X (moduleObj ψ M) (moduleObj φ M) (𝟙 M.X) := sorry
+    @IsModuleHom C _ _ _ R M.X M.X (moduleObj ψ M) (moduleObj φ M) (𝟙 M.X) := by
+  exact @IsModuleHom.inv C _ _ _ R M.X M.X (moduleObj φ M) (moduleObj ψ M)
+    (Iso.refl M.X) (homIsModuleHom h M)
 
 /-- The forward identity morphism comparing restriction along equal ring morphisms. -/
 noncomputable def hom (h : φ = ψ) (M : ModuleObjCat S) : obj φ M ⟶ obj ψ M :=
@@ -170,38 +197,49 @@ noncomputable def inv (h : φ = ψ) (M : ModuleObjCat S) : obj ψ M ⟶ obj φ M
 
 /-- The forward and inverse comparison maps compose to the identity. -/
 theorem hom_inv_id (h : φ = ψ) (M : ModuleObjCat S) :
-    hom h M ≫ inv h M = 𝟙 (obj φ M) := sorry
+    hom h M ≫ inv h M = 𝟙 (obj φ M) := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The inverse and forward comparison maps compose to the identity. -/
 theorem inv_hom_id (h : φ = ψ) (M : ModuleObjCat S) :
-    inv h M ≫ hom h M = 𝟙 (obj ψ M) := sorry
+    inv h M ≫ hom h M = 𝟙 (obj ψ M) := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The componentwise isomorphism comparing restriction along equal ring morphisms. -/
-noncomputable def app (h : φ = ψ) (M : ModuleObjCat S) : obj φ M ≅ obj ψ M where
-  hom := hom h M
-  inv := inv h M
-  hom_inv_id := hom_inv_id h M
-  inv_hom_id := inv_hom_id h M
+noncomputable def app (h : φ = ψ) (M : ModuleObjCat S) : obj φ M ≅ obj ψ M :=
+  ModuleObjCat.isoMk (Iso.refl M.X) (homIsModuleHom h M)
 
 /-- The underlying forward map of the equality comparison is the identity. -/
 @[simp]
 theorem app_hom_hom (h : φ = ψ) (M : ModuleObjCat S) :
-    (app h M).hom.1 = 𝟙 M.X := sorry
+    (app h M).hom.1 = 𝟙 M.X := by
+  rfl
 
 /-- The underlying inverse map of the equality comparison is the identity. -/
 @[simp]
 theorem app_inv_hom (h : φ = ψ) (M : ModuleObjCat S) :
-    (app h M).inv.1 = 𝟙 M.X := sorry
+    (app h M).inv.1 = 𝟙 M.X := by
+  rfl
 
 /-- The forward equality-comparison components are natural. -/
 theorem hom_naturality (h : φ = ψ) {M N : ModuleObjCat S} (f : M ⟶ N) :
     (restrictScalars φ).map f ≫ (app h N).hom =
-      (app h M).hom ≫ (restrictScalars ψ).map f := sorry
+      (app h M).hom ≫ (restrictScalars ψ).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The inverse equality-comparison components are natural. -/
 theorem inv_naturality (h : φ = ψ) {M N : ModuleObjCat S} (f : M ⟶ N) :
     (restrictScalars ψ).map f ≫ (app h N).inv =
-      (app h M).inv ≫ (restrictScalars φ).map f := sorry
+      (app h M).inv ≫ (restrictScalars φ).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The forward natural transformation comparing restriction along equal ring morphisms. -/
 noncomputable def natHom (h : φ = ψ) : restrictScalars φ ⟶ restrictScalars ψ where
@@ -217,11 +255,21 @@ noncomputable def natInv (h : φ = ψ) : restrictScalars ψ ⟶ restrictScalars 
 
 /-- The forward and inverse equality-comparison transformations compose to the identity. -/
 theorem natHom_inv (h : φ = ψ) :
-    natHom h ≫ natInv h = 𝟙 (restrictScalars φ) := sorry
+    natHom h ≫ natInv h = 𝟙 (restrictScalars φ) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The inverse and forward equality-comparison transformations compose to the identity. -/
 theorem natInv_hom (h : φ = ψ) :
-    natInv h ≫ natHom h = 𝟙 (restrictScalars ψ) := sorry
+    natInv h ≫ natHom h = 𝟙 (restrictScalars ψ) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 end Congr
 
@@ -230,11 +278,9 @@ end RestrictScalars
 /-- Equal morphisms of internal rings induce naturally isomorphic restriction-of-scalars
 functors. -/
 noncomputable def restrictScalarsCongr {φ ψ : R ⟶ S} (h : φ = ψ) :
-    restrictScalars φ ≅ restrictScalars ψ where
-  hom := RestrictScalars.Congr.natHom h
-  inv := RestrictScalars.Congr.natInv h
-  hom_inv_id := RestrictScalars.Congr.natHom_inv h
-  inv_hom_id := RestrictScalars.Congr.natInv_hom h
+    restrictScalars φ ≅ restrictScalars ψ :=
+  NatIso.ofComponents (RestrictScalars.Congr.app h)
+    (fun f ↦ RestrictScalars.Congr.hom_naturality h f)
 
 namespace RestrictScalars
 
@@ -243,12 +289,23 @@ namespace Identity
 /-- The identity on carriers is linear from restriction along the identity ring morphism to
 the original internal module. -/
 theorem homIsModuleHom (R : RingObjCat C) (M : ModuleObjCat R) :
-    @IsModuleHom C _ _ _ R M.X M.X (moduleObj (𝟙 R) M) M.moduleObj (𝟙 M.X) := sorry
+    @IsModuleHom C _ _ _ R M.X M.X (moduleObj (𝟙 R) M) M.moduleObj (𝟙 M.X) := by
+  letI := M.moduleObj
+  refine @IsModuleHom.mk C _ _ _ R M.X M.X (moduleObj (𝟙 R) M) M.moduleObj
+    (𝟙 M.X) ?_ ?_
+  · infer_instance
+  · refine @IsModHom.mk C _ _ C _ _ R.X _ M.X M.X
+      (moduleObj (𝟙 R) M).toModObj M.moduleObj.toModObj (𝟙 M.X) ?_
+    change ((𝟙 R.X) ▷ M.X ≫ M.moduleObj.toModObj.smul) ≫ 𝟙 M.X =
+      (R.X ◁ 𝟙 M.X) ≫ M.moduleObj.toModObj.smul
+    simp
 
 /-- The identity on carriers is linear from an internal module to its restriction along the
 identity ring morphism. -/
 theorem invIsModuleHom (R : RingObjCat C) (M : ModuleObjCat R) :
-    @IsModuleHom C _ _ _ R M.X M.X M.moduleObj (moduleObj (𝟙 R) M) (𝟙 M.X) := sorry
+    @IsModuleHom C _ _ _ R M.X M.X M.moduleObj (moduleObj (𝟙 R) M) (𝟙 M.X) := by
+  exact @IsModuleHom.inv C _ _ _ R M.X M.X (moduleObj (𝟙 R) M) M.moduleObj
+    (Iso.refl M.X) (homIsModuleHom R M)
 
 /-- The forward identity comparison morphism for restriction of scalars. -/
 noncomputable def hom (R : RingObjCat C) (M : ModuleObjCat R) : obj (𝟙 R) M ⟶ M :=
@@ -260,39 +317,50 @@ noncomputable def inv (R : RingObjCat C) (M : ModuleObjCat R) : M ⟶ obj (𝟙 
 
 /-- The two identity comparison morphisms compose to the identity on the restricted module. -/
 theorem hom_inv_id (R : RingObjCat C) (M : ModuleObjCat R) :
-    hom R M ≫ inv R M = 𝟙 (obj (𝟙 R) M) := sorry
+    hom R M ≫ inv R M = 𝟙 (obj (𝟙 R) M) := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The two identity comparison morphisms compose to the identity on the original module. -/
 theorem inv_hom_id (R : RingObjCat C) (M : ModuleObjCat R) :
-    inv R M ≫ hom R M = 𝟙 M := sorry
+    inv R M ≫ hom R M = 𝟙 M := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The componentwise comparison between restriction along the identity and the identity
 functor. -/
-noncomputable def app (R : RingObjCat C) (M : ModuleObjCat R) : obj (𝟙 R) M ≅ M where
-  hom := hom R M
-  inv := inv R M
-  hom_inv_id := hom_inv_id R M
-  inv_hom_id := inv_hom_id R M
+noncomputable def app (R : RingObjCat C) (M : ModuleObjCat R) : obj (𝟙 R) M ≅ M :=
+  ModuleObjCat.isoMk (Iso.refl M.X) (homIsModuleHom R M)
 
 /-- The underlying forward identity-comparison map is the identity. -/
 @[simp]
 theorem app_hom_hom (R : RingObjCat C) (M : ModuleObjCat R) :
-    (app R M).hom.1 = 𝟙 M.X := sorry
+    (app R M).hom.1 = 𝟙 M.X := by
+  rfl
 
 /-- The underlying inverse identity-comparison map is the identity. -/
 @[simp]
 theorem app_inv_hom (R : RingObjCat C) (M : ModuleObjCat R) :
-    (app R M).inv.1 = 𝟙 M.X := sorry
+    (app R M).inv.1 = 𝟙 M.X := by
+  rfl
 
 /-- The forward identity-comparison components are natural. -/
 theorem hom_naturality (R : RingObjCat C) {M N : ModuleObjCat R} (f : M ⟶ N) :
     (restrictScalars (𝟙 R)).map f ≫ (app R N).hom =
-      (app R M).hom ≫ (𝟭 (ModuleObjCat R)).map f := sorry
+      (app R M).hom ≫ (𝟭 (ModuleObjCat R)).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The inverse identity-comparison components are natural. -/
 theorem inv_naturality (R : RingObjCat C) {M N : ModuleObjCat R} (f : M ⟶ N) :
     (𝟭 (ModuleObjCat R)).map f ≫ (app R N).inv =
-      (app R M).inv ≫ (restrictScalars (𝟙 R)).map f := sorry
+      (app R M).inv ≫ (restrictScalars (𝟙 R)).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The forward natural transformation from restriction along the identity to the identity
 functor. -/
@@ -308,11 +376,21 @@ noncomputable def natInv (R : RingObjCat C) : 𝟭 (ModuleObjCat R) ⟶ restrict
 
 /-- The forward and inverse identity-comparison transformations compose to the identity. -/
 theorem natHom_inv (R : RingObjCat C) :
-    natHom R ≫ natInv R = 𝟙 (restrictScalars (𝟙 R)) := sorry
+    natHom R ≫ natInv R = 𝟙 (restrictScalars (𝟙 R)) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The inverse and forward identity-comparison transformations compose to the identity. -/
 theorem natInv_hom (R : RingObjCat C) :
-    natInv R ≫ natHom R = 𝟙 (𝟭 (ModuleObjCat R)) := sorry
+    natInv R ≫ natHom R = 𝟙 (𝟭 (ModuleObjCat R)) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 end Identity
 
@@ -321,11 +399,9 @@ end RestrictScalars
 /-- Restriction along the identity internal-ring morphism is naturally isomorphic to the
 identity functor. -/
 noncomputable def restrictScalarsId (R : RingObjCat C) :
-    restrictScalars (𝟙 R) ≅ 𝟭 (ModuleObjCat R) where
-  hom := RestrictScalars.Identity.natHom R
-  inv := RestrictScalars.Identity.natInv R
-  hom_inv_id := RestrictScalars.Identity.natHom_inv R
-  inv_hom_id := RestrictScalars.Identity.natInv_hom R
+    restrictScalars (𝟙 R) ≅ 𝟭 (ModuleObjCat R) :=
+  NatIso.ofComponents (RestrictScalars.Identity.app R)
+    (fun f ↦ RestrictScalars.Identity.hom_naturality R f)
 
 namespace RestrictScalars
 
@@ -337,13 +413,26 @@ variable (φ : R ⟶ S) (ψ : S ⟶ T)
 restriction. -/
 theorem homIsModuleHom (M : ModuleObjCat T) :
     @IsModuleHom C _ _ _ R M.X M.X (moduleObj (φ ≫ ψ) M)
-      (moduleObj φ (obj ψ M)) (𝟙 M.X) := sorry
+      (moduleObj φ (obj ψ M)) (𝟙 M.X) := by
+  letI := M.moduleObj
+  refine @IsModuleHom.mk C _ _ _ R M.X M.X (moduleObj (φ ≫ ψ) M)
+    (moduleObj φ (obj ψ M)) (𝟙 M.X) ?_ ?_
+  · change @IsAddMonHom C _ _ M.X M.X M.moduleObj.toAddGrpObj.toAddMonObj
+      M.moduleObj.toAddGrpObj.toAddMonObj (𝟙 M.X)
+    infer_instance
+  · refine @IsModHom.mk C _ _ C _ _ R.X _ M.X M.X
+      (moduleObj (φ ≫ ψ) M).toModObj (moduleObj φ (obj ψ M)).toModObj (𝟙 M.X) ?_
+    change ((φ ≫ ψ).hom ▷ M.X ≫ M.moduleObj.toModObj.smul) ≫ 𝟙 M.X =
+      (R.X ◁ 𝟙 M.X) ≫ φ.hom ▷ M.X ≫ ψ.hom ▷ M.X ≫ M.moduleObj.toModObj.smul
+    simp [comp_whiskerRight]
 
 /-- The identity on carriers is linear from successive restriction to restriction along the
 composite. -/
 theorem invIsModuleHom (M : ModuleObjCat T) :
     @IsModuleHom C _ _ _ R M.X M.X (moduleObj φ (obj ψ M))
-      (moduleObj (φ ≫ ψ) M) (𝟙 M.X) := sorry
+      (moduleObj (φ ≫ ψ) M) (𝟙 M.X) := by
+  exact @IsModuleHom.inv C _ _ _ R M.X M.X (moduleObj (φ ≫ ψ) M)
+    (moduleObj φ (obj ψ M)) (Iso.refl M.X) (homIsModuleHom φ ψ M)
 
 /-- The forward comparison morphism from restriction along a composite to successive
 restriction. -/
@@ -358,37 +447,48 @@ noncomputable def inv (M : ModuleObjCat T) : obj φ (obj ψ M) ⟶ obj (φ ≫ �
 /-- The composition comparison maps compose to the identity on restriction along the
 composite. -/
 theorem hom_inv_id (M : ModuleObjCat T) :
-    hom φ ψ M ≫ inv φ ψ M = 𝟙 (obj (φ ≫ ψ) M) := sorry
+    hom φ ψ M ≫ inv φ ψ M = 𝟙 (obj (φ ≫ ψ) M) := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The composition comparison maps compose to the identity on successive restriction. -/
 theorem inv_hom_id (M : ModuleObjCat T) :
-    inv φ ψ M ≫ hom φ ψ M = 𝟙 (obj φ (obj ψ M)) := sorry
+    inv φ ψ M ≫ hom φ ψ M = 𝟙 (obj φ (obj ψ M)) := by
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The componentwise comparison between restriction along a composite and successive
 restriction. -/
-noncomputable def app (M : ModuleObjCat T) : obj (φ ≫ ψ) M ≅ obj φ (obj ψ M) where
-  hom := hom φ ψ M
-  inv := inv φ ψ M
-  hom_inv_id := hom_inv_id φ ψ M
-  inv_hom_id := inv_hom_id φ ψ M
+noncomputable def app (M : ModuleObjCat T) : obj (φ ≫ ψ) M ≅ obj φ (obj ψ M) :=
+  ModuleObjCat.isoMk (Iso.refl M.X) (homIsModuleHom φ ψ M)
 
 /-- The underlying forward composition-comparison map is the identity. -/
 @[simp]
-theorem app_hom_hom (M : ModuleObjCat T) : (app φ ψ M).hom.1 = 𝟙 M.X := sorry
+theorem app_hom_hom (M : ModuleObjCat T) : (app φ ψ M).hom.1 = 𝟙 M.X := by
+  rfl
 
 /-- The underlying inverse composition-comparison map is the identity. -/
 @[simp]
-theorem app_inv_hom (M : ModuleObjCat T) : (app φ ψ M).inv.1 = 𝟙 M.X := sorry
+theorem app_inv_hom (M : ModuleObjCat T) : (app φ ψ M).inv.1 = 𝟙 M.X := by
+  rfl
 
 /-- The forward composition-comparison components are natural. -/
 theorem hom_naturality {M N : ModuleObjCat T} (f : M ⟶ N) :
     (restrictScalars (φ ≫ ψ)).map f ≫ (app φ ψ N).hom =
-      (app φ ψ M).hom ≫ (restrictScalars ψ ⋙ restrictScalars φ).map f := sorry
+      (app φ ψ M).hom ≫ (restrictScalars ψ ⋙ restrictScalars φ).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The inverse composition-comparison components are natural. -/
 theorem inv_naturality {M N : ModuleObjCat T} (f : M ⟶ N) :
     (restrictScalars ψ ⋙ restrictScalars φ).map f ≫ (app φ ψ N).inv =
-      (app φ ψ M).inv ≫ (restrictScalars (φ ≫ ψ)).map f := sorry
+      (app φ ψ M).inv ≫ (restrictScalars (φ ≫ ψ)).map f := by
+  apply Subtype.ext
+  change f.1 ≫ 𝟙 N.X = 𝟙 M.X ≫ f.1
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The forward natural transformation from restriction along a composite to successive
 restriction. -/
@@ -405,11 +505,21 @@ noncomputable def natInv :
   naturality := fun {M N} f ↦ inv_naturality φ ψ (M := M) (N := N) f
 
 /-- The forward and inverse composition-comparison transformations compose to the identity. -/
-theorem natHom_inv : natHom φ ψ ≫ natInv φ ψ = 𝟙 (restrictScalars (φ ≫ ψ)) := sorry
+theorem natHom_inv : natHom φ ψ ≫ natInv φ ψ = 𝟙 (restrictScalars (φ ≫ ψ)) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 /-- The inverse and forward composition-comparison transformations compose to the identity. -/
 theorem natInv_hom :
-    natInv φ ψ ≫ natHom φ ψ = 𝟙 (restrictScalars ψ ⋙ restrictScalars φ) := sorry
+    natInv φ ψ ≫ natHom φ ψ = 𝟙 (restrictScalars ψ ⋙ restrictScalars φ) := by
+  apply NatTrans.ext
+  funext M
+  apply Subtype.ext
+  change (𝟙 M.X) ≫ 𝟙 M.X = 𝟙 M.X
+  exact Category.id_comp _
 
 end Comp
 
@@ -418,11 +528,9 @@ end RestrictScalars
 /-- Restriction along a composite internal-ring morphism is naturally isomorphic to successive
 restriction of scalars. -/
 noncomputable def restrictScalarsComp (φ : R ⟶ S) (ψ : S ⟶ T) :
-    restrictScalars (φ ≫ ψ) ≅ restrictScalars ψ ⋙ restrictScalars φ where
-  hom := RestrictScalars.Comp.natHom φ ψ
-  inv := RestrictScalars.Comp.natInv φ ψ
-  hom_inv_id := RestrictScalars.Comp.natHom_inv φ ψ
-  inv_hom_id := RestrictScalars.Comp.natInv_hom φ ψ
+    restrictScalars (φ ≫ ψ) ≅ restrictScalars ψ ⋙ restrictScalars φ :=
+  NatIso.ofComponents (RestrictScalars.Comp.app φ ψ)
+    (fun f ↦ RestrictScalars.Comp.hom_naturality φ ψ f)
 
 namespace RestrictScalars
 
@@ -448,7 +556,12 @@ theorem triangle (e : R ≅ S) :
     ∀ M : ModuleObjCat S,
       (restrictScalars e.hom).map ((unitIso e).hom.app M) ≫
           (counitIso e).hom.app ((restrictScalars e.hom).obj M) =
-        𝟙 ((restrictScalars e.hom).obj M) := sorry
+        𝟙 ((restrictScalars e.hom).obj M) := by
+  intro M
+  apply Subtype.ext
+  change (𝟙 M.X ≫ 𝟙 M.X ≫ 𝟙 M.X) ≫
+      (𝟙 M.X ≫ 𝟙 M.X ≫ 𝟙 M.X) = 𝟙 M.X
+  simp only [Category.id_comp]
 
 end Equivalence
 

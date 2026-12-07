@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -23,19 +17,19 @@ namespace AlgebraicGeometry.AlgebraicSpace
 /-- The functor sending a scheme over `S` to the associated algebraic space over `S`. -/
 def ofOverFunctor (S : Scheme.{u}) : Over S ⥤ AlgebraicSpace S where
   obj := ofOver
-  map f := (yoneda.map f : yoneda.obj _ ⟶ yoneda.obj _)
+  map f := ofOverMap f
   map_id := yoneda.map_id
   map_comp := yoneda.map_comp
 
 /-- The object map of `ofOverFunctor S` is `ofOver`. -/
 @[simp]
 theorem ofOverFunctor_obj (S : Scheme.{u}) (U : Over S) :
-    (ofOverFunctor S).obj U = ofOver U := sorry
+    (ofOverFunctor S).obj U = ofOver U := rfl
 
-/-- The morphism map of `ofOverFunctor S` is the Yoneda image of a morphism in `Over S`. -/
+/-- The morphism map of `ofOverFunctor S` is the canonical `ofOverMap`. -/
 @[simp]
 theorem ofOverFunctor_map {S : Scheme.{u}} {U V : Over S} (f : U ⟶ V) :
-    (ofOverFunctor S).map f = yoneda.map f := sorry
+    (ofOverFunctor S).map f = ofOverMap f := rfl
 
 variable {S : Scheme.{u}}
 

@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
-public import ReasLib.AlgebraicGeometry.Scheme.Divisor.LinearEquivalence
+public import ReasLib.AlgebraicGeometry.Scheme.Divisor.LinearEquivalence.Weil
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.LinearSystem
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.LinearSubsystem
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.LinearSeries
@@ -34,7 +28,9 @@ equivalent when their associated invertible modules are isomorphic. -/
 /- Remark 53.3.6 (Classical definition) (2): on a smooth projective curve over an
 algebraically closed field, linear equivalence is equality of the associated Picard classes. -/
 @[stacks 0CCT] #check
-  (AlgebraicGeometry.Scheme.IdealSheafData.linearlyEquivalent_iff_picardClass_eq :
+  ((fun {k : Type u} [Field k] [IsAlgClosed k]
+    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom] =>
+      AlgebraicGeometry.Scheme.IdealSheafData.linearlyEquivalent_iff_picardClass_eq X.left) :
   ∀ {k : Type u} [Field k] [IsAlgClosed k]
     (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
     (D E : X.left.IdealSheafData)
@@ -82,6 +78,35 @@ scheme-theoretic fibre of the Abel map `γ_d` over the Picard point represented 
     Nonempty (CompleteLinearSystem.abelFibre X D d degree_eq ≅
       CompleteLinearSystem.scheme X D))
 
+@[stacks 0CCT] #check
+  (AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.existsUnique_universalDivisorComparison :
+  ∀ {k : Type u} [Field k] [IsAlgClosed k]
+    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
+    (D : X.left.IdealSheafData) [IsEffectiveCartierDivisor D.subschemeι] (d : ℕ)
+    (degree_eq : Scheme.Modules.curveDegreeOfInvertible X.hom
+      (topologicalKrullDim_eq_one X).le D.associatedSheaf = (d : ℤ)),
+    ∃! f : CompleteLinearSystem.abelFibre X D d degree_eq ⟶ CompleteLinearSystem.scheme X D,
+      CompleteLinearSystem.IsUniversalDivisorComparison X D d degree_eq f ∧ IsIso f)
+
+/- The comparison is now data: the Hilbert classifying map of the coordinate-free
+identity-tensor zero divisor, lifted to the Abel pullback and uniquely inverted. -/
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.tautologicalHilbertMap_ideal
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.tautologicalHilbertMap_universalDivisor
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.abelFibreComparison_universalDivisor
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.tautologicalHilbertMap_comp_abelMap
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.toAbelFibre
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.abelFibreComparison
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.CompleteLinearSystem.abelFibreComparison_preserves_universalDivisor
+@[stacks 0CCT] #check
+  AlgebraicGeometry.Scheme.IdealSheafData.LinearSubsystem.abelFibreInclusion_comparison
+
 /- Remark 53.3.6 (Classical definition) (6): the effective divisors in `|D|` are exactly
 the `k`-rational Hilbert points lying in the Abel-map fibre over `𝒪_X(D)`, with the
 point representation classifying the same universal divisor as the Abel map. -/
@@ -100,7 +125,7 @@ point representation classifying the same universal divisor as the Abel map. -/
     E ∈ completeLinearSystem X.left D ↔
       ∃ p : (Over.mk (FieldExtension.specMap k k) : SchemeOverField k) ⟶
           CompleteLinearSystem.abelFibre X D d degree_eq,
-        (Hilbert.rationalPointsEquiv X d (Hilbert.functor X d).reprX R
+        (R.homEquiv
           (p ≫ pullback.fst (RelativePicard.abelMap X d)
             (CompleteLinearSystem.picardPoint X D d degree_eq))).ideal =
           E.comap (pullback.fst X.hom (FieldExtension.specMap k k)))

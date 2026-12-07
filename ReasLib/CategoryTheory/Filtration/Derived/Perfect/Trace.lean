@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Perfect
@@ -20,14 +14,14 @@ associated-graded traces in the additive commutator quotient.
 @[expose] public section
 
 open CategoryTheory
-open FilteredObject
-open scoped FilteredObject.Finite Ring
+open DecreasingFilteredObject
+open scoped DecreasingFilteredObject.Finite Ring
 
 noncomputable section
 
 universe u
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 namespace FiniteDerived
 namespace IsPerfect
 
@@ -54,4 +48,4 @@ theorem traceNatural_gradedPiece_finiteSupport (hK : IsPerfect K) (f : End K) :
 
 end IsPerfect
 end FiniteDerived
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

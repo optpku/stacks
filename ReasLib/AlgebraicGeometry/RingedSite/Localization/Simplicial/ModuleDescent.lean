@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
@@ -43,6 +37,85 @@ namespace RingedSite.Localization.AtSimplicialSR
 open SemiRepresentableFamily
   (OverSite overTopology overSiteDiagram overSiteTotalTopology totalForget overMap
     overSitePrecoverage overMap_isContinuous overIncl)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Evaluating a presheaf isomorphism commutes with transport along an endpoint square. -/
+private theorem descentTransport_naturality
+    {C D A : Type*} [Category C] [Category D] [Category A]
+    (u : C ⥤ D) (P : Dᵒᵖ ⥤ A) {Q : Cᵒᵖ ⥤ A} (τ : u.op ⋙ P ≅ Q)
+    {V W : C} {V' W' : D} (r : W ⟶ V) (r' : W' ⟶ V')
+    (eV : u.obj V ≅ V') (eW : u.obj W ≅ W')
+    (h : u.map r ≫ eV.hom = eW.hom ≫ r') :
+    (Q.map r.op ≫ τ.inv.app (op W) ≫ P.map eW.inv.op =
+      τ.inv.app (op V) ≫ P.map eV.inv.op ≫ P.map r'.op) ∧
+    (P.map r'.op ≫ P.map eW.hom.op ≫ τ.hom.app (op W) =
+      P.map eV.hom.op ≫ τ.hom.app (op V) ≫ Q.map r.op) := by
+  have hi : eW.inv ≫ u.map r = r' ≫ eV.inv := by
+    apply (cancel_mono eV.hom).mp
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    rw [h, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
+  have hiP : P.map (u.map r).op ≫ P.map eW.inv.op =
+      P.map eV.inv.op ≫ P.map r'.op := by
+    rw [← P.map_comp, ← P.map_comp]
+    exact congrArg (fun a ↦ P.map a.op) hi
+  have hhP : P.map r'.op ≫ P.map eW.hom.op =
+      P.map eV.hom.op ≫ P.map (u.map r).op := by
+    rw [← P.map_comp, ← P.map_comp]
+    exact congrArg (fun a ↦ P.map a.op) h.symm
+  constructor
+  · calc
+      _ = τ.inv.app (op V) ≫ P.map (u.map r).op ≫ P.map eW.inv.op := by
+        simpa only [Category.assoc, Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+          congrArg (fun a ↦ a ≫ P.map eW.inv.op) (τ.inv.naturality r.op)
+      _ = _ := by
+        simpa only [Category.assoc] using congrArg (fun a ↦ τ.inv.app (op V) ≫ a) hiP
+  · calc
+      _ = P.map eV.hom.op ≫ P.map (u.map r).op ≫ τ.hom.app (op W) := by
+        simpa only [Category.assoc] using
+          congrArg (fun a ↦ a ≫ τ.hom.app (op W)) hhP
+      _ = _ := by
+        simpa only [Category.assoc, Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op] using
+          congrArg (fun a ↦ P.map eV.hom.op ≫ a) (τ.hom.naturality r.op)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit preimage formula follows from a two-sided inverse of the adjunction unit. -/
+private theorem descentPreimage_spec
+    {C D : Type*} [Category C] [Category D] {L : C ⥤ D} {R : D ⥤ C}
+    (adj : L ⊣ R) (α : L ⋙ R ⟶ 𝟭 C)
+    (hα : adj.unit ≫ α = 𝟙 _ ∧ α ≫ adj.unit = 𝟙 _) :
+    (∀ {F F' : C} (f : L.obj F ⟶ L.obj F'),
+      L.map (adj.unit.app F ≫ R.map f ≫ α.app F') = f) ∧
+    (∀ {F F' : C} (f : F ⟶ F'),
+      adj.unit.app F ≫ R.map (L.map f) ≫ α.app F' = f) := by
+  have hinv (F) : L.map (α.app F) = adj.counit.app (L.obj F) := by
+    have h := NatTrans.congr_app hα.2 F
+    change α.app F ≫ adj.unit.app F = 𝟙 _ at h
+    calc
+      L.map (α.app F) =
+          L.map (α.app F) ≫
+            (L.map (adj.unit.app F) ≫ adj.counit.app (L.obj F)) := by
+        erw [adj.left_triangle_components, Category.comp_id]
+      _ = adj.counit.app (L.obj F) := by
+        rw [← Category.assoc, ← L.map_comp, h, L.map_id, Category.id_comp]
+  constructor
+  · intro F F' f
+    change L.map (adj.unit.app F ≫ R.map f ≫ α.app F') = f
+    rw [L.map_comp, L.map_comp, hinv]
+    change L.map (adj.unit.app F) ≫ L.map (R.map f) ≫
+      adj.counit.app (L.obj F') = f
+    have hn := adj.counit.naturality f
+    change L.map (R.map f) ≫ adj.counit.app (L.obj F') =
+      adj.counit.app (L.obj F) ≫ f at hn
+    erw [hn, ← Category.assoc, adj.left_triangle_components,
+      Category.id_comp]
+  · intro F F' f
+    have h := NatTrans.congr_app hα.1 F'
+    change adj.unit.app F' ≫ α.app F' = 𝟙 _ at h
+    change adj.unit.app F ≫ R.map (L.map f) ≫ α.app F' = f
+    have hn := adj.unit.naturality f
+    change f ≫ adj.unit.app F' = adj.unit.app F ≫ R.map (L.map f) at hn
+    erw [← Category.assoc, ← hn, Category.assoc, h, Category.comp_id]
 
 variable {X : RingedSite.{u, v, w}}
 variable [h_eq : HasEqualizers X.carrier] [h_pb : HasPullbacks X.carrier]
@@ -86,7 +159,7 @@ def moduleAdjunction :
 /-- `moduleAdjunction` is the ringed-topos module adjunction of `toAmbient`. -/
 theorem moduleAdjunction_eq :
     moduleAdjunction K = (toAmbient K.simplicial).moduleAdjunction :=
-  sorry
+  rfl
 
 /-- Degree-zero projections along the zero-map cover give local inverse-unit functions. -/
 private def descentUnitInvFamily (F : SheafOfModules.{w} X.structureSheaf) (U : X.carrier)
@@ -153,6 +226,8 @@ private def descentUnitInvSection (F : SheafOfModules.{w} X.structureSheaf)
       K.zero_locallySurjective.imageSieve_mem _⟩
     (descentUnitInvFamily K F U.unop) (descentUnitInvFamily_compatible K F U.unop)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Inverse-unit section functions commute with restriction on the base site. -/
 private theorem descentUnitInvSection_naturality
     (F : SheafOfModules.{w} X.structureSheaf) {U V : X.carrierᵒᵖ} (f : U ⟶ V) :
@@ -160,7 +235,31 @@ private theorem descentUnitInvSection_naturality
         ((modulePushforward K.simplicial).obj ((modulePullback K.simplicial).obj F))).obj.map f ≫
       descentUnitInvSection K F V =
     descentUnitInvSection K F U ≫
-      ((Sheaf.InternalModule.ToInternal.underlying X.structureSheaf).obj F).obj.map f := sorry
+      ((Sheaf.InternalModule.ToInternal.underlying X.structureSheaf).obj F).obj.map f := by
+  let P := (Sheaf.InternalModule.ToInternal.underlying X.structureSheaf).obj F
+  let S : ∀ W : X.carrier, X.siteTopology.Cover W := fun W ↦
+    ⟨Presheaf.imageSieve K.zeroMap
+      (PUnit.unit : (Presheaf.terminal X.carrier).obj (op W)),
+      K.zero_locallySurjective.imageSieve_mem _⟩
+  apply P.property.hom_ext (S V.unop)
+  intro I
+  -- Terminal restriction leaves the preimage predicate at I.Y unchanged.
+  let I' : (S U.unop).Arrow := ⟨I.Y, I.f ≫ f.unop, I.hf⟩
+  change (_ ≫ P.property.amalgamate _ _ _) ≫ P.obj.map I.f.op = _
+  rw [Category.assoc, Presheaf.IsSheaf.amalgamate_map]
+  rw [Category.assoc, ← P.obj.map_comp]
+  change _ = P.property.amalgamate _ _ _ ≫ P.obj.map I'.f.op
+  rw [Presheaf.IsSheaf.amalgamate_map]
+  let d := ((ToposHom.ModulePushforward.forgetIso (toAmbient K.simplicial)).hom.app
+    ((modulePullback K.simplicial).obj F)).hom
+  dsimp only [descentUnitInvFamily, RightExtension.coneAt]
+  rw [← Category.assoc]
+  erw [d.naturality f]
+  rw [Category.assoc]
+  congr 1
+  simp only [Category.assoc]
+  erw [← Functor.map_comp_assoc]
+  rfl
 
 /-- The glued inverse-unit functions form a morphism of underlying sheaves. -/
 private def descentUnitInvUnderlyingApp (F : SheafOfModules.{w} X.structureSheaf) :
@@ -216,6 +315,8 @@ private def descentCounitLocalPreimage {U : X.carrier}
   (K.simplicial.obj (op ⦋1⦌)).toPresheafObjEquiv (op V)
     (Presheaf.localPreimage K.oneMap t f hf)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The first endpoint of a local matching lift has the coordinates of the
 restricted first matching projection. -/
 private theorem descentCounitLocalPreimage_fst {U : X.carrier}
@@ -226,8 +327,30 @@ private theorem descentCounitLocalPreimage_fst {U : X.carrier}
       Σ i : (K.simplicial.obj (op ⦋0⦌)).I, V ⟶ (K.simplicial.obj (op ⦋0⦌)).obj i) =
       (K.simplicial.obj (op ⦋0⦌)).toPresheafObjEquiv (op V)
         (((hypercoveringPresheaf K.simplicial).obj (op ⦋0⦌)).map f.op
-          ((pullback.fst K.zeroMap K.zeroMap).app (op U) t)) := sorry
+          ((pullback.fst K.zeroMap K.zeroMap).app (op U) t)) := by
+  let z := Presheaf.localPreimage K.oneMap t f hf
+  let E := (K.simplicial.obj (op ⦋1⦌)).toPresheafObjEquiv (op V)
+  have hz : (K.simplicial.obj (op ⦋1⦌)).toPresheafObjMk (op V)
+      (E z).1 (E z).2 = z := by
+    rw [← FormalCoproduct.toPresheafObjEquiv_symm_sigma]
+    exact E.symm_apply_apply z
+  have h := congrArg ((pullback.fst K.zeroMap K.zeroMap).app (op V))
+    (Presheaf.app_localPreimage K.oneMap t f hf)
+  have hface : (FormalCoproduct.toPresheaf.map (K.simplicial.δ 0)).app (op V) z =
+      ((hypercoveringPresheaf K.simplicial).obj (op ⦋0⦌)).map f.op
+        ((pullback.fst K.zeroMap K.zeroMap).app (op U) t) := by
+    have hp : K.oneMap ≫ pullback.fst K.zeroMap K.zeroMap =
+        FormalCoproduct.toPresheaf.map (K.simplicial.δ 0) :=
+      K.augmentedPresheaf.oneMap_fst
+    simp only [← NatTrans.comp_app_apply, hp, NatTrans.naturality_apply] at h
+    convert h using 1 <;> rfl
+  have he := congrArg ((K.simplicial.obj (op ⦋0⦌)).toPresheafObjEquiv (op V)) hface
+  rw [← hz, FormalCoproduct.toPresheaf_map_objMk,
+    FormalCoproduct.toPresheafObjEquiv_ι] at he
+  exact he
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The second endpoint of a local matching lift has the coordinates of the
 restricted second matching projection. -/
 private theorem descentCounitLocalPreimage_snd {U : X.carrier}
@@ -238,8 +361,46 @@ private theorem descentCounitLocalPreimage_snd {U : X.carrier}
       Σ i : (K.simplicial.obj (op ⦋0⦌)).I, V ⟶ (K.simplicial.obj (op ⦋0⦌)).obj i) =
       (K.simplicial.obj (op ⦋0⦌)).toPresheafObjEquiv (op V)
         (((hypercoveringPresheaf K.simplicial).obj (op ⦋0⦌)).map f.op
-          ((pullback.snd K.zeroMap K.zeroMap).app (op U) t)) := sorry
+          ((pullback.snd K.zeroMap K.zeroMap).app (op U) t)) := by
+  let z := Presheaf.localPreimage K.oneMap t f hf
+  let E := (K.simplicial.obj (op ⦋1⦌)).toPresheafObjEquiv (op V)
+  have hz : (K.simplicial.obj (op ⦋1⦌)).toPresheafObjMk (op V)
+      (E z).1 (E z).2 = z := by
+    rw [← FormalCoproduct.toPresheafObjEquiv_symm_sigma]
+    exact E.symm_apply_apply z
+  have h := congrArg ((pullback.snd K.zeroMap K.zeroMap).app (op V))
+    (Presheaf.app_localPreimage K.oneMap t f hf)
+  have hface : (FormalCoproduct.toPresheaf.map (K.simplicial.δ 1)).app (op V) z =
+      ((hypercoveringPresheaf K.simplicial).obj (op ⦋0⦌)).map f.op
+        ((pullback.snd K.zeroMap K.zeroMap).app (op U) t) := by
+    have hp : K.oneMap ≫ pullback.snd K.zeroMap K.zeroMap =
+        FormalCoproduct.toPresheaf.map (K.simplicial.δ 1) :=
+      K.augmentedPresheaf.oneMap_snd
+    simp only [← NatTrans.comp_app_apply, hp, NatTrans.naturality_apply] at h
+    convert h using 1 <;> rfl
+  have he := congrArg ((K.simplicial.obj (op ⦋0⦌)).toPresheafObjEquiv (op V)) hface
+  rw [← hz, FormalCoproduct.toPresheaf_map_objMk,
+    FormalCoproduct.toPresheafObjEquiv_ι] at he
+  exact he
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+omit h_eq h_pb in
+/-- Restriction in the presheaf of a family precomposes the arrow in its coordinates. -/
+private theorem descentCounitCoordinates_restrict (D : FormalCoproduct.{ι} X.carrier)
+    {U V : X.carrier} (f : V ⟶ U) (i : D.I) (g : U ⟶ D.obj i) :
+    D.toPresheafObjEquiv (op V)
+      ((FormalCoproduct.toPresheaf.obj D).map f.op (D.toPresheafObjMk (op U) i g)) =
+        ⟨i, f ≫ g⟩ := by
+  have h := congrArg (fun a : ULift.{ι} (U ⟶ D.obj i) ⟶
+      (FormalCoproduct.toPresheaf.obj D).obj (op V) ↦ a (ULift.up g))
+    ((Sigma.ι (fun j : D.I ↦ uliftYoneda.{ι}.obj (D.obj j)) i).naturality f.op)
+  change D.toPresheafObjMk (op V) i (f ≫ g) =
+    (FormalCoproduct.toPresheaf.obj D).map f.op (D.toPresheafObjMk (op U) i g) at h
+  rw [← h, FormalCoproduct.toPresheafObjEquiv_ι]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The `δ 0` endpoint of a restricted fixed matching lift is the prescribed
 slice object over its first vertex, including the component and structure arrow. -/
 private theorem descentCounitLocalPreimage_fst_obj {U : X.carrier}
@@ -255,8 +416,36 @@ private theorem descentCounitLocalPreimage_fst_obj {U : X.carrier}
     let q := descentCounitLocalPreimage K t f hf
     (overMap (K.simplicial.δ 0)).obj ⟨q.1, CategoryTheory.Over.mk (r ≫ q.2)⟩ =
       (⟨x.1, CategoryTheory.Over.mk ((r ≫ f) ≫ x.2)⟩ :
-        OverSite (K.simplicial.obj (op ⦋0⦌))) := sorry
+        OverSite (K.simplicial.obj (op ⦋0⦌))) := by
+  dsimp only
+  intro V f hf W r
+  let D := K.simplicial.obj (op ⦋0⦌)
+  let t := (pullbackObjIso K.zeroMap K.zeroMap (op U)).inv
+    ((Types.pullbackIsoPullback (K.zeroMap.app (op U)) (K.zeroMap.app (op U))).inv
+      ⟨⟨D.toPresheafObjMk (op U) x.1 x.2, D.toPresheafObjMk (op U) y.1 y.2⟩,
+        @Subsingleton.elim PUnit inferInstance _ _⟩)
+  let q := descentCounitLocalPreimage K t f hf
+  have hp : (pullback.fst K.zeroMap K.zeroMap).app (op U) t =
+      D.toPresheafObjMk (op U) x.1 x.2 := by
+    change (((Types.pullbackIsoPullback (K.zeroMap.app (op U))
+      (K.zeroMap.app (op U))).inv ≫ (pullbackObjIso K.zeroMap K.zeroMap (op U)).inv ≫
+        (pullback.fst K.zeroMap K.zeroMap).app (op U)) _) = _
+    rw [pullbackObjIso_inv_comp_fst, Types.pullbackIsoPullback_inv_fst]
+    rfl
+  have h := descentCounitLocalPreimage_fst K t f hf
+  change (⟨(K.simplicial.δ 0).f q.1, q.2 ≫ (K.simplicial.δ 0).φ q.1⟩ :
+    Σ i : D.I, V ⟶ D.obj i) = _ at h
+  rw [hp] at h
+  dsimp only [hypercoveringPresheaf, Functor.comp_obj] at h
+  erw [descentCounitCoordinates_restrict] at h
+  have he := congrArg (fun a : Σ i : D.I, V ⟶ D.obj i ↦
+    (⟨a.1, CategoryTheory.Over.mk (r ≫ a.2)⟩ : OverSite D)) h
+  change (⟨(K.simplicial.δ 0).f q.1,
+    CategoryTheory.Over.mk ((r ≫ q.2) ≫ (K.simplicial.δ 0).φ q.1)⟩ : OverSite D) = _
+  simpa only [Category.assoc] using he
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The `δ 1` endpoint of a restricted fixed matching lift is the prescribed
 slice object over its second vertex, including the component and structure arrow. -/
 private theorem descentCounitLocalPreimage_snd_obj {U : X.carrier}
@@ -272,7 +461,33 @@ private theorem descentCounitLocalPreimage_snd_obj {U : X.carrier}
     let q := descentCounitLocalPreimage K t f hf
     (overMap (K.simplicial.δ 1)).obj ⟨q.1, CategoryTheory.Over.mk (r ≫ q.2)⟩ =
       (⟨y.1, CategoryTheory.Over.mk ((r ≫ f) ≫ y.2)⟩ :
-        OverSite (K.simplicial.obj (op ⦋0⦌))) := sorry
+        OverSite (K.simplicial.obj (op ⦋0⦌))) := by
+  dsimp only
+  intro V f hf W r
+  let D := K.simplicial.obj (op ⦋0⦌)
+  let t := (pullbackObjIso K.zeroMap K.zeroMap (op U)).inv
+    ((Types.pullbackIsoPullback (K.zeroMap.app (op U)) (K.zeroMap.app (op U))).inv
+      ⟨⟨D.toPresheafObjMk (op U) x.1 x.2, D.toPresheafObjMk (op U) y.1 y.2⟩,
+        @Subsingleton.elim PUnit inferInstance _ _⟩)
+  let q := descentCounitLocalPreimage K t f hf
+  have hp : (pullback.snd K.zeroMap K.zeroMap).app (op U) t =
+      D.toPresheafObjMk (op U) y.1 y.2 := by
+    change (((Types.pullbackIsoPullback (K.zeroMap.app (op U))
+      (K.zeroMap.app (op U))).inv ≫ (pullbackObjIso K.zeroMap K.zeroMap (op U)).inv ≫
+        (pullback.snd K.zeroMap K.zeroMap).app (op U)) _) = _
+    rw [pullbackObjIso_inv_comp_snd, Types.pullbackIsoPullback_inv_snd]
+    rfl
+  have h := descentCounitLocalPreimage_snd K t f hf
+  change (⟨(K.simplicial.δ 1).f q.1, q.2 ≫ (K.simplicial.δ 1).φ q.1⟩ :
+    Σ i : D.I, V ⟶ D.obj i) = _ at h
+  rw [hp] at h
+  dsimp only [hypercoveringPresheaf, Functor.comp_obj] at h
+  erw [descentCounitCoordinates_restrict] at h
+  have he := congrArg (fun a : Σ i : D.I, V ⟶ D.obj i ↦
+    (⟨a.1, CategoryTheory.Over.mk (r ≫ a.2)⟩ : OverSite D)) h
+  change (⟨(K.simplicial.δ 1).f q.1,
+    CategoryTheory.Over.mk ((r ≫ q.2) ≫ (K.simplicial.δ 1).φ q.1)⟩ : OverSite D) = _
+  simpa only [Category.assoc] using he
 
 /-- Equality of dependent endpoint objects gives their canonical transport isomorphism. -/
 private def descentCounitEndpointIso {U : X.carrier}
@@ -320,59 +535,35 @@ private theorem descentCounitEndpointIso_restrict {U : X.carrier}
         ((Category.assoc s (r ≫ f) e.2).symm.trans
           (congrArg (fun a ↦ a ≫ e.2) (Category.assoc s r f).symm)))
     (overMap (K.simplicial.δ b)).map qr ≫ (descentCounitEndpointIso K x y f hf r b).hom =
-      (descentCounitEndpointIso K x y f hf (s ≫ r) b).hom ≫ pr := sorry
+      (descentCounitEndpointIso K x y f hf (s ≫ r) b).hom ≫ pr := by
+  dsimp only
+  intro V f hf W r b T s
+  let D := K.simplicial.obj (op ⦋0⦌)
+  let F := SemiRepresentableFamily.forget D
+  letI : F.Faithful :=
+    { map_injective := by
+        rintro ⟨i, A⟩ B ⟨a⟩ ⟨b⟩ h
+        congr 1
+        exact CategoryTheory.Over.OverMorphism.ext h }
+  have he : F.map (descentCounitEndpointIso K x y f hf r b).hom = 𝟙 W := by
+    fin_cases b <;>
+      simp [descentCounitEndpointIso, F, D, eqToHom_map] <;> rfl
+  have he' : F.map (descentCounitEndpointIso K x y f hf (s ≫ r) b).hom = 𝟙 T := by
+    fin_cases b <;>
+      simp [descentCounitEndpointIso, F, D, eqToHom_map] <;> rfl
+  apply F.map_injective
+  rw [F.map_comp, F.map_comp, he, he']
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
 
-/-- Identify a module component with restriction of its underlying sheaf, using
-reverse scalar restriction along the displayed structure-ring isomorphism. -/
-private def descentCounitComponentIso (F : SheafOfModules.{w} (ringSheaf K.simplicial))
-    (n : SimplexCategory) :
-    (Sheaf.InternalModule.ToInternal.underlying
-        (AtSR.ringSheaf (K.simplicial.obj (op n)))).obj
-      ((moduleComponent K.simplicial n).obj F) ≅
-      (typeComponent K.simplicial n).obj
-        ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj F) :=
-  let e := @Cocontinuous.structureMapIso (AtSR.site (K.simplicial.obj (op n)))
-    (site K.simplicial) (Grothendieck.ι (overSiteDiagram K.simplicial) (op n))
-    (stageIncl_isCocontinuous K.simplicial n)
-    inferInstance inferInstance inferInstance inferInstance
-    ((sheafToPresheaf (overTopology X.siteTopology (K.simplicial.obj (op n)))
-      RingCat.{w}).mapIso (stageRingIso K.simplicial n).symm)
-  let N := (moduleInverseImageComponent K.simplicial n).obj F
-  ((Sheaf.InternalModule.ToInternal.underlying
-      ((stageIncl K.simplicial n).toTopos.ringInverseImage.obj
-        (ringSheaf K.simplicial))).mapIso
-    (SheafOfModules.ChangeOfRings.extendRestrictUnitIso e N)).symm ≪≫
-      moduleInverseImage_underlyingIso K.simplicial F n
+/-- The fixed module component comparison, shared with the general transition theorem. -/
+private abbrev descentCounitComponentIso (F : SheafOfModules.{w} (ringSheaf K.simplicial))
+    (n : SimplexCategory) :=
+  moduleComponentUnderlyingIso K.simplicial F n
 
-/-- Identify module pullback along a simplex operator with continuous restriction
-of its underlying sheaf, using the actual reverse coefficient map. -/
-private def descentCounitPullbackIso {m n : SimplexCategory} (φ : m ⟶ n)
-    (M : SheafOfModules.{w} (AtSR.ringSheaf (K.simplicial.obj (op m)))) :
-    (Sheaf.InternalModule.ToInternal.underlying
-        (AtSR.ringSheaf (K.simplicial.obj (op n)))).obj
-      ((stageMap K.simplicial φ).modulePullback.obj M) ≅
-      ((overMap (K.simplicial.map φ.op)).sheafPushforwardContinuous (Type w)
-        (overTopology X.siteTopology (K.simplicial.obj (op n)))
-        (overTopology X.siteTopology (K.simplicial.obj (op m)))).obj
-          ((Sheaf.InternalModule.ToInternal.underlying
-            (AtSR.ringSheaf (K.simplicial.obj (op m)))).obj M) :=
-  let e := @Cocontinuous.structureMapIso (AtSR.site (K.simplicial.obj (op n)))
-    (AtSR.site (K.simplicial.obj (op m))) (overMap (K.simplicial.map φ.op))
-    (AtSR.overMap_isCocontinuous_site (K.simplicial.map φ.op))
-    inferInstance inferInstance inferInstance inferInstance
-    ((sheafToPresheaf (overTopology X.siteTopology (K.simplicial.obj (op n)))
-      RingCat.{w}).mapIso (AtSR.mapRingSheafIso (K.simplicial.map φ.op)).symm)
-  let N := ((stageMap K.simplicial φ).toTopos.moduleInverseImage
-    (AtSR.ringSheaf (K.simplicial.obj (op m)))).obj M
-  ((Sheaf.InternalModule.ToInternal.underlying
-      ((stageMap K.simplicial φ).toTopos.ringInverseImage.obj
-        (AtSR.ringSheaf (K.simplicial.obj (op m))))).mapIso
-    (SheafOfModules.ChangeOfRings.extendRestrictUnitIso e N)).symm ≪≫
-      ((stageMap K.simplicial φ).toTopos.moduleInverseImageForgetIso
-        (AtSR.ringSheaf (K.simplicial.obj (op m)))).app M ≪≫
-      (stageMap_cocontinuousContinuousIso K.simplicial φ).app
-        ((Sheaf.InternalModule.ToInternal.underlying
-          (AtSR.ringSheaf (K.simplicial.obj (op m)))).obj M)
+/-- The fixed pullback comparison, shared with the general transition theorem. -/
+private abbrev descentCounitPullbackIso {m n : SimplexCategory} (φ : m ⟶ n)
+    (M : SheafOfModules.{w} (AtSR.ringSheaf (K.simplicial.obj (op m)))) :=
+  modulePullbackUnderlyingIso K.simplicial φ M
 
 /-- Transport the module transition isomorphism supplied by cartesianness to
 underlying presheaves. Its inverse uses `G.property`, without extracting an
@@ -399,6 +590,111 @@ private def descentCounitRawIso (G : Cartesian K.simplicial)
           (transitionIso K.simplicial G.obj φ) ≪≫
       descentCounitComponentIso K G.obj n)
 
+/-- The complete component, pullback, and change-of-rings composite has the
+specified forward presheaf transition. -/
+private theorem descentCounitRawIso_hom (G : Cartesian K.simplicial)
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (descentCounitRawIso K G φ).hom =
+      Grothendieck.Sheaf.transitionDirect (overSiteDiagram K.simplicial)
+        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ
+          ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) := by
+  letI : IsCartesian K.simplicial G.obj := G.property
+  convert moduleTransition_underlying_transitionDirect K.simplicial φ G.obj using 1 <;>
+    simp only [descentCounitRawIso, Iso.trans_hom, Iso.symm_hom,
+      Functor.mapIso_hom, Functor.mapIso_inv, Functor.map_comp, transitionIso_hom] <;> rfl
+
+/-- The same forward comparison is the actual sheafification mate of
+`sheafTransition`, including the sheafification unit. -/
+private theorem descentCounitRawIso_hom_sheafTransition (G : Cartesian K.simplicial)
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    let H := (Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj
+    (descentCounitRawIso K G φ).hom =
+      toSheafify (overSitePrecoverage X.siteTopology K.simplicial (op n)).toGrothendieck
+        ((overMap (K.simplicial.map φ.op)).op ⋙ ((typeComponent K.simplicial m).obj H).obj) ≫
+      (Grothendieck.Sheaf.sheafTransition (overSiteDiagram K.simplicial)
+        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ H).hom := by
+  dsimp only
+  rw [descentCounitRawIso_hom]
+  exact (Grothendieck.Sheaf.sheafTransition_homEquiv (overSiteDiagram K.simplicial)
+    (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ _).symm
+
+/-- The canonical sheafification unit on the continuously restricted component. -/
+private def descentCounitSheafificationIso
+    (H : Sheaf (overSiteTotalTopology X.siteTopology K.simplicial) (Type w))
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (overMap (K.simplicial.map φ.op)).op ⋙ ((typeComponent K.simplicial m).obj H).obj ≅
+      ((Grothendieck.Sheaf.sheafInverseImage (overSiteDiagram K.simplicial)
+        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ).obj
+          ((Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+            (overSitePrecoverage X.siteTopology K.simplicial) (Type w) m).obj H)).obj :=
+  let Jₘ := (overSitePrecoverage X.siteTopology K.simplicial (op m)).toGrothendieck
+  let Jₙ := (overSitePrecoverage X.siteTopology K.simplicial (op n)).toGrothendieck
+  let u := overMap (K.simplicial.map φ.op)
+  let topEq := fun n : SimplexCategory ↦
+    (Coverage.toGrothendieck_toPrecoverage (overTopology X.siteTopology
+      (K.simplicial.obj (op n))).toCoverage).trans
+      ((Coverage.gi _).l_u_eq (overTopology X.siteTopology (K.simplicial.obj (op n))))
+  let hcont : u.IsContinuous Jₙ Jₘ :=
+    Eq.mpr (congrArg₂ (fun Tₙ Tₘ ↦ u.IsContinuous Tₙ Tₘ) (topEq n) (topEq m))
+      (overMap_isContinuous X.siteTopology (K.simplicial.map φ.op))
+  let Hₘ := (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+    (overSitePrecoverage X.siteTopology K.simplicial) (Type w) m).obj H
+  let hP := @Functor.op_comp_isSheaf _ _ _ _ u (Type w) _ Jₙ Jₘ hcont Hₘ
+  { hom := toSheafify Jₙ _
+    inv := sheafifyLift Jₙ (𝟙 _) hP
+    hom_inv_id := toSheafify_sheafifyLift Jₙ (𝟙 _) hP
+    inv_hom_id := sheafifyLift_id_toSheafify (J := Jₙ) hP }
+
+/-- The sheaf comparison with the actual inverse transported from the given
+cartesian module transition, through the fixed sheafification unit. -/
+private def descentCounitSheafIso (G : Cartesian K.simplicial)
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (Grothendieck.Sheaf.sheafInverseImage (overSiteDiagram K.simplicial)
+      (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ).obj
+        ((Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+          (overSitePrecoverage X.siteTopology K.simplicial) (Type w) m).obj
+            ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)) ≅
+      (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) n).obj
+          ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) :=
+  (fullyFaithfulSheafToPresheaf
+      (overSitePrecoverage X.siteTopology K.simplicial (op n)).toGrothendieck
+      (Type w)).preimageIso
+    ((descentCounitSheafificationIso K
+      ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) φ).symm ≪≫
+      descentCounitRawIso K G φ)
+
+/-- Sheafification followed by the transported sheaf comparison is the original
+raw isomorphism, in both directions. -/
+private theorem descentCounitRawIso_eq (G : Cartesian K.simplicial)
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    descentCounitSheafificationIso K
+        ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) φ ≪≫
+      (sheafToPresheaf
+        (overSitePrecoverage X.siteTopology K.simplicial (op n)).toGrothendieck
+        (Type w)).mapIso (descentCounitSheafIso K G φ) =
+      descentCounitRawIso K G φ := by
+  apply Iso.ext
+  simp [descentCounitSheafIso, Category.assoc]
+  erw [Iso.hom_inv_id_assoc]
+
+/-- The forward map of the transported sheaf isomorphism is precisely the
+specified sheaf transition; its inverse is therefore its unique inverse. -/
+private theorem descentCounitSheafIso_hom (G : Cartesian K.simplicial)
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (descentCounitSheafIso K G φ).hom =
+      Grothendieck.Sheaf.sheafTransition (overSiteDiagram K.simplicial)
+        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) φ
+          ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) := by
+  apply (fullyFaithfulSheafToPresheaf
+    (overSitePrecoverage X.siteTopology K.simplicial (op n)).toGrothendieck
+    (Type w)).map_injective
+  apply (cancel_epi (descentCounitSheafificationIso K
+    ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj) φ).hom).mp
+  have h := congrArg Iso.hom (descentCounitRawIso_eq K G φ)
+  exact h.trans (descentCounitRawIso_hom_sheafTransition K G φ)
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Evaluated Cartesian transitions and their inverses commute with fixed-lift endpoint
 transport and restriction, through the canonical sheafification comparison. -/
 private theorem descentCounitEndpointIso_transition
@@ -425,29 +721,18 @@ private theorem descentCounitEndpointIso_transition
       Sigma.SigmaHom.mk (CategoryTheory.Over.homMk s
         ((Category.assoc s (r ≫ f) e.2).symm.trans
           (congrArg (fun a ↦ a ≫ e.2) (Category.assoc s r f).symm)))
-    let J₀ := (overSitePrecoverage X.siteTopology K.simplicial (op ⦋0⦌)).toGrothendieck
     let J₁ := (overSitePrecoverage X.siteTopology K.simplicial (op ⦋1⦌)).toGrothendieck
     let u := overMap (K.simplicial.δ b)
-    let topEq := fun n : SimplexCategory ↦
-      (Coverage.toGrothendieck_toPrecoverage (overTopology X.siteTopology
-        (K.simplicial.obj (op n))).toCoverage).trans
-        ((Coverage.gi _).l_u_eq (overTopology X.siteTopology (K.simplicial.obj (op n))))
-    let hcont : u.IsContinuous J₁ J₀ :=
-      Eq.mpr (congrArg₂ (fun T₁ T₀ ↦ u.IsContinuous T₁ T₀) (topEq ⦋1⦌) (topEq ⦋0⦌))
-        (overMap_isContinuous X.siteTopology (K.simplicial.δ b))
     let G₀ := (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
       (overSitePrecoverage X.siteTopology K.simplicial) (Type w) ⦋0⦌).obj
         ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
     let G₁ := (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
       (overSitePrecoverage X.siteTopology K.simplicial) (Type w) ⦋1⦌).obj
         ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
-    let c := isoSheafify J₁
-      (@Functor.op_comp_isSheaf _ _ _ _ u (Type w) _ J₁ J₀ hcont G₀)
-    let τ := @asIso _ _ _ _
-      (Grothendieck.Sheaf.sheafTransition (overSiteDiagram K.simplicial)
-        (overSitePrecoverage X.siteTopology K.simplicial) (Type w) (SimplexCategory.δ b)
-          ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj))
-      (((isCartesian_iff_underlying K.simplicial G.obj).mp G.property).isIso_transition (SimplexCategory.δ b))
+    let c := descentCounitSheafificationIso K
+      ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
+      (SimplexCategory.δ b)
+    let τ := descentCounitSheafIso K G (SimplexCategory.δ b)
     let Q : OverSite (K.simplicial.obj (op ⦋1⦌)) :=
       ⟨q.1, CategoryTheory.Over.mk (r ≫ q.2)⟩
     let Q' : OverSite (K.simplicial.obj (op ⦋1⦌)) :=
@@ -459,9 +744,57 @@ private theorem descentCounitEndpointIso_transition
       τ.inv.hom.app (op Q) ≫ c.inv.app (op Q) ≫ G₀.obj.map eV.inv.op ≫
         G₀.obj.map pr.op) ∧
       (G₀.obj.map pr.op ≫ G₀.obj.map eW.hom.op ≫ c.hom.app (op Q') ≫
-          τ.hom.hom.app (op Q') =
-        G₀.obj.map eV.hom.op ≫ c.hom.app (op Q) ≫ τ.hom.hom.app (op Q) ≫
-          G₁.obj.map qr.op) := sorry
+          (Grothendieck.Sheaf.sheafTransition (overSiteDiagram K.simplicial)
+            (overSitePrecoverage X.siteTopology K.simplicial) (Type w) (SimplexCategory.δ b)
+            ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)).hom.app (op Q') =
+        G₀.obj.map eV.hom.op ≫ c.hom.app (op Q) ≫ (Grothendieck.Sheaf.sheafTransition (overSiteDiagram K.simplicial)
+            (overSitePrecoverage X.siteTopology K.simplicial) (Type w) (SimplexCategory.δ b)
+            ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)).hom.app (op Q) ≫
+          G₁.obj.map qr.op)  := by
+  dsimp only
+  intro V f hf W r b T s
+  let q := descentCounitLocalPreimage K _ f hf
+  let e := if b = 0 then x else y
+  let qr : (⟨q.1, CategoryTheory.Over.mk ((s ≫ r) ≫ q.2)⟩ :
+      OverSite (K.simplicial.obj (op ⦋1⦌))) ⟶
+        ⟨q.1, CategoryTheory.Over.mk (r ≫ q.2)⟩ :=
+    Sigma.SigmaHom.mk (CategoryTheory.Over.homMk s (Category.assoc s r q.2).symm)
+  let pr : (⟨e.1, CategoryTheory.Over.mk (((s ≫ r) ≫ f) ≫ e.2)⟩ :
+      OverSite (K.simplicial.obj (op ⦋0⦌))) ⟶
+        ⟨e.1, CategoryTheory.Over.mk ((r ≫ f) ≫ e.2)⟩ :=
+    Sigma.SigmaHom.mk (CategoryTheory.Over.homMk s
+      ((Category.assoc s (r ≫ f) e.2).symm.trans
+        (congrArg (fun a ↦ a ≫ e.2) (Category.assoc s r f).symm)))
+  let J₁ := (overSitePrecoverage X.siteTopology K.simplicial (op ⦋1⦌)).toGrothendieck
+  let u := overMap (K.simplicial.δ b)
+  let G₀ := (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+    (overSitePrecoverage X.siteTopology K.simplicial) (Type w) ⦋0⦌).obj
+      ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
+  let G₁ := (Grothendieck.fiberRestrict (overSiteDiagram K.simplicial)
+    (overSitePrecoverage X.siteTopology K.simplicial) (Type w) ⦋1⦌).obj
+      ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
+  let c := descentCounitSheafificationIso K
+    ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K.simplicial)).obj G.obj)
+    (SimplexCategory.δ b)
+  let τ := descentCounitSheafIso K G (SimplexCategory.δ b)
+  let Q : OverSite (K.simplicial.obj (op ⦋1⦌)) :=
+    ⟨q.1, CategoryTheory.Over.mk (r ≫ q.2)⟩
+  let Q' : OverSite (K.simplicial.obj (op ⦋1⦌)) :=
+    ⟨q.1, CategoryTheory.Over.mk ((s ≫ r) ≫ q.2)⟩
+  let eV := descentCounitEndpointIso K x y f hf r b
+  let eW := descentCounitEndpointIso K x y f hf (s ≫ r) b
+  have h := descentCounitEndpointIso_restrict K x y f hf r b s
+  have hτ : c ≪≫ (sheafToPresheaf J₁ (Type w)).mapIso τ =
+      descentCounitRawIso K G (SimplexCategory.δ b) :=
+    descentCounitRawIso_eq K G (SimplexCategory.δ b)
+  have ht := descentTransport_naturality u G₀.obj
+    (descentCounitRawIso K G (SimplexCategory.δ b)) qr pr eV eW h
+  rw [← hτ] at ht
+  convert ht using 1 <;>
+    simp only [τ, descentCounitSheafIso_hom, Iso.trans_inv, Iso.trans_hom,
+      Functor.mapIso_hom, Functor.mapIso_inv, NatTrans.comp_app, Category.assoc,
+      ObjectProperty.ι_obj, ObjectProperty.ι_map] <;> rfl
+
 
 /-- Local degree-one lifts transfer a Cartesian section to a family over a target vertex. -/
 private def descentCounitInvFamily (G : Cartesian K.simplicial)
@@ -735,21 +1068,27 @@ def modulePullback_preimage {F F' : SheafOfModules.{w} X.structureSheaf}
   (moduleAdjunction K).unit.app F ≫ (modulePushforward K.simplicial).map f ≫
     (descentUnitInv K).app F'
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The specified morphism preimage is inverse to the pullback action on morphisms. -/
 theorem modulePullback_preimage_spec :
     (∀ {F F' : SheafOfModules.{w} X.structureSheaf}
       (f : (modulePullback K.simplicial).obj F ⟶ (modulePullback K.simplicial).obj F'),
       (modulePullback K.simplicial).map (modulePullback_preimage K f) = f) ∧
     (∀ {F F' : SheafOfModules.{w} X.structureSheaf} (f : F ⟶ F'),
-      modulePullback_preimage K ((modulePullback K.simplicial).map f) = f) := sorry
+      modulePullback_preimage K ((modulePullback K.simplicial).map f) = f) := by
+  simpa only [modulePullback_preimage] using
+    descentPreimage_spec (moduleAdjunction K) (descentUnitInv K) (descentUnitInv_spec K)
 
 /-- Inverse image `a^*` along a hypercovering is full. -/
-instance modulePullback_full : (modulePullback K.simplicial).Full :=
-  sorry
+instance modulePullback_full : (modulePullback K.simplicial).Full := by
+  refine ⟨fun f ↦ ⟨modulePullback_preimage K f, (modulePullback_preimage_spec K).1 f⟩⟩
 
 /-- Inverse image `a^*` along a hypercovering is faithful. -/
-instance modulePullback_faithful : (modulePullback K.simplicial).Faithful :=
-  sorry
+instance modulePullback_faithful : (modulePullback K.simplicial).Faithful := by
+  refine ⟨fun {F F'} f g h ↦ ?_⟩
+  have he := congrArg (modulePullback_preimage K) h
+  simpa only [(modulePullback_preimage_spec K).2] using he
 
 /-- Inverse image `a^*` along a hypercovering is fully faithful. -/
 def modulePullback_fullyFaithful : (modulePullback K.simplicial).FullyFaithful :=
@@ -760,7 +1099,9 @@ def modulePullback_fullyFaithful : (modulePullback K.simplicial).FullyFaithful :
 /-- The unit of `a^* ⊣ a_*` is an isomorphism. -/
 theorem unit_app_isIso (F : SheafOfModules.{w} X.structureSheaf) :
     IsIso ((moduleAdjunction K).unit.app F) :=
-  sorry
+  ⟨⟨(descentUnitInv K).app F,
+    NatTrans.congr_app (descentUnitInv_spec K).1 F,
+    NatTrans.congr_app (descentUnitInv_spec K).2 F⟩⟩
 
 /-- The counit of `a^* ⊣ a_*` is an isomorphism precisely on cartesian `O`-modules. -/
 theorem counit_app_isIso_iff_isCartesian
@@ -773,7 +1114,9 @@ theorem counit_app_isIso_of_isCartesian
     (G : SheafOfModules.{w} (ringSheaf K.simplicial))
     (h : IsCartesian K.simplicial G) :
     IsIso ((moduleAdjunction K).counit.app G) :=
-  sorry
+  ⟨⟨(descentCounitInv K).app ⟨G, h⟩,
+    NatTrans.congr_app (descentCounitInv_spec K).1 ⟨G, h⟩,
+    NatTrans.congr_app (descentCounitInv_spec K).2 ⟨G, h⟩⟩⟩
 
 /-- An `O`-module on `((C / K)_total, O)` lies in the essential image of `a^*` if and only
 if it is cartesian. -/
@@ -791,7 +1134,7 @@ def cartesianFunctor :
 /-- On objects, `cartesianFunctor` is module pullback along `a`. -/
 theorem cartesianFunctor_obj (F : SheafOfModules.{w} X.structureSheaf) :
     ((cartesianFunctor K).obj F).obj = (modulePullback K.simplicial).obj F :=
-  sorry
+  rfl
 
 /-- The functor sending a cartesian `O`-module to `a_*` of its underlying module. -/
 def cartesianInverse :
@@ -801,7 +1144,7 @@ def cartesianInverse :
 /-- On objects, `cartesianInverse` is module pushforward along `a`. -/
 theorem cartesianInverse_obj (G : Cartesian K.simplicial) :
     (cartesianInverse K).obj G = (modulePushforward K.simplicial).obj G.obj :=
-  sorry
+  rfl
 
 /-- The unit isomorphism `𝟭 ≅ a^* ⋙ a_*` of hypercovering descent for modules. -/
 def cartesianUnitIso :
@@ -813,12 +1156,12 @@ def cartesianUnitIso :
         inv := (descentUnitInv K).app F
         hom_inv_id := NatTrans.congr_app (descentUnitInv_spec K).1 F
         inv_hom_id := NatTrans.congr_app (descentUnitInv_spec K).2 F })
-    sorry
+    (by intro F F' f; exact (moduleAdjunction K).unit.naturality f)
 
 /-- The component of `cartesianUnitIso` at `F` is the adjunction unit. -/
 theorem cartesianUnitIso_hom_app (F : SheafOfModules.{w} X.structureSheaf) :
     (cartesianUnitIso K).hom.app F = (moduleAdjunction K).unit.app F :=
-  sorry
+  rfl
 
 /-- The counit isomorphism `a_* ⋙ a^* ≅ 𝟭` on cartesian `O`-modules. -/
 def cartesianCounitIso :
@@ -830,14 +1173,17 @@ def cartesianCounitIso :
           inv := (descentCounitInv K).app G
           hom_inv_id := NatTrans.congr_app (descentCounitInv_spec K).1 G
           inv_hom_id := NatTrans.congr_app (descentCounitInv_spec K).2 G })
-    sorry
+    (by
+      intro G G' f
+      apply (cartesianProperty K.simplicial).ι.map_injective
+      exact (moduleAdjunction K).counit.naturality f.hom)
 
 /-- The component of `cartesianCounitIso` at `G` is the adjunction counit on the underlying
 module. -/
 theorem cartesianCounitIso_hom_app_hom (G : Cartesian K.simplicial) :
     ((cartesianCounitIso K).hom.app G).hom =
       (moduleAdjunction K).counit.app G.obj :=
-  sorry
+  rfl
 
 /-- If `K` is a hypercovering of the terminal presheaf, then `a^*` implements an equivalence
 between `O_C`-modules and cartesian `O`-modules, with quasi-inverse `a_*`. -/
@@ -850,11 +1196,11 @@ def cartesianEquivalence :
 `O`-modules. -/
 theorem cartesianEquivalence_functor :
     (cartesianEquivalence K).functor = cartesianFunctor K :=
-  sorry
+  rfl
 
 /-- The inverse functor of `cartesianEquivalence` is `a_*` on cartesian `O`-modules. -/
 theorem cartesianEquivalence_inverse :
     (cartesianEquivalence K).inverse = cartesianInverse K :=
-  sorry
+  rfl
 
 end RingedSite.Localization.AtSimplicialSR

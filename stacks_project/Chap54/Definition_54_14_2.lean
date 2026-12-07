@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -19,4 +13,4 @@ singularities by normalized blowups if its normalization is followed by a finite
 normalized blowups at closed points, every stage is proper over the original scheme, and the
 terminal scheme is regular. -/
 @[stacks 0BGL] #check (AlgebraicGeometry.Scheme.HasResolutionByNormalizedBlowups :
-  ∀ (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y], topologicalKrullDim Y = 2 → Prop)
+  ∀ (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y], Prop)

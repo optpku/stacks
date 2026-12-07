@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
@@ -64,7 +59,15 @@ def liftRingCocone (Cbar : IndEtale.{u} (A ⧸ I)) : Cocone (liftRingDiagram I C
     { app P := CommRingCat.ofHom
         (ULift.ringEquiv.symm.toRingHom.comp
           (colimit.ι (diagram A Cbar) P).hom.toRingHom)
-      naturality := sorry }
+      naturality := by
+        intro P Q f
+        ext x
+        change ULift.ringEquiv.symm
+          ((colimit.ι (diagram A Cbar) Q).hom
+            ((diagram A Cbar).map f x)) =
+          ULift.ringEquiv.symm ((colimit.ι (diagram A Cbar) P).hom x)
+        have h := congrArg (fun k => k.hom x) (colimit.w (diagram A Cbar) f)
+        simpa using congrArg ULift.ringEquiv.symm h }
 
 /-- A ring cocone has the scalar action induced by the fixed identity stage.
 No object is selected from filteredness to construct this algebra cocone. -/
@@ -78,8 +81,26 @@ def liftRingDescCocone (Cbar : IndEtale.{u} (A ⧸ I))
       ι :=
         { app P := CommAlgCat.ofHom
             { toRingHom := (c.ι.app P).hom
-              commutes' := sorry }
-          naturality := sorry } }
+              commutes' := by
+                intro a
+                letI := Factorization.isFiltered (A := A) (T := Cbar)
+                let Q := IsFiltered.max P P₀
+                let f := IsFiltered.leftToMax P P₀
+                let g := IsFiltered.rightToMax P P₀
+                have hf := congrArg (fun k => k.hom (algebraMap A P.Ring a))
+                  (c.w f)
+                have hg := congrArg (fun k => k.hom (algebraMap A P₀.Ring a))
+                  (c.w g)
+                change (c.ι.app P).hom (algebraMap A P.Ring a) =
+                  (c.ι.app P₀).hom (algebraMap A P₀.Ring a)
+                exact hf.symm.trans ((congrArg (c.ι.app Q).hom
+                  (((diagram A Cbar).map f).hom.commutes a)).trans
+                  ((congrArg (c.ι.app Q).hom
+                    (((diagram A Cbar).map g).hom.commutes a)).symm.trans hg)) }
+          naturality := by
+            intro P Q f
+            ext x
+            exact congrArg (fun k => k.hom x) (c.w f) } }
 
 /-- The explicit ring-colimit eliminator inherited from the algebra colimit. -/
 def liftRingIsColimit (Cbar : IndEtale.{u} (A ⧸ I)) :
@@ -87,8 +108,37 @@ def liftRingIsColimit (Cbar : IndEtale.{u} (A ⧸ I)) :
   desc c := CommRingCat.ofHom
     ((colimit.desc (diagram A Cbar) (liftRingDescCocone I Cbar c)).hom.toRingHom.comp
       ULift.ringEquiv.toRingHom)
-  fac := sorry
-  uniq := sorry
+  fac c P := by
+    ext x
+    change (colimit.desc (diagram A Cbar) (liftRingDescCocone I Cbar c)).hom
+      ((colimit.ι (diagram A Cbar) P).hom x) = (c.ι.app P).hom x
+    exact congrArg (fun k => k.hom x)
+      (colimit.ι_desc (liftRingDescCocone I Cbar c) P)
+  uniq c m hm := by
+    let P₀ := Factorization.ofId A Cbar
+    letI : Algebra A c.pt :=
+      ((c.ι.app P₀).hom.comp (algebraMap A P₀.Ring)).toAlgebra
+    let k : liftColimit I Cbar ⟶ (liftRingDescCocone I Cbar c).pt :=
+      CommAlgCat.ofHom
+        { toRingHom := m.hom.comp ULift.ringEquiv.symm.toRingHom
+          commutes' := by
+            intro a
+            let P₀ := Factorization.ofId A Cbar
+            have h := congrArg (fun f => f.hom (algebraMap A P₀.Ring a)) (hm P₀)
+            change m.hom (ULift.up (algebraMap A (liftColimit I Cbar) a)) =
+              (c.ι.app P₀).hom (algebraMap A P₀.Ring a)
+            change m.hom (ULift.up ((colimit.ι (diagram A Cbar) P₀).hom
+              (algebraMap A P₀.Ring a))) = _ at h
+            exact (congrArg (fun b => m.hom (ULift.up b))
+              ((colimit.ι (diagram A Cbar) P₀).hom.commutes a)).symm.trans h }
+    have hk : k = colimit.desc (diagram A Cbar) (liftRingDescCocone I Cbar c) := by
+      apply colimit.hom_ext
+      intro P
+      rw [colimit.ι_desc]
+      ext x
+      exact congrArg (fun f => f.hom x) (hm P)
+    ext x
+    exact congrArg (fun f => f.hom x.down) hk
 
 /-- The colimit of the factorization diagram of an ind-étale algebra over a
 quotient remains ind-étale over the original ring. -/
@@ -99,7 +149,10 @@ theorem lift_obj_indEtale (Cbar : IndEtale.{u} (A ⧸ I)) :
     liftRingDiagram I Cbar,
     { app := fun P ↦ CommRingCat.ofHom
         ((algebraMap A P.Ring).comp ULift.ringEquiv.toRingHom)
-      naturality := by sorry },
+      naturality := by
+        intro P Q f
+        ext x
+        exact (((diagram A Cbar).map f).hom.commutes x.down).symm },
     (liftRingCocone I Cbar).ι, liftRingIsColimit I Cbar, ?_⟩
   intro P
   constructor
@@ -109,7 +162,8 @@ theorem lift_obj_indEtale (Cbar : IndEtale.{u} (A ⧸ I)) :
         (f := (ULift.ringEquiv : ULift.{u} A ≃+* A).toRingHom)
         (ULift.ringEquiv : ULift.{u} A ≃+* A).bijective)
       (RingHom.etale_algebraMap.mpr P.etale)
-  · sorry
+  · ext x
+    exact congrArg ULift.up ((colimit.ι (diagram A Cbar) P).hom.commutes x.down)
 
 /-- Postcomposition with a map of quotient algebras gives a cocone to the
 factorization colimit of its codomain. -/
@@ -121,7 +175,18 @@ def liftMapCocone {Cbar Cbar' : IndEtale.{u} (A ⧸ I)} (morphism : Cbar ⟶ Cba
         colimit.ι (diagram A Cbar')
           ((Factorization.postcomposeFunctor
             (AlgHom.restrictScalars A morphism.hom.hom)).obj presentation)
-      naturality := sorry }
+      naturality := by
+        intro P Q f
+        change (diagram A Cbar).map f ≫
+            colimit.ι (diagram A Cbar')
+              ((Factorization.postcomposeFunctor
+                (AlgHom.restrictScalars A morphism.hom.hom)).obj Q) =
+          colimit.ι (diagram A Cbar')
+            ((Factorization.postcomposeFunctor
+              (AlgHom.restrictScalars A morphism.hom.hom)).obj P)
+        exact colimit.w (diagram A Cbar')
+          ((Factorization.postcomposeFunctor
+            (AlgHom.restrictScalars A morphism.hom.hom)).map f) }
 
 /-- The map of factorization colimits induced by a map of quotient algebras. -/
 def liftMap {Cbar Cbar' : IndEtale.{u} (A ⧸ I)} (morphism : Cbar ⟶ Cbar') :
@@ -130,12 +195,43 @@ def liftMap {Cbar Cbar' : IndEtale.{u} (A ⧸ I)} (morphism : Cbar ⟶ Cbar') :
 
 /-- The map of factorization colimits induced by the identity is the identity. -/
 theorem liftMap_id (Cbar : IndEtale.{u} (A ⧸ I)) :
-    liftMap I (𝟙 Cbar) = 𝟙 (liftColimit I Cbar) := sorry
+    liftMap I (𝟙 Cbar) = 𝟙 (liftColimit I Cbar) := by
+  apply colimit.hom_ext
+  intro P
+  simp only [liftMap, liftMapCocone, colimit.ι_desc]
+  change colimit.ι (diagram A Cbar)
+      ((Factorization.postcomposeFunctor
+        (AlgHom.restrictScalars A (AlgHom.id (A ⧸ I) Cbar.obj))).obj P) =
+    colimit.ι (diagram A Cbar) P
+  congr 1
 
 /-- The map of factorization colimits respects composition of quotient algebra maps. -/
 theorem liftMap_comp {Cbar Cbar' Cbar'' : IndEtale.{u} (A ⧸ I)}
     (first : Cbar ⟶ Cbar') (second : Cbar' ⟶ Cbar'') :
-    liftMap I (first ≫ second) = liftMap I first ≫ liftMap I second := sorry
+    liftMap I (first ≫ second) = liftMap I first ≫ liftMap I second := by
+  apply colimit.hom_ext
+  intro P
+  let P' := (Factorization.postcomposeFunctor
+    (AlgHom.restrictScalars A first.hom.hom)).obj P
+  let P'' := (Factorization.postcomposeFunctor
+    (AlgHom.restrictScalars A second.hom.hom)).obj P'
+  have hfirst : colimit.ι (diagram A Cbar) P ≫ liftMap I first =
+      colimit.ι (diagram A Cbar') P' :=
+    colimit.ι_desc (liftMapCocone I first) P
+  have hsecond : colimit.ι (diagram A Cbar') P' ≫ liftMap I second =
+      colimit.ι (diagram A Cbar'') P'' :=
+    colimit.ι_desc (liftMapCocone I second) P'
+  have hboth : colimit.ι (diagram A Cbar) P ≫ liftMap I (first ≫ second) =
+      colimit.ι (diagram A Cbar'') P'' := by
+    refine (colimit.ι_desc (liftMapCocone I (first ≫ second)) P).trans ?_
+    change colimit.ι (diagram A Cbar'')
+        ((Factorization.postcomposeFunctor
+          (AlgHom.restrictScalars A (first ≫ second).hom.hom)).obj P) =
+      colimit.ι (diagram A Cbar'') P''
+    congr 1
+  exact hboth.trans ((hsecond.symm.trans
+    (congrArg (fun k => k ≫ liftMap I second) hfirst.symm)).trans
+      (Category.assoc _ _ _))
 
 /-- The right adjoint of reduction, sending an ind-étale `A ⧸ I`-algebra `Ĉ` to
 the colimit of étale factorizations `A → B → Ĉ`. -/
@@ -202,7 +298,7 @@ def unitApp (D : IndEtale.{u} A) : D ⟶ (lift I).obj ((reduction I).obj D) wher
   hom := CommAlgCat.ofHom (homToLift I D ((reduction I).obj D)
     { toRingHom :=
         (Algebra.TensorProduct.includeRight : D →ₐ[A] ((A ⧸ I) ⊗[A] D)).toRingHom
-      commutes' := sorry })
+      commutes' := fun a => Algebra.TensorProduct.includeRight.commutes a })
 
 /-- The reduction/lift adjunction with the explicit colimit unit and the
 original tensor-quotient comparison counit. -/
@@ -253,7 +349,11 @@ def liftPolynomial {n : ℕ} (p : MvPolynomial (Fin n) (A ⧸ I)) :
 
 /-- Lifted polynomial relations reduce to the original relations. -/
 theorem map_liftPolynomial {n : ℕ} (p : MvPolynomial (Fin n) (A ⧸ I)) :
-    MvPolynomial.map (Ideal.Quotient.mk I) (liftPolynomial I p) = p := sorry
+    MvPolynomial.map (Ideal.Quotient.mk I) (liftPolynomial I p) = p := by
+  rw [liftPolynomial, map_sum]
+  simp_rw [MvPolynomial.map_monomial,
+    (Ideal.Quotient.mk_surjective (p.coeff _)).choose_spec]
+  exact MvPolynomial.support_sum_monomial_coeff p
 
 /-- The determinant of the lifted square Jacobian before localization. -/
 def liftedJacobian {n : ℕ} (relations : Fin n → MvPolynomial (Fin n) (A ⧸ I)) :
@@ -352,15 +452,40 @@ theorem exists_lift_of_quotient {Cbar : Type u} [CommRing Cbar] [Algebra (A ⧸ 
     Nonempty
       (((lift I).obj (of (A ⧸ I) Cbar h) ⧸
           Ideal.map (algebraMap A ((lift I).obj (of (A ⧸ I) Cbar h))) I) ≃ₐ[A ⧸ I]
-        Cbar) := sorry
+        Cbar) := by
+  exact ⟨(reductionObjQuotEquiv I ((lift I).obj (of (A ⧸ I) Cbar h))).symm.trans
+    (CommAlgCat.algEquivOfIso
+      ((indEtale (A ⧸ I)).ι.mapIso (counitIso I (of (A ⧸ I) Cbar h))))⟩
 
 /-- The inverse on morphisms of the fully faithful lift functor, computed by
 reducing the map and conjugating by the explicit counit identifications. -/
 def liftFullyFaithful : (lift I).FullyFaithful where
   preimage {Cbar Cbar'} f :=
     counitInverse I Cbar ≫ (reduction I).map f ≫ counitApp I Cbar'
-  map_preimage := sorry
-  preimage_map := sorry
+  map_preimage {X Y} f := by
+    letI : ∀ Z, IsIso ((reductionLiftAdjunction I).counit.app Z) :=
+      fun Z => lift_reduction_iso I Z
+    letI : IsIso (reductionLiftAdjunction I).counit :=
+      NatIso.isIso_of_isIso_app _
+    have h := (reductionLiftAdjunction I).fullyFaithfulROfIsIsoCounit.map_preimage f
+    change (lift I).map (inv (counitApp I X) ≫
+      (reduction I).map f ≫ counitApp I Y) = f at h
+    have hi : inv (counitApp I X) = counitInverse I X :=
+      IsIso.inv_eq_of_hom_inv_id (counitIso I X).hom_inv_id
+    rw [hi] at h
+    exact h
+  preimage_map {X Y} f := by
+    letI : ∀ Z, IsIso ((reductionLiftAdjunction I).counit.app Z) :=
+      fun Z => lift_reduction_iso I Z
+    letI : IsIso (reductionLiftAdjunction I).counit :=
+      NatIso.isIso_of_isIso_app _
+    have h := (reductionLiftAdjunction I).fullyFaithfulROfIsIsoCounit.preimage_map f
+    change inv (counitApp I X) ≫
+      (reduction I).map ((lift I).map f) ≫ counitApp I Y = f at h
+    have hi : inv (counitApp I X) = counitInverse I X :=
+      IsIso.inv_eq_of_hom_inv_id (counitIso I X).hom_inv_id
+    rw [hi] at h
+    exact h
 
 @[simp]
 theorem liftFullyFaithful_preimage {Cbar Cbar' : IndEtale.{u} (A ⧸ I)}

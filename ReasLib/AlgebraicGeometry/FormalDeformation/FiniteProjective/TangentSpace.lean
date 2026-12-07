@@ -1,10 +1,5 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.Residue
 public import ReasLib.AlgebraicGeometry.FormalDeformation.TangentSpace
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
@@ -32,21 +27,6 @@ variable (Λ k : Type u) [CommRing Λ] [IsNoetherianRing Λ] [Field k] [Algebra 
   [Module.Finite Λ k]
 
 namespace ArtinianLocalAlgCat.FiniteProjective
-
-/-- The residue object of `C_Λ` has the same field structure as `k`. -/
-instance instField_residueCarrier : Field (ArtinianLocalAlgCat.residue Λ k).carrier :=
-  inferInstanceAs (Field k)
-
-/-- A `k`-module is a module over the residue carrier. -/
-instance instModule_residueCarrier (V : Type u) [AddCommGroup V] [Module k V] :
-    Module (ArtinianLocalAlgCat.residue Λ k).carrier V :=
-  inferInstanceAs (Module k V)
-
-/-- Finite-dimensionality of `V` is preserved under the residue carrier identification. -/
-instance instFiniteDimensional_residueCarrier (V : Type u) [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] :
-    FiniteDimensional (ArtinianLocalAlgCat.residue Λ k).carrier V :=
-  inferInstanceAs (FiniteDimensional k V)
 
 /-- The finite projective residue-fibre module of `x₀ = (k, V)`. -/
 abbrev moduleOf (V : Type u) [AddCommGroup V] [Module k V] [FiniteDimensional k V] :

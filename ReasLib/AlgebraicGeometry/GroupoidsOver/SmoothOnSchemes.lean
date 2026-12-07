@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.SchemeBaseChange
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.MorphismProperty
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import ReasLib.CategoryTheory.Fibered.RelativelyRepresentable.BaseChange
 
@@ -61,12 +56,14 @@ theorem spec {B : Scheme.{u}} {X : GroupoidsOver B} {S : Over B}
     (f : GroupoidsOver.slice S ⟶ X) [SmoothOnSchemes f] {S' : Over B}
     (g : GroupoidsOver.slice S' ⟶ X) {W : Over B} {π : W ⟶ S'}
     (h : RepresentsSchemeBaseChange f g W π) :
-    AlgebraicGeometry.Smooth π.left := sorry
+    AlgebraicGeometry.Smooth π.left :=
+  SmoothOnSchemes.of_represents g W π h
 
 /-- A 1-morphism that is smooth on schemes is relatively representable. -/
 theorem relativelyRepresentable {B : Scheme.{u}} {X : GroupoidsOver B}
     {S : Over B} (f : GroupoidsOver.slice S ⟶ X) [SmoothOnSchemes f] :
-    FiberedCategoryOver.Groupoids.relativelyRepresentable f := sorry
+    FiberedCategoryOver.Groupoids.relativelyRepresentable f :=
+  SmoothOnSchemes.representable
 
 /-- A relatively representable 1-morphism from a scheme slice is smooth on
 schemes when every representing projection is a smooth morphism of schemes. -/
@@ -88,7 +85,21 @@ theorem iff {B : Scheme.{u}} {X : GroupoidsOver B} {S : Over B}
         ∀ ⦃S' : Over B⦄ (g : GroupoidsOver.slice S' ⟶ X) (W : Over B)
           (π : W ⟶ S'),
           RepresentsSchemeBaseChange f g W π →
-            AlgebraicGeometry.Smooth π.left := sorry
+            AlgebraicGeometry.Smooth π.left := by
+  constructor
+  · intro h
+    exact ⟨h.representable, h.of_represents⟩
+  · rintro ⟨hr, hs⟩
+    exact ⟨hr, hs⟩
+
+/-- Scheme smoothness tests supply the shared smooth morphism property, with
+scheme representability supplying all required models. -/
+theorem toSmooth {B : Scheme.{u}} {X : GroupoidsOver B} {S : Over B}
+    (f : GroupoidsOver.slice S ⟶ X) [h : SmoothOnSchemes f] : Smooth f := by
+  refine ⟨relativelyRepresentable_toSpaces h.representable, ?_⟩
+  apply (has.iff_schemeBaseChanges (@AlgebraicSpace.Smooth B) h.representable).mpr
+  intro S' g W π hπ
+  exact (AlgebraicSpace.smooth_ofOverMap_iff π).mpr (h.of_represents g W π hπ)
 
 end SmoothOnSchemes
 

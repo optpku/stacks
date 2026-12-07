@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
@@ -32,6 +26,9 @@ the associated quasicoherent module functor. -/
 theorem affineCoherator_isomorphic (A : CommRingCat.{u}) :
     IsIsomorphic (coherator (Spec A))
       ((AlgebraicGeometry.moduleSpecΓFunctor : (Spec A).Modules ⥤ ModuleCat A) ⋙
-        (AlgebraicGeometry.tildeEquiv : ModuleCat A ≌ QCoh (Spec A)).functor) := sorry
+        (AlgebraicGeometry.tildeEquiv : ModuleCat A ≌ QCoh (Spec A)).functor) := by
+  let adj₁ := coheratorAdjunction (Spec A)
+  let adj₂ := spectrumCoheratorAdjunction A
+  exact ⟨adj₁.rightAdjointUniq adj₂⟩
 
 end AlgebraicGeometry.Scheme.QCoh

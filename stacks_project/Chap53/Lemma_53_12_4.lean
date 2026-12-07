@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Curve.RiemannHurwitz
@@ -29,11 +23,10 @@ closed points of the multiplicities of the Kähler different, weighted by residu
       (h_finite : f.left.FiniteFunctionFieldExtension)
       (h_separable : f.left.SeparableFunctionFieldExtension)
       (hΓX : Function.Bijective (globalSectionsMap X.hom))
-      (hΓY : Function.Bijective (globalSectionsMap Y.hom)) (gX gY : ℕ)
-      (h_genusX : gX = genus X (AlgebraicGeometry.topologicalKrullDim_eq_one X) hΓX)
-      (h_genusY : gY = genus Y (AlgebraicGeometry.topologicalKrullDim_eq_one Y) hΓY),
-      2 * (gX : ℤ) - 2 =
-        (2 * (gY : ℤ) - 2) * (f.left.inducedFunctionFieldDegree : ℤ) +
+      (hΓY : Function.Bijective (globalSectionsMap Y.hom)),
+      2 * (genus X (AlgebraicGeometry.topologicalKrullDim_eq_one X) hΓX : ℤ) - 2 =
+        (2 * (genus Y (AlgebraicGeometry.topologicalKrullDim_eq_one Y) hΓY : ℤ) - 2) *
+          (f.left.inducedFunctionFieldDegree : ℤ) +
           ∑ᶠ x : closedPoints X.left,
             (kaehlerDifferentMultiplicity f x : ℤ) * (X.hom.residueDegree x.1 : ℤ))
 

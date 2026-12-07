@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.Compactification
@@ -19,6 +13,9 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
+
+-- Use the existing K-injective instance before generic right-derived searches.
+attribute [local instance 2000] instHasRightDerived_sheafPushforwardContinuous
 
 variable {k : Type u} [Field k] (X : SchemeOverField k) (Λ : Type u) [Ring Λ]
 variable [IsSeparated X.hom] [Scheme.Hom.FiniteType X.hom]

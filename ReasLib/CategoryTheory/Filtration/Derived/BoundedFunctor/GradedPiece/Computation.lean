@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor
@@ -28,12 +22,12 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
 variable (h_derived :
-  _root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
+  _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
 
 namespace Plus.GradedPiece.Computation
 
@@ -41,7 +35,7 @@ namespace Plus.GradedPiece.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-below graded-piece computation"]
 theorem facIso_hom_naturality
     (p : ℤ) (h : Plus.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.GradedPiece.lift C h_derived p h).map
         ((Plus.Quotient.functor C h_derived).map f) ≫
       (Plus.GradedPiece.facIso C h_derived p h).hom.app L =
@@ -52,7 +46,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-below graded-piece computation"]
 theorem facIso_inv_naturality
     (p : ℤ) (h : Plus.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.GradedPiece.homotopy C p).map f ≫
         (Plus.GradedPiece.facIso C h_derived p h).inv.app L =
       (Plus.GradedPiece.facIso C h_derived p h).inv.app K ≫
@@ -62,7 +56,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-below graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below graded-piece computation"]
 theorem canonicalFacIso_hom_naturality
-    (p : ℤ) {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.GradedPiece.canonicalLift C p).map
         ((Plus.Quotient.canonicalFunctor C).map f) ≫
       (Plus.GradedPiece.canonicalFacIso C p).hom.app L =
@@ -72,7 +66,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-below graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below graded-piece computation"]
 theorem canonicalFacIso_inv_naturality
-    (p : ℤ) {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.GradedPiece.homotopy C p).map f ≫
         (Plus.GradedPiece.canonicalFacIso C p).inv.app L =
       (Plus.GradedPiece.canonicalFacIso C p).inv.app K ≫
@@ -87,7 +81,7 @@ namespace Minus.GradedPiece.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-above graded-piece computation"]
 theorem facIso_hom_naturality
     (p : ℤ) (h : Minus.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.GradedPiece.lift C h_derived p h).map
         ((Minus.Quotient.functor C h_derived).map f) ≫
       (Minus.GradedPiece.facIso C h_derived p h).hom.app L =
@@ -98,7 +92,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-above graded-piece computation"]
 theorem facIso_inv_naturality
     (p : ℤ) (h : Minus.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.GradedPiece.homotopy C p).map f ≫
         (Minus.GradedPiece.facIso C h_derived p h).inv.app L =
       (Minus.GradedPiece.facIso C h_derived p h).inv.app K ≫
@@ -108,7 +102,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-above graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above graded-piece computation"]
 theorem canonicalFacIso_hom_naturality
-    (p : ℤ) {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.GradedPiece.canonicalLift C p).map
         ((Minus.Quotient.canonicalFunctor C).map f) ≫
       (Minus.GradedPiece.canonicalFacIso C p).hom.app L =
@@ -118,7 +112,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-above graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above graded-piece computation"]
 theorem canonicalFacIso_inv_naturality
-    (p : ℤ) {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.GradedPiece.homotopy C p).map f ≫
         (Minus.GradedPiece.canonicalFacIso C p).inv.app L =
       (Minus.GradedPiece.canonicalFacIso C p).inv.app K ≫
@@ -133,7 +127,7 @@ namespace Bounded.GradedPiece.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded graded-piece computation"]
 theorem facIso_hom_naturality
     (p : ℤ) (h : Bounded.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.GradedPiece.lift C h_derived p h).map
         ((Bounded.Quotient.functor C h_derived).map f) ≫
       (Bounded.GradedPiece.facIso C h_derived p h).hom.app L =
@@ -144,7 +138,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded graded-piece computation"]
 theorem facIso_inv_naturality
     (p : ℤ) (h : Bounded.GradedPiece.Inverts C p)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.GradedPiece.homotopy C p).map f ≫
         (Bounded.GradedPiece.facIso C h_derived p h).inv.app L =
       (Bounded.GradedPiece.facIso C h_derived p h).inv.app K ≫
@@ -154,7 +148,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded graded-piece computation"]
 theorem canonicalFacIso_hom_naturality
-    (p : ℤ) {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.GradedPiece.canonicalLift C p).map
         ((Bounded.Quotient.canonicalFunctor C).map f) ≫
       (Bounded.GradedPiece.canonicalFacIso C p).hom.app L =
@@ -164,7 +158,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded graded-piece comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded graded-piece computation"]
 theorem canonicalFacIso_inv_naturality
-    (p : ℤ) {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    (p : ℤ) {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.GradedPiece.homotopy C p).map f ≫
         (Bounded.GradedPiece.canonicalFacIso C p).inv.app L =
       (Bounded.GradedPiece.canonicalFacIso C p).inv.app K ≫
@@ -173,4 +167,4 @@ theorem canonicalFacIso_inv_naturality
 
 end Bounded.GradedPiece.Computation
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

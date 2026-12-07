@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.CompactObject.Closure
@@ -27,14 +21,44 @@ open CategoryTheory.Limits
 open CategoryTheory.ObjectProperty
 open CategoryTheory.Pretriangulated
 
-universe v u
+universe w v u
 
 namespace CategoryTheory
 
 section
 
 variable {D : Type u} [Category.{v} D] [HasShift D ℤ] [Preadditive D]
-  [HasCoproducts.{max u v} D]
+
+/-- A weak generator gives an explicit singleton generating family in any
+index universe, without assuming coproducts. -/
+theorem IsWeakGenerator.isGeneratingFamily_punit {E : D} (hweak : IsWeakGenerator E) :
+    IsGeneratingFamily (fun _ : PUnit.{w + 1} ↦ E) := by
+  unfold IsGeneratingFamily
+  ext K
+  constructor
+  · intro hK
+    by_contra hn
+    obtain ⟨n, f, hf⟩ := hweak hn
+    exact hf (((ObjectProperty.ofObj (fun _ : PUnit.{w + 1} ↦ E)).shiftClosure ℤ).rightOrthogonal.le_shift n K hK f
+        ((ObjectProperty.ofObj (fun _ : PUnit.{w + 1} ↦ E)).le_shiftClosure E
+          (ObjectProperty.ofObj_apply _ PUnit.unit)))
+  · intro hK Y f _
+    exact hK.eq_of_tgt f 0
+
+/-- A compact weak generator in a category with arbitrary coproducts in the chosen
+index universe makes that category compactly generated in that universe. -/
+theorem IsCompactObject.isCompactlyGeneratedIn
+    [HasCoproducts.{w} D] {E : D} (hE : IsCompactObject E)
+    (hweak : IsWeakGenerator E) : IsCompactlyGeneratedIn.{w} D := by
+  exact ⟨(fun J ↦ inferInstance), PUnit.{w + 1}, fun _ ↦ E, fun _ ↦ hE,
+    hweak.isGeneratingFamily_punit⟩
+
+end
+
+section
+
+variable {D : Type u} [Category.{v} D] [HasShift D ℤ] [Preadditive D]
+  [HasCoproducts.{u} D]
 
 /-- An object weakly generates the compact objects when every nonzero compact object receives a
 nonzero morphism from an integer shift of it.  This ambient formulation avoids changing
@@ -47,10 +71,33 @@ def IsWeakGeneratorOfCompacts (E : D) : Prop :=
 namespace IsCompactObject
 
 /-- A compact weak generator makes the ambient category compactly generated. -/
-@[stacks 09SQ]
+@[stacks 09SR]
 theorem isCompactlyGenerated {E : D} (hE : IsCompactObject E)
     (hweak : IsWeakGenerator E) :
-    IsCompactlyGenerated D := sorry
+    IsCompactlyGenerated D := by
+  classical
+  refine ⟨(fun J ↦ inferInstance), PUnit, fun _ ↦ E, fun _ ↦ hE, ?_⟩
+  first
+  | -- The coproduct formulation of compact generation.
+    intro K hK
+    obtain ⟨n, f, hf⟩ := hweak hK
+    refine ⟨n, Sigma.desc (fun _ ↦ f), ?_⟩
+    intro hz
+    apply hf
+    have h := congrArg (fun g ↦ Sigma.ι (fun _ : PUnit ↦ E) PUnit.unit ≫ g) hz
+    simpa only [Sigma.ι_desc, comp_zero] using h
+  | -- The generating-family formulation of compact generation.
+    unfold IsGeneratingFamily
+    ext K
+    constructor
+    · intro hK
+      by_contra hn
+      obtain ⟨n, f, hf⟩ := hweak hn
+      exact hf (((ObjectProperty.ofObj (fun _ : PUnit ↦ E)).shiftClosure ℤ).rightOrthogonal.le_shift n K hK f
+          ((ObjectProperty.ofObj (fun _ : PUnit ↦ E)).le_shiftClosure E
+            (ObjectProperty.ofObj_apply _ PUnit.unit)))
+    · intro hK Y f _
+      exact hK.eq_of_tgt f 0
 
 end IsCompactObject
 
@@ -60,7 +107,7 @@ section
 
 variable {D : Type u} [Category.{v} D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
   [∀ n : ℤ, Functor.Additive (shiftFunctor D n)] [Pretriangulated D]
-  [HasCoproducts.{max u v} D] [IsTriangulated D]
+  [IsTriangulated D]
 
 /-- An object classically generates the compact objects when every compact object lies in its
 Mathlib triangulated envelope.  Keeping this relation in the ambient category makes it usable
@@ -84,9 +131,13 @@ theorem isWeakGeneratorOfCompacts_iff {E : D} (hE : IsCompactObject E) :
 
 namespace IsCompactObject
 
-/-- A compact weak generator classically generates the compact full subcategory. -/
+/-- A compact weak generator classically generates the compact full subcategory.
+The coproduct index universe may be any local Hom universe; in particular it need
+not be the encoded object universe. The compact-subcategory structures do not
+depend on a choice of coproducts in the object universe. -/
 @[stacks 09SR]
-theorem isClassicalTriangulatedGenerator {E : D} (hE : IsCompactObject E)
+theorem isClassicalTriangulatedGenerator [HasCoproducts.{w} D] [LocallySmall.{w} D]
+    {E : D} (hE : IsCompactObject E)
     (hweak : IsWeakGenerator E) :
     (ObjectProperty.singleton (⟨E, hE⟩ : compactObjectSubcategory D)).IsClassicalTriangulatedGenerator := sorry
 
@@ -102,7 +153,7 @@ theorem isWeakGenerator {E : D} (hE : IsCompactObject E)
 /-- For a compact object, weak generation is equivalent to classical generation of the compact
 full subcategory together with ambient compact generation. -/
 @[stacks 09SR]
-theorem isWeakGenerator_iff {E : D} (hE : IsCompactObject E) :
+theorem isWeakGenerator_iff [HasCoproducts.{u} D] {E : D} (hE : IsCompactObject E) :
     IsWeakGenerator E ↔
       ((ObjectProperty.singleton (⟨E, hE⟩ : compactObjectSubcategory D)).IsClassicalTriangulatedGenerator ∧
         IsCompactlyGenerated D) := sorry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.FiniteForget
@@ -31,7 +25,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 
@@ -42,7 +36,7 @@ namespace AssociatedGraded
 /-- Degree-`n` homology after the finite associated-graded homotopy functor. -/
 @[stacks 05S0 "finite filtered associated-graded homology"]
 noncomputable def homology (n : ℤ) :
-    HomotopyCategory (FilteredObject.Finite.category C) (up ℤ) ⥤ GradedObject ℤ C :=
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (up ℤ) ⥤ GradedObject ℤ C :=
   Finite.AssociatedGraded.homotopy C ⋙
     HomotopyCategory.homologyFunctor (GradedObject ℤ C) (up ℤ) n
 
@@ -86,7 +80,7 @@ namespace GradedPiece
 /-- Degree-`n` homology after the `p`-th associated-graded piece. -/
 @[stacks 05S0 "finite filtered graded-piece homology"]
 noncomputable def homology (p n : ℤ) :
-    HomotopyCategory (FilteredObject.Finite.category C) (up ℤ) ⥤ C :=
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (up ℤ) ⥤ C :=
   Finite.AssociatedGraded.homotopy C ⋙
     (GradedObject.eval p).mapHomotopyCategory (up ℤ) ⋙
     HomotopyCategory.homologyFunctor C (up ℤ) n
@@ -132,7 +126,7 @@ namespace Forget
 /-- Degree-`n` homology after forgetting a finite filtration. -/
 @[stacks 05S0 "finite filtered forgetful homology"]
 noncomputable def homology (n : ℤ) :
-    HomotopyCategory (FilteredObject.Finite.category C) (up ℤ) ⥤ C :=
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (up ℤ) ⥤ C :=
   Finite.Forget.homotopy C ⋙ HomotopyCategory.homologyFunctor C (up ℤ) n
 
 /-- Every finite filtered forgetful homology functor is homological. -/
@@ -172,4 +166,4 @@ end Forget
 
 end Finite
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

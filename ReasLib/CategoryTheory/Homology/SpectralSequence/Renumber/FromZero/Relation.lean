@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.SpectralSequence.Renumber.FromZero
@@ -89,17 +83,17 @@ end FromZero
 
 namespace IsFromZero
 
-/-- Standard renumbering from page zero preserves boundedness. -/
+/-- Standard renumbering from page zero preserves boundedness of the page-one view. -/
 @[stacks 0G1Y "boundedness under renumbering from page zero", stacks 0G20]
 theorem isBounded_iff {E : CohomologicalSpectralSequence C 0}
     {E' : E₂CohomologicalSpectralSequence C} (h : IsFromZero E E') :
-    E'.IsBounded ↔ CohomologicalSpectralSequence.IsBoundedFromZero E := sorry
+    E'.IsBounded ↔ CohomologicalSpectralSequence.IsBounded (SpectralSequence.Page.One.ofZero E) := sorry
 
 /-- A bounded page-one view gives a bounded renumbering from page zero. -/
 @[stacks 0G1Y "bounded renumbering from page zero", stacks 0G20]
 theorem isBounded {E : CohomologicalSpectralSequence C 0}
     {E' : E₂CohomologicalSpectralSequence C} (h : IsFromZero E E')
-    (hE : CohomologicalSpectralSequence.IsBoundedFromZero E) : E'.IsBounded := sorry
+    (hE : CohomologicalSpectralSequence.IsBounded (SpectralSequence.Page.One.ofZero E)) : E'.IsBounded := sorry
 
 end IsFromZero
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Derived.EnvelopeDescent
@@ -17,7 +11,7 @@ universe u
 
 namespace AlgebraicGeometry.ChernClass
 
-/- Lemma 42.46.2 (1) -/
+/- Lemma 42.46.2 -/
 @[stacks 0GUD]
 #check (AlgebraicGeometry.ChernClass.Derived.existsUniqueDerivedTotalClass :
     {S X : Scheme.{u}} → [UniversallyCatenary S] → (δ : S → ℤ) → [IsDimensionFunction δ] →
@@ -41,7 +35,7 @@ namespace AlgebraicGeometry.ChernClass
           Complex.totalClass δ (f ≫ π) (classes.reanchor (Over.mk (f ≫ π)))
             K hAbove hBelow hFree p)
 
-/- Lemma 42.46.2 (2) -/
+/- Lemma 42.46.2 -/
 @[stacks 0GUD]
 #check (AlgebraicGeometry.ChernClass.Derived.existsUniqueDerivedCharacter :
     {S X : Scheme.{u}} → [UniversallyCatenary S] → (δ : S → ℤ) → [IsDimensionFunction δ] →
@@ -65,7 +59,7 @@ namespace AlgebraicGeometry.ChernClass
           Complex.character δ (f ≫ π) (classes.reanchor (Over.mk (f ≫ π)))
             K hAbove hBelow hFree p)
 
-/- Lemma 42.46.2 (3) -/
+/- Lemma 42.46.2 -/
 @[stacks 0GUD]
 #check (AlgebraicGeometry.ChernClass.Derived.existsUniqueDerivedNewtonClass :
     {S X : Scheme.{u}} → [UniversallyCatenary S] → (δ : S → ℤ) → [IsDimensionFunction δ] →

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.CohomologyBaseChange.Pushforward
@@ -87,8 +81,11 @@ theorem pushforwardInternalHomBaseChange_isIso_of_isPerfect
 
 /-- For a quasi-compact and quasi-separated morphism of algebraic spaces, derived
 pushforward of canonical derived sheaf Hom from a pseudo-coherent derived module and a bounded
-degreewise quasi-coherent complex flat over the target commutes with arbitrary base change.
-The coefficient complex on the right is pulled back termwise. -/
+degreewise quasi-coherent complex flat over the target commutes with base change of locally
+finite Tor dimension. The coefficient complex on the right is pulled back termwise.
+
+The Tor hypothesis repairs Stacks 08JQ(2), using the finite Tor dimension condition in
+Stacks 0A6A(4); arbitrary base change is false for pseudo-coherent sources. -/
 theorem pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
     [QuasiCompact f] [QuasiSeparated f]
@@ -96,7 +93,9 @@ theorem pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent
     (G : CochainComplex (Modules X) ℤ) (hE : IsPseudoCoherent X E)
     (hG_bounded : CochainComplex.bounded (Modules X) G)
     (hG_qcoh : ∀ n : ℤ, (G.X n).IsQuasicoherent)
-    (hG_flat : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x) :
+    (hG_flat : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)
+    (hTor : ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y')))) :
     IsIso (internalHomPushforwardBaseChange g' f' f g sq E G) :=
   sorry
 
@@ -119,7 +118,8 @@ instance internalHomPushforwardBaseChange_isIso_of_isPerfect
     (Fact.out : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)
 
 /-- The canonical internal-Hom pushforward comparison is invertible when pseudo-coherence,
-boundedness, degreewise quasi-coherence and relative flatness are available as proof instances. -/
+boundedness, degreewise quasi-coherence, relative flatness and locally finite Tor dimension
+of the base change are available as proof instances. -/
 instance internalHomPushforwardBaseChange_isIso_of_isPseudoCoherent
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
     [QuasiCompact f] [QuasiSeparated f]
@@ -128,13 +128,17 @@ instance internalHomPushforwardBaseChange_isIso_of_isPseudoCoherent
     [Fact (IsPseudoCoherent X E)]
     [Fact (CochainComplex.bounded (Modules X) G)]
     [∀ n : ℤ, (G.X n).IsQuasicoherent]
-    [Fact (∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)] :
+    [Fact (∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)]
+    [Fact (ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y'))))] :
     IsIso (internalHomPushforwardBaseChange g' f' f g sq E G) :=
   pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent g' f' f g sq E G
     (Fact.out : IsPseudoCoherent X E)
     (Fact.out : CochainComplex.bounded (Modules X) G)
     (fun n ↦ inferInstanceAs (G.X n).IsQuasicoherent)
     (Fact.out : ∀ n : ℤ, ∀ x, Modules.flatOverAt (G.X n) f x)
+    (Fact.out : ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y'))))
 
 /-- A base-change morphism for internal Hom presented using explicit ambient monoidal and
 closed structures. Its target uses ordinary termwise pullback of the coefficient complex. -/

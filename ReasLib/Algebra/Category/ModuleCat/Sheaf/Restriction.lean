@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
@@ -32,8 +26,6 @@ variable {C : Type u'} [Category.{v'} C] {J : GrothendieckTopology C}
 variable {R R' : Sheaf J RingCat.{u}}
 
 /-- Restriction of scalars leaves the underlying additive sheaf unchanged. -/
-@[stacks 01UP "underlying additive sheaf after restriction",
-  stacks 04BP "underlying additive sheaf after restriction"]
 noncomputable def restrictScalarsCompToSheaf (alpha : R ⟶ R') :
     restrictScalars.{v} alpha ⋙ toSheaf R ≅ toSheaf R' :=
   Iso.refl _
@@ -65,7 +57,6 @@ variable {C : Type u'} [Category.{v'} C] {J : GrothendieckTopology C}
 variable {R R' R₀ R₁ R₂ : Sheaf J RingCat.{u}}
 
 /-- Restriction along a sheaf morphism identified with the identity, on one module sheaf. -/
-@[stacks 0FKQ "identity restriction on a module sheaf"]
 noncomputable def idComponentIso' (f : R ⟶ R) (hf : f = 𝟙 R)
     (M : SheafOfModules.{v} R) :
     M ≅ (SheafOfModules.restrictScalars f).obj M :=

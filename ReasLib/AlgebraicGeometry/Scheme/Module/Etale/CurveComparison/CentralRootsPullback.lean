@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.RootsModuleSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommGeometricSource
@@ -26,7 +20,17 @@ variable [∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} (ActualRootsModule.Coeff.{
 
 /-- The transpose of the actual units/Kummer-kernel pullback map. -/
 def additivePushMap :=
-  ((smallEtalePullback_sheafAdjunction f AddCommGrpCat.{u + 1}).homEquiv _ _)
+  letI : HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+    HasSheafify.isRightAdjoint
+  letI : HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+    HasSheafify.isRightAdjoint
+  letI : ((smallEtalePullback f).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+      Y.smallEtaleTopology X.smallEtaleTopology).IsRightAdjoint :=
+    (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
+      (smallEtalePullback f) AddCommGrpCat.{u + 1}
+      Y.smallEtaleTopology X.smallEtaleTopology).isRightAdjoint
+  ((smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    Y.smallEtaleTopology X.smallEtaleTopology).homEquiv _ _
     (ActualEtaleRootsPullback.rootsOfUnityAddSheafPullbackHom f n)
 
 /-- Rebundle its same section functions over the canonical central ring Z/n.
@@ -47,8 +51,15 @@ def map :
     ((smallEtalePullback f).sheafPullback (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))
       Y.smallEtaleTopology X.smallEtaleTopology).obj (ActualRootsModule.liftedSheaf Y n) ⟶
     ActualRootsModule.liftedSheaf X n :=
-  ((smallEtalePullback_sheafAdjunction f
-    (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))).homEquiv _ _).symm (pushMap f n)
+  letI : ((smallEtalePullback f).sheafPushforwardContinuous
+      (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))
+      Y.smallEtaleTopology X.smallEtaleTopology).IsRightAdjoint :=
+    (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
+      (smallEtalePullback f) (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))
+      Y.smallEtaleTopology X.smallEtaleTopology).isRightAdjoint
+  (((smallEtalePullback f).sheafAdjunctionContinuous
+    (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n))
+    Y.smallEtaleTopology X.smallEtaleTopology).homEquiv _ _).symm (pushMap f n)
 
 variable [X.smallEtaleTopology.HasSheafCompose
   (forget₂ (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n)) AddCommGrpCat.{u + 1})]

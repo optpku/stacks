@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -17,10 +11,9 @@ open AlgebraicGeometry.RingedSpace.Module.Derived.Sections.OverGlobal.MayerVieto
 
 /-
 Lemma 20.33.7: for a cover `U ⊔ V = ⊤` of a ringed space and derived objects `K` and `M`,
-the chosen tensor-compatible derived-section adjunctions on `X`, `U`, `V`, and `U ⊓ V` give a
-morphism between the corresponding Mayer--Vietoris triangles.  The reusable owner packages each
-adjunction and its tensor comparison as `TensorModel`; its three components are the global, open-
-biproduct, and overlap cup-product maps with named object-field transports.
+the canonical K-flat global and open cup products form the three horizontal components of a
+Mayer--Vietoris triangle morphism.  The reusable owner keeps the connecting maps and their
+proof obligations in `Compatibility`; no arbitrary tensor-model comparison enters the maps.
 -/
 
 open AlgebraicGeometry.RingedSpace.Module.Derived.Sections.OverGlobal
@@ -28,11 +21,6 @@ open AlgebraicGeometry.RingedSpace.Module.Derived.Sections.OverGlobal
 @[stacks 0G6X "Lemma 20.33.7: cup product on Mayer--Vietoris triangles"]
 #check @MayerVietoris.mayerVietorisTriangleMorphism
 
-/- The four source choices in the textbook statement are represented by the reusable model API. -/
-@[stacks 0G6X "open derived-sections tensor model"]
-#check @TensorModel
-@[stacks 0G6X "derived global-sections tensor model"]
-#check @GlobalTensorModel
 @[stacks 0G6X "open derived-sections cup product"]
 #check @cupProduct
 @[stacks 0G6X "derived global-sections cup product"]

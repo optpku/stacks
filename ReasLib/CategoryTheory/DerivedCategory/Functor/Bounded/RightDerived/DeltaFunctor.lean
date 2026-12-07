@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Properties
@@ -63,7 +57,7 @@ noncomputable def delta :
 localization-model degree-zero embedding. -/
 @[simp]
 theorem delta_toFunctor :
-    (delta 𝒜).toFunctor = fromHomotopy 𝒜 0 := sorry
+    (delta 𝒜).toFunctor = fromHomotopy 𝒜 0 := rfl
 
 end
 
@@ -83,7 +77,7 @@ noncomputable def delta :
 degree-zero single functor. -/
 @[simp, stacks 05TE "bounded-below single delta computation"]
 theorem delta_toFunctor :
-    (delta 𝒜).toFunctor = DerivedCategory.Plus.singleFunctor 𝒜 0 := sorry
+    (delta 𝒜).toFunctor = DerivedCategory.Plus.singleFunctor 𝒜 0 := rfl
 
 end DerivedCategory.Plus.singleFunctor
 

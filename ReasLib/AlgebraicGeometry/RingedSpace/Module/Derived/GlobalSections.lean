@@ -1,20 +1,17 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Grothendieck
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite.Basic
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.GlobalSections
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
 public import ReasLib.CategoryTheory.Functor.Derived.DefinedAt.Basic
 public import ReasLib.Topology.Opens.Instances
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
+public import Mathlib.Algebra.Homology.Factorizations.CM5a
 
 /-!
 # Derived global sections of modules on ringed spaces
@@ -47,6 +44,23 @@ abbrev functor (X : RingedSpace.{u}) :
     DerivedCategory X.Modules ⥤ DerivedCategory (ModuleCat (globalSectionsRing X)) :=
   Functor.RightDerived.Homotopy.functor (moduleGlobalSectionsFunctor X)
 
+/-- Global sections on a ringed space and derived top sections on its opens ringed site use
+exactly the same evaluation functor and localization. Both directions are identity maps; no
+invertibility or existence certificate is used to select this comparison. -/
+noncomputable def opensSiteIso (X : RingedSpace.{u}) :
+    functor X ≅ RingedSite.Hom.moduleSectionsDerived.{u} (opensRingedSite X) ⊤ :=
+  Iso.refl _
+
+/-- The opens-site comparison retains the derived section value. -/
+@[simp]
+theorem opensSiteIso_hom_app (X : RingedSpace.{u}) (K : DerivedCategory X.Modules) :
+    (opensSiteIso X).hom.app K = 𝟙 ((functor X).obj K) := rfl
+
+/-- The inverse opens-site comparison also retains the derived section value. -/
+@[simp]
+theorem opensSiteIso_inv_app (X : RingedSpace.{u}) (K : DerivedCategory X.Modules) :
+    (opensSiteIso X).inv.app K = 𝟙 ((functor X).obj K) := rfl
+
 /-- The canonical cochain-level unit for total right-derived global sections. -/
 @[stacks 05S9 "unit for total right-derived global sections"]
 noncomputable abbrev unit (X : RingedSpace.{u}) :
@@ -60,7 +74,8 @@ noncomputable abbrev unit (X : RingedSpace.{u}) :
 @[stacks 05S9 "total right-derived global sections"]
 instance isRightDerived (X : RingedSpace.{u}) :
     (functor X).IsRightDerivedFunctor (unit X)
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) :=
+  Functor.RightDerived.KInjective.isRightDerived (moduleGlobalSectionsFunctor X)
 
 /-- The homotopy-level global-sections functor is source-defined at every complex with
 respect to quasi-isomorphisms. -/
@@ -186,6 +201,131 @@ abbrev cochainCohomologyMap (X : RingedSpace.{u})
     cochainCohomology X K n ⟶ cochainCohomology X L n :=
   Functor.RightDerived.Homotopy.cochainCohomologyMap
     (moduleGlobalSectionsFunctor X) f n
+
+/-- The canonical degree-zero comparison for a nonnegative complex of modules.  This is the
+actual cycles--homology quotient comparison for the left-exact global-sections functor; it does
+not use a selected derived replacement. -/
+noncomputable def nonnegativeHomologyZeroComparison (X : RingedSpace.{u})
+    (K : CochainComplex X.Modules ℕ) :
+    (((moduleGlobalSectionsFunctor X).mapHomologicalComplex (ComplexShape.up ℕ)).obj K).homology 0 ≅
+      (moduleGlobalSectionsFunctor X).obj (K.homology 0) :=
+  Functor.Derived.CohomologyComparison.homologyZeroComparisonIso
+    (moduleGlobalSectionsFunctor X) K
+
+@[simp]
+theorem nonnegativeHomologyZeroComparison_hom (X : RingedSpace.{u})
+    (K : CochainComplex X.Modules ℕ) :
+    (nonnegativeHomologyZeroComparison X K).hom =
+      Functor.Derived.CohomologyComparison.homologyComparison
+        (moduleGlobalSectionsFunctor X) (K.sc 0) :=
+  Functor.Derived.CohomologyComparison.homologyZeroComparisonIso_hom
+    (moduleGlobalSectionsFunctor X) K
+
+@[reassoc]
+theorem nonnegativeHomologyZeroComparison_naturality (X : RingedSpace.{u})
+    {K L : CochainComplex X.Modules ℕ} (f : K ⟶ L) :
+    HomologicalComplex.homologyMap
+        (((moduleGlobalSectionsFunctor X).mapHomologicalComplex (ComplexShape.up ℕ)).map f) 0 ≫
+        (nonnegativeHomologyZeroComparison X L).hom =
+      (nonnegativeHomologyZeroComparison X K).hom ≫
+        (moduleGlobalSectionsFunctor X).map (HomologicalComplex.homologyMap f 0) := by
+  rw [nonnegativeHomologyZeroComparison_hom, nonnegativeHomologyZeroComparison_hom]
+  exact Functor.Derived.CohomologyComparison.homologyComparison_naturality
+    (moduleGlobalSectionsFunctor X)
+    ((HomologicalComplex.shortComplexFunctor X.Modules (ComplexShape.up ℕ) 0).map f)
+
+@[reassoc (attr := simp)]
+theorem nonnegativeHomologyZeroComparison_homologyπ (X : RingedSpace.{u})
+    (K : CochainComplex X.Modules ℕ) :
+    (((moduleGlobalSectionsFunctor X).mapHomologicalComplex (ComplexShape.up ℕ)).obj K).homologyπ 0 ≫
+        (nonnegativeHomologyZeroComparison X K).hom =
+      Functor.Derived.CohomologyComparison.cyclesComparison
+        (moduleGlobalSectionsFunctor X) (K.sc 0) ≫
+        (moduleGlobalSectionsFunctor X).map (K.homologyπ 0) :=
+  by
+    let F := moduleGlobalSectionsFunctor X
+    change ((K.sc 0).map F).homologyπ ≫
+        (nonnegativeHomologyZeroComparison X K).hom = _
+    rw [nonnegativeHomologyZeroComparison_hom]
+    exact Functor.Derived.CohomologyComparison.homologyπ_homologyComparison
+      (moduleGlobalSectionsFunctor X) (K.sc 0)
+
+/-- The actual degree-zero comparison on the total right-derived global
+sections functor. -/
+noncomputable def derivedHomologyZeroComparison (X : RingedSpace.{u}) :
+    cohomologyFunctor X 0 ⟶
+      (DerivedCategory.homologyFunctor X.Modules 0) ⋙ moduleGlobalSectionsFunctor X :=
+  Functor.RightDerived.Homotopy.homologyComparison (moduleGlobalSectionsFunctor X) 0
+
+@[reassoc]
+theorem derivedHomologyZeroComparison_naturality (X : RingedSpace.{u})
+    {E F : DerivedCategory X.Modules} (f : E ⟶ F) :
+    (cohomologyFunctor X 0).map f ≫
+        (derivedHomologyZeroComparison X).app F =
+      (derivedHomologyZeroComparison X).app E ≫
+        (moduleGlobalSectionsFunctor X).map
+          ((DerivedCategory.homologyFunctor X.Modules 0).map f) := by
+  exact Functor.RightDerived.Homotopy.homologyComparison_naturality
+    (moduleGlobalSectionsFunctor X) 0 f
+
+@[simp]
+theorem derivedHomologyZeroComparison_app_Q (X : RingedSpace.{u})
+    (K : CochainComplex X.Modules ℤ) :
+    (derivedHomologyZeroComparison X).app (DerivedCategory.Q.obj K) =
+      (DerivedCategory.homologyFunctor (ModuleCat (globalSectionsRing X)) 0).map
+          ((Functor.RightDerived.Homotopy.kInjectiveComparisonIso
+            (moduleGlobalSectionsFunctor X)).inv.app (DerivedCategory.Q.obj K)) ≫
+        (Functor.RightDerived.Homotopy.modelHomologyComparisonOnCochains
+          (moduleGlobalSectionsFunctor X) 0).app K := by
+  exact Functor.RightDerived.Homotopy.homologyComparison_app_Q
+    (moduleGlobalSectionsFunctor X) K 0
+
+/-- The specified derived comparison, normalized by the specified global-sections
+unit, is exactly the ordinary cycles--homology comparison. -/
+@[reassoc]
+theorem derivedHomologyZeroComparison_unit (X : RingedSpace.{u})
+    (K : CochainComplex X.Modules ℤ) :
+    (DerivedCategory.homologyFunctor (ModuleCat (globalSectionsRing X)) 0).map
+        ((unit X).app K) ≫
+        (derivedHomologyZeroComparison X).app (DerivedCategory.Q.obj K) =
+      (DerivedCategory.homologyFunctorFactors (ModuleCat (globalSectionsRing X)) 0).hom.app
+          (((moduleGlobalSectionsFunctor X).mapHomologicalComplex (up ℤ)).obj K) ≫
+        Functor.Derived.CohomologyComparison.homologyComparison
+          (moduleGlobalSectionsFunctor X) (K.sc 0) ≫
+        (moduleGlobalSectionsFunctor X).map
+          ((DerivedCategory.homologyFunctorFactors X.Modules 0).inv.app K) :=
+  Functor.RightDerived.Homotopy.homologyComparison_cochainUnit
+    (moduleGlobalSectionsFunctor X) K 0
+
+/-- The specified comparison in degree zero is invertible on nonnegative objects.
+A nonnegative injective representative reduces it to the actual cycles/kernel
+comparison, using the normalization by the cochain unit. -/
+theorem derivedHomologyZeroComparison_isIso_of_isGE
+    (X : RingedSpace.{u}) (E : DerivedCategory X.Modules)
+    [E.IsGE 0] : IsIso ((derivedHomologyZeroComparison X).app E) := by
+  obtain ⟨K, hK, ⟨e⟩⟩ := DerivedCategory.exists_iso_Q_obj_of_isGE E 0
+  letI := hK
+  obtain ⟨I, s, hs, hI, hGE⟩ :=
+    CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective K 0
+  letI := hs
+  letI := hGE
+  letI : ∀ n : ℤ, Injective (I.X n) := hI
+  letI : I.IsKInjective := CochainComplex.isKInjective_of_injective I 0
+  let e' := e ≪≫ asIso (DerivedCategory.Q.map s)
+  let c := derivedHomologyZeroComparison X
+  letI : IsIso (c.app (DerivedCategory.Q.obj I)) :=
+    Functor.RightDerived.Homotopy.homologyComparison_isIso_of_isKInjective_of_isStrictlyGE
+      (moduleGlobalSectionsFunctor X) I 0
+  have he : c.app E =
+      (cohomologyFunctor X 0).map e'.hom ≫ c.app (DerivedCategory.Q.obj I) ≫
+        ((DerivedCategory.homologyFunctor X.Modules 0) ⋙
+          moduleGlobalSectionsFunctor X).map e'.inv := by
+    erw [← Category.assoc, c.naturality e'.hom, Category.assoc,
+      ← CategoryTheory.Functor.map_comp, Iso.hom_inv_id,
+      CategoryTheory.Functor.map_id, Category.comp_id]
+  change IsIso (c.app E)
+  rw [he]
+  infer_instance
 
 /-- Scoped notation for the derived global-sections functor `RΓ(X, -)` on a ringed space. -/
 scoped[RingedSpaceDerivedGlobalSections] notation3:max "RΓ(" X ")" =>

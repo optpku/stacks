@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.ExtensionByInitial
@@ -83,9 +77,9 @@ namespace CategoryTheory.Subobject
 (Restored infra from the merge of `Chap06.Lemma_6_31_7`.) -/
 theorem restrict_mono {𝒢 : X.Sheaf AddCommGrpCat.{u}} (H : Subobject 𝒢) (U : Opens X) :
     Mono ((TopCat.Sheaf.pullback AddCommGrpCat.{u} (Opens.inclusion' U)).map H.arrow) := by
-  let h :=
-    TopCat.Sheaf.ExtensionByInitial.Properties.adjunction (C := AddCommGrpCat.{u}) U
   let F := TopCat.Sheaf.pullback AddCommGrpCat.{u} (TopCat.Opens.Subspace.inclusion U)
+  let h : TopCat.Sheaf.ExtensionByInitial.functor U ⊣ F :=
+    TopCat.Sheaf.ExtensionByInitial.Properties.pullbackAdjunction U
   have hF : PreservesLimitsOfSize.{u, u} F := h.rightAdjoint_preservesLimits
   letI : PreservesLimitsOfSize.{u, u} F := hF
   simpa [F, TopCat.Opens.Subspace.inclusion] using
@@ -312,6 +306,66 @@ private noncomputable def locallyConstantIntegerAddEquivInt [IrreducibleSpace X]
   -- then evaluate there additively.
   exact (Equiv.addEquiv (locallyConstantSectionEquivLocallyConstant (X := X) U)).trans eLC
 
+omit [HasWeakSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u}] in
+/-- The canonical constant section is inverse to evaluation of the discrete-map comparison
+on a nonempty irreducible open. Only the injectivity and constant-section equations are needed. -/
+private theorem constantTypeIntegerSection_inverse_laws [IrreducibleSpace X]
+    (U : Opens X) (hU : Nonempty U) :
+    (∀ s : (((constantSheaf (Opens.grothendieckTopology X) (Type u)).obj
+        (ULift.{u} ℤ)).obj.obj (Opposite.op U)),
+      (toSheafify (Opens.grothendieckTopology X)
+        ((Functor.const (Opens X)ᵒᵖ).obj (ULift.{u} ℤ))).app (Opposite.op U)
+          (⟨locallyConstantIntegerEquivInt (X := X) U hU
+            (((constantSheafToLocallyConstantSheaf X (ULift.{u} ℤ)).hom.app
+              (Opposite.op U)) s)⟩ : ULift.{u} ℤ) = s) ∧
+    (∀ n : ℤ, locallyConstantIntegerEquivInt (X := X) U hU
+      (((constantSheafToLocallyConstantSheaf X (ULift.{u} ℤ)).hom.app (Opposite.op U))
+        ((toSheafify (Opens.grothendieckTopology X)
+          ((Functor.const (Opens X)ᵒᵖ).obj (ULift.{u} ℤ))).app (Opposite.op U)
+            (⟨n⟩ : ULift.{u} ℤ))) = n) := by
+  let J := Opens.grothendieckTopology X
+  let A := ULift.{u} ℤ
+  have hconst (n : ℤ) :
+      ((constantSheafToLocallyConstantSheaf X A).hom.app (Opposite.op U))
+          ((toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj A)).app (Opposite.op U)
+            (⟨n⟩ : A)) =
+        (locallyConstantIntegerEquivInt (X := X) U hU).symm n := by
+    apply Subtype.ext
+    funext x
+    have hfac := congrArg
+      (fun t : (Functor.const (Opens X)ᵒᵖ).obj A ⟶
+          presheafToTop X (TopCat.discrete.obj A) ↦
+        t.app (Opposite.op U) (⟨n⟩ : A))
+      (toSheafify_sheafifyLift J (TopCat.Presheaf.Constant.toDiscrete X A)
+        (sheafToTop (X := X) (TopCat.discrete.obj A)).property)
+    change (ConcreteCategory.hom
+      (((TopCat.Sheaf.Constant.toDiscrete X A).hom.app (Opposite.op U))
+        ((toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj A)).app (Opposite.op U)
+          (⟨n⟩ : A)))) x = (⟨n⟩ : A)
+    change (ConcreteCategory.hom
+      ((sheafifyLift J (TopCat.Presheaf.Constant.toDiscrete X A)
+        (sheafToTop (X := X) (TopCat.discrete.obj A)).property).app (Opposite.op U)
+          ((toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj A)).app (Opposite.op U)
+            (⟨n⟩ : A)))) x = (⟨n⟩ : A)
+    rw [show (sheafifyLift J (TopCat.Presheaf.Constant.toDiscrete X A)
+        (sheafToTop (X := X) (TopCat.discrete.obj A)).property).app (Opposite.op U)
+          ((toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj A)).app (Opposite.op U)
+            (⟨n⟩ : A)) =
+        (TopCat.Presheaf.Constant.toDiscrete X A).app (Opposite.op U) (⟨n⟩ : A)
+      from hfac]
+    rfl
+  constructor
+  · intro s
+    apply ((isIso_iff_bijective
+      ((constantSheafToLocallyConstantSheaf X A).hom.app (Opposite.op U))).mp
+        (constantSheafToLocallyConstantSheaf_app_isIso X A U)).1
+    change ((constantSheafToLocallyConstantSheaf X A).hom.app (Opposite.op U)) _ = _
+    rw [hconst]
+    exact (locallyConstantIntegerEquivInt (X := X) U hU).symm_apply_apply _
+  · intro n
+    rw [hconst]
+    exact (locallyConstantIntegerEquivInt (X := X) U hU).apply_symm_apply n
+
 /-- Helper for Lemma 20.20.6: sections of `constantIntegerSheaf X` over a nonempty open are
 classified by the integer they define there. -/
 private noncomputable def constantIntegerSectionEquivInt [IrreducibleSpace X]
@@ -329,14 +383,14 @@ private noncomputable def constantIntegerSectionEquivInt [IrreducibleSpace X]
       ((constantIntegerSheaf X).1.obj (Opposite.op U)) ≃
         (((constantSheaf JX (Type u)).obj A').1.obj (Opposite.op U)) := by
     exact eForgetU.toEquiv
-  let eTypeEqv :
-      (((constantSheaf JX (Type u)).obj A').1.obj (Opposite.op U)) ≃
-        ((locallyConstantSheaf X A').1.obj (Opposite.op U)) := by
-    letI := constantSheafToLocallyConstantSheaf_app_isIso X A' U
-    simpa using
-      (asIso ((constantSheafToLocallyConstantSheaf X A').hom.app (Opposite.op U))).toEquiv
-  exact Equiv.trans eForgetEqv
-    (Equiv.trans eTypeEqv (locallyConstantIntegerEquivInt (X := X) U hU))
+  exact eForgetEqv.trans
+    { toFun := fun s ↦ locallyConstantIntegerEquivInt (X := X) U hU
+        (((constantSheafToLocallyConstantSheaf X A').hom.app (Opposite.op U)) s)
+      invFun := fun n ↦
+        (toSheafify JX ((Functor.const (Opens X)ᵒᵖ).obj A')).app (Opposite.op U)
+          (⟨n⟩ : ULift.{u} ℤ)
+      left_inv := (constantTypeIntegerSection_inverse_laws (X := X) U hU).1
+      right_inv := (constantTypeIntegerSection_inverse_laws (X := X) U hU).2 }
 
 /-- Helper for Lemma 20.20.6: restricting a section of `constantIntegerSheaf X` to a smaller
 nonempty open does not change the classified integer. -/

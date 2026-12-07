@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
@@ -167,7 +161,13 @@ theorem orbitFamilyCovering
     (U : Action (Type u) G) :
     Sieve.ofArrows (fun _ : U.V ↦ Action.leftRegular G)
       (fun u : U.V ↦ Action.leftRegularOrbitHom G u) ∈
-        Action.jointlySurjectiveTopology G U := sorry
+        Action.jointlySurjectiveTopology G U := by
+  apply Precoverage.generate_mem_toGrothendieck
+  rw [Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff]
+  intro u
+  refine ⟨u, (1 : G), ?_⟩
+  change U.ρ 1 u = u
+  simp
 
 /-- Sections agreeing after all orbit restrictions agree globally. -/
 theorem eq_of_orbitRestrictions_eq
@@ -176,7 +176,14 @@ theorem eq_of_orbitRestrictions_eq
     (h : ∀ u : U.V,
       ℱ.obj.map (op (Action.leftRegularOrbitHom G u)) s₁ =
         ℱ.obj.map (op (Action.leftRegularOrbitHom G u)) s₂) :
-    s₁ = s₂ := sorry
+    s₁ = s₂ := by
+  have hs := (Presieve.isSheafFor_iff_generate
+    (Presieve.ofArrows (fun _ : U.V ↦ Action.leftRegular G)
+      (fun u : U.V ↦ Action.leftRegularOrbitHom G u))).2
+    (ℱ.property.isSheafFor _ (orbitFamilyCovering G U))
+  apply hs.isSeparatedFor.ext
+  rintro _ _ ⟨u⟩
+  exact h u
 
 /-- The explicit presheaf counit commutes with pullback along equivariant maps. -/
 theorem toPresheaf_app_eq_comp
@@ -193,22 +200,80 @@ theorem familyCompatible
       (Action.ofMulAction G (ℱ.obj.obj (op (Action.leftRegular G))))).obj.obj (op U))) :
     Presieve.Arrows.Compatible ℱ.obj
       (fun u : U.V ↦ Action.leftRegularOrbitHom G u)
-      (fun u : U.V ↦ t.hom u) := sorry
+      (fun u : U.V ↦ t.hom u) := by
+  intro i j W a b hab
+  apply eq_of_orbitRestrictions_eq G ℱ
+  intro w
+  have ha : Action.leftRegularOrbitHom G w ≫ a =
+      Action.leftRegularRightMul G (a.hom w) := by
+    apply Action.hom_ext
+    ext g
+    exact ConcreteCategory.congr_hom (a.comm g) w
+  have hb : Action.leftRegularOrbitHom G w ≫ b =
+      Action.leftRegularRightMul G (b.hom w) := by
+    apply Action.hom_ext
+    ext g
+    exact ConcreteCategory.congr_hom (b.comm g) w
+  have hij : U.ρ (a.hom w) i = U.ρ (b.hom w) j :=
+    ConcreteCategory.congr_hom (congrArg Action.Hom.hom hab) w
+  change (ℱ.obj.map a.op ≫ ℱ.obj.map (Action.leftRegularOrbitHom G w).op) (t.hom i) =
+    (ℱ.obj.map b.op ≫ ℱ.obj.map (Action.leftRegularOrbitHom G w).op) (t.hom j)
+  rw [← ℱ.obj.map_comp, ← ℱ.obj.map_comp, ← op_comp, ← op_comp, ha, hb]
+  exact (ConcreteCategory.congr_hom (t.comm (a.hom w)) i).symm.trans
+    ((congrArg t.hom hij).trans (ConcreteCategory.congr_hom (t.comm (b.hom w)) j))
 
 /-- The explicit presheaf counit component is bijective on every `G`-set. -/
 theorem toPresheaf_app_bijective
     (ℱ : Sheaf (Action.jointlySurjectiveTopology G) (Type u))
     (U : Action (Type u) G) :
-    Function.Bijective (((toPresheaf G).app ℱ).app (op U)) := sorry
+    Function.Bijective (((toPresheaf G).app ℱ).app (op U)) := by
+  constructor
+  · intro s₁ s₂ h
+    apply eq_of_orbitRestrictions_eq G ℱ
+    intro u
+    exact congrArg (fun t ↦ t.hom u) h
+  · intro t
+    have hs := (Presieve.isSheafFor_iff_generate
+      (Presieve.ofArrows (fun _ : U.V ↦ Action.leftRegular G)
+        (fun u : U.V ↦ Action.leftRegularOrbitHom G u))).2
+      (ℱ.property.isSheafFor _ (orbitFamilyCovering G U))
+    obtain ⟨s, hs, _⟩ := (Presieve.isSheafFor_arrows_iff _ _).1 hs
+      (fun u : U.V ↦ t.hom u) (familyCompatible G ℱ t)
+    refine ⟨s, ?_⟩
+    apply Action.hom_ext
+    ext u
+    exact hs u
 
 /-- Each component of the sheaf-side counit is an isomorphism. -/
 theorem toYoneda_app_isIso
     (ℱ : Sheaf (Action.jointlySurjectiveTopology G) (Type u)) :
-    IsIso ((toYoneda G).app ℱ) := sorry
+    IsIso ((toYoneda G).app ℱ) := by
+  have h : IsIso ((toPresheaf G).app ℱ) := by
+    letI (U : (Action (Type u) G)ᵒᵖ) :
+        IsIso (((toPresheaf G).app ℱ).app U) :=
+      (isIso_iff_bijective _).2 (toPresheaf_app_bijective G ℱ U.unop)
+    exact NatIso.isIso_of_isIso_app _
+  have heq : (sheafToPresheaf (Action.jointlySurjectiveTopology G) (Type u)).map
+      ((toYoneda G).app ℱ) = (toPresheaf G).app ℱ :=
+    congrArg (fun η ↦ η.app ℱ)
+      (((fullyFaithfulSheafToPresheaf (Action.jointlySurjectiveTopology G) (Type u)).whiskeringRight
+        (Sheaf (Action.jointlySurjectiveTopology G) (Type u))).map_preimage
+          (X := 𝟭 (Sheaf (Action.jointlySurjectiveTopology G) (Type u)))
+          (Y := LeftRegular.sectionsFunctor G ⋙ (Action.jointlySurjectiveTopology G).yoneda)
+          (toPresheaf G))
+  haveI : IsIso ((sheafToPresheaf (Action.jointlySurjectiveTopology G) (Type u)).map
+      ((toYoneda G).app ℱ)) := by
+    rw [heq]
+    exact h
+  exact (fullyFaithfulSheafToPresheaf (Action.jointlySurjectiveTopology G) (Type u)).isIso_of_isIso_map
+    ((toYoneda G).app ℱ)
 
 /-- The explicit sheaf-side counit is an isomorphism. -/
 noncomputable instance toYoneda_isIso :
-    IsIso (toYoneda G) := sorry
+    IsIso (toYoneda G) := by
+  letI (ℱ : Sheaf (Action.jointlySurjectiveTopology G) (Type u)) :=
+    toYoneda_app_isIso G ℱ
+  exact NatIso.isIso_of_isIso_app _
 
 /-- The natural isomorphism exhibiting left-regular sections as a quasi-inverse to Yoneda. -/
 noncomputable def iso :
@@ -224,7 +289,11 @@ is an equivalence, with inverse given by left-regular sections. -/
 theorem yonedaIsEquivalence :
     Functor.IsEquivalence
       ((Action.jointlySurjectiveTopology G).yoneda :
-        Action (Type u) G ⥤ Sheaf (Action.jointlySurjectiveTopology G) (Type u)) := sorry
+        Action (Type u) G ⥤ Sheaf (Action.jointlySurjectiveTopology G) (Type u)) :=
+  Functor.IsEquivalence.mk' (LeftRegular.sectionsFunctor G)
+    (NatIso.ofComponents (fun S ↦ LeftRegular.yonedaIso G S)
+      (fun f ↦ LeftRegular.yonedaIso_naturality G f))
+    (Counit.iso G)
 
 attribute [instance] yonedaIsEquivalence
 

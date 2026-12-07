@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Prod
@@ -36,7 +30,8 @@ variable (N : Type w) [AddCommGroup N] [Module R N]
 product module. -/
 theorem zeroProd_apply (x : M × N) :
     ((0 : QuadraticForm R M).prod (0 : QuadraticForm R N)) x =
-      (0 : QuadraticForm R (M × N)) x := sorry
+      (0 : QuadraticForm R (M × N)) x := by
+  simp [QuadraticMap.prod_apply]
 
 /-- The identity linear equivalence identifies the zero quadratic form on `M × N` with the
 product of the zero quadratic forms on `M` and `N`. -/
@@ -73,7 +68,17 @@ summands. -/
 theorem prodEquiv_apply_ι (m : M) (n : N) :
     prodEquiv R M N (ExteriorAlgebra.ι R (m, n)) =
       ExteriorAlgebra.ι R m ⊗ₜ[R] (1 : ExteriorAlgebra R N) +
-        (1 : ExteriorAlgebra R M) ⊗ₜ[R] ExteriorAlgebra.ι R n := sorry
+        (1 : ExteriorAlgebra R M) ⊗ₜ[R] ExteriorAlgebra.ι R n := by
+  change (GradedTensorProduct.of R _ _).symm
+    (CliffordAlgebra.ofProd (0 : QuadraticForm R M) (0 : QuadraticForm R N)
+      (CliffordAlgebra.map (zeroProdIsometryEquiv R M N).toIsometry
+        (CliffordAlgebra.ι _ (m, n)))) = _
+  rw [CliffordAlgebra.map_apply_ι]
+  change (GradedTensorProduct.of R _ _).symm
+    (CliffordAlgebra.ofProd (0 : QuadraticForm R M) (0 : QuadraticForm R N)
+      (CliffordAlgebra.ι _ (m, n))) = _
+  rw [CliffordAlgebra.ofProd_ι_mk, map_add]
+  rfl
 
 /-- The inverse direct-sum equivalence sends a pure tensor to the wedge product of the two
 canonical exterior-algebra inclusions. -/
@@ -82,6 +87,25 @@ theorem prodEquiv_symm_apply_tmul
     (x : ExteriorAlgebra R M) (y : ExteriorAlgebra R N) :
     (prodEquiv R M N).symm (x ⊗ₜ[R] y) =
       ExteriorAlgebra.map (LinearMap.inl R M N) x *
-        ExteriorAlgebra.map (LinearMap.inr R M N) y := sorry
+        ExteriorAlgebra.map (LinearMap.inr R M N) y := by
+  change CliffordAlgebra.map (zeroProdIsometryEquiv R M N).symm.toIsometry
+    (CliffordAlgebra.toProd (0 : QuadraticForm R M) (0 : QuadraticForm R N)
+      (x ᵍ⊗ₜ y)) = _
+  rw [CliffordAlgebra.toProd, GradedTensorProduct.lift_tmul, map_mul]
+  have hl : (CliffordAlgebra.map (zeroProdIsometryEquiv R M N).symm.toIsometry).comp
+      (CliffordAlgebra.map (QuadraticMap.Isometry.inl
+        (0 : QuadraticForm R M) (0 : QuadraticForm R N))) =
+      ExteriorAlgebra.map (LinearMap.inl R M N) := by
+    ext m
+    simp [zeroProdIsometryEquiv]
+    rfl
+  have hr : (CliffordAlgebra.map (zeroProdIsometryEquiv R M N).symm.toIsometry).comp
+      (CliffordAlgebra.map (QuadraticMap.Isometry.inr
+        (0 : QuadraticForm R M) (0 : QuadraticForm R N))) =
+      ExteriorAlgebra.map (LinearMap.inr R M N) := by
+    ext n
+    simp [zeroProdIsometryEquiv]
+    rfl
+  rw [← AlgHom.comp_apply, hl, ← AlgHom.comp_apply, hr]
 
 end ExteriorAlgebra

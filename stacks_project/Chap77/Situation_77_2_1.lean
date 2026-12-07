@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -27,9 +21,7 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 /- Situation 77.2.1: `S` is a scheme, `f : X ⟶ Y` is a finite type decent morphism
 of algebraic spaces over `S`, `ℱ : X.Modules` is a finite type quasi-coherent
 𝒪_X-module, and `y : |Y|` is a point of `Y`. -/
-@[stacks 0CV6] #check (AlgebraicGeometry.AlgebraicSpace.Hom : ∀ {S : AlgebraicGeometry.Scheme.{u}},
-  AlgebraicGeometry.AlgebraicSpace S → AlgebraicGeometry.AlgebraicSpace S → Type (u + 1))
-#check (f : AlgebraicGeometry.AlgebraicSpace.Hom X Y)
+@[stacks 0CV6] #check (f : X ⟶ Y)
 #check (inferInstance : AlgebraicGeometry.AlgebraicSpace.FiniteType f)
 #check (inferInstance : AlgebraicGeometry.AlgebraicSpace.Decent f)
 #check (ℱ : X.Modules)

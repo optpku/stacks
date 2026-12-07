@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Logic.Function.Basic
@@ -86,17 +80,29 @@ theorem rootsRestriction_bijective (m : Ideal (integralClosure A Ksep)) [m.IsMax
 noncomputable def rootsLift (m : Ideal (integralClosure A Ksep)) [m.IsMaximal] :
     rootsOfUnity.limit m.ResidueField (integralClosure.tameRootIndex K m) →*
       tameRoots Ksep m :=
-  MonoidHom.mk' (Function.invFun (rootsRestriction K Ksep m)) sorry
+  let f := rootsRestriction K Ksep m
+  let hf := rootsRestriction_bijective K Ksep m
+  let hright := Function.rightInverse_invFun hf.2
+  MonoidHom.mk' (Function.invFun f) (by
+    intro x y
+    apply hf.1
+    calc
+      f (Function.invFun f (x * y)) = x * y := hright _
+      _ = f (Function.invFun f x) * f (Function.invFun f y) :=
+        congrArg₂ (· * ·) (hright x).symm (hright y).symm
+      _ = f (Function.invFun f x * Function.invFun f y) := (map_mul f _ _).symm)
 
 /-- Restricting the inverse selection recovers a finite-level compatible family. -/
 theorem rootsRestriction_rootsLift (m : Ideal (integralClosure A Ksep)) [m.IsMaximal]
     (family : rootsOfUnity.limit m.ResidueField (integralClosure.tameRootIndex K m)) :
-    rootsRestriction K Ksep m (rootsLift K Ksep m family) = family := sorry
+    rootsRestriction K Ksep m (rootsLift K Ksep m family) = family :=
+  Function.rightInverse_invFun (rootsRestriction_bijective K Ksep m).2 family
 
 /-- Lifting the restriction recovers a full prime-to-characteristic compatible family. -/
 theorem rootsLift_rootsRestriction (m : Ideal (integralClosure A Ksep)) [m.IsMaximal]
     (family : tameRoots Ksep m) :
-    rootsLift K Ksep m (rootsRestriction K Ksep m family) = family := sorry
+    rootsLift K Ksep m (rootsRestriction K Ksep m family) = family :=
+  Function.leftInverse_invFun (rootsRestriction_bijective K Ksep m).1 family
 
 /-- The canonical tame character with values in the full prime-to-characteristic limit in
 the residue separable closure. -/
@@ -107,7 +113,10 @@ noncomputable def thetaCan (m : Ideal (integralClosure A Ksep)) [m.IsMaximal] :
 /-- Restriction of the full tame character is the finite-level tame character. -/
 theorem thetaCan_spec (m : Ideal (integralClosure A Ksep)) [m.IsMaximal] :
     (rootsRestriction K Ksep m).comp (thetaCan K Ksep m) =
-      integralClosure.thetaCan K m := sorry
+      integralClosure.thetaCan K m := by
+  apply MonoidHom.ext
+  intro σ
+  exact rootsRestriction_rootsLift K Ksep m (integralClosure.thetaCan K m σ)
 
 /-- The canonical tame character surjects onto the full prime-to-characteristic limit. -/
 theorem thetaCan_surjective (m : Ideal (integralClosure A Ksep)) [m.IsMaximal] :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -121,7 +115,8 @@ theorem lift.isHomLift
 theorem lift.eq
     (p : S ⥤ C) [Functor.IsDiscreteFibration p]
     {R : C} {a : S} (f : R ⟶ p.obj a) (l : Functor.HomLift p f) :
-    lift p f = l := sorry
+    lift p f = l :=
+  (Functor.IsDiscreteFibration.homLiftSubsingleton f).elim _ _
 /- Proof strategy: apply `(Functor.IsDiscreteFibration.homLiftSubsingleton f).elim`. -/
 
 /-- The domain of the selected lift lies over the domain of the displayed base morphism. -/
@@ -129,7 +124,9 @@ theorem lift.eq
 theorem lift.domain_eq
     (p : S ⥤ C) [Functor.IsDiscreteFibration p]
     {R : C} {a : S} (f : R ⟶ p.obj a) :
-    p.obj (lift p f).domain = R := sorry
+    p.obj (lift p f).domain = R := by
+  letI := (lift p f).isHomLift
+  exact IsHomLift.domain_eq p f (lift p f).hom
 /- Proof strategy: apply `IsHomLift.domain_eq` to `lift.isHomLift p f`. -/
 
 /-- The image of the selected lift is the displayed base morphism, with the necessary transport
@@ -138,7 +135,9 @@ at its domain. -/
 theorem lift.map
     (p : S ⥤ C) [Functor.IsDiscreteFibration p]
     {R : C} {a : S} (f : R ⟶ p.obj a) :
-    p.map (lift p f).hom = eqToHom (lift.domain_eq p f) ≫ f := sorry
+    p.map (lift p f).hom = eqToHom (lift.domain_eq p f) ≫ f := by
+  letI := (lift p f).isHomLift
+  simpa using IsHomLift.fac' p f (lift p f).hom
 /- Proof strategy: use `IsHomLift.fac'`; its codomain transport is an endomorphism induced by a
 proof of reflexive equality and hence is the identity. -/
 
@@ -166,8 +165,24 @@ theorem isStronglyCartesian
       ((IsDiscreteFibration.homLiftSubsingleton (g ≫ p.map φ)).elim composite original)
   refine ⟨eqToHom domain_eq.symm ≫ l.hom, ⟨?_, ?_⟩, ?_⟩
   · infer_instance
-  · sorry
-  · sorry
+  · have lift_eq : composite = original :=
+      (IsDiscreteFibration.homLiftSubsingleton (g ≫ p.map φ)).elim _ _
+    have hom_eq : ∀ (m n : HomLift p (g ≫ p.map φ)) (h : m = n),
+        eqToHom (congrArg HomLift.domain h).symm ≫ m.hom = n.hom := by
+      intro m n h
+      cases h
+      simp
+    simpa [composite, Category.assoc] using hom_eq composite original lift_eq
+  · intro ψ hψ
+    let candidate : HomLift p g := ⟨a', ψ, hψ.1⟩
+    have lift_eq : l = candidate :=
+      (IsDiscreteFibration.homLiftSubsingleton g).elim _ _
+    have hom_eq : ∀ (m n : HomLift p g) (h : m = n),
+        n.hom = eqToHom (congrArg HomLift.domain h).symm ≫ m.hom := by
+      intro m n h
+      cases h
+      simp
+    simpa [candidate] using hom_eq l candidate lift_eq
 
 end IsHomLift
 

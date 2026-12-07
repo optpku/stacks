@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Abelian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.Limits
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Basic
+public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Colimits
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-! # Derived modules on algebraic spaces
 
@@ -61,6 +57,20 @@ namespace DerivedQCoh
 abbrev inclusion {S : Scheme.{u}} (X : AlgebraicSpace S) :
     DerivedQCoh X ⥤ ModuleDerived X :=
   (derivedQuasiCoherentModuleProperty X).ι
+
+/-- Exact coproducts of module sheaves give coproduct preservation by the actual
+quasi-coherent derived inclusion: homology commutes with these coproducts and
+quasi-coherent module sheaves are closed under them. -/
+theorem inclusion_preservesCoproducts_of_exact {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (I : Type u) [HasCoproductsOfShape I X.Modules]
+    [HasExactColimitsOfShape (Discrete I) X.Modules] :
+    PreservesColimitsOfShape (Discrete I) (inclusion X) := by
+  letI : ∀ n : ℤ, PreservesColimitsOfShape (Discrete I)
+      (DerivedCategory.homologyFunctor X.Modules n) :=
+    fun n ↦ DerivedCategory.CohomologyIn.homologyFunctor_preservesCoproducts_of_exact n
+  letI := DerivedCategory.CohomologyIn.closedUnderColimits
+    (quasiCoherentModuleProperty X) (J := Discrete I)
+  infer_instance
 
 /-- An object of `D(𝒪_X)` lies in `DerivedQCoh X` iff every cohomology sheaf is
 quasi-coherent. -/

@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocalizedChern.Compactification
-public import ReasLib.AlgebraicGeometry.LocalizedChern.DerivedEnvelopeCaps.BaseChange
+public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Derived.Pullback
 public import ReasLib.AlgebraicGeometry.BivariantClass.LocalizedExtension.BaseChange
 public import ReasLib.AlgebraicGeometry.BivariantClass.GysinAtInfinity.Modification
 
@@ -60,13 +54,9 @@ theorem newtonClassAtZero_eq_of_modification
     (output output' : BivariantClass δ
       (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) (p : ℤ))
     (houtput : IsCompactificationLocalization δ i b t (p : ℤ)
-      (EnvelopeCaps.derivedClass δ classes Q perfect defined false p) output)
+      (ChernClass.Derived.newtonClass δ _ classes Q perfect defined p) output)
     (houtput' : IsCompactificationLocalization δ i (g ≫ b) t' (p : ℤ)
-      (EnvelopeCaps.derivedClass δ
-        (classes.reanchor (BivariantClass.GysinAtInfinity.compactification X (g ≫ b)))
-        ((RingedSpace.modulePullbackDerived g.toShHom).obj Q)
-        (RingedSpace.modulePullbackDerived_isPerfect g.toShHom Q perfect)
-        (EnvelopeCaps.defined_pullback g Q defined) false p) output') :
+      (ChernClass.Derived.newtonClass δ _ (classes.reanchor (BivariantClass.GysinAtInfinity.compactification X (g ≫ b))) ((RingedSpace.modulePullbackDerived g.toShHom).obj Q) (RingedSpace.modulePullbackDerived_isPerfect g.toShHom Q perfect) (ChernClass.Derived.EnvelopeCaps.defined_pullback g Q defined) p) output') :
     output = output' := sorry
 
 /-- The localized Chern class of a perfect complex with envelope-defined Chern
@@ -108,13 +98,9 @@ theorem chernClassAtZero_eq_of_modification
     (output output' : BivariantClass δ
       (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) (p : ℤ))
     (houtput : IsCompactificationLocalization δ i b t (p : ℤ)
-      (EnvelopeCaps.derivedClass δ classes Q perfect defined true p) output)
+      (ChernClass.Derived.chernClass δ _ classes Q perfect defined p) output)
     (houtput' : IsCompactificationLocalization δ i (g ≫ b) t' (p : ℤ)
-      (EnvelopeCaps.derivedClass δ
-        (classes.reanchor (BivariantClass.GysinAtInfinity.compactification X (g ≫ b)))
-        ((RingedSpace.modulePullbackDerived g.toShHom).obj Q)
-        (RingedSpace.modulePullbackDerived_isPerfect g.toShHom Q perfect)
-        (EnvelopeCaps.defined_pullback g Q defined) true p) output') :
+      (ChernClass.Derived.chernClass δ _ (classes.reanchor (BivariantClass.GysinAtInfinity.compactification X (g ≫ b))) ((RingedSpace.modulePullbackDerived g.toShHom).obj Q) (RingedSpace.modulePullbackDerived_isPerfect g.toShHom Q perfect) (ChernClass.Derived.EnvelopeCaps.defined_pullback g Q defined) p) output') :
     output = output' := sorry
 
 end AlgebraicGeometry.LocalizedChern

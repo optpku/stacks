@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -14,6 +8,8 @@ public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Reduction
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Types
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Immersion
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening.FirstOrder.Vanishing
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.InfinitesimalNeighbourhood
 
 /-!
@@ -69,8 +65,13 @@ stage `m`. -/
 theorem factorsThroughStage_of_le {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m)
     {U : Over S} {ξ : yoneda.obj U ⟶ X} (hξ : factorsThroughStage R n ξ) :
-    factorsThroughStage R m ξ :=
-  sorry
+    factorsThroughStage R m ξ := by
+  apply (AlgebraicSpace.isNthOrderThickening_iff m _).2
+  refine ⟨hξ.toIsFiniteOrderThickening.isClosedImmersion, ?_⟩
+  intro U
+  apply le_bot_iff.mp
+  exact (Ideal.pow_le_pow_right (Nat.add_le_add_right hnm 1)).trans
+    (le_of_eq (hξ.pow_succ_eq_zero U))
 
 /-- Points of the reduction, composed with `R.ι`, factor through every
 infinitesimal stage. -/
@@ -86,8 +87,18 @@ def stageFunctor {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     (R : ReductionData X) (n : ℕ) : (Over S)ᵒᵖ ⥤ Type u where
   obj T := {x : X.obj T // factorsThroughStage R n (yonedaEquiv.symm x)}
   map φ := TypeCat.ofHom fun x ↦ ⟨X.map φ x.val, factorsThroughStage_map R n φ x.property⟩
-  map_id := sorry
-  map_comp := sorry
+  map_id T := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    change X.map (𝟙 T) x.val = x.val
+    simp
+  map_comp f g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    change X.map (f ≫ g) x.val = X.map g (X.map f x.val)
+    simp
 
 /-- The value of `stageFunctor R n` at a test object is the subtype of points
 factoring through stage `n`. -/
@@ -102,8 +113,12 @@ through the `n`th infinitesimal stage. -/
 theorem mem_stageFunctor {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     (R : ReductionData X) {n : ℕ} {T : (Over S)ᵒᵖ} {x : X.obj T} :
     (∃ p : (stageFunctor R n).obj T, p.val = x) ↔
-      factorsThroughStage R n (yonedaEquiv.symm x) :=
-  sorry
+      factorsThroughStage R n (yonedaEquiv.symm x) := by
+  constructor
+  · rintro ⟨p, rfl⟩
+    exact p.property
+  · intro hx
+    exact ⟨⟨x, hx⟩, rfl⟩
 
 /-- The `n`th infinitesimal stage of the reduction of `X` is an algebraic
 space. -/
@@ -133,7 +148,8 @@ def stageι {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) (n : ℕ) :
     (infinitesimalStage R n).functorOfPoints ⟶ X where
   app T := TypeCat.ofHom fun x ↦ x.val
-  naturality := sorry
+  naturality T T' f := by
+    rfl
 
 /-- On `T`-points, `stageι R n` forgets the factoring witness. -/
 theorem stageι_app {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
@@ -147,7 +163,10 @@ def stageHom {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     infinitesimalStage R n ⟶ infinitesimalStage R m where
   app T := TypeCat.ofHom fun x ↦ ⟨x.val, factorsThroughStage_of_le R hnm x.property⟩
-  naturality := sorry
+  naturality T T' f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The canonical immersion of Lean object `0` into object `m`. -/
 def stageHomZero {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
@@ -167,15 +186,30 @@ def fromReduction {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     R.space ⟶ infinitesimalStage R n where
   app T := TypeCat.ofHom fun y ↦
     ⟨(R.ι).app T y, factorsThroughStage_of_reduction R n y⟩
-  naturality := sorry
+  naturality T T' f := by
+    apply ConcreteCategory.hom_ext
+    intro y
+    apply Subtype.ext
+    exact congrArg (fun t : R.space.functorOfPoints.obj T ⟶ X.obj T' ↦ t y)
+      (R.ι.naturality f)
 
 /-- The diagram of infinitesimal stages, indexed by `ℕ`. -/
 def infinitesimalStages {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) : ℕ ⥤ AlgebraicSpace S where
   obj n := infinitesimalStage R n
   map f := stageHom R (leOfHom f)
-  map_id := sorry
-  map_comp := sorry
+  map_id n := by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
+  map_comp f g := by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- Objects of `infinitesimalStages R` are the infinitesimal stages. -/
 theorem infinitesimalStages_obj {X : (Over S)ᵒᵖ ⥤ Type u}
@@ -194,16 +228,16 @@ theorem infinitesimalStages_map {X : (Over S)ᵒᵖ ⥤ Type u}
 theorem stageι_comp {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     AlgebraicSpace.forgetToPresheaf.map (stageHom R hnm) ≫ stageι R m =
-      stageι R n :=
-  sorry
+      stageι R n := by
+  rfl
 
 /-- The reduction triangle: `fromReduction R n` then `stageι R n` recovers
 `R.ι`. -/
 theorem fromReduction_comp_stageι {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X] (R : ReductionData X) (n : ℕ) :
     AlgebraicSpace.forgetToPresheaf.map (fromReduction R n) ≫ stageι R n =
-      R.ι :=
-  sorry
+      R.ι := by
+  rfl
 
 /-- The cocone of infinitesimal stages with vertex `X`. -/
 def infinitesimalCocone {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
@@ -212,7 +246,10 @@ def infinitesimalCocone {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace 
   pt := X
   ι :=
     { app n := stageι R n
-      naturality := sorry }
+      naturality n m f := by
+        change AlgebraicSpace.forgetToPresheaf.map (stageHom R (leOfHom f)) ≫
+          stageι R m = stageι R n ≫ 𝟙 X
+        simpa using stageι_comp R (leOfHom f) }
 
 /-- Components of `infinitesimalCocone R` are the morphisms `stageι R n`. -/
 theorem infinitesimalCocone_ι {X : (Over S)ᵒᵖ ⥤ Type u}
@@ -227,11 +264,44 @@ theorem isNthOrderThickening_fromReduction {X : (Over S)ᵒᵖ ⥤ Type u}
     AlgebraicSpace.IsNthOrderThickening n (fromReduction R n) :=
   sorry
 
+private theorem fromReduction_zero_isIso {X : (Over S)ᵒᵖ ⥤ Type u}
+    [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X] (R : ReductionData X) :
+    IsIso (fromReduction R 0) := by
+  let i := fromReduction R 0
+  let I := AlgebraicSpace.Hom.idealSheafSubobject i
+  let J := AlgebraicSpace.Modules.toCommSubobject I
+  have h := isNthOrderThickening_fromReduction R 0
+  have hz (U) : SheafOfModules.RingedSite.IdealSheaf.sections J U = ⊥ := by
+    simpa only [Nat.zero_add, pow_one] using h.pow_succ_eq_zero U
+  have hzero : IsZero (AlgebraicSpace.Hom.idealSheaf i) := by
+    have hcomm : IsZero
+        (J :
+          _root_.RingedSite.ModuleCat (AlgebraicSpace.commRingedSite (infinitesimalStage R 0))) := by
+      apply IsZero.of_mono_eq_zero J.arrow
+      ext U s
+      have hs := SheafOfModules.RingedSite.IdealSheaf.inclusionApp_mem_sections J U s
+      rw [hz U] at hs
+      exact hs
+    have hrec := hcomm.of_iso
+      (Subobject.underlyingIso (AlgebraicSpace.Modules.toCommArrow I)).symm
+    exact hrec
+  letI : AlgebraicSpace.IsFirstOrderThickening i :=
+    { toIsClosedImmersion := h.toIsFiniteOrderThickening.isClosedImmersion
+      square_zero := hzero.eq_of_tgt _ _ }
+  exact (AlgebraicSpace.Hom.isZero_idealSheaf_iff_isIso i).mp hzero
+
 /-- The transition from stage `0` to stage `m` is a closed immersion. -/
 theorem isClosedImmersion_stageHomZero {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X] (R : ReductionData X) (m : ℕ) :
-    AlgebraicSpace.IsClosedImmersion (stageHomZero R m) :=
-  sorry
+    AlgebraicSpace.IsClosedImmersion (stageHomZero R m) := by
+  letI := fromReduction_zero_isIso R
+  haveI : IsIso (AlgebraicSpace.forgetToPresheaf.map (fromReduction R 0)) := inferInstance
+  refine ⟨?_⟩
+  apply ((MorphismProperty.over
+    (@AlgebraicGeometry.IsClosedImmersion : MorphismProperty Scheme.{u})).presheaf.cancel_left_of_respectsIso
+      (AlgebraicSpace.forgetToPresheaf.map (fromReduction R 0))
+      (AlgebraicSpace.forgetToPresheaf.map (stageHomZero R m))).mp
+  exact (isNthOrderThickening_fromReduction R m).toIsFiniteOrderThickening.isClosedImmersion.presheaf
 
 /-- The canonical infinitesimal neighbourhood of stage zero inside stage `m`. -/
 def neighbourhoodSpace {X : (Over S)ᵒᵖ ⥤ Type u}
@@ -259,16 +329,53 @@ def neighbourhoodToAmbient {X : (Over S)ᵒᵖ ⥤ Type u}
   letI := isClosedImmersion_stageHomZero R m
   exact AlgebraicSpace.Hom.InfinitesimalNeighbourhood.toAmbient (stageHomZero R m) n
 
+theorem infinitesimalStageIsoNeighbourhood_hom_mem
+    {X : (Over S)ᵒᵖ ⥤ Type u}
+    [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X]
+    (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m)
+    [hI : AlgebraicSpace.IsClosedImmersion (stageHomZero R m)]
+    (T : (Over S)ᵒᵖ) (x : (infinitesimalStage R n).functorOfPoints.obj T) :
+    AlgebraicSpace.vanishes
+      (AlgebraicSpace.homOfPoint
+        ((AlgebraicSpace.OpenSubspace.Construction.lift
+        (stageHom R hnm) (by
+          simp only [_root_.coborder,
+            (AlgebraicSpace.IsClosedImmersion.isClosed_range_points
+              (stageHomZero R m)).closure_eq, Set.sdiff_self, Set.compl_empty]
+          exact Set.subset_univ _)).app T x))
+      (AlgebraicSpace.Hom.InfinitesimalNeighbourhood.ideal (stageHomZero R m) n) := by
+  sorry
+
+theorem infinitesimalStageIsoNeighbourhood_inv_mem
+    {X : (Over S)ᵒᵖ ⥤ Type u}
+    [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X]
+    (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m)
+    [hI : AlgebraicSpace.IsClosedImmersion (stageHomZero R m)]
+    (T : (Over S)ᵒᵖ) (y : (neighbourhoodSpace R m n).functorOfPoints.obj T) :
+    factorsThroughStage R n
+      (yonedaEquiv.symm ((stageι R m).app T ((neighbourhoodToAmbient R m n).app T y))) := by
+  sorry
+
 /-- The comparison to the canonical neighbourhood retains each transition
 section through the concrete coborder open-subspace lift. -/
 def infinitesimalStageIsoNeighbourhood_hom {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X]
     (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     infinitesimalStage R n ⟶ neighbourhoodSpace R m n where
-  app T := TypeCat.ofHom fun x ↦
-    ⟨(AlgebraicSpace.OpenSubspace.Construction.lift
-        (stageHom R hnm) (by sorry)).app T x, by sorry⟩
-  naturality := sorry
+  app T := by
+    letI := isClosedImmersion_stageHomZero R m
+    exact TypeCat.ofHom fun x ↦
+      ⟨(AlgebraicSpace.OpenSubspace.Construction.lift
+        (stageHom R hnm) (by
+          simp only [_root_.coborder,
+            (AlgebraicSpace.IsClosedImmersion.isClosed_range_points
+              (stageHomZero R m)).closure_eq, Set.sdiff_self, Set.compl_empty]
+          exact Set.subset_univ _)).app T x,
+        infinitesimalStageIsoNeighbourhood_hom_mem R hnm T x⟩
+  naturality T T' f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The inverse neighbourhood comparison sends a section to its ambient
 section of the formal algebraic space. -/
@@ -276,9 +383,15 @@ def infinitesimalStageIsoNeighbourhood_inv {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X]
     (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     neighbourhoodSpace R m n ⟶ infinitesimalStage R n where
-  app T := TypeCat.ofHom fun y ↦
-    ⟨(stageι R m).app T ((neighbourhoodToAmbient R m n).app T y), by sorry⟩
-  naturality := sorry
+  app T := by
+    letI := isClosedImmersion_stageHomZero R m
+    exact TypeCat.ofHom fun y ↦
+      ⟨(stageι R m).app T ((neighbourhoodToAmbient R m n).app T y),
+        infinitesimalStageIsoNeighbourhood_inv_mem R hnm T y⟩
+  naturality T T' f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- Every earlier stage is canonically isomorphic to the corresponding
 infinitesimal neighbourhood of stage zero in a later stage. -/
@@ -288,16 +401,30 @@ def infinitesimalStageIsoNeighbourhood {X : (Over S)ᵒᵖ ⥤ Type u}
     infinitesimalStage R n ≅ neighbourhoodSpace R m n where
   hom := infinitesimalStageIsoNeighbourhood_hom R hnm
   inv := infinitesimalStageIsoNeighbourhood_inv R hnm
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
+  inv_hom_id := by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The neighbourhood comparison commutes with the maps from the reduction. -/
 theorem infinitesimalStageIsoNeighbourhood_fromSource
     {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     fromReduction R 0 ≫ neighbourhoodFromSource R m n =
-      fromReduction R n ≫ (infinitesimalStageIsoNeighbourhood R hnm).hom :=
-  sorry
+      fromReduction R n ≫ (infinitesimalStageIsoNeighbourhood R hnm).hom := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro x
+  rfl
 
 /-- The neighbourhood comparison followed by its ambient map is the stage
 transition. -/
@@ -305,8 +432,8 @@ theorem infinitesimalStageIsoNeighbourhood_toAmbient
     {X : (Over S)ᵒᵖ ⥤ Type u} [IsFormalAlgebraicSpace X]
     [IsLocallyNoetherian X] (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
     (infinitesimalStageIsoNeighbourhood R hnm).hom ≫
-        neighbourhoodToAmbient R m n = stageHom R hnm :=
-  sorry
+        neighbourhoodToAmbient R m n = stageHom R hnm := by
+  rfl
 
 /-- The comparison from a presheaf colimit of the canonical stages is an
 fppf-local isomorphism. -/
@@ -330,14 +457,56 @@ theorem isLocallyNoetherian_infinitesimalStage {X : (Over S)ᵒᵖ ⥤ Type u}
 theorem isFiniteOrderThickening_stageHom {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X]
     (R : ReductionData X) {n m : ℕ} (hnm : n ≤ m) :
-    AlgebraicSpace.IsFiniteOrderThickening (stageHom R hnm) :=
-  sorry
+    AlgebraicSpace.IsFiniteOrderThickening (stageHom R hnm) := by
+  letI := isClosedImmersion_stageHomZero R m
+  let e := infinitesimalStageIsoNeighbourhood R hnm
+  letI : AlgebraicSpace.IsImmersion (neighbourhoodToAmbient R m n) :=
+    AlgebraicSpace.Hom.InfinitesimalNeighbourhood.toAmbient_isImmersion (stageHomZero R m) n
+  haveI : IsIso (AlgebraicSpace.forgetToPresheaf.map e.hom) := inferInstance
+  -- Transfer the neighbourhood immersion along the canonical comparison.
+  haveI : AlgebraicSpace.IsImmersion (stageHom R hnm) := by
+    refine ⟨?_⟩
+    apply ((MorphismProperty.over
+      (@AlgebraicGeometry.IsImmersion : MorphismProperty Scheme.{u})).presheaf.cancel_left_of_respectsIso
+        (AlgebraicSpace.forgetToPresheaf.map e.hom)
+        (AlgebraicSpace.forgetToPresheaf.map (neighbourhoodToAmbient R m n))).mpr
+    exact AlgebraicSpace.IsImmersion.presheaf (f := neighbourhoodToAmbient R m n)
+  let h := isNthOrderThickening_fromReduction R m
+  letI := h.toIsFiniteOrderThickening
+  have hs : Function.Surjective (AlgebraicSpace.Points.map (stageHom R hnm)) := by
+    intro x
+    obtain ⟨y, hy⟩ := AlgebraicSpace.Surjective.spec (fromReduction R m) x
+    refine ⟨AlgebraicSpace.Points.map (fromReduction R n) y, ?_⟩
+    rw [← AlgebraicSpace.Points.map_comp]
+    exact hy
+  letI : AlgebraicSpace.IsClosedImmersion (stageHom R hnm) :=
+    AlgebraicSpace.IsImmersion.of_isClosed_range_points _ (by
+      rw [Set.range_eq_univ.mpr hs]
+      exact isClosed_univ)
+  let Z : AlgebraicSpace.ClosedSubspace (infinitesimalStage R m) :=
+    { X := R.space, ι := fromReduction R m, isClosedImmersion := inferInstance }
+  let W : AlgebraicSpace.ClosedSubspace (infinitesimalStage R m) :=
+    { X := infinitesimalStage R n, ι := stageHom R hnm, isClosedImmersion := inferInstance }
+  -- The reduction factors through the stage, so its kernel contains the stage kernel.
+  have hle := (AlgebraicSpace.ClosedSubspace.idealSheaf_le_iff Z W).mpr
+    ⟨fromReduction R n, rfl⟩
+  have hcomm : AlgebraicSpace.Modules.toCommSubobject W.idealSheaf ≤
+      AlgebraicSpace.Modules.toCommSubobject Z.idealSheaf := by
+    apply Subobject.mk_le_mk_of_comm
+      (AlgebraicSpace.Modules.toCommMap (Subobject.ofLE _ _ hle))
+    change Subobject.ofLE _ _ hle ≫ Z.idealSheaf.arrow = W.idealSheaf.arrow
+    exact Subobject.ofLE_arrow hle
+  refine ⟨inferInstance, m, ?_⟩
+  intro U
+  apply le_bot_iff.mp
+  exact (pow_le_pow_left' (SheafOfModules.RingedSite.IdealSheaf.sections_mono hcomm U) (m + 1)).trans
+    (le_of_eq (h.pow_succ_eq_zero U))
 
 /-- The canonical map from the reduction to stage zero is an isomorphism. -/
 theorem infinitesimalStage_zero {X : (Over S)ᵒᵖ ⥤ Type u}
     [IsFormalAlgebraicSpace X] [IsLocallyNoetherian X] (R : ReductionData X) :
     IsIso (fromReduction R 0) :=
-  sorry
+  fromReduction_zero_isIso R
 
 /-- The canonical neighbourhood comparison commutes with both the reduction
 and the ambient transition. -/
@@ -376,7 +545,16 @@ theorem exists_infinitesimalStages {S : Scheme.{u}}
         R.fromReduction 0 ≫ R.neighbourhoodFromSource m n =
             R.fromReduction n ≫ (R.infinitesimalStageIsoNeighbourhood hnm).hom ∧
           (R.infinitesimalStageIsoNeighbourhood hnm).hom ≫
-            R.neighbourhoodToAmbient m n = R.stageHom hnm) :=
-  sorry
+            R.neighbourhoodToAmbient m n = R.stageHom hnm) := by
+  let R := ReductionData.canonical X
+  let F := R.infinitesimalStages ⋙ AlgebraicSpace.forgetToPresheaf
+  refine ⟨R, colimit.cocone F, colimit.isColimit F, ?_, ?_, ?_, ?_, ?_⟩
+  · exact R.eq_colimit_infinitesimalStages (colimit.isColimit F)
+  · exact R.isLocallyNoetherian_infinitesimalStage
+  · intro n m hnm
+    exact R.isFiniteOrderThickening_stageHom hnm
+  · exact R.infinitesimalStage_zero
+  · intro n m hnm
+    exact R.infinitesimalStageIsoNeighbourhood_spec hnm
 
 end AlgebraicGeometry.FormalAlgebraicSpace

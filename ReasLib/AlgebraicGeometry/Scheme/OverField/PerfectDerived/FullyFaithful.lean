@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.PerfectDerived.Skyscraper
@@ -46,8 +40,8 @@ that fixes every coherent module with zero-dimensional support is fully faithful
 theorem fullyFaithful_of_iso_on_zero_dimensional_support
     {k : Type u} [Field k] (X : SchemeOverField k)
     [IsProper X.hom] [Scheme.Regular X.left]
-    (F : PerfectDerived X ⥤ PerfectDerived X) [F.Linear k] [F.CommShift ℤ]
-    (h_exact : F.HasTriangulatedStructure)
+    (F : PerfectDerived X ⥤ PerfectDerived X) [F.Linear k] [cF : F.CommShift ℤ]
+    (h_exact : F.IsTriangulatedWith cF)
     (hF : ∀ ℱ : Coh X.left.toRingedSpace,
       topologicalKrullDim (moduleSupport ℱ.obj) = 0 →
         Nonempty (ofCoherentZeroDimSupport X ℱ ≅ F.obj (ofCoherentZeroDimSupport X ℱ))) :

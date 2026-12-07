@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Coherent.SupportDimension.Inclusion
@@ -38,7 +32,8 @@ def filteredLowerCoh {X : Scheme.{u}} (d : X → ℤ) (upper lower : ℤ) :
 theorem filteredLowerCoh_iff {X : Scheme.{u}} (d : X → ℤ) (upper lower : ℤ)
     (F : RingedSpace.CohLE X.toRingedSpace d upper) :
     filteredLowerCoh d upper lower F ↔
-      ∀ x ∈ RingedSpace.moduleSupport F.obj.obj, d x ≤ lower := sorry
+      ∀ x ∈ RingedSpace.moduleSupport F.obj.obj, d x ≤ lower := by
+  rfl
 
 /-- The lower part of a bounded coherent support filtration is a Serre class in the upper
 part. -/
@@ -48,7 +43,10 @@ instance filteredLowerCohIsSerreClass
     -- The morphism `f` canonically supplies `IsLocallyNoetherian X`.
     -- Local instance justification (proof-local temporary data): `f` is not inferable from `X`.
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-    (filteredLowerCoh (f.relativeDimensionFunction δ) upper lower).IsSerreClass := sorry
+    (filteredLowerCoh (f.relativeDimensionFunction δ) upper lower).IsSerreClass := by
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  unfold filteredLowerCoh
+  infer_instance
 
 /-- The Serre quotient `Coh≤upper(X) / Coh≤lower(X)` for the relative dimension function. -/
 abbrev FilteredCoh
@@ -80,7 +78,8 @@ theorem quotientObj_eq
     -- Local instance justification (proof-local temporary data): `f` is not inferable from `X`.
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
     quotientObj f δ upper lower F =
-      (filteredLowerCoh (f.relativeDimensionFunction δ) upper lower).isoModSerre.Q.obj F := sorry
+      (filteredLowerCoh (f.relativeDimensionFunction δ) upper lower).isoModSerre.Q.obj F := by
+  rfl
 
 end FilteredCoh
 
@@ -105,7 +104,81 @@ noncomputable def of
 theorem of_def
     (F : RingedSpace.CohLE X.toRingedSpace (f.relativeDimensionFunction δ) upper) :
     of f δ upper lower F =
-      AbelianK0.of (FilteredCoh.quotientObj f δ upper lower F) := sorry
+      AbelianK0.of (FilteredCoh.quotientObj f δ upper lower F) := by
+  rfl
+
+end FilteredK0
+
+namespace FilteredCoh
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) [UniversallyCatenary S]
+  [LocallyOfFiniteType f] (δ : S → ℤ) [IsDimensionFunction δ] (k : ℤ)
+
+/-- Widen the upper support bound and then take the filtered quotient. -/
+noncomputable def fromGradedUpper :
+    RingedSpace.CohLE X.toRingedSpace (f.relativeDimensionFunction δ) k ⥤ₑ
+      FilteredCoh f δ (k + 1) (k - 1) := by
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  let I := RingedSpace.CohLE.inclusion
+    (d := f.relativeDimensionFunction δ) (a := k) (le_add_of_nonneg_right zero_le_one)
+  let P := RingedSpace.Coh.supportDimensionLE (f.relativeDimensionFunction δ) (k + 1)
+  letI : CategoryTheory.Limits.PreservesFiniteLimits (I ⋙ P.ι) := by
+    change CategoryTheory.Limits.PreservesFiniteLimits
+      (RingedSpace.Coh.supportDimensionLE (f.relativeDimensionFunction δ) k).ι
+    infer_instance
+  letI : CategoryTheory.Limits.PreservesFiniteColimits (I ⋙ P.ι) := by
+    change CategoryTheory.Limits.PreservesFiniteColimits
+      (RingedSpace.Coh.supportDimensionLE (f.relativeDimensionFunction δ) k).ι
+    infer_instance
+  letI := CategoryTheory.Limits.preservesFiniteLimits_of_reflects_of_preserves I P.ι
+  letI := CategoryTheory.Limits.preservesFiniteColimits_of_reflects_of_preserves I P.ι
+  let Q := (filteredLowerCoh (f.relativeDimensionFunction δ) (k + 1) (k - 1)).isoModSerre.Q
+  exact ⟨I ⋙ Q, (exactFunctor_iff _).2 ⟨inferInstance, inferInstance⟩⟩
+
+/-- The widened quotient kills the same lower support bound as the graded quotient. -/
+theorem fromGradedUpper_kernel :
+    letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+    lowerCoh (f.relativeDimensionFunction δ) k ≤ (fromGradedUpper f δ k).obj.kernel := by
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  intro F hF
+  exact (ObjectProperty.SerreClassLocalization.isZero_obj_iff
+    (filteredLowerCoh (f.relativeDimensionFunction δ) (k + 1) (k - 1)).isoModSerre.Q
+    (filteredLowerCoh (f.relativeDimensionFunction δ) (k + 1) (k - 1)) _).2 hF
+
+/-- The exact functor induced by widening the upper support bound. -/
+noncomputable def fromGraded :
+    GradedCoh f δ k ⥤ₑ FilteredCoh f δ (k + 1) (k - 1) :=
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  ObjectProperty.SerreClassLocalization.inducedExactFunctor
+    (lowerCoh (f.relativeDimensionFunction δ) k)
+    (fromGradedUpper f δ k) (fromGradedUpper_kernel f δ k)
+
+end FilteredCoh
+
+namespace FilteredK0
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) [UniversallyCatenary S]
+  [LocallyOfFiniteType f] (δ : S → ℤ) [IsDimensionFunction δ] (k : ℤ)
+
+/-- The map on Grothendieck groups induced by the exact quotient transition. -/
+noncomputable def fromGraded :
+    GradedK0 f δ k →+ FilteredK0 f δ (k + 1) (k - 1) :=
+  AbelianK0.map (FilteredCoh.fromGraded f δ k)
+
+/-- The induced transition preserves the underlying coherent object class. -/
+theorem fromGraded_of
+    (F : RingedSpace.CohLE X.toRingedSpace (f.relativeDimensionFunction δ) k) :
+    fromGraded f δ k (GradedK0.of f δ k F) =
+      of f δ (k + 1) (k - 1)
+        ((RingedSpace.CohLE.inclusion (le_add_of_nonneg_right zero_le_one)).obj F) := by
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  rw [fromGraded, GradedK0.of, AbelianK0.map_of]
+  apply AbelianK0.of_iso
+  exact (Localization.fac (FilteredCoh.fromGradedUpper f δ k).obj
+    (((lowerCoh (f.relativeDimensionFunction δ) k).isoModSerre_isInvertedBy_iff
+      (FilteredCoh.fromGradedUpper f δ k).obj).2
+        (FilteredCoh.fromGradedUpper_kernel f δ k))
+    (lowerCoh (f.relativeDimensionFunction δ) k).isoModSerre.Q).app F
 
 end FilteredK0
 
@@ -126,13 +199,27 @@ noncomputable def toFilteredK0Value
         (GradedK0.negativeObject f δ k α))
 
 /-- The filtered cycle value sends zero to zero. -/
-theorem toFilteredK0Value_zero : toFilteredK0Value f δ k 0 = 0 := sorry
+theorem toFilteredK0Value_zero : toFilteredK0Value f δ k 0 = 0 := by
+  simp [toFilteredK0Value, GradedK0.positiveObject, GradedK0.negativeObject,
+    GradedK0.positiveModule, GradedK0.negativeModule]
+
+/-- The explicit cycle value is the image under the exact quotient transition. -/
+theorem toFilteredK0Value_eq_fromGraded
+    (α : AlgebraicGeometry.CycleGroup X (f.relativeDimensionFunction δ) k) :
+    toFilteredK0Value f δ k α =
+      FilteredK0.fromGraded f δ k (GradedK0.toK0 f δ k α) := by
+  change _ = FilteredK0.fromGraded f δ k
+    (GradedK0.of f δ k (GradedK0.positiveObject f δ k α) -
+      GradedK0.of f δ k (GradedK0.negativeObject f δ k α))
+  rw [map_sub, FilteredK0.fromGraded_of, FilteredK0.fromGraded_of]
+  rfl
 
 /-- The filtered cycle value preserves addition. -/
 theorem toFilteredK0Value_add
     (α β : AlgebraicGeometry.CycleGroup X (f.relativeDimensionFunction δ) k) :
     toFilteredK0Value f δ k (α + β) =
-      toFilteredK0Value f δ k α + toFilteredK0Value f δ k β := sorry
+      toFilteredK0Value f δ k α + toFilteredK0Value f δ k β := by
+  simp only [toFilteredK0Value_eq_fromGraded, map_add]
 
 /-- The additive map from degree-`k` cycles to
 `K₀(Coh≤k+1(X) / Coh≤k-1(X))`. -/
@@ -152,7 +239,8 @@ theorem toFilteredK0_apply
             (GradedK0.positiveObject f δ k α)) -
         FilteredK0.of f δ (k + 1) (k - 1)
           ((RingedSpace.CohLE.inclusion (le_add_of_nonneg_right zero_le_one)).obj
-            (GradedK0.negativeObject f δ k α)) := sorry
+            (GradedK0.negativeObject f δ k α)) := by
+  rfl
 
 end CycleGroup
 
@@ -170,7 +258,11 @@ noncomputable def toFilteredK0 :
 /-- The filtered transition composed with the cycle-to-graded map is the explicit filtered
 cycle map. -/
 theorem toFilteredK0_comp_toK0 :
-    (toFilteredK0 f δ k).comp (toK0 f δ k) = CycleGroup.toFilteredK0 f δ k := sorry
+    (toFilteredK0 f δ k).comp (toK0 f δ k) = CycleGroup.toFilteredK0 f δ k := by
+  apply AddMonoidHom.ext
+  intro α
+  change CycleGroup.toFilteredK0 f δ k (toCycle f δ k (toK0 f δ k α)) = _
+  rw [toCycle_toK0]
 
 /-- The filtered transition sends an object class to the class of the same coherent sheaf
 viewed one step higher in the support filtration. -/
@@ -178,7 +270,10 @@ theorem toFilteredK0_of
     (F : RingedSpace.CohLE X.toRingedSpace (f.relativeDimensionFunction δ) k) :
     toFilteredK0 f δ k (of f δ k F) =
       FilteredK0.of f δ (k + 1) (k - 1)
-        ((RingedSpace.CohLE.inclusion (le_add_of_nonneg_right zero_le_one)).obj F) := sorry
+        ((RingedSpace.CohLE.inclusion (le_add_of_nonneg_right zero_le_one)).obj F) := by
+  change CycleGroup.toFilteredK0Value f δ k (toCycle f δ k (of f δ k F)) = _
+  rw [CycleGroup.toFilteredK0Value_eq_fromGraded, toK0_toCycle,
+    FilteredK0.fromGraded_of]
 
 end GradedK0
 

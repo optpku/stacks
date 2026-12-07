@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.Map.Total
@@ -47,22 +41,26 @@ noncomputable def totalPlus : Bundled A ⥤ CochainComplex.Plus A where
 /-- The raw-total functor is computed by the total of the stored resolution. -/
 @[simp, stacks 015J "total functor of Cartan-Eilenberg resolutions"]
 theorem total_obj (X : Bundled A) :
-    total.obj X = Total.complex X.resolution := sorry
+    total.obj X = Total.complex X.resolution := by
+  rfl
 
 /-- The raw-total functor is computed on maps by double-complex totalization. -/
 @[simp, stacks 015J "total functor of Cartan-Eilenberg resolutions"]
 theorem total_map {X Y : Bundled A} (f : X ⟶ Y) :
-    (total : Bundled A ⥤ CochainComplex A ℤ).map f = Map.total f := sorry
+    (total : Bundled A ⥤ CochainComplex A ℤ).map f = Map.total f := by
+  rfl
 
 /-- The bounded-total functor is computed by the bounded total of the stored resolution. -/
 @[simp, stacks 015J "bounded-below total functor of Cartan-Eilenberg resolutions"]
 theorem totalPlus_obj (X : Bundled A) :
-    totalPlus.obj X = Total.toPlus X.resolution := sorry
+    totalPlus.obj X = Total.toPlus X.resolution := by
+  rfl
 
 /-- The bounded-total functor is computed on maps by the bounded total map. -/
 @[simp, stacks 015J "bounded-below total functor of Cartan-Eilenberg resolutions"]
 theorem totalPlus_map {X Y : Bundled A} (f : X ⟶ Y) :
-    totalPlus.map f = Map.totalPlus f := sorry
+    totalPlus.map f = Map.totalPlus f := by
+  rfl
 
 section Mapped
 
@@ -80,13 +78,15 @@ noncomputable def mappedTotal (F : A ⥤ B) [F.Additive] :
 /-- The mapped-total functor is computed by totalizing the termwise mapped resolution. -/
 @[simp, stacks 015J "mapped total functor of Cartan-Eilenberg resolutions"]
 theorem mappedTotal_obj (F : A ⥤ B) [F.Additive] (X : Bundled A) :
-    (mappedTotal F).obj X = (X.resolution.mapBicomplex F).total (up ℤ) := sorry
+    (mappedTotal F).obj X = (X.resolution.mapBicomplex F).total (up ℤ) := by
+  rfl
 
 /-- The mapped-total functor is computed on maps by mapped totalization. -/
 @[simp, stacks 015J "mapped total functor of Cartan-Eilenberg resolutions"]
 theorem mappedTotal_map (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f : X ⟶ Y) :
-    (mappedTotal F).map f = Map.mappedTotal f F := sorry
+    (mappedTotal F).map f = Map.mappedTotal f F := by
+  rfl
 
 namespace First
 
@@ -105,18 +105,21 @@ resolution total. -/
 @[simp, stacks 015J "first-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_obj (F : A ⥤ B) [F.Additive] (X : Bundled A) :
     (filteredTotal F).obj X =
-      HomologicalComplex₂.First.Filtration.total (X.resolution.mapBicomplex F) := sorry
+      HomologicalComplex₂.First.Filtration.total (X.resolution.mapBicomplex F) := by
+  rfl
 
 /-- The first-filtered-total functor is computed on maps by the first filtered total map. -/
 @[simp, stacks 015J "first-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_map (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f : X ⟶ Y) :
-    (filteredTotal F).map f = Map.First.filteredTotal f F := sorry
+    (filteredTotal F).map f = Map.First.filteredTotal f F := by
+  rfl
 
 /-- Forgetting the first filtration recovers the mapped-total functor. -/
 @[simp, stacks 015J "underlying first-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_forget (F : A ⥤ B) [F.Additive] :
-    filteredTotal F ⋙ FilteredComplex.underlyingFunctor = mappedTotal F := sorry
+    filteredTotal F ⋙ FilteredComplex.underlyingFunctor = mappedTotal F := by
+  rfl
 
 end First
 
@@ -137,18 +140,21 @@ resolution total. -/
 @[simp, stacks 015J "second-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_obj (F : A ⥤ B) [F.Additive] (X : Bundled A) :
     (filteredTotal F).obj X =
-      HomologicalComplex₂.Second.Filtration.total (X.resolution.mapBicomplex F) := sorry
+      HomologicalComplex₂.Second.Filtration.total (X.resolution.mapBicomplex F) := by
+  rfl
 
 /-- The second-filtered-total functor is computed on maps by the second filtered total map. -/
 @[simp, stacks 015J "second-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_map (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f : X ⟶ Y) :
-    (filteredTotal F).map f = Map.Second.filteredTotal f F := sorry
+    (filteredTotal F).map f = Map.Second.filteredTotal f F := by
+  rfl
 
 /-- Forgetting the second filtration recovers the mapped-total functor. -/
 @[simp, stacks 015J "underlying second-filtered total functor of Cartan-Eilenberg resolutions"]
 theorem filteredTotal_forget (F : A ⥤ B) [F.Additive] :
-    filteredTotal F ⋙ FilteredComplex.underlyingFunctor = mappedTotal F := sorry
+    filteredTotal F ⋙ FilteredComplex.underlyingFunctor = mappedTotal F := by
+  rfl
 
 end Second
 

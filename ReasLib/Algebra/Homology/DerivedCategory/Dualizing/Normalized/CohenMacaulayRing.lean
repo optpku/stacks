@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -28,26 +22,26 @@ variable [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
 of the ring, concentration in one degree, and the dimension-shift description of the
 complex are equivalent. -/
 theorem cohenMacaulay_tfae
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CanonicalClosedPresentation (A := A))
     (ω : DerivedCategory (ModuleCat.{u} A))
-    (hω : ω.IsNormalizedDualizingComplex H) :
+    (hω : ω.IsCanonicalNormalizedDualizingComplex C) :
     let d := ((ringKrullDim A).unbotD 0).toNat
     List.TFAE
       [ Module.CohenMacaulay A A
       , ∃ i : ℤ, DerivedCategory.concentrated (ModuleCat.{u} A) i ω
       , Nonempty
           (ω ≅ ((DerivedCategory.singleFunctor (ModuleCat.{u} A) 0).obj
-            (dualizingModule H ω hω))⟦(d : ℤ)⟧)
+            (dualizingModule C ω hω))⟦(d : ℤ)⟧)
       ] := sorry
 
 /-- Over a Cohen--Macaulay Noetherian local ring, the dualizing module of a normalized
 dualizing complex is maximal Cohen--Macaulay. -/
 theorem dualizingModuleMaximalCohenMacaulay
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CanonicalClosedPresentation (A := A))
     (ω : DerivedCategory (ModuleCat.{u} A))
-    (hω : ω.IsNormalizedDualizingComplex H)
+    (hω : ω.IsCanonicalNormalizedDualizingComplex C)
     [Module.CohenMacaulay A A] :
-    Module.MaximalCohenMacaulay A (dualizingModule H ω hω) := sorry
+    Module.MaximalCohenMacaulay A (dualizingModule C ω hω) := sorry
 
 end CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex
 

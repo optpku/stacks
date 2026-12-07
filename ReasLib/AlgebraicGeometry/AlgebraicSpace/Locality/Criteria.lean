@@ -1,15 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
+public import Mathlib.CategoryTheory.CommSq
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective.BaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtalePrecoverage
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.EtaleLocal
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 
@@ -47,6 +45,15 @@ def forallAffine {S : Scheme.{u}} (P : MorphismProperty (AlgebraicSpace S))
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) : Prop :=
   ∀ {Z : Over S} (g : ofOver Z ⟶ Y),
     AlgebraicGeometry.IsAffine Z.left → P (pullbackAlongScheme.snd f g)
+
+/-- The scheme criterion expressed using every presentation of a pullback.
+Stacks, Tag 03M4 (2), `tex/spaces-morphisms.tex:1996–1998`. -/
+def forallSchemeIsPullback {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S)) {X Y : AlgebraicSpace S}
+    (f : X ⟶ Y) : Prop :=
+  ∀ {Z : Over S} {W : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
+    {pZ : W ⟶ ofOver Z} {pX : W ⟶ X},
+    IsPullback pZ pX g f → P pZ
 
 /-- The affine criterion expressed using every presentation of a pullback.
 Stacks, Tag 03L3 (2), `tex/decent-spaces.tex:3952–3953`. -/
@@ -90,6 +97,16 @@ def existsZariskiCoverOnTarget {S : Scheme.{u}}
   ∃ (𝒰 : ZariskiCover.{u, v} Y),
     ∀ i {W : AlgebraicSpace S} {pYi : W ⟶ 𝒰.X i} {pX : W ⟶ X},
       IsPullback pYi pX (𝒰.f i) f → P pYi
+
+/-- A surjective scheme morphism to the target has `P` on every pullback
+projection. No étaleness or representability hypothesis on `f` is required.
+Stacks, Tag 03MX (4), `tex/spaces-morphisms.tex:3604–3605`. -/
+def existsSchemeSurjectiveOnTarget {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S)) {X Y : AlgebraicSpace S}
+    (f : X ⟶ Y) : Prop :=
+  ∃ (Z : Over S) (ψ : ofOver Z ⟶ Y), Surjective ψ ∧
+    ∀ {W : AlgebraicSpace S} {pZ : W ⟶ ofOver Z} {pX : W ⟶ X},
+      IsPullback pZ pX ψ f → P pZ
 
 /-- Some surjective étale scheme atlas of the target gives a base change with `P`.
 Stacks, Tags 040Y (5), 03MM (5), `tex/spaces-morphisms.tex:4409–4410,5845–5846`. -/
@@ -163,17 +180,43 @@ def existsEtaleOnTarget {S : Scheme.{u}} (P : MorphismProperty (AlgebraicSpace S
     ∀ {W : AlgebraicSpace S} {pV : W ⟶ ofOver V} {pX : W ⟶ X},
       IsPullback pV pX b f → P pV
 
+/-- A surjective étale scheme atlas of the source has composite with `P`.
+This uses algebraic-space étaleness, retaining the presentation-independent
+interface rather than identifying it definitionally with represented étaleness.
+Stacks, Tag 03MF (5), `tex/spaces-morphisms.tex:645–647`. -/
+def existsEtaleOnSource {S : Scheme.{u}} (P : MorphismProperty (AlgebraicSpace S))
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) : Prop :=
+  ∃ (U : Over S) (φ : ofOver U ⟶ X), Etale φ ∧ Surjective φ ∧ P (φ ≫ f)
+
+/-- A commutative square with two surjective étale scheme atlases and top
+algebraic-space arrow satisfying `P`. Both vertical arrows are surjective;
+this differs from `existsEtaleSquare`, which tests a scheme property and does
+not require the target leg to be surjective.
+Stacks, Tag 03MF (6), `tex/spaces-morphisms.tex:648–656`. -/
+def existsSurjectiveEtaleSquare {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S)) {X Y : AlgebraicSpace S}
+    (f : X ⟶ Y) : Prop :=
+  ∃ (U V : Over S) (φ : ofOver U ⟶ X) (ψ : ofOver V ⟶ Y)
+    (h : ofOver U ⟶ ofOver V),
+    CommSq h φ ψ f ∧ Etale φ ∧ Surjective φ ∧ Etale ψ ∧ Surjective ψ ∧ P h
+
 /-- The chosen and arbitrary pullback formulations agree for an
-isomorphism-invariant property.
+isomorphism-invariant property. The right side uses the named generic owner
+so that presentation-independent facades share this interface.
 Stacks, Tags 040Y (3), 03MM (3), `tex/spaces-morphisms.tex:4405–4406,5841–5842`. -/
 theorem forallScheme_iff_isPullback {S : Scheme.{u}}
     (P : MorphismProperty (AlgebraicSpace S)) [P.RespectsIso]
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
-    forallScheme P f ↔
-      ∀ {Z : Over S} {W : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-        {pZ : W ⟶ ofOver Z} {pX : W ⟶ X},
-        IsPullback pZ pX g f → P pZ :=
-  sorry
+    forallScheme P f ↔ forallSchemeIsPullback P f := by
+  constructor
+  · intro h Z W g pZ pX sq
+    let e := sq.isoIsPullback _ _ (pullbackAlongScheme.isPullback f g).flip
+    have he : e.hom ≫ pullbackAlongScheme.snd f g = pZ :=
+      sq.isoIsPullback_hom_fst _ _ (pullbackAlongScheme.isPullback f g).flip
+    rw [← he]
+    exact (P.cancel_left_of_respectsIso _ _).mpr (h g)
+  · intro h Z g
+    exact h (pullbackAlongScheme.isPullback f g).flip
 
 /-- Chosen and arbitrary affine pullbacks agree for an isomorphism-invariant
 property. No source or target locality is needed for this comparison. -/
@@ -210,6 +253,23 @@ theorem relativeObject_tfae {S : Scheme.{u}} (Q : AlgebraicSpace S → Prop)
       , existsZariskiCoverOnTarget.{u, u} (forallSchemeObject Q) f ] :=
   sorry
 
+/-- Target locality for a precoverage containing the displayed étale covers
+implies target locality for the étale precoverage. This only transports descent;
+stability under arbitrary base change is supplied separately. -/
+theorem isLocalAtTarget_of_etaleCoverings {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S)) (K : Precoverage (AlgebraicSpace S))
+    [P.IsLocalAtTarget K] [P.IsStableUnderBaseChange]
+    (hcover : ∀ {Y : AlgebraicSpace S}
+      (𝒰 : (@etalePrecoverage S).ZeroHypercover.{u + 1} Y),
+      Presieve.ofArrows 𝒰.X 𝒰.f ∈ K Y) :
+    P.IsLocalAtTarget (@etalePrecoverage S) := by
+  apply IsLocalAtTarget.mk_of_isStableUnderBaseChange
+  intro X Y f 𝒰 h
+  apply IsLocalAtTarget.of_forall_pullbackSnd (hcover 𝒰)
+  intro U g _ hg
+  obtain ⟨i⟩ := hg
+  exact h i
+
 /-- A target-local property can be tested on a surjective étale scheme atlas.
 Source locality is not needed.
 Stacks, Tag 03L3 (5), `tex/decent-spaces.tex:3959–3964,3983–4010`. -/
@@ -233,6 +293,159 @@ theorem targetLocal_tfae {S : Scheme.{u}}
       [ P f, forallScheme P f, forallAffine P f
       , existsEtaleOnTarget P f, existsZariskiCoverOnTarget.{u, v} P f ] :=
   sorry
+
+/-- Target-local criteria allowing an arbitrary surjective scheme target.
+Descent along arbitrary surjections is separate from étale target locality;
+no source-locality hypothesis is used.
+Stacks, Tag 03MX, `tex/spaces-morphisms.tex:3594–3636`. -/
+theorem targetLocal_surjectiveScheme_tfae {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S))
+    [P.IsLocalAtTarget (@etalePrecoverage S)] [P.IsStableUnderBaseChange]
+    [P.DescendsAlong (@Surjective S)]
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    List.TFAE [P f, forallScheme P f, forallAffine P f,
+      existsSchemeSurjectiveOnTarget P f, existsZariskiCoverOnTarget.{u, v} P f] := by
+  have h := targetLocal_tfae.{u, v} P f
+  tfae_have 1 ↔ 2 := h.out 0 1
+  tfae_have 1 ↔ 3 := h.out 0 2
+  tfae_have 1 → 4 := by
+    intro hf
+    obtain ⟨Z, ψ, _, hψ, _⟩ := (h.out 0 3).mp hf
+    exact ⟨Z, ψ, hψ, fun sq ↦ P.of_isPullback sq.flip hf⟩
+  tfae_have 4 → 1 := by
+    rintro ⟨Z, ψ, hψ, hp⟩
+    exact P.of_isPullback_of_descendsAlong
+      (pullbackAlongScheme.isPullback f ψ).flip hψ
+      (hp (pullbackAlongScheme.isPullback f ψ).flip)
+  tfae_have 1 ↔ 5 := h.out 0 4
+  tfae_finish
+
+/-- Retain a property-specific comparison (for example, a representable
+scheme-morphism condition) in the source-facing target-local criteria.
+Only the target atlas and a single target Zariski covering are used. -/
+theorem targetLocal_withComparison_tfae {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S))
+    [P.IsLocalAtTarget (@etalePrecoverage S)] [P.IsStableUnderBaseChange]
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) (R : Prop) (hR : R ↔ P f) :
+    List.TFAE [R, P f, existsEtaleOnTarget P f,
+      existsZariskiCoverOnTarget.{u, v} P f] := by
+  have h := targetLocal_tfae.{u, v} P f
+  tfae_have 1 ↔ 2 := hR
+  tfae_have 2 ↔ 3 := h.out 0 3
+  tfae_have 2 ↔ 4 := h.out 0 4
+  tfae_finish
+
+/-- Target-local criteria with scheme and affine tests on arbitrary pullback
+presentations. Only target locality and arbitrary base-change stability are used.
+Stacks, Tag 03M4 (1)–(5), `tex/spaces-morphisms.tex:1990–2048`. -/
+theorem targetLocal_isPullback_tfae {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S))
+    [P.IsLocalAtTarget (@etalePrecoverage S)] [P.IsStableUnderBaseChange]
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    List.TFAE
+      [ P f, forallSchemeIsPullback P f, forallAffineIsPullback P f
+      , existsEtaleOnTarget P f, existsZariskiCoverOnTarget.{u, v} P f ] := by
+  have h := targetLocal_tfae.{u, v} P f
+  rw [forallScheme_iff_isPullback P f, forallAffine_iff_isPullback P f] at h
+  exact h
+
+/-- Target-local criteria augmented by source atlases and squares whose two
+vertical legs are surjective. In place of source locality, assume composition
+stability, membership of surjective étale scheme atlases, and cancellation of
+such an atlas on the source. Surjectivity satisfies these assumptions, although
+it is not local at the source in the stronger sense used by `tfae`.
+Stacks, Tag 03MF (1)–(7), `tex/spaces-morphisms.tex:633–664`. -/
+theorem targetLocal_surjectiveEtale_tfae {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S))
+    [P.IsLocalAtTarget (@etalePrecoverage S)] [P.IsStableUnderBaseChange]
+    [P.IsStableUnderComposition]
+    (hatlas : ∀ {U : Over S} {Z : AlgebraicSpace S} (a : ofOver U ⟶ Z),
+      Etale a → Surjective a → P a)
+    (hcancel : ∀ {U : Over S} {Z W : AlgebraicSpace S}
+      (a : ofOver U ⟶ Z) (g : Z ⟶ W),
+      Etale a → Surjective a → P (a ≫ g) → P g)
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    List.TFAE [P f, forallSchemeIsPullback P f, forallAffineIsPullback P f,
+      existsEtaleOnTarget P f, existsEtaleOnSource P f,
+      existsSurjectiveEtaleSquare P f, existsZariskiCoverOnTarget.{u, v} P f] := by
+  have hbase := targetLocal_isPullback_tfae.{u, v} P f
+  -- Only existential witnesses in Prop are used; no chosen atlas data is defined.
+  have atlas : ∀ Z : AlgebraicSpace S,
+      ∃ (U : Over S) (a : ofOver U ⟶ Z), Etale a ∧ Surjective a := by
+    intro Z
+    obtain ⟨U, a, ha, hs, _⟩ :=
+      ((targetLocal_tfae.{u, u} (⊤ : MorphismProperty (AlgebraicSpace S))
+        (𝟙 Z)).out 0 3).mp (by trivial)
+    exact ⟨U, a, ha, hs⟩
+  have hsource : P f ↔ existsEtaleOnSource P f := by
+    constructor
+    · intro hf
+      obtain ⟨U, a, ha, hs⟩ := atlas X
+      exact ⟨U, a, ha, hs, P.comp_mem a f (hatlas a ha hs) hf⟩
+    · rintro ⟨U, a, ha, hs, haf⟩
+      exact hcancel a f ha hs haf
+  have hsquare : P f ↔ existsSurjectiveEtaleSquare P f := by
+    constructor
+    · intro hf
+      obtain ⟨V, b, hb, hs⟩ := atlas Y
+      let W := pullbackAlongScheme f b
+      let p : W ⟶ X := pullbackAlongScheme.fst f b
+      let q : W ⟶ ofOver V := pullbackAlongScheme.snd f b
+      have hp : Etale p := MorphismProperty.of_isPullback
+        (pullbackAlongScheme.isPullback f b).flip hb
+      have hps : Surjective p := MorphismProperty.of_isPullback
+        (pullbackAlongScheme.isPullback f b).flip hs
+      have hq : P q := MorphismProperty.of_isPullback
+        (pullbackAlongScheme.isPullback f b) hf
+      obtain ⟨U, a, ha, has⟩ := atlas W
+      haveI : Etale a := ha
+      haveI : Etale p := hp
+      haveI : Surjective a := has
+      haveI : Surjective p := hps
+      refine ⟨U, V, a ≫ p, b, a ≫ q, ⟨?_⟩, inferInstance, inferInstance,
+        hb, hs, P.comp_mem a q (hatlas a ha has) hq⟩
+      simpa only [Category.assoc] using
+        congrArg (fun k ↦ a ≫ k) (pullbackAlongScheme.fst_comp f b).symm
+    · rintro ⟨U, V, a, b, h, sq, ha, has, hb, hbs, hh⟩
+      apply hcancel a f ha has
+      rw [← sq.w]
+      exact P.comp_mem h b hh (hatlas b hb hbs)
+  tfae_have 1 ↔ 2 := hbase.out 0 1
+  tfae_have 1 ↔ 3 := hbase.out 0 2
+  tfae_have 1 ↔ 4 := hbase.out 0 3
+  tfae_have 1 ↔ 5 := hsource
+  tfae_have 1 ↔ 6 := hsquare
+  tfae_have 1 ↔ 7 := hbase.out 0 4
+  tfae_finish
+
+/-- Insert an absolute object criterion into the target-local criteria when
+the relative property over every affine chart is equivalent to that object
+property. The comparison is an explicit hypothesis, so no source locality or
+representability assumption is silently imposed. Stacks, Tag 03KM (3)–(4),
+`tex/spaces-morphisms.tex:480–483,501–515`. -/
+theorem targetLocal_withAffineObject_tfae {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S)) (Q : AlgebraicSpace S → Prop)
+    [P.IsLocalAtTarget (@etalePrecoverage S)] [P.IsStableUnderBaseChange]
+    (hobject : ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left]
+      {W : AlgebraicSpace S} (g : W ⟶ ofOver Z), P g ↔ Q W)
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    List.TFAE
+      [ P f, forallSchemeIsPullback P f, forallAffineIsPullback P f
+      , forallAffineObject Q f, existsEtaleOnTarget P f
+      , existsZariskiCoverOnTarget.{u, v} P f ] := by
+  have h := targetLocal_isPullback_tfae.{u, v} P f
+  have hobject' : forallAffineIsPullback P f ↔ forallAffineObject Q f := by
+    constructor
+    · intro hp Z hZ W g pZ pX sq
+      exact (hobject Z pZ).mp (hp sq)
+    · intro hq Z hZ W g pZ pX sq
+      exact (hobject Z pZ).mpr (hq sq)
+  tfae_have 1 ↔ 2 := h.out 0 1
+  tfae_have 1 ↔ 3 := h.out 0 2
+  tfae_have 3 ↔ 4 := hobject'
+  tfae_have 1 ↔ 5 := h.out 0 3
+  tfae_have 1 ↔ 6 := h.out 0 4
+  tfae_finish
 
 /-- Étale locality on the source and target, together with arbitrary base-change
 stability, gives the base-change, atlas, cover, and Zariski criteria.

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
@@ -30,15 +24,14 @@ one-dimensional scheme over an algebraically closed field. -/
       [IsProper X.hom] [IsReduced X.left] [ConnectedSpace X.left]
       (h_dimension : topologicalKrullDim X.left = 1)
       (hΓ : Function.Bijective (Scheme.Hom.globalSectionsMap X.hom))
-      (g g_geom ℓ : ℕ) [Fact ℓ.Prime]
-      (h_genus : g = AlgebraicGeometry.SchemeOverField.genus X h_dimension hΓ)
-      (h_geometricGenus : g_geom = AlgebraicGeometry.GeometricGenus.ofScheme X h_dimension.le)
+      (ℓ : ℕ) [Fact ℓ.Prime]
       (h_prime_to_char : DVR.Field.PrimeToChar k ℓ),
       @Module.finrank (ZMod ℓ)
           (AddSubgroup.torsionBy X.left.PicardGroup (ℓ : ℤ)) _ _
           (AddSubgroup.torsionBy.zmodModule :
             Module (ZMod ℓ) (AddSubgroup.torsionBy X.left.PicardGroup (ℓ : ℤ))) ≤
-        g + g_geom)
+        AlgebraicGeometry.SchemeOverField.genus X h_dimension hΓ +
+          AlgebraicGeometry.GeometricGenus.ofScheme X h_dimension.le)
 
 /- Proposition 53.17.3 (2): equality in the Picard-torsion bound is equivalent to every
 singular point being multicross. -/
@@ -47,15 +40,14 @@ singular point being multicross. -/
       [IsProper X.hom] [IsReduced X.left] [ConnectedSpace X.left]
       (h_dimension : topologicalKrullDim X.left = 1)
       (hΓ : Function.Bijective (Scheme.Hom.globalSectionsMap X.hom))
-      (g g_geom ℓ : ℕ) [Fact ℓ.Prime]
-      (h_genus : g = AlgebraicGeometry.SchemeOverField.genus X h_dimension hΓ)
-      (h_geometricGenus : g_geom = AlgebraicGeometry.GeometricGenus.ofScheme X h_dimension.le)
+      (ℓ : ℕ) [Fact ℓ.Prime]
       (h_prime_to_char : DVR.Field.PrimeToChar k ℓ),
       @Module.finrank (ZMod ℓ)
           (AddSubgroup.torsionBy X.left.PicardGroup (ℓ : ℤ)) _ _
           (AddSubgroup.torsionBy.zmodModule :
             Module (ZMod ℓ) (AddSubgroup.torsionBy X.left.PicardGroup (ℓ : ℤ))) =
-        g + g_geom ↔
+        AlgebraicGeometry.SchemeOverField.genus X h_dimension hΓ +
+          AlgebraicGeometry.GeometricGenus.ofScheme X h_dimension.le ↔
         ∀ x : X.left, ¬ X.hom.SmoothAt x →
           AlgebraicGeometry.SchemeOverField.isMulticrossSingularity X x)
 

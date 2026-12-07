@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
@@ -51,6 +45,7 @@ theorem sections_iff_pairwisePullbacks
 pairwise pullback of representable sections. -/
 theorem diag_iff_pairwisePullbacks
     [hasBinaryProducts : HasBinaryProducts C]
+    [hasPullbacks : HasPullbacks C]
     (F : Cᵒᵖ ⥤ Type v) :
     yoneda.relativelyRepresentable (Limits.diag F) ↔
       ∀ (U V : C) (ξ : yoneda.obj U ⟶ F) (ξ' : yoneda.obj V ⟶ F),
@@ -61,6 +56,7 @@ section, and representability of all pairwise section pullbacks are equivalent. 
 @[stacks 0024]
 theorem diag_tfae
     [hasBinaryProducts : HasBinaryProducts C]
+    [hasPullbacks : HasPullbacks C]
     (F : Cᵒᵖ ⥤ Type v) :
     [yoneda.relativelyRepresentable (Limits.diag F),
       ∀ (U : C) (ξ : yoneda.obj U ⟶ F), yoneda.relativelyRepresentable ξ,

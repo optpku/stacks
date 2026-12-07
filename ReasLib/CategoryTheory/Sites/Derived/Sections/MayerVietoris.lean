@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
@@ -94,14 +88,66 @@ abbrev restrictionDerived {U V : C} (φ : U ⟶ V) :
 theorem restrictionDerived_eq_of_sheafifiedRepresentableMap_eq
     {U V : C} {φ ψ : U ⟶ V}
     (hφψ : J.sheafifiedRepresentableMap φ = J.sheafifiedRepresentableMap ψ) :
-    restrictionDerived J φ = restrictionDerived J ψ := sorry
+    restrictionDerived J φ = restrictionDerived J ψ := by
+  have hres : restriction J φ = restriction J ψ := by
+    ext F s
+    let F' : Sheaf J (Type (max u v)) :=
+      ⟨F.obj ⋙ (forget AddCommGrpCat),
+        Presheaf.isSheaf_comp_of_isSheaf J F.obj (forget AddCommGrpCat) F.property⟩
+    let α : J.sheafifiedRepresentable V ⟶ F' :=
+      (J.sheafifiedRepresentableHomEquiv F' V).symm s
+    have hα : J.sheafifiedRepresentableMap φ ≫ α =
+        J.sheafifiedRepresentableMap ψ ≫ α := by
+      rw [hφψ]
+    have hφ' : J.sheafifiedRepresentableHomEquiv F' U
+        (J.sheafifiedRepresentableMap φ ≫ α) =
+        F'.obj.map φ.op (J.sheafifiedRepresentableHomEquiv F' V α) := by
+      change uliftYonedaEquiv
+        ((sheafificationAdjunction J (Type (max u v))).homEquiv _ _
+          ((presheafToSheaf J (Type (max u v))).map
+            (CategoryTheory.uliftYoneda.map φ) ≫ α)) = _
+      rw [(sheafificationAdjunction J (Type (max u v))).homEquiv_naturality_left]
+      exact (uliftYonedaEquiv_naturality
+        ((sheafificationAdjunction J (Type (max u v))).homEquiv _ F' α) φ.op).symm
+    have hψ' : J.sheafifiedRepresentableHomEquiv F' U
+        (J.sheafifiedRepresentableMap ψ ≫ α) =
+        F'.obj.map ψ.op (J.sheafifiedRepresentableHomEquiv F' V α) := by
+      change uliftYonedaEquiv
+        ((sheafificationAdjunction J (Type (max u v))).homEquiv _ _
+          ((presheafToSheaf J (Type (max u v))).map
+            (CategoryTheory.uliftYoneda.map ψ) ≫ α)) = _
+      rw [(sheafificationAdjunction J (Type (max u v))).homEquiv_naturality_left]
+      exact (uliftYonedaEquiv_naturality
+        ((sheafificationAdjunction J (Type (max u v))).homEquiv _ F' α) ψ.op).symm
+    have h := congrArg (J.sheafifiedRepresentableHomEquiv F' U) hα
+    have hαs : J.sheafifiedRepresentableHomEquiv F' V α = s := by
+      exact (J.sheafifiedRepresentableHomEquiv F' V).apply_symm_apply s
+    have h' := hφ'.symm.trans (h.trans hψ')
+    rw [hαs] at h'
+    change F.obj.map φ.op s = F.obj.map ψ.op s at h'
+    exact h'
+  change Functor.rightDerivedNatTrans _ _ _ _ _ (restrictionToDerived J φ) =
+    Functor.rightDerivedNatTrans _ _ _ _ _ (restrictionToDerived J ψ)
+  rw [restrictionToDerived, restrictionToDerived, hres]
 
 /-- Derived restrictions compose contravariantly. -/
 @[stacks 0EVY "restriction composition"]
 theorem restrictionDerived_comp
     {U V W : C} (φ : U ⟶ V) (ψ : V ⟶ W) :
     restrictionDerived J ψ ≫ restrictionDerived J φ =
-      restrictionDerived J (φ ≫ ψ) := sorry
+      restrictionDerived J (φ ≫ ψ) := by
+  change
+    Functor.rightDerivedNatTrans _ _ _ _ _ (restrictionToDerived J ψ) ≫
+        Functor.rightDerivedNatTrans _ _ _ _ _ (restrictionToDerived J φ) =
+      Functor.rightDerivedNatTrans _ _ _ _ _ (restrictionToDerived J (φ ≫ ψ))
+  rw [Functor.rightDerivedNatTrans_comp]
+  congr 1
+  have hres : restriction J ψ ≫ restriction J φ = restriction J (φ ≫ ψ) := by
+    ext F s
+    change F.obj.map φ.op (F.obj.map ψ.op s) = F.obj.map (φ ≫ ψ).op s
+    simp
+  simp only [restrictionToDerived, ← Functor.whiskerRight_comp,
+    ← NatTrans.mapHomologicalComplex_comp, hres]
 
 /-- The first Mayer--Vietoris map into the canonical biproduct of derived sections. -/
 @[stacks 0EVY "Mayer--Vietoris first map"]
@@ -127,7 +173,15 @@ theorem toBiprod_comp_difference
         (J.sheafifiedRepresentableMap g)
         (J.sheafifiedRepresentableMap inY)
         (J.sheafifiedRepresentableMap inZ)) :
-    toBiprod J inY inZ ≫ difference J f g = 0 := sorry
+    toBiprod J inY inZ ≫ difference J f g = 0 := by
+  simp only [toBiprod, difference, biprod.lift_desc, Preadditive.comp_neg,
+    ← sub_eq_add_neg]
+  rw [restrictionDerived_comp, restrictionDerived_comp]
+  have h := restrictionDerived_eq_of_sheafifiedRepresentableMap_eq (J := J)
+      (φ := f ≫ inY) (ψ := g ≫ inZ) (by
+        simpa using hpushout.w)
+  rw [h]
+  simp
 
 /-- A pushout square with a monomorphic overlap admits a functorial distinguished
 Mayer--Vietoris triangle of derived sections. -/
@@ -226,7 +280,31 @@ noncomputable def restrictionMap (R : Realization J S K) {U V : C} (φ : U ⟶ V
 theorem cochain_comp_zero (R : Realization J S K) :
     biprod.lift (restrictionMap (J := J) R S.inZ) (restrictionMap (J := J) R S.inY) ≫
         biprod.desc (restrictionMap (J := J) R S.toZ)
-          (-restrictionMap (J := J) R S.toY) = 0 := sorry
+          (-restrictionMap (J := J) R S.toY) = 0 := by
+  simp only [biprod.lift_desc, Preadditive.comp_neg, ← sub_eq_add_neg]
+  have h : restrictionMap (J := J) R S.inZ ≫ restrictionMap (J := J) R S.toZ =
+      restrictionMap (J := J) R S.inY ≫ restrictionMap (J := J) R S.toY := by
+    have hs : restriction J S.inZ ≫ restriction J S.toZ =
+        restriction J S.inY ≫ restriction J S.toY := by
+      ext F s
+      change F.obj.map S.toZ.op (F.obj.map S.inZ.op s) =
+        F.obj.map S.toY.op (F.obj.map S.inY.op s)
+      rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+        ← F.obj.map_comp, ← F.obj.map_comp, ← op_comp, ← op_comp, S.comm]
+    change
+      (NatTrans.mapHomologicalComplex (restriction J S.inZ) (ComplexShape.up ℤ)).app
+          R.complex ≫
+        (NatTrans.mapHomologicalComplex (restriction J S.toZ) (ComplexShape.up ℤ)).app
+          R.complex =
+      (NatTrans.mapHomologicalComplex (restriction J S.inY) (ComplexShape.up ℤ)).app
+          R.complex ≫
+        (NatTrans.mapHomologicalComplex (restriction J S.toY) (ComplexShape.up ℤ)).app
+          R.complex
+    rw [← NatTrans.comp_app, ← NatTrans.comp_app,
+      ← NatTrans.mapHomologicalComplex_comp, ← NatTrans.mapHomologicalComplex_comp]
+    rw [hs]
+  rw [h]
+  simp
 
 /-- The canonical cochain row of sections associated to a realization. -/
 noncomputable def row (R : Realization J S K) :
@@ -247,7 +325,8 @@ noncomputable def ofKInjective (I : CochainComplex (SiteAbelianSheafCat J) ℤ)
 theorem ofKInjective_spec (I : CochainComplex (SiteAbelianSheafCat J) ℤ)
     (hI : I.IsKInjective) (e : DerivedCategory.Q.obj I ≅ K) :
     (ofKInjective (J := J) (S := S) (K := K) I hI e).complex = I ∧
-      (ofKInjective (J := J) (S := S) (K := K) I hI e).represents = e := sorry
+      (ofKInjective (J := J) (S := S) (K := K) I hI e).represents = e := by
+  simp [ofKInjective]
 
 /-- The zero-cochain lift from the section row to its mapping cocone. -/
 noncomputable def cochainComparison (R : Realization J S K) :

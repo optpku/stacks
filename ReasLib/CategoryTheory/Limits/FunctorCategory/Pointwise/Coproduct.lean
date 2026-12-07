@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.FunctorCategory.Pointwise.Basic
@@ -51,7 +45,8 @@ namespace HasPointwiseCoproduct
 /-- Coproducts of the given shape in the target category supply pointwise coproducts for every
 family of functors. -/
 @[stacks 016W "pointwise coproducts from coproducts"]
-instance ofCoproducts [HasCoproductsOfShape T C] : HasPointwiseCoproduct F := sorry
+instance ofCoproducts [HasCoproductsOfShape T C] : HasPointwiseCoproduct F where
+  hasCoproduct _ := inferInstance
 
 end HasPointwiseCoproduct
 
@@ -94,26 +89,43 @@ noncomputable def evaluation.sigmaIso [HasPointwiseCoproduct F] (k : K) :
 @[reassoc (attr := simp), stacks 016W "evaluation of a coproduct inclusion"]
 theorem evaluation.sigmaIso.ι_hom [HasPointwiseCoproduct F] (k : K) (t : T) :
     (Sigma.ι F t).app k ≫ (evaluation.sigmaIso F k).hom =
-      Sigma.ι (fun t ↦ (F t).obj k) t := sorry
+      Sigma.ι (fun t ↦ (F t).obj k) t := by
+  set_option backward.isDefEq.respectTransparency false in
+    change ((CategoryTheory.evaluation _ _).obj k).map
+      (colimit.ι (Discrete.functor F) ⟨t⟩) ≫ _ = _
+    simp only [evaluation.sigmaIso, evaluation.colimitIso,
+      Iso.trans_hom, ι_preservesColimitIso_hom_assoc, HasColimit.isoOfNatIso_ι_hom,
+      Discrete.compNatIsoDiscrete_hom_app]
+    exact Category.id_comp _
 
 /-- The inverse comparison `evaluation.sigmaIso` commutes with every coproduct inclusion. -/
 @[reassoc (attr := simp), stacks 016W "inverse evaluation of a coproduct inclusion"]
 theorem evaluation.sigmaIso.ι_inv [HasPointwiseCoproduct F] (k : K) (t : T) :
     Sigma.ι (fun t ↦ (F t).obj k) t ≫ (evaluation.sigmaIso F k).inv =
-      (Sigma.ι F t).app k := sorry
+      (Sigma.ι F t).app k := by
+  rw [← evaluation.sigmaIso.ι_hom F k t, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
 
 /-- Under the evaluation comparisons, the structure map of a coproduct of functors is the
 coproduct of the component structure maps. -/
 @[reassoc, stacks 016W "pointwise coproduct structure map"]
 theorem evaluation.sigmaIso.map [HasPointwiseCoproduct F] {k l : K} (h : k ⟶ l) :
     (∐ F).map h ≫ (evaluation.sigmaIso F l).hom =
-      (evaluation.sigmaIso F k).hom ≫ Sigma.map (fun t ↦ (F t).map h) := sorry
+      (evaluation.sigmaIso F k).hom ≫ Sigma.map (fun t ↦ (F t).map h) := by
+  apply (cancel_epi (evaluation.sigmaIso F k).inv).mp
+  apply Sigma.hom_ext
+  intro t
+  simp only [Category.assoc, evaluation.sigmaIso.ι_inv_assoc,
+    Iso.inv_hom_id_assoc, Sigma.ι_map]
+  rw [← (Sigma.ι F t).naturality_assoc, evaluation.sigmaIso.ι_hom]
 
 /-- The inverse fixed-family coproduct comparisons are natural in the evaluation object. -/
 @[reassoc, stacks 016W "inverse pointwise coproduct structure map"]
 theorem evaluation.sigmaIso.inv_map [HasPointwiseCoproduct F] {k l : K} (h : k ⟶ l) :
     (evaluation.sigmaIso F k).inv ≫ (∐ F).map h =
-      Sigma.map (fun t ↦ (F t).map h) ≫ (evaluation.sigmaIso F l).inv := sorry
+      Sigma.map (fun t ↦ (F t).map h) ≫ (evaluation.sigmaIso F l).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  exact evaluation.sigmaIso.map F h
 
 end Coproduct
 
@@ -137,7 +149,8 @@ namespace HasPointwiseCoproduct
 /-- Binary coproducts in the target category supply pointwise binary coproducts for every pair of
 functors. -/
 @[stacks 016W "pointwise binary coproducts from binary coproducts"]
-instance ofBinaryCoproducts [HasBinaryCoproducts C] : HasPointwiseCoproduct X Y := sorry
+instance ofBinaryCoproducts [HasBinaryCoproducts C] : HasPointwiseCoproduct X Y where
+  hasBinaryCoproduct _ := inferInstance
 
 end HasPointwiseCoproduct
 
@@ -180,14 +193,26 @@ noncomputable def evaluation.coproductIso
 theorem evaluation.coproductIso.inl
     [Binary.HasPointwiseCoproduct X Y] (k : K) :
     (coprod.inl : X ⟶ X ⨿ Y).app k ≫ (evaluation.coproductIso X Y k).hom =
-      (coprod.inl : X.obj k ⟶ X.obj k ⨿ Y.obj k) := sorry
+      (coprod.inl : X.obj k ⟶ X.obj k ⨿ Y.obj k) := by
+  set_option backward.isDefEq.respectTransparency false in
+    change ((CategoryTheory.evaluation K C).obj k).map
+      (colimit.ι (pair X Y) ⟨WalkingPair.left⟩) ≫ _ = _
+    simp only [evaluation.coproductIso, evaluation.colimitIso, Iso.trans_hom,
+      ι_preservesColimitIso_hom_assoc, HasColimit.isoOfNatIso_ι_hom]
+    simp [pairComp, coprod.inl]
 
 /-- The second inclusion into `evaluation.coproductIso` is the evaluated second inclusion. -/
 @[reassoc (attr := simp), stacks 016W]
 theorem evaluation.coproductIso.inr
     [Binary.HasPointwiseCoproduct X Y] (k : K) :
     (coprod.inr : Y ⟶ X ⨿ Y).app k ≫ (evaluation.coproductIso X Y k).hom =
-      (coprod.inr : Y.obj k ⟶ X.obj k ⨿ Y.obj k) := sorry
+      (coprod.inr : Y.obj k ⟶ X.obj k ⨿ Y.obj k) := by
+  set_option backward.isDefEq.respectTransparency false in
+    change ((CategoryTheory.evaluation K C).obj k).map
+      (colimit.ι (pair X Y) ⟨WalkingPair.right⟩) ≫ _ = _
+    simp only [evaluation.coproductIso, evaluation.colimitIso, Iso.trans_hom,
+      ι_preservesColimitIso_hom_assoc, HasColimit.isoOfNatIso_ι_hom]
+    simp [pairComp, coprod.inr]
 
 /-- The inverse comparison carries the evaluated first inclusion back to the pointwise first
 inclusion. -/
@@ -195,7 +220,9 @@ inclusion. -/
 theorem evaluation.coproductIso.inl_inv
     [Binary.HasPointwiseCoproduct X Y] (k : K) :
     (coprod.inl : X.obj k ⟶ X.obj k ⨿ Y.obj k) ≫ (evaluation.coproductIso X Y k).inv =
-      (coprod.inl : X ⟶ X ⨿ Y).app k := sorry
+      (coprod.inl : X ⟶ X ⨿ Y).app k := by
+  rw [← evaluation.coproductIso.inl X Y k, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
 
 /-- The inverse comparison carries the evaluated second inclusion back to the pointwise second
 inclusion. -/
@@ -203,7 +230,9 @@ inclusion. -/
 theorem evaluation.coproductIso.inr_inv
     [Binary.HasPointwiseCoproduct X Y] (k : K) :
     (coprod.inr : Y.obj k ⟶ X.obj k ⨿ Y.obj k) ≫ (evaluation.coproductIso X Y k).inv =
-      (coprod.inr : Y ⟶ X ⨿ Y).app k := sorry
+      (coprod.inr : Y ⟶ X ⨿ Y).app k := by
+  rw [← evaluation.coproductIso.inr X Y k, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
 
 /-- Under the evaluation comparisons, the structure map of a binary coproduct of functors is the
 binary coproduct of the two structure maps. -/
@@ -211,14 +240,26 @@ binary coproduct of the two structure maps. -/
 theorem evaluation.coproductIso.map
     [Binary.HasPointwiseCoproduct X Y] {k l : K} (h : k ⟶ l) :
     (X ⨿ Y).map h ≫ (evaluation.coproductIso X Y l).hom =
-      (evaluation.coproductIso X Y k).hom ≫ coprod.map (X.map h) (Y.map h) := sorry
+      (evaluation.coproductIso X Y k).hom ≫ coprod.map (X.map h) (Y.map h) := by
+  apply (cancel_epi (evaluation.coproductIso X Y k).inv).mp
+  apply coprod.hom_ext
+  · simp only [Category.assoc, evaluation.coproductIso.inl_inv_assoc,
+      Iso.inv_hom_id_assoc, coprod.inl_map]
+    rw [← (coprod.inl : X ⟶ X ⨿ Y).naturality_assoc,
+      evaluation.coproductIso.inl]
+  · simp only [Category.assoc, evaluation.coproductIso.inr_inv_assoc,
+      Iso.inv_hom_id_assoc, coprod.inr_map]
+    rw [← (coprod.inr : Y ⟶ X ⨿ Y).naturality_assoc,
+      evaluation.coproductIso.inr]
 
 /-- The inverse binary-coproduct comparisons are natural in the evaluation object. -/
 @[reassoc, stacks 016W "inverse pointwise binary-coproduct structure map"]
 theorem evaluation.coproductIso.inv_map
     [Binary.HasPointwiseCoproduct X Y] {k l : K} (h : k ⟶ l) :
     (evaluation.coproductIso X Y k).inv ≫ (X ⨿ Y).map h =
-      coprod.map (X.map h) (Y.map h) ≫ (evaluation.coproductIso X Y l).inv := sorry
+      coprod.map (X.map h) (Y.map h) ≫ (evaluation.coproductIso X Y l).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  exact evaluation.coproductIso.map X Y h
 
 end BinaryCoproduct
 

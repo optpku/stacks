@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded.Fixed
@@ -213,26 +207,38 @@ variable [Preadditive C] [HasZeroObject C]
 /-- The zero cochain complex is bounded below. -/
 @[stacks 0159 "zero complex is bounded below"]
 theorem zero_mem_plus :
-    CochainComplex.plus C (HomologicalComplex.zero : CochainComplex C ℤ) := sorry
+    CochainComplex.plus C (HomologicalComplex.zero : CochainComplex C ℤ) := by
+  refine ⟨0, ?_⟩
+  rw [isStrictlyGE_iff]
+  intro i hi
+  exact isZero_zero C
 
 /-- The zero cochain complex is bounded above. -/
 @[stacks 0159 "zero complex is bounded above"]
 theorem zero_mem_minus :
-    CochainComplex.minus C (HomologicalComplex.zero : CochainComplex C ℤ) := sorry
+    CochainComplex.minus C (HomologicalComplex.zero : CochainComplex C ℤ) := by
+  refine ⟨0, ?_⟩
+  rw [isStrictlyLE_iff]
+  intro i hi
+  exact isZero_zero C
 
 /-- The zero cochain complex is bounded. -/
 @[stacks 0159 "zero complex is bounded"]
 theorem zero_mem_bounded :
-    CochainComplex.bounded C (HomologicalComplex.zero : CochainComplex C ℤ) := sorry
+    CochainComplex.bounded C (HomologicalComplex.zero : CochainComplex C ℤ) :=
+  ⟨zero_mem_plus C, zero_mem_minus C⟩
 
 /-- The bounded-below object property contains a zero complex. -/
-instance plusContainsZero : (CochainComplex.plus C).ContainsZero := sorry
+instance plusContainsZero : (CochainComplex.plus C).ContainsZero where
+  exists_zero := ⟨HomologicalComplex.zero, HomologicalComplex.isZero_zero, zero_mem_plus C⟩
 
 /-- The bounded-above object property contains a zero complex. -/
-instance minusContainsZero : (CochainComplex.minus C).ContainsZero := sorry
+instance minusContainsZero : (CochainComplex.minus C).ContainsZero where
+  exists_zero := ⟨HomologicalComplex.zero, HomologicalComplex.isZero_zero, zero_mem_minus C⟩
 
 /-- The bounded object property contains a zero complex. -/
-instance boundedContainsZero : (CochainComplex.bounded C).ContainsZero := sorry
+instance boundedContainsZero : (CochainComplex.bounded C).ContainsZero where
+  exists_zero := ⟨HomologicalComplex.zero, HomologicalComplex.isZero_zero, zero_mem_bounded C⟩
 
 end ZeroMembership
 

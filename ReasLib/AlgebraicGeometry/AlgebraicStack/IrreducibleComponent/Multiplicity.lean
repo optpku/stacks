@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IrreducibleComponent.Multiplicity
@@ -122,19 +116,18 @@ end ComponentChart
 irreducible component of a locally Noetherian algebraic stack. For a canonical
 point topology, `irreducibleComponentMultiplicity_eq` identifies this number
 with the multiplicity of every such chart. -/
+@[stacks 0DR8]
 noncomputable def irreducibleComponentMultiplicity {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] [IsLocallyNoetherian X]
-    (τ : TopologicalSpace (Points X))
-    (T : @irreducibleComponents (Points X) τ) : ℕ :=
+    (T : irreducibleComponents (Points X)) : ℕ :=
   sInf (setOf fun n : ℕ => ∃ c : ComponentChart T, c.multiplicity = n)
 
 /-- The multiplicity of `T` in `X` equals the scheme-level multiplicity of the
 source component of any dominating smooth chart. -/
 theorem irreducibleComponentMultiplicity_eq {S : Scheme.{u}}
     {X : GroupoidsOver S} [AlgebraicStack X] [IsLocallyNoetherian X]
-    {τ : TopologicalSpace (Points X)} (hτ : IsPointsTopology X τ)
-    {T : @irreducibleComponents (Points X) τ} (c : ComponentChart T) :
-    irreducibleComponentMultiplicity X τ T = c.multiplicity :=
+    {T : irreducibleComponents (Points X)} (c : ComponentChart T) :
+    irreducibleComponentMultiplicity X T = c.multiplicity :=
   sorry
 
 /-- A locally Noetherian algebraic stack admits a dominating smooth scheme chart
@@ -161,14 +154,12 @@ theorem irreducibleComponentMultiplicity_independent {S : Scheme.{u}}
 multiplicity along `mapOfSlice`. -/
 theorem irreducibleComponentMultiplicity_slice {S : Scheme.{u}} (U : Over S)
     [AlgebraicGeometry.IsLocallyNoetherian U.left]
-    {τ : TopologicalSpace (Points (GroupoidsOver.slice U))}
-    (hτ : IsPointsTopology (GroupoidsOver.slice U) τ)
-    (T : @irreducibleComponents (Points (GroupoidsOver.slice U)) τ)
+    (T : irreducibleComponents (Points (GroupoidsOver.slice U)))
     (Z : irreducibleComponents U.left)
     (hZ :
       Set.image (Points.mapOfSlice (𝟙 (GroupoidsOver.slice U))) (Z : Set U.left) =
         (T : Set (Points (GroupoidsOver.slice U)))) :
-    irreducibleComponentMultiplicity (GroupoidsOver.slice U) τ T =
+    irreducibleComponentMultiplicity (GroupoidsOver.slice U) T =
       Scheme.irreducibleComponentMultiplicity U.left Z :=
   sorry
 

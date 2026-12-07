@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Homology
@@ -27,9 +21,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 /- Definition 12.23.1 [012B]: a filtered differential object is a filtered object equipped with
 a filtration-preserving square-zero endomorphism. -/
 @[stacks 012B]
-#check (HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+#check (HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
 /- The unique differential is a morphism of filtered objects, so preservation of every stage is
 part of the canonical morphism API. -/

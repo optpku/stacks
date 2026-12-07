@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Sections
@@ -153,6 +147,15 @@ theorem sections_isSheaf [SectionsCoherent I γ hc x₀ F] [CrisModuleSheaf.IsCr
     Presheaf.IsSheaf (smallCrystallineTopology p S I γ hc s X x₀ hp)
       (sectionsPresheaf I γ hc x₀ F).presheaf := sorry
 
+/-- Crystalline descent suffices for the module section presheaf to be a sheaf;
+the comparisons along general crystalline morphisms need not be invertible. -/
+theorem sections_isSheaf_of_crisSheaf
+    (hF : IsCrisSheaf p s hp F) :
+    Presheaf.IsSheaf (smallCrystallineTopology p S I γ hc s X x₀ hp)
+      (sectionsPresheaf I γ hc x₀ F).presheaf := by
+  change Presheaf.IsSheaf _ (toAbelianPresheaf S I γ hc X x₀ F)
+  exact hF.descent
+
 /-- The coefficient sheaf is constructed from the crystal's module sections
 and comparison maps, rather than an unrelated sheaf with type-equivalent values. -/
 noncomputable def ofCrystal [SectionsCoherent I γ hc x₀ F] [CrisModuleSheaf.IsCrystal F] :
@@ -200,5 +203,32 @@ noncomputable def liftedOfCrystal
   val := Scheme.AssociatedModule.liftedModulePresheaf (thickeningOverBase I γ hc x₀)
     (sectionsPresheaf I γ hc x₀ F)
   isSheaf := liftedOfCrystal_isSheaf I γ hc x₀ F p s hp
+
+/-- Universe lifting preserves the descent of a crystalline module sheaf. -/
+theorem liftedOfCrisSheaf_isSheaf (hF : IsCrisSheaf p s hp F) :
+    Presheaf.IsSheaf (smallCrystallineTopology p S I γ hc s X x₀ hp)
+      (Scheme.AssociatedModule.liftedModulePresheaf (thickeningOverBase I γ hc x₀)
+        (sectionsPresheaf I γ hc x₀ F)).presheaf := by
+  let e :
+      (Scheme.AssociatedModule.liftedModulePresheaf (thickeningOverBase I γ hc x₀)
+        (sectionsPresheaf I γ hc x₀ F)).presheaf ≅
+      (sectionsPresheaf I γ hc x₀ F).presheaf ⋙ AddCommGrpCat.uliftFunctor.{u + 1} :=
+    NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl)
+  apply (Presheaf.isSheaf_of_iso_iff e).mpr
+  exact (hF.abelianSheafULift p s hp).property
+
+/-- The lifted coefficient uses the actual sections and restrictions of a
+crystalline sheaf, without requiring the crystal condition. -/
+noncomputable def liftedOfCrisSheaf (hF : IsCrisSheaf p s hp F) :
+    SheafOfModules.{u + 1} (liftedStructureSheaf I γ hc x₀ p s hp) where
+  val := Scheme.AssociatedModule.liftedModulePresheaf (thickeningOverBase I γ hc x₀)
+    (sectionsPresheaf I γ hc x₀ F)
+  isSheaf := liftedOfCrisSheaf_isSheaf I γ hc x₀ F p s hp hF
+
+/-- For a crystal the two coefficient constructions agree by proof irrelevance. -/
+theorem liftedOfCrisSheaf_eq_liftedOfCrystal [CrisModuleSheaf.IsCrystal F]
+    (hF : IsCrisSheaf p s hp F) :
+    liftedOfCrisSheaf I γ hc x₀ F p s hp hF =
+      liftedOfCrystal I γ hc x₀ F p s hp := rfl
 
 end CrystallineCoefficients

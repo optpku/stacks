@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Pretriangulated
@@ -48,8 +42,9 @@ abbrev ConeOctahedron (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
     _ _ h_alpha _ _ h_beta _ _ h_comp
 
 /-- The three cone triangles of two composable maps and their composite admit an octahedron in
-any explicit pretriangulation in which they are distinguished. -/
-theorem nonemptyOctahedron (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
+an explicit pretriangulation containing every triangle of the cone family. -/
+theorem nonemptyOctahedron [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
+    (hC : C.TrianglesDistinguished P)
     {x y z : Comp R A} (alpha : x ⟶ y) (beta : y ⟶ z)
     (h_alpha : (C.cone alpha).triangleInK ∈ P.distinguishedTriangles)
     (h_beta : (C.cone beta).triangleInK ∈ P.distinguishedTriangles)
@@ -57,7 +52,7 @@ theorem nonemptyOctahedron (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
     Nonempty (C.ConeOctahedron P alpha beta h_alpha h_beta h_comp) := sorry
 
 /-- The canonical octahedron type for the cone triangles of two composable maps. -/
-abbrev ConeOctahedronInK (C : B.AdmissibleCones)
+abbrev ConeOctahedronInK [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones)
     {x y z : Comp R A} (alpha : x ⟶ y) (beta : y ⟶ z) :=
   C.ConeOctahedron C.pretriangulated alpha beta
     (distinguishedTrianglesInK.cone_mem C alpha)
@@ -67,7 +62,7 @@ abbrev ConeOctahedronInK (C : B.AdmissibleCones)
 /-- Lemma 22.27.15 (09QX): the canonical cone triangles of two composable maps and their
 composite admit an octahedron. -/
 @[stacks 09QX]
-theorem nonemptyConeOctahedronInK (C : B.AdmissibleCones)
+theorem nonemptyConeOctahedronInK [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones)
     {x y z : Comp R A} (alpha : x ⟶ y) (beta : y ⟶ z) :
     Nonempty (C.ConeOctahedronInK alpha beta) := sorry
 

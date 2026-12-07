@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Tensor
@@ -20,6 +14,10 @@ open CategoryTheory.DerivedCategory
 open scoped GrothendieckTopologyDerivedSections
 open scoped CategoryTheory.DerivedCategory.DerivedTensor
 
+-- Use the assumed sheafification and the theorem's certified integer tensor.
+attribute [local instance] HasSheafify.isRightAdjoint
+  AlgebraicGeometry.Scheme.Etale.smallEtaleTensorMonoidalCategory
+
 universe u
 /- Lemma 59.92.4: for a quasi-compact and quasi-separated scheme `X`, derived
 étale global sections commute with tensoring by the derived constant sheaf of
@@ -30,9 +28,7 @@ universe u
       [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
       [IsGrothendieckAbelian.{u + 1, u + 1, u + 1}
         (CategoryTheory.Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-      [MonoidalCategory (CategoryTheory.Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
       [MonoidalPreadditive (CategoryTheory.Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-      [MonoidalCategory AddCommGrpCat.{u}]
       [∀ (K L : CochainComplex (CategoryTheory.Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) ℤ),
         HomologicalComplex.HasMapBifunctor K L
           (curriedTensor (CategoryTheory.Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))

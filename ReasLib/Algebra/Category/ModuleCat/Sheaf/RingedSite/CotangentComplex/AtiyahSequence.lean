@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
@@ -77,14 +71,14 @@ by
     ((standardResolution A (Under.mk φ)).hom.naturality f)
 
 /-- The augmentation `P_• ⟶ B` of the standard resolution, as a map of simplicial ring sheaves. -/
-def augmentation (φ : A ⟶ B) :
+def simplicialAugmentation (φ : A ⟶ B) :
     standardSimplicial φ ⟶ (SimplicialObject.const (Sheaf J CommRingCat.{u})).obj B where
   app n := standardAugmentation A (Under.mk φ) n
   naturality := fun {n m} f => augmentation_naturality φ (n := n) (m := m) f
 
-/-- A component of `augmentation φ` is the standard-resolution augmentation in that degree. -/
+/-- A component of `simplicialAugmentation φ` is the standard-resolution augmentation in that degree. -/
 theorem augmentation_app (φ : A ⟶ B) (n : SimplexCategoryᵒᵖ) :
-    (augmentation φ).app n = standardAugmentation A (Under.mk φ) n :=
+    (simplicialAugmentation φ).app n = standardAugmentation A (Under.mk φ) n :=
   rfl
 
 /-- A simplicial operator of `standardSimplicial` is the underlying map of the corresponding
@@ -104,7 +98,7 @@ theorem standardOperator_commSq (φ : A ⟶ B) {n m : SimplexCategoryᵒᵖ} (f 
 /-- Every standard-resolution augmentation is locally surjective on the underlying rings. -/
 instance standardAugmentation_isLocallySurjective (φ : A ⟶ B) (n : SimplexCategoryᵒᵖ) :
     Presheaf.IsLocallySurjective J
-      (ringSheafMap ((augmentation φ).app n)).hom := by
+      (ringSheafMap ((simplicialAugmentation φ).app n)).hom := by
   apply Presheaf.isLocallySurjective_of_surjective J
   intro U y
   refine ⟨((Adjunction.SimplicialResolution.postcompose.eval.inverse
@@ -119,7 +113,7 @@ instance standardAugmentation_isLocallySurjective (φ : A ⟶ B) (n : SimplexCat
 /-- The standard-resolution augmentation induces a quasi-isomorphism of additive complexes. -/
 theorem augmentation_quasiIso (φ : A ⟶ B) :
     HomologicalComplex.quasiIso _ _
-      (CategoryTheory.SimplicialSite.Derived.augmentationComplexMap (augmentation φ)) :=
+      (CategoryTheory.SimplicialSite.Derived.augmentationComplexMap (simplicialAugmentation φ)) :=
   sorry
 
 variable (φ : A ⟶ B) (F : ringedSiteModuleCategory J B)
@@ -127,7 +121,7 @@ variable (φ : A ⟶ B) (F : ringedSiteModuleCategory J B)
 /-- Restriction of `F` along a standard-resolution augmentation, as a module over that degree. -/
 def restrictedDegree (n : SimplexCategoryᵒᵖ) :
     ringedSiteModuleCategory J ((standardSimplicial φ).obj n) :=
-  (restrictionAlong ((augmentation φ).app n)).obj F
+  (restrictionAlong ((simplicialAugmentation φ).app n)).obj F
 
 /-- The simplicial-operator comparison of restricted copies of `F`. -/
 def restrictedModuleMap (n m : SimplexCategoryᵒᵖ) (f : n ⟶ m) :
@@ -135,8 +129,8 @@ def restrictedModuleMap (n m : SimplexCategoryᵒᵖ) (f : n ⟶ m) :
       (restrictionAlong ((standardSimplicial φ).map f)).obj (restrictedDegree φ F m) :=
   (SheafOfModules.Restriction.compInvNatTrans'
       (ringSheafMap ((standardSimplicial φ).map f))
-      (ringSheafMap ((augmentation φ).app m))
-      (ringSheafMap ((augmentation φ).app n))
+      (ringSheafMap ((simplicialAugmentation φ).app m))
+      (ringSheafMap ((simplicialAugmentation φ).app n))
       (standardMap_comp_augmentation_ringSheaf A (Under.mk φ) f)).app F
 
 /-- The first principal-parts sequence in a fixed degree of the standard resolution. -/

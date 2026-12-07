@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
@@ -48,6 +42,56 @@ def lisseEtalePushforwardObjIsoGlobalSectionsHom (f : X ⟶ Y) [Smooth f]
     limit.pre (StructuredArrow.proj (op y) (lisseEtaleMap f).op ⋙ H.obj)
       (lisseYonedaFibreProduct.toStructuredArrow f y)
 
+/-- The section family on the comma diagram is obtained by evaluating at the
+explicitly reconstructed primed fibre-product object. -/
+def lisseEtalePushforwardObjGlobalSectionsInvApp (f : X ⟶ Y) [Smooth f]
+    (H : Sheaf (lisseEtaleTopology X) (Type (u + 1))) (y : lisseEtaleSite Y)
+    [HasLimit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)]
+    (a : StructuredArrow (op y) (lisseEtaleMap f).op) :
+    limit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj) ⟶ H.obj.obj a.right :=
+  limit.π ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)
+    (op (lisseYonedaFibreProduct.fromStructuredArrowObj f y a))
+
+/-- The reconstructed section family is natural on the comma diagram. -/
+theorem lisseEtalePushforwardObjGlobalSectionsInvApp_naturality
+    (f : X ⟶ Y) [Smooth f]
+    (H : Sheaf (lisseEtaleTopology X) (Type (u + 1))) (y : lisseEtaleSite Y)
+    [HasLimit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)]
+    {a b : StructuredArrow (op y) (lisseEtaleMap f).op} (k : a ⟶ b) :
+    lisseEtalePushforwardObjGlobalSectionsInvApp f H y a ≫ H.obj.map k.right =
+      lisseEtalePushforwardObjGlobalSectionsInvApp f H y b := sorry
+
+/-- The inverse comparison is the limit lift of the reconstructed section family,
+followed by the inverse of the pointwise Kan-extension comparison. -/
+def lisseEtalePushforwardObjIsoGlobalSectionsInv (f : X ⟶ Y) [Smooth f]
+    (H : Sheaf (lisseEtaleTopology X) (Type (u + 1))) (y : lisseEtaleSite Y)
+    [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ Type (u + 1),
+      (lisseEtaleMap f).op.HasPointwiseRightKanExtension P]
+    [HasLimit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)] :
+    limit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj) ⟶
+      (((lisseEtaleMap f).sheafPushforwardCocontinuous (Type (u + 1))
+        (lisseEtaleTopology X) (lisseEtaleTopology Y)).obj H).obj.obj (op y) :=
+  limit.lift (StructuredArrow.proj (op y) (lisseEtaleMap f).op ⋙ H.obj)
+    { pt := limit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)
+      π :=
+        { app := lisseEtalePushforwardObjGlobalSectionsInvApp f H y
+          naturality := by
+            intro a b k
+            change 𝟙 _ ≫ lisseEtalePushforwardObjGlobalSectionsInvApp f H y b =
+              lisseEtalePushforwardObjGlobalSectionsInvApp f H y a ≫ H.obj.map k.right
+            rw [Category.id_comp]
+            exact (lisseEtalePushforwardObjGlobalSectionsInvApp_naturality f H y k).symm } } ≫
+    ((lisseEtaleMap f).op.ranObjObjIsoLimit H.obj (op y)).inv
+
+/-- The explicit inverse is a right inverse of the forward comparison. -/
+theorem lisseEtalePushforwardObjIsoGlobalSections_hom_inv_id (f : X ⟶ Y) [Smooth f]
+    (H : Sheaf (lisseEtaleTopology X) (Type (u + 1))) (y : lisseEtaleSite Y)
+    [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ Type (u + 1),
+      (lisseEtaleMap f).op.HasPointwiseRightKanExtension P]
+    [HasLimit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj)] :
+    lisseEtalePushforwardObjIsoGlobalSectionsHom f H y ≫
+        lisseEtalePushforwardObjIsoGlobalSectionsInv f H y = 𝟙 _ := sorry
+
 /-- The canonical comparison from pushforward evaluation to primed global
 sections is invertible. -/
 instance lisseEtalePushforwardObjIsoGlobalSections.isIso (f : X ⟶ Y) [Smooth f]
@@ -67,7 +111,13 @@ def lisseEtalePushforwardObjIsoGlobalSections (f : X ⟶ Y) [Smooth f]
     (((lisseEtaleMap f).sheafPushforwardCocontinuous (Type (u + 1))
         (lisseEtaleTopology X) (lisseEtaleTopology Y)).obj H).obj.obj (op y) ≅
       limit ((lisseYonedaFibreProduct.pr f y).op ⋙ H.obj) :=
-  asIso (lisseEtalePushforwardObjIsoGlobalSectionsHom f H y)
+  { hom := lisseEtalePushforwardObjIsoGlobalSectionsHom f H y
+    inv := lisseEtalePushforwardObjIsoGlobalSectionsInv f H y
+    hom_inv_id := lisseEtalePushforwardObjIsoGlobalSections_hom_inv_id f H y
+    inv_hom_id := by
+      rw [IsIso.eq_inv_of_hom_inv_id
+        (lisseEtalePushforwardObjIsoGlobalSections_hom_inv_id f H y)]
+      exact IsIso.inv_hom_id _ }
 
 /-- The identification `f'_* H(y) ≅ Γ((V ×_{y,Y} X)', (pr')⁻¹ H)` computes on
 an object `q` of the primed 2-fibre product as the limit projection of
@@ -118,6 +168,56 @@ def flatFppfPushforwardObjIsoGlobalSectionsHom (f : X ⟶ Y) [Flat f]
     limit.pre (StructuredArrow.proj (op y) (flatFppfMap f).op ⋙ H.obj)
       (flatYonedaFibreProduct.toStructuredArrow f y)
 
+/-- The section family on the comma diagram is obtained by evaluating at the
+explicitly reconstructed primed fibre-product object. -/
+def flatFppfPushforwardObjGlobalSectionsInvApp (f : X ⟶ Y) [Flat f]
+    (H : Sheaf (flatFppfTopology X) (Type (u + 1))) (y : flatFppfSite Y)
+    [HasLimit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)]
+    (a : StructuredArrow (op y) (flatFppfMap f).op) :
+    limit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj) ⟶ H.obj.obj a.right :=
+  limit.π ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)
+    (op (flatYonedaFibreProduct.fromStructuredArrowObj f y a))
+
+/-- The reconstructed section family is natural on the comma diagram. -/
+theorem flatFppfPushforwardObjGlobalSectionsInvApp_naturality
+    (f : X ⟶ Y) [Flat f]
+    (H : Sheaf (flatFppfTopology X) (Type (u + 1))) (y : flatFppfSite Y)
+    [HasLimit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)]
+    {a b : StructuredArrow (op y) (flatFppfMap f).op} (k : a ⟶ b) :
+    flatFppfPushforwardObjGlobalSectionsInvApp f H y a ≫ H.obj.map k.right =
+      flatFppfPushforwardObjGlobalSectionsInvApp f H y b := sorry
+
+/-- The inverse comparison is the limit lift of the reconstructed section family,
+followed by the inverse of the pointwise Kan-extension comparison. -/
+def flatFppfPushforwardObjIsoGlobalSectionsInv (f : X ⟶ Y) [Flat f]
+    (H : Sheaf (flatFppfTopology X) (Type (u + 1))) (y : flatFppfSite Y)
+    [∀ P : (flatFppfSite X)ᵒᵖ ⥤ Type (u + 1),
+      (flatFppfMap f).op.HasPointwiseRightKanExtension P]
+    [HasLimit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)] :
+    limit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj) ⟶
+      (((flatFppfMap f).sheafPushforwardCocontinuous (Type (u + 1))
+        (flatFppfTopology X) (flatFppfTopology Y)).obj H).obj.obj (op y) :=
+  limit.lift (StructuredArrow.proj (op y) (flatFppfMap f).op ⋙ H.obj)
+    { pt := limit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)
+      π :=
+        { app := flatFppfPushforwardObjGlobalSectionsInvApp f H y
+          naturality := by
+            intro a b k
+            change 𝟙 _ ≫ flatFppfPushforwardObjGlobalSectionsInvApp f H y b =
+              flatFppfPushforwardObjGlobalSectionsInvApp f H y a ≫ H.obj.map k.right
+            rw [Category.id_comp]
+            exact (flatFppfPushforwardObjGlobalSectionsInvApp_naturality f H y k).symm } } ≫
+    ((flatFppfMap f).op.ranObjObjIsoLimit H.obj (op y)).inv
+
+/-- The explicit inverse is a right inverse of the forward comparison. -/
+theorem flatFppfPushforwardObjIsoGlobalSections_hom_inv_id (f : X ⟶ Y) [Flat f]
+    (H : Sheaf (flatFppfTopology X) (Type (u + 1))) (y : flatFppfSite Y)
+    [∀ P : (flatFppfSite X)ᵒᵖ ⥤ Type (u + 1),
+      (flatFppfMap f).op.HasPointwiseRightKanExtension P]
+    [HasLimit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj)] :
+    flatFppfPushforwardObjIsoGlobalSectionsHom f H y ≫
+        flatFppfPushforwardObjIsoGlobalSectionsInv f H y = 𝟙 _ := sorry
+
 /-- The canonical comparison from pushforward evaluation to primed global
 sections is invertible. -/
 instance flatFppfPushforwardObjIsoGlobalSections.isIso (f : X ⟶ Y) [Flat f]
@@ -137,7 +237,13 @@ def flatFppfPushforwardObjIsoGlobalSections (f : X ⟶ Y) [Flat f]
     (((flatFppfMap f).sheafPushforwardCocontinuous (Type (u + 1))
         (flatFppfTopology X) (flatFppfTopology Y)).obj H).obj.obj (op y) ≅
       limit ((flatYonedaFibreProduct.pr f y).op ⋙ H.obj) :=
-  asIso (flatFppfPushforwardObjIsoGlobalSectionsHom f H y)
+  { hom := flatFppfPushforwardObjIsoGlobalSectionsHom f H y
+    inv := flatFppfPushforwardObjIsoGlobalSectionsInv f H y
+    hom_inv_id := flatFppfPushforwardObjIsoGlobalSections_hom_inv_id f H y
+    inv_hom_id := by
+      rw [IsIso.eq_inv_of_hom_inv_id
+        (flatFppfPushforwardObjIsoGlobalSections_hom_inv_id f H y)]
+      exact IsIso.inv_hom_id _ }
 
 /-- The identification `f'_* H(y) ≅ Γ((V ×_{y,Y} X)', (pr')⁻¹ H)` on the
 flat-fppf site computes on an object `q` of the primed 2-fibre product as the

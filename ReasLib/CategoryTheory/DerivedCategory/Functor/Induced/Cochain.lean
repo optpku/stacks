@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Induced
+public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Coproducts
 public import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -102,3 +98,52 @@ end singleIso
 
 
 end CategoryTheory.Functor.Homotopy
+
+namespace CategoryTheory.Functor
+
+section Coproducts
+
+universe t wA wB
+
+variable {A : Type uA} [Category.{vA} A] [Abelian A] [HasDerivedCategory.{wA} A]
+variable {B : Type uB} [Category.{vB} B] [Abelian B] [HasDerivedCategory.{wB} B]
+
+/-- An exact functor preserving a prescribed shape of coproducts induces a functor preserving
+that shape on derived categories, provided these coproducts are exact in both abelian categories.
+The proof uses coproducts of representative complexes and the canonical localization comparison.
+-/
+theorem mapDerivedCategory_preservesCoproductsOfShape
+    (F : A ⥤ B) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (I : Type t) [HasCoproductsOfShape I A] [HasExactColimitsOfShape (Discrete I) A]
+    [HasCoproductsOfShape I B] [HasExactColimitsOfShape (Discrete I) B]
+    [PreservesColimitsOfShape (Discrete I) F] :
+    PreservesColimitsOfShape (Discrete I) F.mapDerivedCategory := by
+  classical
+  letI : PreservesColimitsOfShape (Discrete I)
+      (F.mapHomologicalComplex (up ℤ)) :=
+    HomologicalComplex.preservesColimitsOfShape_of_eval _ (fun n ↦
+      inferInstanceAs (PreservesColimitsOfShape (Discrete I)
+        (HomologicalComplex.eval A (up ℤ) n ⋙ F)))
+  letI : PreservesColimitsOfShape (Discrete I) (DerivedCategory.Q (C := B)) :=
+    preservesColimitsOfShape_of_discrete _
+  letI : ∀ X : I → DerivedCategory A,
+      PreservesColimit (Discrete.functor X) F.mapDerivedCategory := by
+    intro X
+    let K : I → CochainComplex A ℤ := fun i ↦ DerivedCategory.Q.objPreimage (X i)
+    let eK := fun i ↦ DerivedCategory.Q.objObjPreimageIso (X i)
+    letI : PreservesColimit (Discrete.functor K)
+        (DerivedCategory.Q ⋙ F.mapDerivedCategory) :=
+      preservesColimit_of_natIso (Discrete.functor K) F.mapDerivedCategoryFactors.symm
+    let hc := colimit.isColimit (Discrete.functor K)
+    letI : PreservesColimit (Discrete.functor K ⋙ DerivedCategory.Q) F.mapDerivedCategory :=
+      preservesColimit_of_preserves_colimit_cocone
+        (isColimitOfPreserves DerivedCategory.Q hc)
+        (isColimitOfPreserves (DerivedCategory.Q ⋙ F.mapDerivedCategory) hc)
+    exact preservesColimit_of_iso_diagram F.mapDerivedCategory
+      (show Discrete.functor K ⋙ DerivedCategory.Q ≅ Discrete.functor X from
+        Discrete.natIso fun i ↦ eK i.as)
+  exact preservesColimitsOfShape_of_discrete _
+
+end Coproducts
+
+end CategoryTheory.Functor

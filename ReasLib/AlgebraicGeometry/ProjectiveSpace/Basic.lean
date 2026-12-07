@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Tactic.CrossRefAttribute
+public import Mathlib.Tactic.DSimpPercent
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.MvPolynomial.Basic
 
 /-!
 # Standard projective spaces
@@ -36,7 +32,9 @@ affine base ring `R` by `Proj`. -/
 @[stacks 01JE "standard projective grading"]
 abbrev grading (R : Type u) [CommRing R] (n : ℕ) :
     ℕ → Submodule R (MvPolynomial (Fin (n + 1)) R) :=
-  MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R
+  -- Normalize the alias so existing homogeneous-submodule rewrites remain available.
+  dsimp% +instances only [MvPolynomial.standardGrading]
+    MvPolynomial.standardGrading (Fin (n + 1)) R
 
 /-- The standard projective-space grading carries its canonical graded-ring structure.  The
 instance head is restricted to `grading`, so other gradings on multivariable
@@ -45,7 +43,7 @@ polynomials remain available without an instance diamond. -/
 instance grading_gradedRing
     (R : Type u) [CommRing R] (n : ℕ) :
     GradedRing (grading R n) :=
-  MvPolynomial.gradedAlgebra
+  MvPolynomial.standardGrading.instGradedAlgebra (Fin (n + 1)) R
 
 /-- The standard projective `n`-space over an affine base ring `R`, realized as `Proj` of the
 standard graded polynomial ring. -/
@@ -58,8 +56,8 @@ abbrev scheme (R : Type u) [CommRing R] (n : ℕ) : Scheme :=
 noncomputable def degreeZeroC
     (R : Type u) [CommRing R] (n : ℕ) (r : R) :
     grading R n 0 :=
-  ⟨MvPolynomial.C r, (MvPolynomial.mem_homogeneousSubmodule 0 _).2
-    (@MvPolynomial.isHomogeneous_C (Fin (n + 1)) R _ r)⟩
+  dsimp% +instances only [MvPolynomial.standardGrading.degreeZeroC, MvPolynomial.standardGrading]
+    MvPolynomial.standardGrading.degreeZeroC (Fin (n + 1)) R r
 
 /-- Constant coefficient followed by the degree-zero constant embedding is left inverse to the
 degree-zero constant-coefficient map. -/
@@ -81,7 +79,7 @@ theorem degreeZero_rightInverse
     Function.RightInverse (degreeZeroC R n)
       (fun p : grading R n 0 ↦ MvPolynomial.constantCoeff p.1) := by
   intro r
-  simp [degreeZeroC]
+  exact MvPolynomial.constantCoeff_C (Fin (n + 1)) r
 
 /-- Constant coefficient preserves multiplication on the degree-zero graded piece. -/
 @[stacks 01JE "degree-zero constant coefficient multiplication"]
@@ -104,13 +102,16 @@ via constant polynomials. -/
 @[stacks 01JE "degree-zero ring equivalence"]
 noncomputable def degreeZeroRingEquiv
     (R : Type u) [CommRing R] (n : ℕ) :
-    grading R n 0 ≃+* R where
-  toFun p := MvPolynomial.constantCoeff p.1
-  invFun := degreeZeroC R n
-  left_inv := degreeZero_leftInverse R n
-  right_inv := degreeZero_rightInverse R n
-  map_mul' := degreeZero_map_mul R n
-  map_add' := degreeZero_map_add R n
+    grading R n 0 ≃+* R :=
+  -- Retain the complete finite laws while reusing the general polynomial maps.
+  -- Normalization removes the replaced proof fields from the resulting data.
+  dsimp% +instances only [MvPolynomial.standardGrading.degreeZeroRingEquiv,
+    MvPolynomial.standardGrading.degreeZeroC, MvPolynomial.standardGrading]
+    { MvPolynomial.standardGrading.degreeZeroRingEquiv (Fin (n + 1)) R with
+      left_inv := degreeZero_leftInverse R n
+      right_inv := degreeZero_rightInverse R n
+      map_mul' := degreeZero_map_mul R n
+      map_add' := degreeZero_map_add R n }
 
 /-- The canonical identification of the degree-zero affine base of the standard `Proj`
 construction with `Spec R`. -/
@@ -118,15 +119,18 @@ construction with `Spec R`. -/
 noncomputable def degreeZeroSpecIso
     (R : Type u) [CommRing R] (n : ℕ) :
     Spec (.of (grading R n 0)) ≅ Spec (.of R) :=
-  (Scheme.Spec.mapIso
-    (degreeZeroRingEquiv R n).toCommRingCatIso.op).symm
+  dsimp% +instances only [MvPolynomialProj.degreeZeroSpecIso', MvPolynomial.standardGrading.degreeZeroC,
+    MvPolynomial.standardGrading]
+    MvPolynomialProj.degreeZeroSpecIso'.{0, u} (Fin (n + 1)) R
 
 /-- The canonical structure morphism from the standard projective `n`-space over `R` to
 `Spec R`. -/
 @[stacks 01JE "projective-space structure morphism"]
 abbrev toSpec (R : Type u) [CommRing R] (n : ℕ) :
     scheme R n ⟶ Spec (.of R) :=
-  Proj.toSpecZero (grading R n) ≫ (degreeZeroSpecIso R n).hom
+  dsimp% +instances only [MvPolynomialProj.toSpec', MvPolynomialProj.degreeZeroSpecIso',
+    MvPolynomial.standardGrading.degreeZeroC, MvPolynomial.standardGrading]
+    MvPolynomialProj.toSpec'.{0, u} (Fin (n + 1)) R
 
 /-- The canonical map from the base ring to global sections of standard projective space. -/
 @[stacks 01JE "projective-space global-sections comparison"]

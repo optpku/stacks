@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Additive
@@ -110,8 +104,9 @@ def yonedaFibreProduct_limitReindexHom
 /-- The reindexing map of the Ran comma diagram is an isomorphism. -/
 instance yonedaFibreProduct_limitReindexHom_isIso
     (J : Sheaf (X.associatedTopology τ) AddCommGrpCat.{u + 1}) (y : Y.total) :
-    IsIso (yonedaFibreProduct_limitReindexHom f τ J y) :=
-  sorry
+    IsIso (yonedaFibreProduct_limitReindexHom f τ J y) := by
+  change IsIso (yonedaFibreProduct.limitReindexIso f (fiberObj y) J.obj).hom
+  infer_instance
 
 /-- Reindexing the Ran comma diagram along the Yoneda structured-arrow functor recovers the
 inverse image along `pr`. -/
@@ -121,7 +116,7 @@ def yonedaFibreProduct_limitReindexIso
       limit
         ((toCartesianBasedFunctor (yonedaFibreProduct.pr f (fiberObj y))).toFunctor.op ⋙
           J.obj) :=
-  asIso (yonedaFibreProduct_limitReindexHom f τ J y)
+  yonedaFibreProduct.limitReindexIso f (fiberObj y) J.obj
 
 /-- Underived evaluation of `f_* J` at `y` is global sections of `pr⁻¹ J`. -/
 def pushforwardEvalIsoGamma

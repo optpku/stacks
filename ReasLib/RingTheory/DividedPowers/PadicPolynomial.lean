@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
@@ -38,23 +32,48 @@ def modP (p r : ℕ) [Fact p.Prime] : polynomialRing p r →ₐ[ℤ_[p]] coordin
 
 /-- The kernel of coefficient reduction is the principal ideal `(p)`. -/
 theorem ker_modP_eq_span_p (p r : ℕ) [Fact p.Prime] :
-    RingHom.ker (modP p r).toRingHom = Ideal.span {(p : polynomialRing p r)} := sorry
+    RingHom.ker (modP p r).toRingHom = Ideal.span {(p : polynomialRing p r)} := by
+  let φ : polynomialRing p r →+* coordinateRing p r :=
+    MvPolynomial.map PadicInt.toZMod
+  have hφ : Function.Surjective φ :=
+    MvPolynomial.map_surjective _ (ZMod.ringHom_surjective _)
+  have hcoeff : ∀ a : ℤ_[p], PadicInt.toZMod a = 0 ↔ (p : ℤ_[p]) ∣ a := by
+    intro a
+    change a ∈ RingHom.ker PadicInt.toZMod ↔ _
+    rw [PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
+  have hker : RingHom.ker φ = Ideal.span {(p : polynomialRing p r)} := by
+    ext f
+    rw [RingHom.mem_ker, Ideal.mem_span_singleton]
+    exact (MvPolynomial.C_dvd_iff_map_hom_eq_zero PadicInt.toZMod
+      (p : ℤ_[p]) hcoeff f).symm
+  change RingHom.ker φ = _
+  exact hker
 
 /-- The image of `(p) ⊂ ℤ_[p]` in `C` is zero. -/
 theorem modP_prime_bot (p r : ℕ) [Fact p.Prime] :
     Ideal.map (algebraMap ℤ_[p] (coordinateRing p r)) (Ideal.span {(p : ℤ_[p])}) =
-      (⊥ : Ideal (coordinateRing p r)) := sorry
+      (⊥ : Ideal (coordinateRing p r)) := by
+  rw [Ideal.map_span, Set.image_singleton, map_natCast]
+  have hp : (p : coordinateRing p r) = 0 := by
+    simpa only [map_natCast, map_zero] using
+      congrArg (algebraMap (ZMod p) (coordinateRing p r)) (ZMod.natCast_self p)
+  rw [hp, Ideal.span_singleton_zero]
 
 /-- The integer `p` is nilpotent on `C`. -/
 theorem coordinate_p_nilpotent (p r : ℕ) [Fact p.Prime] :
-    IsNilpotent (p : coordinateRing p r) := sorry
+    IsNilpotent (p : coordinateRing p r) := by
+  have hp : (p : coordinateRing p r) = 0 := by
+    simpa only [map_natCast, map_zero] using
+      congrArg (algebraMap (ZMod p) (coordinateRing p r)) (ZMod.natCast_self p)
+  exact ⟨1, by simpa [hp]⟩
 
 
 
 /-- The image of `(p)` in `P` is contained in the principal ideal `(p) ⊂ P`. -/
 theorem primeMap_le (p r : ℕ) [Fact p.Prime] :
     Ideal.map (algebraMap ℤ_[p] (polynomialRing p r)) (Ideal.span {(p : ℤ_[p])}) ≤
-      Ideal.span {(p : polynomialRing p r)} := sorry
+      Ideal.span {(p : polynomialRing p r)} := by
+  rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
 /-- The canonical polynomial divided power, specialized from the construction on
 arbitrary `ℤ_[p]`-algebras. -/
@@ -165,7 +184,49 @@ theorem envelope_spec (p r : ℕ) [Fact p.Prime] :
 /-- The identity envelope of `P` along `(p)` is a divided-power envelope. -/
 theorem envelope_isUniversal (p r : ℕ) [Fact p.Prime] :
     DividedPowerEnvelope.IsUniversal (PadicInt.dividedPowers p)
-      (algebraMap ℤ_[p] (polynomialRing p r)) (primeMap_le p r) (envelope p r) := sorry
+      (algebraMap ℤ_[p] (polynomialRing p r)) (primeMap_le p r) (envelope p r) := by
+  intro T φ hφ hφJ
+  have hφDP : DividedPowers.IsDPMorphism (dividedPowersPrime p r)
+      T.dividedPowers φ := by
+    refine ⟨?_, ?_⟩
+    · exact hφJ
+    · intro n x hx
+      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp hx
+      have hp : (p : polynomialRing p r) ∈ Ideal.span {(p : polynomialRing p r)} :=
+        Ideal.subset_span (by simp)
+      have hφp := hφ.dpow_comp (n := n) (p : ℤ_[p])
+        (Ideal.subset_span (by simp))
+      have hφp' : T.dividedPowers.dpow n (φ (p : polynomialRing p r)) =
+          φ (algebraMap ℤ_[p] (polynomialRing p r)
+            ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p]))) := by
+        change T.dividedPowers.dpow n (φ (algebraMap ℤ_[p] (polynomialRing p r) (p : ℤ_[p]))) =
+          φ (algebraMap ℤ_[p] (polynomialRing p r)
+            ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p]))) at hφp
+        simpa using hφp
+      have hφp_mem : φ (p : polynomialRing p r) ∈ T.ideal :=
+        hφJ (Ideal.mem_map_of_mem φ hp)
+      change T.dividedPowers.dpow n (φ ((p : polynomialRing p r) * a)) =
+        φ (PadicInt.algebraDpow p (polynomialRing p r) n ((p : polynomialRing p r) * a))
+      calc
+        T.dividedPowers.dpow n (φ ((p : polynomialRing p r) * a)) =
+            T.dividedPowers.dpow n (φ (p : polynomialRing p r) * φ a) := by rw [map_mul]
+        _ = (φ a) ^ n * T.dividedPowers.dpow n (φ (p : polynomialRing p r)) := by
+          rw [mul_comm, T.dividedPowers.dpow_mul hφp_mem]
+        _ = (φ a) ^ n * φ (algebraMap ℤ_[p] (polynomialRing p r)
+            ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p]))) := by rw [hφp']
+        _ = φ (PadicInt.algebraDpow p (polynomialRing p r) n ((p : polynomialRing p r) * a)) := by
+          rw [PadicInt.algebraDpow_mul]
+          simp only [map_mul, map_pow]
+          ac_rfl
+  let ψ : (envelope p r).D ⟶ T := DividedPowers.DPMorphism.mk' hφDP
+  refine ExistsUnique.intro ψ (by rfl) ?_
+  intro ψ' hψ'
+  apply DPMorphism.ext
+  ext x
+  change ψ'.toRingHom x = φ x
+  have hx := RingHom.congr_fun hψ' x
+  change ψ'.toRingHom x = φ x at hx
+  exact hx
 
 /-- The p-adic completion `D` of `P` as a `ℤ_[p]`-module. -/
 abbrev completedRing (p r : ℕ) [Fact p.Prime] : Type :=

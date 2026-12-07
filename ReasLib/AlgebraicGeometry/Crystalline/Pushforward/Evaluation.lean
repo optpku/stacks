@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.RingedMorphism
@@ -57,7 +51,28 @@ theorem sourceSquare
     (hf : f ≫ B'.sourceToClosed = B.sourceToClosed ≫ g.zeroFiberMap)
     (A' : B'.ringedSite) :
     DividedPowerScheme.Hom.comp (sourceToTarget B B' f A') (targetToBase B' A') =
-      DividedPowerScheme.Hom.comp (sourceToBase B B' f A') g := sorry
+      DividedPowerScheme.Hom.comp (sourceToBase B B' f A') g := by
+  apply DividedPowerScheme.Hom.ext
+  change
+    (pullback.snd f A'.obj.1.source.hom ≫ A'.obj.1.inclusion) ≫
+        A'.obj.1.thickeningToBase =
+      (pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed ≫ B.ideal.subschemeι) ≫ g.base
+  rw [Category.assoc, A'.obj.1.source_comm]
+  rw [← pullback.condition_assoc]
+  calc
+    pullback.fst f A'.obj.1.source.hom ≫ f ≫ B'.sourceToClosed ≫ B'.ideal.subschemeι =
+        pullback.fst f A'.obj.1.source.hom ≫ (f ≫ B'.sourceToClosed) ≫
+          B'.ideal.subschemeι := by simp only [Category.assoc]
+    _ = pullback.fst f A'.obj.1.source.hom ≫
+        (B.sourceToClosed ≫ g.zeroFiberMap) ≫ B'.ideal.subschemeι := by rw [hf]; rfl
+    _ = (pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed ≫
+        B.ideal.subschemeι) ≫ g.base := by
+      change pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed ≫
+        g.zeroFiberMap ≫ B'.dividedPowerScheme.ideal.subschemeι =
+        (pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed ≫
+          B.dividedPowerScheme.ideal.subschemeι) ≫ g.base
+      convert congrArg (fun k => pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed ≫ k)
+          g.zeroFiberMap_comm using 1 <;> (try simp only [Category.assoc]) <;> rfl
 
 variable (g : DividedPowerScheme.Hom B.dividedPowerScheme B'.dividedPowerScheme)
   (f : B.source ⟶ B'.source)
@@ -80,7 +95,28 @@ def sourceToZeroFiber : openSource B B' f A' ⟶ T.ideal.subscheme :=
 /-- Projection of the induced closed-fibre map recovers the original source geometry. -/
 theorem sourceToZeroFiber_comm :
     sourceToZeroFiber B B' g f hf A' T iDP πT hcart ≫ πT.zeroFiberMap =
-      pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed := sorry
+      pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed := by
+  apply (cancel_mono B.dividedPowerScheme.ideal.subschemeι).mp
+  letI : IsIso (Scheme.IdealSheafData.subschemeι ((zeroScheme B B' f A').ideal)) := by
+    change IsIso (Scheme.IdealSheafData.subschemeι (⊥ :
+      (openSource B B' f A').IdealSheafData))
+    infer_instance
+  change
+    (inv (Scheme.IdealSheafData.subschemeι
+      ((zeroScheme B B' f A').ideal)) ≫
+      (sourceToPullback B B' g f hf A' T iDP πT hcart).zeroFiberMap) ≫
+      πT.zeroFiberMap ≫ B.dividedPowerScheme.ideal.subschemeι =
+      (pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed) ≫
+        B.dividedPowerScheme.ideal.subschemeι
+  rw [Category.assoc]
+  rw [← Category.assoc
+    (sourceToPullback B B' g f hf A' T iDP πT hcart).zeroFiberMap
+    πT.zeroFiberMap B.dividedPowerScheme.ideal.subschemeι]
+  rw [← DividedPowerScheme.Hom.zeroFiberMap_comp]
+  rw [sourceToPullback, DividedPowerScheme.IsPullback.lift_snd]
+  rw [Category.assoc, (sourceToBase B B' f A').zeroFiberMap_comm]
+  rw [IsIso.inv_hom_id_assoc]
+  rfl
 
 /-- The prime is locally nilpotent on the inverse-image open of a crystalline source. -/
 theorem openSource_nilpotent (f : B.source ⟶ B'.source) (A' : B'.ringedSite) :
@@ -89,14 +125,17 @@ theorem openSource_nilpotent (f : B.source ⟶ B'.source) (A' : B'.ringedSite) :
 
 /-- The inverse-image open over the divided-power pullback is a prime-local crystalline base. -/
 def pullbackBase : Base.{u} p :=
-  Base.of p T.scheme T.ideal T.quasiCoherent T.dividedPowers T.compatible
+  Base.mk (p := p) T.scheme T.ideal T.quasiCoherent T.dividedPowers T.compatible
     (πT.base ≫ B.toSpec) (openSource B B' f A')
     (sourceToZeroFiber B B' g f hf A' T iDP πT hcart) (openSource_nilpotent B B' f A')
 
 /-- The closed-fibre square for geometric restriction commutes. -/
 theorem restrictionSquare :
     pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed =
-      (pullbackBase B B' g f hf A' T iDP πT hcart).sourceToClosed ≫ πT.zeroFiberMap := sorry
+      (pullbackBase B B' g f hf A' T iDP πT hcart).sourceToClosed ≫ πT.zeroFiberMap := by
+  change pullback.fst f A'.obj.1.source.hom ≫ B.sourceToClosed =
+    sourceToZeroFiber B B' g f hf A' T iDP πT hcart ≫ πT.zeroFiberMap
+  exact (sourceToZeroFiber_comm B B' g f hf A' T iDP πT hcart).symm
 
 /-- Geometric restriction from the crystalline site of the inverse-image open over
 the divided-power pullback to the original crystalline site. -/
@@ -109,9 +148,14 @@ def restriction :
 def sliceThickening (B' : Base.{u} p) (A' : B'.ringedSite) :
     (B'.ringedSite.localization A').carrier ⥤ Over A'.obj.1.thickening where
   obj A := Over.mk A.hom.hom.thickening
-  map k := Over.homMk k.left.hom.thickening sorry
-  map_id := sorry
-  map_comp := sorry
+  map k := Over.homMk k.left.hom.thickening
+    (congrArg (fun h => h.hom.thickening) k.w)
+  map_id := by
+    intro A
+    rfl
+  map_comp := by
+    intro A B C f g
+    rfl
 
 /-- Open covers of a target thickening lift to covers in its crystalline slice. -/
 theorem sliceThickening_isCocontinuous (B' : Base.{u} p) (A' : B'.ringedSite) :
@@ -124,7 +168,10 @@ def evaluationStructureMap (B' : Base.{u} p) (A' : B'.ringedSite) :
         (Scheme.AssociatedModule.bigCommRingedSite .zariski A'.obj.1.thickening).structureSheaf.obj ⟶
       (B'.ringedSite.localization A').structureSheaf.obj where
   app A := 𝟙 _
-  naturality := sorry
+  naturality := by
+    intro A B f
+    simp only [Category.comp_id, Category.id_comp]
+    rfl
 
 /-- Evaluation at a crystalline thickening is induced by actual slice-thickening maps
 followed by the big-to-small Zariski projection. -/
@@ -144,7 +191,7 @@ def evaluation (B' : Base.{u} p) (A' : B'.ringedSite) :
 /-- The evaluation structure map fixes every function on a test thickening. -/
 theorem evaluationStructureMap_app (B' : Base.{u} p) (A' : B'.ringedSite)
     (A : (B'.ringedSite.localization A').carrierᵒᵖ) :
-    (evaluationStructureMap B' A').app A = 𝟙 _ := sorry
+    (evaluationStructureMap B' A').app A = 𝟙 _ := rfl
 
 /-- Evaluation at a crystalline thickening is left exact on module sheaves. -/
 theorem evaluation_preservesFiniteLimits (B' : Base.{u} p) (A' : B'.ringedSite) :

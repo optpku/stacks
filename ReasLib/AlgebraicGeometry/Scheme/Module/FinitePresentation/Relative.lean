@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Restrict
@@ -15,8 +9,8 @@ public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteType
 /-!
 # Relative finite presentation for scheme modules
 
-Relative finite presentation is tested on compatible affine opens by the corresponding
-relative finite-presentation predicate for modules over commutative rings.
+Relative finite presentation requires quasicoherence and is tested on compatible affine opens
+by the corresponding relative finite-presentation predicate for modules over commutative rings.
 -/
 
 @[expose] public section
@@ -32,10 +26,12 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X S : Scheme.{u}}
 
-/-- A scheme module is relatively finitely presented when its sections on every compatible pair
-of affine opens are relatively finitely presented over the induced section-ring map. -/
+/-- A scheme module is relatively finitely presented when it is quasicoherent and its sections
+on every compatible pair of affine opens are relatively finitely presented over the induced
+section-ring map. This is the affine criterion of Stacks, Tag 09T7, for Tag 05H1. -/
 def finitePresentationOver (f : X ⟶ S) [LocallyOfFiniteType f] : ObjectProperty X.Modules :=
   fun F ↦
+    F.IsQuasicoherent ∧
     ∀ ⦃U : X.Opens⦄, IsAffineOpen U →
       ∀ ⦃V : S.Opens⦄, IsAffineOpen V → ∀ e : U ≤ f ⁻¹ᵁ V,
         @Module.FinitePresentationRelativeTo
@@ -47,15 +43,16 @@ abbrev IsFinitePresentationOver (F : X.Modules) (f : X ⟶ S)
     [LocallyOfFiniteType f] : Prop :=
   finitePresentationOver f F
 
-/-- Relative finite presentation is equivalent to the compatible affine-open section criterion.
--/
+/-- Relative finite presentation is equivalent to quasicoherence together with the compatible
+affine-open section criterion. -/
 theorem finitePresentationOver_iff_affineOpenCover (F : X.Modules) (f : X ⟶ S)
     [LocallyOfFiniteType f] :
     F.IsFinitePresentationOver f ↔
+      F.IsQuasicoherent ∧
       ∀ ⦃U : X.Opens⦄, IsAffineOpen U →
         ∀ ⦃V : S.Opens⦄, IsAffineOpen V → ∀ e : U ≤ f ⁻¹ᵁ V,
           @Module.FinitePresentationRelativeTo
-            Γ(S, V) Γ(X, U) Γ(F, U) _ _ (Scheme.Hom.sectionsAlgebra f V U e) _ _ := sorry
+            Γ(S, V) Γ(X, U) Γ(F, U) _ _ (Scheme.Hom.sectionsAlgebra f V U e) _ _ := Iff.rfl
 
 /-- A quasicoherent scheme module is relatively finitely presented exactly when this holds for
 its section modules on suitable nested affine open covers of the target and its inverse images. -/

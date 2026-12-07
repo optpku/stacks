@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -40,7 +34,9 @@ instance toCoconeQ_isIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 /-- The canonical derived comparison from the chosen representative of `f^* NL(Y/Z)` to the
 mapping cocone of `NL(X/Z) ⟶ NL(X/Y)`. -/
 noncomputable def derivedCoconeIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    [LocallyOfType RingHom.IsLocalCompleteIntersection f] :
+    [LocallyOfType RingHom.IsLocalCompleteIntersection f]
+    [h_iso : IsIso (DerivedCategory.Q.map
+      (RingedSpace.NaiveCotangent.transitivity f.toShHom g.toShHom).toCocone)] :
     ((DerivedCategory.Q : (CochainComplex X.toRingedSpace.Modules ℤ) ⥤
         RingedSpace.ModuleDerived X.toRingedSpace).obj
       (Pullback.chosenComplex f.toShHom g.toShHom)) ≅

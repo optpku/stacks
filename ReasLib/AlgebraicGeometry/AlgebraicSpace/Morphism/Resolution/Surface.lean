@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -71,7 +65,7 @@ theorem regularAlteration_tfae (h_dim : dimension Y = 2) :
       [ ∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y),
           IsAlteration f ∧ IsRegular X
       , ∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y), IsResolution f
-      , HasResolutionByNormalizedBlowups Y h_dim
+      , HasResolutionByNormalizedBlowups Y
       , hasFiniteNormalizationNormalCompletions Y ] :=
   sorry
 
@@ -88,7 +82,7 @@ when a resolution by normalized blowups exists. -/
 theorem regularAlteration_iff_normalizedBlowups (h_dim : dimension Y = 2) :
     (∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y),
       IsAlteration f ∧ IsRegular X) ↔
-      HasResolutionByNormalizedBlowups Y h_dim :=
+      HasResolutionByNormalizedBlowups Y :=
   (regularAlteration_tfae Y h_dim).out 0 2
 
 /-- For a two-dimensional integral Noetherian algebraic space, a regular alteration exists exactly

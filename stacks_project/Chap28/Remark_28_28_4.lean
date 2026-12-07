@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample.Associated.Multiplication
@@ -44,8 +38,8 @@ multiplication by an integral twist to the tensor product of the two comparison 
             Scheme.Modules.GradedSections.twistedDegreeZeroIso L G.obj m)
       (F : X.Modules) (hF : F.IsQuasicoherent) (n : ℤ)
       (hLn : (L ^⊗ n).IsQuasicoherent)
-      (hFLn : (F ⊗ L ^⊗ n).IsQuasicoherent)
-      (C : Scheme.Modules.GradedSections.AssociatedTwistedMultiplication L F),
-      Scheme.Modules.pullbackTensorMap f (C.hom n) ≫
+      (hFLn : (F ⊗ L ^⊗ n).IsQuasicoherent),
+      (Scheme.Modules.pullbackTensorMap f
+          ((Scheme.Modules.GradedSections.AssociatedTwistedMultiplication.canonical L F).hom n)) ≫
           e.hom.app ⟨F ⊗ L ^⊗ n, hFLn⟩ =
         e.hom.app ⟨F, hF⟩ ⊗ₘ e.hom.app ⟨L ^⊗ n, hLn⟩)

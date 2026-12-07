@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.ClosedImmersion
@@ -72,7 +66,7 @@ noncomputable def restrictedGlobalClass
       Z (CategoryTheory.ShortComplex.mk ι πE hzero) V'.isFiniteLocallyFree
       (inferInstance : E.IsFiniteLocallyFree) r' rE).toOpens ⊤
     (by simp)
-    (globalClassOfRank delta (i ≫ p) p i rfl W D n)
+    (globalClassOfRankWithDeformation delta (i ≫ p) p i rfl W D n)
 
 /-- `restrictedGlobalClass` is open restriction of the global homogeneous
 virtual-normal class. -/
@@ -90,13 +84,37 @@ theorem restrictedGlobalClass_def
           Z (CategoryTheory.ShortComplex.mk ι πE hzero) V'.isFiniteLocallyFree
           (inferInstance : E.IsFiniteLocallyFree) r' rE).toOpens ⊤
         (by simp)
-        (globalClassOfRank delta (i ≫ p) p i rfl W D n) := rfl
+        (globalClassOfRankWithDeformation delta (i ≫ p) p i rfl W D n) := rfl
+
+/-- The canonical restriction of a homogeneous virtual-normal class to a joint rank locus. -/
+noncomputable def canonicalRestrictedGlobalClass
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (i : Z ⟶ X) [IsClosedImmersion i] (V' V W : VirtualNormalBundle i)
+    (E : Z.Modules) (ι : V'.module ⟶ V.module) (πE : V.module ⟶ E)
+    (hzero : ι ≫ πE = 0) [E.IsFiniteLocallyFree]
+    (r' rE n : ℕ) :
+    BivariantClass delta (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ) :=
+  restrictedGlobalClass delta p i V' V W E ι πE hzero
+    (ClosedDeformation.canonicalClosedDeformation (i ≫ p) p i rfl W) r' rE n
+
+/-- Definitional computation rule for the canonical joint-rank restriction. -/
+theorem canonicalRestrictedGlobalClass_def
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (i : Z ⟶ X) [IsClosedImmersion i] (V' V W : VirtualNormalBundle i)
+    (E : Z.Modules) (ι : V'.module ⟶ V.module) (πE : V.module ⟶ E)
+    (hzero : ι ≫ πE = 0) [E.IsFiniteLocallyFree]
+    (r' rE n : ℕ) :
+    canonicalRestrictedGlobalClass delta p i V' V W E ι πE hzero r' rE n =
+      restrictedGlobalClass delta p i V' V W E ι πE hzero
+        (ClosedDeformation.canonicalClosedDeformation (i ≫ p) p i rfl W) r' rE n := rfl
 
 /-- For a short exact sequence `0 ⟶ V'.module ⟶ V.module ⟶ E ⟶ 0`
 whose dual inclusion factors the virtual-normal quotient map, the virtual-normal class
 of `V` is the composition of the top Chern class of `E` with that of `V'`, on every
 joint rank locus. -/
-theorem closedClass_eq_topChern_comp
+theorem closedClassWithDeformation_eq_topChern_comp
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (i : Z ⟶ X) [IsClosedImmersion i]
@@ -107,12 +125,8 @@ theorem closedClass_eq_topChern_comp
     (hfactor : V.map = Scheme.Modules.dualMap ι ≫ V'.map)
     (D' : ClosedDeformation (i ≫ p) p i rfl V')
     (D : ClosedDeformation (i ≫ p) p i rfl V) (r' rE : ℕ) :
-    @DirectSum.of ℕ
-        (fun n : ℕ ↦ BivariantClass delta
+    DirectSum.of (fun n : ℕ ↦ BivariantClass delta
           (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ))
-        (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-          (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ)).toAddCommMonoid)
-        inferInstance
         (r' + rE)
         (restrictedGlobalClass delta p i V' V V E ι πE hzero D r' rE (r' + rE)) =
       BivariantClass.Nonnegative.castHom delta
@@ -122,28 +136,57 @@ theorem closedClass_eq_topChern_comp
             S (Over.mk (i ≫ p)) (CategoryTheory.ShortComplex.mk ι πE hzero)
             V'.isFiniteLocallyFree (inferInstance : E.IsFiniteLocallyFree) r' rE))
           (rankPairHom p i V' V E ι πE hzero r' rE)
-          (@DirectSum.of ℕ
-            (fun n : ℕ ↦ BivariantClass delta
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
               (𝟙 (@rankPairOver
                 S (Over.mk (i ≫ p)) (CategoryTheory.ShortComplex.mk ι πE hzero)
                 V'.isFiniteLocallyFree (inferInstance : E.IsFiniteLocallyFree) r' rE))
-              (n : ℤ))
-            (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-              (𝟙 (@rankPairOver
-                S (Over.mk (i ≫ p)) (CategoryTheory.ShortComplex.mk ι πE hzero)
-                V'.isFiniteLocallyFree (inferInstance : E.IsFiniteLocallyFree) r' rE)) (n : ℤ)).toAddCommMonoid)
-            inferInstance rE
+              (n : ℤ)) rE
             (@rankPairTopChern
               S _ delta _ (Over.mk (i ≫ p)) _ (ChernClass.Theory.canonical delta (i ≫ p))
               (CategoryTheory.ShortComplex.mk ι πE hzero) V'.isFiniteLocallyFree
               (inferInstance : E.IsFiniteLocallyFree) r' rE))
-          (@DirectSum.of ℕ
-            (fun n : ℕ ↦ BivariantClass delta
-              (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ))
-            (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-              (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ)).toAddCommMonoid)
-            inferInstance r'
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ)) r'
             (restrictedGlobalClass delta p i V' V V' E ι πE hzero D' r' rE r'))) := sorry
+
+/-- Top-Chern composition for the canonical Rees deformation. -/
+theorem closedClass_eq_topChern_comp_canonical
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (i : Z ⟶ X) [IsClosedImmersion i]
+    (V' V : VirtualNormalBundle i) (E : Z.Modules)
+    (ι : V'.module ⟶ V.module) (πE : V.module ⟶ E) (hzero : ι ≫ πE = 0)
+    [E.IsFiniteLocallyFree]
+    (hshort : (CategoryTheory.ShortComplex.mk ι πE hzero).ShortExact)
+    (hfactor : V.map = Scheme.Modules.dualMap ι ≫ V'.map)
+    (r' rE : ℕ) :
+    DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+          (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ))
+        (r' + rE)
+        (canonicalRestrictedGlobalClass delta p i V' V V E ι πE hzero r' rE (r' + rE)) =
+      BivariantClass.Nonnegative.castHom delta
+        (CategoryTheory.Category.id_comp (rankPairHom p i V' V E ι πE hzero r' rE))
+        (BivariantClass.Nonnegative.comp delta
+          (𝟙 (@rankPairOver
+            S (Over.mk (i ≫ p)) (CategoryTheory.ShortComplex.mk ι πE hzero)
+            V'.isFiniteLocallyFree (inferInstance : E.IsFiniteLocallyFree) r' rE))
+          (rankPairHom p i V' V E ι πE hzero r' rE)
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (𝟙 (@rankPairOver
+                S (Over.mk (i ≫ p)) (CategoryTheory.ShortComplex.mk ι πE hzero)
+                V'.isFiniteLocallyFree (inferInstance : E.IsFiniteLocallyFree) r' rE))
+              (n : ℤ)) rE
+            (@rankPairTopChern
+              S _ delta _ (Over.mk (i ≫ p)) _ (ChernClass.Theory.canonical delta (i ≫ p))
+              (CategoryTheory.ShortComplex.mk ι πE hzero) V'.isFiniteLocallyFree
+              (inferInstance : E.IsFiniteLocallyFree) r' rE))
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (rankPairHom p i V' V E ι πE hzero r' rE) (n : ℤ)) r'
+            (canonicalRestrictedGlobalClass delta p i V' V V' E ι πE hzero r' rE r'))) := by
+  simpa only [canonicalRestrictedGlobalClass] using
+    (closedClassWithDeformation_eq_topChern_comp delta p i V' V E ι πE hzero hshort hfactor
+      (ClosedDeformation.canonicalClosedDeformation (i ≫ p) p i rfl V')
+      (ClosedDeformation.canonicalClosedDeformation (i ≫ p) p i rfl V) r' rE)
 
 end ShortExact
 end VirtualNormalBundle

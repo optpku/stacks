@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Object
@@ -113,7 +107,7 @@ theorem crystallineTrivialFunctor_oneSidedInverse (p : ℕ) [Fact (Nat.Prime p)]
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))) :
     Nonempty ((crystallineTrivialFunctor p S I γ h_compatible s X x₀ h_p) ⋙
-      crystallineForgetful S I γ h_compatible s X x₀ h_p ≅ 𝟭 (Over X)) := by
+      crystallineForgetful S I γ h_compatible X x₀ ≅ 𝟭 (Over X)) := by
   refine ⟨NatIso.ofComponents (fun U ↦ Iso.refl U) ?_⟩
   intro U V φ
   change φ ≫ 𝟙 V = 𝟙 U ≫ φ
@@ -132,7 +126,7 @@ theorem crystallineTrivialFunctor_leftAdjoint (p : ℕ) [Fact (Nat.Prime p)]
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))) :
     Nonempty (crystallineTrivialFunctor p S I γ h_compatible s X x₀ h_p ⊣
-      crystallineForgetful S I γ h_compatible s X x₀ h_p) := by
+      crystallineForgetful S I γ h_compatible X x₀) := by
   refine ⟨Adjunction.mkOfHomEquiv
     { homEquiv := fun U T ↦
         { toFun := fun f ↦ f.source

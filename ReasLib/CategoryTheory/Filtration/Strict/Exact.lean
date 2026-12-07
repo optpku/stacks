@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
@@ -32,10 +26,10 @@ universe v u
 
 namespace CategoryTheory.ShortComplex
 
-open FilteredObject FilteredObject.Hom
+open DecreasingFilteredObject DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {S : ShortComplex (FilteredObject C)}
+variable {S : ShortComplex (DecreasingFilteredObject C)}
 
 namespace Filtered
 
@@ -192,7 +186,7 @@ private theorem strict_g_of_quotients
 private theorem exact_underlying_of_stages
     (hX₁fin : S.X₁.IsFinite) (hX₂fin : S.X₂.IsFinite)
     (hstage : ∀ p : ℤ, (S.map (Stage.functor p)).Exact) :
-    (S.map FilteredObject.forget).Exact := by
+    (S.map DecreasingFilteredObject.forget).Exact := by
   obtain ⟨n₁, m₁, hn₁, hm₁⟩ := hX₁fin
   obtain ⟨n₂, m₂, hn₂, hm₂⟩ := hX₂fin
   let p := min n₁ n₂
@@ -278,29 +272,29 @@ theorem exact_quotient
     (S.map (quotientFunctor p)).Exact := by
   have step (p : ℤ) (hs : (S.map (quotientFunctor p)).Exact) :
       (S.map (quotientFunctor (p + 1))).Exact := by
-    let i (X : FilteredObject C) : X.gradedPiece p ⟶ X.quotient (p + 1) :=
+    let i (X : DecreasingFilteredObject C) : X.gradedPiece p ⟶ X.quotient (p + 1) :=
       cokernel.map (X.filtration.succInclusion p) (X.filtration.stage (p + 1)).arrow
         (𝟙 _) (X.filtration.stage p).arrow
         (by rw [DecreasingFiltration.succInclusion_arrow, Category.id_comp])
-    let q (X : FilteredObject C) : X.quotient (p + 1) ⟶ X.quotient p :=
+    let q (X : DecreasingFilteredObject C) : X.quotient (p + 1) ⟶ X.quotient p :=
       cokernel.map (X.filtration.stage (p + 1)).arrow (X.filtration.stage p).arrow
         (X.filtration.succInclusion p) (𝟙 _)
         (by rw [DecreasingFiltration.succInclusion_arrow, Category.comp_id])
-    have w (X : FilteredObject C) : i X ≫ q X = 0 := by
+    have w (X : DecreasingFilteredObject C) : i X ≫ q X = 0 := by
       apply (cancel_epi (cokernel.π (X.filtration.succInclusion p))).1
       simp only [i, q, cokernel.π_desc_assoc, cokernel.π_desc, Category.assoc, Category.id_comp,
         cokernel.condition, comp_zero]
-    have row (X : FilteredObject C) : (ShortComplex.mk (i X) (q X) (w X)).ShortExact := by
+    have row (X : DecreasingFilteredObject C) : (ShortComplex.mk (i X) (q X) (w X)).ShortExact := by
       exact cokernel_extension_shortExact (X.filtration.succInclusion p)
         (X.filtration.stage p).arrow (X.filtration.stage (p + 1)).arrow
         (DecreasingFiltration.succInclusion_arrow X.filtration p)
-    have hi {X Y : FilteredObject C} (f : X ⟶ Y) :
+    have hi {X Y : DecreasingFilteredObject C} (f : X ⟶ Y) :
         i X ≫ f.quotientMap (p + 1) = f.gradedPieceMap p ≫ i Y := by
       apply (cancel_epi (cokernel.π (X.filtration.succInclusion p))).1
       simp only [i, Hom.gradedPieceMap, Hom.quotientMap, cokernel.π_desc_assoc,
         cokernel.π_desc, Category.assoc]
       rw [← Category.assoc (f.stageMap p), f.stageMap_arrow p, Category.assoc]
-    have hq {X Y : FilteredObject C} (f : X ⟶ Y) :
+    have hq {X Y : DecreasingFilteredObject C} (f : X ⟶ Y) :
         q X ≫ f.quotientMap p = f.quotientMap (p + 1) ≫ q Y := by
       apply (cancel_epi (cokernel.π (X.filtration.stage (p + 1)).arrow)).1
       simp only [q, Hom.quotientMap, cokernel.π_desc_assoc, cokernel.π_desc,
@@ -346,7 +340,7 @@ complex. -/
 theorem exact_underlying
     (hX₁fin : S.X₁.IsFinite) (hX₂fin : S.X₂.IsFinite) (hX₃fin : S.X₃.IsFinite)
     (hgr : (S.map associatedGradedFunctor).Exact) :
-    (S.map FilteredObject.forget).Exact :=
+    (S.map DecreasingFilteredObject.forget).Exact :=
   exact_underlying_of_stages hX₁fin hX₂fin (exact_stage hX₁fin hX₂fin hX₃fin hgr)
 
 end AssociatedGraded
@@ -356,7 +350,7 @@ namespace Exact
 /-- Exactness on every stage together with underlying exactness forces the first differential to
 be strict. -/
 theorem strict_f_of_stage
-    (hunder : (S.map FilteredObject.forget).Exact)
+    (hunder : (S.map DecreasingFilteredObject.forget).Exact)
     (hstage : ∀ p : ℤ, (S.map (Stage.functor p)).Exact) : Strict S.f :=
   strict_f_of_stages hstage
 

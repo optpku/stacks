@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Internal.Module
@@ -41,22 +35,24 @@ noncomputable def algebraMon (A : Type u) [Ring A] [Algebra R A] :
 /-- The carrier of `algebraMon A` is the `R`-module underlying `A`. -/
 @[simp]
 theorem algebraMon_X (A : Type u) [Ring A] [Algebra R A] :
-    (algebraMon (R := R) A).X = ModuleCat.of R A := sorry
+    (algebraMon (R := R) A).X = ModuleCat.of R A := rfl
 
 /-- The unit of `algebraMon A` is the algebra map from `R`. -/
 @[simp]
 theorem algebraMon_one_apply (A : Type u) [Ring A] [Algebra R A] (r : R) :
-    (algebraMon (R := R) A).mon.one r = algebraMap R A r := sorry
+    (algebraMon (R := R) A).mon.one r = algebraMap R A r := rfl
 
 /-- Multiplication in `algebraMon A` is multiplication in `A`. -/
 @[simp]
 theorem algebraMon_mul_tmul (A : Type u) [Ring A] [Algebra R A] (a b : A) :
-    (algebraMon (R := R) A).mon.mul (a ⊗ₜ[R] b) = a * b := sorry
+    (algebraMon (R := R) A).mon.mul (a ⊗ₜ[R] b) = a * b := by
+  rfl
 
 /-- The base ring, regarded as an algebra over itself, gives the tensor-unit monoid. -/
 @[simp]
 theorem algebraMon_self :
-    algebraMon (R := R) R = Mon.trivial (ModuleCat.{u} R) := sorry
+    algebraMon (R := R) R = Mon.trivial (ModuleCat.{u} R) := by
+  rfl
 
 namespace ToBimod
 
@@ -72,7 +68,8 @@ def leftAction [Module A N] [IsScalarTower R A N] :
 /-- The categorical left action evaluates as the original scalar action. -/
 @[simp]
 theorem leftAction_tmul [Module A N] [IsScalarTower R A N] (a : A) (n : N) :
-    leftAction (R := R) (A := A) (N := N) (a ⊗ₜ[R] n) = a • n := sorry
+    leftAction (R := R) (A := A) (N := N) (a ⊗ₜ[R] n) = a • n := by
+  rfl
 
 /-- The categorical right action associated to an ordinary right algebra action. -/
 def rightAction [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] :
@@ -84,13 +81,20 @@ def rightAction [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] :
 /-- The categorical right action evaluates as the original opposite-algebra scalar action. -/
 @[simp]
 theorem rightAction_tmul [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] (n : N) (b : B) :
-    rightAction (R := R) (B := B) (N := N) (n ⊗ₜ[R] b) = MulOpposite.op b • n := sorry
+    rightAction (R := R) (B := B) (N := N) (n ⊗ₜ[R] b) = MulOpposite.op b • n := by
+  rfl
 
 /-- The concrete left action is unital as a `ModuleCat` action. -/
 theorem one_actLeft [Module A N] [IsScalarTower R A N] :
     ((algebraMon (R := R) A).mon.one ▷ ModuleCat.of R N) ≫
         leftAction (R := R) (A := A) (N := N) =
-      (λ_ (ModuleCat.of R N)).hom := sorry
+      (λ_ (ModuleCat.of R N)).hom := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro r n
+  change R at r
+  change N at n
+  change algebraMap R A (r : R) • (n : N) = r • n
+  exact algebraMap_smul A r n
 
 /-- The concrete left action is associative as a `ModuleCat` action. -/
 theorem left_assoc [Module A N] [IsScalarTower R A N] :
@@ -98,13 +102,26 @@ theorem left_assoc [Module A N] [IsScalarTower R A N] :
         leftAction (R := R) (A := A) (N := N) =
       (α_ (ModuleCat.of R A) (ModuleCat.of R A) (ModuleCat.of R N)).hom ≫
         (ModuleCat.of R A ◁ leftAction (R := R) (A := A) (N := N)) ≫
-          leftAction (R := R) (A := A) (N := N) := sorry
+          leftAction (R := R) (A := A) (N := N) := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro a a' n
+  change A at a a'
+  change N at n
+  change ((a : A) * (a' : A)) • (n : N) = a • (a' • n)
+  exact mul_smul a a' n
 
 /-- The concrete right action is unital as a `ModuleCat` action. -/
 theorem actRight_one [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] :
     (ModuleCat.of R N ◁ (algebraMon (R := R) B).mon.one) ≫
         rightAction (R := R) (B := B) (N := N) =
-      (ρ_ (ModuleCat.of R N)).hom := sorry
+      (ρ_ (ModuleCat.of R N)).hom := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro n r
+  change N at n
+  change R at r
+  change MulOpposite.op (algebraMap R B (r : R)) • (n : N) = r • n
+  rw [← MulOpposite.algebraMap_apply]
+  exact algebraMap_smul Bᵐᵒᵖ r n
 
 /-- The concrete right action is associative as a `ModuleCat` action. -/
 theorem right_assoc [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] :
@@ -112,7 +129,14 @@ theorem right_assoc [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N] :
         rightAction (R := R) (B := B) (N := N) =
       (α_ (ModuleCat.of R N) (ModuleCat.of R B) (ModuleCat.of R B)).inv ≫
         (rightAction (R := R) (B := B) (N := N) ▷ ModuleCat.of R B) ≫
-          rightAction (R := R) (B := B) (N := N) := sorry
+          rightAction (R := R) (B := B) (N := N) := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃
+  intro n b b'
+  change N at n
+  change B at b b'
+  change MulOpposite.op ((b : B) * (b' : B)) • (n : N) =
+    MulOpposite.op b' • (MulOpposite.op b • n)
+  rw [MulOpposite.op_mul, mul_smul]
 
 /-- Commuting ordinary scalar actions give the middle associativity law for `Bimod`. -/
 theorem middle_assoc [Module A N] [Module Bᵐᵒᵖ N]
@@ -121,7 +145,15 @@ theorem middle_assoc [Module A N] [Module Bᵐᵒᵖ N]
         rightAction (R := R) (B := B) (N := N) =
       (α_ (ModuleCat.of R A) (ModuleCat.of R N) (ModuleCat.of R B)).hom ≫
         (ModuleCat.of R A ◁ rightAction (R := R) (B := B) (N := N)) ≫
-          leftAction (R := R) (A := A) (N := N) := sorry
+          leftAction (R := R) (A := A) (N := N) := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro a n b
+  change A at a
+  change N at n
+  change B at b
+  change MulOpposite.op (b : B) • ((a : A) • (n : N)) =
+    a • (MulOpposite.op b • n)
+  exact (smul_comm a (MulOpposite.op b) n).symm
 
 end ToBimod
 
@@ -146,21 +178,21 @@ def toBimod (N : Type u) [AddCommGroup N] [Module R N] [Module A N] [Module Bᵐ
 @[simp]
 theorem toBimod_X [AddCommGroup N] [Module R N] [Module A N] [Module Bᵐᵒᵖ N]
     [IsScalarTower R A N] [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass A Bᵐᵒᵖ N] :
-    (toBimod (R := R) (A := A) (B := B) N).X = ModuleCat.of R N := sorry
+    (toBimod (R := R) (A := A) (B := B) N).X = ModuleCat.of R N := rfl
 
 /-- The left action of `toBimod` is the action induced by the original `A`-module. -/
 @[simp]
 theorem toBimod_actLeft [AddCommGroup N] [Module R N] [Module A N] [Module Bᵐᵒᵖ N]
     [IsScalarTower R A N] [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass A Bᵐᵒᵖ N] :
     (toBimod (R := R) (A := A) (B := B) N).actLeft =
-      ToBimod.leftAction (R := R) (A := A) (N := N) := sorry
+      ToBimod.leftAction (R := R) (A := A) (N := N) := rfl
 
 /-- The right action of `toBimod` is the action induced by the original right `B`-module. -/
 @[simp]
 theorem toBimod_actRight [AddCommGroup N] [Module R N] [Module A N] [Module Bᵐᵒᵖ N]
     [IsScalarTower R A N] [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass A Bᵐᵒᵖ N] :
     (toBimod (R := R) (A := A) (B := B) N).actRight =
-      ToBimod.rightAction (R := R) (B := B) (N := N) := sorry
+      ToBimod.rightAction (R := R) (B := B) (N := N) := rfl
 
 /-- An ordinary right `A`-module as a right module over `algebraMon A`. -/
 @[stacks 09LN "ordinary right module as a categorical module object"]
@@ -173,14 +205,14 @@ def toRightModule (N : Type u) [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ 
 @[simp]
 theorem toRightModule_X [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N]
     [IsScalarTower R Aᵐᵒᵖ N] :
-    (toRightModule (R := R) (A := A) N).X = ModuleCat.of R N := sorry
+    (toRightModule (R := R) (A := A) N).X = ModuleCat.of R N := rfl
 
 /-- The action of `toRightModule` is the categorical form of the original right action. -/
 @[simp]
 theorem toRightModule_actRight [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N]
     [IsScalarTower R Aᵐᵒᵖ N] :
     (toRightModule (R := R) (A := A) N).actRight =
-      ToBimod.rightAction (R := R) (B := A) (N := N) := sorry
+      ToBimod.rightAction (R := R) (B := A) (N := N) := rfl
 
 namespace ToRightModule
 
@@ -194,29 +226,45 @@ variable [IsScalarTower R Aᵐᵒᵖ N']
 def map (f : N →ₗ[Aᵐᵒᵖ] N') :
     toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N' where
   hom := ModuleCat.ofHom (f.restrictScalars R)
-  left_act_hom := sorry
-  right_act_hom := sorry
+  left_act_hom := by
+    apply ModuleCat.MonoidalCategory.tensor_ext
+    intro r n
+    change R at r
+    change N at n
+    change f ((r : R) • (n : N)) = r • f n
+    exact (f.restrictScalars R).map_smul r n
+  right_act_hom := by
+    apply ModuleCat.MonoidalCategory.tensor_ext
+    intro n a
+    change N at n
+    change A at a
+    change f (MulOpposite.op (a : A) • (n : N)) = MulOpposite.op a • f n
+    exact f.map_smul _ _
 
 /-- The underlying categorical map is restriction of scalars to `R`. -/
 @[simp]
 theorem map_hom (f : N →ₗ[Aᵐᵒᵖ] N') :
-    (map (R := R) f).hom = ModuleCat.ofHom (f.restrictScalars R) := sorry
+    (map (R := R) f).hom = ModuleCat.ofHom (f.restrictScalars R) := rfl
 
 /-- The categorical right-module bridge preserves evaluation. -/
 @[simp]
-theorem map_apply (f : N →ₗ[Aᵐᵒᵖ] N') (n : N) : (map (R := R) f).hom n = f n := sorry
+theorem map_apply (f : N →ₗ[Aᵐᵒᵖ] N') (n : N) : (map (R := R) f).hom n = f n := rfl
 
 /-- The categorical right-module bridge preserves identity maps. -/
 @[simp]
 theorem map_id :
-    map (R := R) (LinearMap.id : N →ₗ[Aᵐᵒᵖ] N) = 𝟙 (toRightModule (R := R) (A := A) N) := sorry
+    map (R := R) (LinearMap.id : N →ₗ[Aᵐᵒᵖ] N) = 𝟙 (toRightModule (R := R) (A := A) N) := by
+  ext
+  rfl
 
 /-- The categorical right-module bridge preserves composition. -/
 @[simp]
 theorem map_comp
     [AddCommGroup N''] [Module R N''] [Module Aᵐᵒᵖ N''] [IsScalarTower R Aᵐᵒᵖ N'']
     (f : N →ₗ[Aᵐᵒᵖ] N') (g : N' →ₗ[Aᵐᵒᵖ] N'') :
-    map (R := R) (g.comp f) = map (R := R) f ≫ map (R := R) g := sorry
+    map (R := R) (g.comp f) = map (R := R) f ≫ map (R := R) g := by
+  ext
+  rfl
 
 namespace OfHom
 
@@ -226,7 +274,10 @@ variable (f : toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A :=
 def moduleHom : N →ₗ[R] N' := f.hom.hom
 
 /-- The underlying map of a categorical right-module morphism preserves the right action. -/
-theorem map_smul (a : Aᵐᵒᵖ) (n : N) : moduleHom f (a • n) = a • moduleHom f n := sorry
+theorem map_smul (a : Aᵐᵒᵖ) (n : N) : moduleHom f (a • n) = a • moduleHom f n := by
+  have h := congrArg (fun g => g (n ⊗ₜ[R] a.unop)) f.right_act_hom
+  change moduleHom f (a • n) = a • moduleHom f n at h
+  exact h
 
 end OfHom
 
@@ -242,7 +293,7 @@ def ofHom
 @[simp]
 theorem ofHom_apply
     (f : toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N')
-    (n : N) : ofHom f n = f.hom n := sorry
+    (n : N) : ofHom f n = f.hom n := rfl
 
 /-- Ordinary right-linear maps and morphisms of their categorical modules are equivalent. -/
 @[stacks 09LN "ordinary and categorical right-module morphisms"]
@@ -251,34 +302,46 @@ def homEquiv :
       (toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N') where
   toFun := map (R := R)
   invFun := ofHom
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro f
+    ext n
+    rfl
+  right_inv := by
+    intro f
+    ext
+    rfl
 
 /-- Applying `homEquiv` is the ordinary-to-categorical map conversion. -/
 @[simp]
-theorem homEquiv_apply (f : N →ₗ[Aᵐᵒᵖ] N') : homEquiv (R := R) f = map (R := R) f := sorry
+theorem homEquiv_apply (f : N →ₗ[Aᵐᵒᵖ] N') : homEquiv (R := R) f = map (R := R) f := rfl
 
 /-- Applying the inverse of `homEquiv` recovers the underlying ordinary right-linear map. -/
 @[simp]
 theorem homEquiv_symm_apply
     (f : toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N') :
-    (homEquiv (R := R)).symm f = ofHom f := sorry
+    (homEquiv (R := R)).symm f = ofHom f := rfl
 
 /-- Internalizing a right-linear map and recovering it returns the original map. -/
 @[simp]
-theorem ofHom_map (f : N →ₗ[Aᵐᵒᵖ] N') : ofHom (map (R := R) f) = f := sorry
+theorem ofHom_map (f : N →ₗ[Aᵐᵒᵖ] N') : ofHom (map (R := R) f) = f := by
+  ext n
+  rfl
 
 /-- Recovering and then internalizing a categorical right-module morphism returns it. -/
 @[simp]
 theorem map_ofHom
     (f : toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N') :
-    map (R := R) (ofHom f) = f := sorry
+    map (R := R) (ofHom f) = f := by
+  ext
+  rfl
 
 /-- Recovering the categorical identity gives the ordinary identity linear map. -/
 @[simp]
 theorem ofHom_id :
     ofHom (𝟙 (toRightModule (R := R) (A := A) N)) =
-      (LinearMap.id : N →ₗ[Aᵐᵒᵖ] N) := sorry
+      (LinearMap.id : N →ₗ[Aᵐᵒᵖ] N) := by
+  ext n
+  rfl
 
 /-- Recovering a categorical composite gives the composite ordinary right-linear map. -/
 @[simp]
@@ -286,7 +349,9 @@ theorem ofHom_comp
     [AddCommGroup N''] [Module R N''] [Module Aᵐᵒᵖ N''] [IsScalarTower R Aᵐᵒᵖ N'']
     (f : toRightModule (R := R) (A := A) N ⟶ toRightModule (R := R) (A := A) N')
     (g : toRightModule (R := R) (A := A) N' ⟶ toRightModule (R := R) (A := A) N'') :
-    ofHom (f ≫ g) = (ofHom g).comp (ofHom f) := sorry
+    ofHom (f ≫ g) = (ofHom g).comp (ofHom f) := by
+  ext n
+  rfl
 
 end ToRightModule
 
@@ -296,7 +361,9 @@ namespace ToLeftModule
 theorem actRight_one (N : Type u) [AddCommGroup N] [Module R N] :
     (ModuleCat.of R N ◁ (Mon.trivial (ModuleCat R)).mon.one) ≫
         (ρ_ (ModuleCat.of R N)).hom =
-      (ρ_ (ModuleCat.of R N)).hom := sorry
+      (ρ_ (ModuleCat.of R N)).hom := by
+  change (ModuleCat.of R N ◁ 𝟙 (𝟙_ (ModuleCat R))) ≫ _ = _
+  rw [whiskerLeft_id, Category.id_comp]
 
 /-- The tensor-unit right action satisfies the right associativity law. -/
 theorem right_assoc (N : Type u) [AddCommGroup N] [Module R N] :
@@ -305,7 +372,13 @@ theorem right_assoc (N : Type u) [AddCommGroup N] [Module R N] :
       (α_ (ModuleCat.of R N) (Mon.trivial (ModuleCat R)).X
         (Mon.trivial (ModuleCat R)).X).inv ≫
         ((ρ_ (ModuleCat.of R N)).hom ▷ (Mon.trivial (ModuleCat R)).X) ≫
-          (ρ_ (ModuleCat.of R N)).hom := sorry
+          (ρ_ (ModuleCat.of R N)).hom := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃
+  intro n r s
+  change N at n
+  change R at r s
+  change ((r : R) * (s : R)) • (n : N) = s • (r • n)
+  rw [mul_smul, smul_comm]
 
 /-- The concrete left action commutes with the tensor-unit right action. -/
 theorem middle_assoc (N : Type u) [AddCommGroup N] [Module R N] [Module A N]
@@ -315,7 +388,14 @@ theorem middle_assoc (N : Type u) [AddCommGroup N] [Module R N] [Module A N]
       (α_ (algebraMon (R := R) A).X (ModuleCat.of R N)
         (Mon.trivial (ModuleCat R)).X).hom ≫
         ((algebraMon (R := R) A).X ◁ (ρ_ (ModuleCat.of R N)).hom) ≫
-          ToBimod.leftAction (R := R) (A := A) (N := N) := sorry
+          ToBimod.leftAction (R := R) (A := A) (N := N) := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro a n r
+  change A at a
+  change N at n
+  change R at r
+  change (r : R) • ((a : A) • (n : N)) = a • (r • n)
+  exact smul_comm r a n
 
 end ToLeftModule
 
@@ -336,14 +416,14 @@ def toLeftModule (N : Type u) [AddCommGroup N] [Module R N] [Module A N]
 /-- The carrier of the categorical left module associated to `N` is `N` as an `R`-module. -/
 @[simp]
 theorem toLeftModule_X [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N] :
-    (toLeftModule (R := R) (A := A) N).X = ModuleCat.of R N := sorry
+    (toLeftModule (R := R) (A := A) N).X = ModuleCat.of R N := rfl
 
 /-- The action of `toLeftModule` is the categorical form of the original left action. -/
 @[simp]
 theorem toLeftModule_actLeft [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] :
     (toLeftModule (R := R) (A := A) N).actLeft =
-      ToBimod.leftAction (R := R) (A := A) (N := N) := sorry
+      ToBimod.leftAction (R := R) (A := A) (N := N) := rfl
 
 namespace ToLeftModule
 
@@ -355,28 +435,44 @@ variable [AddCommGroup N'] [Module R N'] [Module A N'] [IsScalarTower R A N']
 def map (f : N →ₗ[A] N') :
     toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N' where
   hom := ModuleCat.ofHom (f.restrictScalars R)
-  left_act_hom := sorry
-  right_act_hom := sorry
+  left_act_hom := by
+    apply ModuleCat.MonoidalCategory.tensor_ext
+    intro a n
+    change A at a
+    change N at n
+    change f ((a : A) • (n : N)) = a • f n
+    exact f.map_smul a n
+  right_act_hom := by
+    apply ModuleCat.MonoidalCategory.tensor_ext
+    intro n r
+    change N at n
+    change R at r
+    change f ((r : R) • (n : N)) = r • f n
+    exact (f.restrictScalars R).map_smul r n
 
 /-- The underlying categorical map is restriction of scalars to `R`. -/
 @[simp]
 theorem map_hom (f : N →ₗ[A] N') :
-    (map (R := R) f).hom = ModuleCat.ofHom (f.restrictScalars R) := sorry
+    (map (R := R) f).hom = ModuleCat.ofHom (f.restrictScalars R) := rfl
 
 /-- The categorical left-module bridge preserves evaluation. -/
 @[simp]
-theorem map_apply (f : N →ₗ[A] N') (n : N) : (map (R := R) f).hom n = f n := sorry
+theorem map_apply (f : N →ₗ[A] N') (n : N) : (map (R := R) f).hom n = f n := rfl
 
 /-- The categorical left-module bridge preserves identity maps. -/
 @[simp]
 theorem map_id :
-    map (R := R) (LinearMap.id : N →ₗ[A] N) = 𝟙 (toLeftModule (R := R) (A := A) N) := sorry
+    map (R := R) (LinearMap.id : N →ₗ[A] N) = 𝟙 (toLeftModule (R := R) (A := A) N) := by
+  ext
+  rfl
 
 /-- The categorical left-module bridge preserves composition. -/
 @[simp]
 theorem map_comp [AddCommGroup N''] [Module R N''] [Module A N''] [IsScalarTower R A N'']
     (f : N →ₗ[A] N') (g : N' →ₗ[A] N'') :
-    map (R := R) (g.comp f) = map (R := R) f ≫ map (R := R) g := sorry
+    map (R := R) (g.comp f) = map (R := R) f ≫ map (R := R) g := by
+  ext
+  rfl
 
 namespace OfHom
 
@@ -386,8 +482,10 @@ variable (f : toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A
 def moduleHom : N →ₗ[R] N' := f.hom.hom
 
 /-- The underlying map of a categorical left-module morphism preserves the left action. -/
-theorem map_smul (a : A) (n : N) : moduleHom f (a • n) = a • moduleHom f n := sorry
-
+theorem map_smul (a : A) (n : N) : moduleHom f (a • n) = a • moduleHom f n := by
+  have h := congrArg (fun g => g (a ⊗ₜ[R] n)) f.left_act_hom
+  change moduleHom f (a • n) = a • moduleHom f n at h
+  exact h
 end OfHom
 
 /-- Recover the ordinary left-linear map underlying a categorical left-module morphism. -/
@@ -402,7 +500,7 @@ def ofHom
 @[simp]
 theorem ofHom_apply
     (f : toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N')
-    (n : N) : ofHom f n = f.hom n := sorry
+    (n : N) : ofHom f n = f.hom n := rfl
 
 /-- Ordinary left-linear maps and morphisms of their categorical modules are equivalent. -/
 @[stacks 09LN "ordinary and categorical left-module morphisms"]
@@ -411,41 +509,55 @@ def homEquiv :
       (toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N') where
   toFun := map (R := R)
   invFun := ofHom
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro f
+    ext n
+    rfl
+  right_inv := by
+    intro f
+    ext
+    rfl
 
 /-- Applying `homEquiv` is the ordinary-to-categorical map conversion. -/
 @[simp]
-theorem homEquiv_apply (f : N →ₗ[A] N') : homEquiv (R := R) f = map (R := R) f := sorry
+theorem homEquiv_apply (f : N →ₗ[A] N') : homEquiv (R := R) f = map (R := R) f := rfl
 
 /-- Applying the inverse of `homEquiv` recovers the underlying ordinary left-linear map. -/
 @[simp]
 theorem homEquiv_symm_apply
     (f : toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N') :
-    (homEquiv (R := R)).symm f = ofHom f := sorry
+    (homEquiv (R := R)).symm f = ofHom f := rfl
 
 /-- Internalizing a left-linear map and recovering it returns the original map. -/
 @[simp]
-theorem ofHom_map (f : N →ₗ[A] N') : ofHom (map (R := R) f) = f := sorry
+theorem ofHom_map (f : N →ₗ[A] N') : ofHom (map (R := R) f) = f := by
+  ext n
+  rfl
 
 /-- Recovering and then internalizing a categorical left-module morphism returns it. -/
 @[simp]
 theorem map_ofHom
     (f : toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N') :
-    map (R := R) (ofHom f) = f := sorry
+    map (R := R) (ofHom f) = f := by
+  ext
+  rfl
 
 /-- Recovering the categorical identity gives the ordinary identity linear map. -/
 @[simp]
 theorem ofHom_id :
     ofHom (𝟙 (toLeftModule (R := R) (A := A) N)) =
-      (LinearMap.id : N →ₗ[A] N) := sorry
+      (LinearMap.id : N →ₗ[A] N) := by
+  ext n
+  rfl
 
 /-- Recovering a categorical composite gives the composite ordinary left-linear map. -/
 @[simp]
 theorem ofHom_comp [AddCommGroup N''] [Module R N''] [Module A N''] [IsScalarTower R A N'']
     (f : toLeftModule (R := R) (A := A) N ⟶ toLeftModule (R := R) (A := A) N')
     (g : toLeftModule (R := R) (A := A) N' ⟶ toLeftModule (R := R) (A := A) N'') :
-    ofHom (f ≫ g) = (ofHom g).comp (ofHom f) := sorry
+    ofHom (f ≫ g) = (ofHom g).comp (ofHom f) := by
+  ext n
+  rfl
 
 end ToLeftModule
 
@@ -467,13 +579,25 @@ def moduleHom (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
 theorem left_act_hom (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
     (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N).actLeft ≫ moduleHom f =
       ((algebraMon (R := R) A).X ◁ moduleHom f) ≫
-        (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N').actLeft := sorry
+        (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N').actLeft := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro a n
+  change A at a
+  change N at n
+  change f ((a : A) • (n : N)) = a • f n
+  exact Hom.map_left_smul f a n
 
 /-- The underlying `ModuleCat` morphism preserves the internal right action. -/
 theorem right_act_hom (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
     (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N).actRight ≫ moduleHom f =
       (moduleHom f ▷ (algebraMon (R := R) B).X) ≫
-        (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N').actRight := sorry
+        (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N').actRight := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro n b
+  change N at n
+  change B at b
+  change f (MulOpposite.op (b : B) • (n : N)) = MulOpposite.op b • f n
+  exact Hom.map_right_smul f _ n
 
 end ToBimod
 
@@ -488,12 +612,12 @@ def toBimod (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
 /-- The underlying categorical morphism of `f.toBimod` is the restricted scalar map. -/
 @[simp]
 theorem toBimod_hom (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
-    (toBimod f).hom = ToBimod.moduleHom f := sorry
+    (toBimod f).hom = ToBimod.moduleHom f := rfl
 
 /-- The categorical bridge preserves evaluation of a concrete bimodule morphism. -/
 @[simp]
 theorem toBimod_apply (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) (n : N) :
-    (toBimod f).hom n = f n := sorry
+    (toBimod f).hom n = f n := rfl
 
 namespace OfBimod
 
@@ -504,11 +628,15 @@ variable (f : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N ⟶
 def moduleHom : N →ₗ[R] N' := f.hom.hom
 
 /-- The underlying function of an internal bimodule morphism is additive. -/
-theorem map_add (x y : N) : moduleHom f (x + y) = moduleHom f x + moduleHom f y := sorry
+theorem map_add (x y : N) : moduleHom f (x + y) = moduleHom f x + moduleHom f y := by
+  exact f.hom.hom.map_add x y
 
 /-- The underlying function of an internal bimodule morphism preserves the right action. -/
 theorem map_right_smul (b : Bᵐᵒᵖ) (n : N) :
-    moduleHom f (b • n) = b • moduleHom f n := sorry
+    moduleHom f (b • n) = b • moduleHom f n := by
+  have h := congrArg (fun g => g (n ⊗ₜ[R] b.unop)) f.right_act_hom
+  change moduleHom f (b • n) = b • moduleHom f n at h
+  exact h
 
 /-- The right-linear map underlying a morphism between internalized concrete bimodules. -/
 def linearMap : N →ₗ[Bᵐᵒᵖ] N' where
@@ -517,7 +645,10 @@ def linearMap : N →ₗ[Bᵐᵒᵖ] N' where
   map_smul' := map_right_smul f
 
 /-- The right-linear map underlying an internal bimodule morphism preserves the left action. -/
-theorem map_left_smul (a : A) (n : N) : linearMap f (a • n) = a • linearMap f n := sorry
+theorem map_left_smul (a : A) (n : N) : linearMap f (a • n) = a • linearMap f n := by
+  have h := congrArg (fun g => g (a ⊗ₜ[R] n)) f.left_act_hom
+  change moduleHom f (a • n) = a • moduleHom f n at h
+  exact h
 
 end OfBimod
 
@@ -533,14 +664,14 @@ def ofBimod
 theorem ofBimod_toRightLinearMap
     (f : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N ⟶
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N') :
-    Hom.toRightLinearMap (ofBimod f) = OfBimod.linearMap f := sorry
+    Hom.toRightLinearMap (ofBimod f) = OfBimod.linearMap f := rfl
 
 /-- Recovering a concrete morphism from a categorical morphism preserves evaluation. -/
 @[simp]
 theorem ofBimod_apply
     (f : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N ⟶
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N') (n : N) :
-    ofBimod f n = f.hom n := sorry
+    ofBimod f n = f.hom n := rfl
 
 /-- Concrete and categorical morphisms between ordinary bimodules are canonically equivalent. -/
 @[stacks 09LN "ordinary and categorical bimodule morphisms"]
@@ -550,40 +681,54 @@ def bimodEquiv :
         Module.Bimodule.toBimod (R := R) (A := A) (B := B) N') where
   toFun := toBimod
   invFun := ofBimod
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro f
+    apply Hom.ext
+    intro n
+    rfl
+  right_inv := by
+    intro f
+    ext
+    rfl
 
 /-- Applying `bimodEquiv` is the concrete-to-categorical conversion. -/
 @[simp]
 theorem bimodEquiv_apply
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
-    bimodEquiv f = toBimod f := sorry
+    bimodEquiv f = toBimod f := rfl
 
 /-- Applying the inverse of `bimodEquiv` is the categorical-to-concrete conversion. -/
 @[simp]
 theorem bimodEquiv_symm_apply
     (f : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N ⟶
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N') :
-    bimodEquiv.symm f = ofBimod f := sorry
+    bimodEquiv.symm f = ofBimod f := rfl
 
 /-- Converting a concrete bimodule morphism to the categorical model and back is the identity. -/
 @[simp]
 theorem ofBimod_toBimod
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
-    ofBimod (toBimod f) = f := sorry
+    ofBimod (toBimod f) = f := by
+  apply Hom.ext
+  intro n
+  rfl
 
 /-- Converting a categorical bimodule morphism to the concrete model and back is the identity. -/
 @[simp]
 theorem toBimod_ofBimod
     (f : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N ⟶
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N') :
-    toBimod (ofBimod f) = f := sorry
+    toBimod (ofBimod f) = f := by
+  ext
+  rfl
 
 /-- The categorical bridge sends the concrete identity to the categorical identity. -/
 @[simp]
 theorem toBimod_id :
     toBimod (id (R := R) (A := A) (B := B) (N := N)) =
-      𝟙 (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N) := sorry
+      𝟙 (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N) := by
+  ext
+  rfl
 
 /-- The categorical bridge preserves composition. -/
 @[simp]
@@ -592,13 +737,18 @@ theorem toBimod_comp
     [IsScalarTower R A N''] [IsScalarTower R Bᵐᵒᵖ N''] [SMulCommClass A Bᵐᵒᵖ N'']
     (g : Hom (R := R) (A := A) (B := B) (N := N') (N' := N''))
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
-    toBimod (comp g f) = toBimod f ≫ toBimod g := sorry
+    toBimod (comp g f) = toBimod f ≫ toBimod g := by
+  ext
+  rfl
 
 /-- The concrete bridge sends the categorical identity to the concrete identity. -/
 @[simp]
 theorem ofBimod_id :
     ofBimod (𝟙 (Module.Bimodule.toBimod (R := R) (A := A) (B := B) N)) =
-      id (R := R) (A := A) (B := B) (N := N) := sorry
+      id (R := R) (A := A) (B := B) (N := N) := by
+  apply Hom.ext
+  intro n
+  rfl
 
 /-- The concrete bridge preserves categorical composition. -/
 @[simp]
@@ -609,7 +759,10 @@ theorem ofBimod_comp
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N')
     (g : Module.Bimodule.toBimod (R := R) (A := A) (B := B) N' ⟶
       Module.Bimodule.toBimod (R := R) (A := A) (B := B) N'') :
-    ofBimod (f ≫ g) = comp (ofBimod g) (ofBimod f) := sorry
+    ofBimod (f ≫ g) = comp (ofBimod g) (ofBimod f) := by
+  apply Hom.ext
+  intro n
+  rfl
 
 end Hom
 

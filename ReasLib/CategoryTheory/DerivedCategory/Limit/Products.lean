@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -129,8 +123,9 @@ theorem homologyProductComparison_π {J : Type uJ}
     homologyProductComparison p K ≫
         Pi.π (fun k ↦ (DerivedCategory.homologyFunctor C p).obj
           (DerivedCategory.Q.obj (K k))) j =
-      (DerivedCategory.homologyFunctor C p).map
-        (DerivedCategory.Q.map (Pi.π K j)) := sorry
+        (DerivedCategory.homologyFunctor C p).map
+        (DerivedCategory.Q.map (Pi.π K j)) := by
+  exact Pi.lift_π _ _
 
 /-- Exact products make the canonical derived homology-product comparison invertible. -/
 @[stacks 07KC]

@@ -1,15 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.Tensor
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ModuleSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.InverseImage
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.InverseImage.Tensor
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Composition
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteType
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.FieldTheory.IsSepClosed
 
 @[expose] public section
 
@@ -262,5 +260,107 @@ theorem map_adjoint_spec
       adjointMap (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
       (adjF := adjF) (adjG := adjG) comparison hcomparison hcart hc E K :=
   (adjC.val.homEquiv _ _).symm_apply_apply _
+
+/-! The public Künneth map is obtained from the canonical lift of the
+inverse-image tensor comparison.  Keeping this wrapper separate from `map`
+prevents downstream statements from silently choosing an arbitrary natural
+transformation. -/
+def canonicalMap
+    (hcart : IsPullback p q f g) (hc : c = p ≫ f)
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (K : DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))) :
+    DerivedTensor.Bifunctor.obj ((etaleDerivedPushforward f (Λ := Λ)).obj E)
+        ((etaleDerivedPushforward g (Λ := Λ)).obj K) ⟶
+      (etaleDerivedPushforward c (Λ := Λ)).obj
+        (DerivedTensor.Bifunctor.obj ((etaleModuleDerivedInverseImage p Λ).obj E)
+          ((etaleModuleDerivedInverseImage q Λ).obj K)) :=
+  by
+    letI : ((etaleModuleDerivedInverseImage c Λ).prod
+      (etaleModuleDerivedInverseImage c Λ) ⋙ DerivedTensor.Bifunctor.functor).IsLeftDerivedFunctor
+        (moduleDerivedInverseImageTensorTargetCounit c Λ) DerivedTensor.Bifunctor.qis :=
+      moduleDerivedInverseImageTensorTarget_isLeftDerivedFunctor c Λ
+    exact map (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+      (adjF := adjF) (adjG := adjG) (adjC := adjC)
+      (moduleDerivedInverseImageTensorNatTrans c Λ)
+      (moduleDerivedInverseImageTensorNatTrans_isNormalized c Λ)
+      hcart hc E K
+
+theorem canonicalMap_eq_map
+    [hTensorTarget : ((etaleModuleDerivedInverseImage c Λ).prod
+      (etaleModuleDerivedInverseImage c Λ) ⋙ DerivedTensor.Bifunctor.functor).IsLeftDerivedFunctor
+        (moduleDerivedInverseImageTensorTargetCounit c Λ) DerivedTensor.Bifunctor.qis]
+    (hcart : IsPullback p q f g) (hc : c = p ≫ f)
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (K : DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))) :
+    canonicalMap (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+      (adjF := adjF) (adjG := adjG) (adjC := adjC) hcart hc E K =
+      map (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+        (adjF := adjF) (adjG := adjG) (adjC := adjC)
+        (moduleDerivedInverseImageTensorNatTrans c Λ)
+        (moduleDerivedInverseImageTensorNatTrans_isNormalized c Λ)
+        hcart hc E K := by
+      simp [canonicalMap]
+
+/-- The finite-type Künneth theorem concerns the specified geometric morphism, for
+all normalized choices of its inputs.  The coefficient equivalence allows a small
+`ZMod n` ring to be realized in the carrier universe of the site without choosing
+any comparison or adjunction data from an existence proposition.
+
+This is the sheaf-valued statement over a separably closed spectrum.  A comparison
+with the fixed-right, module-valued `rGamma_kunneth_zmod_of_finiteType` is separate. -/
+@[stacks 0F1P]
+theorem map_isIso_zmod_of_finiteType
+    {k : Type u} [Field k] [IsSepClosed k]
+    (base : S ≅ Spec (CommRingCat.of k))
+    (n : ℕ) [NeZero n] (coeff : Λ ≃+* ZMod n)
+    [Hom.FiniteType f] [Hom.FiniteType g] (hn : IsUnit (n : k))
+    (comparison : moduleDerivedInverseImageTensorComparison c Λ)
+    (hcomparison : moduleDerivedInverseImageTensorIsNormalized c Λ comparison)
+    (hcart : IsPullback p q f g) (hc : c = p ≫ f)
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (K : DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))) :
+    IsIso (map (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+      (adjF := adjF) (adjG := adjG) (adjC := adjC)
+      comparison hcomparison hcart hc E K) := sorry
+
+/-- With one proper factor and finite-type second factor, the canonical Künneth
+map is invertible for arbitrary unbounded `ZMod n` complexes.  No invertibility of
+`n` in the base field is required in this proper case. -/
+@[stacks 0F14]
+theorem map_isIso_zmod_of_proper
+    {k : Type u} [Field k] [IsSepClosed k]
+    (base : S ≅ Spec (CommRingCat.of k))
+    (n : ℕ) [NeZero n] (coeff : Λ ≃+* ZMod n)
+    [IsProper f] [Hom.FiniteType g]
+    (comparison : moduleDerivedInverseImageTensorComparison c Λ)
+    (hcomparison : moduleDerivedInverseImageTensorIsNormalized c Λ comparison)
+    (hcart : IsPullback p q f g) (hc : c = p ≫ f)
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (K : DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))) :
+    IsIso (map (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+      (adjF := adjF) (adjG := adjG) (adjC := adjC)
+      comparison hcomparison hcart hc E K) := sorry
+
+/-- The bounded-below integral Künneth theorem asserts invertibility of the
+canonical map itself.  The first input has torsion cohomology; the second factor
+need only be quasi-compact and quasi-separated.  Transport from abelian sheaves
+and comparison with module-valued derived global sections are separate bridges. -/
+@[stacks 0F14]
+theorem map_isIso_int_of_proper
+    {k : Type u} [Field k] [IsSepClosed k]
+    (base : S ≅ Spec (CommRingCat.of k)) (coeff : Λ ≃+* ℤ)
+    [IsProper f] [CompactSpace Y] [QuasiSeparatedSpace Y]
+    [X.smallEtaleTopology.HasSheafCompose
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})]
+    (comparison : moduleDerivedInverseImageTensorComparison c Λ)
+    (hcomparison : moduleDerivedInverseImageTensorIsNormalized c Λ comparison)
+    (hcart : IsPullback p q f g) (hc : c = p ≫ f)
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (hE : etaleDerivedIsTorsion E)
+    (K : DerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))
+    (i j : ℤ) [E.IsGE i] [K.IsGE j] :
+    IsIso (map (Λ := Λ) (p := p) (q := q) (f := f) (g := g) (c := c)
+      (adjF := adjF) (adjG := adjG) (adjC := adjC)
+      comparison hcomparison hcart hc E K) := sorry
 
 end AlgebraicGeometry.Scheme.Etale.Kunneth

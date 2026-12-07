@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.BrownRepresentability
@@ -56,6 +50,12 @@ theorem isSet [HasCountableCoproducts D]
     (size : D → Cardinal.{w}) (kappa : Cardinal.{w})
     (hdetect : DetectsNonzeroObjects size kappa)
     (hfactor : FactorsThroughCountableCoproducts size kappa) :
-    BrownRepresentability.IsSet (objects size kappa) := sorry
+    BrownRepresentability.IsSet (objects size kappa) := by
+  constructor
+  · intro X hX
+    exact hdetect X hX
+  · intro X E hE α
+    obtain ⟨E', hcoprod, phi, beta, hE', hfactor⟩ := hfactor hE X α
+    exact ⟨E', hE', phi, beta, hfactor.symm⟩
 
 end CategoryTheory.BrownRepresentability.Bounded

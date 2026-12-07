@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.RingHom.StandardSmooth
@@ -40,7 +34,10 @@ presentation. -/
 @[stacks 00T7 "submersive presentation is relative global complete intersection"]
 theorem toPresentation_isRelativeGlobalCompleteIntersection
     (P : SubmersivePresentation R S (Fin n) (Fin c)) :
-    Algebra.Presentation.IsRelativeGlobalCompleteIntersection P.toPresentation := sorry
+    Algebra.Presentation.IsRelativeGlobalCompleteIntersection P.toPresentation := by
+  intro p hp
+  refine ⟨?_, P.fiber_ringKrullDim_eq_dimension p hp⟩
+  simpa using (Fintype.card_le_of_injective P.map P.map_inj)
 
 /-- A submersive presentation with arbitrary finite indexing types induces the
 intrinsic relative global complete intersection property after finite
@@ -49,7 +46,13 @@ reindexing. -/
 theorem isRelativeGlobalCompleteIntersection
     {ι : Type w} {σ : Type x} [Finite ι] [Finite σ]
     (P : SubmersivePresentation R S ι σ) :
-    Algebra.IsRelativeGlobalCompleteIntersection R S := sorry
+    Algebra.IsRelativeGlobalCompleteIntersection R S := by
+  classical
+  letI := Fintype.ofFinite ι
+  letI := Fintype.ofFinite σ
+  let Q := P.reindex (Fintype.equivFin ι).symm (Fintype.equivFin σ).symm
+  exact Algebra.Presentation.toIsRelativeGlobalCompleteIntersection
+    Q.toPresentation_isRelativeGlobalCompleteIntersection
 
 end SubmersivePresentation
 
@@ -61,13 +64,18 @@ variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
 relative global complete intersection over `R`. -/
 @[stacks 00T7 "standard smooth is relative global complete intersection"]
 theorem isRelativeGlobalCompleteIntersection (hS : IsStandardSmooth R S) :
-    IsRelativeGlobalCompleteIntersection R S := sorry
+    IsRelativeGlobalCompleteIntersection R S := by
+  obtain ⟨ι, σ, hσ, hι, ⟨P⟩⟩ := hS.out
+  letI := hσ
+  letI := hι
+  exact P.isRelativeGlobalCompleteIntersection
 
 /-- Standard smoothness supplies the canonical relative global complete
 intersection instance in the forward direction. -/
 @[stacks 00T7 "standard smooth is relative global complete intersection"]
 instance instIsRelativeGlobalCompleteIntersection
-    [IsStandardSmooth R S] : IsRelativeGlobalCompleteIntersection R S := sorry
+    [IsStandardSmooth R S] : IsRelativeGlobalCompleteIntersection R S :=
+  IsStandardSmooth.isRelativeGlobalCompleteIntersection inferInstance
 
 end IsStandardSmooth
 
@@ -83,7 +91,9 @@ namespace IsStandardSmooth
 relative global complete intersection map. -/
 @[stacks 00T7 "standard smooth ring hom is relative global complete intersection"]
 theorem isRelativeGlobalCompleteIntersection {f : R →+* S} (hf : f.IsStandardSmooth) :
-    f.IsRelativeGlobalCompleteIntersection := sorry
+    f.IsRelativeGlobalCompleteIntersection := by
+  letI := f.toAlgebra
+  exact Algebra.IsStandardSmooth.isRelativeGlobalCompleteIntersection hf
 
 end IsStandardSmooth
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Colimit.Ring
@@ -81,13 +75,6 @@ theorem of_comp {A : I → Type v} [∀ i, CommRing (A i)]
     (Ring.DirectLimit.of A (fun i j h ↦ f i j h) j).comp (f i j h) =
       Ring.DirectLimit.of A (fun i j h ↦ f i j h) i := sorry
 
-/-- Canonical stage maps commute pointwise with a transition map. -/
-@[simp, stacks 07BQ "direct-limit stage map"]
-theorem of_transition {A : I → Type v} [∀ i, CommRing (A i)]
-    (f : ∀ i j, i ≤ j → A i →+* A j) {i j : I} (h : i ≤ j) (x : A i) :
-    Ring.DirectLimit.of A (fun i j h ↦ f i j h) j (f i j h x) =
-      Ring.DirectLimit.of A (fun i j h ↦ f i j h) i x := sorry
-
 /-- A compatible family of maps between ring systems commutes with the maps
 from every source stage into the two direct limits. -/
 @[stacks 07BQ "direct-limit map"]
@@ -98,17 +85,6 @@ theorem map_comp_of
     (Ring.DirectLimit.map g (fun _ _ h ↦ hcomm h)).comp
         (Ring.DirectLimit.of R (fun i j h ↦ ρ i j h) i) =
       (Ring.DirectLimit.of S (fun i j h ↦ σ i j h) i).comp (g i) := sorry
-
-/-- A compatible direct-limit map evaluates on a stage generator by the
-corresponding stage map. -/
-@[simp, stacks 07BQ "direct-limit map"]
-theorem map_of
-    (g : ∀ i, R i →+* S i)
-    (hcomm : ∀ ⦃i j : I⦄ (h : i ≤ j), (g j).comp (ρ i j h) = (σ i j h).comp (g i))
-    (i : I) (x : R i) :
-    Ring.DirectLimit.map g (fun _ _ h ↦ hcomm h)
-        (Ring.DirectLimit.of R (fun i j h ↦ ρ i j h) i x) =
-      Ring.DirectLimit.of S (fun i j h ↦ σ i j h) i (g i x) := sorry
 
 /-- A compatible family of maps between commutative-ring systems equips the
 target direct limit with an explicit algebra structure over the source direct

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.InverseSystem.TensorProduct.Derived.Interleaving
@@ -21,6 +15,7 @@ namespace DifferentialGradedModule.InverseSystem
 
 variable {R : Type u} [CommRing R]
 variable {A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R)}
+variable [∀ (n : ℕ) (i : ℤ), Small.{v} ((A.obj (op n)).X i)]
 variable {N N' : LeftSystem.{u, x, w} A}
 variable (hNN' : LeftSystem.Derived.AreProIsomorphic N N')
 variable (M : Derived.Category.{u, x, v} A)

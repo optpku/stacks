@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.QuasiCoherentAlgebra.FinitePresentation
+public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.RingTheory.FiniteType
 
 @[expose] public section
 
@@ -16,12 +12,13 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.QcAlgebraUnder
 
-/-- An algebra sheaf is of finite type if it is the target of an epimorphism from a finitely
-presentable algebra sheaf. -/
+/-- An algebra sheaf is of finite type if its structure map on every affine open is a
+finite type ring homomorphism. For quasi-coherent algebra sheaves this is the affine-local
+definition preceding Stacks, Tag 05JT. -/
 def finiteTypeProperty (S : Scheme.{u}) :
     ObjectProperty (Under (schemeCommRingSheaf S)) :=
-  fun B ↦ ∃ P : Under (schemeCommRingSheaf S),
-    IsFinitelyPresentable.{u} P ∧ ∃ π : P ⟶ B, Epi π
+  fun B ↦ ∀ (U : S.Opens), IsAffineOpen U →
+    ((InducedCategory.Hom.hom B.hom).app (Opposite.op U)).hom.FiniteType
 
 /-- The subalgebras of a quasi-coherent algebra sheaf whose carrier algebras are
 quasi-coherent and of finite type. -/

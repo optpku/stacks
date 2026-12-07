@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Hypercovering.PresheafTarget.DerivedAdjunction
@@ -41,7 +35,8 @@ instance derivedUnit_app_isIso
 
 /-- The derived adjunction unit of a terminal hypercovering is an isomorphism of functors
 on the unbounded derived category of abelian sheaves. -/
-instance derivedUnit_isIso : IsIso (derivedUnit J K) := sorry
+instance derivedUnit_isIso : IsIso (derivedUnit J K) :=
+  NatIso.isIso_of_isIso_app _
 
 section Plus
 

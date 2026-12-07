@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Cover.Open
@@ -26,9 +20,28 @@ open CategoryTheory AlgebraicGeometry Limits MorphismProperty
 
 noncomputable section
 
-universe u v
+universe u v w
 
 namespace AlgebraicGeometry.AlgebraicSpace
+
+/-- A family of morphisms `ι i : Fi i ⟶ F` is a Zariski covering if each `ι i` is a representable
+open immersion and the coproduct of the source functors is locally surjective onto `F` as fppf
+sheaves. -/
+def IsZariskiCover {S : Scheme.{u}} {I : Type w} [Small.{u} I] (F : AlgebraicSpace S)
+    (Fi : I → AlgebraicSpace S) (ι : ∀ i, Fi i ⟶ F) : Prop :=
+  (∀ i, (MorphismProperty.over (@AlgebraicGeometry.IsOpenImmersion)).presheaf (ι i)) ∧
+    Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
+      (Sigma.desc fun i ↦ (ι i : (Fi i).functorOfPoints ⟶ F.functorOfPoints))
+
+/-- A Zariski covering consists of representable open immersions whose coproduct is locally
+surjective as fppf sheaves. -/
+theorem isZariskiCover_spec {S : Scheme.{u}} {I : Type w} [Small.{u} I] {F : AlgebraicSpace S}
+    {Fi : I → AlgebraicSpace S} {ι : ∀ i, Fi i ⟶ F} :
+    IsZariskiCover F Fi ι ↔
+      (∀ i, (MorphismProperty.over (@AlgebraicGeometry.IsOpenImmersion)).presheaf (ι i)) ∧
+        Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
+          (Sigma.desc fun i ↦ (ι i : (Fi i).functorOfPoints ⟶ F.functorOfPoints)) :=
+  Iff.rfl
 
 /-- The morphism of functors of points `∐ X i ⟶ F` induced by a family of morphisms of
 algebraic spaces, whose local surjectivity expresses surjectivity after sheafification. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Family.Covering
@@ -33,6 +27,18 @@ def cofinalCoverFamily
     (J : GrothendieckTopology C) (V : C)
     (Cov : Set (J.Cover V)) : Prop :=
   ∀ S : J.Cover V, ∃ T : J.Cover V, T ∈ Cov ∧ Nonempty (T ⟶ S)
+
+/-- A cofinal system of indexed covering families. Every selected family is covering, and
+every covering family admits a selected componentwise refinement. Unlike `cofinalCoverFamily`,
+this retains the displayed members, so local hypotheses need not hold on every arrow in the
+generated sieve. The index universe `max u v` can represent every sieve on `C`. -/
+def cofinalIndexedCoverFamily
+    (J : GrothendieckTopology C) (V : C)
+    (Cov : Set (SemiRepresentableFamily.Over.{max u v} V)) : Prop :=
+  (∀ T ∈ Cov, SemiRepresentableFamily.Over.IsCovering J.toPrecoverage T) ∧
+    ∀ S : SemiRepresentableFamily.Over.{max u v} V,
+      SemiRepresentableFamily.Over.IsCovering J.toPrecoverage S →
+        ∃ T ∈ Cov, SemiRepresentableFamily.Over.Refines T S
 
 end CategoryTheory.GrothendieckTopology
 

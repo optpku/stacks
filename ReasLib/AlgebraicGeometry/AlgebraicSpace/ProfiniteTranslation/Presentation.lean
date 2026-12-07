@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.Basic
@@ -14,6 +8,7 @@ public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 public import Mathlib.CategoryTheory.Limits.Over
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Basic
+public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import ReasLib.AlgebraicGeometry.Scheme.OverSpec
@@ -100,7 +95,14 @@ theorem translateLeft_eq (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
 
 /-- Left translation commutes with the structure morphism of `Y`. -/
 theorem translate_w (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
-    translateLeft k G g ≫ (YOver k G).hom = (YOver k G).hom := sorry
+    translateLeft k G g ≫ (YOver k G).hom = (YOver k G).hom := by
+  change Spec.map (CommRingCat.ofHom (translateRingHom k G g)) ≫
+      Spec.map (algebraHom k G) = Spec.map (algebraHom k G)
+  rw [← Spec.map_comp]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  ext f
+  rfl
 
 /-- Left translation by `g` as a morphism of `Y` over `Spec(k)`. -/
 def translate (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
@@ -113,19 +115,41 @@ theorem translate_left (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
 
 /-- Translation by the identity is the identity morphism. -/
 theorem translate_one (k : Type u) [Field k] (G : ProfiniteGrp.{u}) :
-    translate k G 1 = 𝟙 (YOver k G) := sorry
+    translate k G 1 = 𝟙 (YOver k G) := by
+  apply CostructuredArrow.hom_ext
+  change Spec.map (CommRingCat.ofHom (translateRingHom k G 1)) = 𝟙 _
+  rw [← Spec.map_id (CommRingCat.of (coordRing k G))]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  ext f x
+  change f (1 * x) = f x
+  simp
 
 /-- Left translation by `g * h` is translation by `h` followed by translation by `g`. -/
 theorem translate_mul (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g h : G) :
-    translate k G (g * h) = translate k G h ≫ translate k G g := sorry
+    translate k G (g * h) = translate k G h ≫ translate k G g := by
+  apply CostructuredArrow.hom_ext
+  change Spec.map (CommRingCat.ofHom (translateRingHom k G (g * h))) =
+      Spec.map (CommRingCat.ofHom (translateRingHom k G h)) ≫
+        Spec.map (CommRingCat.ofHom (translateRingHom k G g))
+  rw [← Spec.map_comp]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  ext f x
+  change f ((g * h) * x) = f (g * (h * x))
+  rw [mul_assoc]
 
 /-- Translation by `g` is inverted by translation by `g⁻¹`. -/
 theorem translate_inv (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
-    translate k G g ≫ translate k G g⁻¹ = 𝟙 (YOver k G) := sorry
+    translate k G g ≫ translate k G g⁻¹ = 𝟙 (YOver k G) := by
+  rw [← translate_one k G]
+  simpa using (translate_mul k G g⁻¹ g).symm
 
 /-- Translation by `g⁻¹` is inverted by translation by `g`. -/
 theorem translate_inv' (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
-    translate k G g⁻¹ ≫ translate k G g = 𝟙 (YOver k G) := sorry
+    translate k G g⁻¹ ≫ translate k G g = 𝟙 (YOver k G) := by
+  rw [← translate_one k G]
+  simpa using (translate_mul k G g g⁻¹).symm
 
 /-- Left translation by `g` as an automorphism of `Y` over `Spec(k)`. -/
 def translateAut (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) : Aut (YOver k G) where
@@ -156,9 +180,68 @@ def action (k : Type u) [Field k] (G : ProfiniteGrp.{u}) : G →* Aut (YOver k G
 theorem action_apply (k : Type u) [Field k] (G : ProfiniteGrp.{u}) (g : G) :
     action k G g = translateAut k G g := by rfl
 
+/-- A non-identity left translation has no fixed point on the affine presentation.
+A finite quotient separating `g` from `1` gives a finite partition into clopen fibers.
+Their characteristic functions sum to `1`, and each is orthogonal to its translate. -/
+theorem translateLeft_apply_ne (k : Type u) [Field k] (G : ProfiniteGrp.{u})
+    (g : G) (hg : g ≠ 1) (p : (YOver k G).left) :
+    translateLeft k G g p ≠ p := by
+  change PrimeSpectrum.comap (translateRingHom k G g) p ≠ p
+  classical
+  intro hp
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (G := G) (isClosed_singleton (x := g)).isOpen_compl
+    (show (1 : G) ∈ ({g} : Set G)ᶜ from Ne.symm hg)
+  have hgN : g ∉ N := fun h ↦ hN h rfl
+  letI : DiscreteTopology (G ⧸ N.toSubgroup) :=
+    QuotientGroup.discreteTopology N.toOpenSubgroup.isOpen
+  letI : Finite (G ⧸ N.toSubgroup) :=
+    Subgroup.quotient_finite_of_isOpen N.toSubgroup N.toOpenSubgroup.isOpen
+  letI : Fintype (G ⧸ N.toSubgroup) := Fintype.ofFinite _
+  let q : LocallyConstant G (G ⧸ N.toSubgroup) :=
+    ⟨QuotientGroup.mk, (IsLocallyConstant.iff_continuous _).mpr
+      QuotientGroup.continuous_mk⟩
+  let f (i : G ⧸ N.toSubgroup) : coordRing k G :=
+    ⟨fun x ↦ if q x = i then 1 else 0,
+      q.isLocallyConstant.comp (fun j ↦ if j = i then (1 : k) else 0)⟩
+  have hsum : ∑ i, f i = 1 := by
+    ext x
+    change (LocallyConstant.evalRingHom x) (∑ i, f i) = 1
+    rw [map_sum]
+    change (∑ i, if q x = i then (1 : k) else 0) = 1
+    simp
+  obtain ⟨i, hi⟩ : ∃ i, f i ∉ p.asIdeal := by
+    by_contra! h
+    exact p.isPrime.one_notMem (hsum ▸ p.asIdeal.sum_mem (fun i _ ↦ h i))
+  have hm (a : coordRing k G) :
+      translateRingHom k G g a ∈ p.asIdeal ↔ a ∈ p.asIdeal := by
+    change a ∈ (PrimeSpectrum.comap (translateRingHom k G g) p).asIdeal ↔ _
+    rw [hp]
+  have hzero : f i * translateRingHom k G g (f i) = 0 := by
+    ext x
+    change (if q x = i then (1 : k) else 0) *
+      (if q (g * x) = i then (1 : k) else 0) = 0
+    by_cases hx : q x = i
+    · have hgx : q (g * x) ≠ i := by
+        intro h
+        have he : (QuotientGroup.mk' N.toSubgroup) g * q x = 1 * q x := by
+          change (QuotientGroup.mk' N.toSubgroup) g *
+            (QuotientGroup.mk' N.toSubgroup) x = 1 * (QuotientGroup.mk' N.toSubgroup) x
+          rw [← map_mul, one_mul]
+          exact h.trans hx.symm
+        have he' := mul_right_cancel he
+        exact hgN ((QuotientGroup.eq_one_iff g).mp he')
+      simp [hx, hgx]
+    · simp [hx]
+  exact (p.isPrime.mem_or_mem (hzero ▸ p.asIdeal.zero_mem)).elim hi
+    (fun h ↦ hi ((hm (f i)).mp h))
+
 /-- The translation action on the spectrum of locally constant functions is residue-field free. -/
 instance instIsResidueFieldFree_action (k : Type u) [Field k] (G : ProfiniteGrp.{u}) :
-    IsResidueFieldFree (action k G) := sorry
+    IsResidueFieldFree (action k G) := by
+  constructor
+  intro p g hg hp
+  exact (translateLeft_apply_ne k G g hg p hp).elim
 
 /-- The discrete coproduct `Γ = ∐_G Spec(k)` over `Spec(k)`. -/
 def ΓOver (k : Type u) [Field k] (G : ProfiniteGrp.{u}) : Over (base k) :=
@@ -196,7 +279,14 @@ theorem originLeft_eq (k : Type u) [Field k] (G : ProfiniteGrp.{u}) :
 
 /-- The origin morphism is a section of the structure morphism of `Y`. -/
 theorem origin_w (k : Type u) [Field k] (G : ProfiniteGrp.{u}) :
-    originLeft k G ≫ (YOver k G).hom = 𝟙 (base k) := sorry
+    originLeft k G ≫ (YOver k G).hom = 𝟙 (base k) := by
+  change Spec.map (CommRingCat.ofHom (originRingHom k G)) ≫
+      Spec.map (algebraHom k G) = 𝟙 (base k)
+  rw [← Spec.map_comp, ← Spec.map_id (CommRingCat.of k)]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  ext f
+  rfl
 
 /-- The origin of `G` as a `k`-point of `Y` over `Spec(k)`. -/
 def originHom (k : Type u) [Field k] (G : ProfiniteGrp.{u}) :

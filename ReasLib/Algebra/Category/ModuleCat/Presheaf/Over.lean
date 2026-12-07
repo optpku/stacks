@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pushforward
@@ -63,7 +57,9 @@ theorem overAppIso_naturality (M : PresheafOfModules.{z} R)
         (ModuleCat.restrictScalars ((((Over.forget U).op ⋙ R).map f).hom)).map
           (overAppIso R U M Y).hom =
       (overAppIso R U M X).hom ≫
-        ((PresheafOfModules.pushforward₀ (Over.forget U) R).obj M).map f := sorry
+        ((PresheafOfModules.pushforward₀ (Over.forget U) R).obj M).map f := by
+  ext x
+  rfl
 
 /-- Restriction of one module presheaf to `D / U`, compared with its plain precomposition by
 the forgetful functor. -/
@@ -77,14 +73,18 @@ noncomputable def overIso (M : PresheafOfModules.{z} R) :
 theorem overIso_naturality {M N : PresheafOfModules.{z} R} (f : M ⟶ N) :
     Hom.over f U ≫ (overIso R U N).hom =
       (overIso R U M).hom ≫
-        (PresheafOfModules.pushforward₀ (Over.forget U) R).map f := sorry
+        (PresheafOfModules.pushforward₀ (Over.forget U) R).map f := by
+  ext X x
+  rfl
 
 /-- The inverse slice-restriction comparison is natural in the module presheaf. -/
 @[stacks 03EJ "inverse naturality of slice restriction"]
 theorem overIso_inv_naturality {M N : PresheafOfModules.{z} R} (f : M ⟶ N) :
     (PresheafOfModules.pushforward₀ (Over.forget U) R).map f ≫
         (overIso R U N).inv =
-      (overIso R U M).inv ≫ Hom.over f U := sorry
+      (overIso R U M).inv ≫ Hom.over f U := by
+  ext X x
+  rfl
 
 /-- The forward slice-restriction comparisons form a natural transformation. -/
 @[stacks 03EJ "forward slice restriction natural transformation"]
@@ -103,25 +103,29 @@ noncomputable def overInvNatTrans :
 /-- A component of the forward slice-restriction natural transformation is `overIso`. -/
 @[simp, stacks 03EJ "forward slice restriction natural transformation component"]
 theorem overNatTrans_app (M : PresheafOfModules.{z} R) :
-    (overNatTrans R U).app M = (overIso R U M).hom := sorry
+    (overNatTrans R U).app M = (overIso R U M).hom := rfl
 
 /-- A component of the inverse slice-restriction natural transformation is the inverse of
 `overIso`. -/
 @[simp, stacks 03EJ "inverse slice restriction natural transformation component"]
 theorem overInvNatTrans_app (M : PresheafOfModules.{z} R) :
-    (overInvNatTrans R U).app M = (overIso R U M).inv := sorry
+    (overInvNatTrans R U).app M = (overIso R U M).inv := rfl
 
 /-- The forward slice-restriction natural transformation followed by its inverse is the identity.
 -/
 @[simp, stacks 03EJ "slice restriction natural transformation forward-inverse law"]
 theorem overNatTrans_hom_inv_id :
-    overNatTrans R U ≫ overInvNatTrans R U = 𝟙 _ := sorry
+    overNatTrans R U ≫ overInvNatTrans R U = 𝟙 _ := by
+  refine NatTrans.ext (funext fun M => ?_)
+  exact (overIso R U M).hom_inv_id
 
 /-- The inverse slice-restriction natural transformation followed by its forward map is the
 identity. -/
 @[simp, stacks 03EJ "slice restriction natural transformation inverse-forward law"]
 theorem overNatTrans_inv_hom_id :
-    overInvNatTrans R U ≫ overNatTrans R U = 𝟙 _ := sorry
+    overInvNatTrans R U ≫ overNatTrans R U = 𝟙 _ := by
+  refine NatTrans.ext (funext fun M => ?_)
+  exact (overIso R U M).inv_hom_id
 
 /-- Restriction to `D / U` is naturally isomorphic to plain precomposition by the forgetful
 functor.  This comparison removes the identity restriction of scalars retained by
@@ -137,27 +141,29 @@ noncomputable def overNatIso :
 /-- The forward natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 03EJ "slice restriction natural isomorphism hom"]
 theorem overNatIso_hom :
-    (overNatIso R U).hom = overNatTrans R U := sorry
+    (overNatIso R U).hom = overNatTrans R U := rfl
 
 /-- The inverse natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 03EJ "slice restriction natural isomorphism inverse"]
 theorem overNatIso_inv :
-    (overNatIso R U).inv = overInvNatTrans R U := sorry
+    (overNatIso R U).inv = overInvNatTrans R U := rfl
 
 /-- A component of `overNatIso` is the objectwise slice-restriction comparison. -/
 @[simp, stacks 03EJ "slice restriction natural isomorphism component"]
 theorem overNatIso_app (M : PresheafOfModules.{z} R) :
-    (overNatIso R U).app M = overIso R U M := sorry
+    (overNatIso R U).app M = overIso R U M := by
+  ext X x
+  rfl
 
 /-- The forward component of `overNatIso` is the forward objectwise comparison. -/
 @[simp, stacks 03EJ "slice restriction natural isomorphism hom component"]
 theorem overNatIso_hom_app (M : PresheafOfModules.{z} R) :
-    (overNatIso R U).hom.app M = (overIso R U M).hom := sorry
+    (overNatIso R U).hom.app M = (overIso R U M).hom := rfl
 
 /-- The inverse component of `overNatIso` is the inverse objectwise comparison. -/
 @[simp, stacks 03EJ "slice restriction natural isomorphism inverse component"]
 theorem overNatIso_inv_app (M : PresheafOfModules.{z} R) :
-    (overNatIso R U).inv.app M = (overIso R U M).inv := sorry
+    (overNatIso R U).inv.app M = (overIso R U M).inv := rfl
 
 end Restriction
 

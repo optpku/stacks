@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.GradedModule
@@ -18,7 +12,7 @@ namespace DirectSum.Gmodule
 
 variable {ι : Type u} {κ : Type v} {κprime : Type w}
 variable {A : ι → Type x} {M : κ → Type y} {N : κ → Type z}
-variable [AddMonoid ι] [VAdd ι κ] [VAdd ι κprime]
+variable [AddMonoid ι] [VAdd ι κ] [AddAction ι κprime]
 variable [∀ i, AddMonoid (A i)] [∀ j, AddMonoid (M j)] [∀ j, AddMonoid (N j)]
 variable [GradedMonoid.GMonoid A]
 

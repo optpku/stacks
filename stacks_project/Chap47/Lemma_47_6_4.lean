@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap47.Lemma_47_6_3
@@ -27,9 +21,8 @@ dual with the quotient of the dual by `I`. -/
 /- Lemma 47.6.4 (2): Precomposition with `M ⟶ M / IM` identifies the dual of
 `M / IM` with the `I`-annihilated submodule of the dual of `M`. -/
 @[stacks 08Z0] #check
-  (LinearMap.IsInjectiveHull.dualQuotientToTorsion_bijective :
-    ∀ (R : Type u) (E : Type v) (M : Type w) [CommRing R] [IsLocalRing R]
-      [IsArtinianRing R] [AddCommGroup E] [Module R E] [Module.Injective R E]
-      [AddCommGroup M] [Module R M] [Module.Finite R M]
-      {ι : IsLocalRing.ResidueField R →ₗ[R] E} (hι : ι.IsInjectiveHull) (I : Ideal R),
+  (Module.IdealDuality.dualQuotientToTorsion_bijective :
+    ∀ (R : Type u) (E : Type v) [CommRing R]
+      [AddCommGroup E] [Module R E] (I : Ideal R)
+      (M : Type w) [AddCommGroup M] [Module R M],
       Function.Bijective (Module.IdealDuality.dualQuotientToTorsion R E I M))

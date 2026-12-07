@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
@@ -63,7 +57,13 @@ abbrev HasTotal (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) : Prop :=
 /-- Existence of a product total is invariant under isomorphism of double complexes. -/
 @[stacks 09J0 "product-total existence is invariant under isomorphism"]
 theorem hasTotal_of_iso {K L : HomologicalComplex₂ C (up ℤ) (up ℤ)}
-    (e : K ≅ L) [HasTotal K] : HasTotal L := sorry
+    (e : K ≅ L) [HasTotal K] : HasTotal L := by
+  let e' : opBicomplex K ≅ opBicomplex L :=
+    ((CochainComplex.opEquivalence C).functor.mapHomologicalComplex (up ℤ)).mapIso
+      ((ChainComplex.cochainComplexEquivalence ((CochainComplex C ℤ)ᵒᵖ)).functor.mapIso
+        ((HomologicalComplex.opEquivalence (CochainComplex C ℤ) (up ℤ)).functor.mapIso
+          e.symm.op))
+  exact HomologicalComplex₂.hasTotal_of_iso e' (up ℤ)
 
 /-- The coproduct total in the opposite category that represents the product total of `K`. -/
 abbrev op (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K] :
@@ -99,8 +99,10 @@ noncomputable def πOfEq (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTot
 degree. -/
 theorem πOfEq_proof_irrel (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
     (p q n : ℤ) (h h' : p + q = n) :
-    πOfEq K p q h = πOfEq K p q h' := sorry
+    πOfEq K p q h = πOfEq K p q h' := by
+  congr
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Maps into one degree of a product total complex are determined by all antidiagonal
 projections. -/
 @[ext]
@@ -108,7 +110,159 @@ theorem π_hom_ext (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
     {n : ℤ} {X : C} (f g : X ⟶ (complex K).X n)
     (hfg : ∀ (p q : ℤ) (h : p + q = n),
       f ≫ πOfEq K p q h = g ≫ πOfEq K p q h) :
-    f = g := sorry
+    f = g := by
+  apply Quiver.Hom.op_inj
+  apply total.hom_ext (K := opBicomplex K) (c₁₂ := up ℤ)
+  intro p q hpq
+  obtain ⟨p, rfl⟩ : ∃ p' : ℤ, p = -p' := ⟨-p, by simp⟩
+  obtain ⟨q, rfl⟩ : ∃ q' : ℤ, q = -q' := ⟨-q, by simp⟩
+  have hn : p + q = n := by
+    change -p + -q = -n at hpq
+    omega
+  subst n
+  apply Quiver.Hom.unop_inj
+  change f ≫ ((opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-(p + q)) hpq).unop =
+    g ≫ ((opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-(p + q)) hpq).unop
+  have h := hfg p q rfl
+  simpa only [πOfEq, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom,
+    Category.id_comp, π, ← Category.assoc, cancel_mono, unop_comp,
+    Quiver.Hom.unop_op, embeddingDownIntUpInt_f] using h
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Assemble a family of antidiagonal components into a degree of the product total.
+This uses the coproduct universal property in the opposite category, without choosing
+lifts of any epimorphisms. -/
+noncomputable def lift (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    {n : ℤ} {X : C}
+    (f : ∀ (p q : ℤ) (_ : p + q = n), X ⟶ (K.X p).X q) :
+    X ⟶ (complex K).X n :=
+  ((opBicomplex K).totalDesc (i₁₂ := -n) fun p q h ↦
+    (f (-p) (-q) (by change p + q = -n at h; omega)).op).unop
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The assembled map has precisely the prescribed antidiagonal components. -/
+@[reassoc (attr := simp)]
+theorem lift_πOfEq (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    {n : ℤ} {X : C}
+    (f : ∀ (p q : ℤ) (_ : p + q = n), X ⟶ (K.X p).X q)
+    (p q : ℤ) (h : p + q = n) :
+    lift K f ≫ πOfEq K p q h = f p q h := by
+  subst n
+  simp only [πOfEq, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
+  dsimp only [π, lift]
+  rw [← Category.assoc, ← unop_comp, ι_totalDesc]
+  have H := eqToHom_naturality
+    (fun r : {r : ℤ × ℤ // r.1 + r.2 = p + q} ↦ f r.1.1 r.1.2 r.2)
+    (j := ⟨(- -p, - -q), by omega⟩) (j' := ⟨(p, q), rfl⟩)
+    (Subtype.ext (Prod.ext (Int.neg_neg p) (Int.neg_neg q)))
+  simpa only [XXIsoOfEq, eqToIso.hom, eqToHom_refl, Category.id_comp,
+    Quiver.Hom.unop_op] using H
+
+/-- Assembling the components of a given map recovers that map. -/
+@[simp]
+theorem lift_η (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    {n : ℤ} {X : C} (f : X ⟶ (complex K).X n) :
+    lift K (fun p q h ↦ f ≫ πOfEq K p q h) = f := by
+  apply π_hom_ext
+  intro p q h
+  simp
+
+/-- Express an identified projection directly as a coproduct inclusion in the opposite
+category. This avoids transporting the total degree in calculations with the differential. -/
+theorem πOfEq_eq_unop_ιTotal
+    (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    (p q : ℤ) {n : ℤ} (h : p + q = n) :
+    πOfEq K p q h =
+      ((opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-n) (by
+        change -p + -q = -n
+        omega)).unop ≫
+      (HomologicalComplex₂.XXIsoOfEq C (up ℤ) (up ℤ) K
+        (Int.neg_neg p) (Int.neg_neg q)).hom := by
+  subst n
+  simp only [πOfEq, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- One component of a product-total differential depends only on the preceding
+horizontal component and the component in the same column. -/
+theorem comp_d_πOfEq_eq_of_components_eq
+    (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    {X : C} {n : ℤ} (f g : X ⟶ (complex K).X n)
+    (p q : ℤ) (h : p + q = n + 1)
+    (h₁ : f ≫ πOfEq K (p - 1) q (by omega) =
+      g ≫ πOfEq K (p - 1) q (by omega))
+    (h₂ : f ≫ πOfEq K p (q - 1) (by omega) =
+      g ≫ πOfEq K p (q - 1) (by omega)) :
+    f ≫ (complex K).d n (n + 1) ≫ πOfEq K p q h =
+      g ≫ (complex K).d n (n + 1) ≫ πOfEq K p q h := by
+  simp only [πOfEq_eq_unop_ιTotal, ← Category.assoc, cancel_mono] at h₁ h₂ ⊢
+  have H₁ := congrArg Quiver.Hom.op h₁
+  have H₂ := congrArg Quiver.Hom.op h₂
+  simp only [op_comp, Quiver.Hom.op_unop] at H₁ H₂
+  apply Quiver.Hom.op_inj
+  change (opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-(n + 1)) _ ≫
+      ((opBicomplex K).total (up ℤ)).d (-(n + 1)) (-n) ≫ f.op =
+    (opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-(n + 1)) _ ≫
+      ((opBicomplex K).total (up ℤ)).d (-(n + 1)) (-n) ≫ g.op
+  simp only [total_d, Preadditive.comp_add, Preadditive.add_comp,
+    ← Category.assoc, ι_D₁, ι_D₂]
+  rw [d₁_eq (opBicomplex K) (up ℤ)
+      (show (up ℤ).Rel (-p) (-(p - 1)) by change -p + 1 = -(p - 1); omega) (-q) (-n) (by
+        change -(p - 1) + -q = -n; omega),
+    d₂_eq (opBicomplex K) (up ℤ) (-p)
+      (show (up ℤ).Rel (-q) (-(q - 1)) by change -q + 1 = -(q - 1); omega) (-n) (by
+        change -p + -(q - 1) = -n; omega)]
+  simp only [Linear.units_smul_comp, Category.assoc, H₁, H₂]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The product - total differential at one bidegree is the horizontal contribution plus
+the signed vertical contribution. Adjacent indices are explicit to avoid transporting
+objects during finite correction calculations. -/
+theorem comp_d_πOfEq
+    (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) [HasTotal K]
+    {X : C} {n n' : ℤ} (f : X ⟶ (complex K).X n)
+    (p₀ p q₀ q : ℤ) (hp : p₀ + 1 = p) (hq : q₀ + 1 = q)
+    (h : p + q = n') (hn : n + 1 = n') :
+    f ≫ (complex K).d n n' ≫ πOfEq K p q h =
+      f ≫ πOfEq K p₀ q (by omega) ≫ (K.d p₀ p).f q +
+        p.negOnePow • (f ≫ πOfEq K p q₀ (by omega) ≫ (K.X p).d q₀ q) := by
+  have Hh : (XXIsoOfEq C (up ℤ) (up ℤ) K (Int.neg_neg p) (Int.neg_neg q)).hom.op ≫
+      ((opBicomplex K).d (-p) (-p₀)).f (-q) =
+      ((K.d p₀ p).f q).op ≫
+        (XXIsoOfEq C (up ℤ) (up ℤ) K (Int.neg_neg p₀) (Int.neg_neg q)).hom.op := by
+    apply Quiver.Hom.unop_inj
+    change ((K.d (- -p₀) (- -p)).f (- -q)) ≫ _ = _
+    exact eqToHom_naturality (fun t : ℤ × ℤ × ℤ => (K.d t.1 t.2.1).f t.2.2)
+      (j := (- -p₀, - -p, - -q)) (j' := (p₀, p, q))
+      (Prod.ext (Int.neg_neg p₀) (Prod.ext (Int.neg_neg p) (Int.neg_neg q)))
+  have Hv : (XXIsoOfEq C (up ℤ) (up ℤ) K (Int.neg_neg p) (Int.neg_neg q)).hom.op ≫
+      ((opBicomplex K).X (-p)).d (-q) (-q₀) =
+      ((K.X p).d q₀ q).op ≫
+        (XXIsoOfEq C (up ℤ) (up ℤ) K (Int.neg_neg p) (Int.neg_neg q₀)).hom.op := by
+    apply Quiver.Hom.unop_inj
+    change ((K.X (- -p)).d (- -q₀) (- -q)) ≫ _ = _
+    exact eqToHom_naturality (fun t : ℤ × ℤ × ℤ => (K.X t.1).d t.2.1 t.2.2)
+      (j := (- -p, - -q₀, - -q)) (j' := (p, q₀, q))
+      (Prod.ext (Int.neg_neg p) (Prod.ext (Int.neg_neg q₀) (Int.neg_neg q)))
+  simp only [πOfEq_eq_unop_ιTotal]
+  apply Quiver.Hom.op_inj
+  simp only [op_add, op_comp, Quiver.Hom.op_unop, Category.assoc]
+  change _ ≫ (opBicomplex K).ιTotal (up ℤ) (-p) (-q) (-n') _ ≫
+      ((opBicomplex K).total (up ℤ)).d (-n') (-n) ≫ f.op = _
+  simp only [total_d, Preadditive.comp_add, Preadditive.add_comp,
+    Category.assoc, ι_D₁_assoc, ι_D₂_assoc]
+  rw [d₁_eq (opBicomplex K) (up ℤ)
+      (show (up ℤ).Rel (-p) (-p₀) by change -p + 1 = -p₀; omega) (-q) (-n) (by
+        change -p₀ + -q = -n; omega),
+    d₂_eq (opBicomplex K) (up ℤ) (-p)
+      (show (up ℤ).Rel (-q) (-q₀) by change -q + 1 = -q₀; omega) (-n) (by
+        change -p + -q₀ = -n; omega)]
+  have he₁ : ComplexShape.ε₁ (up ℤ) (up ℤ) (up ℤ) (-p,-q) = 1 := rfl
+  have he₂ : ComplexShape.ε₂ (up ℤ) (up ℤ) (up ℤ) (-p,-q) = (-p).negOnePow := rfl
+  simp only [he₁, he₂, Int.negOnePow_neg, one_smul,
+    Linear.units_smul_comp, Linear.comp_units_smul]
+  simp only [← Category.assoc, Hh, Hv, Units.smul_def, op_zsmul, op_comp,
+    Quiver.Hom.op_unop]
 
 /-- The functor from cohomological double complexes to their product total complexes. -/
 @[stacks 09J0 "product-total functor"]
@@ -124,14 +278,33 @@ abbrev functor [HasCountableProducts C] :
 /-- Evaluation of the product-total functor agrees with the named product-total construction. -/
 theorem functor_obj [HasCountableProducts C]
     (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) :
-    (functor (C := C)).obj K = complex K := sorry
+    (functor (C := C)).obj K = complex K := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Product-total maps commute with the canonical antidiagonal projections. -/
 @[reassoc]
 theorem map_f_π [HasCountableProducts C]
     {K L : HomologicalComplex₂ C (up ℤ) (up ℤ)} (f : K ⟶ L) (p q : ℤ) :
     ((functor (C := C)).map f).f (p + q) ≫ π L p q =
-      π K p q ≫ (f.f p).f q := sorry
+      π K p q ≫ (f.f p).f q := by
+  let φ : opBicomplex L ⟶ opBicomplex K :=
+    ((CochainComplex.opEquivalence C).functor.mapHomologicalComplex (up ℤ)).map
+      ((ChainComplex.cochainComplexEquivalence ((CochainComplex C ℤ)ᵒᵖ)).functor.map
+        ((HomologicalComplex.opFunctor (CochainComplex C ℤ) (up ℤ)).map f.op))
+  dsimp only [π]
+  change ((total.map φ (up ℤ)).f (-(p + q))).unop ≫ _ ≫ _ = _
+  rw [← Category.assoc, ← unop_comp, ιTotal_map, unop_comp, Category.assoc]
+  have h : ((φ.f (-p)).f (-q)).unop ≫
+      (HomologicalComplex₂.XXIsoOfEq C (up ℤ) (up ℤ) L
+        (Int.neg_neg p) (Int.neg_neg q)).hom =
+      (HomologicalComplex₂.XXIsoOfEq C (up ℤ) (up ℤ) K
+        (Int.neg_neg p) (Int.neg_neg q)).hom ≫ (f.f p).f q := by
+    change ((f.f (- -p)).f (- -q)) ≫ _ = _
+    exact eqToHom_naturality (fun r : ℤ × ℤ ↦ (f.f r.1).f r.2)
+      (j := (- -p, - -q)) (j' := (p, q))
+      (Prod.ext (Int.neg_neg p) (Int.neg_neg q))
+  rw [h, Category.assoc]
 
 /-- The cochain complex in the opposite category canonically associated to a cochain complex. -/
 abbrev opComplex (K : CochainComplex C ℤ) : CochainComplex Cᵒᵖ ℤ :=
@@ -150,7 +323,13 @@ horizontal cycle condition required by the opposite-side zeroth-column compariso
 theorem ZeroColumn.FromTotal.opMap_cycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : A.zeroColumn ⟶ K) (hf : A.d (-1) 0 ≫ f = 0) :
-    ∀ q : ℤ, (ZeroColumn.FromTotal.opMap f).f q ≫ ((opBicomplex A).d 0 1).f q = 0 := sorry
+    ∀ q : ℤ, (ZeroColumn.FromTotal.opMap f).f q ≫ ((opBicomplex A).d 0 1).f q = 0 := by
+  intro q
+  have h := congrArg
+    (fun g => ((CochainComplex.opEquivalence C).functor.map g.op).f q) hf
+  change ((CochainComplex.opEquivalence C).functor.map f.op).f q ≫
+      ((CochainComplex.opEquivalence C).functor.map (A.d (-1) 0).op).f q = 0
+  exact h
 
 /-- The degree-`n` component of the opposite-side comparison from a product total to the zeroth
 column. -/
@@ -168,7 +347,10 @@ theorem ZeroColumn.FromTotal.opComm
     (f : A.zeroColumn ⟶ K) (hf : A.d (-1) 0 ≫ f = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     opComponent f n ≫ (op A).d n n' =
-      (opComplex K).d n n' ≫ opComponent f n' := sorry
+      (opComplex K).d n n' ≫ opComponent f n' := by
+  exact HomologicalComplex₂.ZeroColumn.ToTotal.comm
+    (A := opBicomplex A) (K := opComplex K) (ZeroColumn.FromTotal.opMap f)
+    (ZeroColumn.FromTotal.opMap_cycles f hf) n n' hnn'
 
 /-- The opposite-side map whose transport is the canonical comparison from a product total to
 the zeroth column. -/
@@ -187,7 +369,10 @@ theorem ZeroColumn.FromTotal.op_f
     (f : A.zeroColumn ⟶ K) (hf : A.d (-1) 0 ≫ f = 0) (n : ℤ) :
     (ZeroColumn.FromTotal.op f hf).f n =
       (ZeroColumn.FromTotal.opMap f).f n ≫
-        (opBicomplex A).ιTotal (up ℤ) 0 n n (Int.zero_add n) := sorry
+        (opBicomplex A).ιTotal (up ℤ) 0 n n (Int.zero_add n) := by
+  exact HomologicalComplex₂.ZeroColumn.ToTotal.map_f
+    (A := opBicomplex A) (K := opComplex K) (ZeroColumn.FromTotal.opMap f)
+    (ZeroColumn.FromTotal.opMap_cycles f hf) n
 
 /-- A map from the zeroth row of `A` becomes a map to the zeroth row of the opposite double
 complex representing `ProductTotal.complex A`. -/
@@ -202,7 +387,13 @@ cycle condition required by the opposite-side zeroth-row comparison. -/
 theorem ZeroRow.FromTotal.opMap_cycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : A.zeroRow ⟶ K) (hf : A.flip.d (-1) 0 ≫ f = 0) :
-    ∀ p : ℤ, (ZeroRow.FromTotal.opMap f).f p ≫ ((opBicomplex A).X p).d 0 1 = 0 := sorry
+    ∀ p : ℤ, (ZeroRow.FromTotal.opMap f).f p ≫ ((opBicomplex A).X p).d 0 1 = 0 := by
+  intro p
+  have h := congrArg
+    (fun g => ((CochainComplex.opEquivalence C).functor.map g.op).f p) hf
+  change ((CochainComplex.opEquivalence C).functor.map f.op).f p ≫
+      ((CochainComplex.opEquivalence C).functor.map (A.flip.d (-1) 0).op).f p = 0
+  exact h
 
 /-- The degree-`n` component of the opposite-side comparison from a product total to the zeroth
 row. -/
@@ -220,7 +411,10 @@ theorem ZeroRow.FromTotal.opComm
     (f : A.zeroRow ⟶ K) (hf : A.flip.d (-1) 0 ≫ f = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     opComponent f n ≫ (op A).d n n' =
-      (opComplex K).d n n' ≫ opComponent f n' := sorry
+      (opComplex K).d n n' ≫ opComponent f n' := by
+  exact HomologicalComplex₂.ZeroRow.ToTotal.comm
+    (A := opBicomplex A) (K := opComplex K) (ZeroRow.FromTotal.opMap f)
+    (ZeroRow.FromTotal.opMap_cycles f hf) n n' hnn'
 
 /-- The opposite-side map whose transport is the canonical comparison from a product total to
 the zeroth row. -/
@@ -239,7 +433,10 @@ theorem ZeroRow.FromTotal.op_f
     (f : A.zeroRow ⟶ K) (hf : A.flip.d (-1) 0 ≫ f = 0) (n : ℤ) :
     (ZeroRow.FromTotal.op f hf).f n =
       (ZeroRow.FromTotal.opMap f).f n ≫
-        (opBicomplex A).ιTotal (up ℤ) n 0 n (Int.add_zero n) := sorry
+        (opBicomplex A).ιTotal (up ℤ) n 0 n (Int.add_zero n) := by
+  exact HomologicalComplex₂.ZeroRow.ToTotal.map_f
+    (A := opBicomplex A) (K := opComplex K) (ZeroRow.FromTotal.opMap f)
+    (ZeroRow.FromTotal.opMap_cycles f hf) n
 
 /-- A map into the zeroth column of `A` becomes a map out of the zeroth column of the opposite
 double complex representing `ProductTotal.complex A`. -/
@@ -254,7 +451,12 @@ differential becomes the incoming-differential condition for the opposite double
 theorem ZeroColumn.ToTotal.opMap_comp_zero
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) (hf : f ≫ A.d 0 1 = 0) :
-    (opBicomplex A).d (-1) 0 ≫ ZeroColumn.ToTotal.opMap f = 0 := sorry
+    (opBicomplex A).d (-1) 0 ≫ ZeroColumn.ToTotal.opMap f = 0 := by
+  have h := congrArg
+    (fun g => (CochainComplex.opEquivalence C).functor.map g.op) hf
+  change (CochainComplex.opEquivalence C).functor.map (A.d 0 1).op ≫
+      (CochainComplex.opEquivalence C).functor.map f.op = 0
+  exact h
 
 /-- The degree-`n` component of the opposite-side descent from the zeroth column to a product
 total. -/
@@ -272,7 +474,10 @@ theorem ZeroColumn.ToTotal.opComm
     (f : K ⟶ A.zeroColumn) (hf : f ≫ A.d 0 1 = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     opComponent f n ≫ (opComplex K).d n n' =
-      (op A).d n n' ≫ opComponent f n' := sorry
+      (op A).d n n' ≫ opComponent f n' := by
+  exact HomologicalComplex₂.ZeroColumn.FromTotal.comm
+    (A := opBicomplex A) (K := opComplex K) (ZeroColumn.ToTotal.opMap f)
+    (ZeroColumn.ToTotal.opMap_comp_zero f hf) n n' hnn'
 
 /-- The opposite-side descent map whose transport is the canonical comparison from the zeroth
 column to a product total. -/
@@ -298,7 +503,10 @@ theorem ZeroColumn.ToTotal.ιTotal_op_f
           (ZeroColumn.ToTotal.opMap f).f q ≫
             ((opComplex K).XIsoOfEq (ZeroColumn.index_eq hp h)).hom
       else
-        0 := sorry
+        0 := by
+  exact HomologicalComplex₂.ZeroColumn.FromTotal.ι_map_f
+    (A := opBicomplex A) (K := opComplex K) (ZeroColumn.ToTotal.opMap f)
+    (ZeroColumn.ToTotal.opMap_comp_zero f hf) p q n h
 
 /-- A map into the zeroth row of `A` becomes a map out of the zeroth row of the opposite double
 complex representing `ProductTotal.complex A`. -/
@@ -313,7 +521,12 @@ becomes the incoming-differential condition for the flipped opposite double comp
 theorem ZeroRow.ToTotal.opMap_comp_zero
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroRow) (hf : f ≫ A.flip.d 0 1 = 0) :
-    (opBicomplex A).flip.d (-1) 0 ≫ ZeroRow.ToTotal.opMap f = 0 := sorry
+    (opBicomplex A).flip.d (-1) 0 ≫ ZeroRow.ToTotal.opMap f = 0 := by
+  have h := congrArg
+    (fun g => (CochainComplex.opEquivalence C).functor.map g.op) hf
+  change (CochainComplex.opEquivalence C).functor.map (A.flip.d 0 1).op ≫
+      (CochainComplex.opEquivalence C).functor.map f.op = 0
+  exact h
 
 /-- The degree-`n` component of the opposite-side descent from the zeroth row to a product
 total. -/
@@ -331,7 +544,10 @@ theorem ZeroRow.ToTotal.opComm
     (f : K ⟶ A.zeroRow) (hf : f ≫ A.flip.d 0 1 = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     opComponent f n ≫ (opComplex K).d n n' =
-      (op A).d n n' ≫ opComponent f n' := sorry
+      (op A).d n n' ≫ opComponent f n' := by
+  exact HomologicalComplex₂.ZeroRow.FromTotal.comm
+    (A := opBicomplex A) (K := opComplex K) (ZeroRow.ToTotal.opMap f)
+    (ZeroRow.ToTotal.opMap_comp_zero f hf) n n' hnn'
 
 /-- The opposite-side descent map whose transport is the canonical comparison from the zeroth row
 to a product total. -/
@@ -357,7 +573,10 @@ theorem ZeroRow.ToTotal.ιTotal_op_f
           (ZeroRow.ToTotal.opMap f).f p ≫
             ((opComplex K).XIsoOfEq (ZeroRow.index_eq hq h)).hom
       else
-        0 := sorry
+        0 := by
+  exact HomologicalComplex₂.ZeroRow.FromTotal.ι_map_f
+    (A := opBicomplex A) (K := opComplex K) (ZeroRow.ToTotal.opMap f)
+    (ZeroRow.ToTotal.opMap_comp_zero f hf) p q n h
 
 /-- A map out of the zeroth column that kills its incoming horizontal differential induces a
 canonical map from the product total complex. -/
@@ -378,14 +597,18 @@ theorem ZeroColumn.FromTotal.map_op
     (ZeroColumn.FromTotal.map f hf).op =
       (CochainComplex.opEquivalence C).unitIso.hom.app (Opposite.op K) ≫
         (CochainComplex.opEquivalence C).inverse.map
-          (ZeroColumn.FromTotal.op f hf) := sorry
+          (ZeroColumn.FromTotal.op f hf) := by
+  apply Quiver.Hom.unop_inj
+  simp [ZeroColumn.FromTotal.map]
+  rfl
 
 /-- The product-total-to-zeroth-column comparison is independent of the proof of the incoming
 differential condition. -/
 theorem ZeroColumn.FromTotal.map_proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
     (f : A.zeroColumn ⟶ K) (hf hf' : A.d (-1) 0 ≫ f = 0) :
-    ZeroColumn.FromTotal.map f hf = ZeroColumn.FromTotal.map f hf' := sorry
+    ZeroColumn.FromTotal.map f hf = ZeroColumn.FromTotal.map f hf' := by
+  congr
 
 /-- A map out of the zeroth row that kills its incoming vertical differential induces a
 canonical map from the product total complex. -/
@@ -406,14 +629,18 @@ theorem ZeroRow.FromTotal.map_op
     (ZeroRow.FromTotal.map f hf).op =
       (CochainComplex.opEquivalence C).unitIso.hom.app (Opposite.op K) ≫
         (CochainComplex.opEquivalence C).inverse.map
-          (ZeroRow.FromTotal.op f hf) := sorry
+          (ZeroRow.FromTotal.op f hf) := by
+  apply Quiver.Hom.unop_inj
+  simp [ZeroRow.FromTotal.map]
+  rfl
 
 /-- The product-total-to-zeroth-row comparison is independent of the proof of its incoming
 differential condition. -/
 theorem ZeroRow.FromTotal.map_proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
     (f : A.zeroRow ⟶ K) (hf hf' : A.flip.d (-1) 0 ≫ f = 0) :
-    ZeroRow.FromTotal.map f hf = ZeroRow.FromTotal.map f hf' := sorry
+    ZeroRow.FromTotal.map f hf = ZeroRow.FromTotal.map f hf' := by
+  congr
 
 /-- A map into the zeroth column that is killed by its outgoing horizontal differential induces a
 canonical map into the product total complex. -/
@@ -434,14 +661,18 @@ theorem ZeroColumn.ToTotal.map_op
     (ZeroColumn.ToTotal.map f hf).op =
       (CochainComplex.opEquivalence C).inverse.map
           (ZeroColumn.ToTotal.op f hf) ≫
-        (CochainComplex.opEquivalence C).unitIso.inv.app (Opposite.op K) := sorry
+        (CochainComplex.opEquivalence C).unitIso.inv.app (Opposite.op K) := by
+  apply Quiver.Hom.unop_inj
+  simp [ZeroColumn.ToTotal.map]
+  rfl
 
 /-- The zeroth-column-to-product-total comparison is independent of the proof of the outgoing
 differential condition. -/
 theorem ZeroColumn.ToTotal.map_proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
     (f : K ⟶ A.zeroColumn) (hf hf' : f ≫ A.d 0 1 = 0) :
-    ZeroColumn.ToTotal.map f hf = ZeroColumn.ToTotal.map f hf' := sorry
+    ZeroColumn.ToTotal.map f hf = ZeroColumn.ToTotal.map f hf' := by
+  congr
 
 /-- A map into the zeroth row that is killed by its outgoing vertical differential induces a
 canonical map into the product total complex. -/
@@ -462,14 +693,54 @@ theorem ZeroRow.ToTotal.map_op
     (ZeroRow.ToTotal.map f hf).op =
       (CochainComplex.opEquivalence C).inverse.map
           (ZeroRow.ToTotal.op f hf) ≫
-        (CochainComplex.opEquivalence C).unitIso.inv.app (Opposite.op K) := sorry
+        (CochainComplex.opEquivalence C).unitIso.inv.app (Opposite.op K) := by
+  apply Quiver.Hom.unop_inj
+  simp [ZeroRow.ToTotal.map]
+  rfl
 
 /-- The zeroth-row-to-product-total comparison is independent of the proof of the outgoing
 differential condition. -/
 theorem ZeroRow.ToTotal.map_proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
     (f : K ⟶ A.zeroRow) (hf hf' : f ≫ A.flip.d 0 1 = 0) :
-    ZeroRow.ToTotal.map f hf = ZeroRow.ToTotal.map f hf' := sorry
+    ZeroRow.ToTotal.map f hf = ZeroRow.ToTotal.map f hf' := by
+  congr
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The opposite-side inclusion followed by descent is the prescribed composite
+of maps on the zeroth column. -/
+theorem ZeroColumn.op_comparison_comp
+    {M N : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
+    (f : M ⟶ A.zeroColumn) (hf : f ≫ A.d 0 1 = 0)
+    (g : A.zeroColumn ⟶ N) (hg : A.d (-1) 0 ≫ g = 0) :
+    ZeroColumn.FromTotal.op g hg ≫ ZeroColumn.ToTotal.op f hf =
+      (CochainComplex.opEquivalence C).functor.map (f ≫ g).op := by
+  ext n
+  rw [HomologicalComplex.comp_f, ZeroColumn.FromTotal.op_f, Category.assoc,
+    ZeroColumn.ToTotal.ιTotal_op_f]
+  simp [ZeroColumn.FromTotal.opMap, ZeroColumn.ToTotal.opMap]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The comparison into a product total, followed by a comparison out of the
+zeroth column, is the original columnwise composite. -/
+theorem ZeroColumn.toTotal_comp_fromTotal
+    {M N : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)} [HasTotal A]
+    (f : M ⟶ A.zeroColumn) (hf : f ≫ A.d 0 1 = 0)
+    (g : A.zeroColumn ⟶ N) (hg : A.d (-1) 0 ≫ g = 0) :
+    ZeroColumn.ToTotal.map f hf ≫ ZeroColumn.FromTotal.map g hg = f ≫ g := by
+  let E := CochainComplex.opEquivalence C
+  apply Quiver.Hom.op_inj
+  rw [op_comp, ZeroColumn.ToTotal.map_op, ZeroColumn.FromTotal.map_op]
+  simp only [Category.assoc]
+  rw [← Category.assoc
+    (E.inverse.map (ZeroColumn.FromTotal.op g hg))
+    (E.inverse.map (ZeroColumn.ToTotal.op f hf)),
+    ← Functor.map_comp, ZeroColumn.op_comparison_comp]
+  change E.unitIso.hom.app (Opposite.op N) ≫
+    (E.functor ⋙ E.inverse).map ((f ≫ g).op) ≫
+    E.unitIso.inv.app (Opposite.op M) = (f ≫ g).op
+  rw [← E.unitIso.hom.naturality_assoc]
+  simp
 
 end ProductTotal
 

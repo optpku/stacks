@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil
@@ -15,33 +9,6 @@ noncomputable section
 open AlgebraicGeometry CategoryTheory
 
 universe u v w x y z
-
-namespace WeilCohomology.PreWeilTheory
-
-/-- Pullback on a pre-Weil theory restricted to one homogeneous bidegree. -/
-noncomputable def pullbackGrade
-    {F : Type u} [Field F] [CharZero F]
-    {TateLine : Type w} [AddCommGroup TateLine] [Module F TateLine]
-    {V : Type v} [Category.{v} V] {H Picard Cycle : V → Type w}
-    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)]
-    (T : PreWeilTheory F TateLine V H Picard Cycle) {X Y : V}
-    (f : X ⟶ Y) (p : ℤ) : T.Hgrade Y p →ₗ[F] T.Hgrade X p :=
-  LinearMap.codRestrict (T.Hgrade X p)
-    ((T.pullback f).toLinearMap.domRestrict (T.Hgrade Y p)) (T.pullback_mem f p)
-
-/-- The homogeneous pullback evaluates as the total pullback on every homogeneous class. -/
-theorem pullbackGrade_apply
-    {F : Type u} [Field F] [CharZero F]
-    {TateLine : Type w} [AddCommGroup TateLine] [Module F TateLine]
-    {V : Type v} [Category.{v} V] {H Picard Cycle : V → Type w}
-    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)]
-    (T : PreWeilTheory F TateLine V H Picard Cycle) {X Y : V}
-    (f : X ⟶ Y) (p : ℤ) (a : T.Hgrade Y p) :
-    T.pullback f a = T.pullbackGrade f p a := sorry
-
-end WeilCohomology.PreWeilTheory
 
 namespace WeilCohomology.SchemePreWeilTheory
 
@@ -80,6 +47,6 @@ theorem pullbackGrade_apply
     (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
       cyclePullback cyclePushforward pointCycle H Picard) {X Y : V}
     (f : X ⟶ Y) (p : ℤ) (a : T.Hgrade Y p) :
-    T.pullback f a = T.pullbackGrade f p a := sorry
+    T.pullback f a = T.pullbackGrade f p a := rfl
 
 end WeilCohomology.SchemePreWeilTheory

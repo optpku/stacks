@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Site
@@ -463,6 +457,14 @@ theorem restrictCrystallineModule_obj
     (F : CrystallineModuleSheaf S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) :
     (restrictCrystallineModule F).obj T = F.obj T.obj.1 := rfl
+
+
+/-- Small-site comparison maps are the comparisons along the actual full-subcategory
+inclusion; restriction does not invert any comparison map. -/
+theorem restrictCrystallineModule_comparison
+    (F : CrystallineModuleSheaf S I γ h_compatible X x₀)
+    {T U : smallCrystallineSite S I γ h_compatible X x₀} (f : T ⟶ U) :
+    (restrictCrystallineModule F).comparison f = F.comparison f.hom := rfl
 
 
 end CrystallineModuleSheaf

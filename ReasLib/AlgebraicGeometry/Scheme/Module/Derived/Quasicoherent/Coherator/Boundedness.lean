@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -26,7 +20,7 @@ theorem rightAdjoint_bounds_of_affineHypercohomology
     ∃ N : ℤ, ∀ (K : RingedSpace.ModuleDerived X.toRingedSpace) (a b : ℤ),
       (∀ (U : X.Opens), IsAffineOpen U → ∀ i : ℤ, i ∉ Set.Icc a b →
         IsZero (RingedSpace.moduleOpenHypercohomology X.toRingedSpace U K i)) →
-      ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint.obj K).obj.IsGE a ∧
-        ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint.obj K).obj.IsLE (b + N) := sorry
+      ((inclusionCoherator X).obj K).obj.IsGE a ∧
+        ((inclusionCoherator X).obj K).obj.IsLE (b + N) := sorry
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

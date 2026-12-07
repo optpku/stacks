@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.DiscreteFibration.Fibers
@@ -26,6 +20,6 @@ variable {S : Type u₂} [Category.{v₂} S]
 
 /-- Every discrete fibration is canonically fibred in setoids. -/
 instance inSetoids (p : S ⥤ C) [Functor.IsDiscreteFibration p] :
-    Functor.IsFibered.InSetoids p := sorry
+    Functor.IsFibered.InSetoids p := { toInGroupoids := inferInstance, toFaithful := inferInstance }
 
 end CategoryTheory.Functor.IsDiscreteFibration

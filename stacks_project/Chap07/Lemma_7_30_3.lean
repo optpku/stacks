@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import StacksCheckRecall.CommandCrossRef
 
 -- Category-of-elements localization is a reusable site-theoretic construction.
-public import ReasLib.CategoryTheory.Sites.Localization.CategoryOfElements
+public import ReasLib.CategoryTheory.Sites.Localization.CategoryOfElements.InverseImage
 import StacksCheckRecall
 
 @[expose] public section
@@ -24,3 +18,7 @@ equivalent to `Over F`. The reusable construction is owned by ReasLib. -/
 @[stacks 0791 "(3)"] #check @CategoryTheory.sheafCategoryOfElementsEquivOver
 
 @[stacks 0791 "(4)"] #check @CategoryTheory.localizationMorphismOfTopoiIn
+
+-- In a common universe, the slice localization carries its actual right adjoint.
+@[stacks 0791 "(5), slice localization adjunction"]
+#check @CategoryTheory.localizationAtSheafSmallSite

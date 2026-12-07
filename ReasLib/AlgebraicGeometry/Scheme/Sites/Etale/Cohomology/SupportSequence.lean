@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.SupportTriangle
@@ -100,7 +94,52 @@ def sequence : ComposableArrows (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1
 
 /-- The boundary induces an invertible homology map in each positive degree. -/
 theorem boundaryHomology_isIso (degree : ℕ) (h_degree : 1 ≤ degree) :
-    IsIso ((DerivedCategory.homologyFunctor _ (degree : ℤ)).map (boundaryMap i F)) := sorry
+    IsIso ((DerivedCategory.homologyFunctor _ (degree : ℤ)).map (boundaryMap i F)) := by
+  let T := triangle i F
+  have hT : T ∈ Pretriangulated.distinguishedTriangles := triangle_distinguished i F
+  let H := DerivedCategory.homologyFunctor
+    (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0
+  have single_homology_zero (n : ℤ) (hn : n ≠ 0) :
+      IsZero ((H.shift n).obj
+        ((DerivedCategory.singleFunctor
+          (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0).obj F)) := by
+    change IsZero ((DerivedCategory.homologyFunctor
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) n).obj
+        ((DerivedCategory.singleFunctor
+          (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0).obj F))
+    let e := (DerivedCategory.homologyFunctorFactors
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) n).app
+      ((CochainComplex.singleFunctor
+        (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0).obj F)
+    exact IsZero.of_iso
+      (HomologicalComplex.isZero_single_obj_homology (ComplexShape.up ℤ) 0 F n hn) e
+  have hδ_epi : Epi (H.homologySequenceδ T (degree : ℤ)
+      ((degree + 1 : ℕ) : ℤ) (by omega)) := by
+    apply ((H.homologySequence_exact₁ T hT (degree : ℤ)
+      ((degree + 1 : ℕ) : ℤ) (by omega)).epi_f_iff).2
+    exact (single_homology_zero ((degree + 1 : ℕ) : ℤ) (by omega)).eq_of_tgt _ _
+  have hδ_mono : Mono (H.homologySequenceδ T (degree : ℤ)
+      ((degree + 1 : ℕ) : ℤ) (by omega)) := by
+    apply ((H.homologySequence_exact₃ T hT (degree : ℤ)
+      ((degree + 1 : ℕ) : ℤ) (by omega)).mono_g_iff).2
+    exact (single_homology_zero (degree : ℤ) (by omega)).eq_of_src _ _
+  let δ := H.homologySequenceδ T (degree : ℤ) ((degree + 1 : ℕ) : ℤ) (by omega)
+  haveI : IsIso δ := isIso_of_mono_of_epi δ
+  let e_shift := H.shiftIso 1 (degree : ℤ) ((degree + 1 : ℕ) : ℤ) (by omega)
+  let e_shift_app := e_shift.app T.obj₁
+  haveI : IsIso e_shift_app.hom := e_shift_app.isIso_hom
+  haveI : IsIso ((H.shift (degree : ℤ)).map T.mor₃ ≫ e_shift_app.hom) := by
+    change IsIso δ
+    infer_instance
+  haveI : IsIso ((H.shift (degree : ℤ)).map T.mor₃) := by
+    exact IsIso.of_isIso_comp_right ((H.shift (degree : ℤ)).map T.mor₃)
+      e_shift_app.hom
+  haveI : IsIso ((DerivedCategory.homologyFunctor _ (degree : ℤ)).map
+      (T.mor₃)) := by
+    change IsIso ((H.shift (degree : ℤ)).map T.mor₃)
+    infer_instance
+  change IsIso ((DerivedCategory.homologyFunctor _ (degree : ℤ)).map T.mor₃)
+  infer_instance
 
 /-- The support sequence of a closed immersion is exact, including its zero endpoints. -/
 theorem sequence_exact : (sequence i F).Exact := sorry

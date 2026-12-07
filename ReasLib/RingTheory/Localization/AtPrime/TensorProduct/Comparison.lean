@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -157,7 +151,8 @@ theorem Comparison.tensorMap_tmul
     (b : Bsh) (c : Csh) :
     (Comparison.tensorMap pA pB pC pD comparison)
         ((Comparison.toRingHomSquare pA pB pC pD comparison).tmul b c) =
-      comparison.leftTarget b * comparison.rightTarget c := sorry
+      comparison.leftTarget b * comparison.rightTarget c :=
+  (Comparison.toRingHomSquare pA pB pC pD comparison).map_tmul b c
 
 /-- The tensor map of a tensor-prime comparison restricts to its left boundary
 map. -/
@@ -168,7 +163,8 @@ theorem Comparison.tensorMap_comp_includeLeft
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.tensorMap pA pB pC pD comparison).comp
         (Comparison.toRingHomSquare pA pB pC pD comparison).includeLeft =
-      comparison.leftTarget := sorry
+      comparison.leftTarget :=
+  (Comparison.toRingHomSquare pA pB pC pD comparison).map_comp_includeLeft
 
 /-- The tensor map of a tensor-prime comparison restricts to its right boundary
 map. -/
@@ -179,7 +175,8 @@ theorem Comparison.tensorMap_comp_includeRight
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.tensorMap pA pB pC pD comparison).comp
         (Comparison.toRingHomSquare pA pB pC pD comparison).includeRight =
-      comparison.rightTarget := sorry
+      comparison.rightTarget :=
+  (Comparison.toRingHomSquare pA pB pC pD comparison).map_comp_includeRight
 
 /-- The source-facing ring equivalence obtained from a bijective tensor map
 of a tensor-prime comparison. -/
@@ -191,6 +188,30 @@ noncomputable abbrev Comparison.tensorEquiv
     (h : Function.Bijective (Comparison.tensorMap pA pB pC pD comparison)) :
     (Comparison.toRingHomSquare pA pB pC pD comparison).tensor ≃+* Dsh :=
   (Comparison.toRingHomSquare pA pB pC pD comparison).equiv h
+
+/-- Residue compatibility follows from the scalar and residue squares, using
+surjectivity of the residue quotient map. -/
+theorem residueCompatible_of_scalar_residue
+    {R S X Y : Type*} [CommRing R] [CommRing S] [CommRing X] [CommRing Y]
+    [IsLocalRing R] [IsLocalRing S] [IsLocalRing X] [IsLocalRing Y]
+    (base : R →+* S) (source : R →+* X) (target : S →+* Y)
+    [IsLocalHom base] [IsLocalHom source] [IsLocalHom target]
+    (edge : X →+* Y)
+    (τ : IsLocalRing.ResidueField X →+* IsLocalRing.ResidueField Y)
+    (hscalar : edge.comp source = target.comp base)
+    (hresidue : (IsLocalRing.residue Y).comp edge = τ.comp (IsLocalRing.residue X)) :
+    IsLocalRing.ResidueField.Compatible base source target τ := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
+  change τ (IsLocalRing.residue X (source r)) =
+    IsLocalRing.residue Y (target (base r))
+  calc
+    τ (IsLocalRing.residue X (source r)) =
+        IsLocalRing.residue Y (edge (source r)) :=
+      (DFunLike.congr_fun hresidue (source r)).symm
+    _ = IsLocalRing.residue Y (target (base r)) :=
+      congrArg (IsLocalRing.residue Y) (DFunLike.congr_fun hscalar r)
 
 section ResidueSquare
 
@@ -269,11 +290,59 @@ noncomputable def Comparison.toResidueSquare
     sourceRight := comparison.residueSourceRight
     leftTarget := comparison.residueLeftTarget
     rightTarget := comparison.residueRightTarget
-    sourceLeft_comm := sorry
-    sourceRight_comm := sorry
-    leftTarget_comm := sorry
-    rightTarget_comm := sorry
-    comm := sorry }
+    sourceLeft_comm := residueCompatible_of_scalar_residue
+      (Edge.sourceLeft (pA := pA) (pB := pB))
+      (algebraMap (Localization.AtPrime pA) Ash)
+      (algebraMap (Localization.AtPrime pB) Bsh)
+      comparison.sourceLeft comparison.residueSourceLeft
+      comparison.sourceLeft_scalar comparison.sourceLeft_residue
+    sourceRight_comm := residueCompatible_of_scalar_residue
+      (Edge.sourceRight (pA := pA) (pB := pB) (pC := pC) (pD := pD))
+      (algebraMap (Localization.AtPrime pA) Ash)
+      (algebraMap (Localization.AtPrime pC) Csh)
+      comparison.sourceRight comparison.residueSourceRight
+      comparison.sourceRight_scalar comparison.sourceRight_residue
+    leftTarget_comm := residueCompatible_of_scalar_residue
+      (Edge.leftTarget (pB := pB) (pD := pD))
+      (algebraMap (Localization.AtPrime pB) Bsh)
+      (algebraMap (Localization.AtPrime pD) Dsh)
+      comparison.leftTarget comparison.residueLeftTarget
+      comparison.leftTarget_scalar comparison.leftTarget_residue
+    rightTarget_comm := residueCompatible_of_scalar_residue
+      (Edge.rightTarget (pC := pC) (pD := pD))
+      (algebraMap (Localization.AtPrime pC) Csh)
+      (algebraMap (Localization.AtPrime pD) Dsh)
+      comparison.rightTarget comparison.residueRightTarget
+      comparison.rightTarget_scalar comparison.rightTarget_residue
+    comm := by
+      apply RingHom.ext
+      intro x
+      obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
+      change comparison.residueLeftTarget
+          (comparison.residueSourceLeft (IsLocalRing.residue Ash a)) =
+        comparison.residueRightTarget
+          (comparison.residueSourceRight (IsLocalRing.residue Ash a))
+      calc
+        _ = IsLocalRing.residue Dsh
+            (comparison.leftTarget (comparison.sourceLeft a)) := by
+          calc
+            _ = comparison.residueLeftTarget
+                (IsLocalRing.residue Bsh (comparison.sourceLeft a)) :=
+              congrArg comparison.residueLeftTarget
+                (DFunLike.congr_fun comparison.sourceLeft_residue a).symm
+            _ = _ := (DFunLike.congr_fun comparison.leftTarget_residue
+              (comparison.sourceLeft a)).symm
+        _ = IsLocalRing.residue Dsh
+            (comparison.rightTarget (comparison.sourceRight a)) :=
+          congrArg (IsLocalRing.residue Dsh) (DFunLike.congr_fun comparison.comm a)
+        _ = _ := by
+          calc
+            _ = comparison.residueRightTarget
+                (IsLocalRing.residue Csh (comparison.sourceRight a)) :=
+              DFunLike.congr_fun comparison.rightTarget_residue
+                (comparison.sourceRight a)
+            _ = _ := congrArg comparison.residueRightTarget
+              (DFunLike.congr_fun comparison.sourceRight_residue a) }
 
 /-- The source-left map of `Comparison.toResidueSquare` is the comparison's
 prescribed source-left residue-field map. -/
@@ -283,7 +352,7 @@ theorem Comparison.toResidueSquare_sourceLeft
       (pA := pA) (pB := pB) (pC := pC) (pD := pD)
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.toResidueSquare pA pB pC pD comparison).sourceLeft =
-      comparison.residueSourceLeft := sorry
+      comparison.residueSourceLeft := rfl
 
 /-- The source-right map of `Comparison.toResidueSquare` is the comparison's
 prescribed source-right residue-field map. -/
@@ -293,7 +362,7 @@ theorem Comparison.toResidueSquare_sourceRight
       (pA := pA) (pB := pB) (pC := pC) (pD := pD)
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.toResidueSquare pA pB pC pD comparison).sourceRight =
-      comparison.residueSourceRight := sorry
+      comparison.residueSourceRight := rfl
 
 /-- The left-target map of `Comparison.toResidueSquare` is the comparison's
 prescribed left-target residue-field map. -/
@@ -303,7 +372,7 @@ theorem Comparison.toResidueSquare_leftTarget
       (pA := pA) (pB := pB) (pC := pC) (pD := pD)
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.toResidueSquare pA pB pC pD comparison).leftTarget =
-      comparison.residueLeftTarget := sorry
+      comparison.residueLeftTarget := rfl
 
 /-- The right-target map of `Comparison.toResidueSquare` is the comparison's
 prescribed right-target residue-field map. -/
@@ -313,7 +382,7 @@ theorem Comparison.toResidueSquare_rightTarget
       (pA := pA) (pB := pB) (pC := pC) (pD := pD)
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     (Comparison.toResidueSquare pA pB pC pD comparison).rightTarget =
-      comparison.residueRightTarget := sorry
+      comparison.residueRightTarget := rfl
 
 /-- A comparison realizes the residue square extracted from its own four
 prescribed boundary maps. -/
@@ -323,7 +392,8 @@ theorem ResidueSquare.isRealizedBy_toResidueSquare
       (pA := pA) (pB := pB) (pC := pC) (pD := pD)
       (Ash := Ash) (Bsh := Bsh) (Csh := Csh) (Dsh := Dsh)) :
     ResidueSquare.IsRealizedBy pA pB pC pD
-      (Comparison.toResidueSquare pA pB pC pD comparison) comparison := sorry
+      (Comparison.toResidueSquare pA pB pC pD comparison) comparison :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 end ResidueSquare
 

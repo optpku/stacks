@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Perfect.Determinant
+public import ReasLib.AlgebraicGeometry.Scheme.Differentials.DeterminantComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.NaiveCotangent
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Syntomic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TopSections
@@ -26,23 +20,23 @@ namespace AlgebraicGeometry.Scheme.Hom.Tate
 /-- The derived naive cotangent complex of a syntomic morphism is perfect. -/
 theorem cotangentPerfect {X Y : Scheme.{u}} (f : Y ⟶ X) [Syntomic f] :
     RingedSpace.ModuleDerived.IsPerfect
-      (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) := sorry
+      (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) :=
+  RelativeDifferentials.naiveCotangent_isPerfect_of_syntomic f
 
 /-- The derived naive cotangent complex of a syntomic morphism has Tor-amplitude in
 `[-1, 0]`. -/
 theorem cotangentTorAmplitude {X Y : Scheme.{u}} (f : Y ⟶ X)
     [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Y.toRingedSpace)] [Syntomic f] :
     RingedSpace.HasTorAmplitudeIn
-      (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) (-1) 0 := sorry
+      (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom)) (-1) 0 :=
+  RelativeDifferentials.naiveCotangent_hasTorAmplitudeIn_of_syntomic f
 
-/-- The derived naive cotangent complex, bundled in the domain of a determinant
-construction. -/
-noncomputable def cotangentObject {X Y : Scheme.{u}} (f : Y ⟶ X)
+/-- Compatibility name for the syntomic naive cotangent object owned by
+`RelativeDifferentials`. -/
+noncomputable abbrev cotangentObject {X Y : Scheme.{u}} (f : Y ⟶ X)
     [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Y.toRingedSpace)] [Syntomic f] :
     PerfectDerived.TorNegOneZero Y :=
-  ⟨⟨(DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom) :
-      Y.toRingedSpace.ModuleDerived), cotangentPerfect f⟩,
-    cotangentTorAmplitude f⟩
+  RelativeDifferentials.naiveCotangentObject f
 
 /-- Forgetting the perfectness and Tor-amplitude witnesses recovers the derived naive
 cotangent complex. -/
@@ -50,7 +44,7 @@ theorem cotangentObject_obj {X Y : Scheme.{u}} (f : Y ⟶ X)
     [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Y.toRingedSpace)] [Syntomic f] :
     (cotangentObject f).obj.obj =
       (DerivedCategory.Q.obj (RingedSpace.naiveCotangent f.toShHom) :
-        Y.toRingedSpace.ModuleDerived) := sorry
+        Y.toRingedSpace.ModuleDerived) := rfl
 
 /-- The naive cotangent object of a locally quasi-finite syntomic morphism has determinant
 rank zero. -/
@@ -58,7 +52,8 @@ theorem cotangentRankZero {X Y : Scheme.{u}} (f : Y ⟶ X)
     [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Y.toRingedSpace)]
     [LocallyQuasiFinite f] [Syntomic f]
     (D : PerfectDerived.TorNegOneZero.Determinant Y) :
-    D.isRankZero (cotangentObject f) := sorry
+    D.isRankZero (cotangentObject f) :=
+  RelativeDifferentials.naiveCotangent_isRankZero f D
 
 /-- The canonical section of the determinant line of the derived naive cotangent complex. -/
 noncomputable def delta {X Y : Scheme.{u}} (f : Y ⟶ X)

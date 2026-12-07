@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommAlgCat.Over.Target.ResidueField
@@ -62,7 +56,8 @@ theorem map_comap_maximalIdeal
     Ideal.comap (map hbase A)
         (IsLocalRing.maximalIdeal
           (_root_.Localization.AtPrime (CommAlgCat.Over.Target.kernel A))) =
-      IsLocalRing.maximalIdeal (_root_.Localization.AtPrime p) := sorry
+      IsLocalRing.maximalIdeal (_root_.Localization.AtPrime p) :=
+  IsLocalRing.maximalIdeal_comap (map hbase A)
 
 /-- The named algebra structure induced by the canonical localization map.
 It is not global because distinct target maps can induce competing structures
@@ -94,7 +89,8 @@ theorem hom_comap_maximalIdeal
         (IsLocalRing.maximalIdeal
           (_root_.Localization.AtPrime (CommAlgCat.Over.Target.kernel B))) =
       IsLocalRing.maximalIdeal
-        (_root_.Localization.AtPrime (CommAlgCat.Over.Target.kernel A)) := sorry
+        (_root_.Localization.AtPrime (CommAlgCat.Over.Target.kernel A)) :=
+  IsLocalRing.maximalIdeal_comap (hom f)
 
 /-- A localized over-object morphism commutes with the canonical map from the
 base prime localization. -/
@@ -102,19 +98,31 @@ base prime localization. -/
 theorem hom_comp_map
     (hbase : RingHom.ker (algebraMap R T) = p)
     {A B : CategoryTheory.Over (CommAlgCat.of R T)} (f : A ⟶ B) :
-    (hom f).comp (map hbase A) = map hbase B := sorry
+    (hom f).comp (map hbase A) = map hbase B := by
+  apply IsLocalization.ringHom_ext p.primeCompl
+  ext r
+  simp only [RingHom.comp_apply, map, mapOfComap, hom,
+    _root_.Localization.localRingHom_to_map, CommAlgCat.Over.Target.hom]
+  exact congrArg (algebraMap B.left (_root_.Localization.AtPrime
+    (CommAlgCat.Over.Target.kernel B))) (f.left.hom.commutes r)
 
 /-- The localized map induced by an identity over-object morphism is the identity. -/
 @[stacks 04GV "identity law for over-object localization"]
 theorem hom_id {A : CategoryTheory.Over (CommAlgCat.of R T)} :
-    hom (𝟙 A) = RingHom.id _ := sorry
+    hom (𝟙 A) = RingHom.id _ := by
+  apply IsLocalization.ringHom_ext (CommAlgCat.Over.Target.kernel A).primeCompl
+  ext a
+  simp [hom, CommAlgCat.Over.Target.hom]
 
 /-- The localized map of a composite over-object morphism is the composite of
 the localized maps. -/
 @[stacks 04GV "composition law for over-object localization"]
 theorem hom_comp {A B C : CategoryTheory.Over (CommAlgCat.of R T)}
     (f : A ⟶ B) (g : B ⟶ C) :
-    hom (f ≫ g) = (hom g).comp (hom f) := sorry
+    hom (f ≫ g) = (hom g).comp (hom f) := by
+  apply IsLocalization.ringHom_ext (CommAlgCat.Over.Target.kernel A).primeCompl
+  ext a
+  simp [hom, CommAlgCat.Over.Target.hom]
 
 /-! ### Bundled localized algebras -/
 
@@ -155,14 +163,24 @@ identity. -/
 theorem morphism_id
     (hbase : RingHom.ker (algebraMap R T) = p)
     {A : CategoryTheory.Over (CommAlgCat.of R T)} :
-    morphism hbase (𝟙 A) = 𝟙 (object hbase A) := sorry
+    morphism hbase (𝟙 A) = 𝟙 (object hbase A) := by
+  letI := algebra hbase A
+  apply CommAlgCat.hom_ext
+  apply AlgHom.coe_ringHom_injective
+  exact hom_id
 
 /-- The bundled localization of over-object morphisms respects composition. -/
 @[stacks 04GV "composition law for localized over-object algebra morphisms"]
 theorem morphism_comp
     (hbase : RingHom.ker (algebraMap R T) = p)
     {A B C : CategoryTheory.Over (CommAlgCat.of R T)} (f : A ⟶ B) (g : B ⟶ C) :
-    morphism hbase (f ≫ g) = morphism hbase f ≫ morphism hbase g := sorry
+    morphism hbase (f ≫ g) = morphism hbase f ≫ morphism hbase g := by
+  letI := algebra hbase A
+  letI := algebra hbase B
+  letI := algebra hbase C
+  apply CommAlgCat.hom_ext
+  apply AlgHom.coe_ringHom_injective
+  exact hom_comp f g
 
 /-- The underlying ring map of a localized over-object morphism to an arbitrary
 chosen algebra over the base localization. -/
@@ -189,7 +207,7 @@ theorem ringHom_spec
     letI : Algebra (_root_.Localization.AtPrime p)
         (_root_.Localization.AtPrime (CommAlgCat.Over.Target.kernel A)) :=
       algebra hbase A
-    ringHom hbase A f = f.hom.toRingHom := sorry
+    ringHom hbase A f = f.hom.toRingHom := rfl
 
 /-- The functor sending an over-object to the localization at the kernel of
 its target map. -/

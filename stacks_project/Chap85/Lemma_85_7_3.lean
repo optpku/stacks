@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Simplicial.DerivedMorphism
@@ -64,6 +58,7 @@ variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C J O n).structureMap).IsRightAdjoint]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (stageMorphism C' J' O' n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [HasModulePushforwardDerived (SimplicialSites.RingedMorphism.toToposHom f)]
 variable [∀ n, HasModulePushforwardDerived (SimplicialSites.RingedMorphism.topos f n)]
@@ -137,6 +132,7 @@ variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F J O n).structureMap).IsRightAdjoint]
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     (fiberStageMorphism F' J' O' n).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [HasModulePushforwardDerived (Grothendieck.RingedMorphism.toToposHom f)]
 variable [∀ n, HasModulePushforwardDerived (Grothendieck.RingedMorphism.topos f n)]

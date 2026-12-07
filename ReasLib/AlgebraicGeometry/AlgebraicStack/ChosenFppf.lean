@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChosenFppf.Smooth
@@ -48,6 +42,33 @@ theorem isRepresentedBySheaf_iff
 variable [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
 variable [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
 
+/-- A smooth presentation retains its actual groupoid and its map from the
+actual quotient stack. No second presentation of the target is required. -/
+structure SmoothQuotientPresentation
+    (X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)) where
+  base : Sheaf (𝒮.bigTopology S) (Type (max u v))
+  groupoid : SheafGroupoid (𝒮.bigTopology S) base
+  base_isAlgebraicSpace : IsAlgebraicSpace base
+  objects_isAlgebraicSpace : IsAlgebraicSpace groupoid.U.left
+  arrows_isAlgebraicSpace : IsAlgebraicSpace groupoid.R.left
+  source_smooth : IsSmooth 𝒮 S groupoid.s.left
+  target_smooth : IsSmooth 𝒮 S groupoid.t.left
+  comparison : CartesianBasedFunctor groupoid.quotientStack.p X.p
+  comparison_isEquivalence : comparison.toBasedFunctor.IsEquivalence
+
+/-- The étale counterpart of `SmoothQuotientPresentation`. -/
+structure EtaleQuotientPresentation
+    (X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)) where
+  base : Sheaf (𝒮.bigTopology S) (Type (max u v))
+  groupoid : SheafGroupoid (𝒮.bigTopology S) base
+  base_isAlgebraicSpace : IsAlgebraicSpace base
+  objects_isAlgebraicSpace : IsAlgebraicSpace groupoid.U.left
+  arrows_isAlgebraicSpace : IsAlgebraicSpace groupoid.R.left
+  source_etale : IsEtale groupoid.s.left
+  target_etale : IsEtale groupoid.t.left
+  comparison : CartesianBasedFunctor groupoid.quotientStack.p X.p
+  comparison_isEquivalence : comparison.toBasedFunctor.IsEquivalence
+
 /-- A stack is algebraic if it admits a smooth internal groupoid
 presentation with algebraic-space base, object, and arrow sheaves. -/
 def IsAlgebraicStack (X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)) : Prop :=
@@ -57,6 +78,14 @@ def IsAlgebraicStack (X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)) : Prop 
       IsSmooth 𝒮 S G.s.left ∧ IsSmooth 𝒮 S G.t.left ∧
         ∃ E : CartesianBasedFunctor G.quotientStack.p X.p,
           E.toBasedFunctor.IsEquivalence
+
+/-- Forget the retained data of a smooth presentation to the algebraic property. -/
+theorem SmoothQuotientPresentation.isAlgebraicStack
+    {X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)}
+    (P : SmoothQuotientPresentation 𝒮 S X) : IsAlgebraicStack 𝒮 S X :=
+  ⟨P.base, P.groupoid, P.base_isAlgebraicSpace, P.objects_isAlgebraicSpace,
+    P.arrows_isAlgebraicSpace, P.source_smooth, P.target_smooth,
+    P.comparison, P.comparison_isEquivalence⟩
 
 /-- The algebraic property is equivalent to existence of a smooth
 algebraic-space groupoid whose actual quotient stack is cartesian equivalent
@@ -79,6 +108,14 @@ def IsDeligneMumfordStack (X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)) : 
       IsEtale G.s.left ∧ IsEtale G.t.left ∧
         ∃ E : CartesianBasedFunctor G.quotientStack.p X.p,
           E.toBasedFunctor.IsEquivalence
+
+/-- Forget the retained data of an étale presentation to the DM property. -/
+theorem EtaleQuotientPresentation.isDeligneMumfordStack
+    {X : StackOver.{_, _, uX, vX} (𝒮.bigTopology S)}
+    (P : EtaleQuotientPresentation 𝒮 S X) : IsDeligneMumfordStack 𝒮 S X :=
+  ⟨P.base, P.groupoid, P.base_isAlgebraicSpace, P.objects_isAlgebraicSpace,
+    P.arrows_isAlgebraicSpace, P.source_etale, P.target_etale,
+    P.comparison, P.comparison_isEquivalence⟩
 
 /-- The Deligne–Mumford property is equivalent to existence of an étale
 algebraic-space groupoid whose actual quotient stack is cartesian equivalent

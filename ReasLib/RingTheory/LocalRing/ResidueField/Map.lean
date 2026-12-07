@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -40,7 +34,10 @@ theorem map_comp
     (hIJ : I = Ideal.comap f J) (hJK : J = Ideal.comap g K)
     (hIK : I = Ideal.comap (g.comp f) K) :
     (Ideal.ResidueField.map J K g hJK).comp (Ideal.ResidueField.map I J f hIJ) =
-      Ideal.ResidueField.map I K (g.comp f) hIK := sorry
+      Ideal.ResidueField.map I K (g.comp f) hIK := by
+  apply Ideal.ResidueField.ringHom_ext
+  ext r
+  simp only [RingHom.comp_apply, Ideal.ResidueField.map_algebraMap]
 
 /-- A scalar tower from `R` through `κ(p)` into a field has kernel exactly
 `p` on its structural map.  This is the ring-theoretic kernel fact behind
@@ -50,7 +47,10 @@ theorem ker_algebraMap_eq_of_scalarTower
     {p : Ideal R} [p.IsPrime] {K : Type w} [Field K]
     [Algebra R K] [Algebra p.ResidueField K]
     [IsScalarTower R p.ResidueField K] :
-    RingHom.ker (algebraMap R K) = p := sorry
+    RingHom.ker (algebraMap R K) = p := by
+  rw [IsScalarTower.algebraMap_eq R p.ResidueField K,
+    RingHom.ker_comp_of_injective _ (RingHom.injective _)]
+  exact Ideal.ker_algebraMap_residueField p
 
 /-- A lift from an ideal residue field recovers the original ring map after
 composition with the canonical map to that residue field. -/
@@ -61,7 +61,9 @@ theorem lift_comp_algebraMap
     (hker_le : I ≤ RingHom.ker f)
     (hunit : I.primeCompl ≤ (IsUnit.submonoid S).comap f) :
     (Ideal.ResidueField.lift I f hker_le hunit).comp
-        (algebraMap R I.ResidueField) = f := sorry
+        (algebraMap R I.ResidueField) = f := by
+  ext r
+  exact Ideal.ResidueField.lift_algebraMap I f hker_le hunit r
 
 /-- The algebra structure on `κ(P)` over `κ(p)` induced by `P.LiesOver p` via the
 canonical localized lying-over algebra. -/
@@ -97,7 +99,15 @@ theorem isScalarTower_of_liesOver
     -- Local instance justification (noncanonical choice): the residue-field algebra depends on
     -- the selected lying-over prime.
     letI : Algebra p.ResidueField P.ResidueField := algebraOfLiesOver p P
-    IsScalarTower K p.ResidueField P.ResidueField := sorry
+    IsScalarTower K p.ResidueField P.ResidueField := by
+  letI : Algebra p.ResidueField P.ResidueField := algebraOfLiesOver p P
+  apply IsScalarTower.of_algebraMap_eq
+  intro k
+  rw [algebraMap_algebraOfLiesOver,
+    IsScalarTower.algebraMap_apply K R p.ResidueField,
+    Ideal.ResidueField.map_algebraMap,
+    ← IsScalarTower.algebraMap_apply K R S,
+    ← IsScalarTower.algebraMap_apply K S P.ResidueField]
 
 /-- The residue-field map of an algebra map surjective on stalks is an algebra
 equivalence at corresponding prime ideals. -/
@@ -135,7 +145,9 @@ theorem algebraMap_bijective_of_stalks
     [Algebra p.ResidueField q.ResidueField]
     [IsScalarTower R S q.ResidueField] [IsScalarTower R p.ResidueField q.ResidueField]
     (hf : (algebraMap R S).SurjectiveOnStalks) :
-    Function.Bijective (algebraMap p.ResidueField q.ResidueField) := sorry
+    Function.Bijective (algebraMap p.ResidueField q.ResidueField) := by
+  rw [← map_eq_algebraMap_of_liesOver p q]
+  exact hf.residueFieldMap_bijective p q (Ideal.over_def q p)
 
 /-- The residue-field algebra equivalence induced by stalk-surjectivity in a compatible ambient
 scalar tower. -/
@@ -163,7 +175,10 @@ theorem algebraMap_bijective_of_surjectiveOnStalks
     -- Local instance justification (noncanonical choice): the residue-field algebra depends on
     -- the selected lying-over prime.
     letI : Algebra p.ResidueField q.ResidueField := algebraOfLiesOver p q
-    Function.Bijective (algebraMap p.ResidueField q.ResidueField) := sorry
+    Function.Bijective (algebraMap p.ResidueField q.ResidueField) := by
+  letI : Algebra p.ResidueField q.ResidueField := algebraOfLiesOver p q
+  rw [algebraMap_algebraOfLiesOver]
+  exact hf.residueFieldMap_bijective p q Ideal.LiesOver.over
 
 /-- The `κ(p)`-algebra equivalence at a lying-over pair induced by a map
 surjective on stalks. -/
@@ -199,7 +214,14 @@ theorem primeCompl_le_isUnit_comap_of_ker_eq
     {R : Type u} {K : Type v} [CommRing R] [Field K]
     (I : Ideal R) [I.IsPrime] (f : R →+* K)
     (hker : RingHom.ker f = I) :
-    I.primeCompl ≤ (IsUnit.submonoid K).comap f := sorry
+    I.primeCompl ≤ (IsUnit.submonoid K).comap f := by
+  intro x hx
+  change IsUnit (f x)
+  apply isUnit_iff_ne_zero.mpr
+  intro hzero
+  apply hx
+  rw [← hker]
+  exact hzero
 
 end Ideal
 
@@ -224,7 +246,14 @@ to install a temporary `IsLocalHom` instance. -/
 theorem isPurelyInseparable_of_bijective
     (f : R →+* S) (hlocal : IsLocalHom f)
     (hbij : Function.Bijective (@IsLocalRing.ResidueField.map R S _ _ _ _ f hlocal)) :
-    (@IsLocalRing.ResidueField.map R S _ _ _ _ f hlocal).IsPurelyInseparable := sorry
+    (@IsLocalRing.ResidueField.map R S _ _ _ _ f hlocal).IsPurelyInseparable := by
+  let g := @IsLocalRing.ResidueField.map R S _ _ _ _ f hlocal
+  letI : Algebra (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) := g.toAlgebra
+  change IsPurelyInseparable (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S)
+  apply isPurelyInseparable_iff.mpr
+  intro x
+  obtain ⟨y, rfl⟩ := hbij.surjective x
+  exact ⟨isIntegral_algebraMap, fun _ => ⟨y, rfl⟩⟩
 
 end RingHom.ResidueField
 
@@ -245,7 +274,16 @@ theorem residueField_apply_tmul
     (e : A ≃ₐ[R] R)
     (eκ : (p.ResidueField ⊗[R] A) ≃ₐ[p.ResidueField] p.ResidueField)
     (x : A) :
-    eκ (1 ⊗ₜ[R] x) = algebraMap R p.ResidueField (e x) := sorry
+    eκ (1 ⊗ₜ[R] x) = algebraMap R p.ResidueField (e x) := by
+  have hx : algebraMap R A (e x) = x := by
+    apply e.injective
+    simp
+  calc
+    eκ (1 ⊗ₜ[R] x) = eκ (1 ⊗ₜ[R] algebraMap R A (e x)) := by rw [hx]
+    _ = eκ (algebraMap p.ResidueField _ (algebraMap R p.ResidueField (e x))) := by
+      rw [← Algebra.TensorProduct.algebraMap_apply',
+        IsScalarTower.algebraMap_apply R p.ResidueField]
+    _ = algebraMap R p.ResidueField (e x) := by simpa using eκ.commutes _
 
 /-- If a fiber coordinate of `x` is prescribed through a
 `p.ResidueField`-algebra equivalence, then it is the residue class of its image under
@@ -257,7 +295,9 @@ theorem residueField_eq_of_tensor_eq
     (eκ : (p.ResidueField ⊗[R] A) ≃ₐ[p.ResidueField] p.ResidueField)
     {x : A} {a : p.ResidueField}
     (h : eκ (1 ⊗ₜ[R] x) = a) :
-    algebraMap R p.ResidueField (e x) = a := sorry
+    algebraMap R p.ResidueField (e x) = a := by
+  rw [residueField_apply_tmul e eκ] at h
+  exact h
 
 /-- At the closed point of a local ring, a prescribed tensor-fiber coordinate of `x` is the
 residue of its image under an `R`-algebra equivalence to `R`. -/
@@ -267,7 +307,14 @@ theorem residue_eq_of_tensor_eq
     (eκ : (ResidueField R ⊗[R] A) ≃ₐ[ResidueField R] ResidueField R)
     {x : A} {a : ResidueField R}
     (h : eκ (1 ⊗ₜ[R] x) = a) :
-    residue R (e x) = a := sorry
+    residue R (e x) = a := by
+  have hx : algebraMap R A (e x) = x := by
+    apply e.injective
+    simp
+  rw [← hx, ← Algebra.TensorProduct.algebraMap_apply',
+    IsScalarTower.algebraMap_apply R (ResidueField R)] at h
+  rw [eκ.commutes] at h
+  exact h
 
 end AlgEquiv
 
@@ -283,6 +330,10 @@ theorem residueFieldMap_bijective_of_retraction
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
     (τ : A →ₐ[R] R) (q : Ideal A) [q.IsPrime] (p : Ideal R) [p.IsPrime]
     (hqp : q = Ideal.comap τ.toRingHom p) :
-    Function.Bijective (Ideal.ResidueField.map q p τ.toRingHom hqp) := sorry
+    Function.Bijective (Ideal.ResidueField.map q p τ.toRingHom hqp) := by
+  apply RingHom.SurjectiveOnStalks.residueFieldMap_bijective _ q p hqp
+  apply RingHom.surjectiveOnStalks_of_surjective
+  intro r
+  exact ⟨algebraMap R A r, τ.commutes r⟩
 
 end AlgHom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -99,7 +93,12 @@ end Sheaf
 namespace IsGerbe
 
 /-- Lemma 21.11.1 (Tag 0CK0): cofinal H¹-vanishing on terms and overlaps, together with
-vanishing H² on `U`, produces an object of the abelian gerbe over `U`. -/
+vanishing H² on `U`, produces an object of the abelian gerbe over `U`.
+The band comparison must be coherent under base restriction, as for the global automorphism
+sheaf constructed in Tag 0CJY. The weaker `IsBand` predicate only records same-fiber conjugation
+compatibility and does not identify the coefficients of the descent obstruction globally.
+The hypothesis uses `Band.Comparison.IsCoherent`, so the comparison witness supplied by
+`IsGerbe.existsCoherentBandComparison` gives exactly the required band hypothesis. -/
 @[stacks 0CK0 "gerbe section from cofinal H1 and H2 vanishing"]
 theorem existsSection_of_cofinalH1
     {C : Type u} [Category.{v} C] {S : Type uS} [Category.{vS} S]
@@ -109,7 +108,8 @@ theorem existsSection_of_cofinalH1
     (p : S ⥤ C) [IsGerbe J p]
     [Functor.IsFibered.InGroupoids.Automorphism.IsAbelian p]
     (G : Sheaf J AddCommGrpCat.{vS})
-    (hBand : Functor.IsFibered.InGroupoids.IsBand p J G)
+    (hBand : ∃ c : Functor.IsFibered.InGroupoids.Band.Comparison p J G,
+      c.IsCoherent)
     (U : C) [Limits.HasFiniteProducts (Over U)]
     (hcofinal : G.HasCofinalCoveringsWithVanishingH1OnTermsAndOverlaps U)
     (hH2 : IsZero <| AddCommGrpCat.of ((G.over U).H 2)) :

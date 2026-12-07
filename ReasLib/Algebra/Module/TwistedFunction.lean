@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Pi
@@ -85,10 +79,10 @@ theorem const_apply (m : M) (σ : G) :
     const (G := G) (R := R) (M := M) m σ = m := sorry
 
 /-- The scalar action on twisted functions is given by the action of the coordinate on the
-scalar. -/
+scalar, followed by the original scalar action on `M`. -/
 @[simp]
 theorem smul_apply (r : R) (f : TwistedFunction G R M) (σ : G) :
-    (r • f) σ = (σ • r) • f σ := sorry
+    (r • f) σ = @SMul.smul R M (inferInstance : SMul R M) (σ • r) (f σ) := rfl
 
 /-- Evaluation at the identity is ordinary evaluation. -/
 @[simp]

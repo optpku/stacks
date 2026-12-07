@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RelativeCycle.Representability
@@ -19,9 +13,10 @@ not representable in general. For a projective morphism over a locally
 Noetherian Nagata scheme over the rational numbers, its restriction to
 seminormal test schemes is representable, as in KRC, Theorem 3.21.
 
-The weak-normality section criterion is stated under the explicit convention
-that the locally Noetherian target is reduced: every birational universal
-homeomorphism to it must have a right section.
+The weak-normality section criterion is stated for a reduced locally
+Noetherian target with finitely many irreducible components, as required by
+the global birational API: every birational universal homeomorphism to it
+must have a right section.
 
 In characteristic two, the actual affine plane and its two-section pair cycle
 give an obstruction even on weakly normal finite type test schemes. The
@@ -74,7 +69,8 @@ universe u
           Presheaf.IsSheafification (locallyOfFiniteTypeOverHTopology S) θ)
 
 #check (AlgebraicGeometry.Scheme.weaklyNormal_iff_section_of_birational_universalHomeomorphism :
-  ∀ (T : Scheme.{u}) [IsLocallyNoetherian T] [IsReduced T],
+  ∀ (T : Scheme.{u}) [IsLocallyNoetherian T] [IsReduced T]
+    [Finite (irreducibleComponents T)],
     Scheme.WeaklyNormal T ↔
       ∀ {T' : Scheme.{u}} (g : T' ⟶ T) [UniversalHomeomorphism g] [IsBirational g],
         ∃ s : T ⟶ T', s ≫ g = 𝟙 T)

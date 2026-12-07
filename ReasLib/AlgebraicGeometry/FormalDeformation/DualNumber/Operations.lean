@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import ReasLib.AlgebraicGeometry.FormalDeformation.DualNumber.Section
+public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.DualNumberPullback
 
 @[expose] public section
 
@@ -37,7 +32,37 @@ def dualNumberScaleHom (c : k) : dualNumber Λ k ⟶ dualNumber Λ k := by
       (∀ hom : (dualNumber Λ k).carrier →ₐ[Λ] (dualNumber Λ k).carrier,
         (∀ value, hom value = scale value) →
         IsLocalHom hom ∧ ∀ localness : IsLocalHom hom,
-          residueCompat hom localness = residueIsoHom (dualNumber Λ k)) := sorry
+          residueCompat hom localness = residueIsoHom (dualNumber Λ k)) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · apply TrivSqZeroExt.ext <;> simp [scale]
+    · intro x y
+      apply TrivSqZeroExt.ext
+      · rfl
+      · change c * (x.fst * y.snd + x.snd * y.fst) =
+          x.fst * (c * y.snd) + (c * x.snd) * y.fst
+        ring
+    · apply TrivSqZeroExt.ext <;> simp [scale]
+    · intro x y
+      apply TrivSqZeroExt.ext
+      · rfl
+      · exact mul_add c x.snd y.snd
+    · intro a
+      apply TrivSqZeroExt.ext
+      · rfl
+      · change c * 0 = 0
+        exact mul_zero c
+    · intro hom hhom
+      refine ⟨⟨fun x hx => ?_⟩, ?_⟩
+      · apply isUnit_iff_isUnit_fst.mpr
+        rw [hhom x] at hx
+        exact (isUnit_iff_isUnit_fst (x := scale x)).mp hx
+      · intro localness
+        apply AlgHom.ext
+        intro x
+        obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
+        change (hom a).fst = a.fst
+        rw [hhom a]
+        rfl
   let hom : (dualNumber Λ k).carrier →ₐ[Λ] (dualNumber Λ k).carrier :=
     { toFun := scale
       map_one' := laws.1
@@ -64,71 +89,41 @@ instance instIsLocalRing_dualNumberSelfPullback :
       (AlgHom.pullback
         ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
         ((dualNumberToResidue Λ k).hom)) :=
-  AlgHom.isLocalRing_pullback
-    ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-    ((dualNumberToResidue Λ k).hom)
+  instIsLocalRing_dualNumberPullback (dualNumber Λ k)
 
 /-- The fibre product `k[ε] ×_k k[ε]` is Artinian. -/
 instance instIsArtinianRing_dualNumberSelfPullback :
     IsArtinianRing
       (AlgHom.pullback
         ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-        ((dualNumberToResidue Λ k).hom)) := sorry
+        ((dualNumberToResidue Λ k).hom)) :=
+  instIsArtinianRing_dualNumberPullback (dualNumber Λ k)
 
 /-- The canonical section of the first projection `k[ε] → k[ε] ×_k k[ε]`,
 sending `a + b ε` to `(a + b ε, a)`. -/
-def dualNumberSelfPullbackSectionHom :
-    (dualNumber Λ k).carrier →ₐ[Λ]
-      AlgHom.pullback
-        ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-        ((dualNumberToResidue Λ k).hom) := by
-  let hom := AlgHom.prod (AlgHom.id Λ (dualNumber Λ k).carrier)
-    (((inlAlgHom k k k).restrictScalars Λ).comp (dualNumberToResidue Λ k).hom)
-  have membership : ∀ value, hom value ∈
-      AlgHom.pullback (dualNumberToResidue Λ k).hom (dualNumberToResidue Λ k).hom := sorry
-  exact AlgHom.codRestrict hom
-    (AlgHom.pullback (dualNumberToResidue Λ k).hom (dualNumberToResidue Λ k).hom) membership
+abbrev dualNumberSelfPullbackSectionHom :=
+  dualNumberPullbackSectionHom (dualNumber Λ k)
 
 /-- The first projection of `k[ε] ×_k k[ε]` is a local homomorphism. -/
 instance instIsLocalHom_dualNumberSelfPullbackFst :
     IsLocalHom
       (AlgHom.pullbackFst
         ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-        ((dualNumberToResidue Λ k).hom)) := sorry
+        ((dualNumberToResidue Λ k).hom)) :=
+  instIsLocalHom_dualNumberPullbackFst (dualNumber Λ k)
 
 /-- The canonical section of `k[ε] ×_k k[ε]` is a local homomorphism. -/
 instance instIsLocalHom_dualNumberSelfPullbackSectionHom :
-    IsLocalHom
-      (dualNumberSelfPullbackSectionHom Λ :
-        (dualNumber Λ k).carrier →ₐ[Λ]
-          AlgHom.pullback
-            ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-            ((dualNumberToResidue Λ k).hom)) := sorry
+    IsLocalHom (dualNumberSelfPullbackSectionHom Λ (k := k)) :=
+  instIsLocalHom_dualNumberPullbackSectionHom (dualNumber Λ k)
 
 /-- Residue-field identification of `k[ε] ×_k k[ε]` with `k`. -/
-def dualNumberSelfPullbackResidueFieldIso :
-    IsLocalRing.ResidueField
-      (AlgHom.pullback
-        ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-        ((dualNumberToResidue Λ k).hom)) ≃ₐ[Λ] k := by
-  let forward :=
-    (dualNumber Λ k).residueFieldIso.toAlgHom.comp
-      (IsLocalRing.ResidueField.mapAlgHom
-        (AlgHom.pullbackFst (dualNumberToResidue Λ k).hom (dualNumberToResidue Λ k).hom))
-  let backward :=
-    (IsLocalRing.ResidueField.mapAlgHom (dualNumberSelfPullbackSectionHom Λ)).comp
-      (dualNumber Λ k).residueFieldIso.symm.toAlgHom
-  have laws : forward.comp backward = AlgHom.id Λ k ∧
-      backward.comp forward = AlgHom.id Λ _ := sorry
-  exact AlgEquiv.ofAlgHom forward backward laws.1 laws.2
+abbrev dualNumberSelfPullbackResidueFieldIso :=
+  dualNumberPullbackResidueFieldIso (dualNumber Λ k)
 
 /-- The fibre product `k[ε] ×_k k[ε]` as an object of `C_Λ`. -/
-def dualNumberSelfPullback : ArtinianLocalAlgCat Λ k :=
-  ArtinianLocalAlgCat.of
-    (AlgHom.pullback
-      ((dualNumberToResidue Λ k).hom : (dualNumber Λ k).carrier →ₐ[Λ] (residue Λ k).carrier)
-      ((dualNumberToResidue Λ k).hom))
-    (dualNumberSelfPullbackResidueFieldIso Λ)
+abbrev dualNumberSelfPullback : ArtinianLocalAlgCat Λ k :=
+  dualNumberPullback (dualNumber Λ k)
 
 /-- The bundled self-pullback has the algebra-pullback carrier. -/
 theorem dualNumberSelfPullback_carrier :
@@ -148,7 +143,35 @@ def dualNumberAddAlgHom :
   have laws : addition 1 = 1 ∧
       (∀ left right, addition (left * right) = addition left * addition right) ∧
       addition 0 = 0 ∧ (∀ left right, addition (left + right) = addition left + addition right) ∧
-      (∀ scalar : Λ, addition (algebraMap Λ _ scalar) = algebraMap Λ _ scalar) := sorry
+      (∀ scalar : Λ, addition (algebraMap Λ _ scalar) = algebraMap Λ _ scalar) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · apply TrivSqZeroExt.ext
+      · rfl
+      · exact add_zero (0 : k)
+    · intro x y
+      have hx : x.val.1.fst = x.val.2.fst := x.property
+      have hy : y.val.1.fst = y.val.2.fst := y.property
+      apply TrivSqZeroExt.ext
+      · rfl
+      · change (x.val.1.fst * y.val.1.snd + x.val.1.snd * y.val.1.fst) +
+            (x.val.2.fst * y.val.2.snd + x.val.2.snd * y.val.2.fst) =
+          x.val.1.fst * (y.val.1.snd + y.val.2.snd) +
+            (x.val.1.snd + x.val.2.snd) * y.val.1.fst
+        rw [← hx, ← hy]
+        ring
+    · apply TrivSqZeroExt.ext
+      · rfl
+      · exact add_zero (0 : k)
+    · intro x y
+      apply TrivSqZeroExt.ext
+      · rfl
+      · change (x.val.1.snd + y.val.1.snd) + (x.val.2.snd + y.val.2.snd) =
+          (x.val.1.snd + x.val.2.snd) + (y.val.1.snd + y.val.2.snd)
+        ring
+    · intro a
+      apply TrivSqZeroExt.ext
+      · rfl
+      · exact add_zero (0 : k)
   exact
     { toFun := addition
       map_one' := laws.1
@@ -162,7 +185,16 @@ def dualNumberAddHom : dualNumberSelfPullback Λ ⟶ dualNumber Λ k := by
   let hom : (dualNumberSelfPullback Λ).carrier →ₐ[Λ] (dualNumber Λ k).carrier :=
     dualNumberAddAlgHom Λ
   have laws : IsLocalHom hom ∧ ∀ localness : IsLocalHom hom,
-      residueCompat hom localness = residueIsoHom (dualNumberSelfPullback Λ) := sorry
+      residueCompat hom localness = residueIsoHom (dualNumberSelfPullback Λ) := by
+    refine ⟨⟨fun x hx => ?_⟩, ?_⟩
+    · have hfst : IsUnit x.val.1 :=
+        isUnit_iff_isUnit_fst.mpr ((isUnit_iff_isUnit_fst (x := hom x)).mp hx)
+      exact (instIsLocalHom_dualNumberSelfPullbackFst Λ (k := k)).map_nonunit x hfst
+    · intro localness
+      apply AlgHom.ext
+      intro x
+      obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
+      rfl
   exact Hom.of hom laws.1 (laws.2 laws.1)
 
 /-- Dual-number addition on a pair `(a + b ε, a + c ε)` is `a + (b + c) ε`. -/
@@ -182,37 +214,32 @@ theorem dualNumberAddHom_apply
             ((dualNumberToResidue Λ k).hom) p).snd⟩ := rfl
 
 /-- The first projection `k[ε] ×_k k[ε] ⟶ k[ε]` in `C_Λ`. -/
-def dualNumberSelfPullbackFst : dualNumberSelfPullback Λ ⟶ dualNumber Λ k := by
-  let hom : (dualNumberSelfPullback Λ).carrier →ₐ[Λ] (dualNumber Λ k).carrier :=
-    AlgHom.pullbackFst (dualNumberToResidue Λ k).hom (dualNumberToResidue Λ k).hom
-  have laws : IsLocalHom hom ∧ ∀ localness : IsLocalHom hom,
-      residueCompat hom localness = residueIsoHom (dualNumberSelfPullback Λ) := sorry
-  exact Hom.of hom laws.1 (laws.2 laws.1)
+abbrev dualNumberSelfPullbackFst : dualNumberSelfPullback Λ ⟶ dualNumber Λ k :=
+  dualNumberPullbackFst (dualNumber Λ k)
 
 /-- The second projection `k[ε] ×_k k[ε] ⟶ k[ε]` in `C_Λ`. -/
-def dualNumberSelfPullbackSnd : dualNumberSelfPullback Λ ⟶ dualNumber Λ k := by
-  let hom : (dualNumberSelfPullback Λ).carrier →ₐ[Λ] (dualNumber Λ k).carrier :=
-    AlgHom.pullbackSnd (dualNumberToResidue Λ k).hom (dualNumberToResidue Λ k).hom
-  have laws : IsLocalHom hom ∧ ∀ localness : IsLocalHom hom,
-      residueCompat hom localness = residueIsoHom (dualNumberSelfPullback Λ) := sorry
-  exact Hom.of hom laws.1 (laws.2 laws.1)
+abbrev dualNumberSelfPullbackSnd : dualNumberSelfPullback Λ ⟶ dualNumber Λ k :=
+  dualNumberPullbackSnd (dualNumber Λ k)
 
 /-- The two projections of `k[ε] ×_k k[ε]` agree after reducing to `k`. -/
 theorem dualNumberSelfPullbackFst_comp_proj :
     (dualNumberSelfPullbackFst Λ ≫ dualNumberToResidue Λ k :
         dualNumberSelfPullback Λ ⟶ residue Λ k) =
-      dualNumberSelfPullbackSnd Λ ≫ dualNumberToResidue Λ k := sorry
+      dualNumberSelfPullbackSnd Λ ≫ dualNumberToResidue Λ k := by
+  apply Hom.ext
+  exact AlgHom.pullback_comm_sq _ _
 
 
 /-- The composite projection `k[ε] ×_k k[ε] ⟶ k` through the first factor. -/
-def dualNumberSelfPullbackToResidue : dualNumberSelfPullback Λ ⟶ residue Λ k :=
-  dualNumberSelfPullbackFst Λ ≫ dualNumberToResidue Λ k
+abbrev dualNumberSelfPullbackToResidue : dualNumberSelfPullback Λ ⟶ residue Λ k :=
+  toResidue (dualNumberPullback (dualNumber Λ k))
 
 /-- `dualNumberSelfPullbackToResidue` is the first projection followed by `dualNumberProj`. -/
 theorem dualNumberSelfPullbackToResidue_eq :
     dualNumberSelfPullbackToResidue Λ =
       (dualNumberSelfPullbackFst Λ ≫ dualNumberToResidue Λ k :
-        dualNumberSelfPullback Λ ⟶ residue Λ k) := rfl
+        dualNumberSelfPullback Λ ⟶ residue Λ k) :=
+  hom_toResidue_eq _ _
 
 
 end

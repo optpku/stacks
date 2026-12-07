@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VectorBundle
@@ -283,6 +277,364 @@ structure ClosedDeformation
 
 namespace ClosedDeformation
 
+section Canonical
+
+set_option backward.isDefEq.respectTransparency false
+
+/-! ## Canonical deformation data
+
+The constructor below is deliberately separate from `ofGysinAtInfinity`: the latter is the
+general facade for a supplied model, whereas `canonical` fixes every non-Prop datum to the
+affine-glued Rees and relative-spectrum constructions.  In particular, no model or comparison
+isomorphism is selected by the caller.
+-/
+
+/-- The canonical Rees deformation morphism used by the closed-immersion facade. -/
+noncomputable abbrev canonicalDeformationMap
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X) :
+    AlgebraicGeometry.Blowup.AtInfinity.space (Over.mk p) i ⟶
+      ProjectiveLineFamily.space (Over.mk p) :=
+  AlgebraicGeometry.Blowup.AtInfinity.π (Over.mk p) i
+
+/-- The canonical rankwise normal-cone embedding into the Rees infinity fibre. -/
+noncomputable def canonicalRankNormalConeEmbedding
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    rankNormalCone i V r
+        (Scheme.relativeSpectrumOver (Scheme.ConormalAlgebra.total i)) ⟶
+      (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+        (canonicalDeformationMap p i)).left :=
+  @rankNormalConeEmbedding S Z X (AlgebraicGeometry.Blowup.AtInfinity.space (Over.mk p) i)
+    p i (IsImmersion.instOfIsClosedImmersion i) V r
+    (Scheme.relativeSpectrumOver (Scheme.ConormalAlgebra.total i))
+    (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _)
+    (canonicalDeformationMap p i)
+    (@BivariantClass.GysinAtInfinity.normalConeToReesInfinity S (Over.mk p) Z i h_i)
+
+/-- The canonical rankwise cone embedding is an open immersion. -/
+theorem canonicalRankNormalConeEmbeddingOpen
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    IsOpenImmersion (canonicalRankNormalConeEmbedding p i V r) := by
+  letI := @BivariantClass.GysinAtInfinity.normalConeToReesInfinity_isOpenImmersion
+    S (Over.mk p) Z i h_i
+  dsimp [canonicalRankNormalConeEmbedding, rankNormalConeEmbedding]
+  infer_instance
+
+/-- The canonical open of the infinity fibre occupied by the rank-`r` cone. -/
+noncomputable def canonicalConeOpen
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+      (canonicalDeformationMap p i)).left.Opens :=
+  @Scheme.Hom.opensRange _ _ (canonicalRankNormalConeEmbedding p i V r)
+    (canonicalRankNormalConeEmbeddingOpen p i V r)
+
+/-- The canonical rank open maps into the ambient top open. -/
+theorem canonicalConeOpen_le
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    canonicalConeOpen p i V r ≤
+      (BivariantClass.GysinAtInfinity.infinityToX (Over.mk p)
+        (canonicalDeformationMap p i)).left ⁻¹ᵁ (⊤ : X.Opens) := by
+  exact le_top
+
+/-- The canonical comparison from the rankwise infinity open to the canonical rank cone.
+
+The first factor is the inverse of the actual open-range isomorphism, and the second factor is
+the canonical restriction comparison for conormal algebras.  Thus the inverse is not supplied as
+an arbitrary `Iso`; it is the inverse of a specified canonical map.
+-/
+noncomputable def canonicalRankNormalConeIso
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    (BivariantClass.ComponentRestriction.over
+      (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+        (canonicalDeformationMap p i)) (canonicalConeOpen p i V r)).left ≅
+      @Scheme.normalCone _ _ (rankHom q p i hi V r).left
+        (rankHom_isImmersion q p i hi V r)
+        (Scheme.relativeSpectrumOver (@Scheme.ConormalAlgebra.total _ _
+          (rankHom q p i hi V r).left (rankHom_isImmersion q p i hi V r)))
+        (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _) := by
+  letI := canonicalRankNormalConeEmbeddingOpen p i V r
+  letI := rankHom_isImmersion q p i hi V r
+  letI : IsOpenImmersion
+      (BivariantClass.ComponentRestriction.ι (Over.mk q) (rankOpen i V r)).left := by
+    change IsOpenImmersion (rankOpen i V r).ι
+    infer_instance
+  letI : IsOpenImmersion
+      (BivariantClass.ComponentRestriction.ι (Over.mk p) (⊤ : X.Opens)).left := by
+    change IsOpenImmersion (⊤ : X.Opens).ι
+    infer_instance
+  change (canonicalConeOpen p i V r).toScheme ≅ _
+  exact (canonicalRankNormalConeEmbedding p i V r).isoOpensRange.symm ≪≫
+    (Scheme.normalConeRestrictionComparison (rankHom_commSq q p i hi V r)).symm
+
+/-- The underlying canonical cone-to-normal map. -/
+noncomputable def canonicalConeToNormalMap
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    (BivariantClass.ComponentRestriction.over
+      (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+        (canonicalDeformationMap p i)) (canonicalConeOpen p i V r)).left ⟶
+      (@normalOver S Z X q i (IsImmersion.instOfIsClosedImmersion i) V r
+        (Scheme.relativeSpectrumOver
+          (@Scheme.SymmetricAlgebra.qcAlgebra _
+            (Scheme.Modules.dual (rankModule i V r))
+            (rankDualModule_isQuasicoherent i V r)))
+        (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _)).left :=
+  (canonicalRankNormalConeIso q p i hi V r).hom ≫
+    @Scheme.relativeSpecMap _ _ _
+      (rankNormalAlgebraMap q p i hi V r)
+      (Scheme.relativeSpectrumOver
+        (@Scheme.SymmetricAlgebra.qcAlgebra _
+          (Scheme.Modules.dual (rankModule i V r))
+          (rankDualModule_isQuasicoherent i V r)))
+      (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _)
+      (Scheme.relativeSpectrumOver (@Scheme.ConormalAlgebra.total _ _
+        (rankHom q p i hi V r).left (rankHom_isImmersion q p i hi V r)))
+      (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _)
+
+/- The remaining comparison obligations are named propositions. -/
+theorem canonicalConeToNormalMap_over
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    canonicalConeToNormalMap q p i hi V r ≫
+        (@normalOver S Z X q i (IsImmersion.instOfIsClosedImmersion i) V r
+          (Scheme.relativeSpectrumOver
+            (@Scheme.SymmetricAlgebra.qcAlgebra _
+              (Scheme.Modules.dual (rankModule i V r))
+              (rankDualModule_isQuasicoherent i V r)))
+          (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _)).hom =
+      (BivariantClass.ComponentRestriction.over
+        (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+          (canonicalDeformationMap p i)) (canonicalConeOpen p i V r)).hom := by
+  sorry
+
+noncomputable def canonicalConeToNormal
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    BivariantClass.ComponentRestriction.over
+        (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+          (canonicalDeformationMap p i)) (canonicalConeOpen p i V r) ⟶
+      @normalOver S Z X q i (IsImmersion.instOfIsClosedImmersion i) V r
+        (Scheme.relativeSpectrumOver
+          (@Scheme.SymmetricAlgebra.qcAlgebra _
+            (Scheme.Modules.dual (rankModule i V r))
+            (rankDualModule_isQuasicoherent i V r)))
+        (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _) :=
+  Over.homMk (canonicalConeToNormalMap q p i hi V r)
+    (canonicalConeToNormalMap_over q p i hi V r)
+
+/-- The canonical cone-to-normal comparison is a closed immersion. -/
+theorem canonicalConeToNormalClosed
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    IsClosedImmersion (canonicalConeToNormal q p i hi V r).left := by
+  sorry
+
+/-- The canonical cone-to-normal map is compatible with the maps to `X`. -/
+theorem canonicalConeToNormal_over
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X)
+    (hi : i ≫ p = q) [h_i : IsClosedImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
+    canonicalConeToNormal q p i hi V r ≫
+        (@normalProjection S Z X q i (IsImmersion.instOfIsClosedImmersion i) V r
+          (Scheme.relativeSpectrumOver
+            (@Scheme.SymmetricAlgebra.qcAlgebra _
+              (Scheme.Modules.dual (rankModule i V r))
+              (rankDualModule_isQuasicoherent i V r)))
+          (Scheme.relativeSpectrumOver_isRelativeSpectrumOver _) ≫
+          rankHom q p i hi V r) =
+      BivariantClass.ComponentRestriction.hom
+        (BivariantClass.GysinAtInfinity.infinityToX (Over.mk p)
+          (canonicalDeformationMap p i)) (canonicalConeOpen p i V r) ⊤
+        (canonicalConeOpen_le p i V r) := by
+  sorry
+
+/-- Assemble the canonical closed deformation from the Rees blowup and canonical relative
+spectra.  The only extra hypothesis is finite type of the canonical center, which is exactly the
+hypothesis needed for properness of the Rees blowup. -/
+noncomputable def canonical
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i)
+    (hI : (AlgebraicGeometry.Blowup.AtInfinity.center (Over.mk p) i).IsFiniteType) :
+    ClosedDeformation q p i hi V where
+  deformationSpace := AlgebraicGeometry.Blowup.AtInfinity.space (Over.mk p) i
+  deformationMap := canonicalDeformationMap p i
+  deformationIsBlowup := by
+    change AlgebraicGeometry.IsBlowup (AlgebraicGeometry.Blowup.AtInfinity.π
+      (Over.mk p) i) (AlgebraicGeometry.Blowup.AtInfinity.center (Over.mk p) i)
+    exact AlgebraicGeometry.Blowup.AtInfinity.isBlowup (Over.mk p) i
+  deformationProper :=
+    BivariantClass.GysinAtInfinity.reesDeformation_isProper (Over.mk p) i hI
+  deformationAffineIso :=
+    BivariantClass.GysinAtInfinity.reesDeformation_isIso_affinePart (Over.mk p) i
+  normalModel := fun r ↦
+    Scheme.relativeSpectrumOver
+      (@Scheme.SymmetricAlgebra.qcAlgebra _
+        (Scheme.Modules.dual (rankModule i V r))
+        (rankDualModule_isQuasicoherent i V r))
+  normalModelSpec := fun _ ↦ Scheme.relativeSpectrumOver_isRelativeSpectrumOver _
+  normalConeModel := Scheme.relativeSpectrumOver (Scheme.ConormalAlgebra.total i)
+  normalConeModelSpec := Scheme.relativeSpectrumOver_isRelativeSpectrumOver _
+  normalConeEmbedding :=
+    @BivariantClass.GysinAtInfinity.normalConeToReesInfinity S (Over.mk p) Z i h_i
+  normalConeEmbeddingOpen :=
+    @BivariantClass.GysinAtInfinity.normalConeToReesInfinity_isOpenImmersion
+      S (Over.mk p) Z i h_i
+  normalConeEmbedding_over :=
+    @BivariantClass.GysinAtInfinity.normalConeToReesInfinity_toX S (Over.mk p) Z i h_i
+  rankNormalConeEmbeddingOpen := fun r ↦ canonicalRankNormalConeEmbeddingOpen p i V r
+  coneOpen := fun r ↦ canonicalConeOpen p i V r
+  coneOpen_eq := fun r ↦ rfl
+  coneOpen_le := fun r ↦ canonicalConeOpen_le p i V r
+  rankNormalConeModel := fun r ↦
+    Scheme.relativeSpectrumOver (@Scheme.ConormalAlgebra.total _ _
+      (rankHom q p i hi V r).left (rankHom_isImmersion q p i hi V r))
+  rankNormalConeModelSpec := fun _ ↦ Scheme.relativeSpectrumOver_isRelativeSpectrumOver _
+  rankNormalConeIso := fun r ↦ canonicalRankNormalConeIso q p i hi V r
+  coneToNormal := fun r ↦ canonicalConeToNormal q p i hi V r
+  coneToNormal_eq_relativeSpecMap := fun r ↦ rfl
+  coneToNormalClosed := fun r ↦ canonicalConeToNormalClosed q p i hi V r
+  coneToNormal_over := fun r ↦ canonicalConeToNormal_over q p i hi V r
+
+/-- Finite type of the canonical Rees centre under the public class hypotheses. -/
+theorem canonicalCenter_isFiniteType
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (p : X ⟶ S)
+    [LocallyOfFiniteType p] (i : Z ⟶ X) [IsClosedImmersion i] :
+    (AlgebraicGeometry.Blowup.AtInfinity.center (Over.mk p) i).IsFiniteType := by
+  sorry
+
+/-- Descriptive alias for the canonical constructor. -/
+abbrev canonicalClosedDeformation
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) :
+    ClosedDeformation q p i hi V :=
+  canonical q p i hi V (canonicalCenter_isFiniteType p i)
+
+/-! Rank-restriction aliases and computations exposed by the canonical producer. -/
+
+noncomputable def canonicalRankComparison
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    rankNormalCone i V r (Scheme.canonicalNormalConeModel i) ⟶
+      (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+        (canonicalDeformationMap p i)).left :=
+  canonicalRankNormalConeEmbedding p i V r
+
+theorem canonicalRankComparison_isOpenImmersion
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    IsOpenImmersion (canonicalRankComparison q p i hi V r) := by
+  exact canonicalRankNormalConeEmbeddingOpen p i V r
+
+noncomputable def canonicalRankConeOpen
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+      (canonicalDeformationMap p i)).left.Opens :=
+  canonicalConeOpen p i V r
+
+noncomputable def canonicalRankRestrictionSquare
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    CommSq
+      (Scheme.Opens.ι (@rankOpen Z X i
+        (IsImmersion.instOfIsClosedImmersion i) V r))
+      (rankHom q p i hi V r).left i
+      (BivariantClass.ComponentRestriction.ι (Over.mk p) (⊤ : X.Opens)).left := by
+  have hs := rankHom_commSq q p i hi V r
+  change CommSq (Scheme.Opens.ι (@rankOpen Z X i
+        (IsImmersion.instOfIsClosedImmersion i) V r))
+      (rankHom q p i hi V r).left i
+      (BivariantClass.ComponentRestriction.ι (Over.mk p) (⊤ : X.Opens)).left at hs
+  exact hs
+
+section RankRestrictionComputations
+
+variable {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+  (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+  (V : VirtualNormalBundle i) (r : ℕ)
+
+noncomputable def canonicalRankRestrictionComparisonHom :
+    letI := rankHom_isImmersion q p i hi V r
+    Scheme.canonicalNormalCone (rankHom q p i hi V r).left ⟶
+      rankNormalCone i V r (Scheme.canonicalNormalConeModel i) := by
+  letI := rankHom_isImmersion q p i hi V r
+  exact Scheme.normalConeRestrictionComparisonHom
+    (canonicalRankRestrictionSquare q p i hi V r)
+
+@[reassoc] theorem canonicalRankRestrictionComparisonHom_fst :
+    letI := rankHom_isImmersion q p i hi V r
+    canonicalRankRestrictionComparisonHom q p i hi V r ≫
+        pullback.fst (Scheme.canonicalNormalConeπ i) (rankOpen i V r).ι =
+      Scheme.normalConeMap (canonicalRankRestrictionSquare q p i hi V r) := by
+  letI := rankHom_isImmersion q p i hi V r
+  exact Scheme.normalConeRestrictionComparisonHom_fst _
+
+@[reassoc] theorem canonicalRankRestrictionComparisonHom_snd :
+    letI := rankHom_isImmersion q p i hi V r
+    canonicalRankRestrictionComparisonHom q p i hi V r ≫
+        pullback.snd (Scheme.canonicalNormalConeπ i) (rankOpen i V r).ι =
+      Scheme.canonicalNormalConeπ (rankHom q p i hi V r).left := by
+  letI := rankHom_isImmersion q p i hi V r
+  exact Scheme.normalConeRestrictionComparisonHom_snd _
+
+theorem canonicalRankRestrictionComparisonHom_affine (U : Z.affineOpens) :
+    letI := rankHom_isImmersion q p i hi V r
+    pullback.fst
+        (Scheme.canonicalNormalConeπ (rankHom q p i hi V r).left ≫ (rankOpen i V r).ι)
+        (U : Z.Opens).ι ≫
+        (canonicalRankRestrictionComparisonHom q p i hi V r ≫
+          pullback.fst (Scheme.canonicalNormalConeπ i) (rankOpen i V r).ι) =
+      Scheme.relativeSpectrumMapOverAffine (rankOpen i V r).ι
+        (Scheme.ConormalAlgebra.mapTotal (canonicalRankRestrictionSquare q p i hi V r)) U := by
+  letI := rankHom_isImmersion q p i hi V r
+  rw [canonicalRankRestrictionComparisonHom_fst]
+  exact Scheme.relativeSpectrumMapOver_pullbackCover _ _ U
+
+end RankRestrictionComputations
+
+noncomputable def canonicalRankPullbackIso
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    (BivariantClass.ComponentRestriction.over
+      (BivariantClass.GysinAtInfinity.infinityFiber (Over.mk p)
+        (canonicalDeformationMap p i))
+      (canonicalRankConeOpen q p i hi V r)).left ≅
+      @Scheme.normalCone _ _ (rankHom q p i hi V r).left
+        (rankHom_isImmersion q p i hi V r)
+        (@Scheme.canonicalNormalConeModel _ _ (rankHom q p i hi V r).left
+          (rankHom_isImmersion q p i hi V r))
+        (@Scheme.canonicalNormalConeModel_isRelativeSpectrumOver _ _
+          (rankHom q p i hi V r).left (rankHom_isImmersion q p i hi V r)) :=
+  canonicalRankNormalConeIso q p i hi V r
+
+/-! A finite-type ideal on the original closed immersion gives the finite-type Rees centre. -/
+
+theorem canonicalCenter_isFiniteType_of_ker
+    {S Z X : Scheme.{u}} (p : X ⟶ S) (i : Z ⟶ X)
+    [h_i : IsClosedImmersion i] (hfinite : i.ker.IsFiniteType) :
+    (AlgebraicGeometry.Blowup.AtInfinity.center (Over.mk p) i).IsFiniteType := by
+  sorry
+
+noncomputable def ofClosedImmersion
+    {S Z X : Scheme.{u}} (q : Z ⟶ S) (p : X ⟶ S)
+    (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (hfinite : i.ker.IsFiniteType) :
+    ClosedDeformation q p i hi V :=
+  canonical q p i hi V (canonicalCenter_isFiniteType_of_ker p i hfinite)
+
+end Canonical
+
 /-- Construct explicit specialization input from its deformation, normal-bundle, and
 normal-cone comparison data. -/
 def ofGysinAtInfinity
@@ -512,50 +864,39 @@ namespace AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle
 set_option maxHeartbeats 2000000 in
 /-- The homogeneous degree-`r` class obtained by descending the degree-zero specialization
 class through vector-bundle flat pullback. -/
-noncomputable def closedClassOfRank
+noncomputable def closedClassOfRankWithDeformation
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V) (r : ℕ) :
-    BivariantClass delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ) :=
-  (@AddEquiv.toEquiv _ _ (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ)).toAdd (@BivariantClass.pointwiseAddCommGroup S _ delta _ _ _
-      (@Scheme.AssociatedVectorBundle.locallyOfFiniteTypeComp S
-        (BivariantClass.ComponentRestriction.over (Over.mk q) (@rankOpen Z X i (inferInstance : IsImmersion i) V r))
-        inferInstance (Scheme.Modules.dual (ClosedDeformation.rankModule i V r))
-        (@Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank _ r _
-          (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r))
-        (D.normalModel r) (D.normalModelSpec r)) _
-      (@ClosedDeformation.normalProjection S Z X q i _ V r
-        (D.normalModel r) (D.normalModelSpec r) ≫
-        ClosedDeformation.rankHom q p i hi V r) 0).toAdd
-    (@AddEquiv.ofBijective _ _ _
-    (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ)).toAdd
-    (@BivariantClass.pointwiseAddCommGroup S _ delta _ _ _
-      (@Scheme.AssociatedVectorBundle.locallyOfFiniteTypeComp S
-        (BivariantClass.ComponentRestriction.over (Over.mk q) (@rankOpen Z X i (inferInstance : IsImmersion i) V r))
-        inferInstance (Scheme.Modules.dual (ClosedDeformation.rankModule i V r))
-        (@Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank _ r _
-          (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r))
-        (D.normalModel r) (D.normalModelSpec r)) _
-      (@ClosedDeformation.normalProjection S Z X q i _ V r
-        (D.normalModel r) (D.normalModelSpec r) ≫
-        ClosedDeformation.rankHom q p i hi V r) 0).toAdd inferInstance inferInstance
-    (@BivariantClass.vectorBundleComposition S _ delta _ _ _ _ _
+    BivariantClass delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ) := by
+  letI : Scheme.Modules.IsFiniteLocallyFreeOfRank r
+      (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) :=
+    ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r
+  letI : (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)).IsFiniteLocallyFree :=
+    Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank r _
+  letI : LocallyOfFiniteType
+      (@ClosedDeformation.normalOver S Z X q i _ V r
+        (D.normalModel r) (D.normalModelSpec r)).hom :=
+    @Scheme.AssociatedVectorBundle.locallyOfFiniteTypeComp S
+      (BivariantClass.ComponentRestriction.over (Over.mk q)
+        (@rankOpen Z X i (inferInstance : IsImmersion i) V r)) inferInstance
+      (Scheme.Modules.dual (ClosedDeformation.rankModule i V r))
+      (@Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank _ r _
+        (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r))
+      (D.normalModel r) (D.normalModelSpec r)
+  exact (@BivariantClass.vectorBundleCompositionInverse S _ delta _ _ _ _ _
     (ClosedDeformation.rankHom q p i hi V r)
     (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) r
     (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r)
-    (D.normalModel r) (D.normalModelSpec r)) (@BivariantClass.vectorBundleComposition_bijective S _ delta _ _ _ _ _
-    (ClosedDeformation.rankHom q p i hi V r)
-    (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) r
-    (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r)
-    (D.normalModel r) (D.normalModelSpec r)))).symm
+    (D.normalModel r) (D.normalModelSpec r))
     (ClosedDeformation.ambientClass delta q p i hi V D r)
 
 set_option maxHeartbeats 2000000 in
-/-- Pulling `closedClassOfRank` back to the normal-bundle total space recovers the
+/-- Pulling `closedClassOfRankWithDeformation` back to the normal-bundle total space recovers the
 degree-zero specialization class. -/
-theorem closedClassOfRank_spec
+theorem closedClassOfRankWithDeformation_spec
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
@@ -566,43 +907,22 @@ theorem closedClassOfRank_spec
       (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) r
       (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r)
       (D.normalModel r) (D.normalModelSpec r)
-      (closedClassOfRank delta q p i hi V D r) =
+      (closedClassOfRankWithDeformation delta q p i hi V D r) =
         ClosedDeformation.ambientClass delta q p i hi V D r := by
-  exact (@AddEquiv.toEquiv _ _ (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ)).toAdd (@BivariantClass.pointwiseAddCommGroup S _ delta _ _ _
-      (@Scheme.AssociatedVectorBundle.locallyOfFiniteTypeComp S
-        (BivariantClass.ComponentRestriction.over (Over.mk q) (@rankOpen Z X i (inferInstance : IsImmersion i) V r))
-        inferInstance (Scheme.Modules.dual (ClosedDeformation.rankModule i V r))
-        (@Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank _ r _
-          (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r))
-        (D.normalModel r) (D.normalModelSpec r)) _
-      (@ClosedDeformation.normalProjection S Z X q i _ V r
-        (D.normalModel r) (D.normalModelSpec r) ≫
-        ClosedDeformation.rankHom q p i hi V r) 0).toAdd
-    (@AddEquiv.ofBijective _ _ _
-    (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ)).toAdd
-    (@BivariantClass.pointwiseAddCommGroup S _ delta _ _ _
-      (@Scheme.AssociatedVectorBundle.locallyOfFiniteTypeComp S
-        (BivariantClass.ComponentRestriction.over (Over.mk q) (@rankOpen Z X i (inferInstance : IsImmersion i) V r))
-        inferInstance (Scheme.Modules.dual (ClosedDeformation.rankModule i V r))
-        (@Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank _ r _
-          (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r))
-        (D.normalModel r) (D.normalModelSpec r)) _
-      (@ClosedDeformation.normalProjection S Z X q i _ V r
-        (D.normalModel r) (D.normalModelSpec r) ≫
-        ClosedDeformation.rankHom q p i hi V r) 0).toAdd inferInstance inferInstance
-    (@BivariantClass.vectorBundleComposition S _ delta _ _ _ _ _
+  letI : Scheme.Modules.IsFiniteLocallyFreeOfRank r
+      (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) :=
+    ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r
+  exact @BivariantClass.vectorBundleComposition_comp_inverse S _ delta _ _ _ _ _
     (ClosedDeformation.rankHom q p i hi V r)
     (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) r
     (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r)
-    (D.normalModel r) (D.normalModelSpec r)) (@BivariantClass.vectorBundleComposition_bijective S _ delta _ _ _ _ _
-    (ClosedDeformation.rankHom q p i hi V r)
-    (Scheme.Modules.dual (ClosedDeformation.rankModule i V r)) r
-    (ClosedDeformation.rankDualModule_isFiniteLocallyFreeOfRank i V r)
-    (D.normalModel r) (D.normalModelSpec r)))).apply_symm_apply _
+    (D.normalModel r)
+    (D.normalModelSpec r)
+    (ClosedDeformation.ambientClass delta q p i hi V D r)
 
 /-- The completed virtual-normal class, with the degree-`r` class placed on the rank-`r`
 clopen locus. -/
-noncomputable def closedClass
+noncomputable def closedClassWithDeformation
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
@@ -613,31 +933,27 @@ noncomputable def closedClass
         (inferInstance : IsImmersion i) V r)
       (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
       (fun r ↦ rankOpen_le_preimage_top q p i hi V r) :=
-  fun r ↦ @DirectSum.of ℕ
-    (fun n : ℕ ↦ BivariantClass delta
-      (ClosedDeformation.rankHom q p i hi V r) (n : ℤ))
-    (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-      (ClosedDeformation.rankHom q p i hi V r) (n : ℤ)).toAddCommMonoid)
-    inferInstance r
-    (closedClassOfRank delta q p i hi V D r)
+  fun r ↦ DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+      (ClosedDeformation.rankHom q p i hi V r) (n : ℤ)) r
+    (closedClassOfRankWithDeformation delta q p i hi V D r)
 
 /-- The degree matching a rank locus is its descended homogeneous class. -/
-theorem closedClass_component
+theorem closedClassWithDeformation_component
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V) (r : ℕ) :
-    closedClass delta q p i hi V D r r = closedClassOfRank delta q p i hi V D r := sorry
+    closedClassWithDeformation delta q p i hi V D r r = closedClassOfRankWithDeformation delta q p i hi V D r := sorry
 
 /-- Every degree other than the rank vanishes on a fixed rank locus. -/
-theorem closedClass_component_ne
+theorem closedClassWithDeformation_component_ne
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V)
-    (r n : ℕ) (hne : n ≠ r) : closedClass delta q p i hi V D r n =
+    (r n : ℕ) (hne : n ≠ r) : closedClassWithDeformation delta q p i hi V D r n =
       BivariantClass.pointwiseZero delta (ClosedDeformation.rankHom q p i hi V r) (n : ℤ) := sorry
 
 namespace ClosedDeformation
@@ -804,25 +1120,12 @@ def rankBaseChange
     (square : IsPullback g.left i' i f.left)
     (V : VirtualNormalBundle i)
     (r : ℕ) (n : ℤ) :
-    @AddMonoidHom (ClosedDeformation.RankClass delta q p i hi V r n) (ClosedDeformation.RankClass delta q' p' i' hi'
+    (ClosedDeformation.RankClass delta q p i hi V r n) →+
+      (ClosedDeformation.RankClass delta q' p' i' hi'
         (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
           (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-          square V) r n)
-      (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) n).toAddZero (BivariantClass.pointwiseAddCommGroup delta (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
-      (IsImmersion.instOfIsClosedImmersion i')
-      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
-        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-        square V) r) n).toAddZero :=
-  @AddMonoidHom.mk _ _ (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) n).toAddZero (BivariantClass.pointwiseAddCommGroup delta (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
-      (IsImmersion.instOfIsClosedImmersion i')
-      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
-        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-        square V) r) n).toAddZero
-    (@ZeroHom.mk _ _ (BivariantClass.pointwiseAddCommGroup delta (ClosedDeformation.rankHom q p i hi V r) n).toZero (BivariantClass.pointwiseAddCommGroup delta (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
-      (IsImmersion.instOfIsClosedImmersion i')
-      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
-        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-        square V) r) n).toZero (BivariantClass.restrict delta
+          square V) r n) where
+  toFun := BivariantClass.restrict delta
     (ClosedDeformation.rankBaseChangeSource q p q' p' i hi i' hi' g f square V r)
     (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
       (IsImmersion.instOfIsClosedImmersion i')
@@ -830,9 +1133,9 @@ def rankBaseChange
         (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
         square V) r)
     (ClosedDeformation.topBaseChangeTarget p p' f)
-    (ClosedDeformation.rankBaseChangeSquare q p q' p' i hi i' hi' g f square V r) n)
-    (rankBaseChange_map_zero delta q p q' p' i hi i' hi' g f square V r n))
-    (rankBaseChange_map_add delta q p q' p' i hi i' hi' g f square V r n)
+    (ClosedDeformation.rankBaseChangeSquare q p q' p' i hi i' hi' g f square V r) n
+  map_zero' := rankBaseChange_map_zero delta q p q' p' i hi i' hi' g f square V r n
+  map_add' := rankBaseChange_map_add delta q p q' p' i hi i' hi' g f square V r n
 
 /-- Evaluation of `rankBaseChange` is the canonical `BivariantClass.restrict` along the
 induced cartesian square of rank loci. -/
@@ -861,7 +1164,7 @@ theorem rankBaseChange_apply
 
 /-- Canonical completed restriction of the closed virtual-normal class along a cartesian
 base change. -/
-noncomputable def closedClassBaseChange
+noncomputable def closedClassBaseChangeWithDeformation
     {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     (q' : Z' ⟶ S) (p' : X' ⟶ S)
@@ -884,22 +1187,14 @@ noncomputable def closedClassBaseChange
         (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
           (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
           square V) r) :=
-  fun r ↦ @DirectSum.map ℕ _ _
-      (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-        (ClosedDeformation.rankHom q p i hi V r) (n : ℤ)).toAddCommMonoid)
-      (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-        (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
-      (IsImmersion.instOfIsClosedImmersion i')
-      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
-        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-        square V) r) (n : ℤ)).toAddCommMonoid)
+  fun r ↦ DirectSum.map
       (fun n : ℕ ↦
     rankBaseChange delta q p q' p' i hi i' hi' g f square V r (n : ℤ))
-      (closedClass delta q p i hi V D r)
+      (closedClassWithDeformation delta q p i hi V D r)
 
 /-- Each component of completed base change is induced by canonical bivariant
 restriction on the corresponding rank locus. -/
-theorem closedClassBaseChange_component
+theorem closedClassBaseChangeWithDeformation_component
     {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     (q' : Z' ⟶ S) (p' : X' ⟶ S)
@@ -911,23 +1206,15 @@ theorem closedClassBaseChange_component
     (square : IsPullback g.left i' i f.left)
     (V : VirtualNormalBundle i)
     (D : ClosedDeformation q p i hi V) (r : ℕ) :
-    closedClassBaseChange delta q p q' p' i hi i' hi' g f square V D r =
-      @DirectSum.map ℕ _ _
-      (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-        (ClosedDeformation.rankHom q p i hi V r) (n : ℤ)).toAddCommMonoid)
-      (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-        (@ClosedDeformation.rankHom S Z' X' q' p' i' hi'
-      (IsImmersion.instOfIsClosedImmersion i')
-      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
-        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
-        square V) r) (n : ℤ)).toAddCommMonoid)
+    closedClassBaseChangeWithDeformation delta q p q' p' i hi i' hi' g f square V D r =
+      DirectSum.map
       (fun n : ℕ ↦
         rankBaseChange delta q p q' p' i hi i' hi' g f square V r (n : ℤ))
-          (closedClass delta q p i hi V D r) := rfl
+          (closedClassWithDeformation delta q p i hi V D r) := rfl
 
 /-- The completed closed class of the pulled virtual normal bundle is the canonical bivariant
 restriction of the original completed class. -/
-theorem closedClass_pullback
+theorem closedClassWithDeformation_pullback
     {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     (q' : Z' ⟶ S) (p' : X' ⟶ S)
@@ -943,14 +1230,14 @@ theorem closedClass_pullback
       (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
         (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
         square V)) :
-    closedClass delta q' p' i' hi'
+    closedClassWithDeformation delta q' p' i' hi'
       (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
         (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
         square V) D' =
-      closedClassBaseChange delta q p q' p' i hi i' hi' g f square V D := sorry
+      closedClassBaseChangeWithDeformation delta q p q' p' i hi i' hi' g f square V D := sorry
 
 /-- The global degree-`r` class obtained by gluing the completed rank-locus components. -/
-noncomputable def globalClassOfRank
+noncomputable def globalClassOfRankWithDeformation
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
@@ -965,17 +1252,117 @@ noncomputable def globalClassOfRank
     ((by intro a b h; exact (h (Subsingleton.elim a b)).elim))
     ((fun n ↦ (@Scheme.Modules.rankClopen Z V.module V.isFiniteLocallyFree n).isClopen)) ((fun _ ↦ isClopen_univ))
     (fun n ↦ rankOpen_le_preimage_top q p i hi V n))
-      (closedClass delta q p i hi V D)).1 r
+      (closedClassWithDeformation delta q p i hi V D)).1 r
+
+/-- The degree-`r` class obtained from the canonical Rees deformation. -/
+noncomputable def closedClassOfRank
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (V : VirtualNormalBundle i)
+    (r : ℕ) : BivariantClass delta (ClosedDeformation.rankHom q p i hi V r) (r : ℤ) :=
+  closedClassOfRankWithDeformation delta q p i hi V
+    (ClosedDeformation.canonicalClosedDeformation q p i hi V) r
+
+/-- The completed virtual-normal class using the canonical Rees deformation. -/
+noncomputable def closedClass
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (V : VirtualNormalBundle i) :
+    BivariantClass.OpenRestriction.Completion delta (overHom q p i hi)
+      (fun r : ℕ ↦ @rankOpen Z X i
+        (inferInstance : IsImmersion i) V r)
+      (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
+      (fun r ↦ rankOpen_le_preimage_top q p i hi V r) :=
+  closedClassWithDeformation delta q p i hi V
+    (ClosedDeformation.canonicalClosedDeformation q p i hi V)
+
+/-- Canonical completed base change, obtained by restricting the canonical class. -/
+noncomputable def closedClassBaseChange
+    {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    (q' : Z' ⟶ S) (p' : X' ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    [LocallyOfFiniteType q'] [LocallyOfFiniteType p']
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (i' : Z' ⟶ X') (hi' : i' ≫ p' = q') [IsClosedImmersion i']
+    (g : Over.mk q' ⟶ Over.mk q) (f : Over.mk p' ⟶ Over.mk p)
+    (square : IsPullback g.left i' i f.left)
+    (V : VirtualNormalBundle i) :
+    BivariantClass.OpenRestriction.Completion delta (overHom q' p' i' hi')
+      (fun r : ℕ ↦ @rankOpen Z' X' i'
+        (IsImmersion.instOfIsClosedImmersion i')
+        (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+          (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+          square V) r)
+      (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
+      (fun r ↦ rankOpen_le_preimage_top q' p' i' hi'
+        (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+          (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+          square V) r) :=
+  closedClassBaseChangeWithDeformation delta q p q' p' i hi i' hi' g f square V
+    (ClosedDeformation.canonicalClosedDeformation q p i hi V)
+
+/-- The global degree-`r` class using the canonical Rees deformation. -/
+noncomputable def globalClassOfRank
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (V : VirtualNormalBundle i)
+    (r : ℕ) : BivariantClass delta (overHom q p i hi) (r : ℤ) :=
+  globalClassOfRankWithDeformation delta q p i hi V
+    (ClosedDeformation.canonicalClosedDeformation q p i hi V) r
+
+/-- The canonical class is the canonical degree component of the canonical completion. -/
+theorem closedClass_component
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (V : VirtualNormalBundle i) (r : ℕ) :
+    closedClass delta q p i hi V r r =
+      closedClassOfRank delta q p i hi V r := by
+  simpa only [closedClass, closedClassOfRank] using
+    (closedClassWithDeformation_component delta q p i hi V
+      (ClosedDeformation.canonicalClosedDeformation q p i hi V) r)
+
+/-- Canonical pullback agrees with canonical base change for the canonical Rees deformations. -/
+theorem closedClass_pullback
+    {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    (q' : Z' ⟶ S) (p' : X' ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    [LocallyOfFiniteType q'] [LocallyOfFiniteType p']
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (i' : Z' ⟶ X') (hi' : i' ≫ p' = q') [IsClosedImmersion i']
+    (g : Over.mk q' ⟶ Over.mk q) (f : Over.mk p' ⟶ Over.mk p)
+    (square : IsPullback g.left i' i f.left)
+    (V : VirtualNormalBundle i) :
+    closedClass delta q' p' i' hi'
+      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+      square V) =
+      closedClassBaseChange delta q p q' p' i hi i' hi' g f square V := by
+  exact closedClassWithDeformation_pullback delta q p q' p' i hi i' hi' g f square V
+    (ClosedDeformation.canonicalClosedDeformation q p i hi V)
+    (ClosedDeformation.canonicalClosedDeformation q' p' i' hi'
+      (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+        (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+        square V))
 
 /-- Restricting `globalClassOfRank` to the rank loci recovers the degree-`r` component of
 the completed class. -/
-theorem globalClassOfRank_component
+theorem globalClassOfRankWithDeformation_component
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V) (r : ℕ) :
-    globalClassOfRank delta q p i hi V D r =
+    globalClassOfRankWithDeformation delta q p i hi V D r =
       ((BivariantClass.OpenRestriction.Completion.globalEquiv delta
         (overHom q p i hi)
         (fun n : ℕ ↦ @rankOpen Z X i
@@ -986,28 +1373,46 @@ theorem globalClassOfRank_component
         ((by intro a b h; exact (h (Subsingleton.elim a b)).elim))
         ((fun n ↦ (@Scheme.Modules.rankClopen Z V.module V.isFiniteLocallyFree n).isClopen)) ((fun _ ↦ isClopen_univ))
         (fun n ↦ rankOpen_le_preimage_top q p i hi V n))
-          (closedClass delta q p i hi V D)).1 r := rfl
+          (closedClassWithDeformation delta q p i hi V D)).1 r := rfl
 
 /-- If the virtual normal bundle has constant rank `r`, the completed class is the
 completion of its single global homogeneous degree-`r` class. -/
-theorem closedClass_eq_completeOfRank
+theorem closedClassWithDeformation_eq_completeOfRank
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V) (r : ℕ)
     [Scheme.Modules.IsFiniteLocallyFreeOfRank r V.module] :
-    closedClass delta q p i hi V D =
+    closedClassWithDeformation delta q p i hi V D =
       BivariantClass.OpenRestriction.Completion.complete delta
         (overHom q p i hi)
         (fun n : ℕ ↦ @rankOpen Z X i
           (inferInstance : IsImmersion i) V n)
         (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
         (fun n ↦ rankOpen_le_preimage_top q p i hi V n)
-        (@DirectSum.of ℕ
-          (fun n : ℕ ↦ BivariantClass delta (overHom q p i hi) (n : ℤ))
-          (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-            (overHom q p i hi) (n : ℤ)).toAddCommMonoid)
-          inferInstance r (globalClassOfRank delta q p i hi V D r)) := sorry
+        (DirectSum.of (fun n : ℕ ↦ BivariantClass delta (overHom q p i hi) (n : ℤ)) r (globalClassOfRankWithDeformation delta q p i hi V D r)) := sorry
+
+/-- Constant-rank computation for the canonical completion. -/
+theorem closedClass_eq_completeOfRank
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
+    [LocallyOfFiniteType q] [LocallyOfFiniteType p]
+    (i : Z ⟶ X) (hi : i ≫ p = q) [IsClosedImmersion i]
+    (V : VirtualNormalBundle i)
+    (r : ℕ) [Scheme.Modules.IsFiniteLocallyFreeOfRank r V.module] :
+    closedClass delta q p i hi V =
+      BivariantClass.OpenRestriction.Completion.complete delta
+        (overHom q p i hi)
+        (fun n : ℕ ↦ @rankOpen Z X i
+          (inferInstance : IsImmersion i) V n)
+        (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
+        (fun n ↦ rankOpen_le_preimage_top q p i hi V n)
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta (overHom q p i hi) (n : ℤ)) r
+          (globalClassOfRank delta q p i hi V r)) := by
+  simpa only [closedClass, globalClassOfRank] using
+    (closedClassWithDeformation_eq_completeOfRank delta q p i hi V
+      (ClosedDeformation.canonicalClosedDeformation q p i hi V) r)
+
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle

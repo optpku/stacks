@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -48,25 +42,33 @@ proper. -/
 theorem forallScheme_iff : forallScheme f ↔
     ∀ (Z : Over S) (P : (Over S)ᵒᵖ ⥤ Type u) (g : yoneda.obj Z ⟶ Y)
       (pZ : P ⟶ yoneda.obj Z) (pX : P ⟶ X),
-      IsPullback pZ pX g f → Proper pZ := sorry
+      IsPullback pZ pX g f → Proper pZ := by
+  constructor
+  · intro h Z P g pZ pX sq
+    exact h sq
+  · intro h Z P g pZ pX sq
+    exact h Z P g pZ pX sq
 
 namespace forallScheme
 
 /-- A universal scheme-valued pullback condition witnesses `forallScheme f`. -/
 theorem of (h : ∀ {Z : Over S} {P : (Over S)ᵒᵖ ⥤ Type u} {g : yoneda.obj Z ⟶ Y}
     {pZ : P ⟶ yoneda.obj Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Proper pZ) : forallScheme f := sorry
+    IsPullback pZ pX g f → Proper pZ) : forallScheme f := by
+  exact h
 
 /-- Under `forallScheme f`, the test-leg of any scheme-valued pullback of `f` is
 proper. -/
 theorem spec (h : forallScheme f) {Z : Over S} {P : (Over S)ᵒᵖ ⥤ Type u}
     {g : yoneda.obj Z ⟶ Y} {pZ : P ⟶ yoneda.obj Z} {pX : P ⟶ X}
-    (sq : IsPullback pZ pX g f) : Proper pZ := sorry
+    (sq : IsPullback pZ pX g f) : Proper pZ := by
+  exact h sq
 
 /-- The chosen pullback projection `pullback.snd f g` along a morphism from a
 scheme is proper whenever `forallScheme f` holds. -/
 theorem pullback_snd {Z : Over S} (h : forallScheme f) (g : yoneda.obj Z ⟶ Y)
-    [HasPullback f g] : Proper (pullback.snd f g) := sorry
+    [HasPullback f g] : Proper (pullback.snd f g) := by
+  exact h (IsPullback.of_hasPullback f g).flip
 
 end forallScheme
 
@@ -82,7 +84,12 @@ theorem forallAffine_iff : forallAffine f ↔
     ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left]
       (P : (Over S)ᵒᵖ ⥤ Type u) (g : yoneda.obj Z ⟶ Y)
       (pZ : P ⟶ yoneda.obj Z) (pX : P ⟶ X),
-      IsPullback pZ pX g f → Proper pZ := sorry
+      IsPullback pZ pX g f → Proper pZ := by
+  constructor
+  · intro h Z _ P g pZ pX sq
+    exact h sq
+  · intro h Z _ P g pZ pX sq
+    exact h Z P g pZ pX sq
 
 namespace forallAffine
 
@@ -91,20 +98,23 @@ namespace forallAffine
 theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : (Over S)ᵒᵖ ⥤ Type u} {g : yoneda.obj Z ⟶ Y}
     {pZ : P ⟶ yoneda.obj Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Proper pZ) : forallAffine f := sorry
+    IsPullback pZ pX g f → Proper pZ) : forallAffine f := by
+  exact h
 
 /-- Under `forallAffine f`, the test-leg of any affine-scheme-valued pullback of
 `f` is proper. -/
 theorem spec (h : forallAffine f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : (Over S)ᵒᵖ ⥤ Type u} {g : yoneda.obj Z ⟶ Y}
     {pZ : P ⟶ yoneda.obj Z} {pX : P ⟶ X}
-    (sq : IsPullback pZ pX g f) : Proper pZ := sorry
+    (sq : IsPullback pZ pX g f) : Proper pZ := by
+  exact h sq
 
 /-- The chosen pullback projection `pullback.snd f g` along a morphism from an
 affine scheme is proper whenever `forallAffine f` holds. -/
 theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     (h : forallAffine f) (g : yoneda.obj Z ⟶ Y) [HasPullback f g] :
-    Proper (pullback.snd f g) := sorry
+    Proper (pullback.snd f g) := by
+  exact h (IsPullback.of_hasPullback f g).flip
 
 end forallAffine
 
@@ -120,7 +130,8 @@ def affineBaseChangeHom {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
 projection of the fibre product. -/
 theorem affineBaseChangeHom_fst {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     (ξ : yoneda.obj Z ⟶ Y) (hξ : AlgebraicSpace.IsAlgebraicSpace (pullback ξ f)) :
-    affineBaseChangeHom f ξ hξ = pullback.fst ξ f := sorry
+    affineBaseChangeHom f ξ hξ = pullback.fst ξ f := by
+  rfl
 
 /-- Every affine-scheme-valued fibre product of `f` is an algebraic space proper
 over the affine scheme. -/
@@ -132,7 +143,12 @@ def forallAffineAlgebraicSpace : Prop :=
 product of `f` is an algebraic space proper over the affine scheme. -/
 theorem forallAffineAlgebraicSpace_iff : forallAffineAlgebraicSpace f ↔
     ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (ξ : yoneda.obj Z ⟶ Y),
-      ∃ hξ, AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := sorry
+      ∃ hξ, AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := by
+  constructor
+  · intro h Z _ ξ
+    exact h ξ
+  · intro h Z _ ξ
+    exact h Z ξ
 
 namespace forallAffineAlgebraicSpace
 
@@ -142,27 +158,33 @@ theorem of
     (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
       (ξ : yoneda.obj Z ⟶ Y),
       ∃ hξ, AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ)) :
-    forallAffineAlgebraicSpace f := sorry
+    forallAffineAlgebraicSpace f := by
+  exact h
 
 /-- `forallAffineAlgebraicSpace f` supplies, for every affine scheme morphism to
 `Y`, an algebraic-space structure on the fibre product together with properness
 of the structure morphism. -/
 theorem spec (h : forallAffineAlgebraicSpace f) {Z : Over S}
     [AlgebraicGeometry.IsAffine Z.left] (ξ : yoneda.obj Z ⟶ Y) :
-    ∃ hξ, AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := sorry
+    ∃ hξ, AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := by
+  exact h ξ
 
 /-- Under `forallAffineAlgebraicSpace f`, every affine-scheme-valued fibre
 product of `f` is an algebraic space. -/
 theorem isAlgebraicSpace (h : forallAffineAlgebraicSpace f) {Z : Over S}
     [AlgebraicGeometry.IsAffine Z.left] (ξ : yoneda.obj Z ⟶ Y) :
-    AlgebraicSpace.IsAlgebraicSpace (pullback ξ f) := sorry
+    AlgebraicSpace.IsAlgebraicSpace (pullback ξ f) := by
+  obtain ⟨hξ, _⟩ := h ξ
+  exact hξ
 
 /-- Under `forallAffineAlgebraicSpace f`, the structure morphism of an
 affine-scheme-valued algebraic-space fibre product is proper. -/
 theorem proper (h : forallAffineAlgebraicSpace f) {Z : Over S}
     [AlgebraicGeometry.IsAffine Z.left] (ξ : yoneda.obj Z ⟶ Y)
     (hξ : AlgebraicSpace.IsAlgebraicSpace (pullback ξ f)) :
-    AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := sorry
+    AlgebraicSpace.Proper (affineBaseChangeHom f ξ hξ) := by
+  obtain ⟨hξ', hp⟩ := h ξ
+  exact hp
 
 end forallAffineAlgebraicSpace
 
@@ -189,7 +211,8 @@ theorem existsCoverOnTarget_iff : existsCoverOnTarget f ↔
           Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
             (sigmaDesc π) ∧
             (∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
-              IsPullback pY pX (π j) f → Proper pY) := sorry
+              IsPullback pY pX (π j) f → Proper pY) := by
+  rfl
 
 namespace existsCoverOnTarget
 
@@ -205,7 +228,8 @@ theorem of {ι : Type u} {Y_ : ι → ((Over S)ᵒᵖ ⥤ Type u)}
       (sigmaDesc π))
     (hProper : ∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
       IsPullback pY pX (π j) f → Proper pY) :
-    existsCoverOnTarget f := sorry
+    existsCoverOnTarget f := by
+  exact ⟨ι, Y_, π, hAffine, hEtale, hCover, hProper⟩
 
 /-- `existsCoverOnTarget f` supplies an étale, jointly fppf-locally
 surjective atlas of `Y` by directed affine thickening colimits along
@@ -218,7 +242,8 @@ theorem spec (h : existsCoverOnTarget f) :
           Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
             (sigmaDesc π) ∧
             (∀ j {P : (Over S)ᵒᵖ ⥤ Type u} {pY : P ⟶ Y_ j} {pX : P ⟶ X},
-              IsPullback pY pX (π j) f → Proper pY) := sorry
+              IsPullback pY pX (π j) f → Proper pY) := by
+  exact h
 
 end existsCoverOnTarget
 
@@ -235,25 +260,29 @@ theorem tfae [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
 /-- A morphism of formal algebraic spaces is proper iff every scheme-valued
 base change has proper projection. -/
 theorem iff_forallScheme [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
-    (f : X ⟶ Y) : Proper f ↔ forallScheme f := sorry
+    (f : X ⟶ Y) : Proper f ↔ forallScheme f := by
+  exact (tfae f).out 0 1
 
 /-- A morphism of formal algebraic spaces is proper iff every
 affine-scheme-valued base change has proper projection. -/
 theorem iff_forallAffine [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
-    (f : X ⟶ Y) : Proper f ↔ forallAffine f := sorry
+    (f : X ⟶ Y) : Proper f ↔ forallAffine f := by
+  exact (tfae f).out 0 2
 
 /-- A morphism of formal algebraic spaces is proper iff every
 affine-scheme-valued fibre product is an algebraic space proper over the
 affine scheme. -/
 theorem iff_forallAffineAlgebraicSpace [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
     (f : X ⟶ Y) :
-    Proper f ↔ forallAffineAlgebraicSpace f := sorry
+    Proper f ↔ forallAffineAlgebraicSpace f := by
+  exact (tfae f).out 0 3
 
 /-- A morphism of formal algebraic spaces is proper iff the target has an
 étale, jointly fppf-locally surjective atlas by directed affine thickening
 colimits with proper pullbacks. -/
 theorem iff_existsCoverOnTarget [IsFormalAlgebraicSpace X] [IsFormalAlgebraicSpace Y]
-    (f : X ⟶ Y) : Proper f ↔ existsCoverOnTarget f := sorry
+    (f : X ⟶ Y) : Proper f ↔ existsCoverOnTarget f := by
+  exact (tfae f).out 0 4
 
 
 end Proper

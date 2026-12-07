@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.CoherentFormalModule.Completion.LocalConditions
@@ -34,10 +28,10 @@ made explicit with `I.radical = (Ideal.span {f}).radical`, so `V(f) = V(I)`. -/
     (f : A)
     -- Source context: f is not introduced in the Stacks statement; Lemma lemma-equivalence-better applies it with I = (f), and the proof needs V(f) = V(I).
     (h_I_radical : S.I.radical = (Ideal.span ({f} : Set A)).radical)
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_a : S.a = IsLocalRing.maximalIdeal A)
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (hcd : Ideal.LocalCohomology.dimension S.I S.I.fg_of_isNoetherianRing = 1)
     (F : CoherentFormalModules S.U.toScheme
       ((Scheme.idealSheafDataOfIdealOnSpec S.I).comap S.U.ι))

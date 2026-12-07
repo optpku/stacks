@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.LowerShriek
@@ -31,6 +25,7 @@ variable {D : Type u₂} [Category.{v₂} D]
 variable {J : GrothendieckTopology C} {K : GrothendieckTopology D}
 variable (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
 variable (R : Sheaf K RingCat.{w})
+variable [UnivLE.{max u₁ v₁ u₂ v₂ w, z}]
 
 /- Lemma 18.41.1 (0797): module inverse image over `f⁻¹R` admits a left adjoint. -/
 @[stacks 0797 "existence"]
@@ -41,14 +36,14 @@ variable (R : Sheaf K RingCat.{w})
 
 /- Lemma 18.41.1 (0797): `moduleLowerShriek f R` is the chosen left adjoint. -/
 @[stacks 0797 "lower shriek"]
-#check (moduleLowerShriek (J := J) (K := K) f R :
+#check (moduleLowerShriek.{w, z} (J := J) (K := K) f R :
   SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R) ⥤
     SheafOfModules.{z} R)
 
 /- Lemma 18.41.1 (0797): the canonical lower-shriek/inverse-image adjunction. -/
 @[stacks 0797 "adjunction"]
-#check (moduleLowerShriek.adjunction (J := J) (K := K) f R :
-  (moduleLowerShriek (J := J) (K := K) f R :
+#check (moduleLowerShriek.adjunction.{w, z} (J := J) (K := K) f R :
+  (moduleLowerShriek.{w, z} (J := J) (K := K) f R :
       SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R) ⥤
         SheafOfModules.{z} R) ⊣
     moduleInverseImage (J := J) (K := K) f R)

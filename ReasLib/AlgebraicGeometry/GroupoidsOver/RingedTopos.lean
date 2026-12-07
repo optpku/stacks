@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.RingedSite
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.AffineRingedSite
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Hom
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.HomOfCocontinuous
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Hom.OneCell
 public import ReasLib.CategoryTheory.Fibered.InheritedTopology.Morphism
 public import ReasLib.CategoryTheory.Sites.Pushforward.SmallSectionsRing
@@ -91,8 +87,10 @@ theorem associatedStructureSheafInverseImagePresheafHom_eq {X Y : GroupoidsOver 
       (associatedStructureSheafInverseImageIso f τ).hom.hom :=
   rfl
 
-/-- Compatible sections of actual type-valued sheaves along a fibred-groupoid morphism
-are small in the coefficient universe. -/
+/-- Optional same-universe certificate: compatible sections of actual type-valued sheaves
+along a fibred-groupoid morphism are small in the coefficient universe.  This certificate
+is not automatic in the universe-pinned presentation; the unrestricted construction is
+`associatedRingedToposHom_universeLift`. -/
 class HasSmallAssociatedTypeSections {X Y : GroupoidsOver S} (f : X ⟶ Y)
     (τ : StandardTopology) : Prop where
   /-- Each sheaf-section diagram has a small type of compatible sections. -/
@@ -179,5 +177,58 @@ theorem associatedRingedToposHom_structureMap_isIso :
     IsIso (associatedRingedToposHom f τ).structureMap := sorry
 
 end SmallSections
+
+section UniverseLift
+variable {X Y : GroupoidsOver S} (f : X ⟶ Y) (τ : StandardTopology)
+
+/-- The canonical inverse-image comparison after lifting the coefficient rings to the
+universe containing the objects of the associated sites.  This is the unrestricted
+version of the structure-sheaf comparison: the displayed comparison is formed from
+the commuting triangle `toFunctor f ⋙ Y.p = X.p`, so it does not require a
+`Small.{u}` certificate for compatible sections. -/
+def associatedLiftedStructureSheafInverseImageIso :
+    ((toFunctor f).sheafPushforwardContinuous RingCat.{u + 1}
+        (X.associatedTopology τ) (Y.associatedTopology τ)).obj
+      (liftedAssociatedStructureSheaf Y τ) ≅ liftedAssociatedStructureSheaf X τ :=
+  (sheafPushforwardContinuousComp' (eqToIso (comm f)) RingCat.{u + 1}
+      (X.associatedTopology τ) (Y.associatedTopology τ) (τ.overTopology S)).app
+    (StandardTopology.Big.liftedStructureSheaf τ S)
+
+/-- `associatedLiftedStructureSheafInverseImageIso` is the continuous-pushforward
+comparison along the commuting triangle of the structural functors. -/
+theorem associatedLiftedStructureSheafInverseImageIso_eq :
+    associatedLiftedStructureSheafInverseImageIso f τ =
+      (sheafPushforwardContinuousComp' (eqToIso (comm f)) RingCat.{u + 1}
+          (X.associatedTopology τ) (Y.associatedTopology τ) (τ.overTopology S)).app
+        (StandardTopology.Big.liftedStructureSheaf τ S) :=
+  rfl
+
+/-- A morphism of fibred groupoids induces a morphism of associated ringed topoi without
+the small-compatible-sections hypothesis once the coefficient rings are lifted to the
+universe containing the site objects.  The direct image is the canonical cocontinuous
+sheaf pushforward, with its pointwise Kan extensions supplied by the actual bounded
+comma-category limits. -/
+def associatedRingedToposHom_universeLift :
+    RingedSite.ToposHom (liftedAssociatedRingedSite X τ)
+      (liftedAssociatedRingedSite Y τ) :=
+  @RingedSite.Cocontinuous.toRingedTopos.{u + 1, u, u + 1, u, u + 1}
+    (liftedAssociatedRingedSite X τ) (liftedAssociatedRingedSite Y τ) (toFunctor f)
+    (toFunctor_isCocontinuous f τ) inferInstance
+    (fun P V ↦ @CategoryTheory.Limits.HasLimitsOfShape.has_limit _ _ _ _ (by infer_instance)
+      (StructuredArrow.proj V (toFunctor f).op ⋙ P))
+    inferInstance inferInstance (associatedLiftedStructureSheafInverseImageIso f τ).hom.hom
+
+/-- The underlying geometric morphism of `associatedRingedToposHom_universeLift` is the
+cocontinuous morphism induced by the total functor. -/
+theorem associatedRingedToposHom_universeLift_toTopos :
+    (associatedRingedToposHom_universeLift f τ).toTopos =
+      @RingedSite.Cocontinuous.toTopos
+        (liftedAssociatedRingedSite X τ) (liftedAssociatedRingedSite Y τ)
+        (toFunctor f) (toFunctor_isCocontinuous f τ) inferInstance
+        (fun P V ↦ @CategoryTheory.Limits.HasLimitsOfShape.has_limit _ _ _ _ (by infer_instance)
+          (StructuredArrow.proj V (toFunctor f).op ⋙ P)) :=
+  rfl
+
+end UniverseLift
 
 end AlgebraicGeometry.GroupoidsOver

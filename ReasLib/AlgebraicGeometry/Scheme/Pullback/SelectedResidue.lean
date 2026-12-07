@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -41,11 +35,47 @@ theorem fromSpecResidueField_forward_apply {X : Scheme.{u}} (x : X)
     fieldSpecResidueEquiv (X.residueField x)
       ((X.fromSpecResidueField x).residueFieldMap default
         ((X.residueFieldCongr (X.fromSpecResidueField_apply x default)).inv a)) = a := by
-  -- Concrete equality debt: the canonical morphism `Spec κ(x) ⟶ X`
-  -- corresponds to `(x, id)` under native `Scheme.SpecToEquivOfField`.
-  -- `Spec.residueFieldIso` and `Ideal.algEquivResidueFieldOfField` identify
-  -- its induced residue map with that identity, including point transport.
-  sorry
+  let e := fieldSpecResidueEquiv (X.residueField x)
+  let g := X.fromSpecResidueField x
+  let hx : g default = x := X.fromSpecResidueField_apply x default
+  let φ : X.residueField x ⟶
+      (Spec (X.residueField x)).residueField default :=
+    (X.residueFieldCongr hx).inv ≫ g.residueFieldMap default
+  have he : Spec.map (CommRingCat.ofHom (e.symm).toRingHom) =
+      (Spec (X.residueField x)).fromSpecResidueField default := by
+    change Spec.map (CommRingCat.ofHom
+        (algebraMap (X.residueField x)
+          ((default : Spec (CommRingCat.of (X.residueField x))).asIdeal).ResidueField) ≫
+        (Scheme.Spec.residueFieldIso (CommRingCat.of (X.residueField x)) default).inv) = _
+    rw [Spec.map_comp, Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]
+    rfl
+  have he' : Spec.map ((e.symm).toCommRingCatIso.hom) =
+      (Spec (X.residueField x)).fromSpecResidueField default := by
+    simpa using he
+  have hφ : φ = (e.symm).toCommRingCatIso.hom := by
+    apply Spec.map_inj.mp
+    apply (cancel_mono (X.fromSpecResidueField x)).mp
+    calc
+      Spec.map φ ≫ X.fromSpecResidueField x =
+          Spec.map (g.residueFieldMap default) ≫
+            Spec.map ((X.residueFieldCongr hx).inv) ≫
+              X.fromSpecResidueField x := by
+        dsimp [φ]
+        rw [Spec.map_comp]
+        simp only [Category.assoc]
+      _ = Spec.map (g.residueFieldMap default) ≫
+          X.fromSpecResidueField (g default) := by
+        simp only [Scheme.residueFieldCongr_inv,
+          Scheme.residueFieldCongr_fromSpecResidueField, Category.assoc]
+      _ = (Spec (X.residueField x)).fromSpecResidueField default ≫ g :=
+        Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField (f := g) default
+      _ = Spec.map ((e.symm).toCommRingCatIso.hom) ≫
+          X.fromSpecResidueField x := by
+        rw [he']
+        rfl
+  change e (φ.hom a) = a
+  rw [hφ]
+  exact e.apply_symm_apply a
 
 /-- Residue-map composition with explicit transport to a common endpoint. -/
 theorem residueFieldMap_of_comp_eq {A B C : Scheme.{u}}
@@ -174,9 +204,76 @@ def canonicalMap : U.residueField n →+*
 residue map to the given homomorphism `η`. -/
 theorem canonical_map_commutes :
     (residueEquiv f g x n η h).toRingHom.comp (canonicalMap f g x n η h) = η := by
-  -- Concrete equality debt: apply residue-map naturality to `lift_snd`.
-  -- The induced map of `Spec.map η` is `η` after the two native field-Spec
-  -- residue equivalences; the point congruences are exactly `point_snd`.
-  sorry
+  ext a
+  let t : Spec (X.residueField x) ⟶ U :=
+    AlgebraicGeometry.Spec.map (CommRingCat.ofHom η) ≫ U.fromSpecResidueField n
+  have ht : t default = n := by
+    dsimp [t]
+    exact U.fromSpecResidueField_apply n _
+  have hlt : lift f g x n η h ≫ pullback.snd f g = t := by
+    change lift f g x n η h ≫ pullback.snd f g =
+      AlgebraicGeometry.Spec.map (CommRingCat.ofHom η) ≫ U.fromSpecResidueField n
+    exact lift_snd f g x n η h
+  have hn := residueFieldMap_of_comp_eq (lift f g x n η h) (pullback.snd f g)
+    t hlt default n (point_snd f g x n η h) ht
+  have hc := congrArg (fun k ↦
+      fieldSpecResidueEquiv (X.residueField x)
+        (k a)) hn
+  calc
+    (residueEquiv f g x n η h).toRingHom (canonicalMap f g x n η h a) =
+        fieldSpecResidueEquiv (X.residueField x)
+          (((U.residueFieldCongr ht).inv ≫ t.residueFieldMap default) a) := by
+      change fieldSpecResidueEquiv (X.residueField x)
+          ((lift f g x n η h).residueFieldMap default
+            (((U.residueFieldCongr (point_snd f g x n η h)).inv ≫
+              (pullback.snd f g).residueFieldMap (point f g x n η h)) a)) = _
+      exact hc
+    _ = η a := by
+      let e := fieldSpecResidueEquiv (X.residueField x)
+      let φ : U.residueField n ⟶
+          (Spec (X.residueField x)).residueField default :=
+        (U.residueFieldCongr ht).inv ≫ t.residueFieldMap default
+      have he : Spec.map (CommRingCat.ofHom (e.symm).toRingHom) =
+          (Spec (X.residueField x)).fromSpecResidueField default := by
+        change Spec.map (CommRingCat.ofHom
+            (algebraMap (X.residueField x)
+              ((default : Spec (CommRingCat.of (X.residueField x))).asIdeal).ResidueField) ≫
+            (Scheme.Spec.residueFieldIso (CommRingCat.of (X.residueField x)) default).inv) = _
+        rw [Spec.map_comp, Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]
+        rfl
+      have he' : Spec.map ((e.symm).toCommRingCatIso.hom) =
+          (Spec (X.residueField x)).fromSpecResidueField default := by
+        simpa using he
+      have hφ : φ = CommRingCat.ofHom η ≫
+          CommRingCat.ofHom (e.symm).toRingHom := by
+        apply Spec.map_inj.mp
+        apply (cancel_mono (U.fromSpecResidueField n)).mp
+        change Spec.map φ ≫ U.fromSpecResidueField n =
+          Spec.map (CommRingCat.ofHom η ≫
+            CommRingCat.ofHom (e.symm).toRingHom) ≫
+              U.fromSpecResidueField n
+        conv_rhs => rw [Spec.map_comp]
+        calc
+          Spec.map φ ≫ U.fromSpecResidueField n =
+              Spec.map (t.residueFieldMap default) ≫
+                Spec.map ((U.residueFieldCongr ht).inv) ≫
+                  U.fromSpecResidueField n := by
+            dsimp [φ]
+            rw [Spec.map_comp]
+            simp only [Category.assoc]
+          _ = Spec.map (t.residueFieldMap default) ≫
+              U.fromSpecResidueField (t default) := by
+            simp only [Scheme.residueFieldCongr_inv,
+              Scheme.residueFieldCongr_fromSpecResidueField, Category.assoc]
+          _ = (Spec (X.residueField x)).fromSpecResidueField default ≫ t :=
+            Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField (f := t) default
+          _ = _ := by
+            rw [he]
+            dsimp [t]
+            simp only [Category.assoc]
+            rfl
+      change e (φ.hom a) = η a
+      rw [hφ]
+      exact e.apply_symm_apply (η a)
 
 end AlgebraicGeometry.Scheme.SelectedResidue

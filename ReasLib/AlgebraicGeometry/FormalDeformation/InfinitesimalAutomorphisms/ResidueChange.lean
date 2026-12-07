@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
@@ -25,6 +19,8 @@ of infinitesimal automorphism spaces.
 -/
 
 public section
+
+open scoped Module.CommOpposite
 
 noncomputable section
 
@@ -73,20 +69,35 @@ private def infAutResidueChangeDualNumberUnder : Under (residue Λ k) :=
 `dualNumberIsoSquareZero.hom ≫ squareZeroMap (Algebra.linearMap k l)`. -/
 private def infAutSquareZeroHom : infAutDualNumberUnder Λ k ⟶ infAutSquareZeroUnder Λ k l := by
   refine Under.homMk ((dualNumberIsoSquareZero Λ k).hom ≫ squareZeroMap (Algebra.linearMap k l)) ?_
-  sorry
+  apply ArtinianLocalAlgCat.Hom.ext
+  apply AlgHom.ext
+  intro x
+  rfl
 
 /-- The Under-morphism `(k → k[l]) ⟶ (k → k[lε])` induced by
 `residueChangeDualNumberIso.inv`. -/
 private def infAutResidueChangeDualNumberHom :
     infAutSquareZeroUnder Λ k l ⟶ infAutResidueChangeDualNumberUnder Λ k l := by
   refine Under.homMk (residueChangeDualNumberIso Λ k l).inv ?_
-  sorry
+  apply ArtinianLocalAlgCat.Hom.ext
+  apply AlgHom.ext
+  intro x
+  rfl
 
 /-- The Under-morphism `(k → l ×_l k) ⟶ (k → k[lε])` induced by residue change of
 `residueToDualNumber`. -/
 private def infAutCorrespondingHom :
     Under.mk (residueChangeResidueIso Λ k l).inv ⟶ infAutResidueChangeDualNumberUnder Λ k l :=
-  Under.homMk ((residueChangeFunctor Λ k l).map (residueToDualNumber Λ l)) sorry
+  Under.homMk ((residueChangeFunctor Λ k l).map (residueToDualNumber Λ l)) (by
+    apply ArtinianLocalAlgCat.Hom.ext
+    apply AlgHom.ext
+    intro x
+    change residueChangeMapHom k (residueToDualNumber Λ l)
+        (residueChangeResidueIsoInvHom Λ k l x) =
+      residueChangeDualNumberIsoInvHom Λ k l
+        (TrivSqZeroExt.map (Algebra.linearMap k l) (TrivSqZeroExt.inl x))
+    rw [TrivSqZeroExt.map_inl]
+    rfl)
 
 /-- The object of `F(l ×_l k)` corresponding to the chosen residue-fibre object of `p`. -/
 private def correspondingResidueObj :
@@ -110,6 +121,7 @@ private def correspondingDualNumberFiber :
     (residueChangeOver Λ k l p).Fiber (dualNumber Λ l) :=
   (fiberMk Λ k l p (dualNumber Λ l)).obj (correspondingDualNumberObj Λ k l p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The dual-number pushforward of `correspondingResidueFiber` in `F_{l/k}`, as the
 pullback morphism with first component `residueToDualNumber` and second component
 the selected comparison of the two pushforwards of the chosen residue object. -/
@@ -118,19 +130,79 @@ private def infAutFiberMkPushforwardHom :
       fiberInclusion.obj (correspondingDualNumberFiber Λ k l p) where
   fst := residueToDualNumber Λ l
   snd := pushforwardComparison p (infAutCorrespondingHom Λ k l) (chosenResidueFiberObj p)
-  w := sorry
+  w := by
+    let t := infAutCorrespondingHom Λ k l
+    let x := chosenResidueFiberObj p
+    let χ := Cleavage.ofIsFibered p.op
+    let e := Chosen.pushforwardCompIso p t x
+    letI := e.hom.property
+    letI := (χ.reindexLift t.right.op
+      (χ.reindexObj (residueChangeResidueIso Λ k l).inv.op (Fiber.toOp x))).isStronglyCartesian
+    letI : p.op.IsHomLift t.right.op (χ.cartesianHom t.right.op
+        (χ.reindexObj (residueChangeResidueIso Λ k l).inv.op (Fiber.toOp x))) :=
+      (χ.reindexLift t.right.op
+        (χ.reindexObj (residueChangeResidueIso Λ k l).inv.op (Fiber.toOp x))).isStronglyCartesian.toIsHomLift
+    have hop : p.op.IsHomLift t.right.op (Chosen.pushforwardComparison p t x).op := by
+      change p.op.IsHomLift t.right.op
+        (e.hom.val ≫ χ.cartesianHom t.right.op
+          (χ.reindexObj (residueChangeResidueIso Λ k l).inv.op (Fiber.toOp x)))
+      exact IsHomLift.comp_lift_id_left p.op t.right.op _ _
+    have h : p.IsHomLift t.right (Chosen.pushforwardComparison p t x) := by
+      have unopLift {R S : (ArtinianLocalAlgCat Λ k)ᵒᵖ} {a b : Fᵒᵖ}
+          {f : R ⟶ S} {φ : a ⟶ b} (h : p.op.IsHomLift f φ) :
+          p.IsHomLift f.unop φ.unop := by
+        cases h
+        exact .map _
+      exact unopLift hop
+    letI := h
+    change t.right ≫ eqToHom (correspondingDualNumberObj Λ k l p).property.symm =
+      eqToHom (correspondingResidueObj Λ k l p).property.symm ≫
+        p.map (Chosen.pushforwardComparison p t x)
+    rw [IsHomLift.fac' p t.right (Chosen.pushforwardComparison p t x)]
+    simp
 
 /-- `infAutFiberMkPushforwardHom` lies over `residueToDualNumber`. -/
 private instance instIsHomLift_infAutFiberMkPushforwardHom :
     (residueChangeOver Λ k l p).IsHomLift (residueToDualNumber Λ l)
-      (infAutFiberMkPushforwardHom Λ k l p) :=
-  sorry
+      (infAutFiberMkPushforwardHom Λ k l p) := by
+  change (residueChangeOver Λ k l p).IsHomLift
+    ((residueChangeOver Λ k l p).map (infAutFiberMkPushforwardHom Λ k l p))
+    (infAutFiberMkPushforwardHom Λ k l p)
+  exact .map _
 
 /-- `infAutFiberMkPushforwardHom` is strongly cocartesian over `residueToDualNumber`. -/
 private instance instIsStronglyCocartesian_infAutFiberMkPushforwardHom :
     (residueChangeOver Λ k l p).IsStronglyCocartesian (residueToDualNumber Λ l)
-      (infAutFiberMkPushforwardHom Λ k l p) :=
-  sorry
+      (infAutFiberMkPushforwardHom Λ k l p) := by
+  let q := residueChangeOver Λ k l p
+  letI : IsFibered.InGroupoids q.op := instIsFiberedInGroupoids_residueChangeOver Λ k l p
+  have opLift {R S : ArtinianLocalAlgCat Λ l} {a b : residueChangeTotal Λ k l p}
+      {f : R ⟶ S} {φ : a ⟶ b} (h : q.IsHomLift f φ) :
+      q.op.IsHomLift f.op φ.op := by
+    cases h
+    exact .map _
+  have unopLift {R S : (ArtinianLocalAlgCat Λ l)ᵒᵖ}
+      {a b : (residueChangeTotal Λ k l p)ᵒᵖ}
+      {f : R ⟶ S} {φ : a ⟶ b} (h : q.op.IsHomLift f φ) :
+      q.IsHomLift f.unop φ.unop := by
+    cases h
+    exact .map _
+  have everyArrow {a b : residueChangeTotal Λ k l p} (φ : a ⟶ b) :
+      q.IsStronglyCocartesian (q.map φ) φ := by
+    have h := IsFibered.isStronglyCartesian_of_isCartesian q.op (q.op.map φ.op) φ.op
+    refine { toIsHomLift := .map _, universal_property' := ?_ }
+    intro b' g φ' hφ'
+    have hφop : q.op.IsHomLift (g.op ≫ q.op.map φ.op) φ'.op := opLift hφ'
+    obtain ⟨χ, hχ, huniq⟩ :=
+      @IsStronglyCartesian.universal_property' _ _ _ _ q.op _ _ _ _
+        (q.op.map φ.op) φ.op h (Opposite.op b') g.op φ'.op hφop
+    refine ⟨χ.unop, ⟨unopLift hχ.1, congrArg Quiver.Hom.unop hχ.2⟩, ?_⟩
+    intro ψ hψ
+    apply Quiver.Hom.op_inj
+    exact huniq ψ.op ⟨opLift hψ.1, congrArg Quiver.Hom.op hψ.2⟩
+  change q.IsStronglyCocartesian (q.map (infAutFiberMkPushforwardHom Λ k l p))
+    (infAutFiberMkPushforwardHom Λ k l p)
+  exact everyArrow (infAutFiberMkPushforwardHom Λ k l p)
 
 /-- Restriction-of-scalars `k`-module structure on `Inf(p_{l/k})`. -/
 instance instModule_k_infAutResidueChange :
@@ -155,6 +227,7 @@ instance instIsScalarTower_infAutResidueChange :
           (chosenResidueFiberObj (residueChangeOver Λ k l p)))) :=
   IsScalarTower.restrictScalars k l _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Right `l`-module structure on `Inf(p) ⊗[k] l`, acting on the second factor. -/
 instance instModule_infAutTensor :
     Module l
@@ -172,7 +245,34 @@ instance instModule_infAutTensor :
       (∀ a x y, action a (x + y) = action a x + action a y) ∧
       (∀ a b x, action (a + b) x = action a x + action b x) ∧
       (∀ x, action 0 x = 0) := by
-    sorry
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [action, _root_.map_zero, add_zero]
+      | tmul x y => simp [action, LinearMap.id_apply, LinearMap.zero_apply, TensorProduct.map_tmul]
+      | add x y hx hy => simpa only [action, _root_.map_add] using congrArg₂ (· + ·) hx hy
+    · intro a b x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [action, _root_.map_zero, add_zero]
+      | tmul x y => simp [action, TensorProduct.map_tmul, LinearMap.id_apply, mul_assoc]
+      | add x y hx hy => simpa only [action, _root_.map_add] using congrArg₂ (· + ·) hx hy
+    · intro a
+      exact map_zero _
+    · intro a x y
+      exact map_add _ x y
+    · intro a b x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [action, _root_.map_zero, add_zero]
+      | tmul x y => simp [action, TensorProduct.map_tmul, LinearMap.id_apply, add_mul, TensorProduct.tmul_add]
+      | add x y hx hy =>
+        simp only [action, _root_.map_add] at hx hy ⊢
+        rw [hx, hy]
+        abel
+    · intro x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [action, _root_.map_zero, add_zero]
+      | tmul x y => simp [action, LinearMap.id_apply, LinearMap.zero_apply, TensorProduct.map_tmul]
+      | add x y hx hy => simpa only [action, _root_.map_add, add_zero] using congrArg₂ (· + ·) hx hy
   exact
     { smul := action
       one_smul := laws.1

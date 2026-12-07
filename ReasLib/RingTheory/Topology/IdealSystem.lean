@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Topology.Adic.Basic
@@ -43,8 +37,8 @@ theorem isIdealOfDefinition_of_le_isOpen {A : Type u} [CommRing A]
     [TopologicalSpace A] {I J : Ideal A}
     (hI : IsIdealOfDefinition I) (hJ : IsOpen (J : Set A)) (hJI : J ≤ I) :
     IsIdealOfDefinition J := by
-  refine ⟨hJ, fun U hU ↦ ?_⟩
-  obtain ⟨n, hn⟩ := hI.2 U hU
+  refine ⟨hJ, (fun U hU ↦ ?_), hI.2.2.1, hI.2.2.2⟩
+  obtain ⟨n, hn⟩ := hI.2.1 U hU
   exact ⟨n, fun x hx ↦ hn ((pow_le_pow_left' hJI n) hx)⟩
 
 /-- A fundamental system consists of ideals of definition forming a basis at zero. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
@@ -50,26 +44,28 @@ noncomputable def forget (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
 @[simp]
 theorem forget.obj_val (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.ι ⋙ p).Fiber U) :
-    ((forget P p U).obj x).1 = x.1.obj := sorry
+    ((forget P p U).obj x).1 = x.1.obj := rfl
 
 /-- Forgetting a restricted-fiber morphism preserves its underlying total-category morphism. -/
 @[simp]
 theorem forget.map_val (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     {x y : (P.ι ⋙ p).Fiber U} (f : x ⟶ y) :
-    ((forget P p U).map f).1 = f.1.hom := sorry
+    ((forget P p U).map f).1 = f.1.hom := rfl
 
 /-- Every object obtained by forgetting from the restricted fiber satisfies the inverse-image
 property in the ambient fiber. -/
 theorem forget.property (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.ι ⋙ p).Fiber U) :
     (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X))
-      ((forget P p U).obj x) := sorry
+      ((forget P p U).obj x) := by
+  exact x.1.property
 
 /-- Objects in the inverse-image full subcategory of the ambient fiber satisfy `P` after
 forgetting to the total category. -/
 theorem liftTotal.property (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory) :
-    P x.obj.1 := sorry
+    P x.obj.1 := by
+  exact x.property
 
 /-- The full subcategory of the ambient fiber cut out by `P` maps to the total full subcategory. -/
 noncomputable def liftTotal (P : ObjectProperty X) (p : X ⥤ C)
@@ -84,20 +80,24 @@ noncomputable def liftTotal (P : ObjectProperty X) (p : X ⥤ C)
 @[simp]
 theorem liftTotal.obj (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory) :
-    ((liftTotal P p U).obj x).obj = x.obj.1 := sorry
+    ((liftTotal P p U).obj x).obj = x.obj.1 := rfl
 
 /-- The total-category morphism of the lift from the ambient-fiber full subcategory. -/
 @[simp]
 theorem liftTotal.map (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     {x y : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory}
     (f : x ⟶ y) :
-    ((liftTotal P p U).map f).hom = f.hom.1 := sorry
+    ((liftTotal P p U).map f).hom = f.hom.1 := rfl
 
 /-- The total full-subcategory functor induced by an inverse-image fiber is constant over `U`. -/
 theorem liftTotal.comp (P : ObjectProperty X) (p : X ⥤ C)
     (U : C) :
     liftTotal P p U ⋙ (P.ι ⋙ p) =
-      (const ((P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory)).obj U := sorry
+      (const ((P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory)).obj U := by
+  change (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).ι ⋙
+    ((fiberInclusion : p.Fiber U ⥤ X) ⋙ p) = _
+  rw [fiberInclusion_comp_eq_const]
+  rfl
 
 /-- The canonical functor from the inverse-image full subcategory of the ambient fiber back to
 the fiber of the restricted projection. -/
@@ -110,14 +110,14 @@ noncomputable def fromFullSubcategory (P : ObjectProperty X) (p : X ⥤ C) (U : 
 @[simp]
 theorem fromFullSubcategory.obj_val (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory) :
-    ((fromFullSubcategory P p U).obj x).1 = (liftTotal P p U).obj x := sorry
+    ((fromFullSubcategory P p U).obj x).1 = (liftTotal P p U).obj x := rfl
 
 /-- The total full-subcategory morphism underlying `fromFullSubcategory`. -/
 @[simp]
 theorem fromFullSubcategory.map_val (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     {x y : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory}
     (f : x ⟶ y) :
-    ((fromFullSubcategory P p U).map f).1 = (liftTotal P p U).map f := sorry
+    ((fromFullSubcategory P p U).map f).1 = (liftTotal P p U).map f := rfl
 
 /-- The canonical functor from the restricted fiber to the full subcategory of the ambient fiber
 cut out by `P`. -/
@@ -132,13 +132,13 @@ noncomputable def toFullSubcategory (P : ObjectProperty X) (p : X ⥤ C) (U : C)
 @[simp]
 theorem toFullSubcategory.obj (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.ι ⋙ p).Fiber U) :
-    ((toFullSubcategory P p U).obj x).obj = (forget P p U).obj x := sorry
+    ((toFullSubcategory P p U).obj x).obj = (forget P p U).obj x := rfl
 
 /-- The ambient-fiber morphism underlying `toFullSubcategory`. -/
 @[simp]
 theorem toFullSubcategory.map (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     {x y : (P.ι ⋙ p).Fiber U} (f : x ⟶ y) :
-    ((toFullSubcategory P p U).map f).hom = (forget P p U).map f := sorry
+    ((toFullSubcategory P p U).map f).hom = (forget P p U).map f := rfl
 
 /-! ## Explicit unit and counit -/
 
@@ -149,7 +149,8 @@ theorem unitApp.isHomLift
     (x : (P.ι ⋙ p).Fiber U) :
     (P.ι ⋙ p).IsHomLift (𝟙 U)
       (ObjectProperty.homMk (𝟙 x.1.obj) :
-        x.1 ⟶ ((toFullSubcategory P p U ⋙ fromFullSubcategory P p U).obj x).1) := sorry
+        x.1 ⟶ ((toFullSubcategory P p U ⋙ fromFullSubcategory P p U).obj x).1) := by
+  exact CategoryTheory.IsHomLift.id x.2
 
 /-- The objectwise unit of the full-subcategory fiber comparison. Its ambient non-`Prop` datum is
 the identity isomorphism of the original selected total-category object. -/
@@ -166,7 +167,11 @@ theorem unitApp.naturality
     {x y : (P.ι ⋙ p).Fiber U} (f : x ⟶ y) :
     f ≫ (unitApp P p U y).hom =
       (unitApp P p U x).hom ≫
-        (toFullSubcategory P p U ⋙ fromFullSubcategory P p U).map f := sorry
+        (toFullSubcategory P p U ⋙ fromFullSubcategory P p U).map f := by
+  apply Functor.Fiber.hom_ext
+  apply ObjectProperty.hom_ext
+  change f.1.hom ≫ 𝟙 _ = 𝟙 _ ≫ f.1.hom
+  simp
 
 /-- The explicit comparison from the identity on the restricted fiber to the
 forward-then-inverse fiber comparison. -/
@@ -182,7 +187,8 @@ only non-data input used to construct `counitApp`. -/
 theorem counitApp.isHomLift
     (P : ObjectProperty X) (p : X ⥤ C) (U : C)
     (x : (P.inverseImage (fiberInclusion : p.Fiber U ⥤ X)).FullSubcategory) :
-    p.IsHomLift (𝟙 U) (𝟙 x.obj.1) := sorry
+    p.IsHomLift (𝟙 U) (𝟙 x.obj.1) := by
+  exact CategoryTheory.IsHomLift.id x.obj.2
 
 /-- The objectwise counit of the full-subcategory fiber comparison. Its ambient non-`Prop` datum
 is the identity isomorphism of the original object in `p.Fiber U`. -/
@@ -201,7 +207,11 @@ theorem counitApp.naturality
     (f : x ⟶ y) :
     (fromFullSubcategory P p U ⋙ toFullSubcategory P p U).map f ≫
         (counitApp P p U y).hom =
-      (counitApp P p U x).hom ≫ f := sorry
+      (counitApp P p U x).hom ≫ f := by
+  apply ObjectProperty.hom_ext
+  apply Functor.Fiber.hom_ext
+  change f.hom.1 ≫ 𝟙 _ = 𝟙 _ ≫ f.hom.1
+  simp
 
 /-- The explicit comparison from the inverse-then-forward fiber comparison to the identity on
 the inverse-image full subcategory. -/
@@ -227,22 +237,35 @@ noncomputable def equivalence (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
 /-- The forward functor of the fiber equivalence is `toFullSubcategory`. -/
 @[simp]
 theorem equivalence.functor (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
-    (equivalence P p U).functor = toFullSubcategory P p U := sorry
+    (equivalence P p U).functor = toFullSubcategory P p U := rfl
 
 /-- The inverse functor of the fiber equivalence is `fromFullSubcategory`. -/
 @[simp]
 theorem equivalence.inverse (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
-    (equivalence P p U).inverse = fromFullSubcategory P p U := sorry
+    (equivalence P p U).inverse = fromFullSubcategory P p U := rfl
 
 /-- The unit of the fiber equivalence is the explicit identity-owner unit. -/
 @[simp]
 theorem equivalence.unitIso (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
-    (equivalence P p U).unitIso = unitIso P p U := sorry
+    (equivalence P p U).unitIso = unitIso P p U := by
+  ext x
+  simp [equivalence, Equivalence.mk, Equivalence.adjointifyη,
+    CategoryTheory.ObjectProperty.Fiber.unitIso,
+    CategoryTheory.ObjectProperty.Fiber.unitApp,
+    CategoryTheory.ObjectProperty.Fiber.counitIso,
+    CategoryTheory.ObjectProperty.Fiber.counitApp,
+    toFullSubcategory, fromFullSubcategory, liftTotal, forget, inclusion,
+    BasedFunctor.fiberFunctor, Functor.Fiber.isoMk,
+    Functor.Fiber.Hom.mk, Functor.Fiber.fiberInclusion,
+    Functor.Fiber.inducedFunctor, ObjectProperty.lift,
+    ObjectProperty.isoMk, ObjectProperty.homMk]
+  change (𝟙 x.1.obj) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp
 
 /-- The counit of the fiber equivalence is the explicit identity-owner counit. -/
 @[simp]
 theorem equivalence.counitIso (P : ObjectProperty X) (p : X ⥤ C) (U : C) :
-    (equivalence P p U).counitIso = counitIso P p U := sorry
+    (equivalence P p U).counitIso = counitIso P p U := rfl
 
 end CategoryTheory.ObjectProperty.Fiber
 

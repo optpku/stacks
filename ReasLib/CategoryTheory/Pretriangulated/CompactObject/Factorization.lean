@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Preadditive.CompactObject
@@ -29,7 +23,7 @@ open CategoryTheory.Pretriangulated
 
 noncomputable section
 
-universe w v u
+universe κ w v u
 
 namespace CategoryTheory
 
@@ -39,7 +33,7 @@ section
 
 variable {D : Type u} [Category.{v} D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [IsTriangulated D]
-  [HasCoproducts.{max u v w} D]
+  [HasCoproducts.{κ} D]
 variable {I : Type w} {E : I → D}
 
 /-- A map from a compact object into a stage of a generating-family approximation factors through
@@ -52,7 +46,7 @@ theorem compactFactorization
     (hR : IsGeneratingFamilyApproximation E X map Y triangleHom triangleConnecting)
     (hcompact : ∀ i : I, IsCompactObject (E i)) {C : D}
     (hC : IsCompactObject C) (n : ℕ) (f : C ⟶ X n) :
-    ∃ (B : D) (J : Type (max u v w)) (_ : Finite J) (ι : J → I),
+    ∃ (B : D) (J : Type κ) (_ : Finite J) (ι : J → I),
       (singleton (∐ fun j : J ↦ E (ι j))).triangEnvelope B ∧
         ∃ (g : C ⟶ B) (h : B ⟶ X n), g ≫ h = f := sorry
 
@@ -66,7 +60,7 @@ theorem compactFactorizationAtStage
     (hR : IsGeneratingFamilyApproximation E X map Y triangleHom triangleConnecting)
     (hcompact : ∀ i : I, IsCompactObject (E i)) {C : D}
     (hC : IsCompactObject C) (n : ℕ) (f : C ⟶ X n) :
-    ∃ (B : D) (J : Type (max u v w)) (_ : Finite J) (ι : J → I) (m : ℕ+),
+    ∃ (B : D) (J : Type κ) (_ : Finite J) (ι : J → I) (m : ℕ+),
       Generated.stage (∐ fun j : J ↦ E (ι j)) m B ∧
         ∃ (g : C ⟶ B) (h : B ⟶ X n), g ≫ h = f := sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -49,7 +43,8 @@ theorem finiteLocallyFree_tfae (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
 theorem finitePresentationFlat_iff_isFiniteLocallyFree
     (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
     FinitePresentationFlat ℱ ↔
-      SheafOfModules.IsFiniteLocallyFree ℱ := sorry
+      SheafOfModules.IsFiniteLocallyFree ℱ := by
+  exact (finiteLocallyFree_tfae ℱ).out 0 3
 
 /-- Under quasi-coherence, finite presentation with free stalks is equivalent to finite local
 freeness. -/

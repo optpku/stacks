@@ -1,17 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CupProduct
-public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Cohomology.AffineBase
-public import ReasLib.AlgebraicGeometry.Scheme.Differentials.GlobalSections
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Cohomology.Pullback
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.GlobalSections.Linear
+public import ReasLib.AlgebraicGeometry.Scheme.OverField
 public import ReasLib.Topology.KrullDimension.Equidimensional
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CanonicalAction
 
 @[expose] public section
 
@@ -23,8 +17,50 @@ noncomputable section
 
 universe u
 
+-- The legacy compatibility binders below mention the global-sections lax structure; expose the
+-- canonical sheaf-module tensor while elaborating those binders.
+attribute [local instance] SheafOfModules.RingedSite.moduleMonoidalCategory
 
 namespace AlgebraicGeometry.Scheme.DeRham.CohomologyTrace
+
+variable {X S : Scheme.{u}}
+
+/- The legacy lax-monoidal binder needs the canonical tensor presentations of the coefficient
+sheaves and their cochain complexes while its type is elaborated. -/
+@[reducible]
+noncomputable def coefficientSheafMonoidal (p : X ⟶ S) :
+    MonoidalCategory
+      (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom).ModuleCat :=
+  SheafOfModules.RingedSite.moduleMonoidalCategory
+    (RingedSpace.DeRham.coefficients p.toLRSHom.toShHom)
+
+@[reducible]
+noncomputable def coefficientComplexMonoidal (p : X ⟶ S) :
+    MonoidalCategory
+      (CochainComplex
+        (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom).ModuleCat ℤ) :=
+  letI := coefficientSheafMonoidal p
+  @HomologicalComplex.monoidalCategory
+    (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom).ModuleCat
+    inferInstance (coefficientSheafMonoidal p) inferInstance inferInstance inferInstance
+    inferInstance ℤ inferInstance (ComplexShape.up ℤ) inferInstance
+    (fun X Y ↦ SheafOfModules.RingedSite.IntGraded.hasTensor X Y)
+    inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance
+
+/- These are the canonical coefficient presentations, so exposing them as instances keeps the
+source-facing Poincare facade elaborating in downstream modules as well. -/
+noncomputable instance coefficientSheafMonoidalInstance (p : X ⟶ S) :
+    MonoidalCategory
+      (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom).ModuleCat :=
+  coefficientSheafMonoidal p
+
+noncomputable instance coefficientComplexMonoidalInstance (p : X ⟶ S) :
+    MonoidalCategory
+      (CochainComplex
+        (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom).ModuleCat ℤ) :=
+  coefficientComplexMonoidal p
+
+attribute [local instance] coefficientSheafMonoidal coefficientComplexMonoidal
 
 variable {k : Type u} [Field k]
 
@@ -83,11 +119,14 @@ variable [qhMonoidal : Functor.Monoidal
     coefficientDerived p)]
 variable [globalLaxMonoidal : (globalDerivedFunctor p).LaxMonoidal]
 
-/-- The complementary-degree cup product, with its target transported to degree `2 * d`. -/
+/-- The complementary-degree canonical cup product, with its target transported to degree `2 * d`.
+
+The compatibility parameters above are retained for source-level compatibility with the original
+facade; the product itself is always the intrinsic `CanonicalAction.cupMorphism`. -/
 noncomputable def cupToTopMorphism (d : ℕ) (i : ℤ) :
     cohomology p i ⊗ cohomology p (2 * (d : ℤ) - i) ⟶
       cohomology p (2 * (d : ℤ)) :=
-  cohomologyCupProduct p i (2 * (d : ℤ) - i) ≫
+  CanonicalAction.cupMorphism p i (2 * (d : ℤ) - i) ≫
     eqToHom (congrArg (cohomology p) (add_sub_cancel i (2 * (d : ℤ))))
 
 /-- The underlying value of the complementary-degree cup product on two cohomology classes. -/
@@ -178,11 +217,14 @@ noncomputable def dualityEquiv (d : ℕ)
 theorem dualityEquiv_apply (d : ℕ)
     (t : cohomologyOverAffineBase p (2 * (d : ℤ)) ⟶ ModuleCat.of k k)
     (h : IsPerfect p d t) (i : ℤ) (x : cohomologyOverAffineBase p i) :
-    dualityEquiv p d t h i x = pairing p d t i x := sorry
+    dualityEquiv p d t h i x = pairing p d t i x := rfl
 
 end AlgebraicGeometry.Scheme.DeRham.CohomologyTrace
 
 namespace AlgebraicGeometry.Scheme.DeRham
+
+attribute [local instance] CohomologyTrace.coefficientSheafMonoidal
+  CohomologyTrace.coefficientComplexMonoidal
 
 variable {k : Type u} [Field k] (X : SchemeOverField k) (d : ℕ)
 variable [Nonempty X.left] [Smooth X.hom] [IsProper X.hom]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.StructureSheaf
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Pullb
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Etale.SmallSections
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Flat
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Morphism.Affine
 public import ReasLib.CategoryTheory.Fibered.RelativelyRepresentable.BaseChange
 
 /-! # Quasi-coherent Kunneth comparison -/
@@ -168,8 +163,8 @@ theorem kunnethMap_spec :
               (TwoFibreProduct.apex.{u + 1, u, u + 1, u} a b)) :=
   rfl
 
-/-- Under representability, flatness, and finiteness hypotheses, the Künneth
-comparison of structure sheaves is an isomorphism. -/
+/-- With `a` affine, under representability, flatness, and finiteness hypotheses,
+the Künneth comparison of structure sheaves is an isomorphism. -/
 @[stacks 0GRN]
 theorem kunnethMap_isIso {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
@@ -177,7 +172,7 @@ theorem kunnethMap_isIso {X Y Z : GroupoidsOver S}
     (ha : FiberedCategoryOver.Groupoids.relativelyRepresentable a)
     (hb : FiberedCategoryOver.Groupoids.relativelyRepresentable b)
     [AlgebraicStack.QuasiCompact a] [AlgebraicStack.QuasiSeparated a]
-    [AlgebraicStack.Flat a]
+    [Groupoids.Hom.Affine a] [AlgebraicStack.Flat a]
     [AlgebraicStack.QuasiCompact b] [AlgebraicStack.QuasiSeparated b]
     [AlgebraicStack.Flat b]
     [AlgebraicStack (TwoFibreProduct.apex.{u + 1, u, u + 1, u} a b)]
@@ -185,14 +180,15 @@ theorem kunnethMap_isIso {X Y Z : GroupoidsOver S}
     [AlgebraicStack.QuasiSeparated (fibreProductHom a b)] :
     IsIso (kunnethMap a b) := sorry
 
-/-- The Künneth comparison is invertible when representability is supplied by facts. -/
+/-- With `a` affine, the Künneth comparison is invertible when representability
+is supplied by facts. -/
 instance kunnethMap_isIso_instance {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (a : Y ⟶ X) (b : Z ⟶ X)
     [ha : Fact (FiberedCategoryOver.Groupoids.relativelyRepresentable a)]
     [hb : Fact (FiberedCategoryOver.Groupoids.relativelyRepresentable b)]
     [AlgebraicStack.QuasiCompact a] [AlgebraicStack.QuasiSeparated a]
-    [AlgebraicStack.Flat a] [AlgebraicStack.QuasiCompact b]
+    [Groupoids.Hom.Affine a] [AlgebraicStack.Flat a] [AlgebraicStack.QuasiCompact b]
     [AlgebraicStack.QuasiSeparated b] [AlgebraicStack.Flat b]
     [AlgebraicStack (TwoFibreProduct.apex.{u + 1, u, u + 1, u} a b)]
     [AlgebraicStack.QuasiCompact (fibreProductHom a b)]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Restrict
@@ -139,6 +133,20 @@ structure ProjFunctor.QcCompatibleSystem {S : Scheme.{u}} {X : AlgebraicSpace S}
     ∀ (V W : T.left.Opens) [CompactSpace V.toScheme] [CompactSpace W.toScheme]
       (hle : V ≤ W),
       F.toFunctor.map (op (openOverιLE T hle)) (restrict W) = restrict V
+
+/-- Compatible systems are determined by their values on quasi-compact opens. -/
+@[ext]
+theorem ProjFunctor.QcCompatibleSystem.ext {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {𝒜} {F : ProjFunctor X 𝒜} {T : Over S} {x y : F.QcCompatibleSystem T}
+    (h : ∀ (V : T.left.Opens) [CompactSpace V.toScheme], x.restrict V = y.restrict V) :
+    x = y := by
+  cases x with
+  | mk r hr =>
+    cases y with
+    | mk s hs =>
+      have hrs : r = s := by funext V hV; exact h V
+      cases hrs
+      rfl
 
 /-- Construct a compatible system from values on quasi-compact opens that agree
 under restriction along inclusions. -/
@@ -354,5 +362,131 @@ theorem ProjFunctor.QcCompatibleSystem.conditions_spec
   ⟨ProjFunctor.QcCompatibleSystem.ofPoint_restrict h T x, (h.qcLimit T x).compatible⟩
 
 variable {S : Scheme.{u}} {X : AlgebraicSpace S}
+
+namespace ProjFunctor.IsAssociatedToQuadruples
+
+set_option backward.isDefEq.respectTransparency false
+
+variable {𝒜 : GradedAlgebraSheaf.{u + 1, u} (commStructureSheafLift X)}
+    {deg : DegreePieces 𝒜} {F G : ProjFunctor X 𝒜}
+
+/-- Compare two classifications on a quasi-compact test scheme, using the specified
+representative and classifying maps rather than choosing an isomorphism. -/
+def compareQc (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S) [CompactSpace T.left]
+    (x : F.toFunctor.obj (op T)) : G.toFunctor.obj (op T) :=
+  hG.pointOf T (hF.quadrupleOf T x)
+
+/-- The comparison sends every specified representative to its class. -/
+theorem compareQc_eq_pointOf (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S) [CompactSpace T.left]
+    (x : F.toFunctor.obj (op T)) (q : Quadruple 𝒜 deg T)
+    (hx : hF.associated T x q) :
+    compareQc hF hG T x = hG.pointOf T q := by
+  apply (hG.eq_iff T _ _ _ _ (hG.associated_pointOf T _)
+    (hG.associated_pointOf T _)).2
+  exact (hF.eq_iff T x x _ _ (hF.associated_quadrupleOf T x) hx).1 rfl
+
+/-- The two explicit classifying maps are inverse on quasi-compact tests. -/
+@[simp]
+theorem compareQc_compareQc (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S) [CompactSpace T.left]
+    (x : F.toFunctor.obj (op T)) :
+    compareQc hG hF T (compareQc hF hG T x) = x := by
+  change compareQc hG hF T (hG.pointOf T (hF.quadrupleOf T x)) = x
+  exact (compareQc_eq_pointOf hG hF T _ _ (hG.associated_pointOf T _)).trans
+    ((hF.eq_iff T _ x _ _ (hF.associated_pointOf T _)
+    (hF.associated_quadrupleOf T x)).2
+      ((hF.eq_iff T x x _ _ (hF.associated_quadrupleOf T x)
+        (hF.associated_quadrupleOf T x)).1 rfl))
+
+/-- Classification commutes with all morphisms between quasi-compact tests. -/
+theorem compareQc_naturality (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T T' : Over S)
+    [CompactSpace T.left] [CompactSpace T'.left] (g : T' ⟶ T)
+    (x : F.toFunctor.obj (op T)) :
+    compareQc hF hG T' (F.toFunctor.map (op g) x) =
+      G.toFunctor.map (op g) (compareQc hF hG T x) := by
+  rw [compareQc_eq_pointOf hF hG T' _ _
+    (hF.associated_pullback T T' g x _ (hF.associated_quadrupleOf T x))]
+  exact ((hG.eq_iff T' _ _ _ _ (hG.associated_pointOf T' _)
+    (hG.associated_pullback T T' g _ _ (hG.associated_pointOf T _))).2
+      ((hG.eq_iff T' _ _ _ _ (hG.associated_pointOf T' _)
+        (hG.associated_pointOf T' _)).1 rfl))
+
+/-- Classification preserves the morphism to the base. -/
+theorem compareQc_base (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S) [CompactSpace T.left]
+    (x : F.toFunctor.obj (op T)) :
+    G.baseMap.app (op T) (compareQc hF hG T x) = F.baseMap.app (op T) x := by
+  exact (hG.base_eq T _ _ (hG.associated_pointOf T _)).symm.trans
+    (hF.base_eq T x _ (hF.associated_quadrupleOf T x))
+
+/-- Compare compatible systems on quasi-compact opens, component by component. -/
+def compareSystem (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S)
+    (x : F.toFunctor.obj (op T)) : G.QcCompatibleSystem T where
+  restrict V := compareQc hF hG (openOver T V) (F.toFunctor.map (op (openOverι T V)) x)
+  compatible := by
+    intro V W hV hW h
+    calc
+      _ = compareQc hF hG (openOver T V)
+          (F.toFunctor.map (op (openOverιLE T h))
+            (F.toFunctor.map (op (openOverι T W)) x)) :=
+        (compareQc_naturality hF hG (openOver T W) (openOver T V)
+          (openOverιLE T h) _).symm
+      _ = _ := congrArg (compareQc hF hG (openOver T V))
+        ((ConcreteCategory.congr_hom
+          (F.toFunctor.map_comp (op (openOverι T W)) (op (openOverιLE T h))) x).symm.trans
+            (by
+              have e : openOverιLE T h ≫ openOverι T W = openOverι T V := by
+                apply Over.OverMorphism.ext
+                change T.left.homOfLE h ≫ W.ι = V.ι
+                exact Scheme.homOfLE_ι T.left h
+              exact congrArg
+                (fun k : openOver T V ⟶ T ↦ F.toFunctor.map (op k) x) e))
+
+/-- On arbitrary tests the comparison is the inverse of the supplied quasi-compact
+open limit, applied to the explicit componentwise comparison. -/
+def compareApp (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S)
+    (x : F.toFunctor.obj (op T)) : G.toFunctor.obj (op T) :=
+  (hG.qcLimit T).symm (compareSystem hF hG T x)
+
+/-- Restricting the comparison recovers the explicit quasi-compact classification. -/
+theorem compareApp_restrict (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S)
+    (x : F.toFunctor.obj (op T)) (V : T.left.Opens) [CompactSpace V.toScheme] :
+    G.toFunctor.map (op (openOverι T V)) (compareApp hF hG T x) =
+      compareQc hF hG (openOver T V) (F.toFunctor.map (op (openOverι T V)) x) := by
+  rw [← hG.qcLimit_restrict]
+  exact congrArg (fun z : G.QcCompatibleSystem T ↦ z.restrict V)
+    ((hG.qcLimit T).apply_symm_apply _)
+
+/-- On quasi-compact tests, open-limit extension recovers the original comparison. -/
+theorem compareApp_eq_compareQc (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S) [CompactSpace T.left]
+    (x : F.toFunctor.obj (op T)) :
+    compareApp hF hG T x = compareQc hF hG T x := by
+  apply (hG.qcLimit T).injective
+  apply ProjFunctor.QcCompatibleSystem.ext
+  intro V hV
+  rw [hG.qcLimit_restrict, hG.qcLimit_restrict, compareApp_restrict]
+  exact compareQc_naturality hF hG T (openOver T V) (openOverι T V) x
+
+/-- The comparisons on arbitrary tests are inverse, as can be checked on each
+quasi-compact open using the specified open-limit equivalences. -/
+@[simp]
+theorem compareApp_compareApp (hF : F.IsAssociatedToQuadruples deg)
+    (hG : G.IsAssociatedToQuadruples deg) (T : Over S)
+    (x : F.toFunctor.obj (op T)) :
+    compareApp hG hF T (compareApp hF hG T x) = x := by
+  apply (hF.qcLimit T).injective
+  apply ProjFunctor.QcCompatibleSystem.ext
+  intro V hV
+  rw [hF.qcLimit_restrict, hF.qcLimit_restrict, compareApp_restrict,
+    compareApp_restrict, compareQc_compareQc]
+
+end ProjFunctor.IsAssociatedToQuadruples
 
 end AlgebraicGeometry.AlgebraicSpace.RelativeProj

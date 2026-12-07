@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -51,25 +45,25 @@ localization at every prime ideal, and also at every maximal ideal. -/
 @[stacks 0AUN]
 theorem universallyCatenaryRing_localization_tfae [IsNoetherianRing R] :
     List.TFAE
-      [ UniversallyCatenaryRing.{u, v} R,
-        ∀ p : PrimeSpectrum R, UniversallyCatenaryRing.{u, v} (Localization.AtPrime p.asIdeal),
+      [ UniversallyCatenaryRing R,
+        ∀ p : PrimeSpectrum R, UniversallyCatenaryRing (Localization.AtPrime p.asIdeal),
         ∀ m : MaximalSpectrum R,
-          UniversallyCatenaryRing.{u, v} (Localization.AtPrime m.asIdeal) ] := sorry
+          UniversallyCatenaryRing (Localization.AtPrime m.asIdeal) ] := sorry
 
 /-- A Noetherian ring is universally catenary exactly when all of its localizations at prime
 ideals are universally catenary. -/
 @[stacks 0AUN "universally catenary prime-local criterion"]
 theorem universallyCatenaryRing_iff_forall_localizationAtPrime [IsNoetherianRing R] :
-    UniversallyCatenaryRing.{u, v} R ↔
+    UniversallyCatenaryRing R ↔
       ∀ p : PrimeSpectrum R,
-        UniversallyCatenaryRing.{u, v} (Localization.AtPrime p.asIdeal) := sorry
+        UniversallyCatenaryRing (Localization.AtPrime p.asIdeal) := sorry
 
 /-- A Noetherian ring is universally catenary exactly when all of its localizations at maximal
 ideals are universally catenary. -/
 @[stacks 0AUN "universally catenary maximal-local criterion"]
 theorem universallyCatenaryRing_iff_forall_localizationAtMaximal [IsNoetherianRing R] :
-    UniversallyCatenaryRing.{u, v} R ↔
+    UniversallyCatenaryRing R ↔
       ∀ m : MaximalSpectrum R,
-        UniversallyCatenaryRing.{u, v} (Localization.AtPrime m.asIdeal) := sorry
+        UniversallyCatenaryRing (Localization.AtPrime m.asIdeal) := sorry
 
 end

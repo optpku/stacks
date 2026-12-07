@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Meromorphic.Sheafification
@@ -144,6 +138,18 @@ theorem sheafEvaluation_fraction (U : (smallEtaleSite X)ᵒᵖ)
     (NatTrans.congr_app (CategoryTheory.isoSheafify (smallEtaleTopology X)
       (fractions_isSheaf X F hD)).hom_inv_id U) q
   exact congrArg ((numeratorIso X F hD).inv.app U) h
+
+/-- Evaluation of a sheafified fraction clears its displayed regular denominator. -/
+theorem sheafEvaluation_clears (U : (smallEtaleSite X)ᵒᵖ)
+    (m : (Modules.liftModule F).val.obj U)
+    (d : (regularStructureSections X).obj U) :
+    (d : (commStructureSheafLift X).obj.obj U) •
+      (show (Modules.liftModule F).val.obj U from
+        (sheafEvaluation X F hD).app U ((Sheafification.unit X F).app U
+          (LocalizedModule.mk m d))) = m := by
+  rw [sheafEvaluation_fraction]
+  exact collapse_clears ((regularStructureSections X).obj U)
+    ((Modules.liftModule F).val.obj U) (hD U) m d
 
 /-- Specialized computation rule avoids expanding the localization tower downstream. -/
 theorem sheafEvaluation_numerator (U : (smallEtaleSite X)ᵒᵖ)

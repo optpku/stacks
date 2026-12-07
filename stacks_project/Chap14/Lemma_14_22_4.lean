@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.EilenbergMacLane.Extension.Sum
@@ -62,7 +56,7 @@ variable {m n : ℕ} (φ : ⦋m⦌ ⟶ ⦋n⦌) (a : extension.Index k n)
 partial pullback of its indexing epimorphism, and sends it to zero when that pullback is absent. -/
 @[stacks 0192 "Lemma 14.22.4 (2): structure map on coproduct summands"]
 #check (extension.source.inclusion.map A φ a :
-  extension.source.inclusion A a ≫ (extension.object A k).map φ.op =
+  extension.source.inclusion A a ≫ (extension.object A k).map (SimplexCategory.rev.map φ).op =
     Option.elim (extension.Index.last.pull a φ) 0
       (fun b ↦ extension.source.inclusion A b))
 #check extension.source.simplex.inclusion

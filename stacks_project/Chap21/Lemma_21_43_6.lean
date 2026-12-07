@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Complex.SmallSubcomplex
@@ -26,5 +20,15 @@ cardinality. -/
 #check @SectionFamily.IsContainedIn
 #check @SectionFamily.IsContainedIn.mono
 #check @subcomplexCardinal
+#check @generated
+#check @generatedι
+#check @generatedMap
+#check @generatedι_apply
+#check @generatedMap_ι
+#check @seed_mem_generated
+#check @small_generatedSubmodule
+#check @SectionSubcomplex.mapAlong
+#check @SectionSubcomplex.mapAlong_apply
+#check @SectionSubcomplex.mapAlong_ι
 
 end CategoryTheory.PresheafOfModules.Cochain

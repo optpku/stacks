@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
@@ -106,7 +100,15 @@ theorem baseDiagonalClass_def (X P : Correspondence.Category k)
             (relativeProductSnd_relativeDimension X P E p hp q)) := sorry
 
 /-- The `i`th homogeneous term in the top-Chern polynomial for the diagonal of a
-projective bundle, using the top-degree tensor expansion of a rank-`q` module. -/
+projective bundle, using the top-degree tensor expansion of a rank-`q` module.
+
+The coefficient of this term is `1`.  The displayed formula in the Stacks source
+(`additional-sources-2.md`, lines 52082--52084, `weil.tex`,
+`lemma-diagonal-projective-bundle`) contains an extra factor
+`{q.choose i}`; that factor is a source typo.  Indeed, the proof there identifies
+the sum with the top Chern class of `V ⊗ L`, where `V` has rank `q` and `L` is a
+line module, and the splitting-principle expansion is
+`c_q(V ⊗ L) = ∑ i, c_(q-i)(V) c₁(L)^i` with coefficient `1`. -/
 noncomputable def diagonalChernTerm (X P : Correspondence.Category k)
     (E : Scheme.Modules X.scheme.left) (p : P.scheme ⟶ X.scheme)
     (hp : Scheme.ProjectiveBundle.Representation p.left E) (q : ℕ)
@@ -204,7 +206,13 @@ theorem diagonalChernTerm_def (X P : Correspondence.Category k)
             ChowCohomology.degree (fun _ ↦ 0)
               (P.scheme ⨯ P.scheme).hom (i : ℤ)) := sorry
 
-/-- The degree-`q` top-Chern polynomial occurring in the diagonal formula. -/
+/-- The degree-`q` top-Chern polynomial occurring in the diagonal formula.
+
+This is the corrected source-facing polynomial: it is the sum of the terms
+`c_(q-i)(pr₁^* Kˢᵛ) c₁(pr₂^* O(1))^i` with coefficient `1`.  The binomial
+coefficient printed in the Stacks statement cited in `diagonalChernTerm` is
+omitted deliberately, since it does not occur in the top Chern class of a
+rank-`q` bundle tensored with a line module. -/
 noncomputable def diagonalChernClass (X P : Correspondence.Category k)
     (E : Scheme.Modules X.scheme.left) (p : P.scheme ⟶ X.scheme)
     (hp : Scheme.ProjectiveBundle.Representation p.left E) (q : ℕ)
@@ -306,7 +314,13 @@ theorem diagonalChernClass_eq_topChern (X P : Correspondence.Category k)
         hTensor q := sorry
 
 /-- The integral class of the identity graph of a represented projective bundle equals
-the tautological top Chern class capped with the pullback of the base diagonal. -/
+the tautological top Chern class capped with the pullback of the base diagonal.
+
+This uses the corrected polynomial from `diagonalChernClass`.  In particular, it
+records the mathematical correction to the binomial coefficient printed in the
+Stacks source at `additional-sources-2.md:52082--52084`; inserting those
+coefficients would contradict the top-Chern computation used in the source proof
+(for example, the projective-plane diagonal has coefficients `1, 1, 1`). -/
 theorem diagonal_formula (X P : Correspondence.Category k)
     (E : Scheme.Modules X.scheme.left) (p : P.scheme ⟶ X.scheme)
     (hp : Scheme.ProjectiveBundle.Representation p.left E) (q : ℕ)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -92,7 +86,9 @@ from a perfect ambient derived module. -/
           (Scheme.DerivedQCoh.internalHomTarget_mem_of_isPerfect g' H_X' E K' hE)) x' i))
 
 /- Lemma 36.26.3 (3): if `K` is bounded below, pointwise cohomology base change is
-preserved by derived internal Hom from a pseudo-coherent ambient derived module. -/
+preserved by derived internal Hom from a pseudo-coherent ambient derived module,
+assuming `g` has finite Tor dimension. -/
+-- Printed (3) is false: Z/4 → Z/2 with f = id, E = Z/2, K = O has nonzero Tor₁.
 @[stacks 0DJA]
 #check (AlgebraicGeometry.Scheme.DerivedQCoh.cohomologyBaseChange_internalHom_of_isPseudoCoherent_of_boundedBelow :
   ∀ {X' X S' S : Scheme.{u}}
@@ -105,6 +101,7 @@ preserved by derived internal Hom from a pseudo-coherent ambient derived module.
     (g' : X' ⟶ X) (f' : X' ⟶ S') (f : X ⟶ S) (g : S' ⟶ S)
     [(RingedSpace.modulePullbackDerived g'.toShHom).Monoidal]
     (sq : IsPullback g' f' f g)
+    [RingedSpace.Hom.HasFiniteTorDimension g.toShHom]
     (H_X : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (H_X' : MonoidalClosed (RingedSpace.ModuleDerived X'.toRingedSpace))
     (K : Scheme.ModuleDerived.Quasicoherent X)

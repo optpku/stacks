@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -52,10 +46,12 @@ def derivedHomOfHomology [HasDerivedCategory.{w} C]
 noncomputable def derivedHomLinearMap [HasDerivedCategory.{w} C]
     (K L : CochainComplex C ℤ) (n : ℤ) :
     (homComplex (R := R) K L).homology n →ₗ[R]
-      ShiftedHom (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj L) n where
-  toFun := derivedHomOfHomology K L n
-  map_add' := sorry
-  map_smul' := sorry
+      ShiftedHom (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj L) n :=
+  (Functor.shiftedHomLinearMapOfIsos (R := R)
+      (DerivedCategory.Qh : HomotopyCategory C (up ℤ) ⥤ DerivedCategory C)
+      ((DerivedCategory.quotientCompQhIso C).app K)
+      ((DerivedCategory.quotientCompQhIso C).app L) n).comp
+    (homotopyHomLinearEquiv (R := R) K L n).toLinearMap
 
 /-- The additive form of the explicit-base-ring Hom-cohomology comparison. -/
 @[stacks 09LZ "explicit-base-ring Hom cohomology additive comparison"]
@@ -71,15 +67,17 @@ theorem derivedHomAddMonoidHom_apply [HasDerivedCategory.{w} C]
     (K L : CochainComplex C ℤ) (n : ℤ)
     (x : (homComplex (R := R) K L).homology n) :
     derivedHomAddMonoidHom (R := R) K L n x =
-      derivedHomOfHomology (R := R) K L n x := sorry
+      derivedHomOfHomology (R := R) K L n x := rfl
 
 /-- The linear comparison evaluates to the canonical shifted derived morphism. -/
 @[simp]
 theorem derivedHomLinearMap_apply [HasDerivedCategory.{w} C]
     (K L : CochainComplex C ℤ) (n : ℤ)
     (x : (homComplex (R := R) K L).homology n) :
-    derivedHomLinearMap (R := R) K L n x = derivedHomOfHomology (R := R) K L n x := sorry
+    derivedHomLinearMap (R := R) K L n x = derivedHomOfHomology (R := R) K L n x := rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit-base-ring Hom-cohomology comparison is contravariantly natural in the source. -/
 @[stacks 09LZ "source naturality of explicit-base-ring derived Hom cohomology"]
 theorem derivedHomOfHomology_naturality_source [HasDerivedCategory.{w} C]
@@ -87,8 +85,18 @@ theorem derivedHomOfHomology_naturality_source [HasDerivedCategory.{w} C]
     (x : (homComplex (R := R) K₁ L).homology n) :
     derivedHomOfHomology (R := R) K₂ L n
         (HomologicalComplex.homologyMap (homComplexMap f (𝟙 L)) n x) =
-      DerivedCategory.Q.map f ≫ derivedHomOfHomology (R := R) K₁ L n x := sorry
+      DerivedCategory.Q.map f ≫ derivedHomOfHomology (R := R) K₁ L n x := by
+  unfold derivedHomOfHomology homotopyHomOfHomology
+  rw [homotopyHomLinearEquiv_naturality]
+  dsimp [Functor.shiftedHomMap, ShiftedHom.map]
+  simp only [Functor.map_comp, Functor.map_id, Category.id_comp, Category.comp_id,
+    Category.assoc]
+  simp only [← Category.assoc]
+  erw [← DerivedCategory.quotientCompQhIso_inv_naturality f]
 
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit-base-ring Hom-cohomology comparison is covariantly natural in the target. -/
 @[stacks 09LZ "target naturality of explicit-base-ring derived Hom cohomology"]
 theorem derivedHomOfHomology_naturality_target [HasDerivedCategory.{w} C]
@@ -96,8 +104,19 @@ theorem derivedHomOfHomology_naturality_target [HasDerivedCategory.{w} C]
     (x : (homComplex (R := R) K L₁).homology n) :
     derivedHomOfHomology (R := R) K L₂ n
         (HomologicalComplex.homologyMap (homComplexMap (𝟙 K) g) n x) =
-      derivedHomOfHomology (R := R) K L₁ n x ≫ (DerivedCategory.Q.map g)⟦n⟧' := sorry
+      derivedHomOfHomology (R := R) K L₁ n x ≫ (DerivedCategory.Q.map g)⟦n⟧' := by
+  unfold derivedHomOfHomology homotopyHomOfHomology
+  rw [homotopyHomLinearEquiv_naturality]
+  dsimp [Functor.shiftedHomMap, ShiftedHom.map]
+  simp only [Functor.map_comp, Functor.map_id, Category.id_comp, Category.comp_id,
+    Category.assoc, Functor.commShiftIso_hom_naturality_assoc]
+  rw [← (shiftFunctor (DerivedCategory C) n).map_comp]
+  erw [(DerivedCategory.quotientCompQhIso C).hom.naturality g]
+  rw [(shiftFunctor (DerivedCategory C) n).map_comp]
 
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit-base-ring Hom-cohomology comparison is natural in both complexes. -/
 @[stacks 09LZ "two-variable naturality of explicit-base-ring derived Hom cohomology"]
 theorem derivedHomOfHomology_naturality [HasDerivedCategory.{w} C]
@@ -106,7 +125,19 @@ theorem derivedHomOfHomology_naturality [HasDerivedCategory.{w} C]
     derivedHomOfHomology (R := R) K₂ L₂ n
         (HomologicalComplex.homologyMap (homComplexMap f g) n x) =
       DerivedCategory.Q.map f ≫ derivedHomOfHomology (R := R) K₁ L₁ n x ≫
-        (DerivedCategory.Q.map g)⟦n⟧' := sorry
+        (DerivedCategory.Q.map g)⟦n⟧' := by
+  unfold derivedHomOfHomology homotopyHomOfHomology
+  rw [homotopyHomLinearEquiv_naturality]
+  dsimp [Functor.shiftedHomMap, ShiftedHom.map]
+  simp only [Functor.map_comp, Category.assoc,
+    Functor.commShiftIso_hom_naturality_assoc]
+  simp only [← Category.assoc]
+  erw [← DerivedCategory.quotientCompQhIso_inv_naturality f]
+  simp only [Category.assoc]
+  rw [← (shiftFunctor (DerivedCategory C) n).map_comp]
+  erw [(DerivedCategory.quotientCompQhIso C).hom.naturality g]
+  rw [(shiftFunctor (DerivedCategory C) n).map_comp]
+
 
 /-- Explicit-base-ring Hom cohomology computes one shifted derived Hom module in degree `n`. -/
 @[stacks 09LZ "explicit-base-ring Hom computes Ext in one degree"]

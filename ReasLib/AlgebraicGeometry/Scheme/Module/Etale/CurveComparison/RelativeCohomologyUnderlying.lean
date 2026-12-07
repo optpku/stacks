@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.HigherResidualComparison
@@ -49,7 +43,9 @@ def residualUnderlyingUnderivedIso :
     residualInvariantsFunctor Λ X ηbar ⋙ Action.forget (ModuleCat.{u + 1} Λ) Gal(AlgebraicClosure k/k) ≅
       Ambient.restriction Λ X ηbar ⋙ CategoryTheory.Action.ModuleCat.DiscreteModuleCat.fixedPointsFunctor Λ
         (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar)) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ sorry)
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+    intros
+    rfl)
 
 /-- The canonical underlying comparison uses homology-preserving action forgetfulness,
 the actual underived identity, and the specified exact-precomposition resolution map. -/

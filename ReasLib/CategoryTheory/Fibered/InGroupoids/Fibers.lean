@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
@@ -49,12 +43,35 @@ noncomputable def fiberInverse (U : C) {X Y : p.Fiber U} (φ : X ⟶ Y) : Y ⟶ 
 /-- The specified Cartesian factor is a right inverse to the original fiber arrow. -/
 @[simp]
 theorem fiberInverse_comp (U : C) {X Y : p.Fiber U} (φ : X ⟶ Y) :
-    fiberInverse U φ ≫ φ = 𝟙 Y := sorry
+    fiberInverse U φ ≫ φ = 𝟙 Y := by
+  letI : p.IsHomLift (𝟙 U) φ.val := φ.property
+  letI : p.IsHomLift (𝟙 U) (𝟙 Y.val) := IsHomLift.id Y.property
+  let cartesianAt : ∀ {R T : C} {a b : S} (f : R ⟶ T) (g : a ⟶ b),
+      p.IsHomLift f g → p.IsCartesian f g := by
+    intro R T a b f g h
+    cases h
+    exact Functor.IsFibered.InGroupoids.all_isCartesian g
+  letI : p.IsCartesian (𝟙 U) φ.val := cartesianAt _ _ φ.property
+  apply Fiber.hom_ext
+  exact IsCartesian.fac p (𝟙 U) φ.val (𝟙 Y.val)
 
 /-- Cartesian uniqueness gives the other inverse equation for those same actual maps. -/
 @[simp]
 theorem comp_fiberInverse (U : C) {X Y : p.Fiber U} (φ : X ⟶ Y) :
-    φ ≫ fiberInverse U φ = 𝟙 X := sorry
+    φ ≫ fiberInverse U φ = 𝟙 X := by
+  letI : p.IsHomLift (𝟙 U) φ.val := φ.property
+  let cartesianAt : ∀ {R T : C} {a b : S} (f : R ⟶ T) (g : a ⟶ b),
+      p.IsHomLift f g → p.IsCartesian f g := by
+    intro R T a b f g h
+    cases h
+    exact Functor.IsFibered.InGroupoids.all_isCartesian g
+  letI : p.IsCartesian (𝟙 U) φ.val := cartesianAt _ _ φ.property
+  letI := (φ ≫ fiberInverse U φ).property
+  letI := (𝟙 X : X ⟶ X).property
+  apply Fiber.hom_ext
+  apply IsCartesian.ext p (𝟙 U) φ.val (φ ≫ fiberInverse U φ).val (𝟙 X : X ⟶ X).val
+  change ((φ ≫ fiberInverse U φ) ≫ φ).val = ((𝟙 X) ≫ φ).val
+  rw [Category.assoc, fiberInverse_comp, Category.comp_id, Category.id_comp]
 
 /-- Every morphism in a standard fiber of a category fibred in groupoids is an isomorphism. -/
 theorem hom_isIso (U : C) {X Y : p.Fiber U} (φ : X ⟶ Y) : IsIso φ :=
@@ -67,7 +84,9 @@ instance fiberIsGroupoid (U : C) : IsGroupoid (p.Fiber U) where
 /-- Native groupoid promotion uses precisely the constructed Cartesian inverse. -/
 @[simp]
 theorem groupoid_inv_eq_fiberInverse (U : C) {X Y : p.Fiber U} (φ : X ⟶ Y) :
-    @Groupoid.inv (p.Fiber U) (Groupoid.ofIsGroupoid) X Y φ = fiberInverse U φ := sorry
+    @Groupoid.inv (p.Fiber U) (Groupoid.ofIsGroupoid) X Y φ = fiberInverse U φ := by
+  apply (cancel_mono φ).1
+  simp only [Groupoid.inv_comp, fiberInverse_comp]
 
 end Functor.IsFibered.InGroupoids
 

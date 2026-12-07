@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.Support.ClosedSubset.Pointed.Kernel
+public import ReasLib.Topology.Sheaf.Support.ClosedSubset.Functor
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -33,14 +28,16 @@ variable {X : TopCat.{u}} {Z : Set X}
 noncomputable def functor (hZ : IsClosed Z) :
     CategoryTheory.Functor (X.Sheaf Pointed.{u})
       ((TopCat.of Z).Sheaf Pointed.{u}) :=
-  ambientFunctor (C := Pointed.{u}) hZ ⋙
-    Sheaf.pullback Pointed.{u} (TopCat.subsetInclusion Z)
+  SectionsWithSupport.functor (C := Pointed.{u}) hZ
+
+attribute [reducible] functor
 
 /-- Evaluating the pointed support functor means restricting the ambient kernel object to `Z`. -/
 @[simp]
 theorem functor_obj (hZ : IsClosed Z) (F : X.Sheaf Pointed.{u}) :
     (functor hZ).obj F =
-      (Sheaf.pullback Pointed.{u} (TopCat.subsetInclusion Z)).obj (object hZ F) := sorry
+      (Sheaf.pullback Pointed.{u} (TopCat.subsetInclusion Z)).obj (object hZ F) :=
+  SectionsWithSupport.functor_obj (C := Pointed.{u}) hZ F
 
 /-- The pointed support functor maps a morphism by the ambient kernel map followed by pullback. -/
 @[simp]
@@ -48,7 +45,8 @@ theorem functor_map
     (hZ : IsClosed Z) {F G : X.Sheaf Pointed.{u}} (f : F ⟶ G) :
     (functor hZ).map f =
       (Sheaf.pullback Pointed.{u} (TopCat.subsetInclusion Z)).map
-        ((ambientFunctor (C := Pointed.{u}) hZ).map f) := sorry
+        ((ambientFunctor (C := Pointed.{u}) hZ).map f) :=
+  SectionsWithSupport.functor_map (C := Pointed.{u}) hZ f
 
 end TopCat.Sheaf.ClosedSubset.SectionsWithSupport.Pointed
 

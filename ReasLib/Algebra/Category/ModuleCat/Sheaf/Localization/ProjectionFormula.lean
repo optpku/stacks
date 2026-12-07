@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Localization
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Localization.Monoidal
 public import ReasLib.CategoryTheory.Monoidal.Adjunction.ProjectionFormula
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -14,8 +9,9 @@ import Mathlib.Tactic.CrossRefAttribute
 # Projection formula for localization of module sheaves
 
 This file specializes the generic projection-formula API to extension from a slice site.  The
-comparison morphism is explicit, while invertibility is recorded once as an inferable property
-of the localization adjunction.
+comparison morphism is explicit for arbitrary monoidal structures.  Invertibility for the
+usual module tensor products is stated separately, with the canonical restriction structure
+fixed in its type.  The generic isomorphism interfaces require an invertibility hypothesis.
 -/
 
 @[expose] public section
@@ -29,6 +25,9 @@ universe u v w z
 namespace SheafOfModules.Localization
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+
+section General
+
 variable (R : Sheaf J RingCat.{w}) (U : C)
 variable [MonoidalCategory (SheafOfModules.{z} (R.over U))]
 variable [MonoidalCategory (SheafOfModules.{z} R)]
@@ -55,25 +54,54 @@ noncomputable abbrev projectionFormulaMap
       (lowerShriek R U).obj G ⊗ F :=
   (lowerShriekRestrictionAdj R U).projectionFormulaMap G F
 
-/-- Extension from a slice site satisfies the projection formula. -/
-@[stacks 0E8I]
-noncomputable instance lowerShriekProjectionFormula :
-    (lowerShriekRestrictionAdj R U).ProjectionFormulaMap := sorry
-
 /-- The localization projection formula in the source orientation
-`jₗ! G ⊗ F ≅ jₗ! (G ⊗ j⁻¹ F)`. -/
+`jₗ! G ⊗ F ≅ jₗ! (G ⊗ j⁻¹ F)`, assuming this comparison is invertible. -/
 @[stacks 0E8I "isomorphism"]
 noncomputable abbrev projectionFormulaIso
-    (G : SheafOfModules.{z} (R.over U)) (F : SheafOfModules.{z} R) :
+    (G : SheafOfModules.{z} (R.over U)) (F : SheafOfModules.{z} R)
+    [IsIso (projectionFormulaMap R U G F)] :
     (lowerShriek R U).obj G ⊗ F ≅
       (lowerShriek R U).obj (G ⊗ (restriction R U).obj F) :=
   (lowerShriekRestrictionAdj R U).projectionFormulaMapIso G F
 
 /-- The unit specialization of the localization projection formula,
 `jₗ! (j⁻¹ F) ≅ jₗ! (𝟙_) ⊗ F`. -/
-noncomputable abbrev unitProjectionFormulaIso (F : SheafOfModules.{z} R) :
+noncomputable abbrev unitProjectionFormulaIso
+    (F : SheafOfModules.{z} R)
+    [IsIso (projectionFormulaMap R U (𝟙_ _) F)] :
     (lowerShriek R U).obj ((restriction R U).obj F) ≅
       (lowerShriek R U).obj (𝟙_ _) ⊗ F :=
-  (lowerShriekRestrictionAdj R U).unitProjectionFormulaMapIso F
+  ((projectionFormulaIso R U (𝟙_ _) F) ≪≫
+    (lowerShriek R U).mapIso (λ_ ((restriction R U).obj F))).symm
+
+end General
+
+section Canonical
+
+open SheafOfModules.RingedSite
+
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [UnivLE.{max u v, w}]
+
+/-- Extension from a slice site satisfies the projection formula for the canonical module
+tensor products and the canonical monoidal restriction functor.
+
+This is a named proposition rather than an instance: the deferred proof must not supply
+inverse morphism data through typeclass search. -/
+@[stacks 0E8I]
+theorem lowerShriekProjectionFormula
+    (O : Sheaf J CommRingCat.{w}) (U : C)
+    [HasWeakSheafify (J.over U) AddCommGrpCat.{w}]
+    [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}]
+    [(restriction (ringSheaf J O) U : SheafOfModules.{w} (ringSheaf J O) ⥤
+      SheafOfModules.{w} ((ringSheaf J O).over U)).IsRightAdjoint] :
+    letI : (restriction (ringSheaf J O) U : SheafOfModules.{w} (ringSheaf J O) ⥤
+      SheafOfModules.{w} ((ringSheaf J O).over U)).LaxMonoidal :=
+      (SheafOfModules.RingedSite.Localization.restrictionMonoidal O U).toLaxMonoidal
+    (lowerShriekRestrictionAdj (ringSheaf J O) U).ProjectionFormulaMap := sorry
+
+end Canonical
 
 end SheafOfModules.Localization

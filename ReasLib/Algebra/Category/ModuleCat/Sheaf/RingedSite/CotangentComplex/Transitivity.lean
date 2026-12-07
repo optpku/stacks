@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex.Functoriality
@@ -45,18 +39,18 @@ open scoped CategoryTheory.IteratedEndofunctor
 
 noncomputable section
 
-universe u
+universe c v u
 
 namespace SheafOfModules.RingedSite.CotangentComplex
 
-variable {D : Type u} [Category.{u} D] {J : GrothendieckTopology D}
+variable {D : Type c} [Category.{v} D] {J : GrothendieckTopology D}
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
 variable [HasWeakSheafify J CommRingCat.{u}]
 variable [HasWeakSheafify J AddCommGrpCat.{u}]
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
 variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
-variable [UnivLE.{u, u}]
+variable [UnivLE.{max c v, u}]
 
 /-- Cochain-level extension of scalars of `L(φ)` along `ψ : B ⟶ C`. -/
 abbrev tensorCochain {A B C : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) (ψ : B ⟶ C) :
@@ -167,10 +161,10 @@ private def prismModule {A B C : Sheaf J CommRingCat.{u}}
     tensorSimplicial φ ψ (op ⦋n⦌) ⟶
       (simplicialModule B (Under.mk ψ)).obj (op ⦋n + 1⦌) :=
   ((extendRestrictAdj ψ).homEquiv _ _).symm
-    (((extendRestrictAdj (standardAugmentation A (Under.mk φ) (op ⦋n⦌))).homEquiv _ _).symm
+    (((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋n⦌))).homEquiv _ _).symm
       (RelativeDifferentials.map (transitivityNullhomotopy_components_spec φ ψ n).1 ≫
         (restrictionAlong (resolutionPrism φ ψ n)).map
-          ((extendRestrictAdj (standardAugmentation B (Under.mk ψ) (op ⦋n + 1⦌))).unit.app _) ≫
+          ((legacyScalarAdjunction (standardAugmentation B (Under.mk ψ) (op ⦋n + 1⦌))).unit.app _) ≫
         (SheafOfModules.Restriction.compIso'
           (ringSheafMap (resolutionPrism φ ψ n))
           (ringSheafMap (standardAugmentation B (Under.mk ψ) (op ⦋n + 1⦌)))

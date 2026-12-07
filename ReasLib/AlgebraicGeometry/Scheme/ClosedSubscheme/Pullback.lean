@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Structure
@@ -51,7 +45,8 @@ open TopologicalSpace
 theorem support_comap
     {X Y : Scheme.{u}} {Z : Closeds Y}
     (T : ClosedSubschemeStructure Z) (f : X ⟶ Y) :
-    (T.ideal.comap f).support = Z.preimage f.continuous := sorry
+    (T.ideal.comap f).support = Z.preimage f.continuous := by
+  rw [IdealSheafData.support_comap, T.support_eq]
 
 /-- The inverse-image scheme structure on the inverse image of a closed subset. -/
 @[stacks 01JV "inverse image of a closed-subscheme structure"]
@@ -67,7 +62,7 @@ noncomputable def comap
 theorem comap_ideal
     {X Y : Scheme.{u}} {Z : Closeds Y}
     (T : ClosedSubschemeStructure Z) (f : X ⟶ Y) :
-    (T.comap f).ideal = T.ideal.comap f := sorry
+    (T.comap f).ideal = T.ideal.comap f := rfl
 
 /-- The inverse-image structure is canonically the scheme-theoretic pullback. -/
 @[stacks 01JV "inverse image as a pullback"]
@@ -83,7 +78,8 @@ immersion. -/
 theorem comapIso_hom_fst
     {X Y : Scheme.{u}} {Z : Closeds Y}
     (T : ClosedSubschemeStructure Z) (f : X ⟶ Y) :
-    (T.comapIso f).hom ≫ pullback.fst f T.ι = (T.comap f).ι := sorry
+    (T.comapIso f).hom ≫ pullback.fst f T.ι = (T.comap f).ι :=
+  T.ideal.comapIso_hom_fst f
 
 /-- The inverse pullback comparison followed by the inverse-image immersion is the first
 projection from the scheme-theoretic pullback. -/
@@ -91,6 +87,7 @@ projection from the scheme-theoretic pullback. -/
 theorem comapIso_inv_ι
     {X Y : Scheme.{u}} {Z : Closeds Y}
     (T : ClosedSubschemeStructure Z) (f : X ⟶ Y) :
-    (T.comapIso f).inv ≫ (T.comap f).ι = pullback.fst f T.ι := sorry
+    (T.comapIso f).inv ≫ (T.comap f).ι = pullback.fst f T.ι :=
+  T.ideal.comapIso_inv_subschemeι f
 
 end AlgebraicGeometry.Scheme.ClosedSubschemeStructure

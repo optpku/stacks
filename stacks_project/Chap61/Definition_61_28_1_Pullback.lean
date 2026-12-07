@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ProEtale.ModulePullback
@@ -21,7 +15,7 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 
 noncomputable section
 
-universe u w
+universe u w z
 
 namespace AlgebraicGeometry.Scheme.ProEt
 
@@ -50,51 +44,52 @@ variable {Λ : Type w} [Ring Λ]
 
 #check (AlgebraicGeometry.Scheme.ProEt.modulePullback :
     ∀ (f : Y ⟶ X)
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange f).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology Y) (ModuleCat.{w} Λ)],
-      Sheaf (topology X) (ModuleCat.{w} Λ) ⥤ Sheaf (topology Y) (ModuleCat.{w} Λ))
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange f).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology Y) (ModuleCat.{z} Λ)],
+      Sheaf (topology X) (ModuleCat.{z} Λ) ⥤ Sheaf (topology Y) (ModuleCat.{z} Λ))
 
 #check (AlgebraicGeometry.Scheme.ProEt.modulePullback_def :
     ∀ (f : Y ⟶ X)
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange f).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology Y) (ModuleCat.{w} Λ)],
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange f).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology Y) (ModuleCat.{z} Λ)],
       modulePullback f =
-      (baseChange f).sheafPullback (ModuleCat.{w} Λ) (topology X) (topology Y))
+      Functor.sheafPullbackConstruction.sheafPullback (baseChange f)
+        (ModuleCat.{z} Λ) (topology X) (topology Y))
 
 #check (AlgebraicGeometry.Scheme.ProEt.moduleRestrict :
     ∀ (f : Y ⟶ X)
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange f).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology Y) (ModuleCat.{w} Λ)]
-    (F : Sheaf (topology X) (ModuleCat.{w} Λ)),
-      Sheaf (topology Y) (ModuleCat.{w} Λ))
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange f).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology Y) (ModuleCat.{z} Λ)]
+    (F : Sheaf (topology X) (ModuleCat.{z} Λ)),
+      Sheaf (topology Y) (ModuleCat.{z} Λ))
 
 #check (AlgebraicGeometry.Scheme.ProEt.moduleRestrict_def :
     ∀ (f : Y ⟶ X)
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange f).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology Y) (ModuleCat.{w} Λ)]
-    (F : Sheaf (topology X) (ModuleCat.{w} Λ)),
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange f).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology Y) (ModuleCat.{z} Λ)]
+    (F : Sheaf (topology X) (ModuleCat.{z} Λ)),
       moduleRestrict f F = (modulePullback f).obj F)
 
 #check (AlgebraicGeometry.Scheme.ProEt.modulePullback_comp :
     ∀ {Z : Scheme.{u}} (g : Z ⟶ Y) (f : Y ⟶ X)
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange f).op.HasLeftKanExtension P]
-    [∀ P : Y.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange g).op.HasLeftKanExtension P]
-    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange (g ≫ f)).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology Y) (ModuleCat.{w} Λ)]
-    [HasWeakSheafify (topology Z) (ModuleCat.{w} Λ)],
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange f).op.HasLeftKanExtension P]
+    [∀ P : Y.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange g).op.HasLeftKanExtension P]
+    [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange (g ≫ f)).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology Y) (ModuleCat.{z} Λ)]
+    [HasWeakSheafify (topology Z) (ModuleCat.{z} Λ)],
       (modulePullback (g ≫ f) :
-        Sheaf (topology X) (ModuleCat.{w} Λ) ⥤
-          Sheaf (topology Z) (ModuleCat.{w} Λ)) ≅
+        Sheaf (topology X) (ModuleCat.{z} Λ) ⥤
+          Sheaf (topology Z) (ModuleCat.{z} Λ)) ≅
       (modulePullback f :
-          Sheaf (topology X) (ModuleCat.{w} Λ) ⥤
-            Sheaf (topology Y) (ModuleCat.{w} Λ)) ⋙
+          Sheaf (topology X) (ModuleCat.{z} Λ) ⥤
+            Sheaf (topology Y) (ModuleCat.{z} Λ)) ⋙
         (modulePullback g :
-          Sheaf (topology Y) (ModuleCat.{w} Λ) ⥤
-            Sheaf (topology Z) (ModuleCat.{w} Λ)))
+          Sheaf (topology Y) (ModuleCat.{z} Λ) ⥤
+            Sheaf (topology Z) (ModuleCat.{z} Λ)))
 
 #check (AlgebraicGeometry.Scheme.ProEt.modulePullback_id :
-    ∀ [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} Λ, (baseChange (𝟙 X)).op.HasLeftKanExtension P]
-    [HasWeakSheafify (topology X) (ModuleCat.{w} Λ)],
-      modulePullback (𝟙 X) ≅ 𝟭 (Sheaf (topology X) (ModuleCat.{w} Λ)))
+    ∀ [∀ P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ, (baseChange (𝟙 X)).op.HasLeftKanExtension P]
+    [HasWeakSheafify (topology X) (ModuleCat.{z} Λ)],
+      modulePullback (𝟙 X) ≅ 𝟭 (Sheaf (topology X) (ModuleCat.{z} Λ)))
 
 end AlgebraicGeometry.Scheme.ProEt

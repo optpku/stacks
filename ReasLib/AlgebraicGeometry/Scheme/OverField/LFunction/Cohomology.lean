@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.LFunction
@@ -102,9 +96,7 @@ theorem lFunction_eq_inv_det_geometricFrobenius_compactification
     (P : Compactification.Of (Spec (CommRingCat.of k)) X)
     (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hF : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] :
     lFunction X hΛ F hF =
       (isPerfect_geometricRGammaCompactSupport_of_constructibleFlat X P hΛ F hF).eulerFactor
@@ -118,9 +110,7 @@ theorem lFunction_eq_inv_det_geometricFrobenius
     (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom]
     (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hF : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] :
     lFunction X hΛ F hF = CompactSupport.eulerFactor X hΛ F hF := sorry
 

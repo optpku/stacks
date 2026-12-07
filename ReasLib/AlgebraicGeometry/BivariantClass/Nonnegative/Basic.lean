@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
@@ -26,9 +20,6 @@ def single
     {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
     (f : X ⟶ Y) (p : ℕ) (c : BivariantClass delta f (p : ℤ)) :
     Nonnegative delta f :=
-  -- Local instance justification (defeq pin): pin the direct sum to its specified pointwise additive family.
-  letI : ∀ q : ℕ, AddCommMonoid (BivariantClass delta f (q : ℤ)) :=
-    fun q ↦ (pointwiseAddCommGroup delta f (q : ℤ)).toAddCommMonoid
   DirectSum.of (fun q : ℕ ↦ BivariantClass delta f (q : ℤ)) p c
 
 /-- The finite sum of nonnegative graded bivariant classes. -/
@@ -37,9 +28,6 @@ def sum
     {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
     (f : X ⟶ Y) {ι : Type*} (s : Finset ι) (c : ι → Nonnegative delta f) :
     Nonnegative delta f :=
-  -- Local instance justification (defeq pin): pin the direct sum to its specified pointwise additive family.
-  letI : ∀ q : ℕ, AddCommMonoid (BivariantClass delta f (q : ℤ)) :=
-    fun q ↦ (pointwiseAddCommGroup delta f (q : ℤ)).toAddCommMonoid
   ∑ a ∈ s, c a
 
 /-- Integer scaling of a nonnegative graded bivariant class. -/
@@ -47,9 +35,6 @@ def zsmul
     {S : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ) [IsDimensionFunction delta]
     {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
     (f : X ⟶ Y) (n : ℤ) (c : Nonnegative delta f) : Nonnegative delta f :=
-  -- Local instance justification (defeq pin): pin the direct sum to its specified pointwise additive family.
-  letI : ∀ q : ℕ, AddCommGroup (BivariantClass delta f (q : ℤ)) :=
-    fun q ↦ pointwiseAddCommGroup delta f (q : ℤ)
   n • c
 
 /-- The coefficient of a homogeneous insertion is the transported class at the matching

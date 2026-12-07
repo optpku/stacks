@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -52,7 +46,7 @@ theorem regularSequenceLengths_map_eq_of_surjective
 @[stacks 00LI "ideal depth under a surjection"]
 theorem depth_map_eq_of_surjective
     (I : Ideal R) (hsurj : Function.Surjective (algebraMap R S)) :
-    depth I M = depth (I.map (algebraMap R S)) M := sorry
+    regularSequenceDepth I M = regularSequenceDepth (I.map (algebraMap R S)) M := sorry
 
 end Ideal
 

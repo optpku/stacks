@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TensorUnit
@@ -63,7 +57,7 @@ theorem negTwistIncl_eq (L : X.Modules) (D : X.IdealSheafData)
 zero scheme of the section contains that subscheme. -/
 def vanishesOnDivisor {L : X.Modules} [Invertible L] (s : L.sections)
     (D : X.IdealSheafData) : Prop :=
-  @Scheme.zeroIdealSheaf X _ L (Invertible.tensorRight_isEquivalence ‹_›) s ≤ D
+  Scheme.zeroIdealSheaf L s ≤ D
 
 /-- A global section of `L` lies in `L(-D)` when it is the image of a global section of
 the negative twist along the canonical inclusion. -/

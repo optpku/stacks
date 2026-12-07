@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Associated
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.Quasicoherent
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Sheafification.Fppf
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Restriction
+public import ReasLib.CategoryTheory.Adjunction.FullyFaithful
 
 /-! # Topology transport of modules on a category fibred in groupoids -/
 
@@ -145,7 +140,11 @@ theorem toFromEtaleModulesIso_laws (X : GroupoidsOver S)
     (M : etaleModules X) (hM : M.IsQuasicoherent) :
     (toFromEtaleModulesComparison X M ≫ toFromEtaleModulesInverse X M hM = 𝟙 M) ∧
       (toFromEtaleModulesInverse X M hM ≫ toFromEtaleModulesComparison X M = 𝟙 _) := by
-  sorry
+  constructor
+  · ext x s
+    exact inverseSection_left _ (toFromEtaleModulesComparison_bijective X M hM x) s
+  · ext x s
+    exact inverseSection_right _ (toFromEtaleModulesComparison_bijective X M hM x) s
 
 /-- An étale module is recovered after the fppf round trip when it is quasi-coherent. -/
 def toFromEtaleModulesIso (X : GroupoidsOver S)
@@ -161,16 +160,50 @@ private def fromToEtaleModulesComponent (X : GroupoidsOver S)
     (fromEtaleModules X).obj ((toEtaleModules X).obj M) ≅ M :=
   (PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)).mapIso
       (fppfCoefficientRoundTrip X M.val) ≪≫
-    (asIso (PresheafOfModules.sheafificationAdjunction
-      (𝟙 (structureSheaf X).obj)).counit).app M
+    ((PresheafOfModules.sheafificationAdjunction
+      (𝟙 (structureSheaf X).obj)).counitIsoOfRFullyFaithful
+      ((SheafOfModules.fullyFaithfulForget _).comp
+        ((Functor.FullyFaithful.id _).ofIso
+          (PresheafOfModules.Restriction.idIso (structureSheaf X).obj)))).app M
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 2048 in
 /-- The canonical fppf reflection comparisons commute with module morphisms. -/
 theorem fromToEtaleModulesIso_laws (X : GroupoidsOver S)
     {M N : RingedSite.ModuleCat.{u} (ringedSite X)} (f : M ⟶ N) :
     (toEtaleModules X ⋙ fromEtaleModules X).map f ≫
         (fromToEtaleModulesComponent X N).hom =
       (fromToEtaleModulesComponent X M).hom ≫ f := by
-  sorry
+  let E := PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)
+  let C := (PresheafOfModules.sheafificationAdjunction
+    (𝟙 (structureSheaf X).obj)).counitIsoOfRFullyFaithful
+      ((SheafOfModules.fullyFaithfulForget _).comp
+        ((Functor.FullyFaithful.id _).ofIso
+          (PresheafOfModules.Restriction.idIso (structureSheaf X).obj)))
+  have hr :
+      ((PresheafOfModules.restrictScalars (fppfToEtaleStructurePresheafIso X).hom).map
+        ((PresheafOfModules.restrictScalars
+          (fppfToEtaleStructurePresheafIso X).inv).map f.val)) ≫
+          (fppfCoefficientRoundTrip X N.val).hom =
+        (fppfCoefficientRoundTrip X M.val).hom ≫ f.val := by
+    ext U s
+    rfl
+  change E.map _ ≫ (E.map _ ≫ C.hom.app N) =
+    (E.map _ ≫ C.hom.app M) ≫ f
+  rw [← Category.assoc, ← E.map_comp]
+  erw [hr]
+  calc
+    E.map ((fppfCoefficientRoundTrip X M.val).hom ≫ f.val) ≫ C.hom.app N =
+        E.map (fppfCoefficientRoundTrip X M.val).hom ≫
+          (E.map f.val ≫ C.hom.app N) :=
+      (congrArg (fun k ↦ k ≫ C.hom.app N)
+        (E.map_comp (fppfCoefficientRoundTrip X M.val).hom f.val)).trans
+          (Category.assoc _ _ _)
+    _ = E.map (fppfCoefficientRoundTrip X M.val).hom ≫ (C.hom.app M ≫ f) :=
+      congrArg (fun k ↦ E.map (fppfCoefficientRoundTrip X M.val).hom ≫ k)
+        (C.hom.naturality f)
+    _ = _ := (Category.assoc _ _ _).symm
 
 /-- An fppf module is recovered by the canonical sheafification reflection
 after restriction to the étale topology. -/

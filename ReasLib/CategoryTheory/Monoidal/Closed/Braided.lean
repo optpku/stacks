@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
@@ -191,19 +185,107 @@ noncomputable def internalHomTensorIso {A : Type u} [Category.{v} A] [MonoidalCa
     (ihom K).obj ((ihom L).obj M) ≅ (ihom (K ⊗ L)).obj M :=
   (InternalHomTensor.natIso K L).app M
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Uncurrying the iterated-Hom comparison is the specified composite adjunction,
+transported along the tensor associator and braiding. -/
+theorem internalHomTensorIso_uncurry
+    {A : Type u} [Category.{v} A] [MonoidalCategory A] [BraidedCategory A]
+    [MonoidalClosed A] {T K L M : A}
+    (f : T ⟶ (ihom K).obj ((ihom L).obj M)) :
+    uncurry (f ≫ (internalHomTensorIso K L M).hom) =
+      (tensorLeftTensorIso K L).hom.app T ≫ uncurry (uncurry f) := by
+  change ((ihom.adjunction (K ⊗ L)).homEquiv T M).symm
+    (f ≫ (Adjunction.rightAdjointUniq (tensorLeftTensorAdjunction K L)
+      (ihom.adjunction (K ⊗ L))).hom.app M) = _
+  rw [Adjunction.homEquiv_naturality_left_symm]
+  have h := Adjunction.homEquiv_symm_rightAdjointUniq_hom_app
+    (tensorLeftTensorAdjunction K L) (ihom.adjunction (K ⊗ L)) M
+  erw [h]
+  change ((tensorLeftTensorAdjunction K L).homEquiv T M).symm f = _
+  rw [tensorLeftTensorAdjunction, Adjunction.homEquiv_ofNatIsoLeft_symm_apply,
+    Adjunction.comp_homEquiv]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On morphisms from the tensor unit, the iterated-Hom comparison recovers
+source-order currying, with the canonical unitor normalization. -/
+theorem internalHomTensorIso_braidedHomEquiv_unit
+    {A : Type u} [Category.{v} A] [MonoidalCategory A] [BraidedCategory A]
+    [MonoidalClosed A] (K L M : A) (f : K ⟶ (ihom L).obj M) :
+    braidedHomEquiv (𝟙_ A) K _ ((λ_ K).hom ≫ f) ≫
+        (internalHomTensorIso K L M).hom =
+      braidedHomEquiv (𝟙_ A) (K ⊗ L) M
+        ((λ_ (K ⊗ L)).hom ≫ (braidedHomEquiv K L M).symm f) := by
+  have unit_curry (P Q : A) (g : P ⟶ Q) :
+      braidedHomEquiv (𝟙_ A) P Q ((λ_ P).hom ≫ g) =
+        curry ((ρ_ P).hom ≫ g) := by
+    simp only [braidedHomEquiv, Equiv.trans_apply, Iso.homCongr_apply,
+      Iso.refl_hom, Category.comp_id, ParametrizedAdjunction.homEquiv_eq]
+    change curry ((β_ (𝟙_ A) P).inv ≫ (λ_ P).hom ≫ g) = _
+    simp
+  rw [unit_curry, unit_curry]
+  apply uncurry_injective
+  rw [internalHomTensorIso_uncurry, uncurry_curry, uncurry_curry,
+    uncurry_natural_left, braidedHomEquiv_symm_apply]
+  change ((β_ K L).hom ▷ (𝟙_ A) ≫ (α_ L K (𝟙_ A)).hom) ≫
+      L ◁ (ρ_ K).hom ≫ uncurry f =
+    (ρ_ (K ⊗ L)).hom ≫ (β_ K L).hom ≫ uncurry f
+  rw [Category.assoc, ← rightUnitor_tensor_hom_assoc,
+    rightUnitor_naturality_assoc]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Evaluation of the iterated-Hom comparison is the two successive evaluations,
+transported along the tensor associator and braiding. -/
+theorem internalHomTensorIso_uncurry_hom
+    {A : Type u} [Category.{v} A] [MonoidalCategory A] [BraidedCategory A]
+    [MonoidalClosed A] (K L M : A) :
+    uncurry (internalHomTensorIso K L M).hom =
+      (β_ K L).hom ▷ (ihom K).obj ((ihom L).obj M) ≫
+        (α_ L K ((ihom K).obj ((ihom L).obj M))).hom ≫
+          L ◁ (ihom.ev K).app ((ihom L).obj M) ≫ (ihom.ev L).app M := by
+  change uncurry ((Adjunction.rightAdjointUniq (ihom.adjunction (K ⊗ L))
+    (tensorLeftTensorAdjunction K L)).inv.app M) = _
+  rw [Adjunction.rightAdjointUniq_inv_app]
+  have h := Adjunction.homEquiv_symm_rightAdjointUniq_hom_app
+    (tensorLeftTensorAdjunction K L) (ihom.adjunction (K ⊗ L)) M
+  change uncurry _ = _ at h
+  rw [h]
+  simp [tensorLeftTensorAdjunction, Adjunction.ofNatIsoLeft]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The tensor/internal-Hom isomorphism is contravariantly natural in its first input. -/
 theorem internalHomTensorIso_natural_left
     {A : Type u} [Category.{v} A] [MonoidalCategory A] [BraidedCategory A] [MonoidalClosed A]
     {K K' L M : A} (f : K ⟶ K') :
     (pre f).app ((ihom L).obj M) ≫ (internalHomTensorIso K L M).hom =
-      (internalHomTensorIso K' L M).hom ≫ (pre (f ▷ L)).app M := sorry
+      (internalHomTensorIso K' L M).hom ≫ (pre (f ▷ L)).app M := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_pre_app]
+  simp only [internalHomTensorIso_uncurry_hom]
+  rw [whisker_exchange_assoc, associator_naturality_right_assoc,
+    ← whiskerLeft_comp_assoc, id_tensor_pre_app_comp_ev, whiskerLeft_comp_assoc,
+    ← comp_whiskerRight_assoc, BraidedCategory.braiding_naturality_left,
+    comp_whiskerRight_assoc, associator_naturality_middle_assoc]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The tensor/internal-Hom isomorphism is contravariantly natural in its second input. -/
 theorem internalHomTensorIso_natural_middle
     {A : Type u} [Category.{v} A] [MonoidalCategory A] [BraidedCategory A] [MonoidalClosed A]
     (K : A) {L L' M : A} (f : L ⟶ L') :
     (ihom K).map ((pre f).app M) ≫ (internalHomTensorIso K L M).hom =
-      (internalHomTensorIso K L' M).hom ≫ (pre (K ◁ f)).app M := sorry
+      (internalHomTensorIso K L' M).hom ≫ (pre (K ◁ f)).app M := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_pre_app]
+  simp only [internalHomTensorIso_uncurry_hom]
+  rw [whisker_exchange_assoc, associator_naturality_right_assoc,
+    ← whiskerLeft_comp_assoc, ihom.ev_naturality, whiskerLeft_comp_assoc,
+    id_tensor_pre_app_comp_ev, ← comp_whiskerRight_assoc,
+    BraidedCategory.braiding_naturality_right, comp_whiskerRight_assoc,
+    associator_naturality_left_assoc]
+  congr 2
+  exact whisker_exchange_assoc f ((ihom.ev K).app ((ihom L').obj M))
+    ((ihom.ev L').app M)
 
 /-- The tensor/internal-Hom isomorphism is covariantly natural in its target. -/
 theorem internalHomTensorIso_natural_right

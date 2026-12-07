@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -160,7 +154,7 @@ def spacesEtaleInducedMap (c : Cocone D) {U V : spacesEtaleSite c.pt.left} (f : 
     (i : J) :
     overPullbackObj U.hom (Over.mk (c.ι.app i).left) ⟶
       overPullbackObj V.hom (Over.mk (c.ι.app i).left) :=
-  ReasLibPullback.pullbackLift (c.ι.app i).left V.hom
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift (c.ι.app i).left V.hom
     (overPullbackFst U.hom (Over.mk (c.ι.app i).left))
     (overPullbackSnd U.hom (Over.mk (c.ι.app i).left) ≫ f.left)
     (spacesEtaleInducedMap_w c f i)

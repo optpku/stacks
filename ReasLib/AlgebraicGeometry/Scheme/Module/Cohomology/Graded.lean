@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.GradedModule
@@ -64,7 +58,18 @@ theorem sectionSmulHom_naturality
     (ℱ n).val.map i ≫
         (ModuleCat.restrictScalars ((X.presheaf.map i).hom)).map
           (sectionSmulHomComponent ℱ n m s V) =
-      sectionSmulHomComponent ℱ n m s U ≫ (ℱ (n + m)).val.map i := sorry
+      sectionSmulHomComponent ℱ n m s U ≫ (ℱ (n + m)).val.map i := by
+  ext x
+  change ℱ.smul n m V (((ℱ n).val.map i).hom x)
+      (((pullbackTildeB.obj m).val.map (homOfLE le_top).op).hom s) =
+    (((ℱ (n + m)).val.map i).hom
+      (ℱ.smul n m U x
+        (((pullbackTildeB.obj m).val.map (homOfLE le_top).op).hom s)))
+  rw [ℱ.map_smul]
+  congr 1
+  exact ((pullbackTildeB.obj m).val.congr_map_apply
+    (Subsingleton.elim _ _) s).trans
+      ((pullbackTildeB.obj m).val.map_comp_apply (homOfLE le_top).op i s)
 
 /-- Multiplication by a global homogeneous algebra section induces a degree-shifting morphism of
 a graded module sheaf. -/
@@ -114,7 +119,7 @@ theorem carrier_def {X : Scheme.{u}}
     {pullbackTildeB : GradedAlgebraSheaf.{u, u} X.sheaf}
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (p : ℕ) :
     carrier ℱ p =
-      DirectSum ℤ fun n ↦ piece ℱ p n := sorry
+      DirectSum ℤ fun n ↦ piece ℱ p n := rfl
 
 /-- The explicit homogeneous action on degreewise cohomology, with a scalar of degree `m`
 sending the degree-`n` piece to the degree `m +ᵥ n` piece. -/
@@ -176,7 +181,8 @@ theorem smul_add
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (p : ℕ)
     {m : ℕ} {n : ℤ} (b : 𝒜 m) (x y : piece ℱ p n) :
     smul 𝒜 f pullbackData ℱ p b (x + y) =
-      smul 𝒜 f pullbackData ℱ p b x + smul 𝒜 f pullbackData ℱ p b y := sorry
+      smul 𝒜 f pullbackData ℱ p b x + smul 𝒜 f pullbackData ℱ p b y := by
+  exact map_add _ x y
 
 /-- Every homogeneous scalar sends zero to zero in degreewise cohomology. -/
 theorem smul_zero
@@ -188,7 +194,8 @@ theorem smul_zero
     (pullbackData : Comparison 𝒜 f pullbackTildeB)
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (p : ℕ)
     {m : ℕ} {n : ℤ} (b : 𝒜 m) :
-    smul 𝒜 f pullbackData ℱ p b (0 : piece ℱ p n) = 0 := sorry
+    smul 𝒜 f pullbackData ℱ p b (0 : piece ℱ p n) = 0 := by
+  exact map_zero _
 
 /-- Addition of homogeneous scalars distributes through the degreewise cohomology action. -/
 theorem add_smul
@@ -201,7 +208,31 @@ theorem add_smul
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (p : ℕ)
     {m : ℕ} {n : ℤ} (a b : 𝒜 m) (x : piece ℱ p n) :
     smul 𝒜 f pullbackData ℱ p (a + b) x =
-      smul 𝒜 f pullbackData ℱ p a x + smul 𝒜 f pullbackData ℱ p b x := sorry
+      smul 𝒜 f pullbackData ℱ p a x + smul 𝒜 f pullbackData ℱ p b x := by
+  have h : GradedModuleSheaf.sectionSmulHom ℱ n (m : ℤ)
+      (pullbackData.homogeneousSection m (a + b)) =
+    GradedModuleSheaf.sectionSmulHom ℱ n (m : ℤ)
+      (pullbackData.homogeneousSection m a) +
+    GradedModuleSheaf.sectionSmulHom ℱ n (m : ℤ)
+      (pullbackData.homogeneousSection m b) := by
+    ext U x
+    change ℱ.smul n (m : ℤ) U x
+        (((pullbackTildeB.obj (m : ℤ)).val.map (homOfLE le_top).op).hom
+          (pullbackData.homogeneousSection m (a + b))) =
+      ℱ.smul n (m : ℤ) U x
+        (((pullbackTildeB.obj (m : ℤ)).val.map (homOfLE le_top).op).hom
+          (pullbackData.homogeneousSection m a)) +
+      ℱ.smul n (m : ℤ) U x
+        (((pullbackTildeB.obj (m : ℤ)).val.map (homOfLE le_top).op).hom
+          (pullbackData.homogeneousSection m b))
+    simp only [map_add]
+    exact (ℱ.smul n (m : ℤ) U x).map_add _ _
+  unfold smul
+  rw [h, Preadditive.add_comp]
+  change ((Abelian.extFunctorObj _ p).map
+    ((SheafOfModules.toSheaf _).map (_ + _))).hom x = _
+  rw [Functor.map_add, Functor.map_add]
+  rfl
 
 /-- The zero homogeneous scalar acts by zero on every degreewise cohomology piece. -/
 theorem zero_smul
@@ -213,7 +244,9 @@ theorem zero_smul
     (pullbackData : Comparison 𝒜 f pullbackTildeB)
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (p : ℕ)
     {m : ℕ} {n : ℤ} (x : piece ℱ p n) :
-    smul 𝒜 f pullbackData ℱ p (0 : 𝒜 m) x = 0 := sorry
+    smul 𝒜 f pullbackData ℱ p (0 : 𝒜 m) x = 0 := by
+  have h := add_smul 𝒜 f pullbackData ℱ p (0 : 𝒜 m) 0 x
+  simpa only [add_zero, add_eq_left] using h.symm
 
 /-- The graded action on cohomology induced by canonical homogeneous sections of a pullback
 affine tilde algebra and multiplication on the graded module sheaf. -/
@@ -269,7 +302,7 @@ theorem twist_def {X : Scheme.{u}} [MonoidalCategory X.Modules]
     (ℱ : GradedModuleSheaf.{u, u} pullbackTildeB) (d : ℤ) (p : ℕ) :
     twist L ℱ d p =
       DirectSum ℤ fun n ↦
-        (RingedSpace.moduleCohomology (twistByTensorPower L (ℱ n) d) p : Type u) := sorry
+        (RingedSpace.moduleCohomology (twistByTensorPower L (ℱ n) d) p : Type u) := rfl
 
 /-- For a proper scheme over a Noetherian affine base, the total cohomology of a quasicoherent
 finite-type graded module sheaf is finite over the graded affine algebra under the canonical

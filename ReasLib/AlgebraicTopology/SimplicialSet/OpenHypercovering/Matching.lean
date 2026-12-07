@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
@@ -53,7 +47,8 @@ namespace Compatible
 @[simp]
 theorem zero (I : SSet.{v})
     (face : Fin 2 → I.obj (op <| SimplexCategory.mk 0)) :
-    Boundary.Compatible I face := sorry
+    Boundary.Compatible I face := by
+  trivial
 
 /-- In positive degree, boundary compatibility is exactly the pairwise simplicial face
 relation appearing in the hypercovering condition. -/
@@ -62,7 +57,8 @@ theorem succ_iff (I : SSet.{v}) {m : ℕ}
     (face : Fin (m + 3) → I.obj (op <| SimplexCategory.mk (m + 1))) :
     Boundary.Compatible I face ↔
       ∀ i j : Fin (m + 2), i ≤ j →
-        I.δ j (face i.castSucc) = I.δ i (face j.succ) := sorry
+        I.δ j (face i.castSucc) = I.δ i (face j.succ) := by
+  rfl
 
 end Compatible
 
@@ -82,20 +78,32 @@ intersection APIs recover compatibility directly from a matching filler index. -
 theorem compatible {I : SSet.{v}} {n : ℕ}
     {face : Fin (n + 2) → I.obj (op <| SimplexCategory.mk n)}
     (j : MatchingIndices (fun a x ↦ I.δ a x) face) :
-    Boundary.Compatible I face := sorry
+    Boundary.Compatible I face := by
+  cases n with
+  | zero => trivial
+  | succ m =>
+      change ∀ a b : Fin (m + 2), a ≤ b →
+        I.δ b (face a.castSucc) = I.δ a (face b.succ)
+      intro a b hab
+      rw [← j.property a.castSucc, ← j.property b.succ]
+      exact (I.δ_comp_δ_apply hab j.1).symm
 
 /-- The `a`th face of a matching index is the prescribed level-`n` index. -/
 @[stacks 01H4 "matching index face equation"]
 theorem face_eq
     {d : Fin (n + 2) → In1 → In} {i : Fin (n + 2) → In}
     (j : MatchingIndices d i) (a : Fin (n + 2)) :
-    d a j = i a := sorry
+    d a j = i a := by
+  exact j.property a
 
 /-- A two-face matching index satisfies the corresponding pair of equations. -/
 theorem finTwoToFun_mem {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : MatchingIndices ![d0, d1] ![i0, i1]) :
-    d0 j.1 = i0 ∧ d1 j.1 = i1 := sorry
+    d0 j.1 = i0 ∧ d1 j.1 = i1 := by
+  constructor
+  · simpa using j.property 0
+  · simpa using j.property 1
 
 /-- Forget the tuple presentation of a two-face matching index. -/
 def finTwoToFun {I0 : Type v} {I1 : Type w}
@@ -108,7 +116,11 @@ def finTwoToFun {I0 : Type v} {I1 : Type w}
 theorem finTwoInvFun_mem {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : { j : I1 // d0 j = i0 ∧ d1 j = i1 }) :
-    ∀ a : Fin 2, ![d0, d1] a j.1 = ![i0, i1] a := sorry
+    ∀ a : Fin 2, ![d0, d1] a j.1 = ![i0, i1] a := by
+  intro a
+  fin_cases a
+  · simpa using j.property.1
+  · simpa using j.property.2
 
 /-- Regard a pair of face equations as a two-face matching index. -/
 def finTwoInvFun {I0 : Type v} {I1 : Type w}
@@ -121,13 +133,17 @@ def finTwoInvFun {I0 : Type v} {I1 : Type w}
 theorem finTwo_leftInverse {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : MatchingIndices ![d0, d1] ![i0, i1]) :
-    finTwoInvFun d0 d1 i0 i1 (finTwoToFun d0 d1 i0 i1 j) = j := sorry
+    finTwoInvFun d0 d1 i0 i1 (finTwoToFun d0 d1 i0 i1 j) = j := by
+  apply Subtype.ext
+  rfl
 
 /-- Converting paired face equations to a matching index and back is the identity. -/
 theorem finTwo_rightInverse {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : { j : I1 // d0 j = i0 ∧ d1 j = i1 }) :
-    finTwoToFun d0 d1 i0 i1 (finTwoInvFun d0 d1 i0 i1 j) = j := sorry
+    finTwoToFun d0 d1 i0 i1 (finTwoInvFun d0 d1 i0 i1 j) = j := by
+  apply Subtype.ext
+  rfl
 
 /-- Two-face matching indices are canonically equivalent to the pairwise matching subtype. -/
 @[stacks 01H3 "two-face matching indices"]
@@ -145,13 +161,15 @@ namespace finTwoEquiv
 @[simp] theorem val {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : MatchingIndices ![d0, d1] ![i0, i1]) :
-    (SSet.OpenHypercovering.MatchingIndices.finTwoEquiv d0 d1 i0 i1 j).1 = j.1 := sorry
+    (SSet.OpenHypercovering.MatchingIndices.finTwoEquiv d0 d1 i0 i1 j).1 = j.1 := by
+  rfl
 
 /-- The inverse two-face matching equivalence preserves the underlying index. -/
 @[simp] theorem symm_val {I0 : Type v} {I1 : Type w}
     (d0 d1 : I1 → I0) (i0 i1 : I0)
     (j : { j : I1 // d0 j = i0 ∧ d1 j = i1 }) :
-    ((SSet.OpenHypercovering.MatchingIndices.finTwoEquiv d0 d1 i0 i1).symm j).1 = j.1 := sorry
+    ((SSet.OpenHypercovering.MatchingIndices.finTwoEquiv d0 d1 i0 i1).symm j).1 = j.1 := by
+  rfl
 
 end finTwoEquiv
 

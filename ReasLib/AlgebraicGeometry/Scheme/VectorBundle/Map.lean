@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -86,13 +80,7 @@ theorem map_projection (f : F ⟶ G)
     _root_.AlgebraicGeometry.Scheme.AssociatedVectorBundle.map X f P Q ≫
       associatedVectorBundleπ F P =
       associatedVectorBundleπ G Q := by
-  have h := Equiv.apply_symm_apply
-    (IsRelativeSpectrumOver.isRepresentedBy (P := P)).representableBy.homEquiv
-      (⟨relativeSpecπ Q,
-        (QcAlgebraUnder.forget X.left).map (SymmetricAlgebra.map f) ≫
-          relativeSpecUniversalFamily Q⟩ :
-        relativeSpectrumPair (SymmetricAlgebra.qcAlgebra F) (relativeSpec Q))
-  exact congrArg Sigma.fst h
+  exact relativeSpecMap_projection (SymmetricAlgebra.map f) P Q
 
 /-- The associated-vector-bundle map commutes with the structure morphisms to `S`. -/
 theorem map_structure (f : F ⟶ G)

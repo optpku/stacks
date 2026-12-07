@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Basic
@@ -188,21 +182,20 @@ noncomputable def moduleGlobalSectionsPushforwardDiagramIso (F : RingedSite.Modu
         ext s
         exact (moduleGlobalSectionsPushforwardDiagramIso_laws f F).2.2 g s)
 
-/-- Restriction of scalars, native initial reindexing, and the sectionwise identity comparison
-supply both directions of the global-sections comparison. -/
+/-- The specified restriction map on module-valued global sections is invertible.
+Its scalar compatibility is part of the displayed morphism, not an arbitrary choice of an iso. -/
+theorem moduleGlobalSectionsPushforwardNatApp_isIso (F : RingedSite.ModuleCat.{z} X) :
+    IsIso (moduleGlobalSectionsPushforwardNatApp f F) := sorry
+
+/-- The canonical comparison of module global sections, using the unique inverse of the
+specified restriction map. It does not assert finality of the site functor. -/
 noncomputable def moduleGlobalSectionsPushforwardLimitIso (F : RingedSite.ModuleCat.{z} X) :
     (globalSectionsRestriction.{z, uX, vX, uY, vY, w} f).obj ((moduleGlobalSectionsFunctor.{z} X).obj F) ≅
-      (moduleGlobalSectionsFunctor.{z} Y).obj (f.modulePushforward.{z}.obj F) := by
-  exact preservesLimitIso (globalSectionsRestriction.{z, uX, vX, uY, vY, w} f) (moduleGlobalSectionsDiagram.{z} X F) ≪≫
-    (@Functor.Initial.limitIso _ _ _ _ f.base.op
-      (@Functor.initial_op_of_final _ _ _ _ f.base
-        (@CategoryTheory.final_of_representablyFlat _ _ _ _ f.base
-          f.base_representablyFlat)) _ _
-      (moduleGlobalSectionsDiagram.{z} X F ⋙
-        globalSectionsRestriction.{z, uX, vX, uY, vY, w} f) _).symm ≪≫
-    HasLimit.isoOfNatIso (moduleGlobalSectionsPushforwardDiagramIso f F)
+      (moduleGlobalSectionsFunctor.{z} Y).obj (f.modulePushforward.{z}.obj F) :=
+  letI := moduleGlobalSectionsPushforwardNatApp_isIso f F
+  asIso (moduleGlobalSectionsPushforwardNatApp f F)
 
-/-- Restriction of sections and the native limit inverse are mutually inverse, and the
+/-- Restriction of sections and the unique inverse of the restriction map are mutually inverse, and the
 forward maps commute with morphisms of module sheaves. -/
 private theorem moduleGlobalSectionsPushforwardNatIso_laws :
     (∀ F : RingedSite.ModuleCat.{z} X,
@@ -216,10 +209,21 @@ private theorem moduleGlobalSectionsPushforwardNatIso_laws :
           ((moduleGlobalSectionsFunctor.{z} X).map α) ≫
           moduleGlobalSectionsPushforwardNatApp f G =
         moduleGlobalSectionsPushforwardNatApp f F ≫
-          (moduleGlobalSectionsFunctor.{z} Y).map (f.modulePushforward.{z}.map α)) := sorry
+          (moduleGlobalSectionsFunctor.{z} Y).map (f.modulePushforward.{z}.map α)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro F
+    letI := moduleGlobalSectionsPushforwardNatApp_isIso f F
+    simpa [moduleGlobalSectionsPushforwardLimitIso] using
+      (asIso (moduleGlobalSectionsPushforwardNatApp f F)).hom_inv_id
+  · intro F
+    letI := moduleGlobalSectionsPushforwardNatApp_isIso f F
+    simpa [moduleGlobalSectionsPushforwardLimitIso] using
+      (asIso (moduleGlobalSectionsPushforwardNatApp f F)).inv_hom_id
+  · intro F G α
+    exact moduleGlobalSectionsPushforwardNat_naturality f α
 
-/-- The canonical comparison keeps the original restriction formula and uses the native
-limit inverse as its reverse map. -/
+/-- The canonical comparison keeps the original restriction formula and uses its unique
+inverse as its reverse map. -/
 @[stacks 0D6H "module global-sections pushforward isomorphism"]
 noncomputable def moduleGlobalSectionsPushforwardNatIso :
     moduleGlobalSectionsFunctor.{z} X ⋙
@@ -241,7 +245,7 @@ theorem moduleGlobalSectionsPushforwardNat_isIso :
   change IsIso (moduleGlobalSectionsPushforwardNatIso f).hom
   infer_instance
 
-/-- The reverse comparison is the inverse of the native limit comparison. -/
+/-- The reverse comparison is the inverse of the specified restriction comparison. -/
 @[simp]
 theorem moduleGlobalSectionsPushforwardNatIso_inv_app (F : RingedSite.ModuleCat.{z} X) :
     (moduleGlobalSectionsPushforwardNatIso f).inv.app F =

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
@@ -62,7 +56,8 @@ abbrev Domain (f : A) :=
 abbrev squareIdeal (f : A) : Ideal A := principalPowerIdeal f 2
 
 /-- The square of a principal ideal is contained in that principal ideal. -/
-theorem squareIdeal_le (f : A) : squareIdeal f ≤ principalIdeal f := sorry
+theorem squareIdeal_le (f : A) : squareIdeal f ≤ principalIdeal f := by
+  exact Ideal.pow_le_self (by decide : 2 ≠ 0)
 
 /-- The scalar-restricted quotient complex `K / fK`. -/
 @[stacks 0GSQ "first scalar quotient complex"]
@@ -85,7 +80,17 @@ def reduction (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 /-- Multiplication by `f` sends `fK` into `(f)^2 K`. -/
 theorem smul_top_le_square_comap (f : A) (M : ModuleCat.{v} A) :
     principalIdeal f • (⊤ : Submodule A M) ≤
-      (squareIdeal f • (⊤ : Submodule A M)).comap (LinearMap.lsmul A M f) := sorry
+      (squareIdeal f • (⊤ : Submodule A M)).comap (LinearMap.lsmul A M f) := by
+  intro x hx
+  change f • x ∈ squareIdeal f • (⊤ : Submodule A M)
+  refine Submodule.smul_induction_on hx ?_ ?_
+  · intro r hr x _
+    rw [smul_smul]
+    apply Submodule.smul_mem_smul _ (Submodule.mem_top)
+    simpa only [squareIdeal, principalPowerIdeal, pow_two] using
+      (Ideal.mul_mem_mul (Ideal.subset_span (by simp) : f ∈ principalIdeal f) hr)
+  · intro x y hx hy
+    simpa only [smul_add] using Submodule.add_mem _ hx hy
 
 /-- Multiplication by `f` from `K / fK` to `K / (f)^2 K` in one degree. -/
 @[stacks 0GSQ "degreewise multiplication between scalar quotients"]
@@ -101,7 +106,8 @@ def multiplicationLinear (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) (i
 theorem multiplicationLinear_mk (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (i : ι) (x : K.X i) :
     multiplicationLinear f K i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (f • x) := sorry
+      Submodule.Quotient.mk (f • x) := by
+  rfl
 
 /-- The multiplication maps commute with the quotient differentials. -/
 theorem multiplication_comm (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
@@ -111,7 +117,15 @@ theorem multiplication_comm (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
         (multiplicationLinear f K i) ≫ (modFSq f K).d i j =
       (modF f K).d i j ≫ ModuleCat.ofHom
         (X := (modF f K).X j) (Y := (modFSq f K).X j)
-        (multiplicationLinear f K j) := sorry
+        (multiplicationLinear f K j) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  refine Submodule.Quotient.induction_on _ x ?_
+  intro x
+  change Submodule.Quotient.mk ((K.d i j).hom (f • x)) =
+    Submodule.Quotient.mk (f • (K.d i j).hom x)
+  rw [map_smul]
 
 /-- The cochain map `K / fK ⟶ K / (f)^2 K` induced by multiplication by `f`. -/
 @[stacks 0GSQ "multiplication between the first and square scalar quotients"]
@@ -126,12 +140,30 @@ def multiplication (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 theorem multiplication_naturality (f : A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
     ModIdeal.restrictedMap (principalIdeal f) φ ≫ multiplication f L =
-      multiplication f K ≫ ModIdeal.restrictedMap (squareIdeal f) φ := sorry
+      multiplication f K ≫ ModIdeal.restrictedMap (squareIdeal f) φ := by
+  ext i : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  refine Submodule.Quotient.induction_on _ x ?_
+  intro x
+  change Submodule.Quotient.mk (f • (φ.f i).hom x) =
+    Submodule.Quotient.mk ((φ.f i).hom (f • x))
+  rw [map_smul]
 
 /-- Multiplication by `f`, followed by reduction modulo `f`, is zero. -/
 theorem multiplication_comp_reduction (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c) :
-    multiplication f K ≫ reduction f K = 0 := sorry
+    multiplication f K ≫ reduction f K = 0 := by
+  ext i : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  refine Submodule.Quotient.induction_on _ x ?_
+  intro x
+  change Submodule.Quotient.mk (f • x) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  exact Submodule.smul_mem_smul (Ideal.subset_span (by simp)) Submodule.mem_top
 
 /-- The scalar quotient row `K / fK ⟶ K / (f)^2 K ⟶ K / fK`. -/
 @[stacks 0GSQ "Bockstein scalar quotient row"]
@@ -145,7 +177,8 @@ complex. -/
 theorem reduction_naturality (f : A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
     ModIdeal.restrictedMap (squareIdeal f) φ ≫ reduction f L =
-      reduction f K ≫ ModIdeal.restrictedMap (principalIdeal f) φ := sorry
+      reduction f K ≫ ModIdeal.restrictedMap (principalIdeal f) φ := by
+  exact ModIdeal.restrictedOfLE_naturality (squareIdeal_le f) φ
 
 /-- A morphism of complexes induces a morphism between their scalar quotient rows. -/
 @[stacks 0GSQ "map of Bockstein scalar quotient rows"]
@@ -160,13 +193,17 @@ def rowMap (f : A) {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L)
 /-- Scalar quotient rows preserve identity morphisms. -/
 @[simp]
 theorem rowMap_id (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
-    rowMap f (𝟙 K) = 𝟙 (row f K) := sorry
+    rowMap f (𝟙 K) = 𝟙 (row f K) := by
+  apply ShortComplex.hom_ext <;>
+    exact (ModIdeal.restrictedFunctor _).map_id K
 
 /-- Scalar quotient rows preserve composition. -/
 @[simp]
 theorem rowMap_comp (f : A) {K L M : HomologicalComplex (ModuleCat.{v} A) c}
     (φ : K ⟶ L) (ψ : L ⟶ M) :
-    rowMap f (φ ≫ ψ) = rowMap f φ ≫ rowMap f ψ := sorry
+    rowMap f (φ ≫ ψ) = rowMap f φ ≫ rowMap f ψ := by
+  apply ShortComplex.hom_ext <;>
+    exact (ModIdeal.restrictedFunctor _).map_comp φ ψ
 
 /-- The scalar quotient row as a functor of the homological complex. -/
 @[stacks 0GSQ "functorial Bockstein scalar quotient row"]
@@ -178,14 +215,60 @@ def rowFunctor (f : A) :
   map_id K := rowMap_id f K
   map_comp φ ψ := rowMap_comp f φ ψ
 
+/-- Membership in a principal ideal multiple is divisibility by its generator. -/
+theorem mem_principal_smul_top_iff (f : A) (M : ModuleCat.{v} A) (x : M) :
+    x ∈ principalIdeal f • (⊤ : Submodule A M) ↔ ∃ y : M, f • y = x := by
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+
 /-- The scalar quotient row is short exact for a termwise `f`-torsion-free complex. -/
 @[stacks 0GSQ "short exact scalar quotient row"]
 theorem shortExact (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
-    (hK : K.IsTermwiseSMulRegular f) : (row f K).ShortExact := sorry
+    (hK : K.IsTermwiseSMulRegular f) : (row f K).ShortExact := by
+  apply HomologicalComplex.shortExact_of_degreewise_shortExact
+  intro i
+  have hmem (x : K.X i) :
+      x ∈ squareIdeal f • (⊤ : Submodule A (K.X i)) ↔
+        ∃ y : K.X i, f ^ 2 • y = x := by
+    simpa only [squareIdeal, principalPowerIdeal, principalIdeal,
+      Ideal.span_singleton_pow] using mem_principal_smul_top_iff (f ^ 2) (K.X i) x
+  refine { mono_f := ?_, epi_g := ?_, exact := ?_ }
+  · apply (ShortComplex.moduleCat_exact_iff _).mpr
+    intro x hx
+    induction x using Submodule.Quotient.induction_on with
+    | _ x =>
+        change Submodule.Quotient.mk x = 0 at hx
+        obtain ⟨y, hy⟩ := (mem_principal_smul_top_iff f (K.X i) x).mp
+          ((Submodule.Quotient.mk_eq_zero _).mp hx)
+        exact ⟨Submodule.Quotient.mk y, congrArg Submodule.Quotient.mk hy⟩
+
+  · apply (ModuleCat.mono_iff_ker_eq_bot _).mpr
+    rw [Submodule.eq_bot_iff]
+    intro x hx
+    change x = 0
+    induction x using Submodule.Quotient.induction_on with
+    | _ x =>
+        change Submodule.Quotient.mk (f • x) = 0 at hx
+        obtain ⟨y, hy⟩ := (hmem (f • x)).mp
+          ((Submodule.Quotient.mk_eq_zero _).mp hx)
+        have he : f • y = x := (hK i) (by simpa only [pow_two, mul_smul] using hy)
+        apply (Submodule.Quotient.mk_eq_zero _).mpr
+        exact (mem_principal_smul_top_iff f (K.X i) x).mpr ⟨y, he⟩
+  · apply (ModuleCat.epi_iff_surjective _).mpr
+    intro x
+    induction x using Submodule.Quotient.induction_on with
+    | _ x => exact ⟨Submodule.Quotient.mk x, rfl⟩
 
 /-- Multiplication by `f` followed by projection modulo `(f)` is zero. -/
 theorem smul_comp_projection (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
-    f • 𝟙 K ≫ ModIdeal.projection (principalIdeal f) K = 0 := sorry
+    f • 𝟙 K ≫ ModIdeal.projection (principalIdeal f) K = 0 := by
+  ext i : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change Submodule.Quotient.mk (f • x) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  exact Submodule.smul_mem_smul (Ideal.subset_span (by simp)) Submodule.mem_top
 
 /-- The integral scalar row `K --f→ K ⟶ K / fK`. -/
 @[stacks 0GSP "integral scalar quotient row"]
@@ -197,14 +280,16 @@ def integralRow (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 /-- Scalar multiplication in the integral row is natural in the complex. -/
 theorem integralRowMap_comm₁₂ (f : A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
-    φ ≫ (f • 𝟙 L) = (f • 𝟙 K) ≫ φ := sorry
+    φ ≫ (f • 𝟙 L) = (f • 𝟙 K) ≫ φ := by
+  simp
 
 /-- Projection to the first scalar quotient is natural in the complex. -/
 theorem integralRowMap_comm₂₃ (f : A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
     φ ≫ ModIdeal.projection (principalIdeal f) L =
       ModIdeal.projection (principalIdeal f) K ≫
-        ModIdeal.restrictedMap (principalIdeal f) φ := sorry
+        ModIdeal.restrictedMap (principalIdeal f) φ := by
+  exact ModIdeal.projection_naturality (principalIdeal f) φ
 
 /-- A morphism of complexes induces a morphism between their integral scalar rows. -/
 @[stacks 0GSP "map of integral scalar quotient rows"]
@@ -220,13 +305,21 @@ def integralRowMap (f : A)
 /-- Integral scalar rows preserve identity morphisms. -/
 @[simp]
 theorem integralRowMap_id (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
-    integralRowMap f (𝟙 K) = 𝟙 (integralRow f K) := sorry
+    integralRowMap f (𝟙 K) = 𝟙 (integralRow f K) := by
+  apply ShortComplex.hom_ext
+  · rfl
+  · rfl
+  · exact (ModIdeal.restrictedFunctor _).map_id K
 
 /-- Integral scalar rows preserve composition. -/
 @[simp]
 theorem integralRowMap_comp (f : A)
     {K L M : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) (ψ : L ⟶ M) :
-    integralRowMap f (φ ≫ ψ) = integralRowMap f φ ≫ integralRowMap f ψ := sorry
+    integralRowMap f (φ ≫ ψ) = integralRowMap f φ ≫ integralRowMap f ψ := by
+  apply ShortComplex.hom_ext
+  · rfl
+  · rfl
+  · exact (ModIdeal.restrictedFunctor _).map_comp φ ψ
 
 /-- The integral scalar row as a functor of the homological complex. -/
 @[stacks 0GSP "functorial integral scalar quotient row"]
@@ -240,19 +333,40 @@ def integralRowFunctor (f : A) :
 
 /-- The integral scalar row is short exact when multiplication by `f` is injective termwise. -/
 theorem integralShortExact (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
-    (hK : K.IsTermwiseSMulRegular f) : (integralRow f K).ShortExact := sorry
+    (hK : K.IsTermwiseSMulRegular f) : (integralRow f K).ShortExact := by
+  apply HomologicalComplex.shortExact_of_degreewise_shortExact
+  intro i
+  refine { mono_f := ?_, epi_g := ?_, exact := ?_ }
+  · apply (ShortComplex.moduleCat_exact_iff _).mpr
+    intro x hx
+    change Submodule.Quotient.mk x = 0 at hx
+    exact (mem_principal_smul_top_iff f (K.X i) x).mp
+      ((Submodule.Quotient.mk_eq_zero _).mp hx)
+  · exact (ModuleCat.mono_iff_injective _).mpr (hK i)
+  · exact (ModuleCat.epi_iff_surjective _).mpr
+      (Submodule.mkQ_surjective (principalIdeal f • (⊤ : Submodule A (K.X i))))
 
 /-- The left square from the integral scalar row to the square-quotient row commutes. -/
 theorem factorizationHom_comm₁₂ (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c) :
     ModIdeal.projection (principalIdeal f) K ≫ multiplication f K =
-      (f • 𝟙 K) ≫ ModIdeal.projection (squareIdeal f) K := sorry
+      (f • 𝟙 K) ≫ ModIdeal.projection (squareIdeal f) K := by
+  ext i : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  rfl
 
 /-- The right square from the integral scalar row to the square-quotient row commutes. -/
 theorem factorizationHom_comm₂₃ (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c) :
     ModIdeal.projection (squareIdeal f) K ≫ reduction f K =
-      ModIdeal.projection (principalIdeal f) K ≫ 𝟙 (modF f K) := sorry
+      ModIdeal.projection (principalIdeal f) K ≫ 𝟙 (modF f K) := by
+  ext i : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  rfl
 
 /-- The canonical morphism from `K --f→ K ⟶ K/fK` to
 `K/fK ⟶ K/(f)^2K ⟶ K/fK`. -/
@@ -269,7 +383,12 @@ def factorizationHom (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c) :
 theorem factorizationHom_naturality (f : A)
     {K L : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) :
     integralRowMap f φ ≫ factorizationHom f L =
-      factorizationHom f K ≫ rowMap f φ := sorry
+      factorizationHom f K ≫ rowMap f φ := by
+  apply ShortComplex.hom_ext
+  · exact ModIdeal.projection_naturality (principalIdeal f) φ
+  · exact ModIdeal.projection_naturality (squareIdeal f) φ
+  · ext i : 1
+    rfl
 
 /-- The integral-to-quotient row factorization as a natural transformation. -/
 @[stacks 0GSP "natural factorization of Bockstein scalar rows"]
@@ -319,7 +438,8 @@ theorem operatorOfShortExact_proof_irrel (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c) (h h' : (row f K).ShortExact)
     (i j : ι) (hij : c.Rel i j) :
     operatorOfShortExact f K h i j hij =
-      operatorOfShortExact f K h' i j hij := sorry
+      operatorOfShortExact f K h' i j hij := by
+  rfl
 
 /-- The scalar-restricted view of the canonical Bockstein operator. -/
 @[stacks 0GSQ "scalar-restricted canonical Bockstein operator"]
@@ -337,7 +457,13 @@ theorem integralOperatorOfShortExact_comp_reduction (f : A)
     (i j : ι) (hij : c.Rel i j) :
     integralOperatorOfShortExact f K hInt i j hij ≫
         HomologicalComplex.homologyMap (ModIdeal.projection (principalIdeal f) K) j =
-      restrictedOperatorOfShortExact f K hRow i j hij := sorry
+      restrictedOperatorOfShortExact f K hRow i j hij := by
+  have hn := δ_naturality (factorizationHom f K) hInt hRow i j hij
+  change hInt.δ i j hij ≫
+      HomologicalComplex.homologyMap (ModIdeal.projection (principalIdeal f) K) j =
+    HomologicalComplex.homologyMap (𝟙 (modF f K)) i ≫ hRow.δ i j hij at hn
+  rw [HomologicalComplex.homologyMap_id, Category.id_comp] at hn
+  exact hn
 
 /-- Equation 15.96.5.1, tag `0GSP`: for the canonical regular scalar rows, the Bockstein
 operator factors through integral homology. -/
@@ -347,7 +473,9 @@ theorem integralOperator_comp_reduction (f : A)
     (i j : ι) (hij : c.Rel i j) :
     integralOperator f K hK i j hij ≫
         HomologicalComplex.homologyMap (ModIdeal.projection (principalIdeal f) K) j =
-      restrictedOperator f K hK i j hij := sorry
+      restrictedOperator f K hK i j hij := by
+  exact integralOperatorOfShortExact_comp_reduction f K
+    (integralShortExact f K hK) (shortExact f K hK) i j hij
 
 /-- The canonical `A ⧸ (f)`-linear Bockstein operator, defined from the integral connecting
 morphism followed by reduction modulo `f`. -/
@@ -368,13 +496,16 @@ theorem restrict_operator (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c) (hK : K.IsTermwiseSMulRegular f)
     (i j : ι) (hij : c.Rel i j) :
     ModIdeal.Homology.restrict (principalIdeal f) i j (operator f K hK i j hij) =
-      restrictedOperator f K hK i j hij := sorry
+      restrictedOperator f K hK i j hij := by
+  rw [operator, ModIdeal.Homology.restrict_descend]
+  exact integralOperator_comp_reduction f K hK i j hij
 
 /-- The canonical Bockstein operator is independent of the proof of termwise regularity. -/
 theorem operator_proof_irrel (f : A)
     (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK hK' : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j) :
-    operator f K hK i j hij = operator f K hK' i j hij := sorry
+    operator f K hK i j hij = operator f K hK' i j hij := by
+  rfl
 
 /-- The canonical Bockstein operator is natural in morphisms of termwise regular complexes. -/
 theorem operator_naturality (f : A)
@@ -384,7 +515,19 @@ theorem operator_naturality (f : A)
     HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) i ≫
         operator f L hL i j hij =
       operator f K hK i j hij ≫
-        HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) j := sorry
+        HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) j := by
+  apply (ModIdeal.Homology.homEquiv (principalIdeal f) K L i j).injective
+  change ModIdeal.Homology.restrict _ _ _ _ = ModIdeal.Homology.restrict _ _ _ _
+  rw [ModIdeal.Homology.restrict_comp, ModIdeal.Homology.restrict_comp,
+    restrict_operator, restrict_operator]
+  have hn (k : ι) : ModIdeal.Homology.restrict (principalIdeal f) k k
+      (HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) k) =
+      HomologicalComplex.homologyMap (ModIdeal.restrictedMap (principalIdeal f) φ) k := by
+    simp only [ModIdeal.Homology.restrict,
+      ← ModIdeal.Homology.restrictedIso_hom_naturality_assoc, Iso.hom_inv_id,
+      Category.comp_id]
+  rw [hn i, hn j]
+  exact (δ_naturality (rowMap f φ) (shortExact f K hK) (shortExact f L hL) i j hij).symm
 
 /-- Every cycle modulo `f` in a specified degree lifts to a cycle modulo `(f)^2`. -/
 @[stacks 0F7Y "cycle-lifting condition for the scalar quotient row"]
@@ -397,7 +540,25 @@ vanishes along the specified relation. -/
 theorem cyclesLift_iff_operatorOfShortExact_eq_zero
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hRow : (row f K).ShortExact) (i j : ι) (hij : c.Rel i j) :
-    CyclesLift f K i ↔ operatorOfShortExact f K hRow i j hij = 0 := sorry
+    CyclesLift f K i ↔ operatorOfShortExact f K hRow i j hij = 0 := by
+  have hsurj (k : ι) : Epi ((reduction f K).f k) := by
+    apply (ModuleCat.epi_iff_surjective _).mpr
+    intro x
+    induction x using Submodule.Quotient.induction_on with
+    | _ x => exact ⟨Submodule.Quotient.mk x, rfl⟩
+  have he := ShortComplex.epi_cyclesMap_iff_eq_zero_of_exact
+    ((HomologicalComplex.shortComplexFunctor (ModuleCat.{v} A) c i).map (reduction f K))
+    (hsurj (c.prev i)) (hRow.homology_exact₃ i j hij)
+  change CyclesLift f K i ↔ restrictedOperatorOfShortExact f K hRow i j hij = 0 at he
+  rw [he]
+  constructor
+  · intro h
+    unfold operatorOfShortExact
+    rw [h, ModIdeal.Homology.descend_zero]
+  · intro h
+    have hh := congrArg (ModIdeal.Homology.restrict (principalIdeal f) i j) h
+    simpa only [operatorOfShortExact, ModIdeal.Homology.restrict_descend,
+      ModIdeal.Homology.restrict_zero] using hh
 
 /-- For a termwise regular scalar, cycles lift exactly when the canonical Bockstein operator
 vanishes along the specified relation. -/
@@ -405,7 +566,14 @@ vanishes along the specified relation. -/
 theorem cyclesLift_iff_operator_eq_zero
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j) :
-    CyclesLift f K i ↔ operator f K hK i j hij = 0 := sorry
+    CyclesLift f K i ↔ operator f K hK i j hij = 0 := by
+  have he : operator f K hK i j hij =
+      operatorOfShortExact f K (shortExact f K hK) i j hij := by
+    unfold operator operatorOfShortExact
+    rw [integralOperator_comp_reduction]
+    rfl
+  rw [he]
+  exact cyclesLift_iff_operatorOfShortExact_eq_zero f K (shortExact f K hK) i j hij
 
 /-- Bockstein operators from explicitly short-exact integral and quotient rows have zero
 composite along any two composable relations of the complex shape. -/
@@ -414,7 +582,18 @@ theorem operatorOfShortExact_comp (f : A)
     (hInt : (integralRow f K).ShortExact) (hRow : (row f K).ShortExact)
     {i j k : ι} (hij : c.Rel i j) (hjk : c.Rel j k) :
     operatorOfShortExact f K hRow i j hij ≫
-      operatorOfShortExact f K hRow j k hjk = 0 := sorry
+      operatorOfShortExact f K hRow j k hjk = 0 := by
+  rw [operatorOfShortExact, operatorOfShortExact,
+    ← ModIdeal.Homology.descend_comp,
+    ← integralOperatorOfShortExact_comp_reduction f K hInt hRow i j hij,
+    ← integralOperatorOfShortExact_comp_reduction f K hInt hRow j k hjk]
+  have hz := hInt.comp_δ j k hjk
+  change HomologicalComplex.homologyMap (ModIdeal.projection (principalIdeal f) K) j ≫
+    integralOperatorOfShortExact f K hInt j k hjk = 0 at hz
+  simp only [Category.assoc]
+  rw [← Category.assoc
+    (HomologicalComplex.homologyMap (ModIdeal.projection (principalIdeal f) K) j),
+    hz, zero_comp, comp_zero, ModIdeal.Homology.descend_zero]
 
 /-- Canonical Bockstein operators have zero composite along any two composable relations of the
 complex shape. -/
@@ -422,7 +601,15 @@ complex shape. -/
 theorem operator_comp (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) {i j k : ι}
     (hij : c.Rel i j) (hjk : c.Rel j k) :
-    operator f K hK i j hij ≫ operator f K hK j k hjk = 0 := sorry
+    operator f K hK i j hij ≫ operator f K hK j k hjk = 0 := by
+  have he (a b : ι) (hab : c.Rel a b) : operator f K hK a b hab =
+      operatorOfShortExact f K (shortExact f K hK) a b hab := by
+    unfold operator operatorOfShortExact
+    rw [integralOperator_comp_reduction]
+    rfl
+  rw [he i j hij, he j k hjk]
+  exact operatorOfShortExact_comp f K (integralShortExact f K hK)
+    (shortExact f K hK) hij hjk
 
 /-- The shape-aware Bockstein differential on the homology of `K / fK`. -/
 @[stacks 0GSQ "shape-aware Bockstein differential"]
@@ -437,17 +624,25 @@ noncomputable def differential (f : A) (K : HomologicalComplex (ModuleCat.{v} A)
 operator. -/
 theorem differential_eq (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) {i j : ι} (hij : c.Rel i j) :
-    differential f K hK i j = operator f K hK i j hij := sorry
+    differential f K hK i j = operator f K hK i j hij := by
+  simp only [differential, dif_pos hij]
 
 /-- The Bockstein differential vanishes outside the relation of the complex shape. -/
 theorem differential_shape (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : ¬c.Rel i j) :
-    differential f K hK i j = 0 := sorry
+    differential f K hK i j = 0 := by
+  simp only [differential, dif_neg hij]
 
 /-- Two successive shape-aware Bockstein differentials compose to zero. -/
 theorem differential_comp (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j k : ι) :
-    differential f K hK i j ≫ differential f K hK j k = 0 := sorry
+    differential f K hK i j ≫ differential f K hK j k = 0 := by
+  by_cases hij : c.Rel i j
+  · by_cases hjk : c.Rel j k
+    · rw [differential_eq f K hK hij, differential_eq f K hK hjk]
+      exact operator_comp f K hK hij hjk
+    · rw [differential_shape f K hK j k hjk, comp_zero]
+  · rw [differential_shape f K hK i j hij, zero_comp]
 
 /-- The homology of `K / fK`, equipped with its Bockstein differential and the same shape as
 `K`. -/
@@ -464,13 +659,15 @@ noncomputable def complex (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
 @[simp, stacks 0GSQ "terms of the Bockstein complex"]
 theorem complex_X (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i : ι) :
-    (complex f K hK).X i = (ModIdeal.complex (principalIdeal f) K).homology i := sorry
+    (complex f K hK).X i = (ModIdeal.complex (principalIdeal f) K).homology i := by
+  rfl
 
 /-- Along a relation, the differential of the Bockstein complex is its Bockstein operator. -/
 @[simp, stacks 0GSQ "differential of the Bockstein complex"]
 theorem complex_d (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) {i j : ι} (hij : c.Rel i j) :
-    (complex f K hK).d i j = operator f K hK i j hij := sorry
+    (complex f K hK).d i j = operator f K hK i j hij := by
+  exact differential_eq f K hK hij
 
 /-- The homology maps modulo `f` commute with the Bockstein differentials. -/
 theorem complexMap_comm (f : A)
@@ -480,7 +677,9 @@ theorem complexMap_comm (f : A)
     HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) i ≫
         (complex f L hL).d i j =
       (complex f K hK).d i j ≫
-        HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) j := sorry
+        HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) φ) j := by
+  rw [complex_d f L hL hij, complex_d f K hK hij]
+  exact operator_naturality f φ hK hL i j hij
 
 /-- A morphism of termwise regular complexes induces a morphism of Bockstein complexes. -/
 @[stacks 0GSQ "map of Bockstein homological complexes"]
@@ -495,7 +694,10 @@ noncomputable def complexMap (f : A)
 @[simp]
 theorem complexMap_id (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) :
-    complexMap f (𝟙 K) hK hK = 𝟙 (complex f K hK) := sorry
+    complexMap f (𝟙 K) hK hK = 𝟙 (complex f K hK) := by
+  ext i : 1
+  change HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) (𝟙 K)) i = 𝟙 _
+  rw [ModIdeal.map_id, HomologicalComplex.homologyMap_id]
 
 /-- The Bockstein construction preserves composition. -/
 @[simp]
@@ -503,7 +705,11 @@ theorem complexMap_comp (f : A)
     {K L M : HomologicalComplex (ModuleCat.{v} A) c} (φ : K ⟶ L) (ψ : L ⟶ M)
     (hK : K.IsTermwiseSMulRegular f) (hL : L.IsTermwiseSMulRegular f)
     (hM : M.IsTermwiseSMulRegular f) :
-    complexMap f (φ ≫ ψ) hK hM = complexMap f φ hK hL ≫ complexMap f ψ hL hM := sorry
+    complexMap f (φ ≫ ψ) hK hM = complexMap f φ hK hL ≫ complexMap f ψ hL hM := by
+  ext i : 1
+  change HomologicalComplex.homologyMap (ModIdeal.map (principalIdeal f) (φ ≫ ψ)) i = _
+  rw [ModIdeal.map_comp, HomologicalComplex.homologyMap_comp]
+  rfl
 
 /-- The Bockstein complex as a functor on the canonical termwise regular domain. -/
 @[stacks 0GSQ "functorial Bockstein homological complex"]
@@ -525,7 +731,8 @@ zero. -/
 theorem operator_sq (hK : K.IsTermwiseSMulRegular f) (i : ℤ) :
     operator f K hK i (i + 1) (ComplexShape.up_mk i (i + 1) rfl) ≫
       operator f K hK (i + 1) ((i + 1) + 1)
-        (ComplexShape.up_mk (i + 1) ((i + 1) + 1) rfl) = 0 := sorry
+        (ComplexShape.up_mk (i + 1) ((i + 1) + 1) rfl) = 0 := by
+  exact operator_comp f K hK _ _
 
 end Integer
 
@@ -535,7 +742,17 @@ theorem integralOperator_eq_zero_of_isSMulRegular_homology
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j)
     (hH : IsSMulRegular (K.homology j) f) :
-    integralOperator f K hK i j hij = 0 := sorry
+    integralOperator f K hK i j hij = 0 := by
+  have hz := (integralShortExact f K hK).δ_comp i j hij
+  change integralOperator f K hK i j hij ≫
+    HomologicalComplex.homologyMap (f • 𝟙 K) j = 0 at hz
+  rw [HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id] at hz
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  apply hH
+  have hh := congrArg (fun φ => φ x) hz
+  simpa using hh
 
 /-- If `f` acts regularly on the target homology object, the Bockstein operator vanishes along
 the specified relation. -/
@@ -543,14 +760,19 @@ theorem operator_eq_zero_of_isSMulRegular_homology
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j)
     (hH : IsSMulRegular (K.homology j) f) :
-    operator f K hK i j hij = 0 := sorry
+    operator f K hK i j hij = 0 := by
+  unfold operator
+  rw [integralOperator_eq_zero_of_isSMulRegular_homology f K hK i j hij hH,
+    zero_comp, ModIdeal.Homology.descend_zero]
 
 /-- Regularity of `f` on the next homology object makes cycles lift along any relation of the
 complex shape. -/
 theorem cyclesLift_of_isSMulRegular_homology
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j)
-    (hH : IsSMulRegular (K.homology j) f) : CyclesLift f K i := sorry
+    (hH : IsSMulRegular (K.homology j) f) : CyclesLift f K i := by
+  exact (cyclesLift_iff_operator_eq_zero f K hK i j hij).mpr
+    (operator_eq_zero_of_isSMulRegular_homology f K hK i j hij hH)
 
 /-- Lemma 15.96.7, tag `0F7Y` (2): absence of `f`-torsion in the next homology object implies that
 cycles lift from reduction modulo `(f)^2` to reduction modulo `f`. -/
@@ -558,7 +780,9 @@ cycles lift from reduction modulo `(f)^2` to reduction modulo `f`. -/
 theorem cyclesLift_of_torsionBy_eq_bot
     (f : A) (K : HomologicalComplex (ModuleCat.{v} A) c)
     (hK : K.IsTermwiseSMulRegular f) (i j : ι) (hij : c.Rel i j)
-    (hH : Submodule.torsionBy A (K.homology j) f = ⊥) : CyclesLift f K i := sorry
+    (hH : Submodule.torsionBy A (K.homology j) f = ⊥) : CyclesLift f K i := by
+  exact cyclesLift_of_isSMulRegular_homology f K hK i j hij
+    ((isSMulRegular_iff_torsionBy_eq_bot (K.homology j) f).mpr hH)
 
 end Bockstein
 

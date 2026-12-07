@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
@@ -46,16 +40,20 @@ variable (P : ObjectProperty C)
 /-- Membership in `P.triangle` is membership in `P` at all three vertices. -/
 @[simp, stacks 0144 "membership in the objectwise triangle property"]
 theorem mem_iff (T : Triangle C) :
-    P.triangle T ↔ P T.obj₁ ∧ P T.obj₂ ∧ P T.obj₃ := sorry
+    P.triangle T ↔ P T.obj₁ ∧ P T.obj₂ ∧ P T.obj₃ := by
+  rfl
 
 /-- An object of `P.triangle.FullSubcategory` satisfies `P` at its first vertex. -/
-theorem obj₁_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₁ := sorry
+theorem obj₁_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₁ :=
+  ((mem_iff P T.obj).mp T.property).1
 
 /-- An object of `P.triangle.FullSubcategory` satisfies `P` at its second vertex. -/
-theorem obj₂_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₂ := sorry
+theorem obj₂_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₂ :=
+  ((mem_iff P T.obj).mp T.property).2.1
 
 /-- An object of `P.triangle.FullSubcategory` satisfies `P` at its third vertex. -/
-theorem obj₃_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₃ := sorry
+theorem obj₃_mem (T : P.triangle.FullSubcategory) : P T.obj.obj₃ :=
+  ((mem_iff P T.obj).mp T.property).2.2
 
 /-- The first-vertex projection from triangles satisfying `P` to `P.FullSubcategory`. -/
 def π₁ : P.triangle.FullSubcategory ⥤ P.FullSubcategory :=
@@ -72,32 +70,38 @@ def π₃ : P.triangle.FullSubcategory ⥤ P.FullSubcategory :=
 /-- The underlying object of the first-vertex projection. -/
 @[simp]
 theorem π₁.obj (T : P.triangle.FullSubcategory) :
-    ((π₁ P).obj T).obj = T.obj.obj₁ := sorry
+    ((π₁ P).obj T).obj = T.obj.obj₁ := by
+  rfl
 
 /-- The underlying map of the first-vertex projection. -/
 @[simp]
 theorem π₁.map {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((π₁ P).map f).hom = f.hom.hom₁ := sorry
+    ((π₁ P).map f).hom = f.hom.hom₁ := by
+  rfl
 
 /-- The underlying object of the second-vertex projection. -/
 @[simp]
 theorem π₂.obj (T : P.triangle.FullSubcategory) :
-    ((π₂ P).obj T).obj = T.obj.obj₂ := sorry
+    ((π₂ P).obj T).obj = T.obj.obj₂ := by
+  rfl
 
 /-- The underlying map of the second-vertex projection. -/
 @[simp]
 theorem π₂.map {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((π₂ P).map f).hom = f.hom.hom₂ := sorry
+    ((π₂ P).map f).hom = f.hom.hom₂ := by
+  rfl
 
 /-- The underlying object of the third-vertex projection. -/
 @[simp]
 theorem π₃.obj (T : P.triangle.FullSubcategory) :
-    ((π₃ P).obj T).obj = T.obj.obj₃ := sorry
+    ((π₃ P).obj T).obj = T.obj.obj₃ := by
+  rfl
 
 /-- The underlying map of the third-vertex projection. -/
 @[simp]
 theorem π₃.map {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((π₃ P).map f).hom = f.hom.hom₃ := sorry
+    ((π₃ P).map f).hom = f.hom.hom₃ := by
+  rfl
 
 /-- The first edge at a triangle satisfying `P`, lifted to `P.FullSubcategory`. -/
 def mor₁.app (T : P.triangle.FullSubcategory) : (π₁ P).obj T ⟶ (π₂ P).obj T :=
@@ -106,12 +110,15 @@ def mor₁.app (T : P.triangle.FullSubcategory) : (π₁ P).obj T ⟶ (π₂ P).
 /-- The underlying first edge is the first edge of the ambient triangle. -/
 @[simp]
 theorem mor₁.app_hom (T : P.triangle.FullSubcategory) :
-    (mor₁.app P T).hom = T.obj.mor₁ := sorry
+    (mor₁.app P T).hom = T.obj.mor₁ := by
+  rfl
 
 /-- Naturality of the lifted first edge. -/
 theorem mor₁.naturality {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
     (π₁ P).map f ≫ mor₁.app P T₂ =
-      mor₁.app P T₁ ≫ (π₂ P).map f := sorry
+      mor₁.app P T₁ ≫ (π₂ P).map f := by
+  apply ObjectProperty.hom_ext
+  exact f.hom.comm₁.symm
 
 /-- The first edges form a natural transformation between the first two vertex projections. -/
 def mor₁ : π₁ P ⟶ π₂ P where
@@ -125,12 +132,15 @@ def mor₂.app (T : P.triangle.FullSubcategory) : (π₂ P).obj T ⟶ (π₃ P).
 /-- The underlying second edge is the second edge of the ambient triangle. -/
 @[simp]
 theorem mor₂.app_hom (T : P.triangle.FullSubcategory) :
-    (mor₂.app P T).hom = T.obj.mor₂ := sorry
+    (mor₂.app P T).hom = T.obj.mor₂ := by
+  rfl
 
 /-- Naturality of the lifted second edge. -/
 theorem mor₂.naturality {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
     (π₂ P).map f ≫ mor₂.app P T₂ =
-      mor₂.app P T₁ ≫ (π₃ P).map f := sorry
+      mor₂.app P T₁ ≫ (π₃ P).map f := by
+  apply ObjectProperty.hom_ext
+  exact f.hom.comm₂.symm
 
 /-- The second edges form a natural transformation between the last two vertex projections. -/
 def mor₂ : π₂ P ⟶ π₃ P where
@@ -151,14 +161,24 @@ inclusion-shift comparison. -/
 theorem mor₃.app_hom [P.IsStableUnderShift ℤ]
     (T : P.triangle.FullSubcategory) :
     (mor₃.app P T).hom =
-      T.obj.mor₃ ≫ (P.ι.commShiftIso (1 : ℤ)).inv.app ((π₁ P).obj T) := sorry
+      T.obj.mor₃ ≫ (P.ι.commShiftIso (1 : ℤ)).inv.app ((π₁ P).obj T) := by
+  rfl
 
 /-- Naturality of the lifted connecting edge. -/
 theorem mor₃.naturality [P.IsStableUnderShift ℤ]
     {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
     (π₃ P).map f ≫ mor₃.app P T₂ =
       mor₃.app P T₁ ≫
-        (π₁ P ⋙ shiftFunctor P.FullSubcategory (1 : ℤ)).map f := sorry
+        (π₁ P ⋙ shiftFunctor P.FullSubcategory (1 : ℤ)).map f := by
+  apply ObjectProperty.hom_ext
+  change f.hom.hom₃ ≫
+      (T₂.obj.mor₃ ≫ (P.ι.commShiftIso (1 : ℤ)).inv.app ((π₁ P).obj T₂)) =
+    (T₁.obj.mor₃ ≫ (P.ι.commShiftIso (1 : ℤ)).inv.app ((π₁ P).obj T₁)) ≫
+      P.ι.map ((shiftFunctor P.FullSubcategory (1 : ℤ)).map ((π₁ P).map f))
+  rw [← Category.assoc, ← f.hom.comm₃]
+  simp only [Category.assoc]
+  exact congrArg (fun k => T₁.obj.mor₃ ≫ k)
+    (P.ι.commShiftIso_inv_naturality ((π₁ P).map f) (1 : ℤ))
 
 /-- The connecting edges form a natural transformation from the third vertex to the shifted
 first vertex. -/
@@ -177,50 +197,59 @@ noncomputable def lift [P.IsStableUnderShift ℤ] :
 /-- The first object of the lifted triangle is the first-vertex projection. -/
 @[simp]
 theorem lift.obj₁ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).obj₁ = (π₁ P).obj T := sorry
+    ((lift P).obj T).obj₁ = (π₁ P).obj T := by
+  rfl
 
 /-- The second object of the lifted triangle is the second-vertex projection. -/
 @[simp]
 theorem lift.obj₂ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).obj₂ = (π₂ P).obj T := sorry
+    ((lift P).obj T).obj₂ = (π₂ P).obj T := by
+  rfl
 
 /-- The third object of the lifted triangle is the third-vertex projection. -/
 @[simp]
 theorem lift.obj₃ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).obj₃ = (π₃ P).obj T := sorry
+    ((lift P).obj T).obj₃ = (π₃ P).obj T := by
+  rfl
 
 /-- The first morphism of the lifted triangle is the lifted first edge. -/
 @[simp]
 theorem lift.mor₁ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).mor₁ = mor₁.app P T := sorry
+    ((lift P).obj T).mor₁ = mor₁.app P T := by
+  rfl
 
 /-- The second morphism of the lifted triangle is the lifted second edge. -/
 @[simp]
 theorem lift.mor₂ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).mor₂ = mor₂.app P T := sorry
+    ((lift P).obj T).mor₂ = mor₂.app P T := by
+  rfl
 
 /-- The third morphism of the lifted triangle is the lifted connecting edge. -/
 @[simp]
 theorem lift.mor₃ [P.IsStableUnderShift ℤ] (T : P.triangle.FullSubcategory) :
-    ((lift P).obj T).mor₃ = mor₃.app P T := sorry
+    ((lift P).obj T).mor₃ = mor₃.app P T := by
+  rfl
 
 /-- The first component of a map of lifted triangles is the first-vertex projection. -/
 @[simp]
 theorem lift.map_hom₁ [P.IsStableUnderShift ℤ]
     {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((lift P).map f).hom₁ = (π₁ P).map f := sorry
+    ((lift P).map f).hom₁ = (π₁ P).map f := by
+  rfl
 
 /-- The second component of a map of lifted triangles is the second-vertex projection. -/
 @[simp]
 theorem lift.map_hom₂ [P.IsStableUnderShift ℤ]
     {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((lift P).map f).hom₂ = (π₂ P).map f := sorry
+    ((lift P).map f).hom₂ = (π₂ P).map f := by
+  rfl
 
 /-- The third component of a map of lifted triangles is the third-vertex projection. -/
 @[simp]
 theorem lift.map_hom₃ [P.IsStableUnderShift ℤ]
     {T₁ T₂ : P.triangle.FullSubcategory} (f : T₁ ⟶ T₂) :
-    ((lift P).map f).hom₃ = (π₃ P).map f := sorry
+    ((lift P).map f).hom₃ = (π₃ P).map f := by
+  rfl
 
 end triangle
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SheafAdjunction
@@ -55,7 +49,16 @@ theorem extensionEvaluationIso_hom_evaluation (X : AlgebraicSpace S)
     (extensionEvaluationIso X Q W).hom ≫
         (fullChartExtension X Q).map a.op ≫
         (fullChartCounit X Q).app (op U) =
-      extensionEvaluation X Q a :=
-  sorry
+      extensionEvaluation X Q a := by
+  have hmap :
+      (fullChartExtension X Q).map a.op ≫ (fullChartCounit X Q).app (op U) =
+        limit.π (StructuredArrow.proj (op W) (smallEtaleToSpaces X).op ⋙ Q.obj)
+          (StructuredArrow.mk a.op) := by
+    simp only [fullChartExtension, fullChartCounit,
+      Functor.pointwiseRightKanExtension, Functor.pointwiseRightKanExtensionCounit]
+    apply limit.lift_π
+  rw [hmap]
+  exact IsLimit.conePointUniqueUpToIso_hom_comp
+    (allChartIsLimit X Q W) (limit.isLimit _) (StructuredArrow.mk a.op)
 
 end AlgebraicGeometry.AlgebraicSpace.EtaleTopos

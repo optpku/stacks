@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.GeneratingSections.BaseChange
@@ -16,11 +10,12 @@ open scoped AlgebraicGeometry
 
 universe u
 
-/- Lemma 33.22.1: global generation of a quasicoherent module is preserved and reflected by a
-faithfully flat affine base change. -/
+/- Lemma 33.22.1, corrected: global generation descends under faithfully flat affine base
+change when the structure morphism is quasi-compact and quasi-separated. -/
+-- The printed statement is false: a non-quasi-compact X over ℤ with A' = ℤ[1/3] × ℤ[1/2] gives a counterexample.
 @[stacks 0B57] #check (AlgebraicGeometry.Scheme.Modules.isGloballyGenerated_iff_baseChangeModule_of_faithfullyFlat :
   ∀ {A A' : Type u} [CommRing A] [CommRing A'] {X : Scheme.{u}}
-    (f : X ⟶ Spec (CommRingCat.of A))
+    (f : X ⟶ Spec (CommRingCat.of A)) [QuasiCompact f] [QuasiSeparated f]
     (φ : A →+* A') (hff : φ.FaithfullyFlat)
     (ℱ : X.Modules) [ℱ.IsQuasicoherent],
     SheafOfModules.IsGloballyGenerated ℱ ↔

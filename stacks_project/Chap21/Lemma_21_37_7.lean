@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.BaseChange.BoundedBelow
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.BaseChange
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.BaseChange
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.BaseChange.OfSites
 public import ReasLib.CategoryTheory.Sites.BeckChevalley
 public import ReasLib.CategoryTheory.Sites.Topos.Composition
@@ -29,16 +24,15 @@ continuous, `v` and `v'` are cocontinuous, and `v` and `v'` are also continuous.
 structure-sheaf conditions are inverse-image identifications; they are not pushforward equalities
 and are not represented here by `IsFlat` assumptions.
 
-The reusable owners are deliberately split by layer:
-
-* the site square and its direct-image comparison are owned by `CatCommSq` and
-  `CatCommSq.BeckChevalley`;
-* the two inverse-image structure-sheaf identifications from the source have a reusable
-  module-level bridge in `RingedSite.Hom.PullbackPresentation`, whose `baseChangeIso` and
-  `lowerShriekIso` consume an explicit presentation; and
-* the bounded and unbounded derived maps are the generic right-derived square map and the
-  canonical ringed-site mate, respectively.  Their `IsIso` certificates remain separate Prop
-  inputs/consequences, so no source hypothesis is silently replaced by finality or by flatness.
+The source-facing isomorphism criteria are owned by
+`RingedSite.ToposHom.ContinuousSquare`. They identify the horizontal direct images with
+continuous site pushforwards and the vertical morphisms with the cocontinuously induced
+morphisms of topoi. The structure maps of the vertical arrows must be isomorphisms.
+The bounded-below criterion applies to every object with a cohomological lower bound;
+the unbounded criterion additionally requires exact lower shriek on abelian sheaves.
+The derived square must satisfy the ordinary-square compatibility equation through its
+iterated derived counits. Existence of such a square is stated separately as a Prop;
+no inverse data are selected from that existence theorem.
 
 No cofinality hypothesis is added to either clause: cofinality is the extra hypothesis in Lemma
 `21.37.6`, not in this source item.  In particular, the chapter file does not manufacture a
@@ -115,3 +109,20 @@ exact lower-shriek bridge. -/
 
 @[stacks 0FN7 "(2), bounded-below derived isomorphism transport"]
 #check @CategoryTheory.Functor.RightDerived.Bounded.map_isIso
+
+
+@[stacks 0FN7 "canonical derived square existence"]
+#check @RingedSite.ToposHom.ContinuousSquare.exists_canonical
+
+@[stacks 0FN7 "canonical derived square compatibility"]
+#check @RingedSite.ToposHom.ContinuousSquare.IsCanonical
+
+@[stacks 0FN7 "(1), source-facing bounded-below base-change isomorphism"]
+#check @RingedSite.ToposHom.ContinuousSquare.map_app_isIso_of_boundedBelow
+
+@[stacks 0FN7 "(2), source-facing unbounded base-change isomorphism"]
+#check @RingedSite.ToposHom.ContinuousSquare.map_isIso_of_exact_lowerShriek
+
+
+@[stacks 0FN7 "source hypotheses supply the derived setup and both isomorphism conclusions"]
+#check @RingedSite.ToposHom.ContinuousSquare.exists_baseChange

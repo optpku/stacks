@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup
@@ -79,3 +73,15 @@ theorem relativeLocallyFiniteSum_of_supported
       (CycleGroup.locallyFiniteSum (f.relativeDimensionFunction δ) k β (hT.subset hβT)) := sorry
 
 end AlgebraicGeometry.RationalEquivalence
+
+namespace AlgebraicGeometry.BivariantClass.ComponentRestriction
+
+/-- An open subscheme, regarded as a scheme over the same base. -/
+abbrev over {S : Scheme.{u}} (X : Over S) (U : X.left.Opens) : Over S :=
+  Over.mk (U.ι ≫ X.hom)
+
+/-- The inclusion of an open subscheme as a morphism over the base. -/
+def ι {S : Scheme.{u}} (X : Over S) (U : X.left.Opens) : over X U ⟶ X :=
+  Over.homMk U.ι
+
+end AlgebraicGeometry.BivariantClass.ComponentRestriction

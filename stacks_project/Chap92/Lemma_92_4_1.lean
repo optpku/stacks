@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Colimit.PolynomialEvaluation
@@ -36,13 +30,8 @@ variable (hP : ∀ n, IsPolynomial A (P.obj n))
 
 section AbelianGroups
 
-variable [HasColimitsOfShape (PolynomialSite A B)ᵒᵖ AddCommGrpCat.{u}]
 variable [HasDerivedCategory.{q'} AddCommGrpCat.{u}]
 variable [HasDerivedCategory.{q} ((PolynomialSite A B)ᵒᵖ ⥤ AddCommGrpCat.{u})]
-variable [Functor.HasLeftDerivedFunctor
-  (categoryOverPointColimitToDerived (PolynomialSite A B) AddCommGrpCat.{u})
-  (HomotopyCategory.quasiIso ((PolynomialSite A B)ᵒᵖ ⥤ AddCommGrpCat.{u})
-    (ComplexShape.up ℤ))]
 
 /- Lemma 92.4.1 (1). Derived lower shriek is computed by evaluation on
 the polynomial simplicial augmentation, functorially in presheaves of abelian groups. -/
@@ -57,13 +46,8 @@ end AbelianGroups
 
 section Modules
 
-variable [HasColimitsOfShape (PolynomialSite A B)ᵒᵖ (ModuleCat.{u} B)]
 variable [HasDerivedCategory.{q'} (ModuleCat.{u} B)]
 variable [HasDerivedCategory.{q} ((PolynomialSite A B)ᵒᵖ ⥤ ModuleCat.{u} B)]
-variable [Functor.HasLeftDerivedFunctor
-  (categoryOverPointColimitToDerived (PolynomialSite A B) (ModuleCat.{u} B))
-  (HomotopyCategory.quasiIso ((PolynomialSite A B)ᵒᵖ ⥤ ModuleCat.{u} B)
-    (ComplexShape.up ℤ))]
 
 /- Lemma 92.4.1 (2). Derived lower shriek is computed by evaluation on
 the polynomial simplicial augmentation, functorially in presheaves of B-modules. -/

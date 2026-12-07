@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FieldExtension.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Finite
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Smooth
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Finite.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Smooth.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.Fpqc
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Isom.Comparison
 
@@ -157,11 +154,45 @@ theorem IsInvariantUnderGroundFieldExtension.iff {S : Scheme.{u}}
     P f ↔ P g :=
   IsInvariantUnderGroundFieldExtension.iff_groundFieldExtension hσ sq
 
+/-- A property that is fpqc local on the target is invariant under ground field
+extensions, since the spectrum map of a field extension is flat, surjective,
+and quasi-compact. -/
+theorem IsInvariantUnderGroundFieldExtension.of_isLocalAtTargetFpqc {S : Scheme.{u}}
+    (P : MorphismProperty (AlgebraicSpace S))
+    [P.IsLocalAtTarget (AlgebraicSpace.fpqcPrecoverage S)] :
+    IsInvariantUnderGroundFieldExtension P := by
+  constructor
+  intro k K _ _ _ σk σK hσ X XK f g h sq
+  let t : Over.mk σK ⟶ Over.mk σk := Over.homMk (FieldExtension.specMap k K) hσ
+  have hscheme : Scheme.FpqcCovering (fun _ : Unit => Over.mk t.left) := by
+    change Presieve.ofArrows (fun _ : Unit => Spec (.of K))
+      (fun _ => FieldExtension.specMap k K) ∈ Scheme.fpqcPrecoverage _
+    rw [Presieve.ofArrows_pUnit]
+    exact Scheme.Hom.singleton_mem_fpqcPrecoverage _
+  have hcover : Presieve.ofArrows (fun _ : Unit => AlgebraicSpace.ofOver (Over.mk σK))
+      (fun _ => AlgebraicSpace.ofOverHomMk (FieldExtension.specMap k K) hσ) ∈
+      AlgebraicSpace.fpqcPrecoverage S _ :=
+    (AlgebraicSpace.ofArrows_mem_fpqcPrecoverage_iff _).mpr
+      ((AlgebraicSpace.fpqcCovering_ofOver_iff (fun _ : Unit => Over.mk σK)
+        (fun _ => t)).mpr hscheme)
+  haveI := sq.flip.hasPullback
+  constructor
+  · intro hf
+    rw [← P.cancel_left_of_respectsIso sq.flip.isoPullback.inv,
+      sq.flip.isoPullback_inv_snd]
+    exact MorphismProperty.IsLocalAtTarget.pullbackSnd hcover ⟨Unit.unit⟩ hf
+  · intro hg
+    apply MorphismProperty.IsLocalAtTarget.of_forall_pullbackSnd hcover
+    intro U d _ hd
+    obtain ⟨i⟩ := hd
+    rw [← sq.flip.isoPullback_inv_snd]
+    exact (P.cancel_left_of_respectsIso _ _).mpr hg
+
 /-- Finite morphisms of algebraic spaces are invariant under ground field
 extensions. -/
 instance isFinite_isInvariantUnderGroundFieldExtension {S : Scheme.{u}} :
     IsInvariantUnderGroundFieldExtension (@AlgebraicSpace.IsFinite S) :=
-  sorry
+  IsInvariantUnderGroundFieldExtension.of_isLocalAtTargetFpqc _
 
 /-- For a property invariant under ground field extensions, the automorphism
 group has that property for some field-valued representative of a point of an
@@ -191,13 +222,13 @@ theorem automorphismGroup_isIsoMap_exists_iff_forall {S : Scheme.{u}}
 extensions. -/
 instance smooth_isInvariantUnderGroundFieldExtension {S : Scheme.{u}} :
     IsInvariantUnderGroundFieldExtension (@AlgebraicSpace.Smooth S) :=
-  sorry
+  IsInvariantUnderGroundFieldExtension.of_isLocalAtTargetFpqc _
 
 /-- Proper morphisms of algebraic spaces are invariant under ground field
 extensions. -/
 instance proper_isInvariantUnderGroundFieldExtension {S : Scheme.{u}} :
     IsInvariantUnderGroundFieldExtension (@AlgebraicSpace.Proper S) :=
-  sorry
+  IsInvariantUnderGroundFieldExtension.of_isLocalAtTargetFpqc _
 
 namespace automorphismGroup
 
@@ -215,7 +246,7 @@ theorem HasAt_iff_exists {S : Scheme.{u}} {X : GroupoidsOver S}
     [AlgebraicStack X] (P : MorphismProperty (AlgebraicSpace S))
     [IsInvariantUnderGroundFieldExtension P] (x : |X|) :
     HasAt P x ↔ ∃ p : FieldValuedPoint X, Points.mk p = x ∧ Has P p :=
-  sorry
+  (automorphismGroup_has_exists_iff_forall x P).symm
 
 namespace HasAt
 
@@ -225,7 +256,7 @@ theorem spec {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (P : MorphismProperty (AlgebraicSpace S))
     [IsInvariantUnderGroundFieldExtension P] {x : |X|} :
     HasAt P x → ∀ p : FieldValuedPoint X, Points.mk p = x → Has P p :=
-  sorry
+  fun h p hp => h p hp
 
 /-- If the automorphism group of a field-valued representative of `x` has `P`,
 then the automorphism group at `x` has `P`. -/
@@ -233,7 +264,7 @@ theorem of_fieldValuedPoint {S : Scheme.{u}} {X : GroupoidsOver S}
     [AlgebraicStack X] (P : MorphismProperty (AlgebraicSpace S))
     [IsInvariantUnderGroundFieldExtension P] {x : |X|} {p : FieldValuedPoint X} :
     Points.mk p = x → Has P p → HasAt P x :=
-  sorry
+  fun hp h => (HasAt_iff_exists P x).mpr ⟨p, hp, h⟩
 
 end HasAt
 
@@ -250,7 +281,7 @@ theorem IsFinite_iff {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     IsFinite x ↔
       ∀ p : FieldValuedPoint X, Points.mk p = x →
         Has (@AlgebraicSpace.IsFinite S) p :=
-  sorry
+  Iff.rfl
 
 /-- The automorphism group of an algebraic stack at a point is smooth. -/
 def Smooth {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -265,7 +296,7 @@ theorem Smooth_iff {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     Smooth x ↔
       ∀ p : FieldValuedPoint X, Points.mk p = x →
         Has (@AlgebraicSpace.Smooth S) p :=
-  sorry
+  Iff.rfl
 
 /-- The automorphism group of an algebraic stack at a point is proper. -/
 def Proper {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -280,7 +311,7 @@ theorem Proper_iff {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     Proper x ↔
       ∀ p : FieldValuedPoint X, Points.mk p = x →
         Has (@AlgebraicSpace.Proper S) p :=
-  sorry
+  Iff.rfl
 
 end automorphismGroup
 

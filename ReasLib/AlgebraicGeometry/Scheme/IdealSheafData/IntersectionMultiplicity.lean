@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -34,12 +28,14 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-variable {X : Scheme.{u}} [Scheme.Regular X]
+variable {X : Scheme.{u}}
 
 /-- The local intersection multiplicity at a generic component is the Euler multiplicity of
 the two closed-subscheme stalks over their common ambient stalk. -/
-noncomputable def intersectionMultiplicity (V W : X.IdealSheafData)
-    (ξ : genericPoints (V ⊔ W).subscheme) : ℤ :=
+noncomputable def intersectionMultiplicity
+    (V W : X.IdealSheafData)
+    (ξ : genericPoints (V ⊔ W).subscheme)
+    [hX : Scheme.Regular X] : ℤ :=
   let iV := Scheme.IdealSheafData.inclusion (le_sup_left : V ≤ V ⊔ W)
   let iW := Scheme.IdealSheafData.inclusion (le_sup_right : W ≤ V ⊔ W)
   let hV := congrArg (fun f : (V ⊔ W).subscheme ⟶ X ↦ f.base ξ.1)
@@ -61,8 +57,10 @@ noncomputable def intersectionMultiplicity (V W : X.IdealSheafData)
 
 /-- The scheme-level intersection multiplicity is the signed finsum of the lengths of the
 Tor modules of the two transported closed-subscheme stalks. -/
-theorem intersectionMultiplicity_apply (V W : X.IdealSheafData)
-    (ξ : genericPoints (V ⊔ W).subscheme) :
+theorem intersectionMultiplicity_apply
+    (V W : X.IdealSheafData)
+    (ξ : genericPoints (V ⊔ W).subscheme)
+    [hX : Scheme.Regular X] :
     intersectionMultiplicity V W ξ =
       let iV := Scheme.IdealSheafData.inclusion (le_sup_left : V ≤ V ⊔ W)
       let iW := Scheme.IdealSheafData.inclusion (le_sup_right : W ≤ V ⊔ W)

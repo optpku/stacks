@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.LeftExact
@@ -13,7 +7,7 @@ public import ReasLib.CategoryTheory.Sites.Topos.Morphism
 # Properties of topos morphisms
 
 Embeddings (full+faithful direct image), surjections (faithful inverse image),
-localic morphisms (both), and connected morphisms (full+faithful inverse image).
+their conjunction, and connected morphisms (full+faithful inverse image).
 -/
 
 @[expose] public section
@@ -36,12 +30,22 @@ class IsSurjection (f : MorphismOfTopoiIn J K) : Prop where
 theorem isSurjection_iff (f : MorphismOfTopoiIn J K) :
     f.IsSurjection ↔ f.inverseImage.Faithful := sorry
 
-/-- A morphism of topoi is localic when it is both an embedding and a surjection. -/
-class IsLocalic (f : MorphismOfTopoiIn J K) extends IsEmbedding f, IsSurjection f : Prop
+/-- The conjunction of being an embedding and a surjection.
 
-/-- A morphism is localic iff both an embedding and a surjection. -/
-theorem isLocalic_iff (f : MorphismOfTopoiIn J K) :
-    IsLocalic f ↔ IsEmbedding f ∧ IsSurjection f := sorry
+This is not the definition of a localic morphism: for example, the localic
+morphism from sheaves on a discrete two-point space to sets is not an embedding.
+-/
+class IsEmbeddingAndSurjection (f : MorphismOfTopoiIn J K)
+    extends IsEmbedding f, IsSurjection f : Prop
+
+/-- Unpack the conjunction of being an embedding and a surjection. -/
+theorem isEmbeddingAndSurjection_iff (f : MorphismOfTopoiIn J K) :
+    IsEmbeddingAndSurjection f ↔ IsEmbedding f ∧ IsSurjection f := by
+  constructor
+  · intro h
+    exact ⟨h.toIsEmbedding, h.toIsSurjection⟩
+  · intro h
+    exact { toIsEmbedding := h.1, toIsSurjection := h.2 }
 
 /-- A morphism of topoi is connected when its inverse image is fully faithful. -/
 class IsConnected (f : MorphismOfTopoiIn J K) : Prop where

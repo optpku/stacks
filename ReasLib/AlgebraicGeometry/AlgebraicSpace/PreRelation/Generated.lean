@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
@@ -83,7 +77,8 @@ theorem stageOne_hom : P.stageOne.hom = P.stageOneHom := rfl
 /-- The `i`-th coproduct inclusion into `R_1` postcomposed with `j_1` recovers the
 corresponding leg. -/
 theorem stageOneHom_ι (i : StageOneIndex) :
-    Sigma.ι P.stageOneFamily i ≫ P.stageOneHom = P.stageOneLeg i := sorry
+    Sigma.ι P.stageOneFamily i ≫ P.stageOneHom = P.stageOneLeg i := by
+  exact Sigma.ι_desc _ _
 
 /-- The iterated fibre-product stages `R_n`, with `R_1` at index `0` and
 `R_{n+1} = R_1 ×_{s_1, U, t_n} R_n`. -/
@@ -131,24 +126,39 @@ def generated_ι (n : ℕ) : (P.stage n).left ⟶ P.generated.left :=
 
 /-- Postcomposing `generated_ι n` with `j_∞` recovers `j_n`. -/
 theorem generatedHom_ι (n : ℕ) :
-    P.generated_ι n ≫ P.generated.hom = (P.stage n).hom := sorry
+    P.generated_ι n ≫ P.generated.hom = (P.stage n).hom := by
+  exact Sigma.ι_desc _ _
 
 /-- The canonical map of pre-relations `R ⟶ R_∞` including the `R`-summand of `R_1`. -/
 def toGenerated : P.left ⟶ P.generated.left :=
   Sigma.ι P.stageOneFamily StageOneIndex.rel ≫ P.generated_ι 0
 
 /-- The inclusion `R ⟶ R_∞` is compatible with the maps to `U ⨯ U`. -/
-theorem toGenerated_comp_hom : P.toGenerated ≫ P.generated.hom = P.hom := sorry
+theorem toGenerated_comp_hom : P.toGenerated ≫ P.generated.hom = P.hom := by
+  have h₀ : (P.generated_ι 0 : P.stageOneObj ⟶ P.generated.left) ≫
+      P.generated.hom = P.stageOneHom := P.generatedHom_ι 0
+  have h₁ : Sigma.ι P.stageOneFamily StageOneIndex.rel ≫ P.stageOneHom = P.hom :=
+    P.stageOneHom_ι StageOneIndex.rel
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (fun f : P.stageOneObj ⟶ U ⨯ U =>
+      Sigma.ι P.stageOneFamily StageOneIndex.rel ≫ f) h₀).trans h₁)
 
 /-- The inclusion `R ⟶ R_∞` intertwines the first projections. -/
-theorem toGenerated_comp_t : P.toGenerated ≫ P.generated.t = P.t := sorry
+theorem toGenerated_comp_t : P.toGenerated ≫ P.generated.t = P.t := by
+  change (P.toGenerated ≫ P.generated.hom) ≫ prod.fst = P.hom ≫ prod.fst
+  rw [toGenerated_comp_hom]
 
 /-- The inclusion `R ⟶ R_∞` intertwines the second projections. -/
-theorem toGenerated_comp_s : P.toGenerated ≫ P.generated.s = P.s := sorry
+theorem toGenerated_comp_s : P.toGenerated ≫ P.generated.s = P.s := by
+  change (P.toGenerated ≫ P.generated.hom) ≫ prod.snd = P.hom ≫ prod.snd
+  rw [toGenerated_comp_hom]
 
 /-- Relatedness for `P` implies relatedness for `P.generated`, via `toGenerated`. -/
 theorem pointRel_to_generated {T : Over B} {x y : T ⟶ U} (h : P.pointRel T x y) :
-    P.generated.pointRel T x y := sorry
+    P.generated.pointRel T x y := by
+  obtain ⟨r, hr₁, hr₂⟩ := h
+  exact ⟨r ≫ P.toGenerated, by simp [Category.assoc, toGenerated_comp_t, hr₁],
+    by simp [Category.assoc, toGenerated_comp_s, hr₂]⟩
 
 /-- The presheaf map `U/R ⟶ U/R_∞` induced by the inclusion of generating relations. -/
 def generated_spacesQuotientPresheafMap :
@@ -157,13 +167,20 @@ def generated_spacesQuotientPresheafMap :
     TypeCat.ofHom <|
       Quot.map (fun x : T.unop ⟶ U ↦ x) fun _ _ h ↦
         P.pointRel_to_generated h
-  naturality := sorry
+  naturality := by
+    intro T T' f
+    apply ConcreteCategory.ext_apply
+    intro q
+    refine Quot.inductionOn q ?_
+    intro x
+    change Quot.mk _ (f.unop ≫ x) = Quot.mk _ (f.unop ≫ x)
+    rfl
 
 /-- The component of `generated_spacesQuotientPresheafMap` on a class of `x` is the class
 of `x` for the generated pre-relation. -/
 theorem generated_spacesQuotientPresheafMap_app (T : Over B) (x : T ⟶ U) :
     P.generated_spacesQuotientPresheafMap.app (op T) (Quot.mk (P.pointRel T) x) =
-      Quot.mk (P.generated.pointRel T) x := sorry
+      Quot.mk (P.generated.pointRel T) x := rfl
 
 /-- The canonical map of fppf quotient sheaves `U/R ⟶ U/R_∞` on `Spaces / B`. -/
 def generated_spacesQuotientMap :
@@ -188,7 +205,66 @@ theorem generated_isPreEquivalence : P.generated.IsPreEquivalence := sorry
 /-- A morphism is invariant under a pre-relation if and only if it is invariant under its
 generated pre-relation. -/
 theorem equalizes_iff_generated {X : Over B} (φ : U ⟶ X) :
-    P.IsInvariantHom φ ↔ P.generated.IsInvariantHom φ := sorry
+    P.IsInvariantHom φ ↔ P.generated.IsInvariantHom φ := by
+  constructor
+  · intro h
+    have h₁ : P.stageOne.IsInvariantHom φ := by
+      change P.stageOneHom ≫ prod.fst ≫ φ = P.stageOneHom ≫ prod.snd ≫ φ
+      apply Sigma.hom_ext
+      intro i
+      have ht := congrArg (fun f : P.stageOneFamily i ⟶ U ⨯ U =>
+        f ≫ prod.fst ≫ φ) (P.stageOneHom_ι i)
+      have hs := congrArg (fun f : P.stageOneFamily i ⟶ U ⨯ U =>
+        f ≫ prod.snd ≫ φ) (P.stageOneHom_ι i)
+      refine ht.trans (Eq.trans ?_ hs.symm)
+      cases i with
+      | rel => exact h
+      | diag =>
+          change (Limits.diag U ≫ prod.fst) ≫ φ = (Limits.diag U ≫ prod.snd) ≫ φ
+          simp only [diag, prod.lift_fst, prod.lift_snd]
+      | flip =>
+          change (prod.lift P.s P.t ≫ prod.fst) ≫ φ =
+            (prod.lift P.s P.t ≫ prod.snd) ≫ φ
+          simpa only [prod.lift_fst, prod.lift_snd] using h.symm
+    have hn : ∀ n, (P.stage n).IsInvariantHom φ := by
+      intro n
+      induction n with
+      | zero => exact h₁
+      | succ n ih =>
+        change
+          (prod.lift (pullback.fst P.stageOne.s (P.stage n).t ≫ P.stageOne.t)
+            (pullback.snd P.stageOne.s (P.stage n).t ≫ (P.stage n).s) ≫
+              prod.fst) ≫ φ =
+          (prod.lift (pullback.fst P.stageOne.s (P.stage n).t ≫ P.stageOne.t)
+            (pullback.snd P.stageOne.s (P.stage n).t ≫ (P.stage n).s) ≫
+              prod.snd) ≫ φ
+        simp only [prod.lift_fst, prod.lift_snd]
+        calc
+          (pullback.fst _ _ ≫ P.stageOne.t) ≫ φ =
+              (pullback.fst _ _ ≫ P.stageOne.s) ≫ φ := by
+            simpa only [Category.assoc] using
+              congrArg (fun f => pullback.fst P.stageOne.s (P.stage n).t ≫ f) h₁
+          _ = (pullback.snd _ _ ≫ (P.stage n).t) ≫ φ :=
+            congrArg (fun f => f ≫ φ) pullback.condition
+          _ = (pullback.snd _ _ ≫ (P.stage n).s) ≫ φ := by
+            simpa only [Category.assoc] using
+              congrArg (fun f => pullback.snd P.stageOne.s (P.stage n).t ≫ f) ih
+    change P.generatedHom ≫ prod.fst ≫ φ = P.generatedHom ≫ prod.snd ≫ φ
+    apply Sigma.hom_ext
+    intro n
+    have ht := congrArg (fun f : (P.stage n).left ⟶ U ⨯ U =>
+      f ≫ prod.fst ≫ φ) (P.generatedHom_ι n)
+    have hs := congrArg (fun f : (P.stage n).left ⟶ U ⨯ U =>
+      f ≫ prod.snd ≫ φ) (P.generatedHom_ι n)
+    exact ht.trans ((hn n).trans hs.symm)
+  · intro h
+    change P.t ≫ φ = P.s ≫ φ
+    calc
+      P.t ≫ φ = (P.toGenerated ≫ P.generated.t) ≫ φ := by
+        rw [toGenerated_comp_t]
+      _ = (P.toGenerated ≫ P.generated.s) ≫ φ := by
+        simpa only [Category.assoc] using congrArg (fun f => P.toGenerated ≫ f) h
+      _ = P.s ≫ φ := by rw [toGenerated_comp_s]
 
 /-- The canonical comparison of fppf quotient sheaves for a pre-relation and its generated
 pre-relation is an isomorphism. -/

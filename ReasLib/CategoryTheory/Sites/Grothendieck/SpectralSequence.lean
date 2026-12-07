@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Additive
@@ -37,7 +31,7 @@ first-page and abutment functors on `DerivedCategory.Plus` recover
 open CategoryTheory CategoryTheory.Limits Opposite Functor AlgebraicTopology
 open HomologicalComplex ComplexShape DerivedCategory ZeroObject
 open FilteredComplex.SpectralSequence.Realization
-open scoped HomologicalComplex₂
+open scoped HomologicalComplex₂ Simplicial
 
 noncomputable section
 
@@ -68,12 +62,24 @@ variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (F.obj (op n))ᵒᵖ �
 zero morphisms. -/
 instance fiberSectionsComplexFunctor_preservesZeroMorphisms :
     (fiberSectionsComplexFunctor F J).PreservesZeroMorphisms :=
-  sorry
+  by
+    constructor
+    intro X Y
+    dsimp [fiberSectionsComplexFunctor, fiberHomCosimplicialFunctor]
+    ext n x
+    simp [fiberSectionsComplexFunctor, fiberHomCosimplicialFunctor]
+    rfl
 
 /-- The Čech cochain functor on abelian sheaves on the total fiberwise site is additive. -/
 instance fiberSectionsComplexFunctor_additive :
     (fiberSectionsComplexFunctor F J).Additive :=
-  sorry
+  by
+    constructor
+    intro X Y f g
+    dsimp [fiberSectionsComplexFunctor, fiberHomCosimplicialFunctor]
+    ext n x
+    change x ≫ (f + g) = x ≫ f + x ≫ g
+    simp
 
 /-- The ℕ-indexed cochain of vertical complexes `p ↦ (q ↦ Γ(C_p, I^q_p))`. -/
 def fiberSectionsColumnsFunctor :
@@ -101,14 +107,32 @@ theorem fiberSectionsBicomplex_X_ofNat
     (p : ℕ) (q : ℤ) :
     ((fiberSectionsBicomplex F J I).X p).X q =
       (fiberSectionsComplex F J (I.X q)).X p :=
-  sorry
+  by
+    change
+      (HomologicalComplex.extend.X ((fiberSectionsColumnsFunctor F J).obj I)
+        (ComplexShape.embeddingUpNat.r (p : ℤ))).X q =
+        (fiberSectionsComplex F J (I.X q)).X p
+    have hp : ComplexShape.embeddingUpNat.r (p : ℤ) = some p := by
+      exact ComplexShape.Embedding.r_eq_some _ rfl
+    rw [hp]
+    simp [ComplexShape.embeddingUpNat, HomologicalComplex.extend,
+      HomologicalComplex.extend.X, fiberSectionsColumnsFunctor,
+      fiberSectionsComplexFunctor, fiberSectionsComplex,
+      fiberHomCosimplicialFunctor, fiberHomCosimplicial]
 
 /-- Negative Čech columns of `fiberSectionsBicomplex` vanish. -/
 theorem fiberSectionsBicomplex_isZero_of_neg
     (I : CochainComplex (Sheaf (topology F J) AddCommGrpCat.{w}) ℤ)
     {p : ℤ} (hp : p < 0) :
     IsZero ((fiberSectionsBicomplex F J I).X p) :=
-  sorry
+  by
+    change IsZero
+      ((((fiberSectionsColumnsFunctor F J).obj I).extend ComplexShape.embeddingUpNat).X p)
+    apply HomologicalComplex.isZero_extend_X
+    intro i hi
+    have hi' : (i : ℤ) = p := by
+      simpa [ComplexShape.embeddingUpNat] using hi
+    omega
 
 /-- The functor `G ↦ Hom(ℤ, G)`, equivalently `Γ(C_total, G)` after Yoneda. -/
 def fiberSectionsTotalFunctor :
@@ -119,12 +143,14 @@ def fiberSectionsTotalFunctor :
 theorem fiberSectionsTotalFunctor_obj
     (G : Sheaf (topology F J) AddCommGrpCat.{w}) :
     (fiberSectionsTotalFunctor F J).obj G = fiberSectionsTotal F J G :=
-  sorry
+  rfl
 
 /-- Global sections of the total fiberwise site, as a Hom functor, preserve zero morphisms. -/
 instance fiberSectionsTotalFunctor_preservesZeroMorphisms :
     (fiberSectionsTotalFunctor F J).PreservesZeroMorphisms :=
-  sorry
+  by
+    dsimp [fiberSectionsTotalFunctor]
+    infer_instance
 
 /-- The coaugmentation source `Γ(C_total, I^•)` as a cochain complex. -/
 def fiberSectionsTotalComplex
@@ -138,14 +164,29 @@ def fiberSectionsBicomplexCoaugmentation
     fiberSectionsTotalComplex F J I ⟶
       ((fiberSectionsColumnsFunctor F J).obj I).X 0 where
   f q := fiberSectionsCoaugmentation F J (I.X q)
-  comm' := sorry
+  comm' := by
+    intro q q' h
+    change
+      (preadditiveYoneda.obj (I.X q)).map ((fiberAugmentation F J).f 0).op ≫
+          (preadditiveYoneda.map (I.d q q')).app
+            (op ((fiberLowerShriekConstant F J).obj (op ⦋0⦌))) =
+        (preadditiveYoneda.map (I.d q q')).app
+            (op (constantIntegerSheaf (topology F J))) ≫
+          (preadditiveYoneda.obj (I.X q')).map ((fiberAugmentation F J).f 0).op
+    exact (preadditiveYoneda.map (I.d q q')).naturality
+      ((fiberAugmentation F J).f 0).op
 
 /-- The coaugmentation is killed by the first Čech differential. -/
 theorem fiberSectionsBicomplexCoaugmentation_comp_d
     (I : CochainComplex (Sheaf (topology F J) AddCommGrpCat.{w}) ℤ) :
     fiberSectionsBicomplexCoaugmentation F J I ≫
       ((fiberSectionsColumnsFunctor F J).obj I).d 0 1 = 0 :=
-  sorry
+  by
+    apply HomologicalComplex.hom_ext
+    intro q
+    change fiberSectionsCoaugmentation F J (I.X q) ≫
+      (fiberSectionsComplex F J (I.X q)).d 0 1 = 0
+    exact fiberSectionsCoaugmentation_comp_d F J (I.X q)
 
 /-- Degree-`n` functor sending an abelian sheaf on `C_total` to `Γ(C_n, G_n)`. -/
 def fiberSectionsStageGamma (n : ℕ) :
@@ -156,13 +197,21 @@ def fiberSectionsStageGamma (n : ℕ) :
 /-- Stagewise global sections are additive. -/
 instance fiberSectionsStageGamma_additive (n : ℕ) :
     (fiberSectionsStageGamma F J n).Additive :=
-  sorry
+  by
+    dsimp [fiberSectionsStageGamma]
+    infer_instance
 
 /-- The Čech differential as a natural transformation of stagewise global sections. -/
 def fiberSectionsStageGamma_d (n : ℕ) :
     fiberSectionsStageGamma F J n ⟶ fiberSectionsStageGamma F J (n + 1) where
   app G := (fiberSectionsComplex F J G).d n (n + 1)
-  naturality := sorry
+  naturality := by
+    intro G H f
+    change ((fiberSectionsComplexFunctor F J).map f).f n ≫
+      (fiberSectionsComplex F J H).d n (n + 1) =
+      (fiberSectionsComplex F J G).d n (n + 1) ≫
+        ((fiberSectionsComplexFunctor F J).map f).f (n + 1)
+    exact ((fiberSectionsComplexFunctor F J).map f).comm' n (n + 1) (by simp)
 
 variable [∀ n : ℕ,
     (fiberSectionsStageGamma F J n).toBoundedBelowDerived.HasRightDerivedFunctor
@@ -217,7 +266,9 @@ theorem fiberPageOneFunctor_neg
     (K : DerivedCategory.Plus (Sheaf (topology F J) AddCommGrpCat.{w}))
     {p : ℤ} (hp : p < 0) (q : ℤ) :
     IsZero ((fiberPageOneFunctor F J p q).obj K) :=
-  sorry
+  by
+    simp only [fiberPageOneFunctor, if_neg (not_le_of_gt hp)]
+    exact Limits.isZero_zero _
 
 /-- Abutment functor `K ↦ H^n(C_total, K)`. -/
 def fiberAbutmentFunctor (n : ℤ) :
@@ -234,7 +285,7 @@ theorem fiberAbutmentFunctor_obj
       (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{max u w} n).obj
         ((Functor.RightDerived.Bounded.functor
           (fiberSectionsTotalFunctor F J)).obj K) :=
-  sorry
+  rfl
 
 /-- For a bounded-below complex of injectives representing `K`, vertical homology of
 `fiberSectionsBicomplex` recovers the first-page target. -/
@@ -261,24 +312,55 @@ theorem fiberSectionsToTotal_quasiIso
       (HomologicalComplex₂.CoaugmentedResolution.ToTotal.map
         ((fiberSectionsColumnsFunctor F J).obj I)
         (fiberSectionsBicomplexCoaugmentation F J I)
-        (fiberSectionsBicomplexCoaugmentation_comp_d F J I)) :=
-  sorry
-
-/-- Bounded-below derived abelian sheaves on a total simplicial site have a
-convergent spectral sequence with stage cohomology on the first page and the
-canonical alternating-coface differential. -/
-theorem exists_spectralSequence
-    [EnoughInjectives (Sheaf (topology F J) AddCommGrpCat.{w})]
-    (K : DerivedCategory.Plus (Sheaf (topology F J) AddCommGrpCat.{w})) :
-    ∃ (S : WithAbutment (fun n ↦ fiberAbutmentFunctor F J n) K)
-      (pageOneIso : ∀ p q : ℤ,
-        (S.sequence.page 1).X (p, q) ≅
-          (fiberPageOneFunctor F J p q).obj K),
-      ∀ p q : ℤ,
-        (pageOneIso p q).hom ≫ (fiberPageOneDifferential F J p q).app K =
-          (S.sequence.page 1).d (p, q) (p + 1, q) ≫
-            (pageOneIso (p + 1) q).hom :=
-  sorry
+        (fiberSectionsBicomplexCoaugmentation_comp_d F J I)) := by
+  -- Sheafification commutes with restriction to every fiber, so left exactness
+  -- on the fibers supplies the total-site hypothesis of the row-exactness lemma.
+  letI : HasSheafify (topology F J) (Type w) := by
+    refine ⟨inferInstance, ?_⟩
+    change PreservesFiniteLimits (presheafToSheaf (topology F J) (Type w))
+    constructor
+    intro D _ _
+    constructor
+    intro X
+    constructor
+    intro c hc
+    constructor
+    apply isLimitOfReflects (sheafToPresheaf (topology F J) (Type w))
+    apply evaluationJointlyReflectsLimits
+    rintro ⟨⟨n, x⟩⟩
+    let T := presheafToSheaf (topology F J) (Type w)
+    let R := (ι F n).sheafPushforwardContinuous (Type w)
+      (J n).toGrothendieck (topology F J)
+    let e := (ι F n).pushforwardContinuousSheafificationCompatibility
+      (Type w) (J n).toGrothendieck (topology F J)
+    haveI : PreservesFiniteLimits (T ⋙ R) := preservesFiniteLimits_of_natIso e
+    exact isLimitOfPreserves
+      ((T ⋙ R) ⋙ sheafToPresheaf (J n).toGrothendieck (Type w) ⋙
+        (evaluation (F.obj n)ᵒᵖ (Type w)).obj (op x)) hc
+  let A := (fiberSectionsColumnsFunctor F J).obj I
+  let e := fiberSectionsBicomplexCoaugmentation F J I
+  have hmono : ∀ q : ℤ, Mono (e.f q) := by
+    intro q
+    let E := fiberSectionsExtended F J (I.X q)
+    have hE := fiberSectionsExtended_acyclic_of_injective F J (I.X q) (-1)
+    have h := (E.exactAt_iff' (-2) (-1) 0 (by simp) (by simp)).mp hE
+    exact ((E.sc' (-2) (-1) 0).exact_iff_mono (by rfl)).mp h
+  letI : Mono e := HomologicalComplex.mono_of_mono_f e hmono
+  apply HomologicalComplex₂.CoaugmentedResolution.ToTotal.quasiIso_of_exact A e
+    (fiberSectionsBicomplexCoaugmentation_comp_d F J I)
+  · apply (HomologicalComplex.exact_iff_degreewise_exact _).mpr
+    intro q
+    let E := fiberSectionsExtended F J (I.X q)
+    exact (E.exactAt_iff' (-1) 0 1 (by simp) (by simp)).mp
+      (fiberSectionsExtended_acyclic_of_injective F J (I.X q) 0)
+  · intro n
+    apply (A.exactAt_iff' n (n + 1) (n + 2) (by simp) (by simp)).mpr
+    apply (HomologicalComplex.exact_iff_degreewise_exact _).mpr
+    intro q
+    let E := fiberSectionsExtended F J (I.X q)
+    exact (E.exactAt_iff' (n : ℤ) (n + 1 : ℕ) (n + 2 : ℕ)
+      (by simp) (by simp; omega)).mp
+      (fiberSectionsExtended_acyclic_of_injective F J (I.X q) (n + 1 : ℕ))
 
 /-- The stage-cohomology spectral sequences can be chosen simultaneously for all
 bounded-below derived abelian sheaves, with natural first-page comparisons and
@@ -303,5 +385,23 @@ theorem spectralSequence_functorial
       (∀ {K L M : DerivedCategory.Plus (Sheaf (topology F J) AddCommGrpCat.{w})} (f : K ⟶ L) (g : L ⟶ M),
         (m (f ≫ g)).sequenceMap = (m f).sequenceMap ≫ (m g).sequenceMap) :=
   sorry
+
+/-- Bounded-below derived abelian sheaves on a total simplicial site have a
+convergent spectral sequence with stage cohomology on the first page and the
+canonical alternating-coface differential. -/
+theorem exists_spectralSequence
+    [EnoughInjectives (Sheaf (topology F J) AddCommGrpCat.{w})]
+    (K : DerivedCategory.Plus (Sheaf (topology F J) AddCommGrpCat.{w})) :
+    ∃ (S : WithAbutment (fun n ↦ fiberAbutmentFunctor F J n) K)
+      (pageOneIso : ∀ p q : ℤ,
+        (S.sequence.page 1).X (p, q) ≅
+          (fiberPageOneFunctor F J p q).obj K),
+      ∀ p q : ℤ,
+        (pageOneIso p q).hom ≫ (fiberPageOneDifferential F J p q).app K =
+          (S.sequence.page 1).d (p, q) (p + 1, q) ≫
+            (pageOneIso (p + 1) q).hom :=
+  by
+    obtain ⟨S, pageOneIso, _, hdiff, _⟩ := spectralSequence_functorial F J
+    exact ⟨S K, pageOneIso K, hdiff K⟩
 
 end CategoryTheory.Grothendieck

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -17,13 +11,24 @@ open scoped DerivedExt
 
 universe u
 
+noncomputable section
+
+local instance lemma48275CanonicalMonoidal {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace
+
 /- Lemma 48.27.5 -/
 @[stacks 0FVZ]
 #check (AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.isDualizingModule :
   ∀ {k : Type u} [Field k] {X : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [TopologicalSpace.EquidimensionalSpace X]
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
     (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (d : ℕ) (_h_dimension : topologicalKrullDim X = d),
     AlgebraicGeometry.RingedSpace.ModuleDerived.IsDualizingModule

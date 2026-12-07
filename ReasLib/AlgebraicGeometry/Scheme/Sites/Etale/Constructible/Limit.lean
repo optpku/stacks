@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Pullback
@@ -142,9 +136,7 @@ theorem setHasFilteredDescent
     [∀ (S T : Scheme.{u}) (f : T ⟶ S) (Q : S.Etaleᵒᵖ ⥤ Type (u + 1)),
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension Q]
     (hc : IsLimit c) :
-    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleSet (X := X)
-      (fun {Z} g ↦ (CategoryTheory.Sheaf.smallEtaleInverseImage g (Type (u + 1))).obj)
-      (fun {Z} G ↦ IsFiniteLocallyConstant G) F) := sorry
+    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleSet (X := X) F) := sorry
 
 /-- Constructible étale sheaves of abelian groups on a directed inverse limit of
 quasi-compact, quasi-separated schemes with affine transition morphisms satisfy filtered descent. -/
@@ -158,9 +150,7 @@ theorem addCommGrpHasFilteredDescent
     [∀ (S T : Scheme.{u}) (f : T ⟶ S) (Q : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}),
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension Q]
     (hc : IsLimit c) :
-    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleAddCommGrp (X := X)
-      (fun {Z} g ↦ (CategoryTheory.Sheaf.smallEtaleInverseImage g AddCommGrpCat.{u + 1}).obj)
-      (fun {Z} G ↦ IsFiniteLocallyConstantAddCommGrp G) F) := sorry
+    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleAddCommGrp (X := X) F) := sorry
 
 /-- Constructible étale sheaves of finite-type modules on a directed inverse limit of
 quasi-compact, quasi-separated schemes with affine transition morphisms satisfy filtered descent
@@ -178,8 +168,6 @@ theorem moduleHasFilteredDescent
     [∀ (S T : Scheme.{u}) (f : T ⟶ S) (Q : S.Etaleᵒᵖ ⥤ ModuleCat.{v} Λ),
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension Q]
     (hc : IsLimit c) :
-    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleModule (X := X)
-      (fun {Z} g ↦ (CategoryTheory.Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-      (fun {Z} G ↦ IsFiniteTypeLocallyConstantModule G) F) := sorry
+    HasFilteredDescent D c (fun X F ↦ IsConstructibleEtaleModule.{u, v, v} (Λ := Λ) (X := X) F) := sorry
 
 end AlgebraicGeometry.Scheme.Etale.Constructible

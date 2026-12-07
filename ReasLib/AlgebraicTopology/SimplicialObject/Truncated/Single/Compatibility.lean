@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.Single.Object
@@ -65,27 +59,59 @@ abbrev DegeneracyMap {k : ℕ} (V : SimplicialObject.Truncated A k) (B : A) :=
 @[stacks 0190 "face compatibility under source precomposition"]
 theorem FaceCondition.precomp {k : ℕ} {V : SimplicialObject.Truncated A k}
     {B B' : A} {f : B ⟶ V.obj (op (top k))} (hf : FaceCondition V f)
-    (g : B' ⟶ B) : FaceCondition V (g ≫ f) := sorry
+    (g : B' ⟶ B) : FaceCondition V (g ≫ f) := by
+  cases k with
+  | zero => trivial
+  | succ n =>
+      change ∀ i : Fin (n + 2), (g ≫ f) ≫ V.δ i = 0
+      intro i
+      rw [Category.assoc, hf i, comp_zero]
 
 /-- Face compatibility is preserved by postcomposition with a morphism of truncated simplicial
 objects. -/
 @[stacks 0190 "face compatibility under target postcomposition"]
 theorem FaceCondition.postcomp {k : ℕ} {V W : SimplicialObject.Truncated A k}
     {B : A} {f : B ⟶ V.obj (op (top k))} (hf : FaceCondition V f)
-    (g : V ⟶ W) : FaceCondition W (f ≫ g.app (op (top k))) := sorry
+    (g : V ⟶ W) : FaceCondition W (f ≫ g.app (op (top k))) := by
+  cases k with
+  | zero => trivial
+  | succ n =>
+      change ∀ i : Fin (n + 2), (f ≫ g.app (op (top (n + 1)))) ≫ W.δ i = 0
+      intro i
+      have h := g.naturality
+        (SimplexCategory.Truncated.Hom.tr (SimplexCategory.δ i)
+          (Nat.le_succ n) le_rfl).op
+      change V.δ i ≫ g.app _ = g.app _ ≫ W.δ i at h
+      rw [Category.assoc, ← h, ← Category.assoc, hf i, zero_comp]
 
 /-- Degeneracy compatibility is preserved by postcomposition in the target object. -/
 @[stacks 0190 "degeneracy compatibility under target postcomposition"]
 theorem DegeneracyCondition.postcomp {k : ℕ} {V : SimplicialObject.Truncated A k}
     {B B' : A} {f : V.obj (op (top k)) ⟶ B} (hf : DegeneracyCondition V f)
-    (g : B ⟶ B') : DegeneracyCondition V (f ≫ g) := sorry
+    (g : B ⟶ B') : DegeneracyCondition V (f ≫ g) := by
+  cases k with
+  | zero => trivial
+  | succ n =>
+      change ∀ i : Fin (n + 1), V.σ i ≫ (f ≫ g) = 0
+      intro i
+      rw [← Category.assoc, hf i, zero_comp]
 
 /-- Degeneracy compatibility is preserved by precomposition with a morphism of truncated
 simplicial objects. -/
 @[stacks 0190 "degeneracy compatibility under source precomposition"]
 theorem DegeneracyCondition.precomp {k : ℕ} {V W : SimplicialObject.Truncated A k}
     {B : A} {f : W.obj (op (top k)) ⟶ B} (hf : DegeneracyCondition W f)
-    (g : V ⟶ W) : DegeneracyCondition V (g.app (op (top k)) ≫ f) := sorry
+    (g : V ⟶ W) : DegeneracyCondition V (g.app (op (top k)) ≫ f) := by
+  cases k with
+  | zero => trivial
+  | succ n =>
+      change ∀ i : Fin (n + 1), V.σ i ≫ (g.app (op (top (n + 1))) ≫ f) = 0
+      intro i
+      have h := g.naturality
+        (SimplexCategory.Truncated.Hom.tr (SimplexCategory.σ i)
+          le_rfl (Nat.le_succ n)).op
+      change V.σ i ≫ g.app _ = g.app _ ≫ W.σ i at h
+      rw [← Category.assoc, h, Category.assoc, hf i, comp_zero]
 
 namespace FaceMap
 
@@ -98,7 +124,7 @@ def precomp {k : ℕ} {B B' : A} {V : SimplicialObject.Truncated A k}
 /-- The underlying map of `FaceMap.precomp` is ordinary composition. -/
 @[simp, stacks 0190 "underlying precomposition of a face-compatible map"]
 theorem precomp.val {k : ℕ} {B B' : A} {V : SimplicialObject.Truncated A k}
-    (f : FaceMap B V) (g : B' ⟶ B) : (f.precomp g).1 = g ≫ f.1 := sorry
+    (f : FaceMap B V) (g : B' ⟶ B) : (f.precomp g).1 = g ≫ f.1 := rfl
 
 /-- Postcompose face-compatible top-degree data with a morphism of truncated simplicial
 objects. -/
@@ -111,37 +137,47 @@ def postcomp {k : ℕ} {B : A} {V W : SimplicialObject.Truncated A k}
 @[simp, stacks 0190 "underlying postcomposition of a face-compatible map"]
 theorem postcomp.val {k : ℕ} {B : A} {V W : SimplicialObject.Truncated A k}
     (f : FaceMap B V) (g : V ⟶ W) :
-    (f.postcomp g).1 = f.1 ≫ g.app (op (top k)) := sorry
+    (f.postcomp g).1 = f.1 ≫ g.app (op (top k)) := rfl
 
 /-- Precomposition by an identity leaves face-compatible data unchanged. -/
 @[simp, stacks 0190 "identity precomposition of face-compatible maps"]
 theorem precomp.id {k : ℕ} {B : A} {V : SimplicialObject.Truncated A k}
-    (f : FaceMap B V) : f.precomp (𝟙 B) = f := sorry
+    (f : FaceMap B V) : f.precomp (𝟙 B) = f := by
+  apply Subtype.ext
+  exact Category.id_comp f.1
 
 /-- Successive source precompositions of face-compatible data combine by composition. -/
 @[simp, stacks 0190 "composition of face-compatible source precompositions"]
 theorem precomp.comp {k : ℕ} {B B' B'' : A} {V : SimplicialObject.Truncated A k}
     (f : FaceMap B V) (g : B' ⟶ B) (h : B'' ⟶ B') :
-    (f.precomp g).precomp h = f.precomp (h ≫ g) := sorry
+    (f.precomp g).precomp h = f.precomp (h ≫ g) := by
+  apply Subtype.ext
+  exact (Category.assoc h g f.1).symm
 
 /-- Postcomposition by an identity leaves face-compatible data unchanged. -/
 @[simp, stacks 0190 "identity postcomposition of face-compatible maps"]
 theorem postcomp.id {k : ℕ} {B : A} {V : SimplicialObject.Truncated A k}
-    (f : FaceMap B V) : f.postcomp (𝟙 V) = f := sorry
+    (f : FaceMap B V) : f.postcomp (𝟙 V) = f := by
+  apply Subtype.ext
+  exact Category.comp_id f.1
 
 /-- Successive target postcompositions of face-compatible data combine by composition. -/
 @[simp, stacks 0190 "composition of face-compatible target postcompositions"]
 theorem postcomp.comp {k : ℕ} {B : A}
     {U V W : SimplicialObject.Truncated A k} (f : FaceMap B U)
     (g : U ⟶ V) (h : V ⟶ W) :
-    (f.postcomp g).postcomp h = f.postcomp (g ≫ h) := sorry
+    (f.postcomp g).postcomp h = f.postcomp (g ≫ h) := by
+  apply Subtype.ext
+  exact Category.assoc f.1 (g.app _) (h.app _)
 
 /-- Source precomposition and target postcomposition commute on face-compatible data. -/
 @[stacks 0190 "interchange for face-compatible map transport"]
 theorem precomp_postcomp {k : ℕ} {B B' : A}
     {V W : SimplicialObject.Truncated A k} (f : FaceMap B V)
     (g : B' ⟶ B) (h : V ⟶ W) :
-    (f.precomp g).postcomp h = (f.postcomp h).precomp g := sorry
+    (f.precomp g).postcomp h = (f.postcomp h).precomp g := by
+  apply Subtype.ext
+  exact Category.assoc g f.1 (h.app _)
 
 end FaceMap
 
@@ -156,7 +192,7 @@ def postcomp {k : ℕ} {V : SimplicialObject.Truncated A k} {B B' : A}
 /-- The underlying map of `DegeneracyMap.postcomp` is ordinary composition. -/
 @[simp, stacks 0190 "underlying postcomposition of a degeneracy-compatible map"]
 theorem postcomp.val {k : ℕ} {V : SimplicialObject.Truncated A k} {B B' : A}
-    (f : DegeneracyMap V B) (g : B ⟶ B') : (f.postcomp g).1 = f.1 ≫ g := sorry
+    (f : DegeneracyMap V B) (g : B ⟶ B') : (f.postcomp g).1 = f.1 ≫ g := rfl
 
 /-- Precompose degeneracy-compatible top-degree data with a morphism of truncated simplicial
 objects. -/
@@ -169,35 +205,45 @@ def precomp {k : ℕ} {V W : SimplicialObject.Truncated A k} {B : A}
 @[simp, stacks 0190 "underlying precomposition of a degeneracy-compatible map"]
 theorem precomp.val {k : ℕ} {V W : SimplicialObject.Truncated A k} {B : A}
     (f : DegeneracyMap W B) (g : V ⟶ W) :
-    (f.precomp g).1 = g.app (op (top k)) ≫ f.1 := sorry
+    (f.precomp g).1 = g.app (op (top k)) ≫ f.1 := rfl
 
 /-- Postcomposition by an identity leaves degeneracy-compatible data unchanged. -/
 @[simp, stacks 0190 "identity postcomposition of degeneracy-compatible maps"]
 theorem postcomp.id {k : ℕ} {V : SimplicialObject.Truncated A k} {B : A}
-    (f : DegeneracyMap V B) : f.postcomp (𝟙 B) = f := sorry
+    (f : DegeneracyMap V B) : f.postcomp (𝟙 B) = f := by
+  apply Subtype.ext
+  exact Category.comp_id f.1
 
 /-- Successive target postcompositions of degeneracy-compatible data combine by composition. -/
 @[simp, stacks 0190 "composition of degeneracy-compatible target postcompositions"]
 theorem postcomp.comp {k : ℕ} {V : SimplicialObject.Truncated A k} {B B' B'' : A}
     (f : DegeneracyMap V B) (g : B ⟶ B') (h : B' ⟶ B'') :
-    (f.postcomp g).postcomp h = f.postcomp (g ≫ h) := sorry
+    (f.postcomp g).postcomp h = f.postcomp (g ≫ h) := by
+  apply Subtype.ext
+  exact Category.assoc f.1 g h
 
 /-- Precomposition by an identity leaves degeneracy-compatible data unchanged. -/
 @[simp, stacks 0190 "identity precomposition of degeneracy-compatible maps"]
 theorem precomp.id {k : ℕ} {V : SimplicialObject.Truncated A k} {B : A}
-    (f : DegeneracyMap V B) : f.precomp (𝟙 V) = f := sorry
+    (f : DegeneracyMap V B) : f.precomp (𝟙 V) = f := by
+  apply Subtype.ext
+  exact Category.id_comp f.1
 
 /-- Successive source precompositions of degeneracy-compatible data combine by composition. -/
 @[simp, stacks 0190 "composition of degeneracy-compatible source precompositions"]
 theorem precomp.comp {k : ℕ} {U V W : SimplicialObject.Truncated A k} {B : A}
     (f : DegeneracyMap W B) (g : V ⟶ W) (h : U ⟶ V) :
-    (f.precomp g).precomp h = f.precomp (h ≫ g) := sorry
+    (f.precomp g).precomp h = f.precomp (h ≫ g) := by
+  apply Subtype.ext
+  exact (Category.assoc (h.app _) (g.app _) f.1).symm
 
 /-- Source precomposition and target postcomposition commute on degeneracy-compatible data. -/
 @[stacks 0190 "interchange for degeneracy-compatible map transport"]
 theorem precomp_postcomp {k : ℕ} {V W : SimplicialObject.Truncated A k}
     {B B' : A} (f : DegeneracyMap W B) (g : V ⟶ W) (h : B ⟶ B') :
-    (f.precomp g).postcomp h = (f.postcomp h).precomp g := sorry
+    (f.precomp g).postcomp h = (f.postcomp h).precomp g := by
+  apply Subtype.ext
+  exact Category.assoc (g.app _) f.1 h
 
 end DegeneracyMap
 
@@ -207,7 +253,7 @@ theorem FaceCondition.succ_iff (n : ℕ)
     (V : SimplicialObject.Truncated A (n + 1)) {B : A}
     (f : B ⟶ V.obj (op (top (n + 1)))) :
     FaceCondition V f ↔
-      ∀ i : Fin (n + 2), f ≫ V.δ i = 0 := sorry
+      ∀ i : Fin (n + 2), f ≫ V.δ i = 0 := Iff.rfl
 
 /-- In positive top degree, `DegeneracyCondition` is the family of degeneracy-vanishing
 equations. -/
@@ -216,7 +262,7 @@ theorem DegeneracyCondition.succ_iff (n : ℕ)
     (V : SimplicialObject.Truncated A (n + 1)) {B : A}
     (f : V.obj (op (top (n + 1))) ⟶ B) :
     DegeneracyCondition V f ↔
-      ∀ i : Fin (n + 1), V.σ i ≫ f = 0 := sorry
+      ∀ i : Fin (n + 1), V.σ i ≫ f = 0 := Iff.rfl
 
 end concentrated
 

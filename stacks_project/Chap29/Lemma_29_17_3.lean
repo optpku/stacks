@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.UniversallyCatenary.Stalk
@@ -17,4 +11,4 @@ universal catenarity of every stalk ring. -/
   (AlgebraicGeometry.UniversallyCatenary.iff_forall_stalk :
     ∀ (S : AlgebraicGeometry.Scheme.{u}) [AlgebraicGeometry.IsLocallyNoetherian S],
       AlgebraicGeometry.UniversallyCatenary S ↔
-        ∀ s : S, UniversallyCatenaryRing.{u, u} (S.presheaf.stalk s))
+        ∀ s : S, UniversallyCatenaryRing.{u} (S.presheaf.stalk s))

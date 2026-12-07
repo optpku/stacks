@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
 public import ReasLib.AlgebraicGeometry.ChowCohomology
 public import ReasLib.AlgebraicGeometry.BivariantClass.OpenRestriction.Completion
 
@@ -30,7 +25,7 @@ abbrev degree (n : ℕ) : Type (u + 1) := ChowCohomology.degree delta p (n : ℤ
 abbrev ring : Type (u + 1) := ⨁ n : ℕ, degree delta p n
 
 /-- Addition of natural degrees agrees with addition after coercion to integers. -/
-theorem degree_add (i j : ℕ) : (i : ℤ) + (j : ℤ) = ((i + j : ℕ) : ℤ) := sorry
+theorem degree_add (i j : ℕ) : (i : ℤ) + (j : ℤ) = ((i + j : ℕ) : ℤ) := (Nat.cast_add i j).symm
 
 /-- Homogeneous multiplication on nonnegative Chow cohomology. -/
 def mul {i j : ℕ} (c : degree delta p i) (d : degree delta p j) :
@@ -86,14 +81,15 @@ instance instGMonoid : GradedMonoid.GMonoid (degree delta p) where
   mul_assoc := mul_assoc delta p
 
 /-- The natural-number cast in degree zero for nonnegative Chow cohomology. -/
-def natCast (n : ℕ) : degree delta p 0 := n • ChowCohomology.one delta p
+abbrev natCast (n : ℕ) : degree delta p 0 := ChowCohomology.natCast delta p n
 
 /-- The degree-zero natural-number cast sends zero to zero. -/
-theorem natCast_zero : natCast delta p 0 = 0 := sorry
+theorem natCast_zero : natCast delta p 0 = 0 := ChowCohomology.natCast_zero delta p
 
 /-- The degree-zero natural-number cast respects successors. -/
 theorem natCast_succ (n : ℕ) :
-    natCast delta p (n + 1) = natCast delta p n + ChowCohomology.one delta p := sorry
+    natCast delta p (n + 1) = natCast delta p n + ChowCohomology.one delta p :=
+  ChowCohomology.natCast_succ delta p n
 
 /-- The nonnegative grading carries the graded semiring structure. -/
 instance instGSemiring : DirectSum.GSemiring (degree delta p) where
@@ -102,14 +98,16 @@ instance instGSemiring : DirectSum.GSemiring (degree delta p) where
   natCast_succ := natCast_succ delta p
 
 /-- The integer cast in degree zero for nonnegative Chow cohomology. -/
-def intCast (z : ℤ) : degree delta p 0 := z • ChowCohomology.one delta p
+abbrev intCast (z : ℤ) : degree delta p 0 := ChowCohomology.intCast delta p z
 
 /-- The integer cast agrees with the natural-number cast on natural numbers. -/
-theorem intCast_ofNat (n : ℕ) : intCast delta p n = natCast delta p n := sorry
+theorem intCast_ofNat (n : ℕ) : intCast delta p n = natCast delta p n :=
+  ChowCohomology.intCast_ofNat delta p n
 
 /-- The integer cast has the canonical negative-successor value. -/
 theorem intCast_negSucc (n : ℕ) :
-    intCast delta p (Int.negSucc n) = -natCast delta p (n + 1) := sorry
+    intCast delta p (Int.negSucc n) = -natCast delta p (n + 1) :=
+  ChowCohomology.intCast_negSucc delta p n
 
 /-- The nonnegative grading carries the graded ring structure. -/
 instance instGRing : DirectSum.GRing (degree delta p) where

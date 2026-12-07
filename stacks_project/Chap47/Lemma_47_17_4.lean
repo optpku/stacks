@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.RingDimension
@@ -25,9 +19,9 @@ universally catenary. -/
   (CategoryTheory.DerivedCategory.IsDualizingComplex.universallyCatenaryRing :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      {H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A))}
-      {ω : DerivedCategory (ModuleCat.{u} A)}, ω.IsDualizingComplex H →
-        UniversallyCatenaryRing.{u, u} A)
+      (C : CanonicalClosedPresentation (A := A))
+      {ω : DerivedCategory (ModuleCat.{u} A)}, ω.IsCanonicalDualizingComplex C →
+        UniversallyCatenaryRing.{u} A)
 
 /- Lemma 47.17.4 (2): a Noetherian commutative ring admitting a dualizing complex has
 finite Krull dimension. -/
@@ -35,8 +29,8 @@ finite Krull dimension. -/
   (CategoryTheory.DerivedCategory.IsDualizingComplex.finiteRingKrullDim :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      {H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A))}
-      {ω : DerivedCategory (ModuleCat.{u} A)}, ω.IsDualizingComplex H →
+      (C : CanonicalClosedPresentation (A := A))
+      {ω : DerivedCategory (ModuleCat.{u} A)}, ω.IsCanonicalDualizingComplex C →
         FiniteRingKrullDim A)
 
 end CategoryTheory.DerivedCategory.IsDualizingComplex

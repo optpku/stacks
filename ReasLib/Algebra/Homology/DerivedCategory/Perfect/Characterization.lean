@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect
+public import ReasLib.Algebra.Homology.DerivedCategory.Perfect.TorAmplitudeModel
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent
 public import ReasLib.Algebra.Homology.DerivedCategory.TorAmplitude
 import Mathlib.Tactic.CrossRefAttribute
@@ -57,6 +52,14 @@ theorem IsPseudoCoherent.exists_finiteProjective_model
     {K : DerivedCategory (ModuleCat R)} {a b : ℤ}
     (hK : K.IsPseudoCoherent) (hamp : HasTorAmplitudeIn R K a b) :
     ∃ E : CochainComplex (ModuleCat R) ℤ,
-      ∃ (_ : K ≅ DerivedCategory.Q.obj E), E.IsFiniteProjectiveIn a b := sorry
+      ∃ (_ : K ≅ DerivedCategory.Q.obj E), E.IsFiniteProjectiveIn a b := by
+  obtain ⟨F, hbounded, hfree, α, hα⟩ := hK
+  letI := hα
+  letI := hfree
+  exact exists_finiteProjective_model_of_boundedAbove F (asIso α).symm hbounded
+    (fun i ↦ (CochainComplex.IsTermwiseFiniteFree.out F i).2)
+    (fun i ↦ by
+      letI := (CochainComplex.IsTermwiseFiniteFree.out F i).1
+      infer_instance) hamp
 
 end CategoryTheory.DerivedCategory

@@ -1,16 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.Construction
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SymmetricPower.DegreeOne
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SymmetricPower.Graded
 public import ReasLib.AlgebraicGeometry.Scheme.Module.InvertibleQuotient.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.Lift
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.DegreeOneQuotient
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Sections
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.NonvanishingOpen
 
 /-!
 # Symmetric presentations of projective bundles
@@ -22,7 +19,8 @@ presentation.  The tautological invertible quotient is derived from that data.
 
 @[expose] public section
 
-open AlgebraicGeometry CategoryTheory Opposite
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open scoped AlgebraicGeometry
 open SheafOfModules.RingedSite
 
 noncomputable section
@@ -165,7 +163,7 @@ theorem tautologicalQuotient_spec {π : P ⟶ X}
       S.tautologicalQuotient.hom =
         (Scheme.Modules.pullback π).map S.degreeOneIso.hom ≫
           (@Scheme.Hom.RelativeProjPresentation.DegreeOneTwist.degreeOneMap
-            X P π S.relativeProj S.degreeOneTwist) := sorry
+            X P π S.relativeProj S.degreeOneTwist) := ⟨rfl, rfl⟩
 
 /-- The tautological map is the pullback of the first-symmetric-power identification followed
 by the pullback-pushforward adjoint of the degree-one twist morphism. -/
@@ -174,7 +172,78 @@ theorem tautologicalMap_coordinate {π : P ⟶ X}
     S.tautologicalMap =
       (Scheme.Modules.pullback π).map S.degreeOneIso.hom ≫
         (@Scheme.Hom.RelativeProjPresentation.DegreeOneTwist.degreeOneMap
-          X P π S.relativeProj S.degreeOneTwist) := sorry
+          X P π S.relativeProj S.degreeOneTwist) := rfl
+
+/-- The source comparison in the actual cartesian square, oriented from the test-base
+module to the pullback of the original source. -/
+def baseChangeSourceIso {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X) :
+    (Scheme.Modules.pullback (pullback.snd π f)).obj ((Scheme.Modules.pullback f).obj ℰ) ≅
+      (Scheme.Modules.pullback (pullback.fst π f)).obj ((Scheme.Modules.pullback π).obj ℰ) :=
+  (Scheme.Modules.pullbackComp (pullback.snd π f) f).app ℰ ≪≫
+    (Scheme.Modules.pullbackCongr (pullback.condition (f := π) (g := f)).symm).app ℰ ≪≫
+    ((Scheme.Modules.pullbackComp (pullback.fst π f) π).app ℰ).symm
+
+/-- The tautological quotient on the actual fibre product. -/
+def baseChangeQuotient {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X) :
+    CategoryTheory.InvertibleQuotient
+      ((Scheme.Modules.pullback (pullback.snd π f)).obj ((Scheme.Modules.pullback f).obj ℰ)) :=
+  CategoryTheory.InvertibleQuotient.precomposeIso (S.baseChangeSourceIso f)
+    (CategoryTheory.InvertibleQuotient.pullback (pullback.fst π f) S.tautologicalQuotient)
+
+/-- The image of a generator under the actual base-changed quotient map. -/
+def baseChangeQuotientSection {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X)
+    (s : ((Scheme.Modules.pullback f).obj ℰ).val.obj (op ⊤)) :
+    (S.baseChangeQuotient f).object.sections :=
+  SheafOfModules.sectionsMap (S.baseChangeQuotient f).hom
+    (Scheme.Modules.sectionsPullback (pullback.snd π f) ((Scheme.Modules.pullback f).obj ℰ)
+      (RingedSpace.sectionFromTop ((Scheme.Modules.pullback f).obj ℰ) s))
+
+/-- `W_s` is the nonvanishing open of the tautological image of `s` in the fibre product. -/
+def baseChangeStandardOpen {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X)
+    (s : ((Scheme.Modules.pullback f).obj ℰ).val.obj (op ⊤)) : (pullback π f).Opens :=
+  letI := (S.baseChangeQuotient f).isInvertible
+  RingedSpace.sectionNonvanishingOpen (pullback π f).toRingedSpace
+    (S.baseChangeQuotient f).object (S.baseChangeQuotientSection f s)
+
+/-- The genuine ratio `k/s` on any open of `W_s`, obtained by inverting multiplication by
+its nonvanishing section. Invertibility here is proved by the stalkwise nonvanishing API. -/
+def baseChangeRatio {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X)
+    (s k : ((Scheme.Modules.pullback f).obj ℰ).val.obj (op ⊤))
+    (V : Over (S.baseChangeStandardOpen f s)) : (pullback π f).presheaf.obj (op V.left) :=
+  letI := (S.baseChangeQuotient f).isInvertible
+  (RingedSpace.sectionOverInv (pullback π f).toRingedSpace
+    (S.baseChangeQuotient f).object (S.baseChangeQuotientSection f s)).val.app (op V)
+      ((S.baseChangeQuotientSection f k).1 (op V.left))
+
+/-- The defining multiplication identity for the actual ratio. -/
+theorem baseChangeRatio_smul {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X)
+    (s k : ((Scheme.Modules.pullback f).obj ℰ).val.obj (op ⊤))
+    (V : Over (S.baseChangeStandardOpen f s)) :
+    (S.baseChangeRatio f s k V •
+      (show (S.baseChangeQuotient f).object.val.obj (op V.left) from
+        (S.baseChangeQuotientSection f s).1 (op V.left))) =
+      (S.baseChangeQuotientSection f k).1 (op V.left) := by
+  letI := (S.baseChangeQuotient f).isInvertible
+  exact RingedSpace.sectionOverInv_app_smul_section (pullback π f).toRingedSpace
+    (S.baseChangeQuotient f).object (S.baseChangeQuotientSection f s) V _
+
+/-- The actual ratios commute with restriction within `W_s`. -/
+theorem baseChangeRatio_restrict {π : P ⟶ X} (S : SymmetricPresentation π ℰ)
+    {T : Scheme.{u}} (f : T ⟶ X)
+    (s k : ((Scheme.Modules.pullback f).obj ℰ).val.obj (op ⊤))
+    {V W : Over (S.baseChangeStandardOpen f s)} (i : V ⟶ W) :
+    (pullback π f).presheaf.map i.left.op (S.baseChangeRatio f s k W) =
+      S.baseChangeRatio f s k V := by
+  letI := (S.baseChangeQuotient f).isInvertible
+  rw [baseChangeRatio, RingedSpace.sectionOverInv_app_restrict]
+  congr 1
+  exact (S.baseChangeQuotientSection f k).2 i.left.op
 
 end SymmetricPresentation
 

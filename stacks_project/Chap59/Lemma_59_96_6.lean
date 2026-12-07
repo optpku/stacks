@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ProjectionFormula
@@ -20,6 +14,10 @@ open AlgebraicGeometry.Scheme
 open CategoryTheory.Sheaf
 open CategoryTheory.DerivedCategory
 open scoped CategoryTheory.DerivedCategory.DerivedTensor
+
+-- Pin the weak sheafification projection used by the canonical module-sheaf
+-- monoidal structure while elaborating the source-facing type.
+attribute [local instance 10000] HasSheafify.isRightAdjoint
 
 noncomputable section
 

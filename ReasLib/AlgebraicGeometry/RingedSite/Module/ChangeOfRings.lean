@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pullback
+public import Mathlib.Algebra.Ring.Shrink
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Coextension
@@ -30,7 +26,269 @@ open CategoryTheory
 
 noncomputable section
 
-universe u v w
+universe u v w zM z t
+
+namespace PresheafOfModules.ChangeOfRings
+
+namespace RestrictionAdjunction
+
+open CategoryTheory.Limits CategoryTheory.Functor Opposite
+
+section EqualUniverses
+
+variable {C : Type u} [Category.{v} C] {R S : Cᵒᵖ ⥤ RingCat.{z}}
+
+/-- A free presheaf remains corepresentable after restricting scalars: both Hom sets are
+the maps from its generators to the same underlying presheaf of sets. -/
+private def freeCorepresentable (α : R ⟶ S) (F : Cᵒᵖ ⥤ Type z) :
+    (PresheafOfModules.restrictScalars α ⋙
+      coyoneda.obj (op ((PresheafOfModules.free R).obj F))).CorepresentableBy
+        ((PresheafOfModules.free S).obj F) where
+  homEquiv {M} := ((PresheafOfModules.freeAdjunction S).homEquiv F M).trans
+    ((PresheafOfModules.freeAdjunction R).homEquiv F
+      ((PresheafOfModules.restrictScalars α).obj M)).symm
+  homEquiv_comp {M N} f g := by
+    change ((PresheafOfModules.freeAdjunction R).homEquiv F
+      ((PresheafOfModules.restrictScalars α).obj N)).symm
+        (((PresheafOfModules.freeAdjunction S).homEquiv F N) (g ≫ f)) =
+      ((PresheafOfModules.freeAdjunction R).homEquiv F
+        ((PresheafOfModules.restrictScalars α).obj M)).symm
+          (((PresheafOfModules.freeAdjunction S).homEquiv F M) g) ≫
+            (PresheafOfModules.restrictScalars α).map f
+    apply ((PresheafOfModules.freeAdjunction R).homEquiv _ _).injective
+    simp only [Equiv.apply_symm_apply,
+      Adjunction.homEquiv_naturality_right]
+    rfl
+
+private abbrev generators (M : PresheafOfModules.{z} R) :=
+  (PresheafOfModules.free R).obj (M.presheaf ⋙ forget _)
+
+/-- The free-forgetful counit is surjective on every section. -/
+private def evaluationMap (M : PresheafOfModules.{z} R) : generators M ⟶ M :=
+  (PresheafOfModules.freeAdjunction R).counit.app M
+
+private instance evaluationMap_epi (M : PresheafOfModules.{z} R) : Epi (evaluationMap M) :=
+  PresheafOfModules.epi_of_surjective (fun _ m ↦
+    ⟨ModuleCat.freeMk m, ModuleCat.freeDesc_apply _ m⟩)
+
+private def relations (M : PresheafOfModules.{z} R) :
+    generators (kernel (evaluationMap M)) ⟶ generators M :=
+  evaluationMap (kernel (evaluationMap M)) ≫ kernel.ι _
+
+private theorem relations_evaluationMap (M : PresheafOfModules.{z} R) :
+    relations M ≫ evaluationMap M = 0 := by simp [relations]
+
+/-- Free generators for the evaluation kernel give a cokernel presentation, without
+indexing a coproduct by the objects or arrows of the site. -/
+private def presentationIsColimit (M : PresheafOfModules.{z} R) :
+    IsColimit (CokernelCofork.ofπ _ (relations_evaluationMap M)) := by
+  let A := ShortComplex.mk _ _ (relations_evaluationMap M)
+  let B := ShortComplex.mk _ _ (kernel.condition (evaluationMap M))
+  let f : A ⟶ B :=
+    { τ₁ := evaluationMap _
+      τ₂ := 𝟙 _
+      τ₃ := 𝟙 _ }
+  exact ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono f).2
+    (B.exact_of_f_is_kernel (kernelIsKernel _))).gIsCokernel
+
+private theorem restrictScalarsIsRightAdjointOfEqualUniverses (α : R ⟶ S) :
+    (PresheafOfModules.restrictScalars.{z} α).IsRightAdjoint := by
+  apply isRightAdjoint_of_leftAdjointObjIsDefined_eq_top
+  ext M
+  simp only [Pi.top_apply, Prop.top_eq_true, iff_true]
+  apply leftAdjointObjIsDefined_of_isColimit (presentationIsColimit M)
+  rintro (_ | _)
+  all_goals exact (freeCorepresentable α _).isCorepresentable
+
+end EqualUniverses
+
+namespace CoefficientResize
+
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
+
+variable {C : Type u} [Category.{v} C] [UnivLE.{w, z}]
+
+/-- Resize only the coefficients. Every structure map uses the same decoding ring
+equivalences, so no bound on a maximum of independent universes is required. -/
+private def coefficients (R : Cᵒᵖ ⥤ RingCat.{w}) : Cᵒᵖ ⥤ RingCat.{z} where
+  obj X := RingCat.of (Shrink.{z} (R.obj X))
+  map {X Y} f := RingCat.ofHom
+    ((Shrink.ringEquiv.{z} (R.obj Y)).symm.toRingHom.comp
+      ((R.map f).hom.comp (Shrink.ringEquiv.{z} (R.obj X)).toRingHom))
+  map_id X := by
+    apply RingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    change (Shrink.ringEquiv.{z} (R.obj X)).symm
+      ((R.map (𝟙 X)).hom (Shrink.ringEquiv.{z} (R.obj X) x)) = x
+    rw [R.map_id]
+    exact (Shrink.ringEquiv.{z} (R.obj X)).symm_apply_apply x
+  map_comp {X Y Z} f g := by
+    apply RingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    change (Shrink.ringEquiv.{z} (R.obj Z)).symm
+      ((R.map (f ≫ g)).hom (Shrink.ringEquiv.{z} (R.obj X) x)) = _
+    rw [R.map_comp]
+    exact (congrArg ((Shrink.ringEquiv.{z} (R.obj Z)).symm ∘ (R.map g).hom)
+      ((Shrink.ringEquiv.{z} (R.obj Y)).apply_symm_apply
+        ((R.map f).hom (Shrink.ringEquiv.{z} (R.obj X) x)))).symm
+
+private def coefficientMap {R S : Cᵒᵖ ⥤ RingCat.{w}} (α : R ⟶ S) :
+    coefficients R ⟶ coefficients S where
+  app X := RingCat.ofHom
+    ((Shrink.ringEquiv.{z} (S.obj X)).symm.toRingHom.comp
+      ((α.app X).hom.comp (Shrink.ringEquiv.{z} (R.obj X)).toRingHom))
+  naturality {X Y} f := by
+    apply RingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    change (Shrink.ringEquiv.{z} (S.obj Y)).symm
+      ((α.app Y).hom (Shrink.ringEquiv.{z} (R.obj Y)
+        ((Shrink.ringEquiv.{z} (R.obj Y)).symm
+          ((R.map f).hom (Shrink.ringEquiv.{z} (R.obj X) x))))) =
+      (Shrink.ringEquiv.{z} (S.obj Y)).symm
+        ((S.map f).hom (Shrink.ringEquiv.{z} (S.obj X)
+          ((Shrink.ringEquiv.{z} (S.obj X)).symm
+            ((α.app X).hom (Shrink.ringEquiv.{z} (R.obj X) x)))))
+    simp only [RingEquiv.apply_symm_apply]
+    exact congrArg (Shrink.ringEquiv.{z} (S.obj Y)).symm
+      (RingHom.congr_fun (congrArg RingCat.Hom.hom (α.naturality f)) _)
+
+variable (R : Cᵒᵖ ⥤ RingCat.{w})
+
+private def obj (M : PresheafOfModules.{t} R) : PresheafOfModules.{t} (coefficients R) where
+  obj X := (ModuleCat.restrictScalars (Shrink.ringEquiv.{z} (R.obj X)).toRingHom).obj
+    (M.obj X)
+  map {X Y} f := ModuleCat.ofHom
+    (X := (ModuleCat.restrictScalars (Shrink.ringEquiv.{z} (R.obj X)).toRingHom).obj
+      (M.obj X))
+    (Y := (ModuleCat.restrictScalars ((coefficients R).map f).hom).obj
+      ((ModuleCat.restrictScalars (Shrink.ringEquiv.{z} (R.obj Y)).toRingHom).obj
+        (M.obj Y)))
+    { toFun := M.map f
+      map_add' := (M.map f).hom.map_add
+      map_smul' := by
+        intro a m
+        change M.map f (Shrink.ringEquiv.{z} (R.obj X) a • m) =
+          Shrink.ringEquiv.{z} (R.obj Y)
+            ((Shrink.ringEquiv.{z} (R.obj Y)).symm
+              ((R.map f).hom (Shrink.ringEquiv.{z} (R.obj X) a))) • M.map f m
+        rw [RingEquiv.apply_symm_apply]
+        exact M.map_smul f _ m }
+  map_id X := by ext x; exact CategoryTheory.congr_fun (M.map_id X) x
+  map_comp f g := by ext x; exact M.map_comp_apply f g x
+
+private def inverseObj (M : PresheafOfModules.{t} (coefficients R)) : PresheafOfModules.{t} R where
+  obj X := (ModuleCat.restrictScalars
+    (Shrink.ringEquiv.{z} (R.obj X)).symm.toRingHom).obj (M.obj X)
+  map {X Y} f := ModuleCat.ofHom
+    (X := (ModuleCat.restrictScalars
+      (Shrink.ringEquiv.{z} (R.obj X)).symm.toRingHom).obj (M.obj X))
+    (Y := (ModuleCat.restrictScalars (R.map f).hom).obj
+      ((ModuleCat.restrictScalars
+        (Shrink.ringEquiv.{z} (R.obj Y)).symm.toRingHom).obj (M.obj Y)))
+    { toFun := M.map f
+      map_add' := (M.map f).hom.map_add
+      map_smul' := by
+        intro a m
+        change M.map f ((Shrink.ringEquiv.{z} (R.obj X)).symm a • m) =
+          (Shrink.ringEquiv.{z} (R.obj Y)).symm ((R.map f).hom a) • M.map f m
+        have h := M.map_smul f ((Shrink.ringEquiv.{z} (R.obj X)).symm a) m
+        change M.map f ((Shrink.ringEquiv.{z} (R.obj X)).symm a • m) =
+          (Shrink.ringEquiv.{z} (R.obj Y)).symm
+            ((R.map f).hom (Shrink.ringEquiv.{z} (R.obj X)
+              ((Shrink.ringEquiv.{z} (R.obj X)).symm a))) • M.map f m at h
+        rw [RingEquiv.apply_symm_apply] at h
+        exact h }
+  map_id X := by ext x; exact CategoryTheory.congr_fun (M.map_id X) x
+  map_comp f g := by ext x; exact M.map_comp_apply f g x
+
+private def functor : PresheafOfModules.{t} R ⥤ PresheafOfModules.{t} (coefficients R) where
+  obj := obj R
+  map f :=
+    { app X := (ModuleCat.restrictScalars
+        (Shrink.ringEquiv.{z} (R.obj X)).toRingHom).map (f.app X)
+      naturality g := by ext x; exact PresheafOfModules.naturality_apply f g x }
+  map_id M := by ext X x; rfl
+  map_comp f g := by ext X x; rfl
+
+private def inverse : PresheafOfModules.{t} (coefficients R) ⥤ PresheafOfModules.{t} R where
+  obj := inverseObj R
+  map f :=
+    { app X := (ModuleCat.restrictScalars
+        (Shrink.ringEquiv.{z} (R.obj X)).symm.toRingHom).map (f.app X)
+      naturality g := by ext x; exact PresheafOfModules.naturality_apply f g x }
+  map_id M := by ext X x; rfl
+  map_comp f g := by ext X x; rfl
+
+private def unitIso : 𝟭 _ ≅ functor R ⋙ inverse R :=
+  NatIso.ofComponents
+    (fun M ↦ PresheafOfModules.isoMk
+      (fun X ↦ (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
+        (Shrink.ringEquiv.{z} (R.obj X))).unitIso.app (M.obj X))
+      (fun {X Y} f ↦ by ext x; rfl))
+    (fun f ↦ by ext X x; rfl)
+
+private def counitIso : inverse R ⋙ functor R ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun M ↦ PresheafOfModules.isoMk
+      (fun X ↦ (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
+        (Shrink.ringEquiv.{z} (R.obj X))).counitIso.app (M.obj X))
+      (fun {X Y} f ↦ by ext x; rfl))
+    (fun f ↦ by ext X x; rfl)
+
+/-- Coefficient transport preserves the actual section carriers and restriction functions. -/
+private def equivalence : PresheafOfModules.{t} R ≌ PresheafOfModules.{t} (coefficients R) where
+  functor := functor R
+  inverse := inverse R
+  unitIso := unitIso R
+  counitIso := counitIso R
+  functor_unitIso_comp M := by ext X x; rfl
+
+/-- Restriction of scalars commutes with coefficient transport by identity maps on sections. -/
+private def restrictScalarsIso {S : Cᵒᵖ ⥤ RingCat.{w}} (α : R ⟶ S) :
+    PresheafOfModules.restrictScalars.{t} α ⋙ functor R ≅
+      functor S ⋙ PresheafOfModules.restrictScalars (coefficientMap α) :=
+  NatIso.ofComponents
+    (fun M ↦ PresheafOfModules.isoMk (fun X ↦
+      ModuleCat.restrictScalarsCongr
+        (show (α.app X).hom.comp (Shrink.ringEquiv.{z} (R.obj X)).toRingHom =
+          (Shrink.ringEquiv.{z} (S.obj X)).toRingHom.comp
+            ((coefficientMap α).app X).hom from by
+          ext a
+          exact ((Shrink.ringEquiv.{z} (S.obj X)).apply_symm_apply _).symm) |>.app (M.obj X))
+      (fun {X Y} f ↦ by ext x; rfl))
+    (fun f ↦ by ext X x; rfl)
+
+
+end CoefficientResize
+
+end RestrictionAdjunction
+
+/-- Restriction of scalars for module presheaves has a left adjoint when the coefficient
+universe fits in the section universe. The site object and arrow universes are unrestricted.
+The proof uses free module presheaves and their cokernel presentations; the existing pullback
+owner can therefore select a left adjoint from a proved universal property. -/
+theorem restrictScalars_isRightAdjoint_of_univLE
+    {C : Type u} [Category.{v} C] {R S : Cᵒᵖ ⥤ RingCat.{w}}
+    [UnivLE.{w, z}] (α : R ⟶ S) :
+    (PresheafOfModules.restrictScalars.{z} α).IsRightAdjoint := by
+  let E := RestrictionAdjunction.CoefficientResize.equivalence.{u, v, w, z, z} R
+  let E' := RestrictionAdjunction.CoefficientResize.equivalence.{u, v, w, z, z} S
+  letI : (PresheafOfModules.restrictScalars.{z}
+      (RestrictionAdjunction.CoefficientResize.coefficientMap α)).IsRightAdjoint :=
+    RestrictionAdjunction.restrictScalarsIsRightAdjointOfEqualUniverses _
+  let e : PresheafOfModules.restrictScalars.{z} α ⋙ E.functor ≅
+      E'.functor ⋙ PresheafOfModules.restrictScalars
+        (RestrictionAdjunction.CoefficientResize.coefficientMap α) :=
+    RestrictionAdjunction.CoefficientResize.restrictScalarsIso R α
+  letI : (PresheafOfModules.restrictScalars.{z} α ⋙ E.functor).IsRightAdjoint :=
+    Functor.isRightAdjoint_of_iso e.symm
+  exact (Functor.isRightAdjoint_comp_iff_left _ E.functor).mp inferInstance
+
+end PresheafOfModules.ChangeOfRings
 
 namespace RingedSite.SameSite
 
@@ -97,10 +355,12 @@ private def explicitExtendRestrictHomEquiv (α : O₀ ⟶ O₁)
     ((explicitExtendAlong α).obj M ⟶ N) ≃
       (M ⟶ (restrictionAlong.{u, v, w, w} α).obj N) :=
   ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringSheaf J O₁).obj)).homEquiv _ _).trans
-    ((PresheafOfModules.SameSiteTensorExtension.homEquiv α.hom M.val N.val).trans
+    (((PresheafOfModules.SameSiteTensorExtension.adjunction α.hom).homEquiv M.val N.val).trans
       ((SheafOfModules.fullyFaithfulForget (ringSheaf J O₀)).homEquiv
         (Y := (restrictionAlong.{u, v, w, w} α).obj N)).symm)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse scalar-extension Hom correspondence commutes with precomposition. -/
 private theorem explicitExtendRestrictHomEquiv_naturality_left_symm (α : O₀ ⟶ O₁) :
     ∀ {M' M : SheafOfModules.{w} (ringSheaf J O₀)}
@@ -108,8 +368,17 @@ private theorem explicitExtendRestrictHomEquiv_naturality_left_symm (α : O₀ �
       (f : M' ⟶ M) (g : M ⟶ (restrictionAlong.{u, v, w, w} α).obj N),
       (explicitExtendRestrictHomEquiv α M' N).symm (f ≫ g) =
         (explicitExtendAlong α).map f ≫
-          (explicitExtendRestrictHomEquiv α M N).symm g := sorry
+          (explicitExtendRestrictHomEquiv α M N).symm g := by
+  intros
+  dsimp [explicitExtendRestrictHomEquiv, Functor.FullyFaithful.homEquiv]
+  erw [Adjunction.homEquiv_naturality_left_symm,
+    Adjunction.homEquiv_naturality_left_symm]
+  simp only [explicitExtendAlong, Functor.comp_map,
+    Functor.map_comp, Category.assoc]
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The scalar-extension Hom correspondence commutes with postcomposition. -/
 private theorem explicitExtendRestrictHomEquiv_naturality_right (α : O₀ ⟶ O₁) :
     ∀ {M : SheafOfModules.{w} (ringSheaf J O₀)}
@@ -117,7 +386,12 @@ private theorem explicitExtendRestrictHomEquiv_naturality_right (α : O₀ ⟶ O
       (f : (explicitExtendAlong α).obj M ⟶ N) (g : N ⟶ N'),
       explicitExtendRestrictHomEquiv α M N' (f ≫ g) =
         explicitExtendRestrictHomEquiv α M N f ≫
-          (restrictionAlong.{u, v, w, w} α).map g := sorry
+          (restrictionAlong.{u, v, w, w} α).map g := by
+  intros
+  dsimp [explicitExtendRestrictHomEquiv, Functor.FullyFaithful.homEquiv]
+  erw [Adjunction.homEquiv_naturality_right,
+    Adjunction.homEquiv_naturality_right]
+  rfl
 
 /-- The explicit tensor/sheafification adjunction on independently-sized sites. -/
 @[no_expose] def explicitExtendRestrictAdj (α : O₀ ⟶ O₁) :
@@ -290,22 +564,18 @@ end Coextension
 
 namespace coextendAlong
 
-/-- The restriction–coextension Hom equivalence for the canonical right adjoint selected by an
-ambient `Functor.IsLeftAdjoint` instance.  Use `Coextension.homEquiv` when an explicit
-coextension functor and adjunction are already available. -/
+/-- The restriction–coextension Hom equivalence of explicit local currying and evaluation. -/
 noncomputable abbrev homEquiv
     {𝒪 𝒪' : Sheaf J CommRingCat.{max u v}} (α : 𝒪 ⟶ 𝒪')
-    (G : ringedSiteModuleCategory J 𝒪') (F : ringedSiteModuleCategory J 𝒪) :
+    [UnivLE.{max u v, zM}]
+    (G : ringedSiteModuleCategory.{u, v, zM, max u v} J 𝒪')
+    (F : ringedSiteModuleCategory.{u, v, zM, max u v} J 𝒪) :
     ((restrictionAlong α).obj G ⟶ F) ≃
       (G ⟶ (coextendAlong α).obj F) :=
-  Coextension.homEquiv α (coextendAlong α) (restrictionCoextendAdj α) G F
+  (restrictionCoextendAdj α).homEquiv G F
 
 end coextendAlong
 
--- `Coextension.homEquiv` is the explicit, choice-free categorical core.  The convenience API
--- `coextendAlong` uses the canonical global `restrictionAlong_isLeftAdjoint` instance and hence
--- selects `Functor.rightAdjoint`; its data may depend on `Classical.choice`, while the deferred
--- existence theorem contributes proof debt only through the instance argument.
 
 end
 

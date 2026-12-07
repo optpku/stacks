@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sober
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points.Comparison
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Closed
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.FormalBranches
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.FormalObject.Effective
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.FormalObject.AlgebraicStack
 
 /-!
 # Canonical map from formal branches to irreducible components of `|X|`
@@ -40,6 +35,171 @@ variable {X : GroupoidsOver S} [AlgebraicStack X] [IsLocallyOfFiniteType X]
 
 namespace FormalBranches
 
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- Slice morphisms with isomorphic values at the identity represent the same object. -/
+theorem slice_iso_of_fiber_iso {U : Over S}
+    (p q : GroupoidsOver.slice U ⟶ X)
+    (e : (fiberFunctor p U).obj (BasedCategory.Yoneda.Identity.fiberObj U) ≅
+      (fiberFunctor q U).obj (BasedCategory.Yoneda.Identity.fiberObj U)) :
+    Nonempty (p ≅ q) := by
+  let d := (CartesianBasedFunctor.Yoneda.Chosen.functor X.p U).mapIso e
+  exact ⟨YonedaSlice.representative.unitIso p ≪≫
+    BasedFunctorIso.lift (CartesianBasedFunctor.toBasedIso d) ≪≫
+    (YonedaSlice.representative.unitIso q).symm⟩
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- A lifted arrow identifies the source Yoneda representative with the pullback of the target. -/
+theorem yonedaOfObject_iso_of_lift {U V : Scheme.{u}}
+    (hU : U ⟶ S) (hV : V ⟶ S) (k : Over.mk hU ⟶ Over.mk hV)
+    (x y : X.total) (hx : X.p.obj x = Over.mk hU) (hy : X.p.obj y = Over.mk hV)
+    (f : x ⟶ y) (hf : X.p.IsHomLift k f) :
+    Nonempty (overMap k ≫ yonedaOfObject hV y hy ≅ yonedaOfObject hU x hx) := by
+  let p := yonedaOfObject hV y hy
+  let q := yonedaOfObject hU x hx
+  let ep := YonedaSlice.representative.fiberObjIso (Y := X) ⟨y, hy⟩
+  let eq := YonedaSlice.representative.fiberObjIso (Y := X) ⟨x, hx⟩
+  let j : (Over.map k).obj (Over.mk (𝟙 (Over.mk hU))) ⟶
+      Over.mk (𝟙 (Over.mk hV)) := Over.homMk k (by
+        change k ≫ 𝟙 (Over.mk hV) = 𝟙 (Over.mk hU) ≫ k
+        simp only [Category.comp_id, Category.id_comp])
+  let a : (toFunctor (overMap k ≫ p)).obj (Over.mk (𝟙 (Over.mk hU))) ⟶ y :=
+    (toFunctor p).map j ≫ ep.hom.val
+  let b : (toFunctor q).obj (Over.mk (𝟙 (Over.mk hU))) ⟶ y :=
+    eq.hom.val ≫ f
+  have hj : (GroupoidsOver.slice (Over.mk hV)).p.IsHomLift k j :=
+    Functor.IsHomLift.map j
+  have ha : X.p.IsHomLift k a := by
+    letI := hj
+    have ht := (toBasedFunctor p).preserves_isHomLift k j
+    letI := ht
+    letI : X.p.IsHomLift (𝟙 (Over.mk hV)) ep.hom.val := ep.hom.property
+    exact @IsHomLift.comp_lift_id_right' _ _ _ _ X.p _ _ _ _ _ k
+      ((toFunctor p).map j) ht (Over.mk hV) ep.hom.val ep.hom.property
+  have hb : X.p.IsHomLift k b := by
+    letI := hf
+    letI := eq.hom.property
+    exact IsHomLift.comp_lift_id_left' X.p (Over.mk hU) eq.hom.val k f
+  have cartesianAt : ∀ {U V : Over S} {a b : X.total} (k : U ⟶ V) (f : a ⟶ b),
+      X.p.IsHomLift k f → X.p.IsCartesian k f := by
+    intro U V a b k f h
+    cases h
+    infer_instance
+  have hca : X.p.IsCartesian k a := cartesianAt k a ha
+  have hcb : X.p.IsCartesian k b := cartesianAt k b hb
+  letI := hca
+  letI := hcb
+  let d := Functor.IsCartesian.domainUniqueUpToIso X.p k b a
+  let c : (fiberFunctor (overMap k ≫ p) (Over.mk hU)).obj
+        (BasedCategory.Yoneda.Identity.fiberObj (Over.mk hU)) ⟶
+      (fiberFunctor q (Over.mk hU)).obj
+        (BasedCategory.Yoneda.Identity.fiberObj (Over.mk hU)) :=
+    ⟨d.hom, Functor.IsCartesian.map_isHomLift X.p k b a⟩
+  exact slice_iso_of_fiber_iso _ _ (asIso c)
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- Isomorphic slice morphisms induce the same map on scheme points. -/
+theorem mapSlice_eq_of_iso {U : Over S} {p q : GroupoidsOver.slice U ⟶ X}
+    (e : p ≅ q) (u : U.left) : Points.mapSlice p u = Points.mapSlice q u := by
+  let a := (FieldValuedPoint.ofResidue u).map p
+  let b := (FieldValuedPoint.ofResidue u).map q
+  apply Quotient.sound
+  refine ⟨⟨a, FieldValuedPoint.Factorization.refl a, ⟨𝟙 _, Category.id_comp _, ?_⟩⟩⟩
+  exact (FieldValuedPoint.Factorization.refl b).fac_iso ≪≫
+    Bicategory.whiskerLeftIso (FieldValuedPoint.ofResidue u).hom e.symm
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- The map on scheme points commutes with a change of the source scheme. -/
+theorem mapSlice_overMap {U V : Over S} (f : U ⟶ V)
+    (p : GroupoidsOver.slice V ⟶ X) (u : U.left) :
+    Points.mapSlice (overMap f ≫ p) u = Points.mapSlice p (f.left u) := by
+  let a : FieldValuedPoint X := (FieldValuedPoint.ofResidue (U := U) u).map (overMap f ≫ p)
+  let b : FieldValuedPoint X := (FieldValuedPoint.ofResidue (U := V) (f.left u)).map p
+  let g := Spec.map (f.left.residueFieldMap u)
+  have hg : g ≫ b.structureHom = a.structureHom := by
+    change g ≫ (V.left.fromSpecResidueField (f.left u) ≫ V.hom) =
+      U.left.fromSpecResidueField u ≫ U.hom
+    rw [← Category.assoc, Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
+      Category.assoc, Over.w f]
+  let c : a.overObj ⟶ b.overObj := Over.homMk g hg
+  let ru : a.overObj ⟶ U := Over.homMk (U.left.fromSpecResidueField u) rfl
+  let rv : b.overObj ⟶ V := Over.homMk (V.left.fromSpecResidueField (f.left u)) rfl
+  have he : c ≫ rv = ru ≫ f := by
+    apply Over.OverMorphism.ext
+    exact Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f.left u
+  have hi : overMap c ≫ b.hom ≅ a.hom := by
+    change overMap c ≫ (overMap rv ≫ p) ≅ overMap ru ≫ (overMap f ≫ p)
+    refine (α_ _ _ _).symm ≪≫ Bicategory.whiskerRightIso (eqToIso ?_) p ≪≫ α_ _ _ _
+    rw [← overMap.comp, ← overMap.comp, he]
+  exact Quotient.sound (show FieldValuedPoint.Equivalent a b from
+    ⟨⟨a, FieldValuedPoint.Factorization.refl a, ⟨g, hg, hi⟩⟩⟩)
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- A lifted arrow makes the maps on points of the Yoneda representatives commute. -/
+theorem mapSlice_yonedaOfObject {U V : Scheme.{u}}
+    (hU : U ⟶ S) (hV : V ⟶ S) (k : Over.mk hU ⟶ Over.mk hV)
+    (x y : X.total) (hx : X.p.obj x = Over.mk hU) (hy : X.p.obj y = Over.mk hV)
+    (f : x ⟶ y) (hf : X.p.IsHomLift k f) (u : U) :
+    Points.mapSlice (yonedaOfObject hU x hx) u =
+      Points.mapSlice (yonedaOfObject hV y hy) (k.left u) := by
+  obtain ⟨e⟩ := yonedaOfObject_iso_of_lift hU hV k x y hx hy f hf
+  exact (mapSlice_eq_of_iso e u).symm.trans (mapSlice_overMap k _ u)
+
+omit [IsLocallyNoetherian S] [AlgebraicStack X] [IsLocallyOfFiniteType X] in
+/-- The reconstructed ring map induces the stored morphism of spectra over the base. -/
+theorem spec_ringHom {x y : CompleteLocalObject X}
+    (f : x.object ⟶ y.object) :
+    Spec.map (CommRingCat.ofHom (CompleteLocalObject.ringHom f)) =
+      (CompleteLocalObject.overHom f).left := by
+  obtain ⟨g, hg⟩ := Spec.map_surjective (CompleteLocalObject.schemeHom f)
+  have h : CommRingCat.ofHom (CompleteLocalObject.ringHom f) = g := by
+    simp only [CompleteLocalObject.ringHom, ← hg]
+    exact (congrArg ((Scheme.ΓSpecIso (CommRingCat.of y.base.carrier)).inv ≫ ·)
+      (Scheme.ΓSpecIso_naturality g)).trans (Iso.inv_hom_id_assoc _ g)
+  rw [h, hg]
+  simp only [CompleteLocalObject.schemeHom, CompleteLocalObject.overHom,
+    Over.comp_left, Over.eqToHom_left]
+  rfl
+
+omit [AlgebraicStack X] [IsLocallyOfFiniteType X] in
+/-- The base of an approximated arrow is its original local base morphism. -/
+theorem approximationMap_base {x y : CompleteLocalObject X} (f : x ⟶ y) :
+    GroupoidsOver.FormalObject.Hom.base ((GroupoidsOver.approximation X).map f) =
+      CompleteLocalObject.baseHom f := by
+  apply GroupoidsOver.FormalObject.Hom.base_unique
+  intro n
+  exact GroupoidsOver.FormalObject.approximationApp_over f n
+
+omit [AlgebraicStack X] [IsLocallyOfFiniteType X] in
+/-- A formal-object isomorphism induces a homeomorphism on the spectra of its bases. -/
+theorem comap_formalIso_isHomeomorph
+    {ξ η : GroupoidsOver.FormalObject X} (e : ξ ≅ η) :
+    IsHomeomorph (PrimeSpectrum.comap (GroupoidsOver.FormalObject.Hom.base e.hom).hom) := by
+  let f := (GroupoidsOver.FormalObject.Hom.base e.hom).hom
+  let g := (GroupoidsOver.FormalObject.Hom.base e.inv).hom
+  have hfg : f.comp g = RingHom.id ξ.base.carrier := by
+    have h := congrArg (fun a : ξ ⟶ ξ ↦
+      (GroupoidsOver.FormalObject.Hom.base a).hom) e.hom_inv_id
+    change (GroupoidsOver.FormalObject.Hom.comp e.hom e.inv).base.hom =
+      (GroupoidsOver.FormalObject.Hom.id ξ).base.hom at h
+    rw [GroupoidsOver.FormalObject.Hom.comp_base,
+      GroupoidsOver.FormalObject.Hom.id_base] at h
+    exact h
+  have hgf : g.comp f = RingHom.id η.base.carrier := by
+    have h := congrArg (fun a : η ⟶ η ↦
+      (GroupoidsOver.FormalObject.Hom.base a).hom) e.inv_hom_id
+    change (GroupoidsOver.FormalObject.Hom.comp e.inv e.hom).base.hom =
+      (GroupoidsOver.FormalObject.Hom.id η).base.hom at h
+    rw [GroupoidsOver.FormalObject.Hom.comp_base,
+      GroupoidsOver.FormalObject.Hom.id_base] at h
+    exact h
+  apply PrimeSpectrum.isHomeomorph_comap_of_bijective
+  constructor
+  · intro a b hab
+    have hl (a) : g (f a) = a := RingHom.congr_fun hgf a
+    exact (hl a).symm.trans ((congrArg g hab).trans (hl b))
+  · intro a
+    exact ⟨g a, RingHom.congr_fun hfg a⟩
+
 /-- The ring homomorphism `ξ.base.carrier →+* x.base.carrier` underlying an
 algebraization isomorphism `e : (approximation X).obj x ≅ ξ`. -/
 def algebraizationRingHom {ξ : GroupoidsOver.FormalObject X}
@@ -55,7 +215,7 @@ theorem algebraizationRingHom_eq {ξ : GroupoidsOver.FormalObject X}
     algebraizationRingHom e =
       (GroupoidsOver.FormalObject.Hom.base
         (ξ := (GroupoidsOver.approximation X).obj x) (η := ξ) e.hom).hom :=
-  sorry
+  rfl
 
 /-- The preimage of an irreducible component of `Spec(ξ.base)` along
 `algebraizationRingHom e` is an irreducible component of `Spec(x.base)`. -/
@@ -64,7 +224,37 @@ theorem correspondingComponent_mem {ξ : GroupoidsOver.FormalObject X}
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     (PrimeSpectrum.comap (algebraizationRingHom e) ⁻¹' (Z : Set _)) ∈
       irreducibleComponents (PrimeSpectrum x.base.carrier) :=
-  sorry
+  by
+    let f := algebraizationRingHom e
+    let g := (GroupoidsOver.FormalObject.Hom.base e.inv).hom
+    have hfg : f.comp g = RingHom.id x.base.carrier := by
+      have h := congrArg (fun a : (GroupoidsOver.approximation X).obj x ⟶
+          (GroupoidsOver.approximation X).obj x ↦
+        (GroupoidsOver.FormalObject.Hom.base a).hom) e.hom_inv_id
+      change (GroupoidsOver.FormalObject.Hom.comp e.hom e.inv).base.hom =
+        (GroupoidsOver.FormalObject.Hom.id _).base.hom at h
+      rw [GroupoidsOver.FormalObject.Hom.comp_base,
+        GroupoidsOver.FormalObject.Hom.id_base] at h
+      exact h
+    have hgf : g.comp f = RingHom.id ξ.base.carrier := by
+      have h := congrArg (fun a : ξ ⟶ ξ ↦
+        (GroupoidsOver.FormalObject.Hom.base a).hom) e.inv_hom_id
+      change (GroupoidsOver.FormalObject.Hom.comp e.inv e.hom).base.hom =
+        (GroupoidsOver.FormalObject.Hom.id _).base.hom at h
+      rw [GroupoidsOver.FormalObject.Hom.comp_base,
+        GroupoidsOver.FormalObject.Hom.id_base] at h
+      exact h
+    have hf : Function.Bijective f := by
+      constructor
+      · intro a b hab
+        have hleft (a) : g (f a) = a := RingHom.congr_fun hgf a
+        exact (hleft a).symm.trans ((congrArg g hab).trans (hleft b))
+      · intro a
+        exact ⟨g a, RingHom.congr_fun hfg a⟩
+    have h := PrimeSpectrum.isHomeomorph_comap_of_bijective hf
+    apply preimage_mem_irreducibleComponents Z.property h.isOpenEmbedding
+    obtain ⟨p, hp⟩ := Z.property.1.nonempty
+    exact ⟨p, hp, h.surjective p⟩
 
 /-- The irreducible component of `Spec(x.base)` corresponding to `Z` along the
 base morphism of an algebraization isomorphism `e`. -/
@@ -82,7 +272,29 @@ theorem coe_correspondingComponent {ξ : GroupoidsOver.FormalObject X}
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     (correspondingComponent e Z : Set (PrimeSpectrum x.base.carrier)) =
       PrimeSpectrum.comap (algebraizationRingHom e) ⁻¹' (Z : Set _) :=
-  sorry
+  rfl
+
+/-- The generic point of the corresponding component maps to the original generic point. -/
+theorem comap_genericPoint_correspondingComponent
+    {ξ : GroupoidsOver.FormalObject X} {x : CompleteLocalObject X}
+    (e : (GroupoidsOver.approximation X).obj x ≅ ξ)
+    (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
+    PrimeSpectrum.comap (algebraizationRingHom e)
+        (genericPoints.ofComponent (correspondingComponent e Z)).val =
+      (genericPoints.ofComponent Z).val := by
+  have hh := comap_formalIso_isHomeomorph e
+  have himage : PrimeSpectrum.comap (algebraizationRingHom e) ''
+        (correspondingComponent e Z : Set _) = (Z : Set _) :=
+    Set.image_preimage_eq _ hh.surjective
+  have hgen := (genericPoints.isGenericPoint_ofComponent
+    (correspondingComponent e Z)).image hh.continuous
+  change IsGenericPoint
+    (PrimeSpectrum.comap (algebraizationRingHom e)
+      (genericPoints.ofComponent (correspondingComponent e Z)).val)
+    (closure (PrimeSpectrum.comap (algebraizationRingHom e) ''
+      (correspondingComponent e Z : Set _))) at hgen
+  rw [himage, (isClosed_of_mem_irreducibleComponents _ Z.property).closure_eq] at hgen
+  exact hgen.eq (genericPoints.isGenericPoint_ofComponent Z)
 
 end FormalBranches
 
@@ -107,7 +319,52 @@ theorem genericPointImage_eq (ξ : GroupoidsOver.FormalObject X) (x : CompleteLo
     genericPointImage ξ x e Z =
       Points.mapSlice (yonedaOfObject x.base.toS x.object x.over_obj)
         (genericPoints.ofComponent (correspondingComponent e Z)).1 :=
-  sorry
+  rfl
+
+/-- A formal comparison carrying generic points to each other gives equal images in the stack. -/
+theorem genericPointImage_eq_of_comap
+    {ξ η : GroupoidsOver.FormalObject X} (f : GroupoidsOver.FormalObject.Hom η ξ)
+    (x y : CompleteLocalObject X)
+    (e : (GroupoidsOver.approximation X).obj x ≅ ξ)
+    (e' : (GroupoidsOver.approximation X).obj y ≅ η)
+    (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier))
+    (W : irreducibleComponents (PrimeSpectrum η.base.carrier))
+    (hp : PrimeSpectrum.comap f.base.hom (genericPoints.ofComponent W).val =
+      (genericPoints.ofComponent Z).val) :
+    genericPointImage ξ x e Z = genericPointImage η y e' W := by
+  obtain ⟨a, ha⟩ := (GroupoidsOver.approximation X).map_surjective
+    (e'.hom ≫ f ≫ e.inv)
+  have hcomp : (CompleteLocalObject.ringHom a.val).comp (algebraizationRingHom e) =
+      (algebraizationRingHom e').comp f.base.hom := by
+    have he : (GroupoidsOver.approximation X).map a ≫ e.hom = e'.hom ≫ f := by
+      rw [ha]
+      simp only [Category.assoc, e.inv_hom_id, Category.comp_id]
+    have h := congrArg (fun b : (GroupoidsOver.approximation X).obj y ⟶ ξ ↦
+      (GroupoidsOver.FormalObject.Hom.base b).hom) he
+    change (GroupoidsOver.FormalObject.Hom.comp
+      ((GroupoidsOver.approximation X).map a) e.hom).base.hom =
+      (GroupoidsOver.FormalObject.Hom.comp e'.hom f).base.hom at h
+    rw [GroupoidsOver.FormalObject.Hom.comp_base,
+      GroupoidsOver.FormalObject.Hom.comp_base, approximationMap_base] at h
+    exact h
+  have hp' : PrimeSpectrum.comap (CompleteLocalObject.ringHom a.val)
+        (genericPoints.ofComponent (correspondingComponent e' W)).val =
+      (genericPoints.ofComponent (correspondingComponent e Z)).val := by
+    apply (comap_formalIso_isHomeomorph e).injective
+    change PrimeSpectrum.comap (algebraizationRingHom e)
+        (PrimeSpectrum.comap (CompleteLocalObject.ringHom a.val)
+          (genericPoints.ofComponent (correspondingComponent e' W)).val) =
+      PrimeSpectrum.comap (algebraizationRingHom e)
+        (genericPoints.ofComponent (correspondingComponent e Z)).val
+    rw [← PrimeSpectrum.comap_comp_apply, hcomp, PrimeSpectrum.comap_comp_apply,
+      comap_genericPoint_correspondingComponent, hp, comap_genericPoint_correspondingComponent]
+  unfold genericPointImage
+  have hn := mapSlice_yonedaOfObject y.base.toS x.base.toS
+    (CompleteLocalObject.overHom a.val) y.object x.object y.over_obj x.over_obj
+    a.val (CompleteLocalObject.overHom_isHomLift a.val)
+    (genericPoints.ofComponent (correspondingComponent e' W)).val
+  rw [← spec_ringHom a.val] at hn
+  exact ((hn.trans (congrArg _ hp'))).symm
 
 /-- The closure in `|X|` of the image of the generic point of the component of
 `Spec(x.base)` corresponding to `Z` along an algebraization of `ξ`. -/
@@ -122,7 +379,62 @@ theorem closureImage_eq (τ : TopologicalSpace (Points X)) (ξ : GroupoidsOver.F
     (x : CompleteLocalObject X) (e : (GroupoidsOver.approximation X).obj x ≅ ξ)
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     closureImage τ ξ x e Z = @closure (Points X) τ {genericPointImage ξ x e Z} :=
-  sorry
+  rfl
+
+omit [IsLocallyNoetherian S] in
+/-- A power-series comparison extending minimal primes carries their generic points to each other. -/
+theorem extendsMinimalPrime_genericPoint
+    {A A' : CompleteLocalSAlgebra S} {φ : CompleteLocalSAlgebra.Hom A' A}
+    (hφ : IsPowerSeriesExtension φ)
+    {Z : irreducibleComponents (PrimeSpectrum A.carrier)}
+    {W : irreducibleComponents (PrimeSpectrum A'.carrier)}
+    (h : ExtendsMinimalPrime φ Z W) :
+    PrimeSpectrum.comap φ.hom (genericPoints.ofComponent W).val =
+      (genericPoints.ofComponent Z).val := by
+  obtain ⟨n, e, he⟩ := hφ
+  let r := MvPowerSeries.constantCoeff.comp e.toRingHom
+  have hl : Function.LeftInverse r φ.hom := by
+    intro z
+    change MvPowerSeries.constantCoeff (e.toRingHom (φ.hom z)) = z
+    exact (congrArg (fun v ↦ MvPowerSeries.constantCoeff v)
+      (RingHom.congr_fun he z)).trans (MvPowerSeries.constantCoeff_C z)
+  obtain ⟨p, _, hp, q, hq, _, hw⟩ := h
+  have hp' : p = (genericPoints.ofComponent Z).val :=
+    (show IsGenericPoint p (Z : Set _) from hp).eq
+      (genericPoints.isGenericPoint_ofComponent Z)
+  have hq' : q = (genericPoints.ofComponent W).val :=
+    (show IsGenericPoint q (W : Set _) from hw).eq
+      (genericPoints.isGenericPoint_ofComponent W)
+  rw [← hp', ← hq']
+  apply PrimeSpectrum.ext
+  change q.asIdeal.comap φ.hom = p.asIdeal
+  rw [hq]
+  apply le_antisymm
+  · intro z hz
+    have hz' := Ideal.map_le_comap_of_inverse (f := φ.hom) r p.asIdeal hl hz
+    change r (φ.hom z) ∈ p.asIdeal at hz'
+    simpa only [hl z] using hz'
+  · exact Ideal.le_comap_map
+
+/-- A power-series comparison extending minimal primes preserves their image closures. -/
+theorem closureImage_eq_of_comparison
+    {τ : TopologicalSpace (Points X)} {ξ η : GroupoidsOver.FormalObject X}
+    (φ : CompleteLocalSAlgebra.Hom η.base ξ.base)
+    (f : GroupoidsOver.FormalObject.Hom η ξ) (hf : f.base.hom = φ.hom)
+    (hφ : IsPowerSeriesExtension φ)
+    (x y : CompleteLocalObject X)
+    (e : (GroupoidsOver.approximation X).obj x ≅ ξ)
+    (e' : (GroupoidsOver.approximation X).obj y ≅ η)
+    (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier))
+    (W : irreducibleComponents (PrimeSpectrum η.base.carrier))
+    (h : ExtendsMinimalPrime φ Z W) :
+    closureImage τ ξ x e Z = closureImage τ η y e' W := by
+  have hp : PrimeSpectrum.comap f.base.hom (genericPoints.ofComponent W).val =
+      (genericPoints.ofComponent Z).val := by
+    rw [hf]
+    exact extendsMinimalPrime_genericPoint hφ h
+  unfold closureImage
+  rw [genericPointImage_eq_of_comap f x y e e' Z W hp]
 
 /-- The closure of the image of the generic point of the corresponding component
 is an irreducible component of `|X|`. -/
@@ -142,8 +454,14 @@ theorem closureImage_independent {τ : TopologicalSpace (Points X)}
     (e : (GroupoidsOver.approximation X).obj x ≅ ξ)
     (e' : (GroupoidsOver.approximation X).obj x' ≅ ξ)
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
-    closureImage τ ξ x e Z = closureImage τ ξ x' e' Z :=
-  sorry
+    closureImage τ ξ x e Z = closureImage τ ξ x' e' Z := by
+  have hp : PrimeSpectrum.comap (GroupoidsOver.FormalObject.Hom.base (𝟙 ξ)).hom
+      (genericPoints.ofComponent Z).val = (genericPoints.ofComponent Z).val := by
+    change PrimeSpectrum.comap (GroupoidsOver.FormalObject.Hom.id ξ).base.hom _ = _
+    rw [GroupoidsOver.FormalObject.Hom.id_base]
+    rfl
+  unfold closureImage
+  rw [genericPointImage_eq_of_comap (𝟙 ξ) x x' e e' Z Z hp]
 
 /-- The set-theoretic image of a packed formal-branch representative, as the
 common closure of generic-point images along algebraizations of that same
@@ -161,13 +479,33 @@ theorem representativeClosure_eq (τ : TopologicalSpace (Points X)) (r : BranchR
       Set.iUnion fun (x : CompleteLocalObject X) ↦
         Set.iUnion fun (e : (GroupoidsOver.approximation X).obj x ≅ r.1) ↦
           closureImage τ r.1 x e r.2.2.2 :=
-  sorry
+  rfl
+
+/-- Once an algebraization is given, the union defining a representative closure
+is its generic-point image closure. -/
+theorem representativeClosure_eq_closureImage (τ : TopologicalSpace (Points X))
+    (r : BranchRep x0) (x : CompleteLocalObject X)
+    (e : (GroupoidsOver.approximation X).obj x ≅ r.1) :
+    representativeClosure x0 τ r = closureImage τ r.1 x e r.2.2.2 := by
+  letI : GroupoidsOver.FormalObject.IsVersal r.1 := r.2.1
+  apply Set.Subset.antisymm
+  · intro p hp
+    obtain ⟨x', hp⟩ := Set.mem_iUnion.mp hp
+    obtain ⟨e', hp⟩ := Set.mem_iUnion.mp hp
+    exact closureImage_independent x0 r.1 r.2.2.1.compatible x' x e' e r.2.2.2 ▸ hp
+  · intro p hp
+    exact Set.mem_iUnion.mpr ⟨x, Set.mem_iUnion.mpr ⟨e, hp⟩⟩
 
 /-- The representative closure is an irreducible component of `|X|`. -/
 theorem representativeClosure_mem {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) (r : BranchRep x0) :
     representativeClosure x0 τ r ∈ @irreducibleComponents (Points X) τ :=
-  sorry
+  by
+    letI : GroupoidsOver.FormalObject.IsVersal r.1 := r.2.1
+    obtain ⟨x, ⟨e⟩⟩ := GroupoidsOver.FormalObject.isEffective_iff_exists.mp
+      (inferInstance : GroupoidsOver.FormalObject.IsEffective r.1)
+    rw [representativeClosure_eq_closureImage x0 τ r x e]
+    exact closureImage_mem x0 hτ r.1 r.2.2.1.compatible x e r.2.2.2
 
 /-- The irreducible component of `|X|` associated to a packed formal-branch
 representative. -/
@@ -181,14 +519,24 @@ theorem coe_toComponentAux {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) (r : BranchRep x0) :
     (toComponentAux x0 hτ r : Set (Points X)) =
       representativeClosure x0 τ r :=
-  sorry
+  rfl
 
 /-- Identified packed representatives determine the same component of `|X|`. -/
 theorem toComponentAux_lift {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) {r r' : BranchRep x0}
     (h : PointedIdentified x0 r.1 r'.1 r.2.2.1 r'.2.2.1 r.2.2.2 r'.2.2.2) :
-    toComponentAux x0 hτ r = toComponentAux x0 hτ r' :=
-  sorry
+    toComponentAux x0 hτ r = toComponentAux x0 hτ r' := by
+  obtain ⟨x, ⟨e⟩⟩ := GroupoidsOver.FormalObject.isEffective_iff_exists.mp
+    (inferInstance : GroupoidsOver.FormalObject.IsEffective r.1)
+  obtain ⟨y, ⟨e'⟩⟩ := GroupoidsOver.FormalObject.isEffective_iff_exists.mp
+    (inferInstance : GroupoidsOver.FormalObject.IsEffective r'.1)
+  apply Subtype.ext
+  change representativeClosure x0 τ r = representativeClosure x0 τ r'
+  rw [representativeClosure_eq_closureImage x0 τ r x e,
+    representativeClosure_eq_closureImage x0 τ r' y e']
+  rcases h with ⟨φ, ⟨hφ, ⟨f, hf, _⟩⟩, hZW⟩ | ⟨φ, ⟨hφ, ⟨f, hf, _⟩⟩, hWZ⟩
+  · exact closureImage_eq_of_comparison φ f hf hφ x y e e' _ _ hZW
+  · exact (closureImage_eq_of_comparison φ f hf hφ y x e' e _ _ hWZ).symm
 
 /-- The canonical map sending a formal branch of `X` through `x0` to an
 irreducible component of `|X|`. -/
@@ -201,7 +549,7 @@ def toComponent {τ : TopologicalSpace (Points X)} (hτ : IsPointsTopology X τ)
 theorem toComponent_quotMk {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) (r : BranchRep x0) :
     toComponent x0 hτ (Quot.mk _ r) = toComponentAux x0 hτ r :=
-  sorry
+  rfl
 
 /-- On a `FormalBranches.mk` representative, `toComponent` recovers the
 component whose underlying set is `closureImage` of any algebraization of
@@ -213,7 +561,9 @@ theorem toComponent_mk {τ : TopologicalSpace (Points X)}
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     toComponent x0 hτ (mk x0 ξ hξ Z) =
       ⟨closureImage τ ξ x e Z, closureImage_mem x0 hτ ξ hξ.compatible x e Z⟩ :=
-  sorry
+  by
+    apply Subtype.ext
+    exact representativeClosure_eq_closureImage x0 τ (BranchRep.mk x0 ξ hξ Z) x e
 
 /-- The underlying set of `toComponent (mk x0 ξ hξ Z)` is `closureImage` of any
 algebraization of that same `ξ`. -/
@@ -224,14 +574,114 @@ theorem toComponent_eq_closureImage {τ : TopologicalSpace (Points X)}
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     (toComponent x0 hτ (mk x0 ξ hξ Z) : Set (Points X)) =
       closureImage τ ξ x e Z :=
-  sorry
+  by
+    exact congrArg Subtype.val (toComponent_mk x0 hτ ξ hξ x e Z)
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- A field-valued point is the image of the unique point of its source spectrum. -/
+theorem mk_eq_mapSlice (p : FieldValuedPoint X) :
+    Points.mk p = Points.mapSlice p.hom (IsLocalRing.closedPoint p.K) := by
+  let q := (FieldValuedPoint.ofResidue (U := p.overObj) (IsLocalRing.closedPoint p.K)).map p.hom
+  apply Quotient.sound
+  refine ⟨⟨q, ?_, FieldValuedPoint.Factorization.refl q⟩⟩
+  refine ⟨(Spec (CommRingCat.of p.K)).fromSpecResidueField (IsLocalRing.closedPoint p.K), rfl, ?_⟩
+  exact Iso.refl _
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- An arrow over a field-spectrum morphism computes the image of the field-valued point. -/
+theorem mk_eq_mapSlice_of_lift (p : FieldValuedPoint X)
+    (x : CompleteLocalObject X) (k : p.overObj ⟶ Over.mk x.base.toS)
+    (f : (toFunctor p.hom).obj (sliceIdentityObject p.structureHom) ⟶ x.object)
+    (hf : X.p.IsHomLift k f) :
+    Points.mk p = Points.mapSlice (yonedaOfObject x.base.toS x.object x.over_obj)
+      (k.left (IsLocalRing.closedPoint p.K)) := by
+  let z := (fiberFunctor p.hom p.overObj).obj
+    (BasedCategory.Yoneda.Identity.fiberObj p.overObj)
+  have hz : X.p.obj z.val = p.overObj := z.property
+  have h := mapSlice_yonedaOfObject p.structureHom x.base.toS k
+    z.val x.object hz x.over_obj f hf (IsLocalRing.closedPoint p.K)
+  exact (mk_eq_mapSlice p).trans
+    ((mapSlice_eq_of_iso (YonedaSlice.representative.unitIso p.hom) _).trans h)
+
+omit [IsLocallyNoetherian S] in
+/-- Every point of the first maximal-adic truncation maps to the closed point. -/
+theorem truncation_zero_point (A : CompleteLocalSAlgebra S)
+    (p : (A.stageOver 0).left) :
+    (A.truncationOverHom 0).left p = IsLocalRing.closedPoint A.carrier := by
+  apply PrimeSpectrum.ext
+  change p.asIdeal.comap (Ideal.Quotient.mk
+    (IsLocalRing.maximalIdeal A.carrier ^ (0 + 1))) = IsLocalRing.maximalIdeal A.carrier
+  apply le_antisymm
+  · exact IsLocalRing.le_maximalIdeal_of_isPrime _
+  · intro a ha
+    change Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.carrier ^ (0 + 1)) a ∈ p.asIdeal
+    have hz : Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.carrier ^ (0 + 1)) a = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (by simpa only [zero_add, pow_one] using ha)
+    rw [hz]
+    exact p.asIdeal.zero_mem
+
+omit [IsLocallyOfFiniteType X] in
+/-- Stage-one compatibility identifies the marked point with the algebraized closed point. -/
+theorem stageOne_mapSlice (p : FieldValuedPoint X)
+    (ξ : GroupoidsOver.FormalObject X) (hp : StageOneCompatible p ξ)
+    (x : CompleteLocalObject X) (e : (GroupoidsOver.approximation X).obj x ≅ ξ) :
+    Points.mk p = Points.mapSlice (yonedaOfObject x.base.toS x.object x.over_obj)
+      (IsLocalRing.closedPoint x.base.carrier) := by
+  obtain ⟨r, hr, α, hα⟩ := hp
+  let k0 := (CompleteLocalSAlgebra.residueStageHom r hr ≫
+      eqToHom (CompleteLocalSAlgebra.stageOver_zero_eq ξ.base).symm) ≫
+    (GroupoidsOver.FormalObject.Hom.base e.inv).stageMap 0
+  let k := k0 ≫ x.base.truncationOverHom 0
+  let f := (α.hom ≫ e.inv.app 0) ≫ GroupoidsOver.FormalObject.restrictionHom x 0
+  have hf : X.p.IsHomLift k f := by
+    letI := hα
+    letI := GroupoidsOver.FormalObject.Hom.over e.inv 0
+    letI := (GroupoidsOver.FormalObject.restrictionHom_isCartesian x 0).toIsHomLift
+    have h0 : X.p.IsHomLift k0 (α.hom ≫ e.inv.app 0) :=
+      @IsHomLift.comp _ _ _ _ X.p _ _ _ _ _ _
+        (CompleteLocalSAlgebra.residueStageHom r hr ≫
+          eqToHom (CompleteLocalSAlgebra.stageOver_zero_eq ξ.base).symm)
+        ((GroupoidsOver.FormalObject.Hom.base e.inv).stageMap 0)
+        α.hom (e.inv.app 0) hα (GroupoidsOver.FormalObject.Hom.over e.inv 0)
+    exact @IsHomLift.comp _ _ _ _ X.p _ _ _ _ _ _ k0 (x.base.truncationOverHom 0)
+      (α.hom ≫ e.inv.app 0) (GroupoidsOver.FormalObject.restrictionHom x 0) h0
+      (GroupoidsOver.FormalObject.restrictionHom_isCartesian x 0).toIsHomLift
+  have h := mk_eq_mapSlice_of_lift p x k f hf
+  have hk : k.left (IsLocalRing.closedPoint p.K) = IsLocalRing.closedPoint x.base.carrier :=
+    truncation_zero_point x.base (k0.left (IsLocalRing.closedPoint p.K))
+  exact h.trans (congrArg _ hk)
+
+omit [IsLocallyNoetherian S] [IsLocallyOfFiniteType X] in
+/-- Every morphism from a scheme induces a continuous map to the stack point space. -/
+theorem continuous_mapSlice {U : Over S} (p : GroupoidsOver.slice U ⟶ X) :
+    Continuous (Points.mapSlice p) := by
+  have h := (Points.continuous_map p).comp
+    (Points.isOpenQuotientMap_mapSlice (𝟙 (GroupoidsOver.slice U))).continuous
+  convert h using 1
+  ext u
+  change Points.mapOfSlice p u = Points.map p (Points.mapOfSlice (𝟙 _) u)
+  rw [Points.map_mapOfSlice]
+  exact (mapSlice_eq_of_iso (λ_ p) u).symm
 
 /-- Every formal branch through `x0` is sent to a component of `|X|` that
 contains the image of `x0`. -/
 theorem mem_toComponent {τ : TopologicalSpace (Points X)}
     (hτ : IsPointsTopology X τ) (b : FormalBranches x0) :
-    Points.mk x0 ∈ (toComponent x0 hτ b : Set (Points X)) :=
-  sorry
+    Points.mk x0 ∈ (toComponent x0 hτ b : Set (Points X)) := by
+  have hτeq := isPointsTopology_unique hτ (isPointsTopology_pointsTopology X)
+  subst τ
+  refine Quot.inductionOn b ?_
+  intro r
+  obtain ⟨x, ⟨e⟩⟩ := GroupoidsOver.FormalObject.isEffective_iff_exists.mp
+    (inferInstance : GroupoidsOver.FormalObject.IsEffective r.1)
+  change Points.mk x0 ∈ representativeClosure x0 (Points.topology X) r
+  rw [representativeClosure_eq_closureImage x0 (Points.topology X) r x e]
+  rw [stageOne_mapSlice x0 r.1 r.2.2.1.compatible x e]
+  let p := (genericPoints.ofComponent (correspondingComponent e r.2.2.2)).val
+  have hs : p ⤳ IsLocalRing.closedPoint x.base.carrier :=
+    IsLocalRing.specializes_closedPoint p
+  exact specializes_iff_mem_closure.mp
+    (hs.map (continuous_mapSlice (yonedaOfObject x.base.toS x.object x.over_obj)))
 
 /-- The image of `toComponent` lands in the irreducible components of `|X|`
 through `Points.mk x0`. -/
@@ -239,7 +689,8 @@ theorem toComponent_mem_irreducibleComponentsAt {τ : TopologicalSpace (Points X
     (hτ : IsPointsTopology X τ) (b : FormalBranches x0) :
     toComponent x0 hτ b ∈
       @irreducibleComponentsAt (Points X) τ (Points.mk x0) :=
-  sorry
+  by
+    exact mem_toComponent x0 hτ b
 
 /-- The image of `toComponent` is exactly the set of irreducible components of
 `|X|` containing `Points.mk x0`. -/

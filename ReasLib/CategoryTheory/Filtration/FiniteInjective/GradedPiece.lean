@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Filtration.InjectivePredicate
 public import ReasLib.CategoryTheory.Filtration.Complex.Finite
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective
 public import ReasLib.CategoryTheory.Filtration.GradedPiece.Comparison
@@ -32,7 +27,7 @@ noncomputable section
 
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective.GradedPiece
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.GradedPiece
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -107,7 +102,7 @@ theorem gradedSection_π (I : FilteredInjective.category A) (p : ℤ) :
 to the image under `F` of its original `p`-th graded piece. -/
 @[stacks 05U0 "mapped graded-piece projection on finite filtered-injectives"]
 noncomputable def projection (I : FilteredInjective.category A) (p : ℤ) :
-    (FilteredObject.map F I.obj.obj).stage p ⟶ F.obj (I.obj.obj.gradedPiece p) :=
+    (DecreasingFilteredObject.map F I.obj.obj).stage p ⟶ F.obj (I.obj.obj.gradedPiece p) :=
   (Subobject.underlyingIso (F.map (I.obj.obj.filtration.stage p).arrow)).hom ≫
     F.map (cokernel.π (I.obj.obj.succInclusion p))
 
@@ -115,29 +110,29 @@ noncomputable def projection (I : FilteredInjective.category A) (p : ℤ) :
 original graded piece. -/
 @[stacks 05U0 "mapped graded-piece projection on finite filtered-injectives"]
 theorem succInclusion_projection (I : FilteredInjective.category A) (p : ℤ) :
-    (FilteredObject.map F I.obj.obj).succInclusion p ≫ projection F I p = 0 := sorry
+    (DecreasingFilteredObject.map F I.obj.obj).succInclusion p ≫ projection F I p = 0 := sorry
 
 /-- The canonical comparison from the graded piece of a mapped finite filtered-injective object
 to the image under `F` of the original graded piece. -/
 @[stacks 05U0 "graded-piece comparison on finite filtered-injectives"]
 noncomputable def comparison (I : FilteredInjective.category A) (p : ℤ) :
-    (FilteredObject.map F I.obj.obj).gradedPiece p ⟶ F.obj (I.obj.obj.gradedPiece p) :=
-  FilteredObject.GradedPiece.desc (FilteredObject.map F I.obj.obj) p
+    (DecreasingFilteredObject.map F I.obj.obj).gradedPiece p ⟶ F.obj (I.obj.obj.gradedPiece p) :=
+  DecreasingFilteredObject.GradedPiece.desc (DecreasingFilteredObject.map F I.obj.obj) p
     (projection F I p) (succInclusion_projection F I p)
 
 /-- The inverse comparison is the image of an original graded section, followed by the mapped
 stage identification and the mapped graded-piece projection. -/
 noncomputable def inverse (I : FilteredInjective.category A) (p : ℤ) :
-    F.obj (I.obj.obj.gradedPiece p) ⟶ (FilteredObject.map F I.obj.obj).gradedPiece p :=
+    F.obj (I.obj.obj.gradedPiece p) ⟶ (DecreasingFilteredObject.map F I.obj.obj).gradedPiece p :=
   F.map (gradedSection I p) ≫
     (Subobject.underlyingIso (F.map (I.obj.obj.filtration.stage p).arrow)).inv ≫
-      cokernel.π ((FilteredObject.map F I.obj.obj).succInclusion p)
+      cokernel.π ((DecreasingFilteredObject.map F I.obj.obj).succInclusion p)
 
 /-- Mapping a finite filtered-injective object commutes canonically with taking its `p`-th
 graded piece. -/
 @[stacks 05U0 "graded-piece comparison on finite filtered-injectives"]
 noncomputable def iso (I : FilteredInjective.category A) (p : ℤ) :
-    (FilteredObject.map F I.obj.obj).gradedPiece p ≅ F.obj (I.obj.obj.gradedPiece p) where
+    (DecreasingFilteredObject.map F I.obj.obj).gradedPiece p ≅ F.obj (I.obj.obj.gradedPiece p) where
   hom := comparison F I p
   inv := inverse F I p
   hom_inv_id := sorry
@@ -165,27 +160,27 @@ theorem iso_inv (I : FilteredInjective.category A) (p : ℤ) :
 /-- The mapped graded-piece comparisons are natural in finite filtered-injective objects. -/
 @[reassoc, stacks 05U0 "naturality of the graded-piece comparison on filtered-injectives"]
 theorem comparison_naturality {I J : FilteredInjective.category A} (f : I ⟶ J) (p : ℤ) :
-    (FilteredObject.Hom.map F f.hom.hom).gradedPieceMap p ≫ comparison F J p =
+    (DecreasingFilteredObject.Hom.map F f.hom.hom).gradedPieceMap p ≫ comparison F J p =
       comparison F I p ≫ F.map (f.hom.hom.gradedPieceMap p) := sorry
 
 /-- The canonical mapped graded-piece isomorphisms are natural in finite
 filtered-injective objects. -/
 @[stacks 05U0 "naturality of the graded-piece isomorphism on filtered-injectives"]
 theorem iso_naturality {I J : FilteredInjective.category A} (f : I ⟶ J) (p : ℤ) :
-    (FilteredObject.Hom.map F f.hom.hom).gradedPieceMap p ≫ (iso F J p).hom =
+    (DecreasingFilteredObject.Hom.map F f.hom.hom).gradedPieceMap p ≫ (iso F J p).hom =
       (iso F I p).hom ≫ F.map (f.hom.hom.gradedPieceMap p) := sorry
 
 /-- The functor obtained by mapping a finite filtered-injective object and then taking its
 `p`-th graded piece. -/
 @[stacks 05U0 "mapped graded-piece functor on finite filtered-injectives"]
 noncomputable abbrev mappedFunctor (p : ℤ) : FilteredInjective.category A ⥤ B :=
-  FilteredInjective.inclusion A ⋙ FilteredObject.Finite.mapFunctor F ⋙
-    FilteredObject.Finite.AssociatedGraded.functor B ⋙ GradedObject.eval p
+  FilteredInjective.inclusion A ⋙ DecreasingFilteredObject.Finite.mapFunctor F ⋙
+    DecreasingFilteredObject.Finite.AssociatedGraded.functor B ⋙ GradedObject.eval p
 
 /-- The `p`-th graded-piece functor on finite filtered-injective objects. -/
 @[stacks 05U0 "graded-piece functor on finite filtered-injectives"]
 noncomputable abbrev functor (p : ℤ) : FilteredInjective.category A ⥤ A :=
-  FilteredInjective.inclusion A ⋙ FilteredObject.Finite.AssociatedGraded.functor A ⋙
+  FilteredInjective.inclusion A ⋙ DecreasingFilteredObject.Finite.AssociatedGraded.functor A ⋙
     GradedObject.eval p
 
 /-- The functor obtained by first taking a graded piece of a finite filtered-injective object
@@ -219,4 +214,4 @@ canonical graded-piece comparison. -/
 theorem natIso_inv_app (I : FilteredInjective.category A) (p : ℤ) :
     (natIso F p).inv.app I = (iso F I p).inv := rfl
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective.GradedPiece
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.GradedPiece

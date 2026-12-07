@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.UniversalProperty
@@ -16,8 +10,10 @@ terminal among schemes over `X` on which the inverse image of the center is an e
 divisor. -/
 @[stacks 0806]
 #check
-  (AlgebraicGeometry.effectiveCartierPullbackOverCategory.blowupObjectIsTerminal :
+  (AlgebraicGeometry.effectiveCartierPullbackOverCategory.blowupObjectIsTerminal_of_reesPresentation :
     ∀ {X X' : AlgebraicGeometry.Scheme.{u}} (I : X.IdealSheafData)
-      (b : X' ⟶ X) [AlgebraicGeometry.IsBlowup b I],
+      (b : X' ⟶ X)
+      (P : AlgebraicGeometry.Scheme.Hom.ReesPresentation b I),
+      letI : AlgebraicGeometry.IsBlowup b I := P.isBlowup
       CategoryTheory.Limits.IsTerminal
         (AlgebraicGeometry.effectiveCartierPullbackOverCategory.blowupObject I b))

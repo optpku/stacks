@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -39,6 +33,8 @@ theorem map_principal_of_proper
     letI : IsLocallyNoetherian Y.left := LocallyOfFiniteType.isLocallyNoetherian Y.hom
     map p.left (X.hom.relativeDimensionFunction δ) (Y.hom.relativeDimensionFunction δ)
         (principal X.left f) =
-      principal Y.left (p.left.inducedFunctionFieldNorm f) := sorry
+      principal Y.left (p.left.inducedFunctionFieldNorm
+          (Scheme.Hom.finiteFunctionFieldExtension_of_relativeDimension_eq δ X Y p
+            (hX.trans hY.symm)) f) := sorry
 
 end AlgebraicGeometry.AlgebraicCycle

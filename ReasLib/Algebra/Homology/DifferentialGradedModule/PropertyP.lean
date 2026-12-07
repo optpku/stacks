@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Admissible
+public import ReasLib.Algebra.Homology.DifferentialGradedModule.Coproduct
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Limits
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Regular
 public import ReasLib.CategoryTheory.Filtration.Sequential.Successive
@@ -27,6 +22,7 @@ universe u v
 
 open CategoryTheory CategoryTheory.Limits
 open scoped DifferentialGradedModule
+set_option backward.isDefEq.respectTransparency false
 
 namespace DifferentialGradedModule
 
@@ -43,9 +39,11 @@ structure Piece (P : DifferentialGradedModule.{u, v} A) where
   index : Type v
   /-- The shift of each regular-module summand. -/
   degree : index → ℤ
-  /-- The selected identification with the coproduct of shifted regular modules. -/
-  iso : P ≅ ∐ fun i : index ↦
-    DifferentialGradedModule.shift A.regularModule (degree i)
+  /-- The selected identification with the coproduct of shifted regular modules, using
+  the single-diagram witness supplied by the concrete direct-sum cofan. -/
+  iso : letI := Coproduct.hasColimit (fun i : index ↦
+      DifferentialGradedModule.shift A.regularModule (degree i))
+    P ≅ ∐ fun i : index ↦ DifferentialGradedModule.shift A.regularModule (degree i)
 
 /-- A right DG `A`-module is a coproduct of shifts of the regular module when it merely admits
 such a concrete presentation. -/
@@ -66,8 +64,9 @@ abbrev summand {B : CochainDGAlgebra.{u, v} R}
 @[stacks 09KK "injection of a property-P summand"]
 noncomputable abbrev ι {B : CochainDGAlgebra.{u, v} R}
     {P : DifferentialGradedModule.{u, v} B}
-    (Q : Piece B P) (i : Q.index) : Q.summand i ⟶ P :=
-  Sigma.ι (fun j : Q.index ↦ Q.summand j) i ≫ Q.iso.inv
+    (Q : Piece B P) (i : Q.index) : Q.summand i ⟶ P := by
+  letI := Coproduct.hasColimit (fun j : Q.index ↦ Q.summand j)
+  exact Sigma.ι (fun j : Q.index ↦ Q.summand j) i ≫ Q.iso.inv
 
 /-- The canonical map between property-P summands whose chosen shifts have equal degrees. -/
 @[stacks 09KK "comparison of equal-degree property-P summands"]
@@ -76,6 +75,39 @@ abbrev summandEqToHom {B : CochainDGAlgebra.{u, v} R}
     (D : Piece B P) (D' : Piece B Q) (i : D.index) (j : D'.index)
     (h : D.degree i = D'.degree j) : D.summand i ⟶ D'.summand j :=
   eqToHom (congrArg (DifferentialGradedModule.shift B.regularModule) h)
+
+/-- The canonical projection from a chosen coproduct piece to one summand.
+
+The component at the selected index is transported along the index equality, while every
+other component is zero.  Thus the projection is defined from the actual coproduct colimit
+and the chosen presentation isomorphism, rather than from an additional splitting datum.
+-/
+noncomputable def π {B : CochainDGAlgebra.{u, v} R}
+    {P : DifferentialGradedModule.{u, v} B} (Q : Piece B P) (i : Q.index) :
+    P ⟶ Q.summand i := by
+  classical
+  letI : HasColimit (Discrete.functor (fun j : Q.index ↦ Q.summand j)) :=
+    DifferentialGradedModule.Coproduct.hasColimit (fun j : Q.index ↦ Q.summand j)
+  exact Q.iso.hom ≫ Sigma.desc (fun j ↦
+    if h : j = i then eqToHom (congrArg Q.summand h) else 0)
+
+/-- The canonical projection is a retraction of the corresponding coproduct injection. -/
+@[simp] theorem ι_π {B : CochainDGAlgebra.{u, v} R}
+    {P : DifferentialGradedModule.{u, v} B} (Q : Piece B P) (i : Q.index) :
+    Q.ι i ≫ Q.π i = 𝟙 (Q.summand i) := by
+  classical
+  letI : HasColimit (Discrete.functor (fun j : Q.index ↦ Q.summand j)) :=
+    DifferentialGradedModule.Coproduct.hasColimit (fun j : Q.index ↦ Q.summand j)
+  simp [π, PropertyP.Piece.ι, Category.assoc]
+
+/-- A different coproduct injection has zero component under the selected projection. -/
+@[simp] theorem ι_π_of_ne {B : CochainDGAlgebra.{u, v} R}
+    {P : DifferentialGradedModule.{u, v} B} (Q : Piece B P) {i j : Q.index} (h : j ≠ i) :
+    Q.ι j ≫ Q.π i = 0 := by
+  classical
+  letI : HasColimit (Discrete.functor (fun k : Q.index ↦ Q.summand k)) :=
+    DifferentialGradedModule.Coproduct.hasColimit (fun k : Q.index ↦ Q.summand k)
+  simp [π, PropertyP.Piece.ι, Category.assoc, h]
 
 /-- A chosen piece presentation proves the corresponding coproduct-of-shifts property. -/
 @[stacks 09KK "a property-P piece gives a coproduct-of-shifts presentation"]

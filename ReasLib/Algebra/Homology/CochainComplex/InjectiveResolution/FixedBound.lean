@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.InjectiveResolution.Definition
@@ -44,19 +38,19 @@ forgetting its chosen cutoff. -/
 theorem toInjectiveResolution_model
     (R : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K) :
     R.toInjectiveResolution.model =
-      (StrictlyGE.TermsIn.forgetBound (isInjective 𝒜) a).obj R.model := sorry
+      (StrictlyGE.TermsIn.forgetBound (isInjective 𝒜) a).obj R.model := by rfl
 
 /-- Specialization to an injective resolution retains the resolving complex. -/
 @[simp]
 theorem toInjectiveResolution_complex
     (R : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K) :
-    (R.toInjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := sorry
+    (R.toInjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := by rfl
 
 /-- Specialization to an injective resolution retains the comparison. -/
 @[simp]
 theorem toInjectiveResolution_ι
     (R : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K) :
-    R.toInjectiveResolution.ι = R.comparison := sorry
+    R.toInjectiveResolution.ι = R.comparison := by rfl
 
 namespace toInjectiveResolution
 
@@ -76,20 +70,20 @@ abbrev functor (a : ℤ) (K : CochainComplex 𝒜 ℤ) :
 @[simp]
 theorem functor_obj (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     (R : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K) :
-    (functor a K).obj R = R.toInjectiveResolution := sorry
+    (functor a K).obj R = R.toInjectiveResolution := by rfl
 
 /-- The specialization functor forgets the cutoff on morphisms. -/
 @[simp]
 theorem functor_map (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     {R S : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K}
     (f : R ⟶ S) :
-    (functor a K).map f = hom f := sorry
+    (functor a K).map f = hom f := by rfl
 
 /-- Specialization of a fixed-bound morphism retains its underlying cochain map. -/
 @[simp]
 theorem hom_hom {R S : StrictlyGE.TermsIn.QuasiIsoTo (isInjective 𝒜) a K}
     (f : R ⟶ S) :
-    InjectiveResolution.hom (hom f) = StrictlyGE.TermsIn.QuasiIsoTo.hom f := sorry
+    InjectiveResolution.hom (hom f) = StrictlyGE.TermsIn.QuasiIsoTo.hom f := by rfl
 
 end toInjectiveResolution
 
@@ -113,19 +107,19 @@ condition and chosen cutoff. -/
 theorem toInjectiveResolution_model
     (R : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K) :
     R.toInjectiveResolution.model =
-      (StrictlyGE.TermsIn.forgetBound (isInjective 𝒜) a).obj R.model := sorry
+      (StrictlyGE.TermsIn.forgetBound (isInjective 𝒜) a).obj R.model := by rfl
 
 /-- Strong specialization to an injective resolution retains the resolving complex. -/
 @[simp]
 theorem toInjectiveResolution_complex
     (R : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K) :
-    (R.toInjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := sorry
+    (R.toInjectiveResolution.complex : CochainComplex 𝒜 ℤ) = R.complex := by rfl
 
 /-- Strong specialization to an injective resolution retains the comparison. -/
 @[simp]
 theorem toInjectiveResolution_ι
     (R : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K) :
-    R.toInjectiveResolution.ι = R.comparison := sorry
+    R.toInjectiveResolution.ι = R.comparison := by rfl
 
 namespace toInjectiveResolution
 
@@ -150,14 +144,14 @@ abbrev functor (a : ℤ) (K : CochainComplex 𝒜 ℤ) :
 @[simp]
 theorem functor_obj (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     (R : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K) :
-    (functor a K).obj R = R.toInjectiveResolution := sorry
+    (functor a K).obj R = R.toInjectiveResolution := by rfl
 
 /-- Strong specialization forgets the extra conditions on morphisms. -/
 @[simp]
 theorem functor_map (a : ℤ) (K : CochainComplex 𝒜 ℤ)
     {R S : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K}
     (f : R ⟶ S) :
-    (functor a K).map f = hom f := sorry
+    (functor a K).map f = hom f := by rfl
 
 /-- Strong specialization retains the underlying cochain map. -/
 @[simp]
@@ -165,7 +159,7 @@ theorem hom_hom
     {R S : StrictlyGE.TermsIn.QuasiIsoTo.Mono (isInjective 𝒜) a K}
     (f : R ⟶ S) :
     InjectiveResolution.hom (hom f) =
-      StrictlyGE.TermsIn.QuasiIsoTo.Mono.hom f := sorry
+      StrictlyGE.TermsIn.QuasiIsoTo.Mono.hom f := by rfl
 
 end toInjectiveResolution
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -25,7 +19,7 @@ universe u
 
 /- Lemma 48.15.5: if `I ⊆ 𝒪_Y` is Koszul-regular, then locally the derived dual of
 `𝒪_Y / I` is the top exterior power of its conormal dual, shifted by the negative of
-the positive minimal-generator rank. -/
+the natural-valued minimal-generator rank (including zero), with exterior powers over `𝒪_Y / I`. -/
 @[stacks 0BQZ] #check
   (AlgebraicGeometry.RingedSpace.IdealSubobject.derivedDual_localIso :
     ∀ {Y : RingedSpace.{u}} [KFlat.HomotopyTensorDescends Y]
@@ -39,7 +33,6 @@ the positive minimal-generator rank. -/
             (AlgebraicGeometry.RingedSpace.IdealSubobject.derivedDual H I))
           (restrict.obj
             (((singleFunctor Y.Modules 0).obj
-              (ExteriorPower.sheaf
-                (AlgebraicGeometry.RingedSpace.IdealSubobject.conormalDual I)
+              (AlgebraicGeometry.RingedSpace.IdealSubobject.conormalDualExteriorPower I
                 (AlgebraicGeometry.RingedSpace.IdealSubobject.generatorRank I y)))
                 ⟦(-(AlgebraicGeometry.RingedSpace.IdealSubobject.generatorRank I y : ℤ))⟧)))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -54,6 +48,23 @@ noncomputable def tensorBimodMk :
       ((toRightModule (R := R) (A := A) M).X ◁
         (toBimod (R := R) (A := A) (B := B) N).actLeft))
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A morphism of underlying objects automatically respects the tensor-unit left action. -/
+private theorem unit_left_act_hom {S : Mon (ModuleCat.{u} R)}
+    (P Q : _root_.Bimod (Mon.trivial (ModuleCat R)) S) (f : P.X ⟶ Q.X) :
+    P.actLeft ≫ f = ((Mon.trivial (ModuleCat R)).X ◁ f) ≫ Q.actLeft := by
+  have hP : P.actLeft = (λ_ P.X).hom := by
+    have h := P.one_actLeft
+    change (𝟙 (𝟙_ (ModuleCat R)) ▷ P.X) ≫ P.actLeft = _ at h
+    simpa only [MonoidalCategory.id_whiskerRight, Category.id_comp] using h
+  have hQ : Q.actLeft = (λ_ Q.X).hom := by
+    have h := Q.one_actLeft
+    change (𝟙 (𝟙_ (ModuleCat R)) ▷ Q.X) ≫ Q.actLeft = _ at h
+    simpa only [MonoidalCategory.id_whiskerRight, Category.id_comp] using h
+  rw [hP, hQ]
+  exact (MonoidalCategory.leftUnitor_naturality f).symm
+
 namespace FromTensorBimod
 
 /-- The concrete quotient map coequalizes the two categorical middle-action maps. -/
@@ -64,7 +75,15 @@ theorem condition :
       ((α_ _ _ _).hom ≫
         ((toRightModule (R := R) (A := A) M).X ◁
           (toBimod (R := R) (A := A) (B := B) N).actLeft)) ≫
-        ModuleCat.ofHom (mk (R := R) (A := A) (M := M) (N := N)) := sorry
+        ModuleCat.ofHom (mk (R := R) (A := A) (M := M) (N := N)) := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro m a n
+  change M at m
+  change A at a
+  change N at n
+  change tmul (R := R) (A := A) (MulOpposite.op a • m) n =
+    tmul (R := R) (A := A) m (a • n)
+  exact tmul_balance m a n
 
 /-- The underlying map from the categorical coequalizer to the explicit relative tensor
 quotient. -/
@@ -85,8 +104,11 @@ theorem left_act_hom :
       ((Mon.trivial (ModuleCat R)).X ◁
         moduleHom (R := R) (A := A) (B := B) (M := M) (N := N)) ≫
         (toRightModule (R := R) (A := B)
-          (M ⊗ᵣ[R, A] N)).actLeft := sorry
+          (M ⊗ᵣ[R, A] N)).actLeft := by
+  exact unit_left_act_hom _ _ _
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The map from the categorical tensor product to the explicit quotient respects the right
 `B`-action. -/
 theorem right_act_hom :
@@ -96,7 +118,30 @@ theorem right_act_hom :
       (moduleHom (R := R) (A := A) (B := B) (M := M) (N := N) ▷
         (algebraMon (R := R) B).X) ≫
         (toRightModule (R := R) (A := B)
-          (M ⊗ᵣ[R, A] N)).actRight := sorry
+          (M ⊗ᵣ[R, A] N)).actRight := by
+  letI : Epi (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)) := by
+    unfold tensorBimodMk
+    infer_instance
+  apply (cancel_epi ((MonoidalCategory.tensorRight (algebraMon (R := R) B).X).map
+    (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)))).1
+  rw [← Category.assoc]
+  change ((coequalizer.π _ _ ▷ _) ≫ _root_.Bimod.TensorBimod.actRight _ _) ≫ _ = _
+  rw [_root_.Bimod.TensorBimod.π_tensor_id_actRight]
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro m n b
+  change M at m
+  change N at n
+  change B at b
+  change moduleHom (R := R) (A := A) (B := B) (M := M) (N := N)
+      (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
+        (m ⊗ₜ[R] (MulOpposite.op b • n))) =
+    rightLinear (R := R) (A := A) (B := B) (M := M) (N := N) (MulOpposite.op b)
+      (moduleHom (R := R) (A := A) (B := B) (M := M) (N := N)
+        (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n)))
+  simp only [moduleHom, tensorBimodMk, ← ModuleCat.comp_apply, coequalizer.π_desc]
+  change tmul (R := R) (A := A) m (MulOpposite.op b • n) =
+    rightLinear (R := R) (A := A) (MulOpposite.op b) (tmul (R := R) (A := A) m n)
+  exact (rightLinear_tmul (R := R) (A := A) (MulOpposite.op b) m n).symm
 
 end FromTensorBimod
 
@@ -116,7 +161,8 @@ noncomputable def fromTensorBimod :
 theorem tensorBimodMk_fromTensorBimod :
     tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) ≫
         (fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom =
-      ModuleCat.ofHom (mk (R := R) (A := A) (M := M) (N := N)) := sorry
+      ModuleCat.ofHom (mk (R := R) (A := A) (M := M) (N := N)) := by
+  exact coequalizer.π_desc _ _
 
 /-- Mapping a categorical pure tensor to the explicit quotient gives its relative tensor class. -/
 @[simp]
@@ -124,7 +170,9 @@ theorem fromTensorBimod_tmul (m : M) (n : N) :
     (fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
         (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
           (m ⊗ₜ[R] n)) =
-      tmul (R := R) (A := A) m n := sorry
+      tmul (R := R) (A := A) m n := by
+  exact congrArg (fun k ↦ k (m ⊗ₜ[R] n))
+    (tensorBimodMk_fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N))
 
 namespace ToTensorBimod
 
@@ -142,12 +190,22 @@ pure ground-ring tensor. -/
 theorem pairing_apply (m : M) (n : N) :
     pairing (R := R) (A := A) (B := B) (M := M) (N := N) m n =
       tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
-        (m ⊗ₜ[R] n) := sorry
+        (m ⊗ₜ[R] n) := by
+  rfl
 
 /-- The categorical pure-tensor pairing is balanced over the middle algebra `A`. -/
 theorem pairing_balanced :
     IsBalanced (R := R) (A := A) (M := M) (N := N)
-      (pairing (R := R) (A := A) (B := B) (M := M) (N := N)) := sorry
+      (pairing (R := R) (A := A) (B := B) (M := M) (N := N)) := by
+  intro a m n
+  have h := congrArg (fun k ↦ k ((m ⊗ₜ[R] a) ⊗ₜ[R] n))
+    (coequalizer.condition
+      ((toRightModule (R := R) (A := A) M).actRight ▷
+        (toBimod (R := R) (A := A) (B := B) N).X)
+      ((α_ _ _ _).hom ≫
+        ((toRightModule (R := R) (A := A) M).X ◁
+          (toBimod (R := R) (A := A) (B := B) N).actLeft)))
+  exact h
 
 /-- The underlying `R`-linear map from the explicit quotient to the categorical coequalizer. -/
 noncomputable def linearMap :
@@ -175,7 +233,8 @@ theorem left_act_hom :
       ((Mon.trivial (ModuleCat R)).X ◁
         moduleHom (R := R) (A := A) (B := B) (M := M) (N := N)) ≫
         ((toRightModule (R := R) (A := A) M).tensorBimod
-          (toBimod (R := R) (A := A) (B := B) N)).actLeft := sorry
+          (toBimod (R := R) (A := A) (B := B) N)).actLeft := by
+  exact unit_left_act_hom _ _ _
 
 /-- The map from the explicit quotient to the categorical tensor respects the right `B`-action. -/
 theorem right_act_hom :
@@ -185,7 +244,32 @@ theorem right_act_hom :
       (moduleHom (R := R) (A := A) (B := B) (M := M) (N := N) ▷
         (algebraMon (R := R) B).X) ≫
         ((toRightModule (R := R) (A := A) M).tensorBimod
-          (toBimod (R := R) (A := A) (B := B) N)).actRight := sorry
+          (toBimod (R := R) (A := A) (B := B) N)).actRight := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro x b
+  change M ⊗ᵣ[R, A] N at x
+  change B at b
+  change linearMap (R := R) (A := A) (B := B) (M := M) (N := N)
+      (MulOpposite.op b • x) =
+    ((toRightModule (R := R) (A := A) M).tensorBimod
+      (toBimod (R := R) (A := A) (B := B) N)).actRight
+        (linearMap (R := R) (A := A) (B := B) (M := M) (N := N) x ⊗ₜ[R] b)
+  induction x using RelativeTensor.induction_on with
+  | zero => simp only [smul_zero, map_zero, TensorProduct.zero_tmul]
+  | tmul m n =>
+      have h := congrArg (fun k ↦ k ((m ⊗ₜ[R] n) ⊗ₜ[R] b))
+        (_root_.Bimod.TensorBimod.π_tensor_id_actRight
+          (toRightModule (R := R) (A := A) M)
+          (toBimod (R := R) (A := A) (B := B) N))
+      change ((toRightModule (R := R) (A := A) M).tensorBimod
+        (toBimod (R := R) (A := A) (B := B) N)).actRight
+          (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
+            (m ⊗ₜ[R] n) ⊗ₜ[R] b) =
+        tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
+          (m ⊗ₜ[R] (MulOpposite.op b • n)) at h
+      simpa only [tmul_smul, linearMap, lift_tmul, pairing_apply] using h.symm
+  | add x y hx hy =>
+      simp only [smul_add, map_add, TensorProduct.add_tmul, hx, hy]
 
 end ToTensorBimod
 
@@ -207,7 +291,10 @@ theorem toTensorBimod_tmul (m : M) (n : N) :
     (toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
         (tmul (R := R) (A := A) m n) =
       tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
-        (m ⊗ₜ[R] n) := sorry
+        (m ⊗ₜ[R] n) := by
+  exact lift_tmul
+    (ToTensorBimod.pairing (R := R) (A := A) (B := B) (M := M) (N := N))
+    (ToTensorBimod.pairing_balanced (R := R) (A := A) (B := B) (M := M) (N := N)) m n
 
 /-- Mapping from the categorical tensor to the explicit quotient and back is the identity. -/
 @[simp]
@@ -215,7 +302,17 @@ theorem fromTensorBimod_toTensorBimod :
     fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) ≫
         toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) =
       𝟙 ((toRightModule (R := R) (A := A) M).tensorBimod
-        (toBimod (R := R) (A := A) (B := B) N)) := sorry
+        (toBimod (R := R) (A := A) (B := B) N)) := by
+  apply _root_.Bimod.hom_ext
+  apply coequalizer.hom_ext
+  apply ModuleCat.hom_ext
+  apply TensorProduct.ext'
+  intro m n
+  change (toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
+      ((fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
+        (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n))) = _
+  rw [fromTensorBimod_tmul, toTensorBimod_tmul]
+  rfl
 
 /-- Mapping from the explicit quotient to the categorical tensor and back is the identity. -/
 @[simp]
@@ -223,7 +320,16 @@ theorem toTensorBimod_fromTensorBimod :
     toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) ≫
         fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) =
       𝟙 (toRightModule (R := R) (A := B)
-        (M ⊗ᵣ[R, A] N)) := sorry
+        (M ⊗ᵣ[R, A] N)) := by
+  apply _root_.Bimod.hom_ext
+  apply ModuleCat.hom_ext
+  apply RelativeTensor.hom_ext
+  intro m n
+  change (fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
+      ((toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N)).hom
+        (tmul (R := R) (A := A) m n)) = _
+  rw [toTensorBimod_tmul, fromTensorBimod_tmul]
+  rfl
 
 /-- The explicit quotient and Mathlib's categorical balanced tensor product are canonically
 isomorphic as right `B`-modules. -/
@@ -242,13 +348,15 @@ noncomputable def tensorBimodIso :
 @[simp]
 theorem tensorBimodIso_hom :
     (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).hom =
-      fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) := sorry
+      fromTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) := by
+  rfl
 
 /-- The inverse map of `tensorBimodIso` is the canonical map to the categorical tensor. -/
 @[simp]
 theorem tensorBimodIso_inv :
     (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).inv =
-      toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) := sorry
+      toTensorBimod (R := R) (A := A) (B := B) (M := M) (N := N) := by
+  rfl
 
 /-- The forward map of `tensorBimodIso` sends a categorical pure tensor to its explicit
 relative tensor class. -/
@@ -257,7 +365,8 @@ theorem tensorBimodIso_hom_tmul (m : M) (n : N) :
     (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).hom.hom
         (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
           (m ⊗ₜ[R] n)) =
-      tmul (R := R) (A := A) m n := sorry
+      tmul (R := R) (A := A) m n := by
+  exact fromTensorBimod_tmul m n
 
 /-- The inverse map of `tensorBimodIso` sends an explicit pure relative tensor to its
 categorical coequalizer class. -/
@@ -266,7 +375,8 @@ theorem tensorBimodIso_inv_tmul (m : M) (n : N) :
     (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).inv.hom
         (tmul (R := R) (A := A) m n) =
       tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
-        (m ⊗ₜ[R] n) := sorry
+        (m ⊗ₜ[R] n) := by
+  exact toTensorBimod_tmul m n
 
 section Naturality
 
@@ -290,6 +400,8 @@ noncomputable def tensorBimodMap (f : M →ₗ[Aᵐᵒᵖ] M')
     Bimod.whiskerLeft (toRightModule (R := R) (A := A) M')
       (Hom.toBimod g)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The simultaneous categorical tensor map evaluates componentwise on pure tensors. -/
 @[simp]
 theorem tensorBimodMap_tmul (f : M →ₗ[Aᵐᵒᵖ] M')
@@ -299,8 +411,22 @@ theorem tensorBimodMap_tmul (f : M →ₗ[Aᵐᵒᵖ] M')
         (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N)
           (m ⊗ₜ[R] n)) =
       tensorBimodMk (R := R) (A := A) (B := B) (M := M') (N := N')
-        (f m ⊗ₜ[R] g n) := sorry
+        (f m ⊗ₜ[R] g n) := by
+  have h :
+      tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) ≫
+        (tensorBimodMap (R := R) (A := A) (B := B) f g).hom =
+      ((ToRightModule.map (R := R) f).hom ▷
+        (toBimod (R := R) (A := A) (B := B) N).X) ≫
+        ((toRightModule (R := R) (A := A) M').X ◁ (Hom.toBimod g).hom) ≫
+          tensorBimodMk (R := R) (A := A) (B := B) (M := M') (N := N') := by
+    change coequalizer.π _ _ ≫ colimMap _ ≫ colimMap _ = _
+    rw [coequalizer.π, ι_colimMap_assoc, parallelPairHom_app_one,
+      ι_colimMap, parallelPairHom_app_one]
+    rfl
+  exact congrArg (fun k ↦ k (m ⊗ₜ[R] n)) h
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The simultaneous categorical tensor map preserves identity morphisms. -/
 @[simp]
 theorem tensorBimodMap_id :
@@ -308,16 +434,25 @@ theorem tensorBimodMap_id :
         (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M)
         (Hom.id (R := R) (A := A) (B := B) (N := N)) =
       𝟙 ((toRightModule (R := R) (A := A) M).tensorBimod
-        (toBimod (R := R) (A := A) (B := B) N)) := sorry
+        (toBimod (R := R) (A := A) (B := B) N)) := by
+  simp only [tensorBimodMap, ToRightModule.map_id, Hom.toBimod_id,
+    _root_.Bimod.id_whiskerRight_bimod, _root_.Bimod.whiskerLeft_id_bimod,
+    Category.comp_id]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- With the first factor fixed, the simultaneous categorical tensor map is left whiskering. -/
 @[simp]
 theorem tensorBimodMap_id_left
     (g : Hom (R := R) (A := A) (B := B) (N := N) (N' := N')) :
     tensorBimodMap (R := R) (A := A) (B := B)
         (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) g =
-      Bimod.whiskerLeft (toRightModule (R := R) (A := A) M) (Hom.toBimod g) := sorry
+      Bimod.whiskerLeft (toRightModule (R := R) (A := A) M) (Hom.toBimod g) := by
+  simp only [tensorBimodMap, ToRightModule.map_id,
+    _root_.Bimod.id_whiskerRight_bimod, Category.id_comp]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- With the bimodule factor fixed, the simultaneous categorical tensor map is right
 whiskering. -/
 @[simp]
@@ -325,7 +460,9 @@ theorem tensorBimodMap_id_right (f : M →ₗ[Aᵐᵒᵖ] M') :
     tensorBimodMap (R := R) (A := A) (B := B) f
         (Hom.id (R := R) (A := A) (B := B) (N := N)) =
       Bimod.whiskerRight (ToRightModule.map (R := R) f)
-        (toBimod (R := R) (A := A) (B := B) N) := sorry
+        (toBimod (R := R) (A := A) (B := B) N) := by
+  simp only [tensorBimodMap, Hom.toBimod_id,
+    _root_.Bimod.whiskerLeft_id_bimod, Category.comp_id]
 
 /-- Successive simultaneous categorical tensor maps compose componentwise. -/
 theorem tensorBimodMap_comp
@@ -339,7 +476,19 @@ theorem tensorBimodMap_comp
     tensorBimodMap (R := R) (A := A) (B := B) (f'.comp f)
         (Hom.comp g' g) =
       tensorBimodMap (R := R) (A := A) (B := B) f g ≫
-        tensorBimodMap (R := R) (A := A) (B := B) f' g' := sorry
+        tensorBimodMap (R := R) (A := A) (B := B) f' g' := by
+  apply _root_.Bimod.hom_ext
+  apply coequalizer.hom_ext
+  apply ModuleCat.hom_ext
+  apply TensorProduct.ext'
+  intro m n
+  change (tensorBimodMap (R := R) (A := A) (B := B) (f'.comp f) (Hom.comp g' g)).hom
+      (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n)) =
+    (tensorBimodMap (R := R) (A := A) (B := B) f' g').hom
+      ((tensorBimodMap (R := R) (A := A) (B := B) f g).hom
+        (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n)))
+  rw [tensorBimodMap_tmul, tensorBimodMap_tmul, tensorBimodMap_tmul]
+  rfl
 
 /-- The forward concrete-categorical relative tensor isomorphism is natural simultaneously in
 both ordinary module factors. -/
@@ -350,7 +499,19 @@ theorem tensorBimodIso_hom_naturality (f : M →ₗ[Aᵐᵒᵖ] M')
         (tensorBimodIso (R := R) (A := A) (B := B) (M := M') (N := N')).hom =
       (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).hom ≫
         ToRightModule.map (R := R)
-          (map (R := R) (A := A) (B := B) f g) := sorry
+          (map (R := R) (A := A) (B := B) f g) := by
+  apply _root_.Bimod.hom_ext
+  apply coequalizer.hom_ext
+  apply ModuleCat.hom_ext
+  apply TensorProduct.ext'
+  intro m n
+  change (tensorBimodIso (R := R) (A := A) (B := B) (M := M') (N := N')).hom.hom
+      ((tensorBimodMap (R := R) (A := A) (B := B) f g).hom
+        (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n))) =
+    map (R := R) (A := A) (B := B) f g
+      ((tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).hom.hom
+        (tensorBimodMk (R := R) (A := A) (B := B) (M := M) (N := N) (m ⊗ₜ[R] n)))
+  rw [tensorBimodMap_tmul, tensorBimodIso_hom_tmul, tensorBimodIso_hom_tmul, map_tmul]
 
 /-- The inverse concrete-categorical relative tensor isomorphism is natural simultaneously in
 both ordinary module factors. -/
@@ -361,7 +522,17 @@ theorem tensorBimodIso_inv_naturality (f : M →ₗ[Aᵐᵒᵖ] M')
         (map (R := R) (A := A) (B := B) f g) ≫
         (tensorBimodIso (R := R) (A := A) (B := B) (M := M') (N := N')).inv =
       (tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).inv ≫
-        tensorBimodMap (R := R) (A := A) (B := B) f g := sorry
+        tensorBimodMap (R := R) (A := A) (B := B) f g := by
+  apply _root_.Bimod.hom_ext
+  apply ModuleCat.hom_ext
+  apply RelativeTensor.hom_ext
+  intro m n
+  change (tensorBimodIso (R := R) (A := A) (B := B) (M := M') (N := N')).inv.hom
+      (map (R := R) (A := A) (B := B) f g (tmul (R := R) (A := A) m n)) =
+    (tensorBimodMap (R := R) (A := A) (B := B) f g).hom
+      ((tensorBimodIso (R := R) (A := A) (B := B) (M := M) (N := N)).inv.hom
+        (tmul (R := R) (A := A) m n))
+  rw [map_tmul, tensorBimodIso_inv_tmul, tensorBimodIso_inv_tmul, tensorBimodMap_tmul]
 
 end Naturality
 

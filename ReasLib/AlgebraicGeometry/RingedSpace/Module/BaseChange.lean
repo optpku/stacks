@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Pullback.Composition
@@ -54,5 +48,32 @@ noncomputable def map
     (RingedSpace.Hom.pullbackPushforwardAdjunction f)
     (RingedSpace.Hom.pullbackPushforwardAdjunction f')
     (pullbackIso sq).hom).natTrans
+
+/- The component formula is the ordinary mate computation used by the closed-subspace model.
+It is kept next to the definition so that model maps do not have to unfold `mateEquiv`. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem map_app
+    {X X' S S' : RingedSpace.{u}}
+    {g' : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
+    (sq : CommSq g' f' f g) (M : X.Modules) :
+    (map sq).app M =
+      (RingedSpace.Hom.pullbackPushforwardAdjunction f').unit.app
+          ((RingedSpace.Hom.pullback g).obj
+            ((RingedSpace.Hom.pushforward f).obj M)) ≫
+        (RingedSpace.Hom.pushforward f').map
+          ((pullbackIso sq).hom.app ((RingedSpace.Hom.pushforward f).obj M)) ≫
+        (RingedSpace.Hom.pushforward f').map
+          ((RingedSpace.Hom.pullback g').map
+            ((RingedSpace.Hom.pullbackPushforwardAdjunction f).counit.app M)) := by
+  let R := RingedSpace.Hom.pushforward f'
+  let η := (RingedSpace.Hom.pullbackPushforwardAdjunction f').unit.app
+    ((RingedSpace.Hom.pullback g).obj
+      ((RingedSpace.Hom.pushforward f).obj M))
+  let α := R.map ((pullbackIso sq).hom.app
+    ((RingedSpace.Hom.pushforward f).obj M))
+  let ε := R.map ((RingedSpace.Hom.pullback g').map
+    ((RingedSpace.Hom.pullbackPushforwardAdjunction f).counit.app M))
+  change (𝟙 _ ≫ η ≫ 𝟙 _ ≫ 𝟙 _ ≫ α ≫ 𝟙 _ ≫ 𝟙 _ ≫ ε ≫ 𝟙 _) = η ≫ α ≫ ε
+  simp only [Category.id_comp, Category.comp_id]
 
 end AlgebraicGeometry.RingedSpace.Hom.BaseChange

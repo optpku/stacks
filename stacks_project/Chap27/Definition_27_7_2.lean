@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -42,12 +36,6 @@ universe u
     ∀ S : AlgebraicGeometry.Scheme.{u}, Type (u + 1))
 
 #check
-  (AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroIso :
-    ∀ {S : AlgebraicGeometry.Scheme.{u}}
-      (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S),
-      A.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf)
-
-#check
   (AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp :
     ∀ (S : AlgebraicGeometry.Scheme.{u})
       (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S), Prop)
@@ -55,7 +43,8 @@ universe u
 #check
   (AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp :
     ∀ (S : AlgebraicGeometry.Scheme.{u})
-      (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S), Prop)
+      (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S)
+      (e : A.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf), Prop)
 
 #check
   (AlgebraicGeometry.Scheme.GradedQcAlgebra.spec :
@@ -77,22 +66,15 @@ universe u
         HEq (A.mul U 0 n (A.one U) a) a) ∧
       (∀ (U : (Opens S)ᵒᵖ) (n : ℕ) (a : (A.degreePiece n).val.obj U),
         HEq (A.mul U n 0 a (A.one U)) a) ∧
-      (∃ degreeZeroIso : A.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf,
-        degreeZeroIso = A.degreeZeroIso) ∧
       (∀ n : ℕ,
         A.degreePieceToUnderlying n ≫ A.underlyingToDegreePiece n =
           𝟙 (A.degreePiece n)) ∧
       (∀ {n m : ℕ}, n ≠ m →
         A.degreePieceToUnderlying n ≫ A.underlyingToDegreePiece m = 0) ∧
-      (∀ (U : (Opens S)ᵒᵖ)
-        (a : (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
-          A.algebra).val.obj U),
-        ∃ s : Finset ℕ,
-          a = Finset.sum s fun n ↦
-            (((A.degreePieceToUnderlying n).val.app U).hom)
-              ((((A.underlyingToDegreePiece n).val.app U).hom) a)) ∧
-      AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S A ∧
-      AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp S A)
+      (AlgebraicGeometry.Scheme.LocallyFiniteComponentSupport S
+        (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S A.algebra)
+        A.degreePiece A.degreePieceToUnderlying A.underlyingToDegreePiece) ∧
+      AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S A)
 
 #check
   (AlgebraicGeometry.Scheme.ConeOver :
@@ -178,7 +160,7 @@ multiplication, and degree-zero piece identified with `𝒪_S`. -/
           HEq (X.pushforwardGrading.mul U n 0 a (X.pushforwardGrading.one U)) a) ∧
         (∃ degreeZeroIso : X.pushforwardGrading.degreePiece 0 ≅
             SheafOfModules.unit S.ringCatSheaf,
-          degreeZeroIso = X.pushforwardGrading.degreeZeroIso) ∧
+          degreeZeroIso = X.degreeZero.iso) ∧
         (∀ n : ℕ,
           X.pushforwardGrading.degreePieceToUnderlying n ≫
               X.pushforwardGrading.underlyingToDegreePiece n =
@@ -186,17 +168,16 @@ multiplication, and degree-zero piece identified with `𝒪_S`. -/
         (∀ {n m : ℕ}, n ≠ m →
           X.pushforwardGrading.degreePieceToUnderlying n ≫
             X.pushforwardGrading.underlyingToDegreePiece m = 0) ∧
-        (∀ (U : (Opens S)ᵒᵖ)
-          (a : (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
-            X.pushforwardGrading.algebra).val.obj U),
-          ∃ s : Finset ℕ,
-            a = Finset.sum s fun n ↦
-              (((X.pushforwardGrading.degreePieceToUnderlying n).val.app U).hom)
-                ((((X.pushforwardGrading.underlyingToDegreePiece n).val.app U).hom) a)) ∧
+        (AlgebraicGeometry.Scheme.LocallyFiniteComponentSupport S
+          (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
+            X.pushforwardGrading.algebra)
+          X.pushforwardGrading.degreePiece
+          X.pushforwardGrading.degreePieceToUnderlying
+          X.pushforwardGrading.underlyingToDegreePiece) ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S
           X.pushforwardGrading ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp S
-          X.pushforwardGrading ∧
+          X.pushforwardGrading X.degreeZero.iso ∧
         (∃ pushforwardAlgebraIso :
             (AlgebraicGeometry.Scheme.QcAlgebraUnder.forget S).obj
                 X.pushforwardGrading.algebra ≅

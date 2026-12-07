@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.ReesAlgebra.BlowupChart.Localization
@@ -51,14 +45,32 @@ noncomputable def toFractionRing
 @[stacks 052M "affine blowup chart fraction-field injectivity"]
 theorem toFractionRing_injective
     (I : Ideal R) (a : NonzeroParameter I) :
-    Function.Injective (toFractionRing (K := K) I a) := sorry
+    Function.Injective (toFractionRing (K := K) I a) := by
+  change Function.Injective
+    ((Localization.mapToFractionRing K (Submonoid.powers (a : R))
+      (Localization.Away (a : R))
+      (powers_le_nonZeroDivisors_of_noZeroDivisors a.2)).toRingHom ∘
+      toLocalizationAway I a)
+  apply Function.Injective.comp _ (toLocalizationAway_injective I a)
+  apply (IsLocalization.lift_injective_iff _).mpr
+  intro x y
+  exact ⟨fun h => congrArg (algebraMap R K)
+      (IsLocalization.injective (Localization.Away a.1.1)
+        (powers_le_nonZeroDivisors_of_noZeroDivisors a.2) h),
+    fun h => congrArg (algebraMap R (Localization.Away a.1.1))
+      (IsFractionRing.injective R K h)⟩
 
 /-- The fraction-ring map agrees with the scalar map from the base ring. -/
 @[stacks 052M "affine blowup chart fraction-field scalar map", simp]
 theorem toFractionRing_algebraMap
     (I : Ideal R) (a : NonzeroParameter I) (r : R) :
     toFractionRing (K := K) I a (AffineBlowupChart.algebraMap I a r) =
-      algebraMap R K r := sorry
+      algebraMap R K r := by
+  change Localization.mapToFractionRing K (Submonoid.powers (a : R))
+    (Localization.Away (a : R)) (powers_le_nonZeroDivisors_of_noZeroDivisors a.2)
+    (toLocalizationAway I a (AffineBlowupChart.algebraMap I a r)) = _
+  rw [toLocalizationAway_algebraMap]
+  exact AlgHom.commutes _ r
 
 /-- The fraction-ring map can be used as an `R`-algebra homomorphism when scalar compatibility is
 needed explicitly.  The RingHom owner remains available through `.toRingHom`. -/
@@ -87,7 +99,9 @@ noncomputable def toFractionSubalgebra
 @[stacks 052M "affine blowup chart fraction-subalgebra injectivity"]
 theorem toFractionSubalgebra_injective
     (I : Ideal R) (a : NonzeroParameter I) :
-    Function.Injective (toFractionSubalgebra (K := K) I a) := sorry
+    Function.Injective (toFractionSubalgebra (K := K) I a) := by
+  intro x y h
+  exact toFractionRing_injective I a (congrArg Subtype.val h)
 
 /-- The affine blowup chart is canonically equivalent, as an `R`-algebra, to its fraction
 subalgebra. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.BigQuasicoherent
@@ -27,12 +21,15 @@ universe u v w
 
 namespace AlgebraicGeometry.Scheme.AssociatedModule.BigQuasicoherent
 
-/-- Quasicoherent modules on a big standard site have colimits of every
-universe-compatible shape. -/
+/-- Quasicoherent modules on a big standard site have colimits of any shape
+for which colimits exist in the ambient category of sheaves of modules. -/
 theorem hasColimitsOfShape (S : Scheme.{u}) (τ : StandardTopology)
-    (J : Type v) [Category.{w} J] :
+    (J : Type v) [Category.{w} J]
+    [HasColimitsOfShape J (SheafOfModules.{u} (bigStructureSheaf τ S))] :
     HasColimitsOfShape J
       (SheafOfModules.isQuasicoherent
-        (bigStructureSheaf τ S)).FullSubcategory := sorry
+        (bigStructureSheaf τ S)).FullSubcategory := by
+  letI := closedUnderColimitsOfShape S τ J
+  exact hasColimitsOfShape_of_closedUnderColimits J _
 
 end AlgebraicGeometry.Scheme.AssociatedModule.BigQuasicoherent

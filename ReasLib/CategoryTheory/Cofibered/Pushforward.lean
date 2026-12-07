@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
@@ -60,27 +54,54 @@ def mk (target : F) (hom : x ⟶ target) (isStronglyCocartesian : p.IsStronglyCo
   ⟨Under.mk hom, isStronglyCocartesian⟩
 
 /-- The chosen arrow of a strongly cocartesian lift lies over the displayed base arrow. -/
-theorem isHomLift (l : StronglyCocartesianLift p f) : p.IsHomLift f l.hom := sorry
+theorem isHomLift (l : StronglyCocartesianLift p f) : p.IsHomLift f l.hom := by
+  letI := l.isStronglyCocartesian
+  infer_instance
 
 /-- The target of a strongly cocartesian lift lies over the codomain of its base arrow. -/
 @[simp]
-theorem targetObj (l : StronglyCocartesianLift p f) : p.obj l.target = V := sorry
+theorem targetObj (l : StronglyCocartesianLift p f) : p.obj l.target = V := by
+  letI := l.isHomLift
+  exact IsHomLift.codomain_eq p f l.hom
 
 /-- Convert a strongly cartesian lift of `p.op` along `f.op` into a strongly cocartesian lift of
 `p` along `f`. -/
 def ofOp (l : p.op.StronglyCartesianLift (f.op)) :
     StronglyCocartesianLift p f :=
-  mk l.source.unop l.hom.unop sorry
+  mk l.source.unop l.hom.unop (by
+    letI := l.isStronglyCartesian
+    have unopLift {R S : Cᵒᵖ} {a b : Fᵒᵖ} {g : R ⟶ S} {φ : a ⟶ b}
+        (h : p.op.IsHomLift g φ) : p.IsHomLift g.unop φ.unop :=
+      h.casesOn fun φ => IsHomLift.map (p := p) φ.unop
+    have opLift {R S : C} {a b : F} {g : R ⟶ S} {φ : a ⟶ b}
+        (h : p.IsHomLift g φ) : p.op.IsHomLift g.op φ.op :=
+      h.casesOn fun φ => IsHomLift.map (p := p.op) φ.op
+    refine
+      { toIsHomLift := unopLift (g := f.op) (φ := l.hom)
+          (@IsStronglyCartesian.toIsHomLift _ _ _ _ p.op _ _ _ _ f.op l.hom
+            l.isStronglyCartesian)
+        universal_property' := ?_ }
+    intro b' g φ' hφ'
+    have hOp : p.op.IsHomLift (g.op ≫ f.op) φ'.op := by
+      simpa only [op_comp] using opLift hφ'
+    obtain ⟨χ, hχ, huniq⟩ :=
+      @IsStronglyCartesian.universal_property' _ _ _ _ p.op _ _ _ _ f.op l.hom
+        l.isStronglyCartesian (Opposite.op b') g.op φ'.op hOp
+    refine ⟨χ.unop, ⟨unopLift hχ.1, congrArg Quiver.Hom.unop hχ.2⟩, ?_⟩
+    intro τ hτ
+    have ht : τ.op = χ := huniq τ.op
+      ⟨opLift hτ.1, congrArg Quiver.Hom.op hτ.2⟩
+    exact congrArg Quiver.Hom.unop ht)
 
 /-- The target of `ofOp l` is the unopposite of the cartesian source. -/
 @[simp]
 theorem ofOp_target (l : p.op.StronglyCartesianLift (f.op)) :
-    (ofOp l).target = l.source.unop := sorry
+    (ofOp l).target = l.source.unop := rfl
 
 /-- The arrow of `ofOp l` is the unopposite of the cartesian arrow. -/
 @[simp]
 theorem ofOp_hom (l : p.op.StronglyCartesianLift (f.op)) :
-    (ofOp l).hom = l.hom.unop := sorry
+    (ofOp l).hom = l.hom.unop := rfl
 
 /-- A cleavage of `p.op` supplies a strongly cocartesian pushforward of `x` along `f`. -/
 noncomputable def ofCleavage (χ : p.op.Cleavage) (f : p.obj x ⟶ V) :
@@ -89,12 +110,14 @@ noncomputable def ofCleavage (χ : p.op.Cleavage) (f : p.obj x ⟶ V) :
 
 /-- The pushforward selected by a cleavage is strongly cocartesian. -/
 theorem ofCleavage_isStronglyCocartesian (χ : p.op.Cleavage) (f : p.obj x ⟶ V) :
-    p.IsStronglyCocartesian f (ofCleavage χ f).hom := sorry
+    p.IsStronglyCocartesian f (ofCleavage χ f).hom :=
+  (ofCleavage χ f).property
 
 /-- A selected lift is strongly cocartesian over its displayed arrow and its target lies over
 the codomain of that arrow. -/
 theorem spec (lift : StronglyCocartesianLift p f) :
-    p.IsStronglyCocartesian f lift.hom ∧ p.obj lift.target = V := sorry
+    p.IsStronglyCocartesian f lift.hom ∧ p.obj lift.target = V :=
+  ⟨lift.property, lift.targetObj⟩
 
 end StronglyCocartesianLift
 
@@ -111,7 +134,7 @@ noncomputable def cleavageOp (p : F ⥤ C) [IsFibered.InGroupoids p.op] : p.op.C
 
 /-- A functor cofibered in groupoids admits some choice of pushforwards. -/
 theorem nonempty_cleavage_op (p : F ⥤ C) [IsFibered.InGroupoids p.op] :
-    Nonempty p.op.Cleavage := sorry
+    Nonempty p.op.Cleavage := ⟨cleavageOp p⟩
 
 /-- A pushforward of `x` along `f` is a morphism of `F` lying over `f`. Any two such lifts
 through a cofibered-in-groupoids projection differ by a unique vertical isomorphism. -/
@@ -120,7 +143,25 @@ theorem pushforward_unique
     {U V : C} {x y y' : F} (f : U ⟶ V)
     (φ : x ⟶ y) (ψ : x ⟶ y')
     [p.IsHomLift f φ] [p.IsHomLift f ψ] :
-    ∃! τ : y ⟶ y', p.IsHomLift (𝟙 V) τ ∧ φ ≫ τ = ψ ∧ IsIso τ := sorry
+    ∃! τ : y ⟶ y', p.IsHomLift (𝟙 V) τ ∧ φ ≫ τ = ψ ∧ IsIso τ := by
+  have allCocartesian {U V : C} {a b : F} (g : U ⟶ V) (α : a ⟶ b)
+      [p.IsHomLift g α] : p.IsCocartesian g α := by
+    subst_hom_lift p g α
+    let l : p.op.StronglyCartesianLift (p.op.map α.op) :=
+      ⟨_, α.op, inferInstance⟩
+    letI : p.IsStronglyCocartesian (p.map α) α :=
+      (StronglyCocartesianLift.ofOp l).property
+    infer_instance
+  letI := allCocartesian f φ
+  letI := allCocartesian f ψ
+  let e := IsCocartesian.codomainUniqueUpToIso p f φ ψ
+  refine ⟨IsCocartesian.map p f φ ψ,
+    ⟨inferInstance, IsCocartesian.fac p f φ ψ, ?_⟩, ?_⟩
+  · change IsIso e.hom
+    infer_instance
+  · intro τ hτ
+    letI := hτ.1
+    exact IsCocartesian.map_uniq p f φ ψ τ hτ.2.1
 
 /-- Two chosen strongly cocartesian lifts of the same base arrow differ by a unique vertical
 isomorphism. -/
@@ -129,7 +170,10 @@ theorem StronglyCocartesianLift.unique
     {x : F} {V : C} {f : p.obj x ⟶ V}
     (l₁ l₂ : StronglyCocartesianLift p f) :
     ∃! τ : l₁.target ⟶ l₂.target,
-      p.IsHomLift (𝟙 V) τ ∧ l₁.hom ≫ τ = l₂.hom ∧ IsIso τ := sorry
+      p.IsHomLift (𝟙 V) τ ∧ l₁.hom ≫ τ = l₂.hom ∧ IsIso τ := by
+  letI := l₁.isHomLift
+  letI := l₂.isHomLift
+  exact pushforward_unique f l₁.hom l₂.hom
 
 end Functor
 

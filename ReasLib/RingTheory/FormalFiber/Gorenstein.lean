@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.FormalFiber.PRing
@@ -24,12 +18,13 @@ universe u
 namespace CategoryTheory.DerivedCategory.IsDualizingComplex
 
 /-- A dualizing complex over a Noetherian local commutative ring forces all formal fibers of
-the ring to be Gorenstein. -/
+the ring to be Gorenstein. The closed presentation identifies the unit with `A[0]` and the
+internal Hom with canonical module `RHom`. -/
 theorem formalFibersGorenstein
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsDualizingComplex H) :
+    (C : CanonicalClosedPresentation (A := A))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsCanonicalDualizingComplex C) :
     FieldAlgebraProperty.HoldsOnFormalFibers
       (fun _ R ↦ IsGorensteinRing R) A := sorry
 

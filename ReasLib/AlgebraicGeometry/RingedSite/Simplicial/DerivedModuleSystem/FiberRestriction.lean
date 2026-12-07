@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Simplicial.FiberCartesian
@@ -29,6 +23,7 @@ variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]
 variable (O : Sheaf (topology F J) RingCat.{w})
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
@@ -103,8 +98,13 @@ theorem toDerivedModuleSystem_isCartesian
 theorem toDerivedModuleSystem_isCartesian_iff
     (K : Hom.ModuleDerived.{w} (fiberTotalRingedSite F J O)) :
     RingedSite.Simplicial.DerivedModuleSystem.IsCartesian (toDerivedModuleSystem F J O K) ↔
-      ModuleDerived.IsCartesian F J O K :=
-  ⟨fun h ↦ ⟨h⟩, fun h ↦ h.isIso_transition⟩
+      ModuleDerived.IsCartesian F J O K := by
+  rw [ModuleDerived.isCartesian_iff]
+  change (∀ {m n : SimplexCategory} (φ : m ⟶ n),
+      IsIso (moduleDerivedTransition F J O φ K)) ↔
+    ∀ {m n : SimplexCategory} (φ : m ⟶ n),
+      IsIso (moduleDerivedTransition F J O φ K)
+  exact Iff.rfl
 
 /-- Derived restriction to the fibers is natural in a morphism of total derived modules. -/
 theorem toDerivedModuleSystemMap_naturality

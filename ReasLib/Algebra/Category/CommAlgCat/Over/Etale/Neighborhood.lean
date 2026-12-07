@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommAlgCat.Over.Etale
@@ -44,7 +38,10 @@ point. -/
 theorem selectedPoint_over
     {R : Type u} [CommRing R] (p : PrimeSpectrum R)
     (A : category R p.asIdeal.ResidueField) :
-    p.asIdeal = Ideal.comap (algebraMap R A.obj.left) (selectedPoint p A).asIdeal := sorry
+    p.asIdeal = Ideal.comap (algebraMap R A.obj.left) (selectedPoint p A).asIdeal := by
+  ext r
+  change r ∈ p.asIdeal ↔ A.obj.hom.hom (algebraMap R A.obj.left r) = 0
+  rw [A.obj.hom.hom.commutes, Ideal.algebraMap_residueField_eq_zero]
 
 /-- The selected point has the same residue field as the base point. -/
 @[stacks 04GV "residue-field bijectivity of a pointed etale algebra"]
@@ -53,7 +50,78 @@ theorem selectedPoint_residueField_bijective
     (A : category R p.asIdeal.ResidueField) :
     Function.Bijective
       (Ideal.ResidueField.map p.asIdeal (selectedPoint p A).asIdeal
-        (algebraMap R A.obj.left) (selectedPoint_over p A)) := sorry
+        (algebraMap R A.obj.left) (selectedPoint_over p A)) := by
+  let q := (selectedPoint p A).asIdeal
+  let f := Ideal.ResidueField.map p.asIdeal q
+    (algebraMap R A.obj.left) (selectedPoint_over p A)
+  let g : q.ResidueField →+* p.asIdeal.ResidueField :=
+    Ideal.ResidueField.lift q A.obj.hom.hom.toRingHom le_rfl (by
+      intro a ha
+      exact isUnit_iff_ne_zero.mpr ha)
+  have hgf : g.comp f = RingHom.id _ := by
+    apply Ideal.ResidueField.ringHom_ext
+    ext r
+    simp [g, f, A.obj.hom.hom.commutes]
+  have hfg : f.comp g = RingHom.id _ := by
+    apply RingHom.ext
+    intro a
+    apply RingHom.injective g
+    exact congrArg (fun k : p.asIdeal.ResidueField →+* p.asIdeal.ResidueField => k (g a)) hgf
+  exact ⟨RingHom.injective f, fun a => ⟨g a, congrArg (fun k : q.ResidueField →+* q.ResidueField => k a) hfg⟩⟩
+
+/-- Pointed algebra arrows are determined by their values on the source ring. -/
+theorem pointedHom_ext
+    {R : Type u} [CommRing R] (p : PrimeSpectrum R)
+    {A C : category R p.asIdeal.ResidueField} {f g : A ⟶ C}
+    (h : ∀ a : A.obj.left, f.hom.left.hom a = g.hom.left.hom a) : f = g := by
+  apply CategoryTheory.ObjectProperty.hom_ext
+  apply CategoryTheory.Over.OverMorphism.ext
+  apply CommAlgCat.hom_ext
+  exact AlgHom.ext h
+
+/-- A map to the base residue field is determined by its selected prime and
+its scalar compatibility. -/
+theorem pointMap_ext
+    {R : Type u} [CommRing R] (p : PrimeSpectrum R)
+    (A : category R p.asIdeal.ResidueField)
+    (g : A.obj.left →ₐ[R] p.asIdeal.ResidueField)
+    (hker : RingHom.ker g.toRingHom = (selectedPoint p A).asIdeal) :
+    g = A.obj.hom.hom := by
+  let q := (selectedPoint p A).asIdeal
+  let f := Ideal.ResidueField.map p.asIdeal q
+    (algebraMap R A.obj.left) (selectedPoint_over p A)
+  let g₁ : q.ResidueField →+* p.asIdeal.ResidueField :=
+    Ideal.ResidueField.lift q A.obj.hom.hom.toRingHom le_rfl (by
+      intro a ha
+      exact isUnit_iff_ne_zero.mpr ha)
+  let g₂ : q.ResidueField →+* p.asIdeal.ResidueField :=
+    Ideal.ResidueField.lift q g.toRingHom hker.symm.le (by
+      intro a ha
+      apply isUnit_iff_ne_zero.mpr
+      intro hz
+      apply ha
+      change a ∈ (selectedPoint p A).asIdeal
+      rw [← hker]
+      exact hz)
+  have h₁ : g₁.comp f = RingHom.id _ := by
+    apply Ideal.ResidueField.ringHom_ext
+    ext r
+    simp [g₁, f, A.obj.hom.hom.commutes]
+  have h₂ : g₂.comp f = RingHom.id _ := by
+    apply Ideal.ResidueField.ringHom_ext
+    ext r
+    simp [g₂, f, g.commutes]
+  have he : g₁ = g₂ := by
+    apply RingHom.ext
+    intro z
+    obtain ⟨w, rfl⟩ := (selectedPoint_residueField_bijective p A).surjective z
+    exact (congrArg (fun h : p.asIdeal.ResidueField →+* p.asIdeal.ResidueField => h w) h₁).trans
+      (congrArg (fun h : p.asIdeal.ResidueField →+* p.asIdeal.ResidueField => h w) h₂).symm
+  apply AlgHom.ext
+  intro a
+  have h := congrArg (fun k : q.ResidueField →+* p.asIdeal.ResidueField =>
+    k (algebraMap A.obj.left q.ResidueField a)) he
+  simpa [g₁, g₂] using h.symm
 
 /-- Convert a pointed etale over-object into the canonical bundled
 neighborhood owner. -/
@@ -72,14 +140,14 @@ noncomputable def toNeighborhood
 theorem toNeighborhood_carrier
     {R : Type u} [CommRing R] (p : PrimeSpectrum R)
     (A : category R p.asIdeal.ResidueField) :
-    (toNeighborhood p A).carrier = A.obj.left := sorry
+    (toNeighborhood p A).carrier = A.obj.left := rfl
 
 /-- The bridge preserves the selected point by construction. -/
 @[simp, stacks 04GV "point of a pointed etale neighborhood"]
 theorem toNeighborhood_selectedPoint
     {R : Type u} [CommRing R] (p : PrimeSpectrum R)
     (A : category R p.asIdeal.ResidueField) :
-    (toNeighborhood p A).point = selectedPoint p A := sorry
+    (toNeighborhood p A).point = selectedPoint p A := rfl
 
 /-- The carrier and selected point of the bridge are its defining data. -/
 @[stacks 04GV "specification of a pointed etale neighborhood"]
@@ -87,7 +155,7 @@ theorem toNeighborhood_spec
     {R : Type u} [CommRing R] (p : PrimeSpectrum R)
     (A : category R p.asIdeal.ResidueField) :
     (toNeighborhood p A).carrier = A.obj.left ∧
-      (toNeighborhood p A).point = selectedPoint p A := sorry
+      (toNeighborhood p A).point = selectedPoint p A := ⟨rfl, rfl⟩
 
 end CommAlgCat.Over.Etale
 

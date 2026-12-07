@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.FiniteType
@@ -58,10 +52,11 @@ end AffineBlowupChart.BaseChange
 
 namespace AffineBlowupChart.Valuation
 
-/-- Lemma 15.26.2: for every valuation subring of the fraction field dominating a local domain,
-some affine blowup approximation makes the strict-transform algebra flat and finitely presented
-over the source chart, and makes the strict-transform module flat over the source chart and
-finitely presented over that algebra. -/
+/-- Lemma 15.26.2: for every valuation subring of the fraction field dominating a local domain
+with nonzero maximal ideal, some affine blowup approximation makes the strict-transform algebra
+flat and finitely presented over the source chart, and makes the strict-transform module flat over
+the source chart and finitely presented over that algebra. The nonzero-maximal-ideal condition
+excludes the field boundary case, where a nonzero parameter cannot lie in the center. -/
 @[stacks 053I "Lemma 15.26.2"]
 theorem existsFlatFinitelyPresentedStrictTransforms
     {R : Type u} [CommRing R] [IsDomain R] [IsLocalRing R]
@@ -69,7 +64,8 @@ theorem existsFlatFinitelyPresentedStrictTransforms
     {S : Type w} [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
     {M : Type x} [AddCommGroup M] [Module S M] [Module.Finite S M]
     (A : ValuationSubring K)
-    (hA : LocalSubring.range (algebraMap R K) ≤ A.toLocalSubring) :
+    (hA : LocalSubring.range (algebraMap R K) ≤ A.toLocalSubring)
+    (hm : IsLocalRing.maximalIdeal R ≠ ⊥) :
     ∃ (I : Ideal R) (a : AffineBlowupChart.NonzeroParameter I),
       let R' := R[I / a.1]
       let J : Ideal S := Ideal.map (algebraMap R S) I

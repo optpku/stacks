@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -48,7 +42,7 @@ theorem forallSmoothSpaceFiniteComponents_iff {S : Scheme.{u}} (X : GroupoidsOve
     forallSmoothSpaceFiniteComponents X ↔
       ∀ (Y : AlgebraicSpace S) (p : Y.toGroupoids ⟶ X),
         Groupoids.Hom.Smooth p →
-          AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens Y := sorry
+          AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens Y := Iff.rfl
 
 namespace forallSmoothSpaceFiniteComponents
 
@@ -58,7 +52,7 @@ opens. -/
 theorem spec {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (h : forallSmoothSpaceFiniteComponents X) {Y : AlgebraicSpace S}
     (p : Y.toGroupoids ⟶ X) (hp : Groupoids.Hom.Smooth p) :
-    AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens Y := sorry
+    AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens Y := h Y p hp
 
 end forallSmoothSpaceFiniteComponents
 
@@ -68,7 +62,13 @@ theorem forallSmoothSpaceFiniteComponents_iff_forallSmoothSpace {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] :
     forallSmoothSpaceFiniteComponents X ↔
       forallSmoothSpace
-        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := sorry
+        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := by
+  constructor
+  · intro h Y p hp
+    rcases h Y p hp with ⟨hcover⟩
+    exact hcover
+  · intro h Y p hp
+    exact ⟨h Y p hp⟩
 
 /-- Every quasi-compact algebraic stack smooth over `X` has finitely many irreducible
 components on its space of points. -/
@@ -87,7 +87,16 @@ theorem finiteIrreducibleComponentsOnSmoothCompact_iff {S : Scheme.{u}}
       ∀ (Y : GroupoidsOver S) [AlgebraicStack Y] (f : Y ⟶ X),
         IsQuasiCompact Y → Smooth f →
           ∀ (τ : TopologicalSpace (Points Y)),
-            IsPointsTopology Y τ → (@irreducibleComponents (Points Y) τ).Finite := sorry
+            IsPointsTopology Y τ → (@irreducibleComponents (Points Y) τ).Finite := by
+  constructor
+  · intro h Y _ f hY hf τ hτ
+    have he : instTopologicalSpacePoints Y = τ :=
+      isPointsTopology_unique (isPointsTopology_pointsTopology Y) hτ
+    exact (congrArg (fun t : TopologicalSpace (Points Y) ↦
+      (@irreducibleComponents (Points Y) t).Finite) he).mp (h f hY hf)
+  · intro h Y _ f hY hf
+    exact h Y f hY hf (instTopologicalSpacePoints Y)
+      (isPointsTopology_pointsTopology Y)
 
 namespace finiteIrreducibleComponentsOnSmoothCompact
 
@@ -99,7 +108,8 @@ theorem spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     (h : finiteIrreducibleComponentsOnSmoothCompact X)
     (hY : IsQuasiCompact Y) (hf : Smooth f)
     {τ : TopologicalSpace (Points Y)} (hτ : IsPointsTopology Y τ) :
-    (@irreducibleComponents (Points Y) τ).Finite := sorry
+    (@irreducibleComponents (Points Y) τ).Finite := by
+  exact (finiteIrreducibleComponentsOnSmoothCompact_iff X).mp h Y f hY hf τ hτ
 
 end finiteIrreducibleComponentsOnSmoothCompact
 
@@ -122,14 +132,15 @@ admits a surjective smooth scheme atlas from a scheme with that property. -/
 theorem spec {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
     [HasFiniteIrreducibleComponentsOnCompactOpens X] :
     existsSurjectiveSmooth
-      (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := sorry
+      (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X :=
+  HasFiniteIrreducibleComponentsOnCompactOpens.exists_finiteComponents_smoothCover
 
 /-- A surjective smooth scheme atlas from a scheme with finitely many irreducible
 components on compact opens witnesses the algebraic-stack property. -/
 theorem of {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (h : existsSurjectiveSmooth
       (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X) :
-    HasFiniteIrreducibleComponentsOnCompactOpens X := sorry
+    HasFiniteIrreducibleComponentsOnCompactOpens X := ⟨h⟩
 
 /-- An algebraic stack has finitely many irreducible components on compact opens if
 and only if every smooth morphism from a scheme has that property on the source. -/
@@ -137,7 +148,12 @@ theorem iff_forallSmooth {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] :
     HasFiniteIrreducibleComponentsOnCompactOpens X ↔
       forallSmooth
-        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := sorry
+        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := by
+  constructor
+  · rintro ⟨h⟩
+    exact (existsSurjectiveSmooth_iff_forallSmooth _ X).mp h
+  · intro h
+    exact ⟨(existsSurjectiveSmooth_iff_forallSmooth _ X).mpr h⟩
 
 /-- An algebraic stack has finitely many irreducible components on compact opens if
 and only if every algebraic space smooth over it has finitely many irreducible
@@ -145,7 +161,14 @@ components on compact opens. -/
 theorem iff_forallSmoothSpaceFiniteComponents {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] :
     HasFiniteIrreducibleComponentsOnCompactOpens X ↔
-      forallSmoothSpaceFiniteComponents X := sorry
+      forallSmoothSpaceFiniteComponents X := by
+  constructor
+  · rintro ⟨h⟩
+    exact (forallSmoothSpaceFiniteComponents_iff_forallSmoothSpace X).mpr
+      ((hasSmoothLocal_iff_forallSmoothSpace _ X).mp h)
+  · intro h
+    exact ⟨(hasSmoothLocal_iff_forallSmoothSpace _ X).mpr
+      ((forallSmoothSpaceFiniteComponents_iff_forallSmoothSpace X).mp h)⟩
 
 /-- An algebraic stack has finitely many irreducible components on compact opens if
 and only if every quasi-compact algebraic stack smooth over it has finitely many
@@ -161,7 +184,13 @@ theorem iff_hasSmoothLocal {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] :
     HasFiniteIrreducibleComponentsOnCompactOpens X ↔
       hasSmoothLocal
-        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := sorry
+        (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X := by
+  constructor
+  · intro h
+    rcases h with ⟨hcover⟩
+    exact hcover
+  · intro h
+    exact ⟨h⟩
 
 /-- For an algebraic stack, the existence of a surjective smooth scheme atlas with
 finitely many irreducible components on compact opens is equivalent to the same
@@ -175,7 +204,16 @@ theorem tfae {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X] :
         forallSmooth
           (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) X,
         forallSmoothSpaceFiniteComponents X,
-        finiteIrreducibleComponentsOnSmoothCompact X] := sorry
+        finiteIrreducibleComponentsOnSmoothCompact X] := by
+  apply List.tfae_of_forall (HasFiniteIrreducibleComponentsOnCompactOpens X)
+  intro p hp
+  simp only [List.mem_cons] at hp
+  rcases hp with rfl | rfl | rfl | rfl | h
+  · exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.exists_finiteComponents_smoothCover⟩
+  · exact (iff_forallSmooth X).symm
+  · exact (iff_forallSmoothSpaceFiniteComponents X).symm
+  · exact (iff_finiteIrreducibleComponentsOnSmoothCompact X).symm
+  · cases h
 
 end HasFiniteIrreducibleComponentsOnCompactOpens
 
@@ -192,6 +230,10 @@ viewed as an algebraic stack, has that property. -/
 instance instHasFiniteIrreducibleComponentsOnCompactOpens_toGroupoids
     {S : Scheme.{u}} (F : AlgebraicSpace S)
     [AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens F] :
-    HasFiniteIrreducibleComponentsOnCompactOpens F.toGroupoids := sorry
+    HasFiniteIrreducibleComponentsOnCompactOpens F.toGroupoids where
+  exists_finiteComponents_smoothCover :=
+    (existsSurjectiveSmooth_toGroupoids
+      (fun U : Scheme.{u} ↦ Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U) F).mpr
+      (AlgebraicSpace.HasFiniteIrreducibleComponentsOnCompactOpens.spec F)
 
 end AlgebraicGeometry.AlgebraicStack

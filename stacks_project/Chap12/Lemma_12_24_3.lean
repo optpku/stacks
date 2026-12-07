@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.PageOne
@@ -27,7 +21,7 @@ variable {K : FilteredComplex C} {E : CohomologicalSpectralSequence C 0}
 variable (A : FilteredComplex.Association K E) (hK hK' : K.RaisesFiltration)
 variable (p q n n' : ℤ)
 
-#check FilteredObject.Hom.RaisesFiltrationBy
+#check DecreasingFilteredObject.Hom.RaisesFiltrationBy
 
 #check FilteredComplex.Differential.RaisesFiltrationBy
 

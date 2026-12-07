@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import stacks_project.Chap59.Lemma_59_83_4_Statements
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Curve.Torsion
 public import stacks_project.Chap59.Theorem_59_82_7_Gabber_Restrict
 public import stacks_project.Chap59.Lemma_59_80_9_Pullback
 public import ReasLib.CategoryTheory.Sites.LocallyConstant.Finite

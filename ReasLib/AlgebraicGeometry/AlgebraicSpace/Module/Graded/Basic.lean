@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Graded.Pullback
 
 /-! # Graded modules and local finite homogeneous generation on algebraic spaces -/
@@ -28,6 +23,212 @@ universe u
 namespace AlgebraicGeometry.AlgebraicSpace.Modules
 
 variable {S : Scheme.{u}}
+
+namespace PullbackTilde.OXGradedAlgebra
+
+open scoped TensorProduct
+open CategoryTheory.MonoidalCategory
+
+variable {X : AlgebraicSpace S} {𝓑 : ℤ → X.Modules}
+
+/-- The original commutative ring of sections, with its original ring operations. -/
+local instance sectionCommRing (U : (smallEtaleSite X)ᵒᵖ) :
+    CommRing ((structureSheaf X).obj.obj U) :=
+  inferInstanceAs (CommRing Γ(U.unop.left.left, ⊤))
+
+/-- The sectionwise tensor product of the homogeneous pieces, using the original
+commutative structure presheaf of the small étale site. -/
+abbrev tensorPresheaf (𝓑 : ℤ → X.Modules) (n m : ℤ) :=
+  PresheafOfModules.Monoidal.tensorObj
+    (R := (smallEtaleToScheme X).op ⋙ Scheme.Γ) (𝓑 n).val (𝓑 m).val
+
+/-- The canonical map from the tensor of local homogeneous sections to their product.
+Its data is the tensor lift of the specified bilinear multiplication. -/
+def tensorMulLocal (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) :
+    (tensorPresheaf 𝓑 n m).obj U ⟶ (𝓑 (n + m)).val.obj U :=
+  ModuleCat.MonoidalCategory.tensorLift (alg.mul U n m)
+    (alg.mul_add U n m) (alg.smul_mul U n m)
+    (alg.add_mul U n m) (alg.mul_smul U n m)
+
+/-- The tensor lift computes to the original multiplication on pure tensors. -/
+@[simp]
+theorem tensorMulLocal_tmul (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 n).val.obj U) (b : (𝓑 m).val.obj U) :
+    alg.tensorMulLocal n m U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b) =
+      alg.mul U n m a b := rfl
+
+/-- A map out of a homogeneous tensor is determined by its multiplication formula. -/
+theorem tensorMulLocal_unique (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ)
+    (φ : (tensorPresheaf 𝓑 n m).obj U ⟶ (𝓑 (n + m)).val.obj U)
+    (hφ : ∀ (a : (𝓑 n).val.obj U) (b : (𝓑 m).val.obj U),
+      φ (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b) = alg.mul U n m a b) :
+    φ = alg.tensorMulLocal n m U :=
+  ModuleCat.MonoidalCategory.tensor_ext hφ
+
+/-- Multiplication of homogeneous tensors commutes with every restriction.
+This is an equality of maps, hence applies to arbitrary tensors. -/
+theorem tensorMulLocal_naturality (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    {U V : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V) :
+    (tensorPresheaf 𝓑 n m).map i ≫
+        (ModuleCat.restrictScalars ((structureSheaf X).obj.map i).hom).map
+          (alg.tensorMulLocal n m V) =
+      alg.tensorMulLocal n m U ≫ (𝓑 (n + m)).val.map i := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro a b
+  exact (alg.map_mul i n m a b).symm
+
+/-- The canonical multiplication morphism on the source tensor presheaf. -/
+def tensorMulPresheaf (alg : OXGradedAlgebra 𝓑) (n m : ℤ) :
+    tensorPresheaf 𝓑 n m ⟶ (𝓑 (n + m)).val where
+  app U := alg.tensorMulLocal n m U
+  naturality {U V} i := alg.tensorMulLocal_naturality n m i
+
+/-- The sheaf tensor product, presented as sheafification of the sectionwise tensor.
+No degreewise presentation isomorphism is used in this construction. -/
+abbrev tensorSource (𝓑 : ℤ → X.Modules) (n m : ℤ) : X.Modules :=
+  (PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)).obj
+    (tensorPresheaf 𝓑 n m)
+
+/-- Multiplication descends canonically to the sheaf tensor by the actual
+module-sheafification adjunction. -/
+def tensorMul (alg : OXGradedAlgebra 𝓑) (n m : ℤ) :
+    tensorSource 𝓑 n m ⟶ 𝓑 (n + m) :=
+  ((PresheafOfModules.sheafificationAdjunction.{u} (𝟙 (structureSheaf X).obj)).homEquiv
+    (tensorPresheaf 𝓑 n m) (𝓑 (n + m))).symm (alg.tensorMulPresheaf n m)
+
+/-- The descended morphism is characterized by its source presheaf multiplication. -/
+theorem tensorMul_fac (alg : OXGradedAlgebra 𝓑) (n m : ℤ) :
+    (PresheafOfModules.sheafificationAdjunction.{u} (𝟙 (structureSheaf X).obj)).homEquiv
+      (tensorPresheaf 𝓑 n m) (𝓑 (n + m)) (alg.tensorMul n m) =
+        alg.tensorMulPresheaf n m :=
+  Equiv.apply_symm_apply _ _
+
+/-- The canonical map from the tensor presheaf into the sheaf tensor. -/
+def tensorToSheaf (𝓑 : ℤ → X.Modules) (n m : ℤ) :
+    tensorPresheaf 𝓑 n m ⟶ (tensorSource 𝓑 n m).val :=
+  (PresheafOfModules.sheafificationAdjunction.{u} (𝟙 (structureSheaf X).obj)).unit.app
+    (tensorPresheaf 𝓑 n m)
+
+/-- The sheaf tensor multiplication has the original local product on generators. -/
+@[simp]
+theorem tensorMul_tmul (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 n).val.obj U) (b : (𝓑 m).val.obj U) :
+    (alg.tensorMul n m).val.app U
+      ((tensorToSheaf 𝓑 n m).app U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b)) =
+        alg.mul U n m a b := by
+  exact congrArg (fun φ ↦ φ.app U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b))
+    (alg.tensorMul_fac n m)
+
+/-- Associativity of tensor multiplication on the generating local sections.
+Together with tensor extensionality, this is the associativity law for the tensor maps. -/
+theorem tensorMulLocal_assoc (alg : OXGradedAlgebra 𝓑) (i j k : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 i).val.obj U)
+    (b : (𝓑 j).val.obj U) (c : (𝓑 k).val.obj U) :
+    HEq (alg.tensorMulLocal (i + j) k U
+      (alg.tensorMulLocal i j U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b) ⊗ₜ[_] c))
+      (alg.tensorMulLocal i (j + k) U
+        (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] alg.tensorMulLocal j k U (b ⊗ₜ[_] c))) :=
+  alg.mul_assoc U i j k a b c
+
+/-- Commutativity of tensor multiplication, with the canonical change of degree. -/
+theorem tensorMulLocal_comm (alg : OXGradedAlgebra 𝓑) (i j : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 i).val.obj U) (b : (𝓑 j).val.obj U) :
+    HEq (alg.tensorMulLocal i j U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] b))
+      (alg.tensorMulLocal j i U (b ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] a)) :=
+  alg.mul_comm U i j a b
+
+/-- Left unit law for the tensor multiplication. -/
+theorem tensorMulLocal_one_mul (alg : OXGradedAlgebra 𝓑) (n : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 n).val.obj U) :
+    HEq (alg.tensorMulLocal 0 n U (alg.one U ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] a)) a :=
+  alg.one_mul U n a
+
+/-- Right unit law for the tensor multiplication. -/
+theorem tensorMulLocal_mul_one (alg : OXGradedAlgebra 𝓑) (n : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 n).val.obj U) :
+    HEq (alg.tensorMulLocal n 0 U (a ⊗ₜ[((smallEtaleToScheme X).op ⋙ Scheme.Γ).obj U] alg.one U)) a :=
+  alg.mul_one U n a
+
+private theorem degreeCast_apply {n m : ℤ} (h : n = m)
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (𝓑 n).val.obj U) (b : (𝓑 m).val.obj U)
+    (hab : HEq a b) :
+    (eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) h)).hom a = b := by
+  cases h
+  exact eq_of_heq hab
+
+/-- The local unit morphism sends a scalar to its multiple of the unit section. -/
+def tensorUnitLocal (alg : OXGradedAlgebra 𝓑) (U : (smallEtaleSite X)ᵒᵖ) :
+    𝟙_ (ModuleCat ((structureSheaf X).obj.obj U)) ⟶ (𝓑 0).val.obj U :=
+  ModuleCat.ofHom
+    { toFun := fun r ↦ r • alg.one U
+      map_add' := fun r s ↦ add_smul r s (alg.one U)
+      map_smul' := fun r s ↦ SemigroupAction.mul_smul r s (alg.one U) }
+
+/-- The left unit diagram, as an equality of maps on the entire tensor product. -/
+theorem tensorMulLocal_left_unit_diagram (alg : OXGradedAlgebra 𝓑) (n : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) :
+    (alg.tensorUnitLocal U ⊗ₘ 𝟙 ((𝓑 n).val.obj U)) ≫
+        alg.tensorMulLocal 0 n U ≫
+        eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (zero_add n)) =
+      (λ_ ((𝓑 n).val.obj U)).hom := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro r a
+  change (eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (zero_add n))).hom
+    (alg.mul U 0 n (r • alg.one U) a) = r • a
+  rw [alg.smul_mul, map_smul]
+  rw [degreeCast_apply (zero_add n) U _ _ (alg.one_mul U n a)]
+
+/-- The right unit diagram, as an equality of maps on the entire tensor product. -/
+theorem tensorMulLocal_right_unit_diagram (alg : OXGradedAlgebra 𝓑) (n : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) :
+    (𝟙 ((𝓑 n).val.obj U) ⊗ₘ alg.tensorUnitLocal U) ≫
+        alg.tensorMulLocal n 0 U ≫
+        eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (add_zero n)) =
+      (ρ_ ((𝓑 n).val.obj U)).hom := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro a r
+  change (eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (add_zero n))).hom
+    (alg.mul U n 0 a (r • alg.one U)) = r • a
+  rw [alg.mul_smul, map_smul]
+  rw [degreeCast_apply (add_zero n) U _ _ (alg.mul_one U n a)]
+
+/-- The commutativity diagram for the local tensor maps, on all tensors. -/
+theorem tensorMulLocal_comm_diagram (alg : OXGradedAlgebra 𝓑) (i j : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) :
+    alg.tensorMulLocal i j U ≫
+        eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (add_comm i j)) =
+      (β_ ((𝓑 i).val.obj U) ((𝓑 j).val.obj U)).hom ≫ alg.tensorMulLocal j i U := by
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro a b
+  exact degreeCast_apply (add_comm i j) U _ _ (alg.mul_comm U i j a b)
+
+/-- The associativity diagram for the local tensor maps, on all triple tensors. -/
+theorem tensorMulLocal_assoc_diagram (alg : OXGradedAlgebra 𝓑) (i j k : ℤ)
+    (U : (smallEtaleSite X)ᵒᵖ) :
+    (alg.tensorMulLocal i j U ▷ (𝓑 k).val.obj U) ≫
+        alg.tensorMulLocal (i + j) k U ≫
+        eqToHom (congrArg (fun d ↦ (𝓑 d).val.obj U) (add_assoc i j k)) =
+      (α_ ((𝓑 i).val.obj U) ((𝓑 j).val.obj U) ((𝓑 k).val.obj U)).hom ≫
+        ((𝓑 i).val.obj U ◁ alg.tensorMulLocal j k U) ≫
+        alg.tensorMulLocal i (j + k) U := by
+  apply ModuleCat.MonoidalCategory.tensor_ext₃'
+  intro a b c
+  exact degreeCast_apply (add_assoc i j k) U _ _ (alg.mul_assoc U i j k a b c)
+
+/-- The descended multiplication is the unique sheaf morphism with the specified
+source-level multiplication formula. -/
+theorem tensorMul_unique (alg : OXGradedAlgebra 𝓑) (n m : ℤ)
+    (φ : tensorSource 𝓑 n m ⟶ 𝓑 (n + m))
+    (hφ : (PresheafOfModules.sheafificationAdjunction.{u}
+      (𝟙 (structureSheaf X).obj)).homEquiv _ _ φ = alg.tensorMulPresheaf n m) :
+    φ = alg.tensorMul n m := by
+  apply ((PresheafOfModules.sheafificationAdjunction.{u}
+    (𝟙 (structureSheaf X).obj)).homEquiv _ _).injective
+  exact hφ.trans (alg.tensorMul_fac n m).symm
+
+end PullbackTilde.OXGradedAlgebra
 
 /-- A graded module over a degreewise `𝒪_X`-algebra on an algebraic space, given by a
 degreewise family of coefficient modules and an `𝒪_X`-linear restriction-compatible action. -/

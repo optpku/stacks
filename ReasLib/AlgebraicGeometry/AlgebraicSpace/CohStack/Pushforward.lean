@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Groupoids
@@ -51,7 +45,7 @@ theorem Obj.pushforward_σ (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [Separated (π ≫ y)] [FinitePresentation (π ≫ y)] [Separated y]
     [FinitePresentation y] (x : Obj (π ≫ y)) :
     (Obj.pushforward π y x).σ = x.σ :=
-  sorry
+  rfl
 
 /-- Objectwise pushforward applies `π_{T,*}` to the module on the fibre. -/
 theorem Obj.pushforward_module (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
@@ -59,7 +53,7 @@ theorem Obj.pushforward_module (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [FinitePresentation y] (x : Obj (π ≫ y)) :
     (Obj.pushforward π y x).module =
       (Modules.pushforward (fiberComparison π y x.σ)).obj x.module :=
-  sorry
+  rfl
 
 /-- The pushed module remains of finite presentation, flat over the test scheme,
 and with proper support. -/
@@ -70,7 +64,8 @@ theorem Obj.pushforward_spec (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
       flatOver (Obj.pushforward π y x).module (fiberToBase y x.σ) ∧
       Modules.HasProperSupportOver (fiberToBase y x.σ)
         (Obj.pushforward π y x).module :=
-  sorry
+  ⟨(Obj.pushforward π y x).isFinitePresentation,
+    (Obj.pushforward π y x).isFlat, (Obj.pushforward π y x).hasProperSupport⟩
 
 /-- Forward base-change comparison
 `(Y_{T'} → Y_T)^* π_{T,*} F ⟶ π_{T',*} (X_{T'} → X_T)^* F`. -/
@@ -114,7 +109,7 @@ theorem fiberPushforwardBaseChangeIso_hom (π : X ⟶ Y) (y : Y ⟶ B)
     {σ : SchemesOver B} (h : σ ⟶ x.σ) :
     (fiberPushforwardBaseChangeIso π y x h).hom =
       fiberPushforwardBaseChangeHom π y h x.module :=
-  sorry
+  rfl
 
 /-- The morphism of `CohStack` objects induced by a fibrewise pushforward of
 the module isomorphism along `π_{T,*}`. -/
@@ -142,21 +137,21 @@ theorem mapFunctor_p (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [Separated (π ≫ y)] [FinitePresentation (π ≫ y)] [Separated y]
     [FinitePresentation y] :
     mapFunctor π y ⋙ p y = p (π ≫ y) :=
-  sorry
+  rfl
 
 /-- Objectwise, `mapFunctor` is `Obj.pushforward`. -/
 theorem mapFunctor_obj (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [Separated (π ≫ y)] [FinitePresentation (π ≫ y)] [Separated y]
     [FinitePresentation y] (x : CohStack (π ≫ y)) :
     (mapFunctor π y).obj x = Obj.pushforward π y x :=
-  sorry
+  rfl
 
 /-- `mapFunctor` preserves the underlying test scheme. -/
 theorem mapFunctor_obj_σ (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [Separated (π ≫ y)] [FinitePresentation (π ≫ y)] [Separated y]
     [FinitePresentation y] (x : CohStack (π ≫ y)) :
     ((mapFunctor π y).obj x).σ = x.σ :=
-  sorry
+  rfl
 
 /-- `mapFunctor` sends a module `F` on `X_T` to `π_{T,*} F` on `Y_T`. -/
 theorem mapFunctor_obj_module (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
@@ -164,7 +159,7 @@ theorem mapFunctor_obj_module (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [FinitePresentation y] (x : CohStack (π ≫ y)) :
     ((mapFunctor π y).obj x).module =
       (Modules.pushforward (fiberComparison π y x.σ)).obj x.module :=
-  sorry
+  rfl
 
 /-- If `π : X ⟶ Y` is a quasi-finite morphism of algebraic spaces
 which are separated and of finite presentation over an algebraic space `B`, then
@@ -183,13 +178,13 @@ theorem map.toBasedFunctor (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [FinitePresentation y] :
     FiberedCategoryOver.Groupoids.toBasedFunctor (map π y) =
       BasedFunctor.ofFunctor (mapFunctor π y) (mapFunctor_p π y) :=
-  sorry
+  rfl
 
 /-- The induced morphism of stacks lies strictly over `Over S`. -/
 theorem map_p (π : X ⟶ Y) (y : Y ⟶ B) [QuasiFinite π]
     [Separated (π ≫ y)] [FinitePresentation (π ≫ y)] [Separated y]
     [FinitePresentation y] :
     FiberedCategoryOver.Groupoids.toFunctor (map π y) ⋙ p y = p (π ≫ y) :=
-  sorry
+  FiberedCategoryOver.Groupoids.comm (map π y)
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

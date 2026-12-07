@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.GeometricPoint.Map
@@ -34,17 +28,21 @@ noncomputable abbrev finiteFiber {X : Scheme.{u}} (xbar : GeometricPoint X) :
 noncomputable def finiteFiberBaseChangeIso [ConnectedSpace X] [ConnectedSpace Y]
     (f : X ⟶ Y) (xbar : GeometricPoint X) :
     Scheme.finiteEtaleBaseChange f ⋙ finiteFiber xbar ≅ finiteFiber (map xbar f) :=
-  NatIso.ofComponents (fun V ↦
-    FintypeCat.equivEquivIso <|
-      ((Over.mapPullbackAdj f).homEquiv (Over.mk xbar.hom) (Over.mk V.hom)).symm)
-    (fun _ ↦ sorry)
+  Scheme.finiteEtaleLiftFiberBaseChangeIso f xbar.hom
+
+/-- The geometric-point facade retains the specified common comparison. -/
+theorem finiteFiberBaseChangeIso_eq_lifts [ConnectedSpace X] [ConnectedSpace Y]
+    (f : X ⟶ Y) (xbar : GeometricPoint X) :
+    finiteFiberBaseChangeIso f xbar =
+      Scheme.finiteEtaleLiftFiberBaseChangeIso f xbar.hom := rfl
 
 /-- The fiber comparison sends a lift to its composite with the pullback projection. -/
 theorem finiteFiberBaseChangeIso_hom_apply [ConnectedSpace X] [ConnectedSpace Y]
     (f : X ⟶ Y) (xbar : GeometricPoint X) (V : Scheme.FiniteEtale Y)
     (a : (finiteFiber xbar).obj ((Scheme.finiteEtaleBaseChange f).obj V)) :
     ((finiteFiberBaseChangeIso f xbar).hom.app V a).left =
-      a.left ≫ CategoryTheory.Limits.pullback.fst V.hom f := sorry
+      a.left ≫ CategoryTheory.Limits.pullback.fst V.hom f :=
+  Scheme.finiteEtaleLiftFiberBaseChangeIso_hom_left f xbar.hom V a
 
 /-- The finite étale action functor associated with a geometric fiber. -/
 noncomputable abbrev fiberAction {X : Scheme.{u}} [ConnectedSpace X]

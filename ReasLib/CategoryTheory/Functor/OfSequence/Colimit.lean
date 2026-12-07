@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
@@ -15,6 +9,10 @@ public import Mathlib.CategoryTheory.Limits.HasLimits
 This file packages the common construction of a morphism out of the colimit of
 `Functor.ofSequence`.  It keeps the one-step compatibility condition as the
 input, matching the API of `NatTrans.ofSequence`.
+
+Source use: these generic cocone helpers support the skeletal-tower colimit of a simplicial
+object in an abelian category in Stacks Tag 0193. They do not assert that reconstruction
+or the injectivity of its transition maps.
 -/
 
 @[expose] public section
@@ -32,7 +30,6 @@ namespace ofSequence
 namespace constCocone
 
 /-- The cocone naturality condition for a compatible family on a sequential diagram. -/
-@[stacks 0193 "successor naturality for a sequential cocone"]
 theorem naturality
     {X : C} {B : ℕ → C} (u : ∀ n : ℕ, B n ⟶ B (n + 1))
     (φ : ∀ n : ℕ, B n ⟶ X) (hcompat : ∀ n : ℕ, u n ≫ φ (n + 1) = φ n)
@@ -43,7 +40,6 @@ theorem naturality
 end constCocone
 
 /-- The cocone over `Functor.ofSequence u` induced by compatible maps `φ n : B n ⟶ X`. -/
-@[stacks 0193 "cocone from compatible sequential maps"]
 noncomputable def constCocone
     {X : C} {B : ℕ → C} (u : ∀ n : ℕ, B n ⟶ B (n + 1))
     (φ : ∀ n : ℕ, B n ⟶ X) (hcompat : ∀ n : ℕ, u n ≫ φ (n + 1) = φ n) :
@@ -52,7 +48,6 @@ noncomputable def constCocone
     (NatTrans.ofSequence φ (constCocone.naturality u φ hcompat))
 
 /-- The universal map from the colimit of a sequential diagram induced by compatible stage maps. -/
-@[stacks 0193 "map from a sequential colimit"]
 noncomputable def colimitDesc
     {X : C} {B : ℕ → C} (u : ∀ n : ℕ, B n ⟶ B (n + 1))
     (φ : ∀ n : ℕ, B n ⟶ X) (hcompat : ∀ n : ℕ, u n ≫ φ (n + 1) = φ n)
@@ -63,7 +58,7 @@ noncomputable def colimitDesc
 namespace colimitDesc
 
 /-- The sequential colimit map restricts to `φ n` on the `n`-th colimit inclusion. -/
-@[reassoc, stacks 0193 "sequential colimit map on inclusions"]
+@[reassoc]
 theorem ι
     {X : C} {B : ℕ → C} (u : ∀ n : ℕ, B n ⟶ B (n + 1))
     (φ : ∀ n : ℕ, B n ⟶ X) (hcompat : ∀ n : ℕ, u n ≫ φ (n + 1) = φ n)
@@ -71,7 +66,6 @@ theorem ι
     colimit.ι (Functor.ofSequence u) n ≫ colimitDesc u φ hcompat = φ n := sorry
 
 /-- Maps out of sequential colimits are natural for maps of sequential diagrams and targets. -/
-@[stacks 0193 "naturality of sequential colimit maps"]
 theorem naturality
     {X Y : C} {B D : ℕ → C}
     (u : ∀ n : ℕ, B n ⟶ B (n + 1)) (v : ∀ n : ℕ, D n ⟶ D (n + 1))

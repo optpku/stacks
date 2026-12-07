@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
@@ -50,7 +44,7 @@ theorem stageGlobalSectionsFunctor_obj {Λ : Type u} [Preorder Λ] (D : Λ ⥤ O
     (i : Λ) :
     (stageGlobalSectionsFunctor D).obj (op i) =
       RingCat.of Γ((D.obj i).left, ⊤) :=
-  sorry
+  rfl
 
 /-- The morphism map of `stageGlobalSectionsFunctor D` is `appTop` of the stage
 transition. -/
@@ -58,7 +52,7 @@ theorem stageGlobalSectionsFunctor_map {Λ : Type u} [Preorder Λ] (D : Λ ⥤ O
     {i j : Λ} (f : i ⟶ j) :
     (stageGlobalSectionsFunctor D).map f.op =
       RingCat.ofHom (D.map f).left.appTop.hom :=
-  sorry
+  rfl
 
 /-- Inverse-limit ring of stage global sections of a diagram of schemes over
 `S`, as a limit in `RingCat`. -/
@@ -74,7 +68,7 @@ def stageLimitRing_π {Λ : Type u} [Preorder Λ] (D : Λ ⥤ Over S) (i : Λ) :
 /-- `stageLimitRing_π D i` is the limit projection at `op i`. -/
 theorem stageLimitRing_π_eq {Λ : Type u} [Preorder Λ] (D : Λ ⥤ Over S) (i : Λ) :
     stageLimitRing_π D i = limit.π (stageGlobalSectionsFunctor D) (op i) :=
-  sorry
+  rfl
 
 /-- The natural transformation of stage global-section diagrams induced by a
 morphism of diagrams `(F, τ)`, acting by `appTop` on each component. -/
@@ -84,7 +78,15 @@ def stageGlobalSectionsMap {Λ Μ : Type u} [Preorder Λ] [Preorder Μ]
   app i :=
     ((Over.forget S).op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat).map
       (τ.app i.unop).op
-  naturality := sorry
+  naturality := by
+    intro i j f
+    let H := (Over.forget S).op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat
+    change H.map ((F ⋙ E).map f.unop).op ≫ H.map (τ.app j.unop).op =
+      H.map (τ.app i.unop).op ≫ H.map (D.map f.unop).op
+    rw [← H.map_comp, ← H.map_comp]
+    apply congrArg H.map
+    apply Quiver.Hom.unop_inj
+    exact (τ.naturality f.unop).symm
 
 /-- The component of `stageGlobalSectionsMap F τ` at `op i` is `appTop` of
 `τ.app i`. -/
@@ -92,7 +94,7 @@ theorem stageGlobalSectionsMap_app {Λ Μ : Type u} [Preorder Λ] [Preorder Μ]
     {D : Λ ⥤ Over S} {E : Μ ⥤ Over S} (F : Λ ⥤ Μ) (τ : D ⟶ F ⋙ E) (i : Λ) :
     (stageGlobalSectionsMap F τ).app (op i) =
       RingCat.ofHom (τ.app i).left.appTop.hom :=
-  sorry
+  rfl
 
 /-- The morphism of inverse-limit rings induced by a morphism of diagrams
 `(F, τ)`. -/
@@ -109,7 +111,7 @@ theorem stageLimitRing.map_eq {Λ Μ : Type u} [Preorder Λ] [Preorder Μ]
     stageLimitRing.map F τ =
       limit.pre (stageGlobalSectionsFunctor E) F.op ≫
         limMap (stageGlobalSectionsMap F τ) :=
-  sorry
+  rfl
 
 /-- The value of a ring sheaf on the affine étale object `U_red`. -/
 abbrev structureSheafSections {X : (Over S)ᵒᵖ ⥤ Type u}
@@ -130,7 +132,7 @@ theorem structureSheafSections_obj {X : (Over S)ᵒᵖ ⥤ Type u}
       𝒪.obj.obj
         (op ((AlgebraicSpace.affineEtaleInclusion (reduction X)).obj
             ((ReductionData.toAffineEtale R.toReductionData).obj U))) :=
-  sorry
+  rfl
 
 /-- A colimit presentation of `X` by a diagram `D` of schemes over `S` is a
 cocone on the Yoneda embedding of `D` together with a comparison morphism to
@@ -172,7 +174,7 @@ theorem ColimitPresentation.spec {Λ : Type u} [Preorder Λ]
     Nonempty (IsColimit w.c) ∧
       Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) w.η ∧
         Presheaf.IsLocallyInjective (Scheme.fppfTopology.over S) w.η :=
-  sorry
+  ⟨⟨w.isColimit⟩, w.locallySurjective, w.locallyInjective⟩
 
 /-- Compatibility of a morphism of affine étale domains with a morphism of
 directed affine thickening presentations, relative to chosen colimit
@@ -217,8 +219,8 @@ theorem IsCompatiblePresentation.iff {X : (Over S)ᵒᵖ ⥤ Type u}
     IsCompatiblePresentation wU wV ψ F τ ↔
       ψ ≫ V.obj.hom = U.obj.hom ∧
         ∀ i, yoneda.map (τ.app i) ≫ wV.c.ι.app (F.obj i) ≫ wV.η =
-          wU.c.ι.app i ≫ wU.η ≫ ψ :=
-  sorry
+          wU.c.ι.app i ≫ wU.η ≫ ψ := by
+  exact ⟨fun h ↦ ⟨h.over, h.intertwines⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- A sheaf of rings on the small étale site of a formal algebraic space is
 a structure sheaf when its value on each `U_red` is the inverse-limit ring of
@@ -279,7 +281,7 @@ theorem IsStructureSheaf.spec {X : (Over S)ᵒᵖ ⥤ Type u}
                 ((ReductionData.toAffineEtale R.toReductionData).map f)).op ≫
             (η U D wU).hom =
             (η V D' wV).hom ≫ stageLimitRing.map F τ :=
-  sorry
+  h𝒪.sectionsLimit
 
 /-- An affine reduced scheme, viewed as a formal algebraic space, carries the
 ordinary étale structure sheaf of its reduction as a structure sheaf. -/

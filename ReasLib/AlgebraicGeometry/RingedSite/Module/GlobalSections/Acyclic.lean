@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Underlying
 public import ReasLib.CategoryTheory.Sites.Cohomology.Acyclic
+public import ReasLib.Algebra.Homology.HomologicalComplex.PreservesHomology
 
 /-!
 # Acyclic module sheaves and global sections
@@ -61,5 +56,24 @@ theorem rightAcyclicForObject (U : X) (F : ModuleCat.{z} X)
     Functor.RightAcyclic.Bounded (Underlying.sections.{z} X U) F := sorry
 
 end Object
+
+/-- Checking a map of section complexes after forgetting its module action loses
+no quasi-isomorphism information. This applies to unbounded complexes and, in
+particular, to the actual target replacement augmentation in Leray comparisons. -/
+theorem quasiIso_sections_iff (U : X.carrier)
+    {K L : CochainComplex (ModuleCat.{z} X) ℤ} (a : K ⟶ L) :
+    QuasiIso (((Underlying.sections.{z} X U).mapHomologicalComplex
+      (ComplexShape.up ℤ)).map a) ↔
+    QuasiIso (((SheafOfModules.evaluation.{z} X.structureSheaf (Opposite.op U)
+      ).mapHomologicalComplex (ComplexShape.up ℤ)).map a) := by
+  let G := sectionForget.{z} X U
+  letI : CategoryTheory.Limits.PreservesFiniteColimits G :=
+    { preservesFiniteColimits := fun J _ _ =>
+      _root_.ModuleCat.forget₂PreservesColimitsOfShape.{z, w, 0, 0}
+        (X.structureSheaf.obj.obj (Opposite.op U)) J }
+  letI : G.PreservesHomology := Functor.preservesHomologyOfExact G
+  exact HomologicalComplex.quasiIso_map_iff_of_preservesHomology
+    (((SheafOfModules.evaluation.{z} X.structureSheaf (Opposite.op U)
+      ).mapHomologicalComplex (ComplexShape.up ℤ)).map a) G
 
 end RingedSite.Hom.ModuleSections

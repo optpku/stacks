@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffine.DerivedHom
@@ -29,7 +23,7 @@ noncomputable section
 
 universe u
 
-namespace AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit.DerivedHom
+namespace AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit.DerivedHom
 
 variable {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
 variable {S : Scheme.{u}} {D : OrderDual I ⥤ AlgebraicSpace S}
@@ -42,7 +36,7 @@ canonical cocone of direct-stage derived Hom types is colimiting when the target
 quasi-coherent cohomology and either the source is perfect or the source is
 pseudo-coherent while the target has finite Tor dimension. -/
 theorem diagram_isColimit
-    (s : AlgebraicSpace.Limit.QcqsAffineLimit D)
+    (s : AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit D)
     (E₀ K₀ : ModuleDerived (D.obj (OrderDual.toDual s.base)))
     (hK₀qc : derivedQuasiCoherentModuleProperty
       (D.obj (OrderDual.toDual s.base)) K₀)
@@ -54,7 +48,7 @@ theorem diagram_isColimit
 /-- The Hom diagram is colimiting when the source is perfect and the target has
 quasi-coherent cohomology. -/
 theorem diagram_isColimit_of_isPerfect
-    (s : AlgebraicSpace.Limit.QcqsAffineLimit D)
+    (s : AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit D)
     (E₀ K₀ : ModuleDerived (D.obj (OrderDual.toDual s.base)))
     (hE₀ : ModuleDerived.IsPerfect E₀)
     (hK₀qc : derivedQuasiCoherentModuleProperty
@@ -64,7 +58,7 @@ theorem diagram_isColimit_of_isPerfect
 /-- The Hom diagram is colimiting when the source is pseudo-coherent and the target has
 quasi-coherent cohomology and finite Tor dimension. -/
 theorem diagram_isColimit_of_isPseudoCoherent
-    (s : AlgebraicSpace.Limit.QcqsAffineLimit D)
+    (s : AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit D)
     (E₀ K₀ : ModuleDerived (D.obj (OrderDual.toDual s.base)))
     (hE₀ : IsPseudoCoherent (D.obj (OrderDual.toDual s.base)) E₀)
     (hK₀qc : derivedQuasiCoherentModuleProperty
@@ -72,4 +66,4 @@ theorem diagram_isColimit_of_isPseudoCoherent
     (hK₀tor : DerivedCategory.DerivedTensor.HasFiniteTorDimension K₀) :
     Nonempty (IsColimit (diagram s E₀ K₀).cocone) := sorry
 
-end AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit.DerivedHom
+end AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit.DerivedHom

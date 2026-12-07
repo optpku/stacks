@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -74,10 +68,12 @@ variable (X : SchemeOverField k) [Curve X] [Projective X.hom]
 
 /- Exercise 111.61.1 (Definitions) (3): the genus of a projective curve `X` over `k` is
 `dim_k H¹(X, 𝒪_X)`. -/
-@[stacks 0ELG] #check (AlgebraicGeometry.SchemeOverField.genusOfCurve X : ℕ)
+@[stacks 0ELG] #check (AlgebraicGeometry.SchemeOverField.genusOfCurve X :
+  Function.Bijective (Scheme.Hom.globalSectionsMap X.hom) → ℕ)
 
 #check (AlgebraicGeometry.SchemeOverField.genusOfCurve_def X :
-  SchemeOverField.genusOfCurve X = Scheme.Hom.cohomologyFinrank X.hom
+  ∀ (hΓ : Function.Bijective (Scheme.Hom.globalSectionsMap X.hom)),
+    SchemeOverField.genusOfCurve X hΓ = Scheme.Hom.cohomologyFinrank X.hom
     (SheafOfModules.unit X.left.ringCatSheaf : X.left.Modules) 1)
 
 end

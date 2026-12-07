@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.TraceDifferent
@@ -37,7 +31,7 @@ trace-integrality condition is equivalent to `1 ∈ ℒ_{B/A}`. -/
   (_root_.dedekindTrace_mem_base_iff_one_mem_complementary
       (A := A) (B := B) h_regular :
     (∀ b : B,
-        Algebra.trace (FractionRing A) (B ⊗[A] FractionRing A)
+        Algebra.FiniteProjective.traceOrZero (FractionRing A) (B ⊗[A] FractionRing A)
             (algebraMap B (B ⊗[A] FractionRing A) b) ∈
           (algebraMap A (FractionRing A)).range) ↔
       (1 : B ⊗[A] FractionRing A) ∈

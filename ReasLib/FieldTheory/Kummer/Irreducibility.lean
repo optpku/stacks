@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.CharP.Defs
@@ -21,9 +15,12 @@ universe u
 variable {k : Type u} [Field k]
 
 /-- A positive natural number with a primitive root of unity in a field has
-nonzero natural cast in that field. -/
+nonzero natural cast in that field. Compatibility wrapper for
+`IsPrimitiveRoot.neZero'`, which applies more generally to integral domains. -/
 theorem IsPrimitiveRoot.natCast_ne_zero {n : ℕ} {ζ : k} (hζ : IsPrimitiveRoot ζ n)
-    (hn : 0 < n) : (n : k) ≠ 0 := sorry
+    (hn : 0 < n) : (n : k) ≠ 0 := by
+  letI : NeZero n := ⟨Nat.ne_of_gt hn⟩
+  exact hζ.neZero'.out
 
 /-- The characteristic of a field does not divide a positive natural number
 whose primitive root of unity lies in the field. -/

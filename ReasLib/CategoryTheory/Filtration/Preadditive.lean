@@ -1,19 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.CategoryTheory.Filtration.ZeroMorphisms
+public import ReasLib.CategoryTheory.Filtration.Category
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
 # Preadditive Structure on Filtered Objects
 
-When `C` is preadditive, the category `FilteredObject C` inherits a preadditive structure.
+When `C` is preadditive, the category `DecreasingFilteredObject C` inherits a preadditive structure.
 -/
 
 @[expose] public section
@@ -26,9 +20,9 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
-variable {X Y : FilteredObject C}
+variable {X Y : DecreasingFilteredObject C}
 
 /-- The sum of two filtration-preserving morphisms preserves every filtration stage. -/
 theorem add_preserves (f g : X ⟶ Y) (i : ℤ) :
@@ -110,7 +104,7 @@ instance instZSMul : SMul ℤ (X ⟶ Y) := zsmul
 omit [Preadditive C] in
 /-- A filtered morphism is uniquely determined by its underlying morphism. -/
 theorem hom_injective : Function.Injective (Hom.hom : (X ⟶ Y) → (X.obj ⟶ Y.obj)) :=
-  fun _ _ h => (forget : FilteredObject C ⥤ C).map_injective h
+  fun _ _ h => (forget : DecreasingFilteredObject C ⥤ C).map_injective h
 
 /-- The filtered morphisms form an additive commutative group under the induced operations. -/
 @[reducible] def addCommGroup : AddCommGroup (X ⟶ Y) :=
@@ -121,7 +115,7 @@ theorem hom_injective : Function.Injective (Hom.hom : (X ⟶ Y) → (X.obj ⟶ Y
 instance instAddCommGroup : AddCommGroup (X ⟶ Y) := addCommGroup
 
 /-- The category of filtered objects over a preadditive category is preadditive. -/
-@[reducible] def preadditive : Preadditive (FilteredObject C) where
+@[reducible] def preadditive : Preadditive (DecreasingFilteredObject C) where
   add_comp _ _ _ f f' g := by
     apply hom_injective
     change (f + f').hom ≫ g.hom = (f ≫ g + f' ≫ g).hom
@@ -135,13 +129,13 @@ instance instAddCommGroup : AddCommGroup (X ⟶ Y) := addCommGroup
 
 /-- The canonical preadditive instance on filtered objects. -/
 @[stacks 0122]
-instance instPreadditive : Preadditive (FilteredObject C) := preadditive
+instance instPreadditive : Preadditive (DecreasingFilteredObject C) := preadditive
 
 /-- The forgetful functor from filtered objects preserves addition of morphisms. -/
 @[stacks 0122 "filtered-object forgetful functor is additive"]
-instance : (FilteredObject.forget : FilteredObject C ⥤ C).Additive where
+instance : (DecreasingFilteredObject.forget : DecreasingFilteredObject C ⥤ C).Additive where
   map_add {_ _} _ _ := rfl
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

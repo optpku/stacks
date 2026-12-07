@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Yoneda
@@ -101,7 +95,7 @@ theorem transportedPsi_eq (hAlg : AlgebraPullback g deg deg') {T : Over S}
       (pullbackCompDegreeIso q'.morphism (n * q'.degree)).hom ≫
         (Modules.pullback q'.morphism).map (hAlg.degreeIso (n * q'.degree)).hom ≫
           q'.psi n :=
-  sorry
+  rfl
 
 /-- The forward quadruple `(d', g ∘ f', ℒ', ψ)` of a quadruple for `g^* 𝒜`. -/
 def forwardQuadruple (hAlg : AlgebraPullback g deg deg') {T : Over S}
@@ -115,8 +109,18 @@ def forwardQuadruple (hAlg : AlgebraPullback g deg deg') {T : Over S}
     psi_map_one := sorry
     psi_map_mul := sorry
     degreeOneMap := hAlg.transportedPsi q' 1
-    degreeOneMap_spec := sorry
-    degreeOne_surjective := sorry }
+    degreeOneMap_spec := rfl
+    degreeOne_surjective := by
+      haveI : Epi (q'.psi 1) := by
+        rw [← q'.degreeOneMap_spec]
+        exact q'.degreeOne_surjective
+      dsimp only [transportedPsi]
+      exact epi_comp'
+        (IsIso.epi_of_iso (pullbackCompDegreeIso q'.morphism (1 * q'.degree)).hom)
+        (epi_comp'
+          (IsIso.epi_of_iso
+            ((Modules.pullback q'.morphism).mapIso (hAlg.degreeIso (1 * q'.degree))).hom)
+          (inferInstance : Epi (q'.psi 1))) }
 
 /-- The image quadruple has degree `d'`, structure morphism `f' ≫ g`, and the same line
 bundle. -/
@@ -125,7 +129,7 @@ theorem forwardQuadruple_spec (hAlg : AlgebraPullback g deg deg') {T : Over S}
     (hAlg.forwardQuadruple q').degree = q'.degree ∧
       (hAlg.forwardQuadruple q').morphism = q'.morphism ≫ g ∧
       (hAlg.forwardQuadruple q').lineBundle = q'.lineBundle :=
-  sorry
+  ⟨rfl, rfl, rfl⟩
 
 /-- Inverse transport of `ψ` along `f' ≫ g = f`, using the supplied equality `hf`. -/
 def transportedPsiInv (hAlg : AlgebraPullback g deg deg') {T : Over S}
@@ -149,7 +153,10 @@ theorem transportedPsiInv_eq (hAlg : AlgebraPullback g deg deg') {T : Over S}
           eqToHom
               (congrArg (fun φ ↦ (Modules.pullback φ).obj (deg.obj (n * q.degree))) hf) ≫
             q.psi n :=
-  sorry
+  by
+    rcases q with ⟨d, hd, f, L, hL, psi, hOne, hMul, psiOne, hPsiOne, hEpi⟩
+    cases hf
+    rfl
 
 /-- The inverse quadruple `(d, f', ℒ, ψ)` of `(f', (d, f, ℒ, ψ))`. -/
 def inverseQuadruple (hAlg : AlgebraPullback g deg deg') {T : Over S}
@@ -164,8 +171,19 @@ def inverseQuadruple (hAlg : AlgebraPullback g deg deg') {T : Over S}
     psi_map_one := sorry
     psi_map_mul := sorry
     degreeOneMap := hAlg.transportedPsiInv f' q hf 1
-    degreeOneMap_spec := sorry
-    degreeOne_surjective := sorry }
+    degreeOneMap_spec := rfl
+    degreeOne_surjective := by
+      haveI : Epi (q.psi 1) := by
+        rw [← q.degreeOneMap_spec]
+        exact q.degreeOne_surjective
+      dsimp only [transportedPsiInv]
+      exact epi_comp'
+        (IsIso.epi_of_iso
+          ((Modules.pullback f').mapIso (hAlg.degreeIso (1 * q.degree))).inv)
+        (epi_comp'
+          (IsIso.epi_of_iso (pullbackCompDegreeIso f' (1 * q.degree)).inv)
+          (epi_comp' (inferInstance : Epi (eqToHom _))
+            (inferInstance : Epi (q.psi 1)))) }
 
 /-- The preimage quadruple has degree `d`, structure morphism `f'`, and the same line
 bundle. -/
@@ -175,7 +193,7 @@ theorem inverseQuadruple_spec (hAlg : AlgebraPullback g deg deg') {T : Over S}
     (hAlg.inverseQuadruple f' q hf).degree = q.degree ∧
       (hAlg.inverseQuadruple f' q hf).morphism = f' ∧
       (hAlg.inverseQuadruple f' q hf).lineBundle = q.lineBundle :=
-  sorry
+  ⟨rfl, rfl, rfl⟩
 
 end AlgebraPullback
 
@@ -183,7 +201,7 @@ end AlgebraPullback
 def fibreProduct {S : Scheme.{u}} {X X' : AlgebraicSpace S} (g : X' ⟶ X)
     {𝒜} {deg : DegreePieces 𝒜} {F : ProjFunctor X 𝒜}
     (hF : F.IsAssociatedToQuadruples deg) : AlgebraicSpace S :=
-  ReasLibPullback.pullbackOver g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOver g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
 
 
 /-- The projection `X' ×_X P ⟶ X'`. -/
@@ -191,14 +209,14 @@ def fibreProduct_fst {S : Scheme.{u}} {X X' : AlgebraicSpace S} (g : X' ⟶ X)
     {𝒜} {deg : DegreePieces 𝒜} {F : ProjFunctor X 𝒜}
     (hF : F.IsAssociatedToQuadruples deg) :
     fibreProduct g hF ⟶ X' :=
-  ReasLibPullback.pullbackOverFst g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOverFst g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
 
 /-- The projection `X' ×_X P ⟶ P`. -/
 def fibreProduct_snd {S : Scheme.{u}} {X X' : AlgebraicSpace S} (g : X' ⟶ X)
     {𝒜} {deg : DegreePieces 𝒜} {F : ProjFunctor X 𝒜}
     (hF : F.IsAssociatedToQuadruples deg) :
     fibreProduct g hF ⟶ toAlgebraicSpace F hF :=
-  ReasLibPullback.pullbackOverSnd g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd g (toAlgebraicSpace_hom F hF) X.isSheaf X.representableDiagonal
 
 
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.SingleFunctor.Homology
@@ -36,10 +30,6 @@ sum mapping to its derived object whose induced degree-`b` homology map is epimo
 theorem exists_affineFiniteSum_shift_epi
     (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) (b : ℤ)
     (hHb : IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{v} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G)
       ((DerivedCategory.homologyFunctor
         (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) b).obj K)) :
     ∃ (n : ℕ) (U : Fin n → Scheme.{u}) (j : ∀ i, U i ⟶ X)

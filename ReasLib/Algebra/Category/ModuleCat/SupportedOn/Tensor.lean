@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
@@ -26,7 +20,7 @@ universe u
 
 namespace CategoryTheory.ModuleCat.SupportedOn
 
-variable {A : Type u} [CommRing A] [IsNoetherianRing A]
+variable {A : Type u} [CommRing A]
 
 namespace DerivedSections
 
@@ -52,42 +46,71 @@ theorem tensorCohomologyInRight
 
 /-- Under the finite-dimensional hypothesis, the derived-sections counit is invertible on
 objects whose cohomology is supported on `T`. -/
-theorem counitIsIso
+theorem counitIsIso [IsNoetherianRing A]
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T)
     (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
     (K : DerivedCategory (ModuleCat.{u} A))
     (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K) :
     IsIso ((derivedAdjunction T).counit.app K) := sorry
 
-/-- The canonical map from a supported-cohomology object to its derived sections. -/
+variable [IsNoetherianRing A]
+
+/-- The canonical map from a supported-cohomology object to its derived sections.
+
+The invertibility certificate is an explicit input: callers must provide the counit's
+`IsIso` instance, so this data definition does not manufacture an inverse from an
+admitted existence theorem. -/
 noncomputable def toObj
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T)
     (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
     (K : DerivedCategory (ModuleCat.{u} A))
-    (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K) :
+    (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K)
+    (hIso : IsIso ((derivedAdjunction T).counit.app K)) :
     K ⟶ (derivedSections T ⋙ derivedInclusion T).obj K :=
   @inv _ _ _ _ ((derivedAdjunction T).counit.app K)
-    (counitIsIso T hT hfinite K hK)
+    hIso
 
 /-- The canonical map to derived sections is inverse to the derived adjunction counit. -/
 theorem toObj_comp_counit
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T)
     (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
     (K : DerivedCategory (ModuleCat.{u} A))
-    (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K) :
-    toObj T hT hfinite K hK ≫ (derivedAdjunction T).counit.app K = 𝟙 K := sorry
+    (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K)
+    (hIso : IsIso ((derivedAdjunction T).counit.app K)) :
+    toObj T hT hfinite K hK hIso ≫ (derivedAdjunction T).counit.app K = 𝟙 K := by
+  letI := hIso
+  exact IsIso.inv_hom_id ((derivedAdjunction T).counit.app K)
+
+/-- On a specified supported-derived representative, the inverse counit agrees with the
+map constructed from the adjunction unit.  The representative map itself is defined
+independently of the admitted `counitIsIso` assertion. -/
+theorem toObj_eq_fromRepresentative
+    (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T)
+    (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
+    (K : DerivedCategory (ModuleCat.{u} A))
+    (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K)
+    (hIso : IsIso ((derivedAdjunction T).counit.app K))
+    (X : DerivedCategory (category T)) (e : (derivedInclusion T).obj X ≅ K) :
+    toObj T hT hfinite K hK hIso = derivedSectionsFromRepresentative T X K e := by
+  letI := hIso
+  apply (cancel_mono ((derivedAdjunction T).counit.app K)).1
+  exact (toObj_comp_counit T hT hfinite K hK hIso).trans
+    (derivedSectionsFromRepresentative_comp_counit T X K e).symm
 
 /-- The map on fixed-right derived tensor products induced by maps in both variables. -/
 noncomputable def tensorMap
     {K K' L L' : DerivedCategory (ModuleCat.{u} A)} (f : K ⟶ K') (g : L ⟶ L') :
     DerivedTensor.Right.obj K L ⟶ DerivedTensor.Right.obj K' L' :=
-  (isoApp L K).hom ≫ Bifunctor.functor.map (Prod.mkHom f g) ≫ (isoApp L' K').inv
+  (isoApp L K).hom ≫ (DerivedCategory.DerivedTensor.Bifunctor.functor (C := ModuleCat.{u} A)).map
+        (Prod.mkHom f g) ≫ (isoApp L' K').inv
 
+omit [IsNoetherianRing A] in
 /-- `tensorMap` is the two-variable derived tensor map transported to the fixed-right model. -/
 theorem tensorMap_def
     {K K' L L' : DerivedCategory (ModuleCat.{u} A)} (f : K ⟶ K') (g : L ⟶ L') :
     tensorMap f g =
-      (isoApp L K).hom ≫ Bifunctor.functor.map (Prod.mkHom f g) ≫ (isoApp L' K').inv := sorry
+      (isoApp L K).hom ≫ (DerivedCategory.DerivedTensor.Bifunctor.functor (C := ModuleCat.{u} A)).map
+        (Prod.mkHom f g) ≫ (isoApp L' K').inv := rfl
 
 /-- Coreflect a map out of an object with supported cohomology. -/
 noncomputable def lift
@@ -96,7 +119,7 @@ noncomputable def lift
     {K L : DerivedCategory (ModuleCat.{u} A)}
     (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K) (f : K ⟶ L) :
     K ⟶ (derivedSections T ⋙ derivedInclusion T).obj L :=
-  toObj T hT hfinite K hK ≫
+  toObj T hT hfinite K hK (counitIsIso T hT hfinite K hK) ≫
     (derivedSections T ⋙ derivedInclusion T).map f
 
 /-- Composing the lifted map with the derived-adjunction counit recovers the ambient map. -/
@@ -105,7 +128,10 @@ theorem lift_comp_counit
     (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
     {K L : DerivedCategory (ModuleCat.{u} A)}
     (hK : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K) (f : K ⟶ L) :
-    lift T hT hfinite hK f ≫ (derivedAdjunction T).counit.app L = f := sorry
+    lift T hT hfinite hK f ≫ (derivedAdjunction T).counit.app L = f := by
+  dsimp only [lift]
+  erw [Category.assoc, (derivedAdjunction T).counit.naturality f,
+    Functor.id_map, ← Category.assoc, toObj_comp_counit, Category.id_comp]
 
 /-- The ambient map from `RΓ_T(A) ⊗[A]^L K` to `K`, induced by the derived adjunction
 counit and the regular-module action. -/
@@ -118,6 +144,7 @@ noncomputable def tensorRegularTo
       (ModuleCat.single0 (ModuleCat.of A A))) (𝟙 K) ≫
     (ModuleCat.DerivedAction.fixedRightActionIso K).hom
 
+omit [IsNoetherianRing A] in
 /-- The regular supported tensor map is the tensor of the counit with the identity, followed by
 the regular-module action. -/
 theorem tensorRegularTo_def
@@ -125,7 +152,7 @@ theorem tensorRegularTo_def
     tensorRegularTo T K =
       tensorMap ((derivedAdjunction T).counit.app
           (ModuleCat.single0 (ModuleCat.of A A))) (𝟙 K) ≫
-        (ModuleCat.DerivedAction.fixedRightActionIso K).hom := sorry
+        (ModuleCat.DerivedAction.fixedRightActionIso K).hom := rfl
 
 /-- The canonical comparison from `RΓ_T(A) ⊗[A]^L K` to `RΓ_T(K)`. -/
 noncomputable def tensorComparison
@@ -148,7 +175,8 @@ theorem tensorComparison_comp_counit
     (hfinite : ∃ d : ℕ, Ring.KrullDimLE d A)
     (K : DerivedCategory (ModuleCat.{u} A)) :
     tensorComparison T hT hfinite K ≫ (derivedAdjunction T).counit.app K =
-      tensorRegularTo T K := sorry
+      tensorRegularTo T K := by
+  exact lift_comp_counit T hT hfinite _ _
 
 /-- The canonical comparison `RΓ_T(A) ⊗[A]^L K ⟶ RΓ_T(K)` is invertible. -/
 noncomputable instance tensorComparison_isIso
@@ -177,7 +205,8 @@ theorem tensorComparisonRight_comp_counit
     (K L : DerivedCategory (ModuleCat.{u} A)) :
     tensorComparisonRight T hT hfinite K L ≫
         (derivedAdjunction T).counit.app (DerivedTensor.Right.obj K L) =
-      tensorMap (𝟙 K) ((derivedAdjunction T).counit.app L) := sorry
+      tensorMap (𝟙 K) ((derivedAdjunction T).counit.app L) := by
+  exact lift_comp_counit T hT hfinite _ _
 
 /-- The canonical comparison `K ⊗[A]^L RΓ_T(L) ⟶ RΓ_T(K ⊗[A]^L L)` is invertible. -/
 noncomputable instance tensorComparisonRight_isIso
@@ -206,7 +235,8 @@ theorem tensorComparisonLeft_comp_counit
     (K L : DerivedCategory (ModuleCat.{u} A)) :
     tensorComparisonLeft T hT hfinite K L ≫
         (derivedAdjunction T).counit.app (DerivedTensor.Right.obj K L) =
-      tensorMap ((derivedAdjunction T).counit.app K) (𝟙 L) := sorry
+      tensorMap ((derivedAdjunction T).counit.app K) (𝟙 L) := by
+  exact lift_comp_counit T hT hfinite _ _
 
 /-- The canonical comparison `RΓ_T(K) ⊗[A]^L L ⟶ RΓ_T(K ⊗[A]^L L)` is invertible. -/
 noncomputable instance tensorComparisonLeft_isIso
@@ -238,7 +268,8 @@ theorem tensorComparisonBoth_comp_counit
     tensorComparisonBoth T hT hfinite K L ≫
         (derivedAdjunction T).counit.app (DerivedTensor.Right.obj K L) =
       tensorMap ((derivedAdjunction T).counit.app K)
-        ((derivedAdjunction T).counit.app L) := sorry
+        ((derivedAdjunction T).counit.app L) := by
+  exact lift_comp_counit T hT hfinite _ _
 
 /-- The canonical comparison `RΓ_T(K) ⊗[A]^L RΓ_T(L) ⟶ RΓ_T(K ⊗[A]^L L)` is invertible. -/
 noncomputable instance tensorComparisonBoth_isIso
@@ -255,7 +286,10 @@ theorem tensor_mem
     (hKL : DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) K ∨
       DerivedCategory.cohomologyIn (ModuleCat.supportedOn T) L) :
     DerivedCategory.cohomologyIn (ModuleCat.supportedOn T)
-      (DerivedTensor.Right.obj K L) := sorry
+      (DerivedTensor.Right.obj K L) := by
+  rcases hKL with hK | hL
+  · exact tensorCohomologyInLeft T K L hK
+  · exact tensorCohomologyInRight T K L hL
 
 end DerivedSections
 

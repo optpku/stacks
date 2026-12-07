@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.ChainGradedAlgebra.Predifferential
@@ -39,12 +33,10 @@ namespace IdealQuotient
 variable (A : ChainGradedAlgebra.{u, v} R) (I : Ideal R)
 
 /-- The degree-`i` component of a chain-graded algebra modulo the multiples of `I`. -/
-@[stacks 00DV "homogeneous component modulo a base ideal"]
 abbrev Piece (i : ℤ) : Type v :=
   A.X i ⧸ (I • (⊤ : Submodule R (A.X i)))
 
 /-- The canonical scalar-extension identification with the degreewise quotient by `I`. -/
-@[stacks 00DV "tensor description of a homogeneous ideal quotient"]
 def tensorEquiv (i : ℤ) :
     ((R ⧸ I) ⊗[R] A.X i) ≃ₗ[R ⧸ I] Piece A I i :=
   Ideal.Quotient.tensorModuleEquiv I (A.X i)
@@ -84,7 +76,6 @@ def tensorMul (i j : ℤ) :
   (A.mul i j).baseChange₂
 
 /-- Homogeneous multiplication on the degreewise quotient by `I`. -/
-@[stacks 00DV "homogeneous multiplication modulo a base ideal"]
 def mul (i j : ℤ) :
     Piece A I i →ₗ[R ⧸ I] Piece A I j →ₗ[R ⧸ I] Piece A I (i + j) :=
   ((tensorMul A I i j).compl₁₂
@@ -140,7 +131,6 @@ end IdealQuotient
 
 /-- The chain-graded algebra over `R ⧸ I` obtained by quotienting every homogeneous component by
 the multiples of `I`. -/
-@[stacks 00DV "chain-graded algebra modulo a base ideal"]
 def quotientByIdeal (A : ChainGradedAlgebra.{u, v} R) (I : Ideal R) :
     ChainGradedAlgebra.{u, v} (R ⧸ I) where
   X i := ModuleCat.of (R ⧸ I) (IdealQuotient.Piece A I i)
@@ -167,7 +157,6 @@ variable {A : ChainGradedAlgebra.{u, v} R} {k : ℤ}
 
 /-- A homogeneous endomorphism induces a homogeneous endomorphism after quotienting every
 component by the same base ideal. -/
-@[stacks 00DV "homogeneous maps modulo a base ideal"]
 def quotientByIdeal (D : HomogeneousMap A k) (I : Ideal R) :
     HomogeneousMap (A.quotientByIdeal I) k :=
   fun i ↦ LinearMap.IdealQuotient.map (D i) I
@@ -222,7 +211,6 @@ theorem quotientByIdeal_mem (D : Derivation A k) (I : Ideal R) :
   exact map_zsmul (IdealQuotient.mk A I (i + j + k)) _ _
 
 /-- A graded derivation descends canonically through the quotient by a base ideal. -/
-@[stacks 00DV "graded derivations modulo a base ideal"]
 def quotientByIdeal (D : Derivation A k) (I : Ideal R) :
     Derivation (A.quotientByIdeal I) k :=
   ⟨HomogeneousMap.quotientByIdeal (toHomogeneousMap D) I,

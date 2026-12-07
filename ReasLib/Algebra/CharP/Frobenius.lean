@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
@@ -24,7 +18,9 @@ namespace RingHom
 /-- In a commutative ring where a prime `p` vanishes, taking `p`-th powers is additive. -/
 theorem add_pow_eq_of_prime_cast_eq_zero {R : Type u} [CommRing R]
     (p : ℕ) [Fact p.Prime] (hp : (p : R) = 0) (x y : R) :
-    (x + y) ^ p = x ^ p + y ^ p := sorry
+    (x + y) ^ p = x ^ p + y ^ p := by
+  simpa only [hp, zero_mul, add_zero] using
+    (add_pow_prime_eq (Fact.out : p.Prime) x y)
 
 /-- A ring homomorphism transports the vanishing of a natural-number cast. -/
 theorem natCast_eq_zero_of_eq_zero {A : Type u} {B : Type v} [CommRing A] [CommRing B]
@@ -43,7 +39,7 @@ def frobeniusOfPrime {R : Type u} [CommRing R] (p : ℕ) [Fact p.Prime]
 /-- The prime-power endomorphism sends `x` to `x ^ p`. -/
 @[simp]
 theorem frobeniusOfPrime_apply {R : Type u} [CommRing R] (p : ℕ) [Fact p.Prime]
-    (hp : (p : R) = 0) (x : R) : frobeniusOfPrime p hp x = x ^ p := sorry
+    (hp : (p : R) = 0) (x : R) : frobeniusOfPrime p hp x = x ^ p := rfl
 
 /-- Explicit-proof Frobenius endomorphisms commute with ring homomorphisms. -/
 theorem frobeniusOfPrime_naturality {A : Type u} {B : Type v} [CommRing A] [CommRing B]

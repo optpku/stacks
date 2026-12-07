@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -12,6 +6,7 @@ public import ReasLib.Algebra.Homology.CochainComplex.DifferentialGraded.Homotop
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Derived
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Derived.FromModules
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.PropertyP.KProjective
+public import ReasLib.Algebra.Homology.DifferentialGradedModule.PropertyP.StandardDerivedShift
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Total
 public import ReasLib.CategoryTheory.Functor.Derived.Total.Triangulated
@@ -97,28 +92,16 @@ ringed-site derived category. -/
 noncomputable def tensorFunctor (K : Complex (J := J) (O := O)) :
     DifferentialGradedModule.Derived.Category (endDGA K) ⥤
       RingedSiteDerived.max J O :=
-  @Functor.totalLeftDerived _ _ _ _ _ _
-    (tensorSourceFunctor K)
-    (DifferentialGradedModule.Derived.Q (endDGA K))
-    (DifferentialGradedModule.quasiIso (endDGA K)) _
-    (@Functor.hasLeftDerivedFunctor_of_hasPointwiseLeftDerivedFunctor _ _ _ _
-      (tensorSourceFunctor K) (DifferentialGradedModule.quasiIso (endDGA K))
-      (@Functor.LeftDerived.EverywhereDefined.hasPointwise _ _ _ _ _ _
-        (hasTensorFunctor K)))
+  DifferentialGradedModule.PropertyP.StandardDerived.functor
+    (TensorWithObject.homotopyFunctor K)
 
 /-- The canonical comparison from derived tensoring to homotopy-level tensoring. -/
 @[stacks 09LX "derived tensor comparison transformation"]
 noncomputable def tensorCounit (K : Complex (J := J) (O := O)) :
     DifferentialGradedModule.Derived.Q (endDGA K) ⋙ tensorFunctor K ⟶
       tensorSourceFunctor K :=
-  @Functor.totalLeftDerivedCounit _ _ _ _ _ _
-    (tensorSourceFunctor K)
-    (DifferentialGradedModule.Derived.Q (endDGA K))
-    (DifferentialGradedModule.quasiIso (endDGA K)) _
-    (@Functor.hasLeftDerivedFunctor_of_hasPointwiseLeftDerivedFunctor _ _ _ _
-      (tensorSourceFunctor K) (DifferentialGradedModule.quasiIso (endDGA K))
-      (@Functor.LeftDerived.EverywhereDefined.hasPointwise _ _ _ _ _ _
-        (hasTensorFunctor K)))
+  DifferentialGradedModule.PropertyP.StandardDerived.counit
+    (TensorWithObject.homotopyFunctor K)
 
 /-- Property-(P) objects compute the total left-derived tensor functor without replacing the
 source module. -/
@@ -135,7 +118,9 @@ isomorphism. -/
 theorem tensorCounitApp_isIso (K : Complex (J := J) (O := O))
     (M : Modules K) (hM : DifferentialGradedModule.HasPropertyP (endDGA K) M) :
     IsIso ((tensorCounit K).app
-      ((DifferentialGradedModule.toK (endDGA K)).obj M)) := sorry
+      ((DifferentialGradedModule.toK (endDGA K)).obj M)) :=
+  (DifferentialGradedModule.PropertyP.StandardDerived.counitAppIso
+    (TensorWithObject.homotopyFunctor K) M hM).isIso_hom
 
 /-- The canonical comparison identifying derived tensor with its strict value on a
 property-(P) module. -/
@@ -146,10 +131,8 @@ noncomputable def tensorCounitAppIso (K : Complex (J := J) (O := O))
         ((DifferentialGradedModule.Derived.fromModules (endDGA K)).obj M) ≅
       (tensorSourceFunctor K).obj
         ((DifferentialGradedModule.toK (endDGA K)).obj M) :=
-  @asIso _ _ _ _
-    ((tensorCounit K).app
-      ((DifferentialGradedModule.toK (endDGA K)).obj M))
-    (tensorCounitApp_isIso K M hM)
+  DifferentialGradedModule.PropertyP.StandardDerived.counitAppIso
+    (TensorWithObject.homotopyFunctor K) M hM
 
 /-- The forward map of `tensorCounitAppIso` is the derived tensor counit component. -/
 @[simp, stacks 09LX "forward property-P derived tensor comparison"]
@@ -157,7 +140,7 @@ theorem tensorCounitAppIso_hom (K : Complex (J := J) (O := O))
     (M : Modules K) (hM : DifferentialGradedModule.HasPropertyP (endDGA K) M) :
     (tensorCounitAppIso K M hM).hom =
       (tensorCounit K).app
-        ((DifferentialGradedModule.toK (endDGA K)).obj M) := sorry
+        ((DifferentialGradedModule.toK (endDGA K)).obj M) := rfl
 
 /-- The inverse map of `tensorCounitAppIso` is the inverse of its counit component. -/
 @[simp, stacks 09LX "inverse property-P derived tensor comparison"]
@@ -167,7 +150,9 @@ theorem tensorCounitAppIso_inv (K : Complex (J := J) (O := O))
       (@asIso _ _ _ _
         ((tensorCounit K).app
           ((DifferentialGradedModule.toK (endDGA K)).obj M))
-        (tensorCounitApp_isIso K M hM)).inv := sorry
+        (tensorCounitApp_isIso K M hM)).inv := by
+  apply (Iso.inv_eq_inv _ _).2
+  rfl
 
 /-- On a property-(P) module, derived tensor is canonically represented by the ordinary tensor
 complex in the standard Mathlib derived category. -/
@@ -194,7 +179,7 @@ theorem tensorModelIso_hom (K : Complex (J := J) (O := O))
         (@CochainComplex.Enriched.derivedQObjIso _ _ _
           (SheafOfModules.RingedSite.moduleCategoryHasDerivedCategory
             (J := J) (𝒪 := O))
-          ((TensorWithObject.tensorFunctor K).obj M)).hom := sorry
+          ((TensorWithObject.tensorFunctor K).obj M)).hom := rfl
 
 /-- The inverse strict-model map reverses localization and the counit comparison. -/
 @[simp, stacks 09LX "inverse property-P derived tensor model comparison"]
@@ -205,25 +190,24 @@ theorem tensorModelIso_inv (K : Complex (J := J) (O := O))
         (SheafOfModules.RingedSite.moduleCategoryHasDerivedCategory
           (J := J) (𝒪 := O))
           ((TensorWithObject.tensorFunctor K).obj M)).inv ≫
-        (tensorCounitAppIso K M hM).inv := sorry
+        (tensorCounitAppIso K M hM).inv := rfl
 
 /-- The concrete derived tensor functor, together with `tensorCounit`, is a left-derived
 functor model. -/
 @[stacks 09LX "derived tensor universal property"]
 theorem tensorFunctor_isLeftDerived (K : Complex (J := J) (O := O)) :
     (tensorFunctor K).IsLeftDerivedFunctor (tensorCounit K)
-      (DifferentialGradedModule.quasiIso (endDGA K)) := sorry
+      (DifferentialGradedModule.quasiIso (endDGA K)) :=
+  DifferentialGradedModule.PropertyP.StandardDerived.isLeftDerived
+    (TensorWithObject.homotopyFunctor K)
 
 /-- Derived tensoring with `K` commutes with integer shifts. -/
 @[stacks 09LX "derived tensor commutes with shifts", reducible]
 noncomputable def tensorFunctor_commShift
     (K : Complex (J := J) (O := O)) : (tensorFunctor K).CommShift ℤ :=
-  @Functor.totalLeftDerived_commShift _ _ _ _ _ _ (tensorSourceFunctor K)
-    (DifferentialGradedModule.quasiIso (endDGA K))
-    (DifferentialGradedModule.Derived.Q (endDGA K)) _ _ _
-    (tensorSourceFunctor_commShift K) _ _
-    (@Functor.LeftDerived.EverywhereDefined.hasPointwise _ _ _ _ _ _
-      (hasTensorFunctor K))
+  letI := TensorWithObject.homotopyFunctor_commShift K
+  DifferentialGradedModule.PropertyP.StandardDerivedShift.commShift
+    (TensorWithObject.homotopyFunctor K)
 
 /-- Derived tensoring with `K` is triangulated. -/
 @[stacks 09LX "derived tensor is triangulated"]

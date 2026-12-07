@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Abelian.Sheafification
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.Sections
 public import ReasLib.AlgebraicGeometry.Scheme.Henselization.Neighborhood
 public import ReasLib.CategoryTheory.Adjunction.BaseChange.HorizontalComposition
@@ -26,37 +21,17 @@ namespace AlgebraicGeometry.Scheme.Etale.Cohomology
 
 variable {X S : Scheme.{u}}
 
-/-- Abelian-group presheaves on the small étale site have canonical left-exact sheafification. -/
-private abbrev sectionsSheafification (T : Scheme.{u}) :
-    HasSheafify T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
-  (@instHasSheafifyOfPreservesLimitsForgetOfHasFiniteLimitsOfSmallOppositeCover
-          T.Etale inferInstance T.smallEtaleTopology AddCommGrpCat.{u + 1} inferInstance
-          (fun P U cover ↦ inferInstance) (fun U ↦ inferInstance)
-          _ _ inferInstance inferInstance
-          (fun U ↦ @PreservesFilteredColimitsOfSize.preserves_filtered_colimits _ _ _ _
-            (CategoryTheory.forget AddCommGrpCat.{u + 1})
-            AddCommGrpCat.FilteredColimits.forget_preservesFilteredColimits
-            (T.smallEtaleTopology.Cover U)ᵒᵖ inferInstance
-            (@isFiltered_op_of_isCofiltered (T.smallEtaleTopology.Cover U) inferInstance
-              (isCofiltered_of_semilatticeInf_nonempty (T.smallEtaleTopology.Cover U)))) inferInstance
-          (fun {U} cover ↦ inferInstance) inferInstance inferInstance (fun U ↦ inferInstance))
-
-/-- Abelian étale sheaves form an abelian category via left-exact sheafification. -/
-private abbrev sectionsAbelian (T : Scheme.{u}) :
-    CategoryTheory.Abelian (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
-  @sheafIsAbelian _ _ _ _ inferInstance _ (sectionsSheafification T)
-
 /-- Derived global étale sections with canonical sheafification. -/
 private abbrev globalSectionsDerived (T : Scheme.{u}) :=
   @siteAbelianSectionsDerived.{u + 1, u, u + 1} T.Etale inferInstance
-    T.smallEtaleTopology (globalEtale T) (sectionsSheafification T) inferInstance
+    T.smallEtaleTopology (globalEtale T) (Abelian.sectionsSheafification T) inferInstance
 
 /-- Restriction to the closed geometric point gives a germ from strict-henselian derived
 sections to the original geometric stalk. -/
 def strictHenselianSectionsToStalk (s : GeometricPoint S) :
     Derived.inverseImage (StrictHenselization.toScheme S s) ⋙
         globalSectionsDerived (strictHenselizationAt S s) ⟶
-      (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _
+      (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _
       (etaleStalkExact s)) :=
   whiskerLeft (Derived.inverseImage (StrictHenselization.toScheme S s))
       (Derived.sectionsPullback (StrictHenselization.closedPoint s)) ≫
@@ -75,7 +50,7 @@ theorem strictHenselianSectionsToStalk_isIso (s : GeometricPoint S) :
 
 /-- The geometric stalk identifies with derived sections on the pointed strict henselization. -/
 def strictHenselianSectionsIso (s : GeometricPoint S) :
-    (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _
+    (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _
       (etaleStalkExact s)) ≅
       Derived.inverseImage (StrictHenselization.toScheme S s) ⋙
         globalSectionsDerived (strictHenselizationAt S s) :=
@@ -105,27 +80,23 @@ private def geometricFiberToStrictHenselization (f : X ⟶ S) (s : GeometricPoin
 inverse image on the strict-henselian base change. -/
 def etaleStalkToStrictHenselizationCohomology (f : X ⟶ S) (s : GeometricPoint S)
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
-    (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
+    (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _
       (etaleStalkExact s)).obj ((Derived.directImage f).obj K) ⟶
       (globalSectionsDerived (pullback f (StrictHenselization.toScheme S s))).obj
           ((Derived.inverseImage
             (pullback.fst f (StrictHenselization.toScheme S s))).obj K) :=
-  let structural := StrictHenselization.toScheme S s
-  let projection := pullback.fst f structural
-  let baseChange := pullback.snd f structural
-  (strictHenselianSectionsIso s).hom.app ((Derived.directImage f).obj K) ≫
-    (globalSectionsDerived (strictHenselizationAt S s)).map
-      (DerivedBaseChange.app (Derived.adjunction f) (Derived.adjunction baseChange)
-        (inverseImageSquare f projection baseChange structural (pullback.condition ..)) K) ≫
-    (Derived.directImageSectionsIso baseChange).hom.app
-      ((Derived.inverseImage projection).obj K)
+  (Derived.pointedDirectImageDerivedSections f
+    (pullback.fst f (StrictHenselization.toScheme S s))
+    (pullback.snd f (StrictHenselization.toScheme S s))
+    (StrictHenselization.toScheme S s) (pullback.condition ..) s
+    (StrictHenselianNeighborhood.canonical s)).app K
 
 /-- The canonical map from strict-henselian base-change cohomology to geometric-fiber
 cohomology, with inverse images transported to the geometric-fiber projection. -/
 def strictHenselizationToGeometricFiberCohomology (f : X ⟶ S) (s : GeometricPoint S)
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
     (globalSectionsDerived (pullback f (StrictHenselization.toScheme S s))).obj
         ((Derived.inverseImage
           (pullback.fst f (StrictHenselization.toScheme S s))).obj K) ⟶
@@ -161,8 +132,8 @@ def strictHenselizationToGeometricFiberCohomology (f : X ⟶ S) (s : GeometricPo
 geometric point, without an intermediate strict henselization. -/
 def etaleStalkToGeometricFiberBaseChange (f : X ⟶ S) (s : GeometricPoint S)
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
-    (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
+    (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _
       (etaleStalkExact s)).obj ((Derived.directImage f).obj K) ⟶
       (globalSectionsDerived (pullback f s.hom)).obj
           ((Derived.inverseImage (pullback.fst f s.hom)).obj K) :=
@@ -179,7 +150,7 @@ def etaleStalkToGeometricFiberBaseChange (f : X ⟶ S) (s : GeometricPoint S)
 equals the usual geometric-fiber base-change map. -/
 theorem etaleStalkBaseChange_factorization (f : X ⟶ S) (s : GeometricPoint S)
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
     etaleStalkToStrictHenselizationCohomology f s K ≫
         strictHenselizationToGeometricFiberCohomology f s K =
       etaleStalkToGeometricFiberBaseChange f s K := sorry

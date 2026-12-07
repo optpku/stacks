@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Stage.Category
@@ -51,32 +45,32 @@ namespace toRefinementStage
 /-- Forgetting scheduling and separation data retains the target stage. -/
 @[simp]
 theorem target (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    A.toRefinementStage.target = A.target := sorry
+    A.toRefinementStage.target = A.target := rfl
 
 /-- The generic refinement of a forgotten scheduled stage is its original refinement. -/
 @[simp]
 theorem toRefinement (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    A.toRefinementStage.toRefinement = A.toRefinement := sorry
+    A.toRefinementStage.toRefinement = A.toRefinement := rfl
 
 /-- Forgetting scheduling and separation does not change transport of a source request. -/
 @[simp]
 theorem mapRequest
     (A : Stage.{u, v, q, r, r'} (J := J) S P x y)
     (request : EssentiallySmallFiber.CoverLift.Request J S) :
-    A.toRefinementStage.mapRequest request = A.mapRequest request := sorry
+    A.toRefinementStage.mapRequest request = A.mapRequest request := rfl
 
 /-- Forgetting scheduling and separation does not change whether a source request is solved. -/
 @[simp]
 theorem solves_iff
     (A : Stage.{u, v, q, r, r'} (J := J) S P x y)
     (request : EssentiallySmallFiber.CoverLift.Request J S) :
-    A.toRefinementStage.solves request ↔ A.solves request := sorry
+    A.toRefinementStage.solves request ↔ A.solves request := Iff.rfl
 
 /-- Forgetting scheduling and separation preserves source completion. -/
 @[simp]
 theorem sourceComplete_iff
     (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    A.toRefinementStage.sourceComplete J ↔ A.sourceComplete := sorry
+    A.toRefinementStage.sourceComplete J ↔ A.sourceComplete := Iff.rfl
 
 end toRefinementStage
 
@@ -94,17 +88,17 @@ namespace toRefinementStage
 /-- The generic refinement of a forgotten scheduled-stage morphism is unchanged. -/
 @[simp]
 theorem toRefinement (f : Hom A B) :
-    f.toRefinementStage.toRefinement = f.toRefinement := sorry
+    f.toRefinementStage.toRefinement = f.toRefinement := rfl
 
 /-- Forgetting scheduling and separation data does not change finite-cover request transport. -/
 @[simp]
 theorem mapRequest (f : Hom A B) (request : A.target.Request J) :
-    f.toRefinementStage.mapRequest request = f.mapRequest request := sorry
+    f.toRefinementStage.mapRequest request = f.mapRequest request := rfl
 
 /-- Forgetting scheduling and separation preserves the all-request realization predicate. -/
 @[simp]
 theorem realizesAll_iff (f : Hom A B) :
-    f.toRefinementStage.realizesAll (J := J) ↔ f.realizesAll := sorry
+    f.toRefinementStage.realizesAll (J := J) ↔ f.realizesAll := Iff.rfl
 
 end toRefinementStage
 
@@ -112,7 +106,7 @@ end toRefinementStage
 morphism. -/
 @[simp]
 theorem id.toRefinementStage (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
-    (id A).toRefinementStage = RefinementStage.Hom.id A.toRefinementStage := sorry
+    (id A).toRefinementStage = RefinementStage.Hom.id A.toRefinementStage := rfl
 
 /-- Forgetting a composite scheduled-stage morphism gives the composite refinement-stage
 morphism. -/
@@ -121,7 +115,7 @@ theorem comp.toRefinementStage
     {A B D : Stage.{u, v, q, r, r'} (J := J) S P x y}
     (f : Hom A B) (g : Hom B D) :
     (comp f g).toRefinementStage =
-      RefinementStage.Hom.comp f.toRefinementStage g.toRefinementStage := sorry
+      RefinementStage.Hom.comp f.toRefinementStage g.toRefinementStage := rfl
 
 end Hom
 
@@ -140,14 +134,14 @@ namespace forgetSolved
 @[simp]
 theorem obj (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
     (forgetSolved (J := J) (S := S) (P := P) (x := x) (y := y)).obj A =
-      A.toSeparatingStage := sorry
+      A.toSeparatingStage := rfl
 
 /-- The scheduling-forgetful functor sends a morphism to its underlying separating-stage
 morphism. -/
 @[simp]
 theorem map {A B : Stage.{u, v, q, r, r'} (J := J) S P x y} (f : Hom A B) :
     (forgetSolved (J := J) (S := S) (P := P) (x := x) (y := y)).map f =
-      f.toSeparatingStage := sorry
+      f.toSeparatingStage := rfl
 
 end forgetSolved
 
@@ -164,14 +158,14 @@ namespace forget
 @[simp]
 theorem obj (A : Stage.{u, v, q, r, r'} (J := J) S P x y) :
     (forget (J := J) (S := S) (P := P) (x := x) (y := y)).obj A =
-      A.toRefinementStage := sorry
+      A.toRefinementStage := rfl
 
 /-- The saturation-forgetful functor sends a morphism to its generic refinement-stage
 morphism. -/
 @[simp]
 theorem map {A B : Stage.{u, v, q, r, r'} (J := J) S P x y} (f : Hom A B) :
     (forget (J := J) (S := S) (P := P) (x := x) (y := y)).map f =
-      f.toRefinementStage := sorry
+      f.toRefinementStage := rfl
 
 end forget
 end Stage

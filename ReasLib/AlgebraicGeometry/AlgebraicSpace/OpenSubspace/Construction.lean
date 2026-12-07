@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Restrict
@@ -51,7 +45,8 @@ theorem mem_subfunctor_iff_mapOfOver (T : (Over S)ᵒᵖ)
 
 /-- The chosen input atlas restricted to the inverse image of the specified open. -/
 def atlasOpens : (AtlasInput.scheme X).left.Opens :=
-  ⟨Points.mapOfOver (AtlasInput.map X) ⁻¹' W, sorry⟩
+  ⟨Points.mapOfOver (AtlasInput.map X) ⁻¹' W,
+    W.isOpen (AtlasInput.map X) (AtlasInput.representableEtale X)⟩
 
 /-- The actual open scheme over the original base. -/
 def atlas : Over S :=

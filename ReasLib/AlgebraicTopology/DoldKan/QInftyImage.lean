@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.NatTrans.Arrow
@@ -47,12 +41,15 @@ noncomputable def natTrans (C : Type u) [Category.{v} C] [Preadditive C] :
 /-- The component of the complementary-projector natural transformation is `QInfty`. -/
 @[simp, stacks 019A "degenerate projector natural transformation component"]
 theorem natTrans.app (U : SimplicialObject C) :
-    (QInfty.natTrans C).app U = (QInfty : K[U] ⟶ K[U]) := sorry
+    (QInfty.natTrans C).app U = (QInfty : K[U] ⟶ K[U]) := rfl
 
 /-- The complementary-projector natural transformation is idempotent. -/
 @[reassoc, stacks 019A "degenerate projector idempotence"]
 theorem natTrans_idem (C : Type u) [Category.{v} C] [Preadditive C] :
-    QInfty.natTrans C ≫ QInfty.natTrans C = QInfty.natTrans C := sorry
+    QInfty.natTrans C ≫ QInfty.natTrans C = QInfty.natTrans C := by
+  apply NatTrans.ext
+  funext U
+  exact QInfty_idem (X := U)
 
 section Image
 
@@ -76,7 +73,8 @@ noncomputable def fromImage (U : SimplicialObject C) : QInfty.image U ⟶ K[U] :
 /-- Projection to the image of `QInfty` followed by inclusion recovers the projector. -/
 @[reassoc, stacks 019A "canonical degenerate projector image factorization"]
 theorem toImage_comp_fromImage (U : SimplicialObject C) :
-    QInfty.toImage U ≫ QInfty.fromImage U = (QInfty : K[U] ⟶ K[U]) := sorry
+    QInfty.toImage U ≫ QInfty.fromImage U = (QInfty : K[U] ⟶ K[U]) :=
+  Limits.image.fac _
 
 end Image
 
@@ -92,7 +90,7 @@ noncomputable def imageFunctor : SimplicialObject C ⥤ ChainComplex C ℕ :=
 /-- The canonical projector-image functor takes `U` to `QInfty.image U`. -/
 @[simp, stacks 019A "canonical degenerate projector image object formula"]
 theorem imageFunctor.obj (U : SimplicialObject C) :
-    (QInfty.imageFunctor (C := C)).obj U = QInfty.image U := sorry
+    (QInfty.imageFunctor (C := C)).obj U = QInfty.image U := rfl
 
 namespace toImage
 
@@ -105,7 +103,7 @@ noncomputable def natTrans :
 /-- The component of the natural projection to the image of `QInfty` is `QInfty.toImage U`. -/
 @[simp, stacks 019A "canonical degenerate projector image projection component"]
 theorem natTrans.app (U : SimplicialObject C) :
-    (QInfty.toImage.natTrans (C := C)).app U = QInfty.toImage U := sorry
+    (QInfty.toImage.natTrans (C := C)).app U = QInfty.toImage U := rfl
 
 end toImage
 
@@ -121,7 +119,7 @@ noncomputable def natTrans :
 `QInfty.fromImage U`. -/
 @[simp, stacks 019A "canonical degenerate projector image inclusion component"]
 theorem natTrans.app (U : SimplicialObject C) :
-    (QInfty.fromImage.natTrans (C := C)).app U = QInfty.fromImage U := sorry
+    (QInfty.fromImage.natTrans (C := C)).app U = QInfty.fromImage U := rfl
 
 end fromImage
 
@@ -130,7 +128,10 @@ the complementary projector. -/
 @[reassoc, stacks 019A "canonical degenerate projector image natural factorization"]
 theorem toImage.natTrans_comp_fromImage :
     QInfty.toImage.natTrans (C := C) ≫ QInfty.fromImage.natTrans (C := C) =
-      QInfty.natTrans C := sorry
+      QInfty.natTrans C := by
+  apply NatTrans.ext
+  funext U
+  exact QInfty.toImage_comp_fromImage U
 
 end ImageFunctor
 
@@ -140,17 +141,27 @@ variable [hI : HasImages (ChainComplex C ℕ)] [hE : HasStrongEpiImages (ChainCo
 
 include hE
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The image inclusion followed by the image projection is the identity for the idempotent
 `QInfty`. -/
 @[reassoc, stacks 019A "canonical degenerate projector image retract law"]
 theorem fromImage_comp_toImage (U : SimplicialObject C) :
-    QInfty.fromImage U ≫ QInfty.toImage U = 𝟙 (QInfty.image U) := sorry
+    QInfty.fromImage U ≫ QInfty.toImage U = 𝟙 (QInfty.image U) := by
+  change Limits.image.ι (QInfty : K[U] ⟶ K[U]) ≫ Limits.factorThruImage _ =
+    𝟙 (Limits.image (QInfty : K[U] ⟶ K[U]))
+  apply (cancel_epi (Limits.factorThruImage (QInfty : K[U] ⟶ K[U]))).1
+  apply (cancel_mono (Limits.image.ι (QInfty : K[U] ⟶ K[U]))).1
+  simpa only [Category.assoc, Limits.image.fac_assoc, Limits.image.fac,
+    Category.id_comp, Category.comp_id] using (QInfty_idem (X := U))
 
 /-- The natural image inclusion followed by the natural image projection is the identity. -/
 @[reassoc, stacks 019A "canonical degenerate projector image natural retract law"]
 theorem fromImage.natTrans_comp_toImage :
     QInfty.fromImage.natTrans (C := C) ≫ QInfty.toImage.natTrans (C := C) =
-      𝟙 (QInfty.imageFunctor (C := C)) := sorry
+      𝟙 (QInfty.imageFunctor (C := C)) := by
+  apply NatTrans.ext
+  funext U
+  exact QInfty.fromImage_comp_toImage U
 
 namespace fromImage
 
@@ -170,12 +181,14 @@ noncomputable def appSplitMono (U : SimplicialObject C) :
 
 /-- The natural image inclusion of `QInfty` is canonically split. -/
 @[instance, stacks 019A "canonical degenerate projector image split monomorphism instance"]
-theorem isSplitMono : IsSplitMono (QInfty.fromImage.natTrans (C := C)) := sorry
+theorem isSplitMono : IsSplitMono (QInfty.fromImage.natTrans (C := C)) :=
+  ⟨⟨QInfty.fromImage.splitMono⟩⟩
 
 /-- Every component of the image inclusion of `QInfty` is canonically split. -/
 @[instance, stacks 019A "canonical degenerate projector image component split monomorphism instance"]
 theorem appIsSplitMono (U : SimplicialObject C) :
-    IsSplitMono (QInfty.fromImage U) := sorry
+    IsSplitMono (QInfty.fromImage U) :=
+  ⟨⟨QInfty.fromImage.appSplitMono U⟩⟩
 
 end fromImage
 
@@ -197,12 +210,14 @@ noncomputable def appSplitEpi (U : SimplicialObject C) :
 
 /-- The natural projection to the image of `QInfty` is canonically split. -/
 @[instance, stacks 019A "canonical degenerate projector image split epimorphism instance"]
-theorem isSplitEpi : IsSplitEpi (QInfty.toImage.natTrans (C := C)) := sorry
+theorem isSplitEpi : IsSplitEpi (QInfty.toImage.natTrans (C := C)) :=
+  ⟨⟨QInfty.toImage.splitEpi⟩⟩
 
 /-- Every component of the projection to the image of `QInfty` is canonically split. -/
 @[instance, stacks 019A "canonical degenerate projector image component split epimorphism instance"]
 theorem appIsSplitEpi (U : SimplicialObject C) :
-    IsSplitEpi (QInfty.toImage U) := sorry
+    IsSplitEpi (QInfty.toImage U) :=
+  ⟨⟨QInfty.toImage.appSplitEpi U⟩⟩
 
 end toImage
 
@@ -229,7 +244,8 @@ noncomputable def degreeProjection (U : SimplicialObject C) (n : ℕ) :
 @[reassoc, stacks 019A "degenerate projector degree image factorization"]
 theorem degreeProjection_comp_arrow (U : SimplicialObject C) (n : ℕ) :
     QInfty.degreeProjection U n ≫ (QInfty.degreeSubobject U n).arrow =
-      (QInfty : K[U] ⟶ K[U]).f n := sorry
+      (QInfty : K[U] ⟶ K[U]).f n :=
+  Limits.imageSubobject_arrow_comp _
 
 end DegreeImage
 

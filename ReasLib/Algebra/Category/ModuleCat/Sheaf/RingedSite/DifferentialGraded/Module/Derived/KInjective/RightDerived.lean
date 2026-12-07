@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.KInjective.Basic
@@ -63,13 +57,13 @@ instance hasRightDerivedFunctor :
 
 /-- The chosen total right-derived extension of an exact functor on the intrinsic DG homotopy
 category. -/
-@[stacks 0FTP "total right-derived functor on DG module sheaves"]
+@[stacks 0FTN "total right-derived functor on DG module sheaves"]
 noncomputable def functor : DerivedCategory 𝒜 ⥤ 𝒟 :=
   T.totalRightDerived (DerivedCategory.Qh 𝒜) (Homotopy.quasiIso 𝒜)
 
 /-- The canonical comparison from an exact homotopy-level functor to its total right-derived
 extension. -/
-@[stacks 0FTP "unit of the total right-derived functor"]
+@[stacks 0FTN "unit of the total right-derived functor"]
 noncomputable def unit :
     T ⟶ DerivedCategory.Qh 𝒜 ⋙ functor 𝒜 T :=
   T.totalRightDerivedUnit (DerivedCategory.Qh 𝒜) (Homotopy.quasiIso 𝒜)
@@ -77,7 +71,9 @@ noncomputable def unit :
 /-- The chosen extension and its comparison unit satisfy the right-derived universal property. -/
 @[stacks 0FTN "universal property of the DG right-derived functor"]
 theorem isRightDerived :
-    (functor 𝒜 T).IsRightDerivedFunctor (unit 𝒜 T) (Homotopy.quasiIso 𝒜) := sorry
+    (functor 𝒜 T).IsRightDerivedFunctor (unit 𝒜 T) (Homotopy.quasiIso 𝒜) := by
+  dsimp [functor, unit]
+  infer_instance
 
 /-- Stacks 0FTN: a DG module which is graded-injective and K-injective computes the right-derived
 extension of `T` at its intrinsic homotopy object. -/

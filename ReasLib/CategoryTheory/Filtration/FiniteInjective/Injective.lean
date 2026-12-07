@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Filtration.InjectivePredicate
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective
 public import ReasLib.CategoryTheory.Filtration.IntervalSplit.Injective
 public import Mathlib.Tactic.CrossRefAttribute
@@ -25,22 +20,22 @@ open CategoryTheory
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {C : Type u} [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 
 /-- Every stage of a finite filtered-injective object is injective. -/
 @[stacks 05TP "injective stages of a finite filtered-injective object"]
-theorem stageInjective (I : FilteredObject.Finite.category C)
-    [FilteredObject.IsFilteredInjective I.obj] (p : ℤ) :
+theorem stageInjective (I : DecreasingFilteredObject.Finite.category C)
+    [DecreasingFilteredObject.IsFilteredInjective I.obj] (p : ℤ) :
     Injective (I.obj.stage p) := sorry
 
 /-- The underlying object of a finite filtered-injective object is injective. -/
 @[stacks 05TP "injective underlying object of a finite filtered-injective object"]
-theorem underlyingInjective (I : FilteredObject.Finite.category C)
-    [FilteredObject.IsFilteredInjective I.obj] :
+theorem underlyingInjective (I : DecreasingFilteredObject.Finite.category C)
+    [DecreasingFilteredObject.IsFilteredInjective I.obj] :
     Injective I.obj.obj := sorry
 
 attribute [instance] stageInjective underlyingInjective
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

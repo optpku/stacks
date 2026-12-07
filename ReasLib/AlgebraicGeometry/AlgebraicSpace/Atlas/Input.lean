@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -24,20 +18,39 @@ namespace AlgebraicGeometry.AlgebraicSpace.AtlasInput
 
 variable {S : Scheme.{u}} (X : AlgebraicSpace S)
 
-/-- The scheme over the base underlying a chosen étale atlas of an algebraic space. -/
-def scheme : Over S := X.atlas.choose
+/-- The supplied atlas when available; otherwise the legacy choice from algebraicity. -/
+def presentation : AtlasPresentation X.functorOfPoints :=
+  match X.storedAtlas with
+  | some atlas => atlas
+  | none =>
+    { scheme := X.atlas.choose
+      map := X.atlas.choose_spec.choose
+      representableEtale := X.atlas.choose_spec.choose_spec.1
+      locallySurjective := X.atlas.choose_spec.choose_spec.2 }
+
+/-- The scheme over the base underlying the stored (or chosen) étale atlas. -/
+def scheme : Over S := (presentation X).scheme
 
 /-- The morphism from the chosen atlas scheme to the algebraic space. -/
-def map : ofOver (scheme X) ⟶ X := X.atlas.choose_spec.choose
+def map : ofOver (scheme X) ⟶ X := (presentation X).map
 
 /-- The chosen atlas morphism is representable étale. -/
 theorem representableEtale :
     (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (map X) :=
-  X.atlas.choose_spec.choose_spec.1
+  (presentation X).representableEtale
 
 /-- The chosen atlas morphism is locally surjective for the étale topology. -/
 theorem locallySurjective :
     Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (map X) :=
-  X.atlas.choose_spec.choose_spec.2
+  (presentation X).locallySurjective
+
+/-- Reading an explicitly supplied atlas retains the entire presentation. -/
+@[simp]
+theorem presentation_ofFunctorWithAtlas
+    (F : (Over S)ᵒᵖ ⥤ Type u)
+    (hF : Presheaf.IsSheaf (Scheme.fppfTopology.over S) F)
+    (hΔ : yoneda.relativelyRepresentable (CategoryTheory.Limits.diag F))
+    (a : AtlasPresentation F) :
+    presentation (ofFunctorWithAtlas F hF hΔ a) = a := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.AtlasInput

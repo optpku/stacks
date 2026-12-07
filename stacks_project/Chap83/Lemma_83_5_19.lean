@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -29,7 +23,7 @@ comes from the action of a group algebraic space over `B` on `U`. -/
     ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
       (P : PreRelation U) (φ : U ⟶ X) (hP : P.IsSetTheoreticPreEquivalence),
     P.IsOrbitSpace φ ↔
-      P.IsInvariant φ ∧ (∀ hφ : P.IsInvariant φ, Surjective (P.induced hφ).left) ∧
+      P.IsInvariantHom φ ∧ (∀ hφ : P.IsInvariantHom φ, Surjective (P.induced hφ).left) ∧
         Surjective φ.left)
 
 end AlgebraicGeometry.AlgebraicSpace.PreRelation

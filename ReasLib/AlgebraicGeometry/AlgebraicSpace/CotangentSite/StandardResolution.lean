@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
@@ -67,7 +61,7 @@ theorem standardTerm_eq_iterate {X : AlgebraicSpace (Spec Λ)} (U : smallEtaleSi
     (n : SimplexCategory) :
     standardSectionTerm Λ U n =
       (Endofunctor.iterate (CommRingCat.Under.FreeAlgebra.comonadFunctor Λ) (n.len + 1)).obj (sectionsUnder Λ U) :=
-  sorry
+  rfl
 
 /-- The augmentation from the `(n+1)`-fold free-algebra iterate onto `𝒪_X(U)`. -/
 def standardAugmentationIterate {X : AlgebraicSpace (Spec Λ)} (U : smallEtaleSite X)
@@ -96,7 +90,7 @@ theorem standardOverHom_left {X : AlgebraicSpace (Spec Λ)} (U : smallEtaleSite 
     (n : SimplexCategory) :
     (standardOverHom Λ U n).left =
       AffineSpace.homOfVector ((smallEtaleToOver X).obj U).hom (standardFamily Λ U n) :=
-  sorry
+  rfl
 
 /-- The algebra map of iterated standard terms induced by a simplex operator. -/
 def standardTermHomIterate {X : AlgebraicSpace (Spec Λ)} (U : smallEtaleSite X)
@@ -178,7 +172,25 @@ theorem sectionsUnderMap_w {X : AlgebraicSpace (Spec Λ)} {U U' : smallEtaleSite
     (sectionsUnder Λ U).hom ≫
         Scheme.Γ.map (((smallEtaleToOver X).map g).left.op) =
       (sectionsUnder Λ U').hom :=
-  sorry
+  by
+    change OverSpec.baseRingHom ((smallEtaleToOver X).obj U) ≫
+      Scheme.Γ.map (((smallEtaleToOver X).map g).left.op) =
+    OverSpec.baseRingHom ((smallEtaleToOver X).obj U')
+    rw [OverSpec.baseRingHom, OverSpec.baseRingHom,
+    homToSpecGlobalSectionsEquiv_apply, homToSpecGlobalSectionsEquiv_apply]
+    change ((Scheme.ΓSpecIso Λ).inv ≫
+      ((smallEtaleToOver X).obj U).hom.appTop) ≫
+      Scheme.Γ.map (((smallEtaleToOver X).map g).left.op) = _
+    rw [Category.assoc]
+    change (Scheme.ΓSpecIso Λ).inv ≫
+      (((smallEtaleToOver X).obj U).hom.appTop ≫
+      Scheme.Γ.map (((smallEtaleToOver X).map g).left.op)) = _
+    rw [Scheme.Γ_map_op]
+    change (Scheme.ΓSpecIso Λ).inv ≫
+      (((smallEtaleToOver X).obj U).hom.appTop ≫
+        ((smallEtaleToOver X).map g).left.appTop) = _
+    rw [← Scheme.Hom.comp_appTop]
+    rw [← Over.w ((smallEtaleToOver X).map g)]
 
 /-- The map of section algebras `𝒪_X(U) ⟶ 𝒪_X(U')` induced by `g : U' ⟶ U`. -/
 def sectionsUnderMap {X : AlgebraicSpace (Spec Λ)} {U U' : smallEtaleSite X} (g : U' ⟶ U) :
@@ -285,18 +297,18 @@ theorem standardAffine_obj (X : AlgebraicSpace (Spec Λ)) (U : smallEtaleSite X)
     (n : SimplexCategory) :
     ((standardAffine Λ X).obj U).obj n =
       ofAffineSpace U (standardGens Λ U n) (standardOverHom Λ U n) :=
-  sorry
+  rfl
 
 /-- Each term of `A_{•,U}` lies over `U` in the fibre of `forget Λ X`. -/
 theorem standardAffine_forget (X : AlgebraicSpace (Spec Λ)) (U : smallEtaleSite X)
     (n : SimplexCategory) :
     (forget Λ X).obj (((standardAffine Λ X).obj U).obj n) = U :=
-  sorry
+  rfl
 
 /-- The functor `A_{•,U} ⋙ forget Λ X` is constantly `U`. -/
 theorem standardAffine_comp_forget (X : AlgebraicSpace (Spec Λ)) (U : smallEtaleSite X) :
     (standardAffine Λ X).obj U ⋙ forget Λ X = (Functor.const _).obj U :=
-  sorry
+  rfl
 
 /-- All mapping simplicial sets from the standard affine object in the projection fiber
 are homotopy equivalent to the point. -/

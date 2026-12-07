@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -11,6 +5,7 @@ public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings.Equivalence
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module
+public import ReasLib.CategoryTheory.Sites.Topos.ModuleAdjunction
 
 /-!
 # Flat morphisms of ringed topoi
@@ -104,8 +99,15 @@ theorem IsFlat.pullback_exact (f : ToposHom X Y)
     exactFunctor
       (SheafOfModules.{w} Y.structureSheaf)
       (SheafOfModules.{w} X.structureSheaf)
-      f.modulePullback :=
-  sorry
+      f.modulePullback := by
+  letI := f.toTopos.moduleInverseImage_preservesFiniteLimits Y.structureSheaf
+  letI := (f.toTopos.moduleAdjunction Y.structureSheaf).leftAdjoint_preservesColimits
+  letI := IsFlat.preservesFiniteLimits f
+  letI := IsFlat.preservesFiniteColimits f
+  change exactFunctor _ _
+    (f.toTopos.moduleInverseImage Y.structureSheaf ⋙
+      SheafOfModules.ChangeOfRings.extendScalars f.structureMap)
+  exact ⟨comp_preservesFiniteLimits _ _, comp_preservesFiniteColimits _ _⟩
 
 /-- The module pullback of a flat morphism, bundled with its exactness certificate. -/
 def IsFlat.exactPullback (f : ToposHom X Y)

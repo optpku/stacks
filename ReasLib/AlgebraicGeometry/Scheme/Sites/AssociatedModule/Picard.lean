@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.CommRing
@@ -61,5 +55,50 @@ theorem picardMap_mk (L : X.Modules) [isInvertibleObject L] :
 
 /-- Associated modules classify invertible modules on every standard big scheme site. -/
 theorem picardMap_bijective : Function.Bijective (picardMap τ X) := sorry
+
+/-- The specified associated-module map, lifted only to put both Picard groups in one
+category of types. -/
+def picardMapLift :
+    ULift.{u + 2} X.PicardGroup ⟶
+      ULift.{u + 2} (SheafOfModules.RingedSite.PicardGroup
+        (τ.overTopology X) (bigCommStructureSheaf τ X)) :=
+  TypeCat.ofHom fun x => ULift.up (picardMap τ X x.down)
+
+/-- Invertibility of the specified associated-module comparison. The classification proof
+is isolated in `picardMap_bijective`; no representative or arbitrary isomorphism is selected. -/
+theorem picardMapLift_isIso : IsIso (picardMapLift τ X) := by
+  apply (CategoryTheory.isIso_iff_bijective _).2
+  constructor
+  · intro x y h
+    apply ULift.ext
+    exact (picardMap_bijective τ X).1 (congrArg ULift.down h)
+  · intro y
+    obtain ⟨x, hx⟩ := (picardMap_bijective τ X).2 y.down
+    exact ⟨ULift.up x, congrArg ULift.up hx⟩
+
+/-- Associated-module classification with the unique inverse of the specified comparison.
+The only indirect proof debt here is the named classification theorem above. -/
+noncomputable def picardEquiv :
+    X.PicardGroup ≃ SheafOfModules.RingedSite.PicardGroup
+      (τ.overTopology X) (bigCommStructureSheaf τ X) := by
+  letI := picardMapLift_isIso τ X
+  exact Equiv.ulift.symm.trans ((asIso (picardMapLift τ X)).toEquiv.trans Equiv.ulift)
+
+@[simp]
+theorem picardEquiv_apply (x : X.PicardGroup) :
+    picardEquiv τ X x = picardMap τ X x := rfl
+
+/-- The inverse associated-module classification recovers a scheme Picard class. -/
+@[simp]
+theorem picardEquiv_symm_picardMap (x : X.PicardGroup) :
+    (picardEquiv τ X).symm (picardMap τ X x) = x :=
+  (picardEquiv τ X).symm_apply_apply x
+
+/-- The associated-module comparison recovers every big-site Picard class. -/
+@[simp]
+theorem picardMap_picardEquiv_symm (x : SheafOfModules.RingedSite.PicardGroup
+    (τ.overTopology X) (bigCommStructureSheaf τ X)) :
+    picardMap τ X ((picardEquiv τ X).symm x) = x :=
+  (picardEquiv τ X).apply_symm_apply x
 
 end AlgebraicGeometry.Scheme.AssociatedModule

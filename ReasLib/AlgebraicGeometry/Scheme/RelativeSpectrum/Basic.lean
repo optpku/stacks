@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Definition
@@ -64,13 +58,29 @@ def relativeSpectrumPairPullbackMap
 
 /-- The action on relative-spectrum points preserves identity morphisms. -/
 theorem relativeSpectrumFunctor_map_id (A : S.QcAlgebraUnder) (X : Schemeᵒᵖ) :
-    relativeSpectrumFunctorMap A (𝟙 X) = id := sorry
+    relativeSpectrumFunctorMap A (𝟙 X) = id := by
+  funext x
+  obtain ⟨f, φ⟩ := x
+  apply Sigma.ext (Category.id_comp f)
+  apply heq_of_eq
+  apply Under.UnderMorphism.ext
+  apply Sheaf.hom_ext
+  ext U
+  simp [relativeSpectrumFunctorMap, relativeSpectrumPairTargetMap] <;> rfl
 
 /-- The action on relative-spectrum points preserves composition in `Schemeᵒᵖ`. -/
 theorem relativeSpectrumFunctor_map_comp (A : S.QcAlgebraUnder) {X Y Z : Schemeᵒᵖ}
     (a : X ⟶ Y) (b : Y ⟶ Z) :
     relativeSpectrumFunctorMap A (a ≫ b) =
-      relativeSpectrumFunctorMap A b ∘ relativeSpectrumFunctorMap A a := sorry
+      relativeSpectrumFunctorMap A b ∘ relativeSpectrumFunctorMap A a := by
+  funext x
+  obtain ⟨f, φ⟩ := x
+  apply Sigma.ext (Category.assoc b.unop a.unop f)
+  apply heq_of_eq
+  apply Under.UnderMorphism.ext
+  apply Sheaf.hom_ext
+  ext U
+  simp [relativeSpectrumFunctorMap, relativeSpectrumPairTargetMap, Category.assoc] <;> rfl
 
 /-- The contravariant functor of points associated to a quasi-coherent algebra sheaf. -/
 def relativeSpectrumFunctor (A : S.QcAlgebraUnder) : Schemeᵒᵖ ⥤ Type u where
@@ -81,7 +91,7 @@ def relativeSpectrumFunctor (A : S.QcAlgebraUnder) : Schemeᵒᵖ ⥤ Type u whe
 
 /-- Evaluating the relative-spectrum functor on a scheme recovers its explicit pair type. -/
 theorem relativeSpectrumFunctor_obj (A : S.QcAlgebraUnder) (T : Scheme.{u}) :
-    (relativeSpectrumFunctor A).obj (op T) = relativeSpectrumPair A T := sorry
+    (relativeSpectrumFunctor A).obj (op T) = relativeSpectrumPair A T := rfl
 
 /-- The algebra map carried by a relative-spectrum point. -/
 def relativeSpectrumUniversalMap

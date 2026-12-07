@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ExtensionBaseChange
@@ -25,6 +19,15 @@ variable [HasSheafify C.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify D.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify U.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify U'.smallEtaleTopology AddCommGrpCat.{u + 1}]
+-- Use the supplied sheafification certificates directly for extension by zero.
+local instance (priority := 3000) : HasWeakSheafify C.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
+local instance (priority := 3000) : HasWeakSheafify D.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
+local instance (priority := 3000) : HasWeakSheafify U.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
+local instance (priority := 3000) : HasWeakSheafify U'.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
 variable [HasExt.{u + 1} (Sheaf C.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [HasExt.{u + 1} (Sheaf D.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [∀ F : U.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}, (etaleRestriction j).op.HasLeftKanExtension F]
@@ -73,6 +76,10 @@ variable [HasSheafify C.left.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify D.left.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify U.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify U'.smallEtaleTopology AddCommGrpCat.{u + 1}]
+local instance (priority := 3000) : HasWeakSheafify C.left.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
+local instance (priority := 3000) : HasWeakSheafify D.left.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
 variable [HasExt.{u + 1} (Sheaf C.left.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [HasExt.{u + 1} (Sheaf D.left.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [∀ F : U.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}, (etaleRestriction j).op.HasLeftKanExtension F]

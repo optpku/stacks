@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -36,11 +30,12 @@ def hom : source A p ⟶ Spec (CommRingCat.of A) :=
     (Spec.map (CommRingCat.ofHom (algebraMap A (Localization.AtPrime p))))
     (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk p)))
 
-variable [IsDomain A] [ValuationRing A]
-
 /-- The localization-quotient coproduct morphism of a valuation ring at a prime
-is universally submersive. -/
-instance universallySubmersive : UniversallySubmersive (hom A p) := sorry
+is universally submersive (Stacks, Section 0EU8). The prime need not be distinct
+from the minimal or maximal ideal; those restrictions are only needed for the
+failure of the V covering property. -/
+instance universallySubmersive [IsDomain A] [ValuationRing A] :
+    UniversallySubmersive (hom A p) := sorry
 
 end
 

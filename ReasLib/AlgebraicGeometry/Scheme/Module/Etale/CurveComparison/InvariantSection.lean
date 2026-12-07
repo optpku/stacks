@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.AmbientAssociatedSheaf
@@ -91,7 +85,16 @@ theorem fixedSpan_stable
     (M : DiscreteModuleCat Λ (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber xbar)))
     (m : M.obj.V) (hm : ∀ g, (M.obj.ρ g).hom m = m) :
     ∀ g, ∀ x ∈ Submodule.span Λ ({m} : Set M.obj.V),
-      (M.obj.ρ g).hom x ∈ Submodule.span Λ ({m} : Set M.obj.V) := sorry
+      (M.obj.ρ g).hom x ∈ Submodule.span Λ ({m} : Set M.obj.V) := by
+  intro g
+  change Submodule.span Λ ({m} : Set M.obj.V) ≤
+    (Submodule.span Λ ({m} : Set M.obj.V)).comap (M.obj.ρ g).hom
+  apply Submodule.span_le.mpr
+  intro x hx
+  have hx' : x = m := Set.mem_singleton_iff.mp hx
+  change (M.obj.ρ g).hom x ∈ Submodule.span Λ ({m} : Set M.obj.V)
+  rw [hx', hm g]
+  exact Submodule.subset_span (Set.mem_singleton m)
 
 /-- The chosen finite stage is the actual cyclic submodule spanned by the fixed vector. -/
 def fixedSpan

@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Types.Basic
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Algebraic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Category
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Groupoids
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
 public import ReasLib.CategoryTheory.Fibered.HomPresheaf.Isom
 
@@ -83,5 +79,24 @@ isomorphism presheaf of finitely presented flat modules with proper support
 is represented by an algebraic space over its test scheme. -/
 theorem isom_isAlgebraicSpace (f : X ⟶ B) [FinitePresentation f] :
     isAlgebraicSpace f := sorry
+
+/-! The fibrewise Isom criterion is the representability clause in the
+`CohStack.AlgebraicStack` structure.  This comparison is kept explicit since
+the CohStack groupoid fibration uses the lifted Hom-universe. -/
+
+/-- The Isom-presheaf condition implies representability of the CohStack
+diagonal by algebraic spaces. -/
+theorem isAlgebraicSpace.representableDiagonal
+    (f : X ⟶ B) [FinitePresentation f] (h : isAlgebraicSpace f) :
+    AlgebraicGeometry.GroupScheme.Classifying.relativelyRepresentableByAlgebraicSpaces
+      (diagonal (toGroupoids f)) := sorry
+
+/-- The finite-presentation Isom theorem supplies the diagonal clause required
+by `CohStack.AlgebraicStack`. -/
+theorem isom_isAlgebraicSpace_representableDiagonal
+    (f : X ⟶ B) [FinitePresentation f] :
+    AlgebraicGeometry.GroupScheme.Classifying.relativelyRepresentableByAlgebraicSpaces
+      (diagonal (toGroupoids f)) :=
+  isAlgebraicSpace.representableDiagonal f (isom_isAlgebraicSpace f)
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

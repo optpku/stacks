@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -196,13 +190,6 @@ theorem geometricPointOverClosedPoint_of_rationalPoint
     (geometricPointOverClosedPoint X (closedPointOfRationalPoint x)).image =
       (geometricPointOfHomSpec x).image := sorry
 
-/-- Small-étale module stalks at a closed geometric point are additive. -/
-instance instAdditive_geometricStalkFunctorClosed {X : SchemeOverField k}
-    (x : closedPoints X.left) :
-    ((geometricStalkFunctorClosed (Λ := Λ) x :
-        Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ) ⥤
-          ModuleCat.{u} Λ)).Additive := sorry
-
 /-- Small-étale module stalks at a closed geometric point preserve finite
 limits. -/
 instance instPreservesFiniteLimits_geometricStalkFunctorClosed
@@ -274,9 +261,7 @@ points are finite modules. -/
 theorem finite_geometricStalkClosed {X : SchemeOverField k}
     [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     (x : closedPoints X.left) :
     Module.Finite Λ (geometricStalkClosed F x) := by
   letI := (geometricPointOverClosedPoint X x).isAlgClosed
@@ -289,9 +274,7 @@ theorem projective_geometricStalkClosed {X : SchemeOverField k}
     [Scheme.Hom.FiniteType X.hom]
     [(X.left.smallEtaleTopology.W (A := ModuleCat.{u} Λ)).IsMonoidal]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [MonoidalCategory.IsFlat F] (x : closedPoints X.left) :
     Module.Projective Λ (geometricStalkClosed F x) := by
   letI := finite_geometricStalkClosed F hcons x

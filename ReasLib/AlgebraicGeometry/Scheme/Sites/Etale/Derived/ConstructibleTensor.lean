@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -49,26 +43,14 @@ theorem etaleConstructible_derivedTensor
     (n m : ℤ) (hK_le : K.IsLE n) (hL_le : L.IsLE m)
     (hK : ∀ k : ℤ,
       IsConstructibleEtaleModule
-        (fun {Y} f ↦ ((smallEtalePullback f).sheafPullback
-          (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule F)
         ((DerivedCategory.homologyFunctor
           (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) k).obj K))
     (hL : ∀ k : ℤ,
       IsConstructibleEtaleModule
-        (fun {Y} f ↦ ((smallEtalePullback f).sheafPullback
-          (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule F)
         ((DerivedCategory.homologyFunctor
           (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) k).obj L)) :
     (∀ k : ℤ,
       IsConstructibleEtaleModule
-        (fun {Y} f ↦ ((smallEtalePullback f).sheafPullback
-          (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule F)
         ((DerivedCategory.homologyFunctor
           (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) k).obj (K ⊗ᴸ L))) ∧
       ∃ N : ℤ, (K ⊗ᴸ L).IsLE N :=

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
@@ -18,7 +12,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
 # Automorphism functor of a scheme over a field
 
 The group-valued functor of points sending `T` to `Aut_T(X_T)`, together with
-its object/map normal forms and representability for proper curves.
+its object/map normal forms and representability for proper schemes of dimension at most one.
 -/
 
 @[expose] public section
@@ -103,8 +97,11 @@ theorem autFunctor_obj (T : (Over (Spec (CommRingCat.of k)))ᵒᵖ) :
 theorem autFunctor_map {T T' : (Over (Spec (CommRingCat.of k)))ᵒᵖ} (f : T ⟶ T') :
     (autFunctor X).map f = GrpCat.ofHom (autFunctorMapHom X f) := sorry
 
-/-- The automorphism functor of a proper curve over a field is representable. -/
-instance autFunctor_isRepresentable [Curve X] [IsProper X.hom] :
+/-- The automorphism functor of a proper scheme of dimension at most one over a field
+is representable. No integrality or reducedness assumption is needed.
+See Stacks, Section 0DST. -/
+instance autFunctor_isRepresentable [IsProper X.hom]
+    [Fact (topologicalKrullDim X.left ≤ 1)] :
     (autFunctor X ⋙ forget GrpCat).IsRepresentable := sorry
 
 end AlgebraicGeometry.SchemeOverField

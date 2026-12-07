@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,7 +24,8 @@ the number of inverse images of `x` in the normalization of `X`. -/
 /- Lemma 33.40.1 (2): Let `X` be a scheme whose quasi-compact opens have
 finitely many irreducible components. The number of geometric branches of `X`
 at `x` is the sum, over the inverse images of `x` in the normalization, of the
-separable residue-field degrees over the residue field of `x`. -/
+extended cardinalities of the residue-field embedding types over the residue
+field of `x` (infinite types contribute `⊤`). -/
 @[stacks 0C1S] #check
   (AlgebraicGeometry.Scheme.Normalization.geometricBranchNumberAt_eq_tsumSepDegree :
     ∀ {X : AlgebraicGeometry.Scheme.{u}}
@@ -39,5 +34,5 @@ separable residue-field degrees over the residue field of `x`. -/
       [IsStrictHenselizationOf (X.presheaf.stalk x) Ash],
       X.geometricBranchNumberAt x Ash =
         ∑' xnu : X.normalizationTo.pointsOver x,
-          (Field.finSepDegree (X.residueField x)
-            (X.normalization.residueField xnu) : ℕ∞))
+          (Set.univ : Set (Field.Emb (X.residueField x)
+            (X.normalization.residueField xnu))).encard)

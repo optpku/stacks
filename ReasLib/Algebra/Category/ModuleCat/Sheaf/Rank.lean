@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree.Rank
 import Mathlib.Tactic.CrossRefAttribute
@@ -44,7 +40,13 @@ noncomputable def rankAtStalk
 @[stacks 01C9 "stalk-rank invariance under isomorphism"]
 theorem rankAtStalk_eq_of_iso
     {F G : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)} (e : F ≅ G) :
-    rankAtStalk F = rankAtStalk G := sorry
+    rankAtStalk F = rankAtStalk G := by
+  funext x
+  dsimp [rankAtStalk]
+  congr 1
+  exact LinearEquiv.rank_eq
+    (CategoryTheory.Iso.toLinearEquiv
+      ((stalkFunctorOfCommRing 𝒪 x).mapIso e))
 
 /-- The stalk rank is the cardinality of any basis identifying the stalk with a standard free
 module. -/
@@ -53,7 +55,17 @@ theorem rankAtStalk_eq_card_of_iso
     [Nontrivial (𝒪.presheaf.stalk x)] (I : Type u)
     (e : (stalkFunctorOfCommRing 𝒪 x).obj F ≅
       (ModuleCat.free (𝒪.presheaf.stalk x)).obj I) :
-    rankAtStalk F x = ENat.card I := sorry
+    rankAtStalk F x = ENat.card I := by
+  have hr := LinearEquiv.rank_eq (CategoryTheory.Iso.toLinearEquiv e)
+  dsimp [ModuleCat.free] at hr
+  have hr' := hr.trans (rank_finsupp_self' (R := 𝒪.presheaf.stalk x) (ι := I))
+  change Module.rank (𝒪.presheaf.stalk x)
+      (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) F.val.presheaf x) =
+    Cardinal.mk I at hr'
+  simpa [rankAtStalk, ENat.card, ModuleCat.free,
+    PresheafOfModules.stalkModuleCatOfCommRing,
+    PresheafOfModules.stalkFunctorOfCommRing, stalkFunctorOfCommRing] using
+    congrArg Cardinal.toENat hr'
 
 /-- A function is a rank function for `F` when it is locally constant and records the
 cardinality of every local free basis. -/
@@ -83,7 +95,8 @@ theorem isRankFunction_iff
                 (SheafOfModules.free.{u} I :
                   SheafOfModules.{u}
                     ((TopCat.Sheaf.ringSheafOfComm 𝒪).over U))) →
-            rank x = ENat.card I := sorry
+            rank x = ENat.card I := by
+  rfl
 
 namespace IsRankFunction
 
@@ -91,7 +104,7 @@ namespace IsRankFunction
 theorem isLocallyConstant
     {F : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)}
     {rank : X → ℕ∞} (h : IsRankFunction F rank) :
-    IsLocallyConstant rank := sorry
+    IsLocallyConstant rank := h.1
 
 /-- A rank function evaluates to the cardinality of any local free basis through the point. -/
 theorem eq_card
@@ -102,14 +115,27 @@ theorem eq_card
       (F.over U ≅
         (SheafOfModules.free.{u} I :
           SheafOfModules.{u} ((TopCat.Sheaf.ringSheafOfComm 𝒪).over U)))) :
-    rank x = ENat.card I := sorry
+    rank x = ENat.card I := h.2 x U hx I e
 
 /-- Rank functions satisfying the local free-basis specification are unique. -/
 theorem eq
     {F : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)}
     [F.IsLocallyFree] {rank rank' : X → ℕ∞}
     (h : IsRankFunction F rank) (h' : IsRankFunction F rank') :
-    rank = rank' := sorry
+    rank = rank' := by
+  classical
+  obtain ⟨q, hq⟩ := IsLocallyFree.exists_isLocallyFreeData (M := F)
+  funext x
+  have hcover : IsOpenCover q.X :=
+    (Opens.coversTop_iff X q.X).mp q.coversTop
+  obtain ⟨i, hxi⟩ := hcover.exists_mem x
+  let e : F.over (q.X i) ≅
+      (SheafOfModules.free.{u} (q.generators i).I :
+        SheafOfModules.{u}
+          ((TopCat.Sheaf.ringSheafOfComm 𝒪).over (q.X i))) :=
+    (asIso (q.generators i).π).symm
+  exact (h.eq_card x (q.X i) hxi (q.generators i).I ⟨e⟩).trans
+    (h'.eq_card x (q.X i) hxi (q.generators i).I ⟨e⟩).symm
 
 end IsRankFunction
 
@@ -129,20 +155,25 @@ theorem rankAtStalk_isRankFunction
 theorem rankAtStalk_isLocallyConstant
     (F : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)) [F.IsLocallyFree]
     (h𝒪 : ∀ x : X, Nontrivial (𝒪.presheaf.stalk x)) :
-    IsLocallyConstant (rankAtStalk F) := sorry
+    IsLocallyConstant (rankAtStalk F) :=
+  (rankAtStalk_isRankFunction F h𝒪).1
 
 /-- A locally free module sheaf over nontrivial stalk rings admits a rank function. -/
 @[stacks 01C9 "existence of a rank function"]
 theorem exists_rankFunction
     (F : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)) [F.IsLocallyFree]
     (h𝒪 : ∀ x : X, Nontrivial (𝒪.presheaf.stalk x)) :
-    ∃ rank : X → ℕ∞, IsRankFunction F rank := sorry
+    ∃ rank : X → ℕ∞, IsRankFunction F rank :=
+  ⟨rankAtStalk F, rankAtStalk_isRankFunction F h𝒪⟩
 
 /-- The locally free rank function over nontrivial stalk rings exists uniquely. -/
 theorem existsUnique_rankFunction
     (F : SheafOfModules.{u} (TopCat.Sheaf.ringSheafOfComm 𝒪)) [F.IsLocallyFree]
     (h𝒪 : ∀ x : X, Nontrivial (𝒪.presheaf.stalk x)) :
-    ∃! rank : X → ℕ∞, IsRankFunction F rank := sorry
+    ∃! rank : X → ℕ∞, IsRankFunction F rank := by
+  refine ⟨rankAtStalk F, rankAtStalk_isRankFunction F h𝒪, ?_⟩
+  intro rank h
+  exact IsRankFunction.eq h (rankAtStalk_isRankFunction F h𝒪)
 
 end IsLocallyFree
 

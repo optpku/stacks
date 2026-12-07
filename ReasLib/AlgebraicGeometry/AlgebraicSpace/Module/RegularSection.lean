@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Basic
@@ -76,13 +70,35 @@ theorem toStructureSheaf_eq (U : smallEtaleSite X) :
     toStructureSheaf U = (forget₂ CommRingCat RingCat).map (restrictGlobalSectionRing U) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction of a global function is compatible with the unit `𝒪_X`-module. -/
 theorem toUnitSection_naturality (f : globalSectionsRing X) :
     ∀ ⦃U V : (smallEtaleSite X)ᵒᵖ⦄ (i : U ⟶ V),
       (SheafOfModules.unit (structureSheaf X)).val.map i
           (RingCat.Hom.hom (toStructureSheaf U.unop) f) =
-        RingCat.Hom.hom (toStructureSheaf V.unop) f :=
-  sorry
+        RingCat.Hom.hom (toStructureSheaf V.unop) f := by
+  intro U V i
+  let q (T : smallEtaleSite X) : T.left ⟶ specGammaOver X :=
+    Yoneda.fullyFaithful.preimage
+      (T.hom ≫ toSpecGamma X : yoneda.obj T.left ⟶ yoneda.obj (specGammaOver X))
+  have hq : i.unop.left ≫ q U.unop = q V.unop := by
+    apply yoneda.map_injective
+    have hw : yoneda.map i.unop.left ≫ U.unop.hom = V.unop.hom :=
+      smallEtaleSite.w i.unop
+    simpa [q, Category.assoc] using
+      congrArg (fun k : yoneda.obj V.unop.left ⟶ X.functorOfPoints =>
+        k ≫ (toSpecGamma X : X.functorOfPoints ⟶ yoneda.obj (specGammaOver X))) hw
+  have hs : i.unop.left.left ≫ ((q U.unop).left ≫ specGamma_fst X) =
+      (q V.unop).left ≫ specGamma_fst X :=
+    congrArg (fun k : V.unop.left ⟶ specGammaOver X => k.left ≫ specGamma_fst X) hq
+  have hr : restrictGlobalSectionRing U.unop ≫ i.unop.left.left.appTop =
+      restrictGlobalSectionRing V.unop := by
+    change ((Scheme.ΓSpecIso (globalSectionsRing X)).inv ≫
+        ((q U.unop).left ≫ specGamma_fst X).appTop) ≫ i.unop.left.left.appTop =
+      (Scheme.ΓSpecIso (globalSectionsRing X)).inv ≫
+        ((q V.unop).left ≫ specGamma_fst X).appTop
+    rw [Category.assoc, ← Scheme.Hom.comp_appTop, hs]
+  exact ConcreteCategory.congr_hom hr f
 
 /-- The global function `f` as a section of the unit `𝒪_X`-module, given objectwise by
 restriction along `toStructureSheaf`. -/
@@ -105,8 +121,10 @@ abbrev structureSectionHom (f : globalSectionsRing X) :
 /-- The induced multiplication map sends `1` to the restriction of `f`. -/
 theorem structureSectionHom_app (f : globalSectionsRing X) (U : (smallEtaleSite X)ᵒᵖ) :
     (structureSectionHom f).val.app U (1 : (structureSheaf X).obj.obj U) =
-      RingCat.Hom.hom (toStructureSheaf U.unop) f :=
-  sorry
+      RingCat.Hom.hom (toStructureSheaf U.unop) f := by
+  exact congrArg (fun s => s.val U)
+    ((SheafOfModules.unit (structureSheaf X)).unitHomEquiv.apply_symm_apply
+      (toUnitSection f))
 
 /-- A global function of an algebraic space is a regular section of `𝒪_X` when
 multiplication by it on the unit `𝒪_X`-module is a monomorphism. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.ProperIntersection
@@ -43,7 +37,7 @@ noncomputable def subvarietyCycle (X : SchemeOverField k) [Variety X]
       (@LocallyOfFiniteType.isLocallyNoetherian X.left _ X.hom inferInstance
         (@UniversallyCatenary.toIsLocallyNoetherian _
           (@instUniversallyCatenarySpec.{u} k inferInstance
-            (@instUniversallyCatenaryRingOfField.{u, u} k inferInstance)))) Z
+            (@instUniversallyCatenaryRingOfField.{u} k inferInstance)))) Z
       (X.hom.relativeDimensionFunction (fun _ ↦ 0))
       (dimension (Over.mk (Z.subschemeι ≫ X.hom)) : ℤ))
 
@@ -58,7 +52,7 @@ theorem subvarietyCycle_def (X : SchemeOverField k) [Variety X]
           (@LocallyOfFiniteType.isLocallyNoetherian X.left _ X.hom inferInstance
             (@UniversallyCatenary.toIsLocallyNoetherian _
               (@instUniversallyCatenarySpec.{u} k inferInstance
-                (@instUniversallyCatenaryRingOfField.{u, u} k inferInstance)))) Z
+                (@instUniversallyCatenaryRingOfField.{u} k inferInstance)))) Z
           (X.hom.relativeDimensionFunction (fun _ ↦ 0))
           (dimension (Over.mk (Z.subschemeι ≫ X.hom)) : ℤ)) := sorry
 

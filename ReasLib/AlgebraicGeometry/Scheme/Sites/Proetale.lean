@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -92,6 +86,13 @@ structure BigProetaleSite where
     IsBigProetaleSite carrier hasPullbacks toScheme seedSchemes seedCoverings pretopology
 
 namespace BigProetaleSite
+
+/-- The set-theoretic construction in Stacks, Definition 61.12.7, produces a
+bounded big pro-étale site (the empty seed choice is allowed).  The full
+construction needs the universe-level smallness and presentation machinery;
+this named proposition is the interface used by the source-facing results. -/
+theorem exists_of_stacks : Nonempty (BigProetaleSite.{u}) := by
+  sorry
 
 /-- Construct a bounded pro-étale site from a fully faithful scheme functor,
 explicit seeds, a pretopology, and its defining conditions. -/

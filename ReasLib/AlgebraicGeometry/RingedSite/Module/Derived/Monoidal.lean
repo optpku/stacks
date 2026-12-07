@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+
+public import ReasLib.Algebra.Homology.DerivedCategory.Monoidal.KFlat.TensorBifunctor
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.KFlatResolution
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Flat.Coproduct
 public import ReasLib.Algebra.Homology.DerivedCategory.Monoidal.KFlat.TermwiseFlat
+public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Bifunctor
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Complex.Monoidal
 import Mathlib.Tactic.CrossRefAttribute
@@ -21,9 +18,9 @@ ring sheaf `O` on a site `J`. A general `RingedSite` has only a sheaf of possibl
 rings, so its module category does not carry this tensor product canonically. The public API is
 therefore indexed by the canonical presentation `RingedSite.ofCommRingSheaf J O`.
 
-The three localization conditions remain explicit proof boundaries: placeholder proofs of them
-must not be installed globally because localization uses those proofs to choose functor and
-inverse data.
+The tensor construction keeps its three structural conditions explicit. K-flat localization
+is proved from the canonical resolution owner below, without installing a global localization
+instance; the smaller termwise-flat localization still has a deferred proof.
 -/
 
 @[expose] public section
@@ -72,6 +69,14 @@ abbrev IsLocalization : Prop :=
   @CategoryTheory.DerivedCategory.KFlat.IsLocalization
     (ringedSiteModuleCategory.{u, v, w, w} J O) _ _
     (moduleCat_hasDerivedCategory (RingedSite.ofCommRingSheaf J O)) _ _
+
+/-- The canonical K-flat homotopy models of module sheaves present their derived category.
+The generic localization proof uses right fractions; the geometric input is the existing
+cell-replacement resolution owner. This theorem is not a global localization instance. -/
+@[stacks 0FPT "canonical ringed-site K-flat localization"]
+theorem localizationIsLocalization : IsLocalization O := by
+  exact CategoryTheory.DerivedCategory.KFlat.localizationIsLocalization
+    (C := ringedSiteModuleCategory.{u, v, w, w} J O)
 
 namespace TermwiseFlat
 
@@ -136,5 +141,156 @@ noncomputable def symmetricCategory
   @CategoryTheory.DerivedCategory.KFlat.symmetricCategory
     (ringedSiteModuleCategory.{u, v, w, w} J O) _ _
     (moduleCat_hasDerivedCategory (RingedSite.ofCommRingSheaf J O)) _ _ _ _ _ _ _ _ _ _
+
+section TensorCounit
+
+variable [KFlat.HomotopyTensorDescends O]
+variable [CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.Has
+  (C := ringedSiteModuleCategory.{u, v, w, w} J O)]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The tensor counit evaluated along two specified augmentations. In particular,
+this computes the actual counit on any chosen pair of good K-flat representatives;
+neither a replacement object nor an arbitrary comparison iso is selected here. -/
+@[reassoc]
+theorem tensorCounit_augmentation
+    {P K Q L : ModuleHomotopy.{w} (RingedSite.ofCommRingSheaf J O)}
+    (εP : P ⟶ K) (εQ : Q ⟶ L) :
+    ((CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.localization
+        (C := ringedSiteModuleCategory.{u, v, w, w} J O)) ⋙
+      CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.functor).map
+        ((Prod.mk εP εQ) : (P, Q) ⟶ (K, L)) ≫
+      CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitApp K L =
+    CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitApp P Q ≫
+      CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.sourceFunctor.map
+        ((Prod.mk εP εQ) : (P, Q) ⟶ (K, L)) :=
+  CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counit.naturality
+    ((Prod.mk εP εQ) : (P, Q) ⟶ (K, L))
+
+end TensorCounit
+
+section KFlatTensorModel
+
+variable [KFlat.HomotopyTensorDescends O]
+variable [KFlat.TensorDescends O]
+variable [KFlat.IsLocalization O]
+variable [CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.Has
+  (C := ringedSiteModuleCategory.{u, v, w, w} J O)]
+
+attribute [local instance] monoidalCategory
+
+noncomputable abbrev kFlatLocalization :
+    HomotopyCategory.KFlat (ringedSiteModuleCategory.{u, v, w, w} J O) ⥤
+      ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O) :=
+  CategoryTheory.DerivedCategory.KFlat.localizationFunctor
+
+noncomputable abbrev kFlatDerivedTensor :
+    (HomotopyCategory.KFlat (ringedSiteModuleCategory.{u, v, w, w} J O) ×
+      HomotopyCategory.KFlat (ringedSiteModuleCategory.{u, v, w, w} J O)) ⥤
+        ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O) :=
+  (kFlatLocalization O).prod (kFlatLocalization O) ⋙
+    CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.functor
+
+noncomputable abbrev kFlatTensorModel :
+    (HomotopyCategory.KFlat (ringedSiteModuleCategory.{u, v, w, w} J O) ×
+      HomotopyCategory.KFlat (ringedSiteModuleCategory.{u, v, w, w} J O)) ⥤
+        ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O) :=
+  MonoidalCategory.tensor
+      (C := HomotopyCategory.KFlat
+        (ringedSiteModuleCategory.{u, v, w, w} J O)) ⋙ kFlatLocalization O
+
+noncomputable def kFlatCounitTransport
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    (kFlatDerivedTensor O).obj (P, Q) ⟶
+      (kFlatLocalization O).obj P ⊗ (kFlatLocalization O).obj Q :=
+  CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitApp P.obj Q.obj ≫
+    (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q).inv
+
+@[simp]
+theorem kFlatCounitTransport_eq
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    kFlatCounitTransport O P Q =
+      CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitApp P.obj Q.obj ≫
+        (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q).inv := rfl
+
+/-- The only deferred fact in the specified representative comparison: the actual derived
+tensor counit is invertible on two K-flat inputs. -/
+theorem kFlatCounit_isIso
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    IsIso (CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitApp P.obj Q.obj) := by
+  exact CategoryTheory.DerivedCategory.KFlat.counitApp_isIso_of_kFlat P Q
+
+theorem kFlatCounitTransport_isIso
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    IsIso (kFlatCounitTransport O P Q) := by
+  exact IsIso.comp_isIso'
+    (kFlatCounit_isIso O P Q)
+    (Iso.isIso_inv (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q))
+
+/-- The canonical comparison from the actual two-variable derived tensor to the tensor
+constructed by `ModuleDerived.monoidalCategory`, on specified K-flat representatives. -/
+noncomputable def kFlatTensorComparison
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    (kFlatDerivedTensor O).obj (P, Q) ≅
+      (kFlatTensorModel O).obj (P, Q) := by
+  letI := kFlatCounitTransport_isIso O P Q
+  exact asIso (kFlatCounitTransport O P Q) ≪≫
+    CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q
+
+/-- The target of `kFlatTensorComparison` is the tensor of the canonical
+`ModuleDerived.monoidalCategory`, rather than an independently chosen tensor model. -/
+noncomputable def kFlatTensorModel_canonicalIso
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    (kFlatTensorModel O).obj (P, Q) ≅
+      (kFlatLocalization O).obj P ⊗ (kFlatLocalization O).obj Q :=
+  (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q).symm
+
+/-- The hom of the specified K-flat tensor comparison is the actual derived tensor counit,
+followed by the canonical K-flat tensorator. -/
+@[simp, reassoc]
+theorem kFlatTensorComparison_hom
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    (kFlatTensorComparison O P Q).hom =
+      kFlatCounitTransport O P Q ≫
+        (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q).hom := by
+  letI := kFlatCounitTransport_isIso O P Q
+  rfl
+
+/-- Removing the canonical tensorator from the K-flat comparison recovers the actual
+two-variable derived tensor counit. -/
+@[simp, reassoc]
+theorem kFlatTensorComparison_hom_counit
+    (P Q : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)) :
+    (kFlatTensorComparison O P Q).hom ≫
+        (CategoryTheory.DerivedCategory.KFlat.mapTensorIso P Q).inv =
+      kFlatCounitTransport O P Q := by
+  letI := kFlatCounitTransport_isIso O P Q
+  simp [kFlatTensorComparison, kFlatCounitTransport]
+
+/-- The specified K-flat comparison is natural along the two augmentation maps. -/
+@[reassoc]
+theorem kFlatTensorComparison_naturality
+    {P P' Q Q' : HomotopyCategory.KFlat
+      (ringedSiteModuleCategory.{u, v, w, w} J O)}
+    (f : P ⟶ P') (g : Q ⟶ Q') :
+    (kFlatDerivedTensor O).map (Prod.mkHom f g) ≫
+        (kFlatTensorComparison O P' Q').hom =
+      (kFlatTensorComparison O P Q).hom ≫
+        (kFlatTensorModel O).map (Prod.mkHom f g) := by
+  simpa [kFlatDerivedTensor, kFlatTensorModel, kFlatLocalization,
+    kFlatTensorComparison, kFlatCounitTransport,
+    CategoryTheory.DerivedCategory.KFlat.comparisonApp,
+    CategoryTheory.DerivedCategory.KFlat.counitTransport] using
+    (CategoryTheory.DerivedCategory.KFlat.comparisonApp_naturality f g)
+
+end KFlatTensorModel
 
 end RingedSite.Hom.ModuleDerived

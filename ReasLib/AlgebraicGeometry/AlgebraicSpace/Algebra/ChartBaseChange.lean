@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Algebra.Chart
@@ -15,8 +9,8 @@ public import Mathlib.Logic.Function.Basic
 
 The canonical commutative-ring pushout records the scalar extension of the
 algebra's actual section map. Quasi-coherence identifies this pushout with the
-sections on an affine source chart. The inverse function searches the fibers
-of that fixed map; its data do not take a bijectivity proof as an input.
+sections on an affine source chart. On affine charts the named bijectivity
+theorem therefore supplies the inverse ring equivalence.
 -/
 
 @[expose] public section
@@ -51,12 +45,16 @@ theorem sectionBaseChangeMap_bijective (A : X.QcAlgebraUnder) {U V : smallEtaleS
     [IsAffine U.left.left] [IsAffine V.left.left] (m : U ⟶ V) :
     Function.Bijective (sectionBaseChangeMap A m).hom := sorry
 
-/-- The inverse section function is the actual fiber inverse of the specified scalar-extension map.
-Zero only supplies the total function's default; the affine bijectivity law fixes every value. -/
-def sectionBaseChangeInverseApply (A : X.QcAlgebraUnder) {U V : smallEtaleSite X} (m : U ⟶ V) :
+/-- The inverse section function supplied by affine quasi-coherent base change.
+
+The affine hypotheses are explicit because the inverse is obtained from the
+named bijectivity theorem for the canonical scalar-extension map.
+-/
+def sectionBaseChangeInverseApply (A : X.QcAlgebraUnder) {U V : smallEtaleSite X}
+    [IsAffine U.left.left] [IsAffine V.left.left] (m : U ⟶ V) :
     sectionRing A U → sectionBaseChangeRing A m :=
-  @Function.invFun (sectionBaseChangeRing A m) (sectionRing A U) ⟨0⟩
-    (sectionBaseChangeMap A m).hom
+  (RingEquiv.ofBijective (sectionBaseChangeMap A m).hom
+    (sectionBaseChangeMap_bijective A m)).symm
 
 /-- Applying the canonical map to an inverse section recovers the original section. -/
 theorem sectionBaseChangeMap_inverseApply (A : X.QcAlgebraUnder) {U V : smallEtaleSite X}
@@ -100,14 +98,10 @@ theorem sectionBaseChangeInverseApply_add (A : X.QcAlgebraUnder) {U V : smallEta
 def sectionBaseChangeInverse (A : X.QcAlgebraUnder) {U V : smallEtaleSite X}
     [IsAffine U.left.left] [IsAffine V.left.left] (m : U ⟶ V) :
     sectionRing A U ⟶ sectionBaseChangeRing A m :=
-  CommRingCat.ofHom
-    { toFun := sectionBaseChangeInverseApply A m
-      map_one' := sectionBaseChangeInverseApply_one A m
-      map_mul' := sectionBaseChangeInverseApply_mul A m
-      map_zero' := sectionBaseChangeInverseApply_zero A m
-      map_add' := sectionBaseChangeInverseApply_add A m }
+  (RingEquiv.ofBijective (sectionBaseChangeMap A m).hom
+    (sectionBaseChangeMap_bijective A m)).symm.toCommRingCatIso.hom
 
-/-- The inverse ring map computes by the fiber inverse of the specified canonical map. -/
+/-- The inverse ring map computes by the canonical ring-equivalence inverse. -/
 theorem sectionBaseChangeInverse_apply (A : X.QcAlgebraUnder) {U V : smallEtaleSite X}
     [IsAffine U.left.left] [IsAffine V.left.left] (m : U ⟶ V) (a : sectionRing A U) :
     (sectionBaseChangeInverse A m).hom a = sectionBaseChangeInverseApply A m a := rfl

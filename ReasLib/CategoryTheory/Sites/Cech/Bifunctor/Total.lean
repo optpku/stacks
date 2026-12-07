@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Cech.Bifunctor
@@ -80,6 +74,22 @@ theorem totalDegree {p q n : ℤ} (hpq : p + q = n) {x y : ℤ × ℤ}
     (hy : ComplexShape.π (up ℤ) (up ℤ) (up ℤ) y = q) :
     ComplexShape.π (up ℤ) (up ℤ) (up ℤ)
       (x.1 + y.1, x.2 + y.2) = n := sorry
+
+private theorem additiveOfCoproducts {E : Type*} [Category E] [Preadditive E]
+    [HasCoproducts.{0} E] (H : E ⥤ D) [H.PreservesZeroMorphisms]
+    [PreservesColimitsOfSize.{0, 0} H] : H.Additive := by
+  letI : HasBinaryBiproducts E := HasBinaryBiproducts.of_hasBinaryCoproducts
+  letI := preservesBinaryBiproducts_of_preservesBinaryCoproducts H
+  exact Functor.additive_of_preservesBinaryBiproducts H
+
+local instance additiveSecond : ∀ X, (T.obj X).Additive := fun X ↦ additiveOfCoproducts (T.obj X)
+
+local instance additiveFirst : T.Additive where
+  map_add := by
+    intros X Y f g
+    ext Z
+    haveI : (T.flip.obj Z).Additive := additiveOfCoproducts (T.flip.obj Z)
+    exact (T.flip.obj Z).map_add
 
 /-- The explicit four-degree component of the heterogeneous total Cech comparison. -/
 @[stacks 07MB "four-degree component of the heterogeneous total Cech comparison"]

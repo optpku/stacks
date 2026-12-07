@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.ModulesOnCategory.QuasiCoherent.SmallSources
+public import ReasLib.CategoryTheory.DerivedCategory.SmallHom.Grothendieck
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -22,6 +17,7 @@ representability and right-adjoint consequences.
 noncomputable section
 
 open CategoryTheory Limits Opposite
+open ComplexShape
 open SheafOfModules.RingedSite
 
 universe u v w uD vD
@@ -45,6 +41,57 @@ category. -/
 @[stacks 0GZ0 "(1), canonical inclusion"]
 abbrev inclusion : QC 𝒪 ⥤ AmbientDerived 𝒪 :=
   ObjectProperty.ι (isQuasiCoherent 𝒪)
+
+/-- The standard derived category of module sheaves on the chaotic site is locally small in the
+coefficient universe.  We compute its morphisms through the homotopy localization and use the
+Grothendieck K-injective replacement theorem. -/
+instance ambientDerived_locallySmall :
+    LocallySmall.{max (max u v) w} (AmbientDerived 𝒪) := by
+  let A := SheafOfModules.{max (max u v) w}
+    (ringSheaf (⊥ : GrothendieckTopology C) 𝒪)
+  letI : IsGrothendieckAbelian.{max (max u v) w} A := inferInstance
+  constructor
+  intro K L
+  let K₀ := (DerivedCategory.Q (C := A)).objPreimage K
+  let L₀ := (DerivedCategory.Q (C := A)).objPreimage L
+  let K' : HomotopyCategory A (up ℤ) :=
+    (HomotopyCategory.quotient A (up ℤ)).obj K₀
+  let L' : HomotopyCategory A (up ℤ) :=
+    (HomotopyCategory.quotient A (up ℤ)).obj L₀
+  letI : Localization.HasSmallLocalizedHom.{max (max u v) w}
+      (HomotopyCategory.quasiIso A (up ℤ)) K' L' :=
+    DerivedCategory.HomotopyLocalizedHom.of_grothendieck K' L'
+  let eK := (DerivedCategory.quotientCompQhIso _).app K₀ ≪≫
+    (DerivedCategory.Q (C := A)).objObjPreimageIso K
+  let eL := (DerivedCategory.quotientCompQhIso _).app L₀ ≪≫
+    (DerivedCategory.Q (C := A)).objObjPreimageIso L
+  have hs : Small.{max (max u v) w}
+      ((DerivedCategory.Qh (C := A)).obj K' ⟶
+      (DerivedCategory.Qh (C := A)).obj L') :=
+    Localization.small_of_hasSmallLocalizedHom
+      (HomotopyCategory.quasiIso A (up ℤ)) (DerivedCategory.Qh (C := A)) K' L'
+  letI : Small.{max (max u v) w}
+      ((DerivedCategory.Qh (C := A)).obj K' ⟶
+      (DerivedCategory.Qh (C := A)).obj L') := hs
+  let map : (K ⟶ L) →
+      ((DerivedCategory.Qh (C := A)).obj K' ⟶
+      (DerivedCategory.Qh (C := A)).obj L') :=
+    fun f ↦ eK.hom ≫ f ≫ eL.inv
+  exact small_of_injective (f := map) (by
+    intro f g h
+    apply (cancel_mono eL.inv).mp
+    apply (cancel_epi eK.hom).mp
+    change (eK.hom ≫ f ≫ eL.inv) = (eK.hom ≫ g ≫ eL.inv) at h
+    simpa only [Category.assoc] using h)
+
+/-- The quasi-coherent full subcategory inherits the same coefficient-universe local smallness. -/
+instance qc_locallySmall : LocallySmall.{max (max u v) w} (QC 𝒪) :=
+  locallySmall_of_faithful (inclusion 𝒪)
+
+/-- Morphisms from every prescribed Brown generator shift into an ambient object are small. -/
+theorem inclusion_shift_hom_small (E : smallBrownSet 𝒪) (n : ℤ) (Y : AmbientDerived 𝒪) :
+    Small.{max (max u v) w} ((inclusion 𝒪).obj (E.1⟦n⟧) ⟶ Y) := by
+  infer_instance
 
 /-- Coefficient-universe form of Proposition 21.43.9 (0GZ0) (2): a contravariant
 homological functor on `QC 𝒪` preserving the available coproducts as products is representable

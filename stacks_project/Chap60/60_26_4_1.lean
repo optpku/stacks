@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -112,8 +106,6 @@ variable [SectionsCoherent I γS hc x₀ E] [CrisModuleSheaf.IsCrystal E]
 variable [HasModulePullbackDerived
   (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
 variable [HasModulePushforwardDerived
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-variable [HasModuleDerivedAdjunction
   (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
 
 /- 60.26.4.1: crystalline cohomology base change along the Frobenius lift. -/

@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleAugmentation
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Sites.Whiskering
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-! # Cartesian sheaves on simplicial étale sites -/
 
@@ -52,5 +47,11 @@ theorem isCartesianAbelian_iff
     (G : Sheaf (spacesEtaleTotalTopology U) AddCommGrpCat.{u + 1}) :
     IsCartesianAbelian U G ↔
       IsCartesian U ((sheafCompose _ (forget AddCommGrpCat.{u + 1})).obj G) := Iff.rfl
+
+/-- The full subcategory of cartesian total étale sheaves of sets. -/
+abbrev Cartesian := ObjectProperty.FullSubcategory (IsCartesian U)
+
+/-- The full subcategory of cartesian total étale sheaves of abelian groups. -/
+abbrev CartesianAbelian := ObjectProperty.FullSubcategory (IsCartesianAbelian U)
 
 end AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleCartesian

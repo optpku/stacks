@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
@@ -137,7 +131,7 @@ variable [Y.siteTopology.WEqualsLocallyBijective AddCommGrpCat.{z}]
 /-- Forgetting module structure to module presheaves is additive. -/
 @[stacks 072W "additivity of the module-sheaf inclusion"]
 noncomputable instance moduleForget_additive :
-    (SheafOfModules.forget.{z} X.structureSheaf).Additive := sorry
+    (SheafOfModules.forget.{z} X.structureSheaf).Additive := inferInstance
 
 /-- The sheafified pushforward composite is additive. -/
 @[stacks 072W "additivity of the sheafified module pushforward composite"]
@@ -193,7 +187,8 @@ noncomputable abbrev objIso (M : RingedSite.ModuleCat.{z} X) (i : ℕ) :
 theorem objIso_hom_naturality
     {M N : RingedSite.ModuleCat.{z} X} (a : M ⟶ N) (i : ℕ) :
     (sheafifiedCohomologyFunctor f i).map a ≫ (objIso f N i).hom =
-      (objIso f M i).hom ≫ RingedSite.Hom.higherDirectImageModuleMap f a i := sorry
+      (objIso f M i).hom ≫ RingedSite.Hom.higherDirectImageModuleMap f a i :=
+  (iso f i).hom.naturality a
 
 end Derived
 

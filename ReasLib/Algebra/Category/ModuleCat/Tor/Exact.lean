@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
@@ -68,7 +62,9 @@ theorem exists_succFiveTerm_exact (M : ModuleCat R) {S : ShortComplex (ModuleCat
 theorem exact_of_shortExact (M : ModuleCat R) {S : ShortComplex (ModuleCat R)}
     (hS : S.ShortExact) (n : ℕ) :
     Function.Exact (((CategoryTheory.Tor (ModuleCat R) n).obj M).map S.f).hom
-      (((CategoryTheory.Tor (ModuleCat R) n).obj M).map S.g).hom := sorry
+      (((CategoryTheory.Tor (ModuleCat R) n).obj M).map S.g).hom := by
+  obtain ⟨δ, hδ⟩ := exists_succFiveTerm_exact M hS n
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 3)
 
 /-- The two exact windows adjacent to a connecting morphism in the positive-degree
 `Tor` sequence. -/
@@ -78,7 +74,11 @@ theorem exists_succBoundary_exact (M : ModuleCat R) {S : ShortComplex (ModuleCat
     ∃ δ : (((CategoryTheory.Tor (ModuleCat R) (n + 1)).obj M).obj S.X₃) ⟶
         (((CategoryTheory.Tor (ModuleCat R) n).obj M).obj S.X₁),
       Function.Exact (((CategoryTheory.Tor (ModuleCat R) (n + 1)).obj M).map S.g).hom δ.hom ∧
-        Function.Exact δ.hom (((CategoryTheory.Tor (ModuleCat R) n).obj M).map S.f).hom := sorry
+        Function.Exact δ.hom (((CategoryTheory.Tor (ModuleCat R) n).obj M).map S.f).hom := by
+  obtain ⟨δ, hδ⟩ := exists_succFiveTerm_exact M hS n
+  refine ⟨δ, ?_, ?_⟩
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 1)
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 2)
 
 /-- Stacks 0H7P: a morphism of modules induces an injective degree-`n` module-first `Tor` map
 when the adjacent `Tor` groups of its kernel and cokernel vanish. -/
@@ -122,7 +122,58 @@ theorem oneTensorSequence_exact_of_fiveTerm (M : ModuleCat R)
         δ
         ((tensorLeft M).map S.f)
         ((tensorLeft M).map S.g)).Exact) :
-    (oneTensorSequence M δ).Exact := sorry
+    (oneTensorSequence M δ).Exact := by
+  refine ComposableArrows.exact_of_δ₀ (S := oneTensorSequence M δ) ?_ ?_
+  · refine ComposableArrows.exact₂_mk _ ?_ ?_
+    · change (((CategoryTheory.Tor (ModuleCat R) 1).obj M).map S.f ≫
+        ((CategoryTheory.Tor (ModuleCat R) 1).obj M).map S.g) = 0
+      exact hδ.toIsComplex.zero 0 (by omega)
+    · convert hδ.exact 0 using 1 <;>
+        simp [oneTensorSequence, ComposableArrows.Precomp.map, ComposableArrows.Precomp.obj,
+          ComposableArrows.mk₂, ComposableArrows.mk₅] <;>
+        try { constructor <;> rfl } <;> try rfl
+  · refine ComposableArrows.exact_of_δ₀ (S := (oneTensorSequence M δ).δ₀) ?_ ?_
+    · refine ComposableArrows.exact₂_mk _ ?_ ?_
+      · change (((CategoryTheory.Tor (ModuleCat R) 1).obj M).map S.g ≫ δ) = 0
+        exact hδ.toIsComplex.zero 1 (by omega)
+      · convert hδ.exact 1 using 1 <;>
+          simp [oneTensorSequence, ComposableArrows.Precomp.map, ComposableArrows.Precomp.obj,
+            ComposableArrows.mk₂, ComposableArrows.mk₅] <;>
+          try { constructor <;> rfl } <;> try rfl
+    · refine ComposableArrows.exact_of_δ₀ (S := (oneTensorSequence M δ).δ₀.δ₀) ?_ ?_
+      · refine ComposableArrows.exact₂_mk _ ?_ ?_
+        · change (δ ≫ (tensorLeft M).map S.f) = 0
+          exact hδ.toIsComplex.zero 2 (by omega)
+        · convert hδ.exact 2 using 1 <;>
+            simp [oneTensorSequence, ComposableArrows.Precomp.map, ComposableArrows.Precomp.obj,
+              ComposableArrows.mk₂, ComposableArrows.mk₅] <;>
+            try { constructor <;> rfl } <;> try rfl
+      · refine ComposableArrows.exact_of_δ₀ (S := (oneTensorSequence M δ).δ₀.δ₀.δ₀) ?_ ?_
+        · refine ComposableArrows.exact₂_mk _ ?_ ?_
+          · change ((tensorLeft M).map S.f ≫ (tensorLeft M).map S.g) = 0
+            exact hδ.toIsComplex.zero 3 (by omega)
+          · convert hδ.exact 3 using 1 <;>
+              try simp [oneTensorSequence, ComposableArrows.Precomp.map,
+                ComposableArrows.Precomp.obj, ComposableArrows.mk₂, ComposableArrows.mk₅] <;>
+              try { constructor <;> rfl } <;> try rfl
+        · refine ComposableArrows.exact₂_mk _ ?_ ?_
+          · convert (comp_zero : (tensorLeft M).map S.g ≫ (0 : _ ⟶ _) = 0) using 1 <;>
+              try simp [oneTensorSequence, ComposableArrows.Precomp.map,
+                ComposableArrows.Precomp.obj] <;> try rfl
+          · let T : ShortComplex (ModuleCat R) :=
+              ShortComplex.mk ((tensorLeft M).map S.g)
+                (0 : (tensorLeft M).obj S.X₃ ⟶ ⊤_ (ModuleCat R)) (by simp)
+            have hfun : Function.Exact T.f T.g := by
+              change Function.Exact (LinearMap.lTensor M S.g.hom) _
+              exact (LinearMap.exact_zero_iff_surjective (R := R)
+                (↑(⊤_ (ModuleCat R))) _).2
+                (LinearMap.lTensor_surjective _ hS.moduleCat_surjective_g)
+            have hT : T.Exact :=
+              (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact T).2 hfun
+            convert hT using 1 <;>
+              simp [T, oneTensorSequence, ComposableArrows.Precomp.map,
+                ComposableArrows.Precomp.obj, ComposableArrows.mk₂] <;>
+              try { constructor <;> rfl } <;> try rfl
 
 /-- Every short exact sequence of `R`-modules has an exact low-degree
 `Tor₁`/tensor six-term sequence. -/
@@ -139,7 +190,11 @@ theorem exists_oneTensorBoundary_exact (M : ModuleCat R) {S : ShortComplex (Modu
     (hS : S.ShortExact) :
     ∃ δ : (((CategoryTheory.Tor (ModuleCat R) 1).obj M).obj S.X₃) ⟶ (M ⊗ S.X₁),
       Function.Exact (((CategoryTheory.Tor (ModuleCat R) 1).obj M).map S.g).hom δ.hom ∧
-        Function.Exact δ.hom ((tensorLeft M).map S.f).hom := sorry
+        Function.Exact δ.hom ((tensorLeft M).map S.f).hom := by
+  obtain ⟨δ, hδ⟩ := exists_oneTensorSequence_exact M hS
+  refine ⟨δ, ?_, ?_⟩
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 1)
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 2)
 
 /-- The low-degree `Tor₁`/tensor boundary in raw linear-map form for a short exact
 sequence of `R`-modules. This is the concrete companion to
@@ -159,7 +214,13 @@ theorem exists_lTensorBoundary_exact
       Function.Exact
         (((CategoryTheory.Tor (ModuleCat R) 1).obj (ModuleCat.of R M)).map (ModuleCat.ofHom g)).hom
         δ.hom ∧
-        Function.Exact δ.hom (f.lTensor M) := sorry
+        Function.Exact δ.hom (f.lTensor M) := by
+  let S : ShortComplex (ModuleCat R) :=
+    ModuleCat.shortComplexOfCompEqZero f g hExact.linearMap_comp_eq_zero
+  have hS : S.ShortExact :=
+    ModuleCat.shortComplex_shortExact S hExact hf hg
+  obtain ⟨δ, hδ⟩ := exists_oneTensorBoundary_exact (ModuleCat.of R M) hS
+  exact ⟨δ, hδ.1, hδ.2⟩
 
 end CategoryTheory.ModuleCat.Tor
 
@@ -195,7 +256,9 @@ theorem exists_succFiveTerm_exact (M : ModuleCat R) {S : ShortComplex (ModuleCat
 theorem exact_of_shortExact (M : ModuleCat R) {S : ShortComplex (ModuleCat R)}
     (hS : S.ShortExact) (n : ℕ) :
     Function.Exact (((CategoryTheory.Tor' (ModuleCat R) n).obj M).map S.f).hom
-      (((CategoryTheory.Tor' (ModuleCat R) n).obj M).map S.g).hom := sorry
+      (((CategoryTheory.Tor' (ModuleCat R) n).obj M).map S.g).hom := by
+  obtain ⟨δ, hδ⟩ := exists_succFiveTerm_exact M hS n
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 3)
 
 /-- The two exact windows adjacent to a connecting morphism in the positive-degree
 `Tor'` sequence. -/
@@ -205,6 +268,10 @@ theorem exists_succBoundary_exact (M : ModuleCat R) {S : ShortComplex (ModuleCat
     ∃ δ : (((CategoryTheory.Tor' (ModuleCat R) (n + 1)).obj M).obj S.X₃) ⟶
         (((CategoryTheory.Tor' (ModuleCat R) n).obj M).obj S.X₁),
       Function.Exact (((CategoryTheory.Tor' (ModuleCat R) (n + 1)).obj M).map S.g).hom δ.hom ∧
-        Function.Exact δ.hom (((CategoryTheory.Tor' (ModuleCat R) n).obj M).map S.f).hom := sorry
+        Function.Exact δ.hom (((CategoryTheory.Tor' (ModuleCat R) n).obj M).map S.f).hom := by
+  obtain ⟨δ, hδ⟩ := exists_succFiveTerm_exact M hS n
+  refine ⟨δ, ?_, ?_⟩
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 1)
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hδ.exact 2)
 
 end CategoryTheory.ModuleCat.Tor'

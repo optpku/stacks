@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Model.Construction
@@ -25,7 +19,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -38,7 +32,7 @@ namespace Model
 right-derived values of the original graded pieces and underlying complex. -/
 @[stacks 015W "cohomology comparison for a finite filtered right-derived model"]
 structure Comparison (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)} (R : Resolution K) where
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (R : Resolution K) where
   /-- Comparison on every graded piece and in every cohomological degree. -/
   gradedPieceIso : ∀ p n : ℤ,
     ((model T R).gradedPiece p).homology n ≅
@@ -51,7 +45,7 @@ structure Comparison (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- Every strict finite filtered-injective resolution admits model cohomology comparisons. -/
 @[stacks 015W "cohomology comparison for a finite filtered right-derived model"]
 theorem Comparison.nonempty (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)} (R : Resolution K) :
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (R : Resolution K) :
     Nonempty (Comparison T R) := sorry
 
 namespace Comparison
@@ -60,7 +54,7 @@ namespace Comparison
 resolutions. -/
 @[stacks 015W "naturality of finite filtered right-derived model comparisons"]
 structure IsCompatible (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S)
     (P : Comparison T R) (Q : Comparison T S) : Prop where
   /-- Naturality on every graded piece and in every cohomological degree. -/
@@ -83,7 +77,7 @@ namespace IsCompatible
 /-- Identity resolution maps are compatible with every chosen finite model comparison. -/
 @[stacks 015W "identity naturality of finite filtered right-derived model comparisons"]
 theorem id (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)} {R : Resolution K}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {R : Resolution K}
     (P : Comparison T R) :
     IsCompatible T (Resolution.Map.id R) P P := by
   constructor
@@ -101,7 +95,7 @@ theorem id (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- Compatibility of finite model comparisons is preserved by composition. -/
 @[stacks 015W "composition of finite filtered right-derived model comparisons"]
 theorem comp (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M} {R : Resolution K} {S : Resolution L}
     {U : Resolution M} {m : Resolution.Map f R S} {n : Resolution.Map g S U}
     {P : Comparison T R} {Q : Comparison T S} {V : Comparison T U}
@@ -120,7 +114,7 @@ theorem comp (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- Reindexing a resolution map preserves compatibility of finite model comparisons. -/
 @[stacks 015W "reindexing finite filtered right-derived model comparisons"]
 theorem reindex (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : f = g)
     (hm : IsCompatible T m P Q) :
@@ -132,7 +126,7 @@ theorem reindex (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "graded-piece naturality of finite filtered right-derived model comparisons"]
 theorem gradedPiece_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (p n : ℤ) :
@@ -147,7 +141,7 @@ theorem gradedPiece_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "inverse graded-piece naturality of finite filtered right-derived model comparisons"]
 theorem gradedPiece_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (p n : ℤ) :
@@ -162,7 +156,7 @@ theorem gradedPiece_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "underlying naturality of finite filtered right-derived model comparisons"]
 theorem underlying_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (n : ℤ) :
@@ -177,7 +171,7 @@ theorem underlying_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "inverse underlying naturality of finite filtered right-derived model comparisons"]
 theorem underlying_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (n : ℤ) :
@@ -192,7 +186,7 @@ theorem underlying_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "inverse graded-piece naturality of finite filtered right-derived model comparisons"]
 theorem gradedPiece_naturality_inv (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (p n : ℤ) :
@@ -208,7 +202,7 @@ theorem gradedPiece_naturality_inv (T : A ⥤ₗ B) [EnoughInjectives A]
 @[reassoc, stacks 015W
   "inverse underlying naturality of finite filtered right-derived model comparisons"]
 theorem underlying_naturality_inv (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} {m : Resolution.Map f R S}
     {P : Comparison T R} {Q : Comparison T S} (h : IsCompatible T m P Q)
     (n : ℤ) :
@@ -226,4 +220,4 @@ end Comparison
 
 end Model
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

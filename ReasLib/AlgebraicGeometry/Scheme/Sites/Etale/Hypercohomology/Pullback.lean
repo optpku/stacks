@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ComplexSystem
@@ -83,13 +77,21 @@ abbrev inverseImageComplex {S T : Scheme.{u}} (f : T ⟶ S)
     CochainComplex (Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) ℤ :=
   (inverseImageComplexFunctor f).obj K
 
-/-- Exact inverse image inverts quasi-isomorphisms. -/
+/-- Exact inverse image sends quasi-isomorphisms to isomorphisms after localization. -/
 theorem inverseImageComplexFunctor_invertsQuasiIso {S T : Scheme.{u}} (f : T ⟶ S)
     [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
     [HasSheafify T.smallEtaleTopology AddCommGrpCat.{u}]
     [HasWeakSheafify T.smallEtaleTopology AddCommGrpCat.{u}] :
     (HomologicalComplex.quasiIso (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})
-      (ComplexShape.up ℤ)).IsInvertedBy (inverseImageComplexFunctor f) := sorry
+      (ComplexShape.up ℤ)).IsInvertedBy
+      (inverseImageComplexFunctor f ⋙ DerivedCategory.Q) := by
+  intro K L φ hφ
+  haveI : QuasiIso φ := hφ
+  change IsIso (DerivedCategory.Q.map
+    ((((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
+      S.smallEtaleTopology T.smallEtaleTopology).mapHomologicalComplex
+        (ComplexShape.up ℤ)).map φ))
+  infer_instance
 
 /-- Derived inverse image obtained from the localization universal property. -/
 noncomputable def derivedInverseImage {S T : Scheme.{u}} (f : T ⟶ S)
@@ -98,16 +100,8 @@ noncomputable def derivedInverseImage {S T : Scheme.{u}} (f : T ⟶ S)
     [HasWeakSheafify T.smallEtaleTopology AddCommGrpCat.{u}] :
     DerivedCategory (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) ⥤
       DerivedCategory (Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) :=
-  Localization.lift
-    (inverseImageComplexFunctor f ⋙
-      (DerivedCategory.Q : CochainComplex (Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) ℤ ⥤
-        DerivedCategory (Sheaf T.smallEtaleTopology AddCommGrpCat.{u})))
-    (MorphismProperty.IsInvertedBy.of_comp
-      (HomologicalComplex.quasiIso (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})
-        (ComplexShape.up ℤ)) (inverseImageComplexFunctor f)
-      (inverseImageComplexFunctor_invertsQuasiIso f) DerivedCategory.Q)
-    (DerivedCategory.Q : CochainComplex (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) ℤ ⥤
-      DerivedCategory (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}))
+  ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
+    S.smallEtaleTopology T.smallEtaleTopology).mapDerivedCategory
 
 /-- The comparison between derived inverse image and localized cochain inverse image. -/
 noncomputable def derivedInverseImageCompQIso {S T : Scheme.{u}} (f : T ⟶ S)
@@ -120,16 +114,8 @@ noncomputable def derivedInverseImageCompQIso {S T : Scheme.{u}} (f : T ⟶ S)
       inverseImageComplexFunctor f ⋙
         (DerivedCategory.Q : CochainComplex (Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) ℤ ⥤
           DerivedCategory (Sheaf T.smallEtaleTopology AddCommGrpCat.{u})) :=
-  Localization.fac
-    (inverseImageComplexFunctor f ⋙
-      (DerivedCategory.Q : CochainComplex (Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) ℤ ⥤
-        DerivedCategory (Sheaf T.smallEtaleTopology AddCommGrpCat.{u})))
-    (MorphismProperty.IsInvertedBy.of_comp
-      (HomologicalComplex.quasiIso (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})
-        (ComplexShape.up ℤ)) (inverseImageComplexFunctor f)
-      (inverseImageComplexFunctor_invertsQuasiIso f) DerivedCategory.Q)
-    (DerivedCategory.Q : CochainComplex (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) ℤ ⥤
-      DerivedCategory (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}))
+  ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
+    S.smallEtaleTopology T.smallEtaleTopology).mapDerivedCategoryFactors
 
 /-- The underived pullback map on global étale sections. -/
 def sectionsPullback {S T : Scheme.{u}} (f : T ⟶ S)

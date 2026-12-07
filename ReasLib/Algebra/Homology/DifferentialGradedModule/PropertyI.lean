@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -79,7 +73,7 @@ abbrev factorEqToHom {B : CochainDGAlgebra.{u, v} R}
 /-- A chosen piece presentation proves the corresponding product-of-shifts property. -/
 @[stacks 09KQ "a property-I piece is a product of shifts"]
 theorem isProductOfShifts {Q : DifferentialGradedModule.{u, v} A}
-    (P : Piece A Q) : IsProductOfShifts A Q := sorry
+    (P : Piece A Q) : IsProductOfShifts A Q := ⟨P⟩
 
 end Piece
 

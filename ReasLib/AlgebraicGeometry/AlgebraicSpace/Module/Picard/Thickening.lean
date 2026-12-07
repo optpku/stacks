@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
@@ -16,6 +10,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Picard.SquareZero
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.CoefficientEquivalence
 public import ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Thickening
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.ThickeningSmallInverse
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SheafAdjunction
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.SpacesHom
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StructureSheaf.LocallyRinged
@@ -56,31 +51,39 @@ instance presentationEtalePullback_isContinuous :
     (presentationEtalePullback i).IsContinuous
       (smallEtaleTopology X') (smallEtaleTopology X) := sorry
 
+/-- The named equivalence used for all étale-site transport.  Its forward functor is
+`presentationEtalePullback`; the inverse and its unit/counit are kept together so
+all transport data below uses one coherent equivalence. -/
+def presentationEtaleEquivalence :
+    smallEtaleSite X' ≌ smallEtaleSite X :=
+  AlgebraicGeometry.AlgebraicSpace.ThickeningSmallInverse.equivalence i
+    (IsIntegralHom.relativelyRepresentable i)
+
 /-- The inverse of the thickening étale-site equivalence, as a functor of small étale sites. -/
 abbrev presentationEtalePullbackInverse : smallEtaleSite X ⥤ smallEtaleSite X' :=
-  (presentationEtalePullback i).asEquivalence.inverse
+  (presentationEtaleEquivalence i).inverse
 
 /-- The inverse of the thickening étale-site equivalence is continuous for the small étale topologies. -/
 instance presentationEtalePullbackInverse_isContinuous :
     (presentationEtalePullbackInverse i).IsContinuous
       (smallEtaleTopology X) (smallEtaleTopology X') := sorry
 
-/-- Continuity of the inverse in `asEquivalence.symm` form, used by
+/-- Continuity of the inverse in the symmetric-equivalence form, used by
 `Adjunction.sheafPushforwardContinuous`. -/
 instance presentationEtalePullback_symm_functor_isContinuous :
-    (presentationEtalePullback i).asEquivalence.symm.functor.IsContinuous
+    (presentationEtaleEquivalence i).symm.functor.IsContinuous
       (smallEtaleTopology X) (smallEtaleTopology X') :=
   presentationEtalePullbackInverse_isContinuous i
 
-/-- Continuity of the original functor in `asEquivalence.symm` form. -/
+/-- Continuity of the original functor in the symmetric-equivalence form. -/
 instance presentationEtalePullback_symm_inverse_isContinuous :
-    (presentationEtalePullback i).asEquivalence.symm.inverse.IsContinuous
+    (presentationEtaleEquivalence i).symm.inverse.IsContinuous
       (smallEtaleTopology X') (smallEtaleTopology X) :=
   presentationEtalePullback_isContinuous i
 
 /-- The inverse of the thickening étale-site equivalence is a dense subsite functor. -/
 instance presentationEtalePullbackInverse_isDenseSubsite :
-    (presentationEtalePullback i).asEquivalence.inverse.IsDenseSubsite
+    (presentationEtaleEquivalence i).inverse.IsDenseSubsite
       (smallEtaleTopology X) (smallEtaleTopology X') := sorry
 
 /-- The small étale pullback of a first-order thickening compares with
@@ -128,7 +131,7 @@ def typeInverseImageIso :
   Adjunction.leftAdjointUniq
     ((morphismOfTopoi i).adjunction.ofNatIsoRight (typePushforwardIsoPullback i))
     (Adjunction.sheafPushforwardContinuous
-      (presentationEtalePullback i).asEquivalence.symm.toAdjunction
+      (presentationEtaleEquivalence i).symm.toAdjunction
       (smallEtaleTopology X) (smallEtaleTopology X'))
 
 /-- Transport of the universe-lifted structure sheaf of `X'` to `X_étale` along
@@ -284,7 +287,7 @@ def presentationTransportedPushforwardIso :
         (transportedStructureSheaf i) :=
   (fullyFaithfulSheafToPresheaf (smallEtaleTopology X') CommRingCat.{u + 1}).preimageIso
     ((Functor.leftUnitor (commStructureSheafLift X').obj).symm ≪≫
-      isoWhiskerRight (presentationEtalePullback i).asEquivalence.op.unitIso
+      isoWhiskerRight (presentationEtaleEquivalence i).op.unitIso
         (commStructureSheafLift X').obj ≪≫
       Functor.associator (presentationEtalePullback i).op
         (presentationEtalePullbackInverse i).op (commStructureSheafLift X').obj)
@@ -323,7 +326,7 @@ def presentationUnitsH0PushedEquiv :
 def presentationAddSheafCongr :
     Sheaf (smallEtaleTopology X') AddCommGrpCat.{u + 1} ≌
       Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1} :=
-  (presentationEtalePullback i).asEquivalence.sheafCongr
+  (presentationEtaleEquivalence i).sheafCongr
     (smallEtaleTopology X') (smallEtaleTopology X) AddCommGrpCat.{u + 1}
 
 /-- Sectionwise comparison of additive units of the pushed presentation with
@@ -481,7 +484,7 @@ def presentationModuleEquivalence :
       ringedSiteModuleCategory.{u + 1, u, u + 1, u + 1}
         (smallEtaleTopology X) (presentationSheaf i) :=
   SheafOfModules.CoefficientEquivalence.equivalence
-    (presentationEtalePullback i).asEquivalence.symm
+    (presentationEtaleEquivalence i).symm
     ((sheafCompose (smallEtaleTopology X)
       (forget₂ CommRingCat.{u + 1} RingCat.{u + 1})).mapIso
         (transportedStructureSheafIso i).symm)
@@ -492,10 +495,130 @@ def presentationLiftModule (L : X'.Modules) :
       (smallEtaleTopology X) (presentationSheaf i) :=
   (presentationModuleEquivalence i).functor.obj (Modules.liftModule L)
 
+/-- The inverse transport sends the specified representatives of opposite classes
+ to tensor inverses. This is a property of two fixed objects, not a choice of an inverse. -/
+theorem presentationModulePicardInverseRepresentative_mul
+    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :
+    toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr x)) *
+      toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr (-x))) = 1 := by
+  let e := (presentationEtaleEquivalence i).symm
+  let φ := ((sheafCompose (smallEtaleTopology X)
+    (forget₂ CommRingCat.{u + 1} RingCat.{u + 1})).mapIso
+      (transportedStructureSheafIso i).symm)
+  let t := SheafOfModules.CoefficientEquivalence.inverseTensorIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ
+    (MonoidalCategory.PicardGroup.repr x) (MonoidalCategory.PicardGroup.repr (-x))
+  let h := (MonoidalCategory.PicardGroup.reprAddIso x (-x)).symm ≪≫
+    eqToIso (congrArg MonoidalCategory.PicardGroup.repr (add_neg_cancel x)) ≪≫
+    MonoidalCategory.PicardGroup.reprZeroIso
+  rw [← Skeleton.toSkeleton_tensorObj, Skeleton.one_eq]
+  exact congr_toSkeleton_of_iso
+    (t.symm ≪≫ (presentationModuleEquivalence i).inverse.mapIso h ≪≫
+      SheafOfModules.CoefficientEquivalence.inverseTensorUnitIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ)
+
+/-- The inverse module equivalence preserves invertible objects. -/
+theorem presentationModuleEquivalence_inverse_isInvertible (L :
+    ringedSiteModuleCategory.{u + 1, u, u + 1, u + 1}
+      (smallEtaleTopology X) (presentationSheaf i))
+    [isInvertibleObject L] :
+    isInvertibleObject ((presentationModuleEquivalence i).inverse.obj L) := by
+  let F := (presentationModuleEquivalence i).inverse
+  let x := MonoidalCategory.PicardGroup.mk L
+  have h : isInvertibleObject (F.obj (MonoidalCategory.PicardGroup.repr x)) := by
+    apply (isInvertibleObject.iff_exists_tensorInverse _).2
+    refine ⟨F.obj (MonoidalCategory.PicardGroup.repr (-x)), ?_, ?_⟩
+    · apply toSkeleton_eq_toSkeleton_iff.mp
+      rw [Skeleton.toSkeleton_tensorObj, ← Skeleton.one_eq]
+      exact presentationModulePicardInverseRepresentative_mul i x
+    · apply toSkeleton_eq_toSkeleton_iff.mp
+      rw [Skeleton.toSkeleton_tensorObj, ← Skeleton.one_eq]
+      simpa only [neg_neg] using
+        presentationModulePicardInverseRepresentative_mul i (-x)
+  exact isInvertibleObject.of_iso
+    (F.mapIso (MonoidalCategory.PicardGroup.reprMkIso L)) h
+
+/-- Picard class induced by the inverse module equivalence.  The represented module
+is the actual inverse image of the chosen presentation representative. -/
+def presentationModulePicardInverse
+    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :
+    SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X')
+      (commStructureSheafLift X') :=
+  Additive.ofMul <|
+    Units.mk
+      (toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr x)))
+      (toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr (-x))))
+      (presentationModulePicardInverseRepresentative_mul i x)
+      (by simpa only [neg_neg] using
+        presentationModulePicardInverseRepresentative_mul i (-x))
+
+/-- The value uses the given inverse functor on the representative of `x`. -/
+theorem presentationModulePicardInverse_val
+    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :
+    (Additive.toMul (presentationModulePicardInverse i x)).val =
+      toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr x)) := rfl
+
+/-- The inverse value uses the same functor on the representative of `-x`. -/
+theorem presentationModulePicardInverse_inv
+    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :
+    (Additive.toMul (presentationModulePicardInverse i x)).inv =
+      toSkeleton ((presentationModuleEquivalence i).inverse.obj
+        (MonoidalCategory.PicardGroup.repr (-x))) := rfl
+
 /-- Invertibility is preserved by transport to the inverse-image presentation. -/
 instance presentationLiftModule_isInvertible (L : X'.Modules)
     [isInvertibleObject L] :
-    isInvertibleObject (presentationLiftModule i L) := sorry
+    isInvertibleObject (presentationLiftModule i L) := by
+  let e := (presentationEtaleEquivalence i).symm
+  let φ := ((sheafCompose (smallEtaleTopology X)
+    (forget₂ CommRingCat.{u + 1} RingCat.{u + 1})).mapIso
+      (transportedStructureSheafIso i).symm)
+  let M := Modules.liftModule L
+  let N := isInvertibleObject.inverse M
+  apply (isInvertibleObject.iff_exists_tensorInverse _).2
+  refine ⟨(presentationModuleEquivalence i).functor.obj N, ?_, ?_⟩
+  · exact ⟨(SheafOfModules.CoefficientEquivalence.tensorIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ M N).symm ≪≫
+      (presentationModuleEquivalence i).functor.mapIso
+        (isInvertibleObject.tensorInverseIso M) ≪≫
+      SheafOfModules.CoefficientEquivalence.tensorUnitIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ⟩
+  · exact ⟨(SheafOfModules.CoefficientEquivalence.tensorIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ N M).symm ≪≫
+      (presentationModuleEquivalence i).functor.mapIso
+        (isInvertibleObject.inverseTensorIso M) ≪≫
+      SheafOfModules.CoefficientEquivalence.tensorUnitIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ⟩
+
+/-- The two specified presentation representatives are tensor inverses on the skeleton. -/
+theorem presentationPicardRepresentative_mul (x : X'.PicardGroup) :
+    toSkeleton (presentationLiftModule i (PicardGroup.repr x)) *
+      toSkeleton (presentationLiftModule i (PicardGroup.repr (-x))) = 1 := by
+  let e := (presentationEtaleEquivalence i).symm
+  let φ := ((sheafCompose (smallEtaleTopology X)
+    (forget₂ CommRingCat.{u + 1} RingCat.{u + 1})).mapIso
+      (transportedStructureSheafIso i).symm)
+  have h := liftedPicardRepresentative_mul X' x
+  rw [← Skeleton.toSkeleton_tensorObj, Skeleton.one_eq] at h
+  obtain ⟨h⟩ := toSkeleton_eq_toSkeleton_iff.mp h
+  rw [← Skeleton.toSkeleton_tensorObj, Skeleton.one_eq]
+  exact congr_toSkeleton_of_iso
+    ((SheafOfModules.CoefficientEquivalence.tensorIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ
+        (Modules.liftModule (PicardGroup.repr x))
+        (Modules.liftModule (PicardGroup.repr (-x)))).symm ≪≫
+      (presentationModuleEquivalence i).functor.mapIso h ≪≫
+      SheafOfModules.CoefficientEquivalence.tensorUnitIso
+        (O := presentationSheaf i) (O' := commStructureSheafLift X') e φ)
 
 /-- The canonical additive comparison from Picard classes of `X'` to Picard
 classes of the inverse-image presentation. -/
@@ -503,27 +626,98 @@ def presentationPicardMap :
     X'.PicardGroup →+
       SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
         (presentationSheaf i) where
-  toFun x :=
-    MonoidalCategory.PicardGroup.mk (presentationLiftModule i (PicardGroup.repr x))
+  toFun x := Additive.ofMul <|
+    Units.mk (toSkeleton (presentationLiftModule i (PicardGroup.repr x)))
+      (toSkeleton (presentationLiftModule i (PicardGroup.repr (-x))))
+      (presentationPicardRepresentative_mul i x)
+      (by simpa only [neg_neg] using presentationPicardRepresentative_mul i (-x))
   map_zero' := sorry
   map_add' := sorry
+
+/-- The forward value is the transported lift of the representative of `x`. -/
+theorem presentationPicardMap_val (x : X'.PicardGroup) :
+    (Additive.toMul (presentationPicardMap i x)).val =
+      toSkeleton (presentationLiftModule i (PicardGroup.repr x)) := rfl
+
+/-- The forward inverse value is the transported lift of the representative of `-x`. -/
+theorem presentationPicardMap_inv (x : X'.PicardGroup) :
+    (Additive.toMul (presentationPicardMap i x)).inv =
+      toSkeleton (presentationLiftModule i (PicardGroup.repr (-x))) := rfl
 
 /-- `presentationPicardMap i` sends a class to the class of its presentation
 lift. -/
 theorem presentationPicardMap_apply (x : X'.PicardGroup) :
     presentationPicardMap i x =
       MonoidalCategory.PicardGroup.mk
-        (presentationLiftModule i (PicardGroup.repr x)) := sorry
+        (presentationLiftModule i (PicardGroup.repr x)) := by
+  apply Additive.ext
+  exact Units.ext rfl
 
-/-- The underlying inverse function of `presentationPicardMap i`. -/
+/-- The specified Picard comparison in the common lifted universe. -/
+def presentationPicardMapHom :
+    AddCommGrpCat.of (ULift.{u + 2, u + 1} X'.PicardGroup) ⟶
+      AddCommGrpCat.of (SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :=
+  AddCommGrpCat.ofHom ((presentationPicardMap i).comp
+    (AddEquiv.ulift : ULift.{u + 2, u + 1} X'.PicardGroup ≃+ X'.PicardGroup).toAddMonoidHom)
+
+/-- The inverse first transports along the same module equivalence and then uses
+ the explicit structure-Picard universe descent. -/
 def presentationPicardInverseFunction :
     SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
       (presentationSheaf i) → X'.PicardGroup :=
-  Function.invFun (presentationPicardMap i)
+  fun x ↦ structurePicardInverseFunction X' (presentationModulePicardInverse i x)
+
+/-- Transport followed by its inverse recovers an ambient Picard class. -/
+theorem presentationPicardMap_leftInverse (x : X'.PicardGroup) :
+    presentationPicardInverseFunction i (presentationPicardMap i x) = x := by
+  have h : presentationModulePicardInverse i (presentationPicardMap i x) =
+      structurePicardMap X' x := by
+    apply Additive.ext
+    apply Units.ext
+    change toSkeleton ((presentationModuleEquivalence i).inverse.obj
+      (MonoidalCategory.PicardGroup.repr (presentationPicardMap i x))) =
+      toSkeleton (Modules.liftModule (PicardGroup.repr x))
+    exact congr_toSkeleton_of_iso
+      ((presentationModuleEquivalence i).inverse.mapIso
+          (fromSkeletonToSkeletonIso (presentationLiftModule i (PicardGroup.repr x))) ≪≫
+        (presentationModuleEquivalence i).unitIso.symm.app
+          (Modules.liftModule (PicardGroup.repr x)))
+  change structurePicardInverseFunction X'
+    (presentationModulePicardInverse i (presentationPicardMap i x)) = x
+  rw [h, structurePicardMap_leftInverse]
+
+/-- The inverse transport followed by forward transport recovers a presentation
+Picard class. -/
+theorem presentationPicardMap_rightInverse
+    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
+      (presentationSheaf i)) :
+    presentationPicardMap i (presentationPicardInverseFunction i x) = x := by
+  have h := structurePicardMap_rightInverse X' (presentationModulePicardInverse i x)
+  have hs := congrArg (fun z ↦ (Additive.toMul z).val) h
+  have he : Nonempty
+      (Modules.liftModule (PicardGroup.repr (presentationPicardInverseFunction i x)) ≅
+        (presentationModuleEquivalence i).inverse.obj
+          (MonoidalCategory.PicardGroup.repr x)) :=
+    toSkeleton_eq_toSkeleton_iff.mp hs
+  obtain ⟨e⟩ := he
+  apply Additive.ext
+  apply Units.ext
+  change toSkeleton (presentationLiftModule i
+    (PicardGroup.repr (presentationPicardInverseFunction i x))) = (Additive.toMul x).val
+  calc
+    _ = toSkeleton (MonoidalCategory.PicardGroup.repr x) :=
+      congr_toSkeleton_of_iso
+        ((presentationModuleEquivalence i).functor.mapIso e ≪≫
+          (presentationModuleEquivalence i).counitIso.app
+            (MonoidalCategory.PicardGroup.repr x))
+    _ = _ := toSkeleton_fromSkeleton_obj _
 
 /-- The inverse comparison sends zero to zero. -/
 theorem presentationPicardInverseFunction_zero :
-    presentationPicardInverseFunction i 0 = 0 := sorry
+    presentationPicardInverseFunction i 0 = 0 := by
+  apply (Function.LeftInverse.injective (presentationPicardMap_leftInverse i))
+  rw [presentationPicardMap_rightInverse, map_zero]
 
 /-- The inverse comparison is additive. -/
 theorem presentationPicardInverseFunction_add
@@ -531,18 +725,10 @@ theorem presentationPicardInverseFunction_add
       (presentationSheaf i)) :
     presentationPicardInverseFunction i (x + y) =
       presentationPicardInverseFunction i x +
-        presentationPicardInverseFunction i y := sorry
-
-/-- Transport followed by its inverse recovers an ambient Picard class. -/
-theorem presentationPicardMap_leftInverse (x : X'.PicardGroup) :
-    presentationPicardInverseFunction i (presentationPicardMap i x) = x := sorry
-
-/-- The inverse transport followed by forward transport recovers a presentation
-Picard class. -/
-theorem presentationPicardMap_rightInverse
-    (x : SheafOfModules.RingedSite.PicardGroup (smallEtaleTopology X)
-      (presentationSheaf i)) :
-    presentationPicardMap i (presentationPicardInverseFunction i x) = x := sorry
+        presentationPicardInverseFunction i y := by
+  apply (Function.LeftInverse.injective (presentationPicardMap_leftInverse i))
+  rw [(presentationPicardMap i).map_add, presentationPicardMap_rightInverse,
+    presentationPicardMap_rightInverse, presentationPicardMap_rightInverse]
 
 /-- The canonical additive equivalence between the universe-lifted Picard group
 of `X'` and the Picard group of its inverse-image presentation. -/
@@ -552,9 +738,21 @@ def presentationPicardEquiv :
         (presentationSheaf i) where
   toFun x := presentationPicardMap i x.down
   invFun y := ULift.up (presentationPicardInverseFunction i y)
-  left_inv := sorry
-  right_inv := sorry
-  map_add' := sorry
+  left_inv x := by
+    apply ULift.ext
+    exact presentationPicardMap_leftInverse i x.down
+  right_inv := presentationPicardMap_rightInverse i
+  map_add' x y := (presentationPicardMap i).map_add x.down y.down
+
+/-- The specified Picard comparison is invertible by the explicit transport and descent. -/
+theorem presentationPicardMap_isIso : IsIso (presentationPicardMapHom i) := by
+  let e := presentationPicardEquiv i
+  have h : presentationPicardMapHom i = AddCommGrpCat.ofHom e.toAddMonoidHom := rfl
+  rw [h]
+  exact (e.toAddCommGrpIso
+    (X := AddCommGrpCat.of (ULift.{u + 2, u + 1} X'.PicardGroup))
+    (Y := AddCommGrpCat.of (SheafOfModules.RingedSite.PicardGroup
+      (smallEtaleTopology X) (presentationSheaf i)))).isIso_hom
 
 /-- The units short complex `I ⟶ 𝒪_{X'}ˣ ⟶ 𝒪_Xˣ` of the inverse-image
 presentation, with first map `x ↦ 1 + x`. -/
@@ -567,12 +765,12 @@ def unitsShortComplex :
 theorem unitsShortComplex_f :
     (unitsShortComplex i).f =
       KernelIdeal.oneAdd.{u + 1, u} (presentationProjection i)
-        (presentationKernel_isSquareZero i) := sorry
+        (presentationKernel_isSquareZero i) := rfl
 
 /-- The second map of `unitsShortComplex i` is the map on units induced by
 `presentationProjection i`. -/
 theorem unitsShortComplex_g :
-    (unitsShortComplex i).g = unitsAddMap (presentationProjection i) := sorry
+    (unitsShortComplex i).g = unitsAddMap (presentationProjection i) := rfl
 
 /-- Local surjectivity of the presentation projection makes the units short
 complex short exact. -/

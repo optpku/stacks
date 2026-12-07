@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Tor.Product
@@ -39,5 +33,10 @@ unit-preserving map on graded Tor. -/
 
 @[stacks 068K "canonical Tor unit"]
 #check @CategoryTheory.ModuleCat.Tor.Product.unit
+
+#check @CategoryTheory.ModuleCat.Tor.Product.singleDerivedTensorComparison
+#check @CategoryTheory.ModuleCat.Tor.Product.singleDerivedTensorComparison_naturality
+#check @CategoryTheory.ModuleCat.Tor.Product.singleTensorComparisonOf
+#check @CategoryTheory.ModuleCat.Tor.Product.derivedMultiplicationOf
 
 end

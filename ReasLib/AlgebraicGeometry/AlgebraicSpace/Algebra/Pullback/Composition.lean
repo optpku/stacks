@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Algebra.Pullback
@@ -144,7 +138,9 @@ theorem pullbackCompSheafInv_w {Y W T : AlgebraicSpace S} (f : Y ⟶ W) (g : W �
     (A : T.QcAlgebraUnder) :
     ((pullback (f ≫ g)).obj A).obj.hom ≫ pullbackCompSheafInv f g A =
       ((pullback f).obj ((pullback g).obj A)).obj.hom :=
-  sorry
+  by
+    change pushout.inr _ _ ≫ pushout.desc _ _ _ = _
+    exact pushout.inr_desc _ _ _
 
 /-- Composition of algebra pullbacks identifies with pullback along the composite. -/
 def pullbackComp {Y W T : AlgebraicSpace S} (f : Y ⟶ W) (g : W ⟶ T) :

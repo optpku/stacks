@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.SetTheory.Cardinal.Basic
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CardinalGeneration.PresentationCode
 
 /-!
 # Cardinal-bounded local generation of sheaves of modules
@@ -41,5 +36,16 @@ theorem isKappaGenerated_iff (M : SheafOfModules.{w} R) (κ : Cardinal.{w}) :
       ∃ q : M.LocalGeneratorsData.{u},
         ∀ i : q.I, Cardinal.mk (q.generators i).I ≤ κ :=
   Iff.rfl
+
+/-- Bounded local generation admits a cover without repeated site objects.
+No infinitude hypothesis on the cardinal is needed for this compression. -/
+theorem IsKappaGenerated.exists_localGeneratorsData_injective
+    {M : SheafOfModules.{w} R} {κ : Cardinal.{w}} (hM : M.IsKappaGenerated κ) :
+    ∃ q : M.LocalGeneratorsData.{u}, Function.Injective q.X ∧
+      ∀ i : q.I, Cardinal.mk (q.generators i).I ≤ κ := by
+  obtain ⟨q, hq⟩ := hM
+  exact ⟨RingedSite.CardinalGeneration.LocalGeneratorEncoding.compressedData q,
+    RingedSite.CardinalGeneration.LocalGeneratorEncoding.compressedData_injective q,
+    RingedSite.CardinalGeneration.LocalGeneratorEncoding.compressedData_bound q hq⟩
 
 end SheafOfModules

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
@@ -89,18 +83,18 @@ def homMk {f : X ⟶ B} [FinitePresentation f] {x y : Object f} (base : x.σ ⟶
 /-- The underlying morphism of schemes of `homMk` is the supplied base map. -/
 theorem homMk_base {f : X ⟶ B} [FinitePresentation f] {x y : Object f} (base : x.σ ⟶ y.σ)
     (iso : (Modules.pullback (fiberMap f base)).obj y.module ≅ x.module) :
-    (homMk base iso).base = base := sorry
+    (homMk base iso).base = base := rfl
 
 /-- The module component of `homMk` is the supplied isomorphism. -/
 theorem homMk_iso {f : X ⟶ B} [FinitePresentation f] {x y : Object f} (base : x.σ ⟶ y.σ)
     (iso : (Modules.pullback (fiberMap f base)).obj y.module ≅ x.module) :
-    (homMk base iso).iso = iso := sorry
+    (homMk base iso).iso = iso := rfl
 
 /-- A morphism constructed from a base map and a module isomorphism has both supplied components. -/
 theorem homMk_spec {f : X ⟶ B} [FinitePresentation f] {x y : Object f}
     (base : x.σ ⟶ y.σ)
     (iso : (Modules.pullback (fiberMap f base)).obj y.module ≅ x.module) :
-    (homMk base iso).base = base ∧ (homMk base iso).iso = iso := sorry
+    (homMk base iso).base = base ∧ (homMk base iso).iso = iso := ⟨rfl, rfl⟩
 
 /-- Identification of module pullback along `fiberMap f (𝟙 σ)` with pullback along
 the identity morphism of the fibre. -/
@@ -142,18 +136,42 @@ def Hom.comp {f : X ⟶ B} [FinitePresentation f] {x y z : Object f}
   homMk (α.base ≫ β.base)
     ((pullbackFiberMapCompIso f α.base β.base).app z.module ≪≫ Hom.compIso α β)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Right composition with the specified identity morphism is injective, since
+its module component is composition with a fixed isomorphism. -/
+theorem Hom.comp_id_injective {f : X ⟶ B} [FinitePresentation f] {x y : Object f} :
+    Function.Injective (fun α : Hom x y ↦ Hom.comp α (Hom.id y)) := by
+  rintro ⟨a, ai⟩ ⟨b, bi⟩ h
+  have hb : a = b := by
+    have hb := congrArg (fun t : Hom x y ↦ t.base) h
+    change a ≫ 𝟙 y.σ = b ≫ 𝟙 y.σ at hb
+    simpa only [Category.comp_id] using hb
+  subst b
+  let k := (pullbackFiberMapCompIso f a (𝟙 y.σ)).app y.module ≪≫
+    (Modules.pullbackCompIso (fiberMap f a) (fiberMap f (𝟙 y.σ))).symm.app y.module ≪≫
+    (Modules.pullback (fiberMap f a)).mapIso (Hom.idIso y)
+  have hi := eq_of_heq (Sigma.mk.inj h).2
+  have hi : k ≪≫ ai = k ≪≫ bi := by
+    simpa only [Hom.comp, Hom.compIso, homMk, Hom.iso, Hom.base, Hom.id, k,
+      Iso.trans_assoc] using hi
+  have hab : ai = bi := Iso.ext ((cancel_epi k.hom).mp (congrArg Iso.hom hi))
+  exact congrArg (fun i ↦ (⟨a, i⟩ : Hom x y)) hab
+
 /-- Composing the identity morphism on the left leaves a morphism unchanged. -/
 theorem Hom.id_comp {f : X ⟶ B} [FinitePresentation f] {x y : Object f}
     (α : Hom x y) : Hom.comp (Hom.id x) α = α := sorry
-
-/-- Composing the identity morphism on the right leaves a morphism unchanged. -/
-theorem Hom.comp_id {f : X ⟶ B} [FinitePresentation f] {x y : Object f}
-    (α : Hom x y) : Hom.comp α (Hom.id y) = α := sorry
 
 /-- Composition of base maps and pullback isomorphisms is associative. -/
 theorem Hom.assoc {f : X ⟶ B} [FinitePresentation f] {w x y z : Object f}
     (α : Hom w x) (β : Hom x y) (γ : Hom y z) :
     Hom.comp (Hom.comp α β) γ = Hom.comp α (Hom.comp β γ) := sorry
+
+/-- Composing the identity morphism on the right leaves a morphism unchanged. -/
+theorem Hom.comp_id {f : X ⟶ B} [FinitePresentation f] {x y : Object f}
+    (α : Hom x y) : Hom.comp α (Hom.id y) = α := by
+  apply Hom.comp_id_injective
+  change Hom.comp (Hom.comp α (Hom.id y)) (Hom.id y) = Hom.comp α (Hom.id y)
+  rw [Hom.assoc, Hom.id_comp]
 
 /-- The category of finitely presented modules on scheme-valued fibers, flat over the test
 scheme and with proper support, with pullback isomorphisms as morphisms. -/
@@ -182,21 +200,23 @@ theorem Obj.of_σ {f : X ⟶ B} [FinitePresentation f] (σ : SchemesOver B)
     (module : (fiber f σ).Modules) [module.IsFinitePresentation]
     [Modules.HasProperSupportOver (fiberToBase f σ) module]
     (isFlat : flatOver module (fiberToBase f σ)) :
-    (Obj.of σ module isFlat).σ = σ := sorry
+    (Obj.of σ module isFlat).σ = σ := rfl
 
 /-- The module of `Obj.of σ module isFlat` is `module`. -/
 theorem Obj.of_module {f : X ⟶ B} [FinitePresentation f] (σ : SchemesOver B)
     (module : (fiber f σ).Modules) [module.IsFinitePresentation]
     [Modules.HasProperSupportOver (fiberToBase f σ) module]
     (isFlat : flatOver module (fiberToBase f σ)) :
-    (Obj.of σ module isFlat).module = module := sorry
+    (Obj.of σ module isFlat).module = module := rfl
 
 /-- An object of `Obj f` is a quasi-coherent finitely presented module on the
 fibre, flat over the test scheme, with support proper over the test scheme. -/
 theorem Obj.spec {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
     x.module.IsQuasicoherent ∧ x.module.IsFinitePresentation ∧
       flatOver x.module (fiberToBase f x.σ) ∧
-      Modules.HasProperSupportOver (fiberToBase f x.σ) x.module := sorry
+      Modules.HasProperSupportOver (fiberToBase f x.σ) x.module := by
+  letI := x.isFinitePresentation
+  exact ⟨inferInstance, x.isFinitePresentation, x.isFlat, x.hasProperSupport⟩
 
 /-- Morphisms in `Obj f` are pairs consisting of a morphism of schemes over `B`
 and an isomorphism of the modules pulled back along the induced fibre map. -/
@@ -211,23 +231,23 @@ def homSigma {f : X ⟶ B} [FinitePresentation f] (x y : Obj f) :
 
 /-- Applying `homSigma` extracts the base morphism and module isomorphism. -/
 theorem homSigma_apply {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (φ : x ⟶ y) :
-    homSigma x y φ = ⟨φ.base, φ.iso⟩ := sorry
+    homSigma x y φ = ⟨φ.base, φ.iso⟩ := rfl
 
 /-- The inverse of `homSigma` reconstructs a morphism from a base map and a
 module isomorphism along the induced fibre map. -/
 theorem homSigma_symm_apply {f : X ⟶ B} [FinitePresentation f] {x y : Obj f}
     (pair : Σ (h : x.σ ⟶ y.σ),
       (Modules.pullback (fiberMap f h)).obj y.module ≅ x.module) :
-    (homSigma x y).symm pair = homMk pair.1 pair.2 := sorry
+    (homSigma x y).symm pair = homMk pair.1 pair.2 := rfl
 
 /-- The base map of an identity morphism projects to an identity of schemes over `S`. -/
 theorem pMapId {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    (Hom.id x).base.left = 𝟙 x.σ.left := sorry
+    (Hom.id x).base.left = 𝟙 x.σ.left := rfl
 
 /-- The base map of a composite projects to the composite of the scheme maps over `S`. -/
 theorem pMapComp {f : X ⟶ B} [FinitePresentation f] {x y z : Obj f}
     (α : x ⟶ y) (β : y ⟶ z) :
-    (Hom.comp α β).base.left = α.base.left ≫ β.base.left := sorry
+    (Hom.comp α β).base.left = α.base.left ≫ β.base.left := rfl
 
 /-- The projection `(T, g, F) ↦ T` from `Obj f` to `(Sch/S)`. -/
 def p (f : X ⟶ B) [FinitePresentation f] : Obj f ⥤ Over S where
@@ -238,11 +258,11 @@ def p (f : X ⟶ B) [FinitePresentation f] : Obj f ⥤ Over S where
 
 /-- The object part of `p` is the underlying scheme over `S`. -/
 theorem p_obj {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    (p f).obj x = x.σ.left := sorry
+    (p f).obj x = x.σ.left := rfl
 
 /-- The morphism part of `p` is the underlying morphism of schemes over `S`. -/
 theorem p_map {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) :
-    (p f).map α = α.base.left := sorry
+    (p f).map α = α.base.left := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack
 

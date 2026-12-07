@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.CompactSupport
@@ -95,18 +89,10 @@ cohomology. -/
 theorem cohomologyIn_constructible_of_plusTorsionConstructible
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (h_tors : etaleDerivedIsTorsion K) (n : ℤ) [DerivedCategory.IsGE K n] :
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek X P).obj K) :=
   sorry
 
@@ -117,17 +103,9 @@ theorem cohomologyIn_constructible_of_isTorsion
     (hΛ : AddMonoid.IsTorsion Λ)
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K) :
+        (fun F ↦ Sheaf.IsConstructibleEtaleModule F) K) :
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek X P).obj K) :=
   sorry
 
@@ -137,11 +115,7 @@ constructible cohomology over a Noetherian ring to complexes with torsion cohomo
 theorem etaleDerivedIsTorsion_obj_of_plusTorsionConstructible
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (h_tors : etaleDerivedIsTorsion K) (n : ℤ) [DerivedCategory.IsGE K n] :
     etaleDerivedIsTorsion ((etaleDerivedLowerShriek X P).obj K) :=
   sorry

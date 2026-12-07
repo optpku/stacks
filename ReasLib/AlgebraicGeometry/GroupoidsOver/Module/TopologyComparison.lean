@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -11,6 +5,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.AssociatedStructureSheaf
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.StructureSheaf
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Sheafification.Basic
 public import ReasLib.CategoryTheory.Fibered.InheritedTopology.Projection
 
 /-!
@@ -39,8 +34,9 @@ associated `τ`-topology. -/
 instance associatedTopology_over_hasSheafCompose (X : GroupoidsOver S)
     (τ : StandardTopology) :
     ∀ x, ((X.associatedTopology τ).over x).HasSheafCompose
-      (forget₂ RingCat.{u} AddCommGrpCat.{u}) :=
-  sorry
+      (forget₂ RingCat.{u} AddCommGrpCat.{u}) := by
+  intro x
+  exact Sheafification.ringToAbelianHasSheafCompose _
 
 /-- Weak sheafification of abelian groups exists on every slice of an associated
 `τ`-topology. -/
@@ -105,14 +101,14 @@ theorem associatedStructurePresheafIso_eq (X : GroupoidsOver S)
         ((X.p.sheafPushforwardContinuousCompSheafToPresheafIso RingCat.{u}
             (X.associatedTopology τ) (τ.overTopology S)).app
           (StandardTopology.Big.structureSheaf τ S)).symm :=
-  sorry
+  rfl
 
 /-- Components of `associatedStructurePresheafIso` are identities of global
 sections. -/
 theorem associatedStructurePresheafIso_app (X : GroupoidsOver S)
     (τ : StandardTopology) (x : X.total) :
     (associatedStructurePresheafIso X τ).hom.app (op x) = 𝟙 _ :=
-  sorry
+  rfl
 
 /-- The coefficient morphism from the associated `τ`-structure presheaf to the
 fppf structure presheaf, identity on global sections. -/
@@ -127,14 +123,14 @@ theorem associatedToFppfStructurePresheaf_eq (X : GroupoidsOver S)
     (τ : StandardTopology) :
     associatedToFppfStructurePresheaf X τ =
       (associatedStructurePresheafIso X τ).inv :=
-  sorry
+  rfl
 
 /-- Components of `associatedToFppfStructurePresheaf` are identities of global
 sections. -/
 theorem associatedToFppfStructurePresheaf_app (X : GroupoidsOver S)
     (τ : StandardTopology) (x : X.total) :
     (associatedToFppfStructurePresheaf X τ).app (op x) = 𝟙 _ :=
-  sorry
+  rfl
 
 /-- Transport of a presheaf of `𝒪_𝒳`-modules to the associated `τ`-structure
 presheaf by restriction of scalars along `associatedToFppfStructurePresheaf`. -/
@@ -150,14 +146,14 @@ theorem toAssociatedPresheaf_eq {X : GroupoidsOver S}
     toAssociatedPresheaf F τ =
       (PresheafOfModules.restrictScalars
         (associatedToFppfStructurePresheaf X τ)).obj F :=
-  sorry
+  rfl
 
 /-- Restriction of scalars along `associatedToFppfStructurePresheaf` does not
 change the underlying abelian presheaf. -/
 theorem toAssociatedPresheaf_presheaf {X : GroupoidsOver S}
     (F : PresheafOfModules.{u} (structureSheaf X).obj) (τ : StandardTopology) :
     (toAssociatedPresheaf F τ).presheaf = F.presheaf :=
-  sorry
+  rfl
 
 /-- Package a sheaf of `𝒪_𝒳`-modules on the associated `τ`-site. -/
 def asAssociatedSheafOfModules {X : GroupoidsOver S}
@@ -174,7 +170,7 @@ theorem asAssociatedSheafOfModules_val {X : GroupoidsOver S}
     (h : Presheaf.IsSheaf (X.associatedTopology τ)
       (toAssociatedPresheaf F τ).presheaf) :
     asAssociatedSheafOfModules F τ h = ⟨toAssociatedPresheaf F τ, h⟩ :=
-  sorry
+  rfl
 
 /-- The module presheaf is a sheaf on the associated `τ`-site, and the
 resulting module sheaf is quasi-coherent. -/
@@ -193,7 +189,7 @@ theorem isQuasicoherentOn_iff {X : GroupoidsOver S}
       ∃ h : Presheaf.IsSheaf (X.associatedTopology τ)
           (toAssociatedPresheaf F τ).presheaf,
         (asAssociatedSheafOfModules F τ h).IsQuasicoherent :=
-  sorry
+  Iff.rfl
 
 /-- Quasi-coherence on the associated fppf site is equivalent to sheafhood
 and quasi-coherence of the original module presheaf on the fppf ringed site. -/
@@ -205,7 +201,7 @@ theorem isQuasicoherentOn_fppf_iff_isQuasicoherent {X : GroupoidsOver S}
           (associatedTopology_over_hasWeakSheafify X .fppf)
           (associatedTopology_over_wEqualsLocallyBijective X .fppf)
           (⟨F, h⟩ : SheafOfModules.{u} (structureSheaf X)) :=
-  sorry
+  Iff.rfl
 
 variable (X : GroupoidsOver S)
 variable (F : PresheafOfModules.{u} (structureSheaf X).obj)
@@ -222,18 +218,18 @@ theorem isQuasicoherentOn_zariski_iff_etale_iff_fppf :
 quasi-coherence on the associated étale site. -/
 theorem isQuasicoherentOn_zariski_iff_etale :
     isQuasicoherentOn F .zariski ↔ isQuasicoherentOn F .etale :=
-  sorry
+  List.TFAE.out (isQuasicoherentOn_zariski_iff_etale_iff_fppf X F) 0 1
 
 /-- Quasi-coherence on the associated étale site is equivalent to
 quasi-coherence on the associated fppf site. -/
 theorem isQuasicoherentOn_etale_iff_fppf :
     isQuasicoherentOn F .etale ↔ isQuasicoherentOn F .fppf :=
-  sorry
+  List.TFAE.out (isQuasicoherentOn_zariski_iff_etale_iff_fppf X F) 1 2
 
 /-- Quasi-coherence on the associated Zariski site is equivalent to
 quasi-coherence on the associated fppf site. -/
 theorem isQuasicoherentOn_zariski_iff_fppf :
     isQuasicoherentOn F .zariski ↔ isQuasicoherentOn F .fppf :=
-  sorry
+  List.TFAE.out (isQuasicoherentOn_zariski_iff_etale_iff_fppf X F) 0 2
 
 end AlgebraicGeometry.GroupoidsOver

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSiteTensorUnit
@@ -33,7 +27,7 @@ namespace AlgebraicGeometry.RingedSpace
 noncomputable abbrev unitIsoTensorUnit (X : RingedSpace.{u}) :
     (SheafOfModules.unit X.ringCatSheaf : X.Modules) ≅ 𝟙_ (X.Modules) :=
   SheafOfModules.RingedSite.unitIsoTensorUnit
-   
+
     (J := Opens.grothendieckTopology X) (𝒪 := X.sheaf)
 
 /-- The canonical morphism from the ambient tensor unit to the structure module of a ringed
@@ -42,7 +36,7 @@ space. -/
 noncomputable abbrev tensorUnitToUnitModule (X : RingedSpace.{u}) :
     𝟙_ (X.Modules) ⟶ (SheafOfModules.unit X.ringCatSheaf : X.Modules) :=
   SheafOfModules.RingedSite.tensorUnitToUnitModule
-   
+
     (J := Opens.grothendieckTopology X) (𝒪 := X.sheaf)
 
 /-- The canonical morphism from the structure module of a ringed space to the ambient tensor
@@ -51,7 +45,7 @@ unit. -/
 noncomputable abbrev unitModuleToTensorUnit (X : RingedSpace.{u}) :
     (SheafOfModules.unit X.ringCatSheaf : X.Modules) ⟶ 𝟙_ (X.Modules) :=
   SheafOfModules.RingedSite.unitModuleToTensorUnit
-   
+
     (J := Opens.grothendieckTopology X) (𝒪 := X.sheaf)
 
 /-- The forward map of the ringed-space tensor-unit isomorphism is the named structure-module
@@ -93,5 +87,3 @@ theorem tensorUnitToUnitModule_inv_hom_id (X : RingedSpace.{u}) :
     (J := Opens.grothendieckTopology X) (𝒪 := X.sheaf)
 
 end AlgebraicGeometry.RingedSpace
-
-

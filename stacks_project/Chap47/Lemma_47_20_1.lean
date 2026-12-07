@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,9 +15,9 @@ universe u
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.depth_eq_least_nonzero_cohomology :
     ∀ (A : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (s : ModuleCat.single0 (ModuleCat.of A A) ≅ 𝟙_ (DerivedCategory (ModuleCat.{u} A)))
-      (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex H),
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+      (ω : DerivedCategory (ModuleCat.{u} A))
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
       ∃ δ : ℕ, moduleDepth A A = (δ : ℕ∞) ∧
         IsLeast
           {d : ℕ | ¬ IsZero

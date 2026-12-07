@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FinitePresentation.IsoOverOpen
@@ -39,7 +33,13 @@ smaller open `V ≤ U`. -/
 theorem isIso_restrict_of_le
     {X S : Scheme.{u}} (f : X ⟶ S) {U V : S.Opens}
     (hVU : V ≤ U) (h : IsIso (f ∣_ U)) :
-    IsIso (f ∣_ V) := sorry
+    IsIso (f ∣_ V) := by
+  letI := h
+  have he : U.ι ''ᵁ (U.ι ⁻¹ᵁ V) = V := by
+    simpa [Scheme.Hom.image_preimage_eq_opensRange_inf] using inf_eq_right.mpr hVU
+  exact ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
+    (morphismRestrictRestrict f U (U.ι ⁻¹ᵁ V) ≪≫ morphismRestrictEq f he)).mp
+      (inferInstance : IsIso (f ∣_ U ∣_ (U.ι ⁻¹ᵁ V)))
 
 /-- Base changing a scheme morphism that is an isomorphism over `U` yields a morphism that is
 an isomorphism over the inverse-image open `s ⁻¹ᵁ U`. -/

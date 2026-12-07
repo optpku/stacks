@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale.Differentials
@@ -42,7 +36,7 @@ def pullbackDifferentialsIso {B1 B2 T1 T2 X1 X2 : AlgebraicSpace S}
     (Modules.pullback a2).obj (relativeDifferentials sX2) ≅
       (Modules.pullback h).obj ((Modules.pullback a1).obj (relativeDifferentials sX1)) :=
   (Modules.pullback a2).mapIso
-      (asIso (Hom.Differentials.comparison f sB sX1 sX2 sq.w)).symm ≪≫
+      (Hom.Differentials.comparisonIsoOfEtale sB f sX1 sX2 sq.w).symm ≪≫
     (Modules.pullbackCompIso a2 f).app (relativeDifferentials sX1) ≪≫
     (Modules.pullbackCongr sqA.w).app (relativeDifferentials sX1) ≪≫
     ((Modules.pullbackCompIso h a1).app (relativeDifferentials sX1)).symm

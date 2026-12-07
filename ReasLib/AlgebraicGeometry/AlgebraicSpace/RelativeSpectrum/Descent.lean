@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Algebra.Chart
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.Atlas
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.ChartCartesian
 public import ReasLib.AlgebraicGeometry.Scheme.EtaleEquivalenceRelation
 
 /-!
@@ -56,7 +51,14 @@ def relativeSpectrumChartOver (A : X.QcAlgebraUnder) (U : smallEtaleSite X) : Ov
 /-- The actual spectrum map induced by a morphism of the étale charts, as a map over S. -/
 def relativeSpectrumChartOverMap (A : X.QcAlgebraUnder) {U V : smallEtaleSite X} (m : U ⟶ V) :
     relativeSpectrumChartOver A U ⟶ relativeSpectrumChartOver A V :=
-  Over.homMk (QcAlgebraUnder.chartSpectrumMap A m) sorry
+  Over.homMk (QcAlgebraUnder.chartSpectrumMap A m) (by
+    change (QcAlgebraUnder.chartSpectrumMap A m ≫
+        (Scheme.relativeSpectrumOver (QcAlgebraUnder.onChart A V)).π) ≫ V.left.hom =
+      (Scheme.relativeSpectrumOver (QcAlgebraUnder.onChart A U)).π ≫ U.left.hom
+    rw [QcAlgebraUnder.chartSpectrumMap_toBase]
+    simpa only [Category.assoc] using
+      congrArg (fun f ↦ (Scheme.relativeSpectrumOver (QcAlgebraUnder.onChart A U)).π ≫ f)
+        (Over.w m.left))
 
 /-- The affine chart V over the supplied base atlas U. -/
 abbrev relativeSpectrumDescentAtlas (A : X.QcAlgebraUnder) : Over S :=
@@ -87,7 +89,20 @@ def relativeSpectrumKernelChart_diagonal (X : AlgebraicSpace S) :
     relativeSpectrumAtlasChart X ⟶ relativeSpectrumKernelChart X :=
   MorphismProperty.CostructuredArrow.homMk
     (yoneda.preimage (((atlasHom_presheaf_etale X).rep.isPullback (atlasHom X)).lift
-      (𝟙 _) (𝟙 _) rfl)) trivial sorry
+      (𝟙 _) (𝟙 _) rfl)) trivial (by
+        change yoneda.map
+            (yoneda.preimage (((atlasHom_presheaf_etale X).rep.isPullback (atlasHom X)).lift
+              (𝟙 _) (𝟙 _) rfl) ≫ atlasKernelPair_t X) ≫ atlasHom X =
+          yoneda.map (𝟙 _) ≫ atlasHom X
+        have ht : yoneda.map (atlasKernelPair_t X) =
+            (atlasHom_presheaf_etale X).rep.fst (atlasHom X) := by
+          change yoneda.map
+              (prod.lift ((atlasHom_presheaf_etale X).rep.fst' (atlasHom X))
+                ((atlasHom_presheaf_etale X).rep.snd (atlasHom X)) ≫ prod.fst) = _
+          erw [prod.lift_fst, Functor.map_preimage]
+          rfl
+        erw [Functor.map_comp, Functor.map_preimage, ht, IsPullback.lift_fst]
+        rfl)
 
 /-- The symmetry of the stored atlas kernel pair, interchanging its actual projections. -/
 def relativeSpectrumKernelChart_swap (X : AlgebraicSpace S) :
@@ -115,11 +130,27 @@ def relativeSpectrumDescentSymmetric (A : X.QcAlgebraUnder) :
 
 /-- The first constructed relation projection is étale by quasi-coherent base change. -/
 theorem relativeSpectrumDescentRelation_etale_t (A : X.QcAlgebraUnder) :
-    AlgebraicGeometry.Etale (relativeSpectrumDescentRelation A).t.left := sorry
+    AlgebraicGeometry.Etale (relativeSpectrumDescentRelation A).t.left := by
+  have ht : (relativeSpectrumDescentRelation A).t =
+      relativeSpectrumChartOverMap A (relativeSpectrumKernelChart_t X) := prod.lift_fst _ _
+  rw [ht]
+  change AlgebraicGeometry.Etale
+    (QcAlgebraUnder.chartSpectrumMap A (relativeSpectrumKernelChart_t X))
+  exact MorphismProperty.of_isPullback (P := @AlgebraicGeometry.Etale)
+    (chartSpectrumMap_isPullback A (relativeSpectrumKernelChart_t X)).flip
+    (atlasKernelPair_t_etale X)
 
 /-- The second constructed relation projection is étale by quasi-coherent base change. -/
 theorem relativeSpectrumDescentRelation_etale_s (A : X.QcAlgebraUnder) :
-    AlgebraicGeometry.Etale (relativeSpectrumDescentRelation A).s.left := sorry
+    AlgebraicGeometry.Etale (relativeSpectrumDescentRelation A).s.left := by
+  have hs : (relativeSpectrumDescentRelation A).s =
+      relativeSpectrumChartOverMap A (relativeSpectrumKernelChart_s X) := prod.lift_snd _ _
+  rw [hs]
+  change AlgebraicGeometry.Etale
+    (QcAlgebraUnder.chartSpectrumMap A (relativeSpectrumKernelChart_s X))
+  exact MorphismProperty.of_isPullback (P := @AlgebraicGeometry.Etale)
+    (chartSpectrumMap_isPullback A (relativeSpectrumKernelChart_s X)).flip
+    (atlasKernelPair_s_etale X)
 
 /-- The source scheme of the relation is the actual constructed kernel chart spectrum. -/
 theorem relativeSpectrumDescentRelation_left (A : X.QcAlgebraUnder) :

@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 public import ReasLib.AlgebraicGeometry.ChowMotive.Representability
 import StacksCheckRecall
 
@@ -25,7 +21,8 @@ variable {k : Type u} [Field k]
     ∀ i : ℤ,
       ChowMotive.chowFunctor (k := k) i ≅
         (linearCoyoneda ℚ
-          (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))).obj
+          (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k))).obj
           (Opposite.op
             (ChowMotive.tateTwist (SchemeOverField.point k) (-i))))
 
@@ -36,6 +33,7 @@ variable {k : Type u} [Field k]
       (ChowMotive.tateTwist (SchemeOverField.point k) (-i)))
 
 #check (ChowMotive.chowGroupEquivHom (k := k) :
-  ∀ (M : ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) (i : ℤ),
+  ∀ (M : CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)) (i : ℤ),
     ChowMotive.chowGroup M i ≃ₗ[ℚ]
       (ChowMotive.tateTwist (SchemeOverField.point k) (-i) ⟶ M))

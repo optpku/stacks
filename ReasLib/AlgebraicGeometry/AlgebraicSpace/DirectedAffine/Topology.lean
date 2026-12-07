@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
@@ -68,8 +62,11 @@ private theorem pointsLimitLift_fac
     [∀ i : OrderDual I, IsDecent (D.obj i)]
     (c : Cone D) (hc : IsLimit c) (s : Cone (D ⋙ pointsFunctor))
     (j : OrderDual I) (x : s.pt) :
-    Points.map (c.π.app j) (pointsLimitLift D c hc s x) = s.π.app j x :=
-  sorry
+    Points.map (c.π.app j) (pointsLimitLift D c hc s x) = s.π.app j x := by
+  exact congrArg (fun t ↦ t.val j)
+    ((Equiv.ofBijective (CategoryTheory.Limits.Types.sectionOfCone (pointsFunctor.mapCone c))
+      (bijective_sectionOfCone D c hc)).apply_symm_apply
+        (CategoryTheory.Limits.Types.sectionOfCone s x))
 
 /-- A map compatible with every cone projection equals the inverse-comparison lift. -/
 private theorem pointsLimitLift_uniq
@@ -82,8 +79,11 @@ private theorem pointsLimitLift_uniq
     (hm : ∀ (j : OrderDual I) (x : s.pt),
       Points.map (c.π.app j) (m x) = s.π.app j x)
     (x : s.pt) :
-    m x = pointsLimitLift D c hc s x :=
-  sorry
+    m x = pointsLimitLift D c hc s x := by
+  apply (bijective_sectionOfCone D c hc).1
+  apply Subtype.ext
+  funext j
+  exact (hm j x).trans (pointsLimitLift_fac D c hc s j x).symm
 
 set_option backward.privateInPublic true in
 /-- The inverse of the canonical point comparison supplies the limiting cone

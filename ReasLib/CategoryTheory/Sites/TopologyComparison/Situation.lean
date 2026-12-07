@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
@@ -81,8 +75,11 @@ class Situation
       A' Y ((((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{max u v}
         (τ'.over X) (τ'.over Y)).rightDerived i).obj ℱ)
   /-- Every finer covering family admits a coarser cover followed by singleton finer covers
-  in `P` and coarser covers factoring through the original family. -/
-  tau_covering_refinement {U : C} {ι : Type i} (cover : ι → Over U)
+  in `P` and coarser covers factoring through the original family.
+  The input index universe is at least `max u v`, so this applies to the arrows of every
+  covering sieve, without assuming a basis of covers indexed in a smaller universe.
+  The additional universe `i` allows larger indexing types as well. -/
+  tau_covering_refinement {U : C} {ι : Type (max u v i)} (cover : ι → Over U)
       (_ : (τ.over U).CoversTop cover) :
       ∃ (J : Type j) (V : J → Over U),
         (τ'.over U).CoversTop V ∧
@@ -155,7 +152,7 @@ theorem unit_isIso
 variable [∀ X : C, HasSheafify (τ.over X) AddCommGrpCat.{max u v}]
 variable [∀ X : C, HasExt (Sheaf (τ.over X) AddCommGrpCat.{max u v})]
 
-/-- The cohomology presheaf used to formulate the local comparison condition. -/
+/-- The degree `n + 1` cohomology presheaf used to formulate the local comparison condition. -/
 @[stacks 0EZ3 "selected cohomology presheaf"]
 noncomputable def selectedCohomologyPresheaf
     (h : Situation τ τ' P A') {X : C}
@@ -163,15 +160,17 @@ noncomputable def selectedCohomologyPresheaf
     (Over X)ᵒᵖ ⥤ AddCommGrpCat.{max u v} :=
   Sheaf.uliftCohomologyPresheaf (τ.over X) (h.finerSheaf hℱ) (n + 1)
 
-/-- Every section of the degree `n + 1` cohomology presheaf of a chosen coefficient sheaf
-vanishes locally for the coarser topology. -/
+/-- The finite-stage condition `(V_n)`: every section of the cohomology presheaf of a chosen
+coefficient sheaf in each degree `1 ≤ d ≤ n` vanishes locally for the coarser topology.
+We write a positive degree as `m + 1`; in particular `(V_0)` imposes no condition. -/
 @[stacks 0EZ3]
 def LocalVanishing
     (h : Situation τ τ' P A') (n : ℕ) : Prop :=
-  ∀ (X : C) (ℱ : Sheaf (τ'.over X) AddCommGrpCat.{max u v}) (hℱ : A' X ℱ)
-    (U : Over X) (ξ : (h.selectedCohomologyPresheaf ℱ hℱ n).obj (Opposite.op U)),
+  ∀ (m : ℕ), m + 1 ≤ n →
+    ∀ (X : C) (ℱ : Sheaf (τ'.over X) AddCommGrpCat.{max u v}) (hℱ : A' X ℱ)
+    (U : Over X) (ξ : (h.selectedCohomologyPresheaf ℱ hℱ m).obj (Opposite.op U)),
       Presheaf.IsLocallyZero (τ'.over X)
-        (h.selectedCohomologyPresheaf ℱ hℱ n) ξ
+        (h.selectedCohomologyPresheaf ℱ hℱ m) ξ
 
 /- A reusable certificate for the all-degree conclusion proved from a comparison situation. -/
 /-- The all-degree local vanishing predicate `∀ n, (V_n)`. -/

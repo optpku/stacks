@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Leray
@@ -25,6 +19,7 @@ converging to `H^{p + q}(X, F)`. -/
   (AlgebraicGeometry.GroupoidsOver.QCoh.exists_leraySpectralSequence :
     ∀ {S : Scheme.{u}} {X Y : GroupoidsOver S}
       [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) (F : GroupoidsOver.QCoh X)
+      [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
       [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
       [HasSheafify (GroupoidsOver.ringedSite X).siteTopology AddCommGrpCat.{u + 1}]
       [HasExt.{u + 1}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -75,28 +69,13 @@ instance instTopologicalSpacePoints {S : Scheme.{u}} (X : AlgebraicSpace S) :
 
 namespace Points
 
--- Preserve the old named argument while reusing the canonical predicate.
-attribute [deprecated_arg s subset (since := "2026-10-07")] isOpen
-
-/-- The predicate `isOpen` is the final-openness condition along representable étale maps
-from schemes. -/
-theorem isOpen_eq {S : Scheme.{u}} {X : AlgebraicSpace S} (s : Set (Points X)) :
-    isOpen s ↔
-      ∀ ⦃U : Over S⦄ (p : ofOver U ⟶ X),
-        (MorphismProperty.over (@Etale)).presheaf p → IsOpen (mapOfOver p ⁻¹' s) :=
-  sorry
-
-end Points
-
-namespace Points
-
 /-- Open sets in the canonical topology are those whose preimages along every representable
 étale map from a scheme are open. -/
 theorem isOpen_iff {S : Scheme.{u}} {X : AlgebraicSpace S} (s : Set (Points X)) :
     IsOpen s ↔
       ∀ ⦃U : Over S⦄ (p : ofOver U ⟶ X),
         (MorphismProperty.over (@Etale)).presheaf p → IsOpen (mapOfOver p ⁻¹' s) :=
-  sorry
+  Iff.rfl
 
 /-- Every morphism of algebraic spaces over `S` induces a continuous map on points. -/
 theorem continuous_map {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -29,19 +23,27 @@ def actionHom (sigma : G) : X ⟶ X :=
   (rho (MulOpposite.op sigma)).hom.left
 
 /-- Every `actionHom p rho sigma` lies over `Y`. -/
-theorem actionHom_over (sigma : G) : actionHom p rho sigma ≫ p = p := sorry
+theorem actionHom_over (sigma : G) : actionHom p rho sigma ≫ p = p := by
+  exact (rho (MulOpposite.op sigma)).hom.w
 
 /-- The identity element acts by the identity morphism. -/
-theorem actionHom_one : actionHom p rho 1 = 𝟙 X := sorry
+theorem actionHom_one : actionHom p rho 1 = 𝟙 X := by
+  change (rho (1 : Gᵐᵒᵖ)).hom.left = 𝟙 X
+  exact congrArg (fun f : Aut (Over.mk p) => f.hom.left) (map_one rho)
 
 /-- The opposite-group convention makes multiplication correspond to categorical
 composition in the order used by pullback. -/
 theorem actionHom_mul (sigma tau : G) :
-    actionHom p rho (sigma * tau) = actionHom p rho sigma ≫ actionHom p rho tau := sorry
+    actionHom p rho (sigma * tau) = actionHom p rho sigma ≫ actionHom p rho tau := by
+  change (rho (MulOpposite.op (sigma * tau))).hom.left = _
+  have h := congrArg (fun f : Aut (Over.mk p) => f.hom.left)
+    (map_mul rho (MulOpposite.op tau) (MulOpposite.op sigma))
+  convert h using 1 <;> rfl
 
 /-- The compatibility needed to lift the `sigma`-th graph into `pullback p p`. -/
 theorem orbitLift_fac (sigma : G) :
-    𝟙 X ≫ p = actionHom p rho sigma ≫ p := sorry
+    𝟙 X ≫ p = actionHom p rho sigma ≫ p := by
+  simp [actionHom_over]
 
 /-- The orbit map `G × X ⟶ X ×_Y X`, with `G × X` represented by the
 finite coproduct of copies of `X`. -/
@@ -56,7 +58,8 @@ noncomputable def orbitMap [Finite G] :
 theorem orbitMap_ι [Finite G] (sigma : G) :
     Sigma.ι (fun _ : G ↦ X) sigma ≫ orbitMap p rho =
       CategoryTheory.Limits.pullback.lift
-        (𝟙 X) (actionHom p rho sigma) (orbitLift_fac p rho sigma) := sorry
+        (𝟙 X) (actionHom p rho sigma) (orbitLift_fac p rho sigma) := by
+  rw [orbitMap, Sigma.ι_desc]
 
 /-- Pullback first by `actionHom p rho tau` and then by `actionHom p rho sigma` agrees,
 up to the canonical comparison, with pullback by `actionHom p rho (sigma * tau)`. -/
@@ -106,7 +109,7 @@ theorem of_obj (F : QCoh X)
         (phi sigma).hom ≫
           (QCoh.pullback (actionHom p rho sigma)).map (phi tau).hom ≫
             (pullbackMulIso p rho sigma tau).hom.app F) :
-    (of p rho F phi hphi).obj = F := sorry
+    (of p rho F phi hphi).obj = F := by rfl
 
 /-- `System.of` retains each supplied equivariance isomorphism. -/
 theorem of_iso (F : QCoh X)
@@ -116,7 +119,7 @@ theorem of_iso (F : QCoh X)
         (phi sigma).hom ≫
           (QCoh.pullback (actionHom p rho sigma)).map (phi tau).hom ≫
             (pullbackMulIso p rho sigma tau).hom.app F) (sigma : G) :
-    (of p rho F phi hphi).iso sigma = phi sigma := sorry
+    (of p rho F phi hphi).iso sigma = phi sigma := by rfl
 
 /-- A morphism of equivariant systems is a quasi-coherent-module morphism commuting with every
 equivariance isomorphism. -/
@@ -141,13 +144,14 @@ def of (f : D.obj ⟶ E.obj)
   compatibility := hf
 
 /-- Two equivariant morphisms are equal when their underlying maps are equal. -/
-theorem ext {f g : Hom p rho D E} (h : f.hom = g.hom) : f = g := sorry
+theorem ext {f g : Hom p rho D E} (h : f.hom = g.hom) : f = g := by
+  cases f; cases g; cases h; rfl
 
 /-- The identity map satisfies the equivariance compatibility equation. -/
 theorem id_compatibility (D : System p rho) (sigma : G) :
     (D.iso sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map (𝟙 D.obj) =
-      𝟙 D.obj ≫ (D.iso sigma).hom := sorry
+      𝟙 D.obj ≫ (D.iso sigma).hom := by simp
 
 /-- The identity morphism of an equivariant system. -/
 def id (D : System p rho) : Hom p rho D D where
@@ -158,7 +162,23 @@ def id (D : System p rho) : Hom p rho D D where
 theorem comp_compatibility (f : Hom p rho D E) (g : Hom p rho E K) (sigma : G) :
     (D.iso sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map (f.hom ≫ g.hom) =
-      (f.hom ≫ g.hom) ≫ (K.iso sigma).hom := sorry
+      (f.hom ≫ g.hom) ≫ (K.iso sigma).hom := by
+  calc
+    (D.iso sigma).hom ≫
+        (QCoh.pullback (actionHom p rho sigma)).map (f.hom ≫ g.hom) =
+      (D.iso sigma).hom ≫
+        ((QCoh.pullback (actionHom p rho sigma)).map f.hom ≫
+          (QCoh.pullback (actionHom p rho sigma)).map g.hom) := by
+            rw [Functor.map_comp]
+    _ = ((D.iso sigma).hom ≫
+          (QCoh.pullback (actionHom p rho sigma)).map f.hom) ≫
+        (QCoh.pullback (actionHom p rho sigma)).map g.hom := by simp [Category.assoc]
+    _ = (f.hom ≫ (E.iso sigma).hom) ≫
+        (QCoh.pullback (actionHom p rho sigma)).map g.hom := by rw [f.compatibility]
+    _ = f.hom ≫ ((E.iso sigma).hom ≫
+        (QCoh.pullback (actionHom p rho sigma)).map g.hom) := by rw [Category.assoc]
+    _ = f.hom ≫ (g.hom ≫ (K.iso sigma).hom) := by rw [g.compatibility]
+    _ = (f.hom ≫ g.hom) ≫ (K.iso sigma).hom := by simp [Category.assoc]
 
 /-- Composition of equivariant morphisms. -/
 def comp (f : Hom p rho D E) (g : Hom p rho E K) : Hom p rho D K where
@@ -166,14 +186,20 @@ def comp (f : Hom p rho D E) (g : Hom p rho E K) : Hom p rho D K where
   compatibility := comp_compatibility p rho f g
 
 /-- Left identity for equivariant morphisms. -/
-theorem id_comp (f : Hom p rho D E) : comp p rho (id p rho D) f = f := sorry
+theorem id_comp (f : Hom p rho D E) : comp p rho (id p rho D) f = f := by
+  apply ext
+  simp [comp, id]
 
 /-- Right identity for equivariant morphisms. -/
-theorem comp_id (f : Hom p rho D E) : comp p rho f (id p rho E) = f := sorry
+theorem comp_id (f : Hom p rho D E) : comp p rho f (id p rho E) = f := by
+  apply ext
+  simp [comp, id]
 
 /-- Associativity for equivariant morphisms. -/
 theorem assoc (f : Hom p rho D E) (g : Hom p rho E K) (h : Hom p rho K L) :
-    comp p rho (comp p rho f g) h = comp p rho f (comp p rho g h) := sorry
+    comp p rho (comp p rho f g) h = comp p rho f (comp p rho g h) := by
+  apply ext
+  simp [comp, Category.assoc]
 
 end Hom
 
@@ -223,17 +249,19 @@ theorem cocycle (D : Equivariant p rho) (sigma tau : G) :
     (iso p rho D (sigma * tau)).hom =
       (iso p rho D sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map (iso p rho D tau).hom ≫
-          (pullbackMulIso p rho sigma tau).hom.app (obj p rho D) := sorry
+          (pullbackMulIso p rho sigma tau).hom.app (obj p rho D) := D.cocycle sigma tau
 
 /-- An equivariant morphism commutes with every pullback-twisted isomorphism. -/
 theorem hom_compatibility {D E : Equivariant p rho} (f : D ⟶ E) (sigma : G) :
     (iso p rho D sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map (hom p rho f) =
-      hom p rho f ≫ (iso p rho E sigma).hom := sorry
+      hom p rho f ≫ (iso p rho E sigma).hom := (f : System.Hom p rho D E).compatibility sigma
 
 /-- Equivariant morphisms are determined by their underlying quasi-coherent-module maps. -/
 theorem homExt {D E : Equivariant p rho} {f g : D ⟶ E}
-    (h : hom p rho f = hom p rho g) : f = g := sorry
+    (h : hom p rho f = hom p rho g) : f = g := by
+  apply System.Hom.ext
+  exact h
 
 end Equivariant
 
@@ -253,13 +281,22 @@ noncomputable def descentIso (F : QCoh Y) (sigma : G) :
       (QCoh.pseudofunctor.mapComp p.op.toLoc
         (actionHom p rho sigma).op.toLoc))).app F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical pullback isomorphisms satisfy the equivariant cocycle equation. -/
 theorem descentIso_cocycle (F : QCoh Y) (sigma tau : G) :
     (descentIso p rho F (sigma * tau)).hom =
       (descentIso p rho F sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map
           (descentIso p rho F tau).hom ≫
-            (pullbackMulIso p rho sigma tau).hom.app (descentObj p F) := sorry
+            (pullbackMulIso p rho sigma tau).hom.app (descentObj p F) := by
+  have h := QCoh.pseudofunctor.mapComp'₀₁₃_hom_app
+    p.op.toLoc (actionHom p rho tau).op.toLoc (actionHom p rho sigma).op.toLoc
+    p.op.toLoc (actionHom p rho (sigma * tau)).op.toLoc p.op.toLoc
+    (congrArg (fun g : X ⟶ Y ↦ g.op.toLoc) (actionHom_over p rho tau))
+    (congrArg (fun g : X ⟶ X ↦ g.op.toLoc) (actionHom_mul p rho sigma tau).symm)
+    (congrArg (fun g : X ⟶ Y ↦ g.op.toLoc) (actionHom_over p rho (sigma * tau)))
+  simpa [descentIso, pullbackMulIso, descentObj, QCoh.pullback,
+    Pseudofunctor.mapComp', Cat.Hom.toNatIso, Category.assoc] using h F
 
 /-- Pullback of a quasi-coherent module from `Y` as an equivariant system on `X`. -/
 noncomputable def descentSystem (F : QCoh Y) : System p rho :=
@@ -269,7 +306,14 @@ noncomputable def descentSystem (F : QCoh Y) : System p rho :=
 theorem descentHom_compatibility {F H : QCoh Y} (f : F ⟶ H) (sigma : G) :
     ((descentSystem p rho F).iso sigma).hom ≫
         (QCoh.pullback (actionHom p rho sigma)).map ((QCoh.pullback p).map f) =
-      (QCoh.pullback p).map f ≫ ((descentSystem p rho H).iso sigma).hom := sorry
+      (QCoh.pullback p).map f ≫ ((descentSystem p rho H).iso sigma).hom := by
+  exact ((Cat.Hom.toNatIso
+    ((QCoh.pseudofunctor.map₂Iso
+      (eqToIso
+        (congrArg (fun g : X ⟶ Y ↦ g.op.toLoc)
+          (actionHom_over p rho sigma)).symm)).trans
+      (QCoh.pseudofunctor.mapComp p.op.toLoc
+        (actionHom p rho sigma).op.toLoc))).hom.naturality f).symm
 
 /-- Pullback of a morphism from `Y` as a morphism of equivariant systems. -/
 noncomputable def descentHom {F H : QCoh Y} (f : F ⟶ H) :
@@ -279,12 +323,19 @@ noncomputable def descentHom {F H : QCoh Y} (f : F ⟶ H) :
 
 /-- The pullback construction preserves identity morphisms. -/
 theorem descentHom_id (F : QCoh Y) :
-    descentHom p rho (𝟙 F) = System.Hom.id p rho (descentSystem p rho F) := sorry
+    descentHom p rho (𝟙 F) = System.Hom.id p rho (descentSystem p rho F) := by
+  apply System.Hom.ext
+  change (QCoh.pullback p).map (𝟙 F) = 𝟙 _
+  exact (QCoh.pullback p).map_id F
 
 /-- The pullback construction preserves composition. -/
 theorem descentHom_comp {F H K : QCoh Y} (f : F ⟶ H) (g : H ⟶ K) :
     descentHom p rho (f ≫ g) =
-      System.Hom.comp p rho (descentHom p rho f) (descentHom p rho g) := sorry
+      System.Hom.comp p rho (descentHom p rho f) (descentHom p rho g) := by
+  apply System.Hom.ext
+  change (QCoh.pullback p).map (f ≫ g) =
+    (QCoh.pullback p).map f ≫ (QCoh.pullback p).map g
+  exact (QCoh.pullback p).map_comp f g
 
 /-- The canonical descent functor from quasi-coherent modules on `Y` to equivariant
 quasi-coherent modules on `X`. -/
@@ -296,14 +347,14 @@ noncomputable def descent : QCoh Y ⥤ Equivariant p rho where
 
 /-- On objects, `descent` is the explicitly constructed pullback system. -/
 theorem descent_obj (F : QCoh Y) :
-    (descent p rho).obj F = descentSystem p rho F := sorry
+    (descent p rho).obj F = descentSystem p rho F := by rfl
 
 /-- On morphisms, `descent` is pullback of the quasi-coherent-module morphism. -/
 theorem descent_map {F H : QCoh Y} (f : F ⟶ H) :
-    Equivariant.hom p rho ((descent p rho).map f) = (QCoh.pullback p).map f := sorry
+    Equivariant.hom p rho ((descent p rho).map f) = (QCoh.pullback p).map f := by rfl
 
 /-- The equivariance isomorphism on `descent.obj F` is the canonical pullback comparison. -/
 theorem descent_iso (F : QCoh Y) (sigma : G) :
-    Equivariant.iso p rho ((descent p rho).obj F) sigma = descentIso p rho F sigma := sorry
+    Equivariant.iso p rho ((descent p rho).obj F) sigma = descentIso p rho F sigma := by rfl
 
 end AlgebraicGeometry.Scheme.QCoh.GaloisDescent

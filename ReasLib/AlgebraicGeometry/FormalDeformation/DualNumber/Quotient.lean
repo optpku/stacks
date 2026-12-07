@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Action.Basic
@@ -75,12 +69,18 @@ theorem smul_def (g : Aut (dualNumber Λ k)) {A : ArtinianLocalAlgCat Λ k}
 
 /-- The identity automorphism acts as the identity. -/
 theorem smul_one {A : ArtinianLocalAlgCat Λ k} (x : (restrictedDualNumber Λ k).obj A) :
-    smul (1 : Aut (dualNumber Λ k)) x = x := sorry
+    smul (1 : Aut (dualNumber Λ k)) x = x := by
+  change inclusion.map (𝟙 (dualNumber Λ k)) ≫ x = x
+  simp
 
 /-- The action of a product of automorphisms is the composite action. -/
 theorem smul_mul (g h : Aut (dualNumber Λ k)) {A : ArtinianLocalAlgCat Λ k}
     (x : (restrictedDualNumber Λ k).obj A) :
-    smul (g * h) x = smul g (smul h x) := sorry
+    smul (g * h) x = smul g (smul h x) := by
+  change inclusion.map (g.symm.hom ≫ h.symm.hom) ≫ x =
+    inclusion.map g.symm.hom ≫ inclusion.map h.symm.hom ≫ x
+  rw [inclusion.map_comp]
+  rw [Category.assoc]
 
 /-- Automorphisms of `k[ε]` act on `underline{k[ε]}(A)` by precomposition. -/
 instance instMulAction_aut_restrictedDualNumber {A : ArtinianLocalAlgCat Λ k} :
@@ -106,7 +106,27 @@ def dualNumberPointOfDerivation
   let laws : IsLocalHom point ∧
       ∀ localHom : IsLocalHom point,
         CompleteLocalAlgCat.residueCompat point localHom =
-          CompleteLocalAlgCat.residueIsoHom (dualNumberComplete Λ k) := sorry
+          CompleteLocalAlgCat.residueIsoHom (dualNumberComplete Λ k) := by
+    refine ⟨⟨?_⟩, ?_⟩
+    · intro element hunit
+      have scalar_unit : IsUnit (algebraMap (dualNumberComplete Λ k).carrier k element) := by
+        have h := isUnit_iff_isUnit_fst.mp hunit
+        change IsUnit (FormalObject.toDualNumber D element).fst at h
+        rw [FormalObject.toDualNumber_apply] at h
+        simpa only [fst_add, fst_inl, fst_inr, add_zero] using h
+      apply (residue_ne_zero_iff_isUnit element).mp
+      intro hzero
+      apply (isUnit_iff_ne_zero.mp scalar_unit)
+      change (dualNumberComplete Λ k).residueFieldIso
+        (IsLocalRing.residue (dualNumberComplete Λ k).carrier element) = 0
+      rw [hzero, map_zero]
+    · intro localHom
+      apply AlgHom.ext
+      intro residueClass
+      obtain ⟨element, rfl⟩ := residue_surjective residueClass
+      change (FormalObject.toDualNumber D element).fst =
+        algebraMap (dualNumberComplete Λ k).carrier k element
+      simp [FormalObject.toDualNumber_apply]
   CompleteLocalAlgCat.Hom.of point laws.1 (laws.2 laws.1)
 
 /-- The orbit relation of `G` on `underline{k[ε]}(A)`. -/
@@ -120,11 +140,39 @@ theorem orbitRel_iff {A : ArtinianLocalAlgCat Λ k}
     (x y : (restrictedDualNumber Λ k).obj A) :
     orbitRel G A x y ↔ ∃ g : G, g • x = y := Iff.rfl
 
+/-- Equality of quotient classes is witnessed by an element of the acting subgroup. -/
+theorem orbitRel_of_quot_eq {A : ArtinianLocalAlgCat Λ k}
+    {x y : (restrictedDualNumber Λ k).obj A}
+    (h : Quot.mk (orbitRel G A) x = Quot.mk (orbitRel G A) y) : orbitRel G A x y := by
+  have hrel := Quot.eqvGen_exact h
+  clear h
+  induction hrel with
+  | rel x y h => exact h
+  | refl x => exact ⟨1, one_smul G x⟩
+  | symm x y _ ih =>
+    obtain ⟨g, hg⟩ := ih
+    refine ⟨g⁻¹, ?_⟩
+    rw [← hg, inv_smul_smul]
+  | trans x y z _ _ ih₁ ih₂ =>
+    obtain ⟨g, hg⟩ := ih₁
+    obtain ⟨h, hh⟩ := ih₂
+    exact ⟨h * g, by rw [mul_smul, hg, hh]⟩
+
 /-- Postcomposition with a morphism of `C_Λ` preserves `G`-orbits. -/
 theorem orbitRel_map {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B)
     {x y : (restrictedDualNumber Λ k).obj A} (h : orbitRel G A x y) :
     orbitRel G B ((restrictedDualNumber Λ k).map f x)
-      ((restrictedDualNumber Λ k).map f y) := sorry
+      ((restrictedDualNumber Λ k).map f y) := by
+  rcases h with ⟨g, hg⟩
+  refine ⟨g, ?_⟩
+  change smul g.val ((restrictedDualNumber Λ k).map f x) =
+    (restrictedDualNumber Λ k).map f y
+  rw [smul_def]
+  change inclusion.map g.val.symm.hom ≫ (x ≫ inclusion.map f) =
+    y ≫ inclusion.map f
+  change inclusion.map g.val.symm.hom ≫ x = y at hg
+  rw [← Category.assoc, hg]
+  rfl
 
 /-- The orbit-quotient functor `underline{k[ε]}/G`. -/
 def quotientBy : ArtinianLocalAlgCat Λ k ⥤ Type u :=
@@ -135,7 +183,18 @@ def quotientBy : ArtinianLocalAlgCat Λ k ⥤ Type u :=
         orbitRel_map G f related)
   let laws : (∀ A, quotientMap (𝟙 A) = 𝟙 (Quot (orbitRel G A))) ∧
       (∀ {A B C : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) (g : B ⟶ C),
-        quotientMap (f ≫ g) = quotientMap f ≫ quotientMap g) := sorry
+        quotientMap (f ≫ g) = quotientMap f ≫ quotientMap g) := by
+    constructor
+    · intro A
+      apply ConcreteCategory.hom_ext
+      intro q
+      refine Quot.inductionOn q (fun x => ?_)
+      rfl
+    · intro A B C f g
+      apply ConcreteCategory.hom_ext
+      intro q
+      refine Quot.inductionOn q (fun x => ?_)
+      rfl
   { obj A := Quot (orbitRel G A)
     map := quotientMap
     map_id := laws.1
@@ -154,7 +213,11 @@ theorem quotientBy_map_mk {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B)
 /-- The quotient map `underline{k[ε]} ⟶ underline{k[ε]}/G`. -/
 def orbitQuotientMk : restrictedDualNumber Λ k ⟶ quotientBy G where
   app A := TypeCat.ofHom (Quot.mk (orbitRel G A))
-  naturality := sorry
+  naturality := by
+    intro A B f
+    apply ConcreteCategory.hom_ext
+    intro x
+    rfl
 
 /-- The component of `orbitQuotientMk` at `A` is `Quot.mk`. -/
 theorem orbitQuotientMk_app (A : ArtinianLocalAlgCat Λ k)
@@ -194,7 +257,7 @@ def quotientBasedFunctor :
           (restrictedDualNumber Λ k).Elements) ⋙
       CategoryOfElements.map (orbitQuotientMk G) ⋙
       (ULiftHom.up : (quotientBy G).Elements ⥤ quotientTotal G))
-    sorry
+    rfl
 
 /-- The underlying total functor of `quotientBasedFunctor` is the Hom-universe lift
 of `CategoryOfElements.map (orbitQuotientMk G)`. -/
@@ -235,7 +298,15 @@ def quotientFormalObject : FormalObject (quotientProjection G) :=
   let laws : (∀ n, (quotientProjection G).obj (quotientStage G n) =
         (dualNumberComplete Λ k).truncation n) ∧
       (∀ n, (quotientProjection G).IsHomLift
-        ((dualNumberComplete Λ k).truncationMap n) (quotientStageMap G n)) := sorry
+        ((dualNumberComplete Λ k).truncationMap n) (quotientStageMap G n)) := by
+    constructor
+    · intro n
+      exact (quotientBasedFunctor G).w_obj
+        (CompleteLocalAlgCat.identityStage (dualNumberComplete Λ k) n)
+    · intro n
+      apply (BasedFunctor.isHomLift_iff (quotientBasedFunctor G) _ _).mpr
+      exact CompleteLocalAlgCat.identityFormalObject_over_step
+        (dualNumberComplete Λ k) n
   FormalObject.of (dualNumberComplete Λ k) (quotientStage G) (quotientStageMap G)
     laws.1 laws.2
 
@@ -245,12 +316,19 @@ theorem quotientFormalObject_base :
 
 /-- `quotientBasedFunctor G` represents `quotientFormalObject G`. -/
 theorem quotientFormalObject_represents :
-    FormalObject.Represents (quotientFormalObject G) (quotientBasedFunctor G) := sorry
+    FormalObject.Represents (quotientFormalObject G) (quotientBasedFunctor G) := by
+  refine ⟨fun n ↦ Iso.refl _, ?_, ?_⟩
+  · intro n
+    exact IsHomLift.id ((quotientFormalObject G).over_obj n)
+  · intro n
+    simp only [Iso.refl_hom]
+    exact (Functor.ofOpSequence_map_homOfLE_succ (quotientStageMap G) n).symm
 
 /-- The Hom-universe lift of the category of elements of `underline{k[ε]}/G` is
 cofibered in groupoids over `C_Λ`. -/
 instance instIsFiberedInGroupoids_quotientProjection_op :
-    Functor.IsFibered.InGroupoids (quotientProjection G).op := sorry
+    Functor.IsFibered.InGroupoids (quotientProjection G).op := by
+  exact FormalObject.elementsProjectionULift_op_inGroupoids (quotientBy G)
 
 /-- The dual-number fibre object of `quotientProjection G` with component `q`. -/
 def orbitQuotientElement (q : Quot (orbitRel G (dualNumber Λ k))) : quotientTotal G :=
@@ -262,11 +340,95 @@ theorem orbitQuotientElement_obj (q : Quot (orbitRel G (dualNumber Λ k))) :
 
 /-- The orbit quotient of the dual-number represented functor is a predeformation category. -/
 instance instIsPredeformationCategory_quotientProjection :
-    Functor.IsPredeformationCategory (quotientProjection G) := sorry
+    Functor.IsPredeformationCategory (quotientProjection G) := by
+  letI : Unique ((restrictedDualNumber Λ k).obj (residue Λ k)) :=
+    CompleteLocalAlgCat.instUnique_hom_residue (dualNumberComplete Λ k)
+  letI : Unique ((quotientBy G).obj (residue Λ k)) := by
+    rw [quotientBy_obj]
+    exact {
+      default := Quot.mk (orbitRel G (residue Λ k)) default
+      uniq := by
+        intro q
+        obtain ⟨x, rfl⟩ := Quot.exists_rep q
+        apply Quot.sound
+        refine ⟨1, ?_⟩
+        simp [Subsingleton.elim x default] }
+  refine { nonempty_residueFiber := ?_, unique_residueHom := ?_ }
+  · exact ⟨⟨ULiftHom.objUp ⟨residue Λ k, default⟩, rfl⟩⟩
+  · intro x y
+    rcases x with ⟨⟨A, a⟩, ha⟩
+    rcases y with ⟨⟨B, b⟩, hb⟩
+    change A = residue Λ k at ha
+    change B = residue Λ k at hb
+    subst A B
+    refine ⟨?_, ?_⟩
+    · let f : (ULiftHom.objUp ⟨residue Λ k, a⟩ : quotientTotal G) ⟶
+          ULiftHom.objUp ⟨residue Λ k, b⟩ :=
+        ⟨CategoryOfElements.homMk _ _ (𝟙 (residue Λ k))
+          (by
+            change (quotientBy G).map (𝟙 (residue Λ k)) a = b
+            exact Subsingleton.elim _ _)⟩
+      refine ⟨⟨f, ?_⟩⟩
+      change (quotientProjection G).IsHomLift ((quotientProjection G).map f) f
+      exact IsHomLift.map (quotientProjection G) f
+    · constructor
+      intro f g
+      apply Subtype.ext
+      apply ULift.ext
+      apply Subtype.ext
+      have hf := @IsHomLift.eq_of_isHomLift _ _ _ _ (quotientProjection G)
+        (ULiftHom.objUp ⟨residue Λ k, a⟩)
+        (ULiftHom.objUp ⟨residue Λ k, b⟩) (𝟙 _) f.val f.property
+      have hg := @IsHomLift.eq_of_isHomLift _ _ _ _ (quotientProjection G)
+        (ULiftHom.objUp ⟨residue Λ k, a⟩)
+        (ULiftHom.objUp ⟨residue Λ k, b⟩) (𝟙 _) g.val g.property
+      exact hf.symm.trans hg
+
+private theorem quotientBasedFunctor_smooth :
+    BasedFunctor.IsSmooth (quotientBasedFunctor G) := by
+  constructor
+  intro B A f _ y x α hα
+  change (quotientProjection G).IsHomLift f α at hα
+  cases hα
+  rcases x with ⟨A, x⟩
+  rcases y with ⟨B, q⟩
+  let f : B ⟶ A := α.down.val
+  obtain ⟨z, rfl⟩ := Quot.exists_rep q
+  have helement := α.down.property
+  change (quotientBy G).map α.down.val (Quot.mk (orbitRel G B) z) =
+    Quot.mk (orbitRel G A) x at helement
+  obtain ⟨g, hg⟩ := orbitRel_of_quot_eq G helement
+  let z' : (restrictedDualNumber Λ k).obj B := g • z
+  have hz' : (restrictedDualNumber Λ k).map f z' = x := by
+    change (inclusion.map g.val.symm.hom ≫ z) ≫ inclusion.map f = x
+    change inclusion.map g.val.symm.hom ≫ (z ≫ inclusion.map f) = x at hg
+    simpa only [Category.assoc] using hg
+  have hq : Quot.mk (orbitRel G B) z' = Quot.mk (orbitRel G B) z :=
+    (Quot.sound (show orbitRel G B z z' from ⟨g, rfl⟩)).symm
+  let x' : CompleteLocalAlgCat.identityTotal (dualNumberComplete Λ k) :=
+    ULiftHom.objUp ⟨B, z'⟩
+  let β : x' ⟶ ULiftHom.objUp ⟨A, x⟩ :=
+    ⟨CategoryOfElements.homMk _ _ f hz'⟩
+  let γ : (quotientBasedFunctor G).obj x' ⟶
+      ULiftHom.objUp ⟨B, Quot.mk (orbitRel G B) z⟩ :=
+    ⟨CategoryOfElements.homMk _ _ (𝟙 B) (by
+      change (quotientBy G).map (𝟙 B) (Quot.mk (orbitRel G B) z') =
+        Quot.mk (orbitRel G B) z
+      rw [(quotientBy G).map_id]
+      exact hq)⟩
+  refine ⟨x', β, γ,
+    IsHomLift.map (CompleteLocalAlgCat.identityProjection (dualNumberComplete Λ k)) β,
+    IsHomLift.map (quotientProjection G) γ, ?_⟩
+  apply ULift.ext
+  apply Subtype.ext
+  change (𝟙 B) ≫ α.down.val = α.down.val
+  exact Category.id_comp _
 
 /-- The image of the identity dual-number tower is a versal formal object of its orbit quotient. -/
 instance instIsVersal_quotientFormalObject :
-    FormalObject.IsVersal (quotientFormalObject G) := sorry
+    FormalObject.IsVersal (quotientFormalObject G) :=
+  ⟨⟨quotientBasedFunctor G, quotientFormalObject_represents G,
+    quotientBasedFunctor_smooth G⟩⟩
 
 /-- The quotient formal object has bijective differential on residue-derivation orbits exactly when every subgroup element has infinitesimal scaling coefficient one. -/
 theorem bijectiveDifferentialOnOrbits_quotientFormalObject :
@@ -279,7 +441,7 @@ theorem not_hasSchlessingerS2_quotientProjection [Finite G] (h_nontrivial : G �
 
 /-- The based quotient map of the dual-number represented functor is smooth. -/
 instance instIsSmooth_quotientBasedFunctor :
-    BasedFunctor.IsSmooth (quotientBasedFunctor G) := sorry
+    BasedFunctor.IsSmooth (quotientBasedFunctor G) := quotientBasedFunctor_smooth G
 
 /-- The comparison from automorphism orbits of dual-number points to the tangent
 space of the orbit quotient. -/
@@ -318,7 +480,27 @@ theorem differential_orbit_iff_epsilonScale
 
 /-- For a finite automorphism subgroup, the orbit classes of dual-number points map bijectively to the tangent space of the quotient. -/
 theorem tangentSpace_quotientBy [Finite G] :
-    Function.Bijective (tangentSpaceMkQuot G) := sorry
+    Function.Bijective (tangentSpaceMkQuot G) := by
+  constructor
+  · intro q₁ q₂ h
+    obtain ⟨e⟩ := Quotient.exact h
+    have hbase := @IsHomLift.eq_of_isHomLift _ _ _ _ (quotientProjection G)
+      (orbitQuotientElement G q₁) (orbitQuotientElement G q₂)
+      (𝟙 _) e.hom.val e.hom.property
+    have helement := e.hom.val.down.property
+    change (𝟙 (dualNumber Λ k)) = e.hom.val.down.val at hbase
+    change (quotientBy G).map e.hom.val.down.val q₁ = q₂ at helement
+    rw [← hbase] at helement
+    have hid : (quotientBy G).map (𝟙 (dualNumber Λ k)) q₁ = q₁ :=
+      congrArg (fun f : (quotientBy G).obj (dualNumber Λ k) ⟶
+        (quotientBy G).obj (dualNumber Λ k) => f q₁) ((quotientBy G).map_id _)
+    exact hid.symm.trans helement
+  · intro t
+    refine Quotient.inductionOn t ?_
+    rintro ⟨⟨A, q⟩, hA⟩
+    change A = dualNumber Λ k at hA
+    subst A
+    exact ⟨q, rfl⟩
 
 
 end ArtinianLocalAlgCat

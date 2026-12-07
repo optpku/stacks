@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.WeaklyEtale.Criteria
@@ -31,5 +25,5 @@ universe u
 
 /- Lemma 37.64.9 (4): an étale morphism of schemes is weakly étale. -/
 @[stacks 094X] #check
-  (AlgebraicGeometry.WeaklyEtale.of_etale :
+  (AlgebraicGeometry.WeaklyEtale.instOfEtale :
     ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [Etale f], WeaklyEtale f)

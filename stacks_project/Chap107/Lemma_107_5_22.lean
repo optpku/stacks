@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -16,7 +10,7 @@ A locally of finite type morphism of Jacobson, pseudo-catenary, locally
 Noetherian algebraic stacks, with irreducible source and quasi-separated
 target, has fibre dimension at least `dimension T - dimension Z` at every
 point of `Points T`, where `Z` is the scheme-theoretic image, and equality
-holds on a nonempty (equivalently, dense) open of `Points T`.
+holds, assuming `f` quasi-compact, on a nonempty (equivalently, dense) open of `Points T`.
 -/
 
 @[expose] public section
@@ -49,7 +43,8 @@ every `t : Points T`. This encodes the source inequality
     (t : Points T),
     relativeDimensionAt f t + dimension Z ≥ dimension T)
 
-/- Lemma 107.5.22 (2): in the situation of Lemma 107.5.22 (1), there is a
+-- The printed equality clause is false: the affine line with infinitely many increasingly thickened origins maps to A¹ with no equality point.
+/- Lemma 107.5.22 (2): with `f` quasi-compact, in the situation of Lemma 107.5.22 (1), there is a
 nonempty (equivalently, dense) open subset of `Points T` on which
 `relativeDimensionAt f t + dimension Z = dimension T`. -/
 @[stacks 0DS4] #check
@@ -58,7 +53,7 @@ nonempty (equivalently, dense) open subset of `Points T` on which
     [AlgebraicStack T] [AlgebraicStack X] [AlgebraicStack Z]
     [IsLocallyNoetherian T] [IsLocallyNoetherian X] [IsLocallyNoetherian Z]
     [IsJacobson T] [IsJacobson X] [IsPseudoCatenary T] [IsPseudoCatenary X]
-    [IsIrreducible T] {f : T ⟶ X} [LocallyOfFiniteType f]
+    [IsIrreducible T] {f : T ⟶ X} [LocallyOfFiniteType f] [QuasiCompact f]
     [IsQuasiSeparated X]
     {toImage : T ⟶ Z} {ι : Z ⟶ X} [IsSchemeTheoreticImage f toImage ι],
     ∃ U : Set (Points T), IsOpen U ∧ U.Nonempty ∧ Dense U ∧

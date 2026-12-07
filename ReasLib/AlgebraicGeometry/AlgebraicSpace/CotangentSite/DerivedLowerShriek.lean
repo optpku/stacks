@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory
@@ -78,16 +72,16 @@ theorem omegaTensorInverseImage_eq :
 
 /-- Module lower shriek along `forget` is additive. -/
 instance forget_moduleLowerShriek_additive :
-    (moduleLowerShriek (J := topology Λ X) (K := smallEtaleTopology X)
+    (moduleLowerShriek.{u + 1, u + 1} (J := topology Λ X) (K := smallEtaleTopology X)
       (forget Λ X) (ringOf (commStructureSheafLift X))).Additive :=
-  moduleLowerShriek.additive (J := topology Λ X) (K := smallEtaleTopology X)
+  moduleLowerShriek.additive.{u + 1, u + 1} (J := topology Λ X) (K := smallEtaleTopology X)
     (forget Λ X) (ringOf (commStructureSheafLift X))
 
 /-- Homotopy-to-derived presentation of `Lπ_!`, landing in `D(𝒪_X)`. -/
 abbrev lowerShriekToDerived :
     HomotopyCategory (RingedSite.ModuleCat.{u + 1} (underlineInverseImageSite Λ X)) (up ℤ) ⥤
       DerivedCategory (CommModules X) :=
-  (moduleLowerShriek (J := topology Λ X) (K := smallEtaleTopology X)
+  (moduleLowerShriek.{u + 1, u + 1} (J := topology Λ X) (K := smallEtaleTopology X)
       (forget Λ X) (ringOf (commStructureSheafLift X))).mapHomotopyCategory
       (up ℤ) ⋙
     DerivedCategory.Qh
@@ -95,7 +89,7 @@ abbrev lowerShriekToDerived :
 /-- Unfolding of `lowerShriekToDerived`. -/
 theorem lowerShriekToDerived_eq :
     lowerShriekToDerived Λ X =
-      (moduleLowerShriek (J := topology Λ X) (K := smallEtaleTopology X)
+      (moduleLowerShriek.{u + 1, u + 1} (J := topology Λ X) (K := smallEtaleTopology X)
           (forget Λ X) (ringOf (commStructureSheafLift X))).mapHomotopyCategory
           (up ℤ) ⋙
         DerivedCategory.Qh :=

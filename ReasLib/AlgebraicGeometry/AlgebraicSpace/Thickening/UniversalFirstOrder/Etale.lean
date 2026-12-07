@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.ThickeningExtension
@@ -54,7 +48,8 @@ instance etaleExtend_isUniversal {S : Scheme.{u}} {X Y Z Y' : AlgebraicSpace S}
     [Etale fZY] [IsUniversalFirstOrder iY fY'] :
     IsUniversalFirstOrder (etaleExtendImmersion fZY iY)
       (etaleExtendHom fZY iY ≫ fY') :=
-  sorry
+  of_etale fZY iY fY' (etaleExtendImmersion fZY iY) (etaleExtendHom fZY iY)
+    (etaleExtend_isPullback fZY iY)
 
 end IsUniversalFirstOrder
 

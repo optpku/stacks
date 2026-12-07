@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -46,22 +40,22 @@ namespace IsFreeResolution
 
 /-- The augmentation of a free resolution is a quasi-isomorphism. -/
 @[stacks 00LQ "free resolution quasi-isomorphism"]
-theorem quasiIso (π : F ⟶ moduleSingle R M) [h : IsFreeResolution π] : QuasiIso π := sorry
+theorem quasiIso (π : F ⟶ moduleSingle R M) [h : IsFreeResolution π] : QuasiIso π := h.toQuasiIso
 
 /-- The resolving complex of a free resolution is termwise free. -/
 @[stacks 00LQ "free resolution termwise freeness"]
 theorem termwiseFree (π : F ⟶ moduleSingle R M) [h : IsFreeResolution π] :
-    IsTermwiseFree F := sorry
+    IsTermwiseFree F := h.termwise_free
 
 /-- A free resolution has a free module in every chain degree. -/
 @[stacks 00LQ "free resolution free term"]
 theorem free (π : F ⟶ moduleSingle R M) [h : IsFreeResolution π] (n : ℕ) :
-    Module.Free R (F.X n) := sorry
+    Module.Free R (F.X n) := (IsFreeResolution.termwiseFree π) n
 
 /-- Every component of the resolving complex of a free resolution is projective. -/
 @[stacks 00LQ "free resolution projective term"]
 theorem projective (π : F ⟶ moduleSingle R M) [h : IsFreeResolution π] (n : ℕ) :
-    Projective (F.X n) := sorry
+    Projective (F.X n) := (IsFreeResolution.termwiseFree π).projective n
 
 /-- A free resolution gives the standard mathlib projective resolution of its target module. -/
 @[stacks 00LQ "free resolution to projective resolution"]
@@ -76,13 +70,13 @@ noncomputable def toProjectiveResolution (π : F ⟶ moduleSingle R M) [h : IsFr
 original resolving complex. -/
 @[simp, stacks 00LQ "projective resolution underlying complex"]
 theorem toProjectiveResolution_complex (π : F ⟶ moduleSingle R M) [IsFreeResolution π] :
-    (toProjectiveResolution π).complex = F := sorry
+    (toProjectiveResolution π).complex = F := rfl
 
 /-- The augmentation of the projective resolution associated to a free resolution is the original
 augmentation. -/
 @[simp, stacks 00LQ "projective resolution augmentation"]
 theorem toProjectiveResolution_π (π : F ⟶ moduleSingle R M) [IsFreeResolution π] :
-    (toProjectiveResolution π).π = π := sorry
+    (toProjectiveResolution π).π = π := rfl
 
 end IsFreeResolution
 
@@ -90,7 +84,12 @@ end IsFreeResolution
 freeness of the resolving chain complex. -/
 @[stacks 00LQ "free resolution characterization"]
 theorem isFreeResolution_iff (π : F ⟶ moduleSingle R M) :
-    IsFreeResolution π ↔ QuasiIso π ∧ IsTermwiseFree F := sorry
+    IsFreeResolution π ↔ QuasiIso π ∧ IsTermwiseFree F := by
+  constructor
+  · intro h
+    exact ⟨h.toQuasiIso, h.termwise_free⟩
+  · rintro ⟨hπ, hF⟩
+    exact { toQuasiIso := hπ, termwise_free := hF }
 
 /-- Definition 10.71.2 (3): a finite free resolution is a free resolution whose terms are also
 finite `R`-modules. -/
@@ -104,17 +103,17 @@ namespace IsFiniteFreeResolution
 /-- The resolving complex of a finite free resolution is termwise finite. -/
 @[stacks 00LQ "finite free resolution termwise finiteness"]
 theorem termwiseFinite (π : F ⟶ moduleSingle R M) [h : IsFiniteFreeResolution π] :
-    IsTermwiseFinite F := sorry
+    IsTermwiseFinite F := h.termwise_finite
 
 /-- A finite free resolution has a finite module in every chain degree. -/
 @[stacks 00LQ "finite free resolution finite term"]
 theorem finite (π : F ⟶ moduleSingle R M) [h : IsFiniteFreeResolution π] (n : ℕ) :
-    Module.Finite R (F.X n) := sorry
+    Module.Finite R (F.X n) := (IsFiniteFreeResolution.termwiseFinite π) n
 
 /-- A finite free resolution has a free module in every chain degree. -/
 @[stacks 00LQ "finite free resolution free term"]
 theorem free (π : F ⟶ moduleSingle R M) [IsFiniteFreeResolution π] (n : ℕ) :
-    Module.Free R (F.X n) := sorry
+    Module.Free R (F.X n) := (IsFreeResolution.termwiseFree π) n
 
 end IsFiniteFreeResolution
 
@@ -122,7 +121,12 @@ end IsFiniteFreeResolution
 finiteness. -/
 @[stacks 00LQ "finite free resolution characterization"]
 theorem isFiniteFreeResolution_iff (π : F ⟶ moduleSingle R M) :
-    IsFiniteFreeResolution π ↔ IsFreeResolution π ∧ IsTermwiseFinite F := sorry
+    IsFiniteFreeResolution π ↔ IsFreeResolution π ∧ IsTermwiseFinite F := by
+  constructor
+  · intro h
+    exact ⟨h.toIsFreeResolution, h.termwise_finite⟩
+  · rintro ⟨hπ, hF⟩
+    exact { toIsFreeResolution := hπ, termwise_finite := hF }
 
 /-- Lemma 10.71.1 (1), tag `00LP`: every module admits a resolution by free modules in
 `Type v`, provided the scalar ring is `v`-small. When the ring and module lie in the same

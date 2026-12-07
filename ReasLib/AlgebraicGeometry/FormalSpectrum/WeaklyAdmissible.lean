@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Spec
@@ -32,7 +26,13 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A]
 /-- The image of an open prime modulo a weak ideal of definition is prime. -/
 theorem isPrime_map_quotient [IsTopologicalRing A] (I : Ideal A)
     (hI : TopologicalRing.Ideal.IsWeakIdealOfDefinition I) (p : AlgebraicGeometry.FormalSpectrum.OpenPrime A) :
-    (Ideal.map (Ideal.Quotient.mk I) p.val.asIdeal).IsPrime := sorry
+    (Ideal.map (Ideal.Quotient.mk I) p.val.asIdeal).IsPrime := by
+  apply Ideal.isPrime_map_quotientMk_of_isPrime
+  intro x hx
+  obtain ⟨n, hn⟩ :=
+    (hI.2 x hx).exists_pow_mem_of_mem_nhds
+      (p.property.mem_nhds p.val.asIdeal.zero_mem)
+  exact p.val.isPrime.mem_of_pow_mem n hn
 
 /-- The quotient prime obtained by taking the image of an open prime ideal. -/
 def toQuotient [IsTopologicalRing A] (I : Ideal A)
@@ -45,7 +45,35 @@ theorem homeomorphQuotient_laws [IsTopologicalRing A] (I : Ideal A)
     (hI : TopologicalRing.Ideal.IsWeakIdealOfDefinition I) :
     Function.LeftInverse (AlgebraicGeometry.FormalSpectrum.OpenPrime.ofQuotient I hI.1) (toQuotient I hI) ∧
       Function.RightInverse (AlgebraicGeometry.FormalSpectrum.OpenPrime.ofQuotient I hI.1) (toQuotient I hI) ∧
-      Continuous (toQuotient I hI) ∧ Continuous (AlgebraicGeometry.FormalSpectrum.OpenPrime.ofQuotient I hI.1) := sorry
+      Continuous (toQuotient I hI) ∧ Continuous (AlgebraicGeometry.FormalSpectrum.OpenPrime.ofQuotient I hI.1) := by
+  have hle (p : AlgebraicGeometry.FormalSpectrum.OpenPrime A) : I ≤ p.val.asIdeal := by
+    intro x hx
+    obtain ⟨n, hn⟩ :=
+      (hI.2 x hx).exists_pow_mem_of_mem_nhds
+        (p.property.mem_nhds p.val.asIdeal.zero_mem)
+    exact p.val.isPrime.mem_of_pow_mem n hn
+  have hleft : Function.LeftInverse
+      (AlgebraicGeometry.FormalSpectrum.OpenPrime.ofQuotient I hI.1) (toQuotient I hI) := by
+    intro p
+    apply Subtype.ext
+    apply PrimeSpectrum.ext
+    change Ideal.comap (Ideal.Quotient.mk I)
+      (Ideal.map (Ideal.Quotient.mk I) p.val.asIdeal) = p.val.asIdeal
+    rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
+      ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_of_le_left (hle p)]
+  refine ⟨hleft, ?_, ?_, ?_⟩
+  · intro q
+    apply PrimeSpectrum.ext
+    exact Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective q.asIdeal
+  · apply (PrimeSpectrum.isEmbedding_comap_of_surjective (A ⧸ I) (Ideal.Quotient.mk I)
+      Ideal.Quotient.mk_surjective).continuous_iff.mpr
+    have heq : PrimeSpectrum.comap (Ideal.Quotient.mk I) ∘ toQuotient I hI =
+        (Subtype.val : AlgebraicGeometry.FormalSpectrum.OpenPrime A → PrimeSpectrum A) := by
+      funext p
+      exact congrArg Subtype.val (hleft p)
+    rw [heq]
+    exact continuous_subtype_val
+  · exact (PrimeSpectrum.continuous_comap (Ideal.Quotient.mk I)).subtype_mk _
 
 /-- Open primes are homeomorphic to the spectrum of the quotient by a weak ideal of definition. -/
 def homeomorphQuotient [IsTopologicalRing A] (I : Ideal A)
@@ -118,7 +146,23 @@ instance instTopologicalSpaceComponentType (U : Opens T) (I : Ideal A)
 /-- The pseudo-discrete component section rings are topological rings. -/
 instance instIsTopologicalRingComponentType (U : Opens T) (I : Ideal A)
     (hI : TopologicalRing.Ideal.IsWeakIdealOfDefinition I) :
-    IsTopologicalRing (componentType e U I hI) := sorry
+    IsTopologicalRing (componentType e U I hI) := by
+  refine
+    { toContinuousAdd := continuousAdd_iInf fun V =>
+        continuousAdd_iInf fun _ => continuousAdd_iInf fun hVU => ?_
+      toContinuousMul := continuousMul_iInf fun V =>
+        continuousMul_iInf fun _ => continuousMul_iInf fun hVU => ?_
+      toContinuousNeg := continuousNeg_iInf fun V =>
+        continuousNeg_iInf fun _ => continuousNeg_iInf fun hVU => ?_ }
+  · refine @continuousAdd_induced _ _ _ _ _ _ _ ⊥ ?_
+      ((structureSheaf (A ⧸ I)).1.map (homOfLE hVU).op).hom
+    exact @continuousAdd_of_discreteTopology _ ⊥ _ (discreteTopology_bot _)
+  · refine @continuousMul_induced _ _ _ _ _ _ _ ⊥ ?_
+      ((structureSheaf (A ⧸ I)).1.map (homOfLE hVU).op).hom
+    exact @continuousMul_of_discreteTopology _ ⊥ _ (discreteTopology_bot _)
+  · refine @ContinuousNeg.induced _ _ _ _ _ _ _ ⊥ ?_
+      ((structureSheaf (A ⧸ I)).1.map (homOfLE hVU).op).hom
+    exact @continuousNeg_of_discreteTopology _ ⊥ _ (discreteTopology_bot _)
 
 /-- Restriction of quotient-spectrum sections along an inclusion of opens. -/
 def componentRestrict {U V : Opens T} (hVU : V ≤ U) (I : Ideal A)
@@ -134,7 +178,20 @@ theorem pullbackOpens_subset_comap_factor (U : Opens T) {I J : Ideal A}
     (hI : TopologicalRing.Ideal.IsWeakIdealOfDefinition I)
     (hJ : TopologicalRing.Ideal.IsWeakIdealOfDefinition J) (hIJ : I ≤ J) :
     (pullbackOpens e U J hJ : Set (PrimeSpectrum (A ⧸ J))) ⊆
-      PrimeSpectrum.comap (Ideal.Quotient.factor hIJ) ⁻¹' pullbackOpens e U I hI := sorry
+      PrimeSpectrum.comap (Ideal.Quotient.factor hIJ) ⁻¹' pullbackOpens e U I hI := by
+  intro q hq
+  change e.symm (OpenPrime.homeomorphQuotientInv I hI
+    (PrimeSpectrum.comap (Ideal.Quotient.factor hIJ) q)) ∈ U
+  change e.symm (OpenPrime.homeomorphQuotientInv J hJ q) ∈ U at hq
+  have h : OpenPrime.homeomorphQuotientInv I hI
+      (PrimeSpectrum.comap (Ideal.Quotient.factor hIJ) q) =
+        OpenPrime.homeomorphQuotientInv J hJ q := by
+    apply Subtype.ext
+    change PrimeSpectrum.comap (Ideal.Quotient.mk I)
+      (PrimeSpectrum.comap (Ideal.Quotient.factor hIJ) q) =
+        PrimeSpectrum.comap (Ideal.Quotient.mk J) q
+    rw [← PrimeSpectrum.comap_comp_apply, Ideal.Quotient.factor_comp_mk]
+  rwa [h]
 
 /-- Transition of component sections induced by a quotient factor homomorphism. -/
 def transition (U : Opens T) {I J : Ideal A}
@@ -181,7 +238,21 @@ theorem sectionSubring_laws (U : Opens T) :
         IsCompatible e U (s + t)) ∧
       (∀ s t : ComponentFamily e U, IsCompatible e U s → IsCompatible e U t →
         IsCompatible e U (s * t)) ∧
-      (∀ s : ComponentFamily e U, IsCompatible e U s → IsCompatible e U (-s)) := sorry
+      (∀ s : ComponentFamily e U, IsCompatible e U s → IsCompatible e U (-s)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro I J hI hJ hIJ
+    exact map_zero _
+  · intro I J hI hJ hIJ
+    exact map_one _
+  · intro s t hs ht I J hI hJ hIJ
+    exact (map_add (transition e U hI hJ hIJ) (s I hI) (t I hI)).trans
+      (congrArg₂ (· + ·) (hs hI hJ hIJ) (ht hI hJ hIJ))
+  · intro s t hs ht I J hI hJ hIJ
+    exact (map_mul (transition e U hI hJ hIJ) (s I hI) (t I hI)).trans
+      (congrArg₂ (· * ·) (hs hI hJ hIJ) (ht hI hJ hIJ))
+  · intro s hs I J hI hJ hIJ
+    exact (map_neg (transition e U hI hJ hIJ) (s I hI)).trans
+      (congrArg Neg.neg (hs hI hJ hIJ))
 
 /-- The subring of compatible families of quotient-spectrum sections. -/
 def sectionSubring (U : Opens T) : Subring (ComponentFamily e U) where
@@ -212,7 +283,55 @@ theorem Sections.ofCompatible_spec (U : Opens T) (s : ComponentFamily e U)
 
 /-- The inverse-limit section rings are topological rings. -/
 instance instIsTopologicalRingSections (U : Opens T) :
-    IsTopologicalRing (Sections e U) := sorry
+    IsTopologicalRing (Sections e U) := by
+  refine
+    { continuous_add := ?_
+      continuous_mul := ?_
+      continuous_neg := ?_ }
+  · change Continuous (fun p : Sections e U × Sections e U => (p.1 + p.2 : Sections e U))
+    apply Continuous.subtype_mk
+    apply continuous_induced_rng.mpr
+    apply continuous_pi
+    intro I
+    have hfamily : Continuous
+        (fun s : ComponentFamily e U =>
+          fun I : {I : Ideal A // TopologicalRing.Ideal.IsWeakIdealOfDefinition I} =>
+            s I.val I.property) := continuous_induced_dom
+    have hbase : Continuous (fun s : Sections e U => s.val I.val I.property) := by
+      exact (continuous_apply I).comp (hfamily.comp continuous_subtype_val)
+    have h1 : Continuous (fun p : Sections e U × Sections e U => p.1.val I.val I.property) :=
+      hbase.comp continuous_fst
+    have h2 : Continuous (fun p : Sections e U × Sections e U => p.2.val I.val I.property) :=
+      hbase.comp continuous_snd
+    exact continuous_add.comp (h1.prodMk h2)
+  · change Continuous (fun p : Sections e U × Sections e U => (p.1 * p.2 : Sections e U))
+    apply Continuous.subtype_mk
+    apply continuous_induced_rng.mpr
+    apply continuous_pi
+    intro I
+    have hfamily : Continuous
+        (fun s : ComponentFamily e U =>
+          fun I : {I : Ideal A // TopologicalRing.Ideal.IsWeakIdealOfDefinition I} =>
+            s I.val I.property) := continuous_induced_dom
+    have hbase : Continuous (fun s : Sections e U => s.val I.val I.property) := by
+      exact (continuous_apply I).comp (hfamily.comp continuous_subtype_val)
+    have h1 : Continuous (fun p : Sections e U × Sections e U => p.1.val I.val I.property) :=
+      hbase.comp continuous_fst
+    have h2 : Continuous (fun p : Sections e U × Sections e U => p.2.val I.val I.property) :=
+      hbase.comp continuous_snd
+    exact continuous_mul.comp (h1.prodMk h2)
+  · change Continuous (fun p : Sections e U => (-p : Sections e U))
+    apply Continuous.subtype_mk
+    apply continuous_induced_rng.mpr
+    apply continuous_pi
+    intro I
+    have hfamily : Continuous
+        (fun s : ComponentFamily e U =>
+          fun I : {I : Ideal A // TopologicalRing.Ideal.IsWeakIdealOfDefinition I} =>
+            s I.val I.property) := continuous_induced_dom
+    have h : Continuous (fun p : Sections e U => p.val I.val I.property) :=
+      (continuous_apply I).comp (hfamily.comp continuous_subtype_val)
+    exact continuous_neg.comp h
 
 /-- Componentwise restriction of a section family. -/
 def restrictedFamily {U V : Opens T} (hVU : V ≤ U) (s : Sections e U) :
@@ -227,7 +346,29 @@ theorem restriction_laws {U V : Opens T} (hVU : V ≤ U) :
         restrictedFamily e hVU (s * t) = restrictedFamily e hVU s * restrictedFamily e hVU t) ∧
       restrictedFamily e hVU 0 = 0 ∧
       (∀ s t : Sections e U,
-        restrictedFamily e hVU (s + t) = restrictedFamily e hVU s + restrictedFamily e hVU t) := sorry
+        restrictedFamily e hVU (s + t) = restrictedFamily e hVU s + restrictedFamily e hVU t) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro s I J hI hJ hIJ
+    have hcomm (t : componentType e U I hI) :
+        transition e V hI hJ hIJ (componentRestrict e hVU I hI t) =
+          componentRestrict e hVU J hJ (transition e U hI hJ hIJ t) := by
+      apply Subtype.ext
+      funext p
+      rfl
+    change transition e V hI hJ hIJ (componentRestrict e hVU I hI (s.component I hI)) =
+      componentRestrict e hVU J hJ (s.component J hJ)
+    rw [hcomm]
+    exact congrArg (componentRestrict e hVU J hJ) (s.property hI hJ hIJ)
+  · funext I hI
+    exact map_one (componentRestrict e hVU I hI)
+  · intro s t
+    funext I hI
+    exact map_mul (componentRestrict e hVU I hI) _ _
+  · funext I hI
+    exact map_zero (componentRestrict e hVU I hI)
+  · intro s t
+    funext I hI
+    exact map_add (componentRestrict e hVU I hI) _ _
 
 /-- The ring homomorphism restricting inverse-limit sections. -/
 def restriction {U V : Opens T} (hVU : V ≤ U) : Sections e U →+* Sections e V where
@@ -239,7 +380,34 @@ def restriction {U V : Opens T} (hVU : V ≤ U) : Sections e U →+* Sections e 
 
 /-- Restriction is continuous for the inverse-limit topology. -/
 theorem continuous_restriction {U V : Opens T} (hVU : V ≤ U) :
-    Continuous (restriction e hVU : Sections e U → Sections e V) := sorry
+    Continuous (restriction e hVU : Sections e U → Sections e V) := by
+  have hc (I : Ideal A) (hI : TopologicalRing.Ideal.IsWeakIdealOfDefinition I) :
+      Continuous (componentRestrict e hVU I hI) := by
+    change Continuous[_, pseudoDiscreteComponentTopology e V I hI] _
+    refine continuous_iInf_rng.mpr fun W =>
+      continuous_iInf_rng.mpr fun hW => continuous_iInf_rng.mpr fun hWV => ?_
+    apply continuous_induced_rng.mpr
+    have hWU : W ≤ pullbackOpens e U I hI :=
+      hWV.trans (Opens.comap_mono
+        ⟨e.symm ∘ OpenPrime.homeomorphQuotientInv I hI,
+          e.symm.continuous.comp (OpenPrime.homeomorphQuotientInv I hI).continuous⟩ hVU)
+    have hcont : Continuous[pseudoDiscreteComponentTopology e U I hI, ⊥]
+        (((structureSheaf (A ⧸ I)).1.map (homOfLE hWU).op).hom :
+          componentType e U I hI → _) :=
+      continuous_iff_le_induced.mpr
+        (iInf_le_of_le W (iInf_le_of_le hW (iInf_le _ hWU)))
+    exact hcont
+  apply Continuous.subtype_mk
+  apply continuous_induced_rng.mpr
+  apply continuous_pi
+  intro I
+  have hfamily : Continuous
+      (fun s : ComponentFamily e U =>
+        fun I : {I : Ideal A // TopologicalRing.Ideal.IsWeakIdealOfDefinition I} =>
+          s I.val I.property) := continuous_induced_dom
+  have hcomp : Continuous (fun s : Sections e U => s.val I.val I.property) := by
+    exact (continuous_apply I).comp (hfamily.comp continuous_subtype_val)
+  exact (hc I.val I.property).comp hcomp
 
 /-- Continuous restriction of sections, bundled as a morphism of topological rings. -/
 def restrictionHom {U V : Opens T} (hVU : V ≤ U) :
@@ -252,7 +420,22 @@ theorem structurePresheaf_laws :
       restrictionHom e (leOfHom (unop (𝟙 U))) = 𝟙 (TopCommRingCat.of (Sections e (unop U)))) ∧
       (∀ {U V W : (Opens T)ᵒᵖ} (f : U ⟶ V) (g : V ⟶ W),
         restrictionHom e (leOfHom (unop (f ≫ g))) =
-          restrictionHom e (leOfHom (unop f)) ≫ restrictionHom e (leOfHom (unop g))) := sorry
+          restrictionHom e (leOfHom (unop f)) ≫ restrictionHom e (leOfHom (unop g))) := by
+  constructor
+  · intro U
+    apply Subtype.ext
+    apply RingHom.ext
+    intro s
+    apply Subtype.ext
+    funext I
+    rfl
+  · intro U V W f g
+    apply Subtype.ext
+    apply RingHom.ext
+    intro s
+    apply Subtype.ext
+    funext I
+    rfl
 
 /-- The presheaf of topological rings given by compatible quotient-spectrum sections. -/
 def structurePresheaf :

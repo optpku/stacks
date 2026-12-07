@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Crystalline.Cohomology.BaseSections
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
@@ -62,6 +56,18 @@ theorem p_nilpotent_of_base (hpnil : IsNilpotent (p : A)) :
 
 variable (hp : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
 variable (F : CrisModuleSheaf (Spec (.of A)) I γS hc X x₀)
+
+/-- Derived global sections of a crystalline module sheaf retain the actual
+base action in `D(A)`, without assuming that the sheaf is a crystal. -/
+noncomputable def derivedGlobalSectionsOfCrisSheaf
+    (hF : IsCrisSheaf p s hp F)
+    [IsGrothendieckAbelian (RingedSite.ModuleCat.{u + 1}
+      (liftedRingedSite I γS hc x₀ p s hp))] :
+    DerivedCategory (ModuleCat.{u + 1} A) :=
+  (CrystallineModuleDerivedSections.baseRestriction A).obj
+    ((baseDerivedGlobalSections I γS hc x₀ p s hp).obj
+      (derivedOfCrisSheaf I γS hc x₀ p s hp F hF))
+
 variable [SectionsCoherent I γS hc x₀ F] [CrisModuleSheaf.IsCrystal F]
 
 /-- Derived global sections `RΓ(Cris(X/S), F)` as an object of `D(A)`, obtained
@@ -84,5 +90,12 @@ theorem derivedGlobalSections_def
         ((baseDerivedGlobalSections I γS hc x₀ p s hp).obj
           (derivedOfCrystal I γS hc x₀ p s hp F)) := sorry
 
+/-- On crystals the sheaf and crystal versions have the same underlying data. -/
+theorem derivedGlobalSectionsOfCrisSheaf_eq_derivedGlobalSections
+    (hF : IsCrisSheaf p s hp F)
+    [IsGrothendieckAbelian (RingedSite.ModuleCat.{u + 1}
+      (liftedRingedSite I γS hc x₀ p s hp))] :
+    derivedGlobalSectionsOfCrisSheaf I γS hc x₀ s hp F hF =
+      derivedGlobalSections I γS hc x₀ s hp F := rfl
 
 end AlgebraicGeometry.Scheme.Crystalline

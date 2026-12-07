@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.ChosenPresentation.Affine
 public import ReasLib.CategoryTheory.Sites.SpecialCocontinuous
+import Mathlib.CategoryTheory.Limits.Types.Limits
 import ReasLib.AlgebraicGeometry.Scheme.Cover.H.Refinement
 import ReasLib.AlgebraicGeometry.Scheme.Sites.H.ChosenCovering
 
@@ -39,6 +34,18 @@ theorem isCocontinuous (X : ChosenBigHSite.{u, v}) (S : X.carrier) :
     (ChosenBigSite.affineInclusion X S).IsCocontinuous
       (bigAffineTopology X S) (bigTopology X S) :=
   (isSpecialCocontinuous X S).toIsCocontinuous
+
+/-- The pointwise right Kan extension diagrams for the affine inclusion have
+limits, given by compatible families of sections in `Type`. -/
+instance affineInclusion_hasLimit
+    (X : ChosenBigHSite.{u, v}) (S : X.carrier)
+    (P : (ChosenBigSite.affineSite X S)ᵒᵖ ⥤ Type (max u v)) (Y : (Over S)ᵒᵖ) :
+    Limits.HasLimit (StructuredArrow.proj Y
+      (ChosenBigSite.affineInclusion X S).op ⋙ P) :=
+  Limits.HasLimit.mk
+    ⟨Limits.Types.limitCone (StructuredArrow.proj Y
+      (ChosenBigSite.affineInclusion X S).op ⋙ P),
+      Limits.Types.limitConeIsLimit _⟩
 
 /-- The cocontinuous direct image from the chosen big affine h site to the
 chosen big h slice is an equivalence on sheaves of types. -/

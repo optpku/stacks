@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Above.Basic
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Below.Basic
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.ComputesAt.ShortExact
 public import ReasLib.Algebra.Homology.HomotopyCategory.Termwise
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -58,6 +53,19 @@ acyclic. -/
 @[stacks 0157]
 abbrev RightAcyclic.Bounded.Termwise (K : HomotopyCategory.Plus 𝒜) : Prop :=
   HomotopyCategory.Plus.termsIn 𝒜 (RightAcyclic.Bounded F) K
+
+/-- An additive functor maps a short exact sequence of three bounded-below
+right-acyclic objects to a short exact sequence. This is local: no left exactness,
+enough acyclic objects, or total right-derived functor is assumed. -/
+theorem RightAcyclic.Bounded.map_shortExact_of_computes
+    {S : ShortComplex 𝒜} (hS : S.ShortExact)
+    (h₁ : RightAcyclic.Bounded F S.X₁)
+    (h₂ : RightAcyclic.Bounded F S.X₂)
+    (h₃ : RightAcyclic.Bounded F S.X₃) :
+    (S.map F).ShortExact := by
+  obtain ⟨δ, hδ⟩ :=
+    RightDerived.ComputesAt.boundedBelow_triangle_of_shortExact F hS h₁ h₂ h₃
+  exact RightDerived.ComputesAt.shortExact_of_single_triangle (S.map F) δ hδ
 
 end Right
 

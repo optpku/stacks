@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Connecting
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Sections
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk.Exact
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
@@ -25,12 +20,12 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {A : Type u} [CommRing A] {X : Scheme.{u}}
 
-/-- The connecting value of a global section in a short exact sequence of scheme modules,
-obtained by composing its degree-zero Ext class with the extension class of the underlying
-short exact sequence of additive sheaves. -/
-noncomputable def cohomologyBoundaryFromExt
+/-- The additive connecting class: the degree-zero Ext class of a section composed
+with the extension class of the underlying short exact sequence. -/
+noncomputable def cohomologyBoundaryFromExtAdditive
     (f : X ⟶ Spec (.of A)) {S : ShortComplex X.Modules} (hS : S.ShortExact)
-    (globalSection : globalSectionsMod f S.X₃) : cohomology f S.X₁ 1 :=
+    (globalSection : globalSectionsMod f S.X₃) :
+    RingedSpace.moduleCohomology (X := X.toRingedSpace) S.X₁ 1 :=
   let topology := Opens.grothendieckTopology X.carrier
   let generators := (yoneda.obj (⊤ : Opens X)) ⋙ AddCommGrpCat.free
   let sectionHom :=
@@ -50,8 +45,47 @@ noncomputable def cohomologyBoundaryFromExt
       (SheafOfModules.toSheaf X.ringCatSheaf) zeroPreserving
       (SheafOfModules.toSheaf_exact X.ringCatSheaf).1
       (SheafOfModules.toSheaf_exact X.ringCatSheaf).2
-  (eqToHom (cohomologyForget_obj_eq f S.X₁ 1).symm)
-    ((Abelian.Ext.mk₀ sectionHom).comp
-      mappedShortExact.extClass (zero_add 1))
+  (Abelian.Ext.mk₀ sectionHom).comp mappedShortExact.extClass (zero_add 1)
+
+/-- The same connecting class with the affine-base module structure, restored
+using the unique inverse of the canonical resolution comparison. -/
+noncomputable def cohomologyBoundaryFromExt
+    (f : X ⟶ Spec (.of A)) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (globalSection : globalSectionsMod f S.X₃) : cohomology f S.X₁ 1 :=
+  (cohomologyForgetIso f S.X₁ 1).inv
+    (cohomologyBoundaryFromExtAdditive f hS globalSection)
+
+/-- The canonical comparison identifies the module connecting class with its
+additive Ext boundary class. -/
+theorem cohomologyBoundaryFromExt_compare
+    (f : X ⟶ Spec (.of A)) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (globalSection : globalSectionsMod f S.X₃) :
+    (cohomologyForgetIso f S.X₁ 1).hom (cohomologyBoundaryFromExt f hS globalSection) =
+      cohomologyBoundaryFromExtAdditive f hS globalSection := by
+  change ((cohomologyForgetIso f S.X₁ 1).inv ≫
+    (cohomologyForgetIso f S.X₁ 1).hom) _ = _
+  rw [Iso.inv_hom_id]
+  rfl
+
+/-- The independent derived boundary of a global section: first use the augmentation
+into degree-zero derived sections, then the injective-horseshoe connecting morphism.
+Restriction of scalars supplies the affine-base module structure throughout. -/
+noncomputable def cohomologyBoundaryFromDerived
+    (f : X ⟶ Spec (.of A)) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (globalSection : globalSectionsMod f S.X₃) : cohomology f S.X₁ 1 :=
+  ((ModuleCat.restrictScalars (globalSectionsMap f)).map
+    ((RingedSpace.moduleSectionsEvaluationFunctor X.toRingedSpace ⊤).toRightDerivedZero.app
+        S.X₃ ≫
+      RingedSpace.moduleCohomologyAtOpenBoundary ⊤ hS 0)).hom globalSection
+
+/-- In degree `0 → 1`, the Ext construction agrees with the independently
+constructed derived connecting morphism on the same global section. This uses
+the boundary comparison and its degree-zero normalization, rather than just
+cancellation of the comparison isomorphism with its inverse. -/
+theorem cohomologyBoundaryFromExt_eq_fromDerived
+    (f : X ⟶ Spec (.of A)) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (globalSection : globalSectionsMod f S.X₃) :
+    cohomologyBoundaryFromExt f hS globalSection =
+      cohomologyBoundaryFromDerived f hS globalSection := sorry
 
 end AlgebraicGeometry.Scheme.Hom

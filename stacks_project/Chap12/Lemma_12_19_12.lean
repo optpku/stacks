@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Abelian
@@ -27,17 +21,17 @@ noncomputable section
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (A : FilteredObject C) (X : Subobject A.obj)
+variable (A : DecreasingFilteredObject C) (X : Subobject A.obj)
 
 /- Lemma 12.19.12 (1) [05SP]: the induced filtration on a subobject and the quotient filtration
 give a short exact sequence on each graded piece. -/
 @[stacks 05SP]
-#check (FilteredObject.Subobject.Graded.shortExact A X :
-  ∀ p : ℤ, (FilteredObject.Subobject.Graded.shortComplex A X p).ShortExact)
+#check (DecreasingFilteredObject.Subobject.Graded.shortExact A X :
+  ∀ p : ℤ, (DecreasingFilteredObject.Subobject.Graded.shortComplex A X p).ShortExact)
 
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
-variable {A B : FilteredObject C} (f : A ⟶ B)
+variable {A B : DecreasingFilteredObject C} (f : A ⟶ B)
 
 /- Lemma 12.19.12 (2) [05SP]: the filtered kernel and coimage give a short exact sequence on each
 graded piece. -/
@@ -51,5 +45,5 @@ graded piece. -/
 #check (Graded.Image.shortExact f :
   ∀ p : ℤ, (Graded.Image.shortComplex f p).ShortExact)
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 end CategoryTheory

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Etale.WContractible.FinitePresentation
@@ -17,12 +11,12 @@ universe u v
 `A` is w-contractible, then `B` is w-contractible. -/
 @[stacks 0986] #check (IsWContractibleRing.ofFinite_finitePresentation :
   ∀ (A : Type u) {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
-    [IsWContractibleRing A] [Module.Finite A B] [Algebra.FinitePresentation A B],
-    IsWContractibleRing B)
+    [IsWContractibleRing.{u, u} A] [Module.Finite A B] [Algebra.FinitePresentation A B],
+    IsWContractibleRing.{v, v} B)
 
 /- A finite finitely presented ring hom out of a w-contractible ring has
 w-contractible target. -/
 #check (IsWContractibleRing.of_ringHom :
   ∀ {A : Type u} {B : Type v} [CommRing A] [CommRing B]
     {f : A →+* B} (_ : f.Finite) (_ : f.FinitePresentation)
-    [IsWContractibleRing A], IsWContractibleRing B)
+    [IsWContractibleRing.{u, u} A], IsWContractibleRing.{v, v} B)

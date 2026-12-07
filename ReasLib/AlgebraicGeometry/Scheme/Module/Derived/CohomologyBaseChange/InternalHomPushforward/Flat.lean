@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.InternalHomPushforward
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.InternalHom
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.TensorPushforward.Flat
@@ -67,11 +62,12 @@ instance pushforwardInternalHomBaseChange_isIso_of_isPerfect
 
 /-- For a cartesian square and a quasi-compact, quasi-separated vertical morphism, the
 internal-Hom pushforward base-change map is an isomorphism when its first argument is
-pseudo-coherent and its coefficient complex is bounded, degreewise quasicoherent, and flat
-over the base. -/
+pseudo-coherent, `g` is flat, and its coefficient complex is bounded, degreewise
+quasicoherent, and flat over the base. -/
 instance pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent
     {X' X S' S : Scheme.{u}}
     (g' : X' ⟶ X) (f' : X' ⟶ S') (f : X ⟶ S) (g : S' ⟶ S)
+    [Flat g]
     [QuasiCompact f] [QuasiSeparated f]
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]

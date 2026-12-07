@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
@@ -42,11 +36,11 @@ open CommRingCat.Under.CotangentComplex renaming
 
 noncomputable section
 
-universe u
+universe c v u
 
 namespace SheafOfModules.RingedSite.CotangentComplex
 
-variable {C : Type u} [Category.{u} C] [LocallySmall.{u} C]
+variable {C : Type c} [Category.{v} C] [LocallySmall.{u} C]
 variable {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
@@ -827,6 +821,13 @@ private def toRestrictedExtendSkyscraper {O₂ O₃ : Sheaf J CommRingCat.{u}} (
   PresheafOfModules.homMk (toRestrictedExtendSkyscraperAdd p α M)
     (toRestrictedExtendSkyscraper_linearity p α M)
 
+/-- Same-site presheaf pushforward has the explicit tensor adjoint, independently of
+both universes of the indexing site. -/
+private instance presheafScalarRightAdjoint {O₂ O₃ : Sheaf J CommRingCat.{u}}
+    (α : O₂ ⟶ O₃) :
+    (PresheafOfModules.pushforward.{u} (ringedSiteStructureMap α).hom).IsRightAdjoint :=
+  (PresheafOfModules.SameSiteTensorExtension.adjunction α.hom).isRightAdjoint
+
 private def pullbackStalkToExtendFun {O₂ O₃ : Sheaf J CommRingCat.{u}} (α : O₂ ⟶ O₃)
     (M : SheafOfModules (ringSheaf J O₂)) :
     ((ModuleCat.restrictScalars (p.stalkRingEquiv O₃).symm.toRingHom).obj
@@ -863,6 +864,7 @@ private def pullbackStalkToExtend {O₂ O₃ : Sheaf J CommRingCat.{u}} (α : O�
       map_add' := (pullbackStalkToExtend_laws p α M).1
       map_smul' := (pullbackStalkToExtend_laws p α M).2 }
 
+set_option maxHeartbeats 1000000 in
 private def extendAlongStalkHom (n : ℕ) :
     (p.moduleStalk B ((simplicialModule A (Under.mk φ)).obj (op ⦋n⦌))) ⟶ ((ModuleCat.extendScalars
           (p.stalkCommRingMap (standardAugmentation A (Under.mk φ) (op ⦋n⦌))).hom).obj
@@ -888,7 +890,8 @@ private def extendAlongStalkInv (n : ℕ) :
       (p.moduleStalk (standardTerm A (Under.mk φ) (op ⦋n⦌)).right Ωn)
       (p.moduleStalk B ((simplicialModule A (Under.mk φ)).obj (op ⦋n⦌)))).symm
       ((p.moduleStalkFunctor (standardTerm A (Under.mk φ) (op ⦋n⦌)).right).map
-          ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction (ringSheafMap α)).unit.app Ωn) ≫
+          ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+            (ringSheafMap α)).unit.app Ωn) ≫
         (restrictStalkIso p α ((simplicialModule A (Under.mk φ)).obj (op ⦋n⦌))).hom)
 
 private theorem extendAlongStalkIso_laws (n : ℕ) :

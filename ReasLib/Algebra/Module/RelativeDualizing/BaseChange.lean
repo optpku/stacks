@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import ReasLib.Algebra.Module.RelativeDualizing
+import Mathlib.AlgebraicGeometry.Pullbacks
 
 @[expose] public section
 
@@ -47,8 +42,13 @@ scoped instance Algebra.RelativeDual.baseChangeIsScalarTower
     [CommRing R] [CommRing B] [CommRing C'] [CommRing C]
     [Algebra R B] [Algebra R C'] [Algebra R C] [Algebra B C] [Algebra C' C]
     [IsScalarTower R B C] [IsScalarTower R C' C] :
-    IsScalarTower B (B ⊗[R] C') C := sorry
+    IsScalarTower B (B ⊗[R] C') C := by
+  apply IsScalarTower.of_algebraMap_eq
+  intro b
+  change algebraMap B C b = baseChangeHom R B C' C (algebraMap B (B ⊗[R] C') b)
+  simp [baseChangeHom]
 
+open CategoryTheory in
 /-- If both `Spec B → Spec R` and `Spec C → Spec C'` are open immersions,
 the canonical map `Spec C → Spec (B ⊗[R] C')` is an open immersion.
 
@@ -63,13 +63,48 @@ theorem Algebra.RelativeDual.baseChange_isOpenImmersion
     (h_openB : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap R B))))
     (h_open : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap C' C)))) :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom
-      (algebraMap (B ⊗[R] C') C))) := sorry
+      (algebraMap (B ⊗[R] C') C))) := by
+  letI := h_openB
+  let i := (pullbackSpecIso R B C').inv ≫ Limits.pullback.snd _ _
+  have hi : i = Spec.map (CommRingCat.ofHom
+      (Algebra.TensorProduct.includeRight : C' →ₐ[R] B ⊗[R] C').toRingHom) :=
+    pullbackSpecIso_inv_snd R B C'
+  haveI : IsOpenImmersion i := by dsimp [i]; infer_instance
+  let f := Spec.map (CommRingCat.ofHom (algebraMap (B ⊗[R] C') C))
+  have hf : f ≫ i = Spec.map (CommRingCat.ofHom (algebraMap C' C)) := by
+    rw [hi]
+    dsimp [f]
+    rw [← Spec.map_comp]
+    congr 1
+    ext x
+    change baseChangeHom R B C' C (1 ⊗ₜ[R] x) = algebraMap C' C x
+    simp [baseChangeHom]
+  haveI : IsOpenImmersion (f ≫ i) := by
+    rw [hf]
+    exact h_open
+  exact IsOpenImmersion.of_comp f i
 
 /-- The scalar action of an extension ring on its relative dual commutes with the
 scalar action of the base ring. -/
 instance Algebra.RelativeDual.instSMulCommClass
     (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B] :
-    SMulCommClass A B (Module.Dual A B) := sorry
+    SMulCommClass A B (Module.Dual A B) := by
+  constructor
+  intro a b f
+  ext x
+  rfl
+
+/-- The right-factor formula, proved directly from transport by tensor symmetry. -/
+private theorem right_smul_tmul
+    {R S M N : Type*} [CommRing R] [CommRing S]
+    [AddCommGroup M] [AddCommGroup N]
+    [Module R M] [Module R N] [Module S N] [SMulCommClass R S N]
+    (s : S) (m : M) (n : N) :
+    letI : Module S (M ⊗[R] N) := TensorProduct.Right.module
+    s • (m ⊗ₜ[R] n) = m ⊗ₜ[R] (s • n) := by
+  change (TensorProduct.comm R N M)
+    (s • (TensorProduct.comm R M N) (m ⊗ₜ[R] n)) = _
+  simp only [TensorProduct.comm_tmul, TensorProduct.smul_tmul']
 
 /-- A chosen relative dualizing module over `T` carries the compatible action of
 the base ring `R` through its right tensor factor. -/
@@ -93,10 +128,37 @@ scoped instance Algebra.RelativeDual.relativeDualizingSMulCommClass
     (h_quasiFinite : Algebra.FiniteType.QuasiFinite R T) [Module.Finite R S]
     (h_open : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap S T)))) :
     SMulCommClass R T
-      (Algebra.RelativeDualizingModule.of R S T h_quasiFinite h_open) := sorry
+      (Algebra.RelativeDualizingModule.of R S T h_quasiFinite h_open) := by
+  let e := (_root_.TensorProduct.comm S (Module.Dual R S) T).toAddEquiv
+  constructor
+  intro r t x
+  change e.symm (r • e (e.symm (t • e x))) =
+    e.symm (t • e (e.symm (r • e x)))
+  rw [e.apply_symm_apply, e.apply_symm_apply, smul_comm r t]
+
+/-- Finite-dual base change intertwines the precomposition actions. -/
+theorem Algebra.RelativeDual.toDual_smul
+    {A A₁ B B₁ : Type*}
+    [CommRing A] [CommRing A₁] [CommRing B] [CommRing B₁]
+    [Algebra A A₁] [Algebra A B] [Algebra A B₁]
+    [Algebra A₁ B₁] [Algebra B B₁]
+    [IsScalarTower A A₁ B₁] [IsScalarTower A B B₁]
+    (h : IsBaseChange A₁ (IsScalarTower.toAlgHom A B B₁).toLinearMap)
+    (b : B) (f : Module.Dual A B) :
+    h.toDual (b • f) = algebraMap B B₁ b • h.toDual f := by
+  apply h.algHom_ext
+  intro x
+  change h.toDual (b • f) (algebraMap B B₁ x) =
+    h.toDual f (algebraMap B B₁ b * algebraMap B B₁ x)
+  rw [← map_mul]
+  change h.toDual (b • f) ((IsScalarTower.toAlgHom A B B₁).toLinearMap x) =
+    h.toDual f ((IsScalarTower.toAlgHom A B B₁).toLinearMap (b * x))
+  rw [h.toDual_comp_apply, h.toDual_comp_apply]
+  rfl
 
 namespace Algebra.RelativeDualizingModule
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The base-change map between relative dualizing modules for chosen finite
 factorizations, when both the ambient algebra and its finite model are related by
 base change. -/
@@ -128,15 +190,35 @@ noncomputable def baseChangeOf
     ({ toFun := fun f ↦
         { toFun := fun b ↦
             h_finiteModel.toDual f ⊗ₜ[B₁'] algebraMap B B₁ b
-          map_zero' := sorry
-          map_add' := sorry }
-       map_zero' := sorry
-       map_add' := sorry } :
+          map_zero' := by simp
+          map_add' := by intros; simp [TensorProduct.tmul_add] }
+       map_zero' := by ext; simp
+       map_add' := by intros; ext; simp [TensorProduct.add_tmul] } :
       Module.Dual A B' →+
         (B →+ (Module.Dual A₁ B₁' ⊗[B₁'] B₁)))
-    sorry
-  map_add' := sorry
-  map_smul' := sorry
+    (by
+      intro r f b
+      change h_finiteModel.toDual (r • f) ⊗ₜ[B₁'] algebraMap B B₁ b =
+        h_finiteModel.toDual f ⊗ₜ[B₁'] algebraMap B B₁ (r • b)
+      rw [Algebra.RelativeDual.toDual_smul]
+      rw [TensorProduct.smul_tmul]
+      congr 1
+      simp only [Algebra.smul_def, map_mul]
+      rw [← IsScalarTower.algebraMap_apply B' B B₁,
+        ← IsScalarTower.algebraMap_apply B' B₁' B₁])
+  map_add' := by
+    intros
+    exact map_add _ _ _
+  map_smul' := by
+    intro r x
+    dsimp +instances only [RelativeDualizingModule.of, DualModule.of, ModuleCat.of] at x ⊢
+    induction x using TensorProduct.induction_on with
+    | zero => simp
+    | add x y hx hy => simp_all [smul_add]
+    | tmul f b =>
+      simp only [right_smul_tmul, TensorProduct.liftAddHom_tmul,
+        AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+      simp [map_mul]
 
 /-- On a pure tensor, `baseChangeOf` applies finite-dual base change to the first
 factor and the ring base-change map to the second factor. -/
@@ -165,6 +247,7 @@ theorem baseChangeOf_tmul
     (f : Module.Dual A B') (b : B) :
     baseChangeOf A A₁ B' B B₁' B₁ h_quasiFinite h_quasiFinite₁
         h_open h_open₁ h_baseChange h_finiteModel (f ⊗ₜ[B'] b) =
-      h_finiteModel.toDual f ⊗ₜ[B₁'] algebraMap B B₁ b := sorry
+      h_finiteModel.toDual f ⊗ₜ[B₁'] algebraMap B B₁ b := by
+  rfl
 
 end Algebra.RelativeDualizingModule

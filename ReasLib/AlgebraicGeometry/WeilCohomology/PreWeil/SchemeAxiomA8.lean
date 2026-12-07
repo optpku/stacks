@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.GlobalSections
@@ -63,6 +57,6 @@ theorem satisfiesAxiomA8_iff
         (eG : T.scheme.obj G ≅ SchemeOverField.globalSectionsSpec (T.scheme.obj X)),
         (T.scheme.map g).left =
             (SchemeOverField.toGlobalSectionsSpec (T.scheme.obj X)).left ≫ eG.inv.left →
-          Function.Bijective (T.pullbackGrade g 0) := sorry
+          Function.Bijective (T.pullbackGrade g 0) := Iff.rfl
 
 end WeilCohomology.SchemePreWeilTheory

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SectionScalars
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Sections.Basic
+public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 
 /-!
 # Module-valued global sections on ringed spaces
@@ -60,7 +55,10 @@ noncomputable abbrev moduleGlobalSectionsModuleAlong
 
 /-- The global-sections functor on `𝒪_X`-modules is additive. -/
 instance moduleGlobalSectionsFunctor_additive (X : RingedSpace.{u}) :
-    (moduleGlobalSectionsFunctor X).Additive := sorry
+    (moduleGlobalSectionsFunctor X).Additive := by
+  change (SheafOfModules.forget X.ringCatSheaf ⋙
+    PresheafOfModules.evaluation _ (op (⊤ : Opens X.carrier))).Additive
+  infer_instance
 
 /-- The global-sections functor on `𝒪_X`-modules preserves monomorphisms.
 
@@ -68,12 +66,18 @@ This is the terminal-open specialization of
 `moduleSectionsEvaluation_preservesMonomorphisms`; it is kept as an instance because the
 abbreviated global-sections functor is a frequent downstream input. -/
 instance moduleGlobalSectionsFunctor_preservesMonomorphisms (X : RingedSpace.{u}) :
-    (moduleGlobalSectionsFunctor X).PreservesMonomorphisms := sorry
+    (moduleGlobalSectionsFunctor X).PreservesMonomorphisms := by
+  letI : PreservesFiniteLimits (moduleGlobalSectionsFunctor X) :=
+    SheafOfModules.Finite.evaluationPreservesFiniteLimits
+    X.ringCatSheaf (op (⊤ : Opens X.carrier))
+  infer_instance
 
 /-- The global-sections functor on `𝒪_X`-modules preserves finite limits.  This is the
 terminal-open bridge to `moduleSectionsEvaluation_preservesFiniteLimits`. -/
 noncomputable instance moduleGlobalSectionsFunctor_preservesFiniteLimits
-    (X : RingedSpace.{u}) : PreservesFiniteLimits (moduleGlobalSectionsFunctor X) := sorry
+    (X : RingedSpace.{u}) : PreservesFiniteLimits (moduleGlobalSectionsFunctor X) :=
+  SheafOfModules.Finite.evaluationPreservesFiniteLimits
+    X.ringCatSheaf (op (⊤ : Opens X.carrier))
 
 
 section

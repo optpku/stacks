@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.LocalizationAwaySplit
 public import ReasLib.RingTheory.Spectrum.Prime.Localization.Away
+public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -47,7 +42,11 @@ local notation "Away" => LocalizedModule.Away
 /-- Lemma 15.77.3 (0A1V): surjectivity of the two adjacent residue-field homology comparisons
 yields one principal localization on which the upper truncation is perfect with its lower
 Tor-amplitude bound, the middle homology is finite free, and the localized complex has the
-canonical three-term decomposition. -/
+canonical three-term decomposition. The lower injection and upper projection agree with the
+standard truncation maps. The middle projection is normalized on homology by the adjoint
+base-change comparison: after the canonical single-object homology identification it sends
+`x` to `x/1`. Since localization is flat, this says that the middle component induces the
+identity under the canonical identification of localized homology. -/
 @[stacks 0A1V "three-term splitting from adjacent homology surjectivity"]
 theorem exists_localizationAway_threeTermSplit_of_residueField_homology_surjective
     (K : DerivedCategory (ModuleCat R)) (i : ℤ) (hK : K.IsPseudoCoherent)
@@ -68,6 +67,19 @@ theorem exists_localizationAway_threeTermSplit_of_residueField_homology_surjecti
               ((t.truncGE (i + 1)).obj (K ⊗[R]^L[Localization.Away f]))
               (i + 1) ∧
               Module.Free (Localization.Away f) (Away f ((H i).obj K)) ∧
-                Module.Finite (Localization.Away f) (Away f ((H i).obj K)) := sorry
+                Module.Finite (Localization.Away f) (Away f ((H i).obj K)) ∧
+                  (t.truncLEι (i - 1)).app (K ⊗[R]^L[Localization.Away f]) ≫ e.hom =
+                    biprod.inl ≫ biprod.inl ∧
+                  e.hom ≫ biprod.snd =
+                    (t.truncGEπ (i + 1)).app (K ⊗[R]^L[Localization.Away f]) ∧
+                  ∀ x : (H i).obj K,
+                    (DerivedCategory.singleFunctorCompHomologyFunctorIso
+                      (ModuleCat (Localization.Away f)) i).hom.app
+                        (ModuleCat.of (Localization.Away f) (Away f ((H i).obj K)))
+                      (((DerivedCategory.homologyFunctor (ModuleCat (Localization.Away f)) i).map
+                          (e.hom ≫ biprod.fst ≫ biprod.snd))
+                        ((ModuleCat.derivedExtensionHomologyComparisonAdjoint
+                          (algebraMap R (Localization.Away f)) K i) x)) =
+                      LocalizedModule.mk x (1 : Submonoid.powers f) := sorry
 
 end CategoryTheory

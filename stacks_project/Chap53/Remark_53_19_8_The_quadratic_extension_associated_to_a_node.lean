@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -51,9 +45,8 @@ universe u
     ∀ (k : Type u) [Field k]
       (A : Type u) [CommRing A] [IsLocalRing A] [NagataRing A] [Algebra k A]
       [IsNodalLocalRing A] [Algebra.IsSeparableOver k (ResidueField A)],
-    Nonempty
-      (NodalLocalRing.quadraticAlgebra A ≃ₐ[ResidueField A]
-        (maximalIdeal A).Fiber (Normalization.normalizationRing A)))
+    NodalLocalRing.quadraticAlgebra A ≃ₐ[ResidueField A]
+      (maximalIdeal A).Fiber (Normalization.normalizationRing A))
 
 #check
   (NodalLocalRing.associatedGradedProj_iso :

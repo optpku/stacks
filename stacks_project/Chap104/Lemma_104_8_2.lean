@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedSections.Vanishing
@@ -35,11 +29,13 @@ an affine scheme `U` with `U ⟶ X` flat, then `H^i(X, K) = 0` for every `i`. -/
     ∀ (K : DerivedCategory (Sheaf (inheritedFppfTopology X) AddCommGrpCat.{z})),
       (∀ (x : X.total),
         IsAffine (X.p.obj x).left → isFlat X x →
-          IsZero ((siteAbelianSectionsDerived (inheritedFppfTopology X) x).obj K)) →
+          IsZero ((siteAbelianSectionsDerived.{u + 1, u, z}
+            (inheritedFppfTopology X) x).obj K)) →
       ∀ (i : ℤ),
         IsZero
           ((DerivedCategory.homologyFunctor AddCommGrpCat.{z} i).obj
-            ((siteAbelianGlobalSectionsDerived (inheritedFppfTopology X)).obj K)))
+            ((siteAbelianGlobalSectionsDerived.{u + 1, u, z}
+              (inheritedFppfTopology X)).obj K)))
 
 /- Vanishing of objectwise derived sections of `K` on affine-flat objects of
 `X` implies vanishing of derived global sections `RΓ(X_fppf, K)`. -/
@@ -48,7 +44,9 @@ an affine scheme `U` with `U ⟶ X` flat, then `H^i(X, K) = 0` for every `i`. -/
     ∀ (K : DerivedCategory (Sheaf (inheritedFppfTopology X) AddCommGrpCat.{z})),
       (∀ (x : X.total),
         IsAffine (X.p.obj x).left → isFlat X x →
-          IsZero ((siteAbelianSectionsDerived (inheritedFppfTopology X) x).obj K)) →
-      IsZero ((siteAbelianGlobalSectionsDerived (inheritedFppfTopology X)).obj K))
+          IsZero ((siteAbelianSectionsDerived.{u + 1, u, z}
+            (inheritedFppfTopology X) x).obj K)) →
+      IsZero ((siteAbelianGlobalSectionsDerived.{u + 1, u, z}
+        (inheritedFppfTopology X)).obj K))
 
 end AlgebraicGeometry.AlgebraicStack

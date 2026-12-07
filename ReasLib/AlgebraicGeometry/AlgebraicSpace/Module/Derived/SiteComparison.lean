@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
@@ -67,6 +61,13 @@ instance modulesLift_preservesFiniteColimits {S : Scheme.{u}} (X : AlgebraicSpac
 /-- The object map of `modulesLift` is `liftModule`. -/
 theorem modulesLift_obj {S : Scheme.{u}} {X : AlgebraicSpace S} (M : Modules X) :
     (modulesLift X).obj M = liftModule M := sorry
+
+/-- Apply the existing module universe lift degreewise to a cochain complex.
+This does not introduce a second universe-lift construction. -/
+noncomputable abbrev modulesLiftCochain {S : Scheme.{u}} (X : AlgebraicSpace S) :
+    CochainComplex (Modules X) ℤ ⥤
+      CochainComplex (RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X)) ℤ :=
+  (modulesLift X).mapHomologicalComplex (ComplexShape.up ℤ)
 
 /-- The derived objectwise universe lift from ordinary modules on `X` to the lifted
 small étale presentation. -/
@@ -519,5 +520,44 @@ comparison. -/
 @[simp]
 theorem affineQCEquivalence_inverse {S : Scheme.{u}} (X : AlgebraicSpace S) :
     (affineQCEquivalence X).inverse = fromAffineQC X := sorry
+
+/-- The actual restriction of `u + 1`-valued module sheaves on `X_étale`
+to the chaotic category of affine étale objects. No right-derived functor
+has been chosen here: on sections and morphisms this is precomposition. -/
+def smallEtaleAffineRestrictionModules {S : Scheme.{u}} (X : AlgebraicSpace S) :
+    RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X) ⥤
+      RingedSite.ModuleCat.{u + 1} (affineChaoticRingedSite X) where
+  obj M :=
+    { val := (PresheafOfModules.pushforward
+        (F := affineEtaleInclusion X)
+        (R := (commRingedSiteLift X).structureSheaf.obj)
+        (S := (affineChaoticRingedSite X).structureSheaf.obj) (𝟙 _)).obj M.val
+      isSheaf := Presheaf.isSheaf_bot _ }
+  map f := ⟨(PresheafOfModules.pushforward
+    (F := affineEtaleInclusion X)
+    (R := (commRingedSiteLift X).structureSheaf.obj)
+    (S := (affineChaoticRingedSite X).structureSheaf.obj) (𝟙 _)).map f.val⟩
+
+instance smallEtaleAffineRestrictionModules_additive {S : Scheme.{u}}
+    (X : AlgebraicSpace S) : (smallEtaleAffineRestrictionModules X).Additive where
+  map_add := by intros; rfl
+
+/-- On an affine étale object the specified restriction is evaluation on
+that same object of the small étale site. -/
+theorem smallEtaleAffineRestrictionModules_obj {S : Scheme.{u}}
+    (X : AlgebraicSpace S)
+    (M : RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X))
+    (U : (affineEtaleSite X)ᵒᵖ) :
+    ((smallEtaleAffineRestrictionModules X).obj M).val.obj U =
+      M.val.obj ((affineEtaleInclusion X).op.obj U) := rfl
+
+/-- Homotopy-level affine restriction followed by localization. Its right
+derived functor, when specified by the universal property, is the canonical
+derived-sections comparison used in 0H0K. -/
+def smallEtaleAffineRestrictionToDerived {S : Scheme.{u}} (X : AlgebraicSpace S) :
+    RingedSite.Hom.ModuleHomotopy.{u + 1} (commRingedSiteLift X) ⥤
+      affineChaoticDerived X :=
+  (smallEtaleAffineRestrictionModules X).mapHomotopyCategory (ComplexShape.up ℤ) ⋙
+    RingedSite.Hom.moduleLocalization.{u + 1} (affineChaoticRingedSite X)
 
 end AlgebraicGeometry.AlgebraicSpace.DerivedQCoh

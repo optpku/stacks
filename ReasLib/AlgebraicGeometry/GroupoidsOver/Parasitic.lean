@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
@@ -54,8 +48,8 @@ theorem isParasitic_spec {X : GroupoidsOver S} [AlgebraicStack X]
     IsParasitic F ↔
       ∀ {U : Over S} (x : X.p.Fiber U),
         AlgebraicStack.Flat (YonedaSlice.representative x) →
-          IsZero (F.obj (op (fiberInclusion.obj x))) :=
-  sorry
+          IsZero (F.obj (op (fiberInclusion.obj x))) := by
+  exact ⟨fun h => h.isZero_of_flat, fun h => ⟨h⟩⟩
 
 /-- A parasitic presheaf of `𝒪_X`-modules vanishes on a specified object whose
 2-Yoneda morphism is flat. -/
@@ -63,8 +57,8 @@ theorem IsParasitic.isZero {X : GroupoidsOver S} [AlgebraicStack X]
     {F : PresheafOfModules.{u} (structureSheaf X).obj} [IsParasitic F]
     {U : Over S} (x : X.p.Fiber U)
     (hx : AlgebraicStack.Flat (YonedaSlice.representative x)) :
-    IsZero (F.obj (op (fiberInclusion.obj x))) :=
-  sorry
+    IsZero (F.obj (op (fiberInclusion.obj x))) := by
+  exact IsParasitic.isZero_of_flat x hx
 
 /-- The zero presheaf of `𝒪_X`-modules. -/
 def zero (X : GroupoidsOver S) :
@@ -74,31 +68,46 @@ def zero (X : GroupoidsOver S) :
 
 /-- Evaluation of the zero presheaf of `𝒪_X`-modules is the zero module. -/
 theorem zero_obj (X : GroupoidsOver S) (x : X.totalᵒᵖ) :
-    (zero X).obj x = 0 :=
-  sorry
+    (zero X).obj x = 0 := by
+  rfl
 
 /-- The zero presheaf of `𝒪_X`-modules is a zero object. -/
 theorem isZero_zero (X : GroupoidsOver S) :
-    IsZero (zero X) :=
-  sorry
+    IsZero (zero X) := by
+  apply (IsZero.iff_id_eq_zero _).mpr
+  apply PresheafOfModules.hom_ext
+  intro x
+  exact (Limits.isZero_zero _).eq_of_src _ _
 
 /-- A zero object in `PMod(𝒪_X)` is parasitic. -/
 theorem isParasitic_of_isZero {X : GroupoidsOver S} [AlgebraicStack X]
     {F : PresheafOfModules.{u} (structureSheaf X).obj} (hF : IsZero F) :
-    IsParasitic F :=
-  sorry
+    IsParasitic F := by
+  constructor
+  intro U x hx
+  exact (PresheafOfModules.evaluation _ _).map_isZero hF
 
 /-- The zero presheaf of `𝒪_X`-modules is parasitic. -/
 instance instIsParasitic_of_isZero {X : GroupoidsOver S} [AlgebraicStack X] :
-    IsParasitic (zero X) :=
-  sorry
+    IsParasitic (zero X) := by
+  exact isParasitic_of_isZero (isZero_zero X)
 
 /-- The parasitic property is invariant under isomorphism of presheaves of
 `𝒪_X`-modules. -/
 theorem isParasitic_iff_of_iso {X : GroupoidsOver S} [AlgebraicStack X]
     {F G : PresheafOfModules.{u} (structureSheaf X).obj} (e : F ≅ G) :
-    IsParasitic F ↔ IsParasitic G :=
-  sorry
+    IsParasitic F ↔ IsParasitic G := by
+  constructor
+  · intro h
+    constructor
+    intro U x hx
+    exact ((PresheafOfModules.evaluation _ _).mapIso e).isZero_iff.mp
+      (h.isZero_of_flat x hx)
+  · intro h
+    constructor
+    intro U x hx
+    exact ((PresheafOfModules.evaluation _ _).mapIso e).isZero_iff.mpr
+      (h.isZero_of_flat x hx)
 
 /-- The object property of parasitic presheaves of `𝒪_X`-modules. -/
 abbrev parasitic (X : GroupoidsOver S) [AlgebraicStack X] :
@@ -108,8 +117,8 @@ abbrev parasitic (X : GroupoidsOver S) [AlgebraicStack X] :
 /-- Membership in `parasitic X` is the class `IsParasitic`. -/
 theorem mem_parasitic {X : GroupoidsOver S} [AlgebraicStack X]
     (F : PresheafOfModules.{u} (structureSheaf X).obj) :
-    parasitic X F ↔ IsParasitic F :=
-  sorry
+    parasitic X F ↔ IsParasitic F := by
+  rfl
 
 end AlgebraicGeometry.GroupoidsOver
 

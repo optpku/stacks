@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.Module
@@ -22,6 +16,10 @@ import Mathlib.Tactic.CrossRefAttribute
 `κ(p) ⊗[R] M`.  This leaf gives the short support API used by map loci; it is
 kept separate from the linear-map layer so other support arguments can reuse it
 without importing any map-specific declarations.
+
+For the nontrivial-fiber criterion, use
+`Module.mem_support_iff_nontrivial_residueField_tensorProduct` directly:
+`Ideal.Fiber` is an abbreviation for the residue-field tensor product.
 -/
 
 @[expose] public section
@@ -35,12 +33,6 @@ namespace Module
 
 variable {R : Type u} [CommRing R]
 variable {M : Type v} [AddCommGroup M] [Module R M]
-
-/-- A finite module is nontrivial at `p` exactly when its canonical residue-field fiber is nontrivial. -/
-@[stacks 05GE "support detected by the residue-field fiber"]
-theorem mem_support_iff_nontrivial_fiber [Module.Finite R M]
-    (p : PrimeSpectrum R) :
-    p ∈ Module.support R M ↔ Nontrivial (p.asIdeal.Fiber M) := sorry
 
 /-- A finite module is outside support at `p` exactly when its canonical residue-field fiber is
 subsingleton.  The negative form is the one needed for cokernel surjectivity loci. -/

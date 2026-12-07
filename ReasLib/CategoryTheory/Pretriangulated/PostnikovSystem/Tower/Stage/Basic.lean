@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Tower.Category
@@ -34,18 +28,18 @@ variable (D) in
 def row (n : ℕ) : Tower D ⥤ D where
   obj T := T.X n
   map f := f.xMap n
-  map_id := sorry
-  map_comp := sorry
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
 /-- Row-object evaluation returns the corresponding object of the tower. -/
 @[simp, stacks 0D8Z]
 theorem row_obj (n : ℕ) (T : Tower D) :
-    (row D n).obj T = T.X n := sorry
+    (row D n).obj T = T.X n := rfl
 
 /-- Row-object evaluation maps a tower morphism by its corresponding `xMap` component. -/
 @[simp, stacks 0D8Z]
 theorem row_map (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    (row D n).map f = f.xMap n := sorry
+    (row D n).map f = f.xMap n := rfl
 
 variable (D) in
 /-- Evaluation of a sequential Postnikov tower at its `n`th auxiliary object `Yₙ`. -/
@@ -53,23 +47,23 @@ variable (D) in
 def aux (n : ℕ) : Tower D ⥤ D where
   obj T := T.Y n
   map f := f.yMap n
-  map_id := sorry
-  map_comp := sorry
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
 /-- Auxiliary-object evaluation returns the corresponding object of the tower. -/
 @[simp, stacks 0D8Z]
 theorem aux_obj (n : ℕ) (T : Tower D) :
-    (aux D n).obj T = T.Y n := sorry
+    (aux D n).obj T = T.Y n := rfl
 
 /-- Auxiliary-object evaluation maps a tower morphism by its corresponding `yMap` component. -/
 @[simp, stacks 0D8Z]
 theorem aux_map (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    (aux D n).map f = f.yMap n := sorry
+    (aux D n).map f = f.yMap n := rfl
 
 /-- Naturality of the differentials between consecutive row-object evaluations. -/
 @[reassoc, stacks 0D8Z]
 theorem d_naturality (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    f.xMap (n + 1) ≫ T'.d n = T.d n ≫ f.xMap n := sorry
+    f.xMap (n + 1) ≫ T'.d n = T.d n ≫ f.xMap n := (f.comm_d n).w.symm
 
 variable (D) in
 /-- The differentials of sequential Postnikov towers as a natural transformation between
@@ -82,12 +76,12 @@ def d (n : ℕ) : row D (n + 1) ⟶ row D n where
 /-- The component of the differential natural transformation is the tower differential. -/
 @[simp, stacks 0D8Z]
 theorem d_app (n : ℕ) (T : Tower D) :
-    (d D n).app T = T.d n := sorry
+    (d D n).app T = T.d n := rfl
 
 /-- Naturality of the comparison from auxiliary objects to row objects. -/
 @[reassoc, stacks 0D8Z]
 theorem toX_naturality (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    f.yMap n ≫ T'.toX n = T.toX n ≫ f.xMap n := sorry
+    f.yMap n ≫ T'.toX n = T.toX n ≫ f.xMap n := (f.comm_toX n).w.symm
 
 variable (D) in
 /-- The comparisons `Yₙ ⟶ Xₙ` as a natural transformation of sequential Postnikov towers. -/
@@ -99,12 +93,12 @@ def toX (n : ℕ) : aux D n ⟶ row D n where
 /-- The component of the auxiliary-to-row comparison is the corresponding tower map. -/
 @[simp, stacks 0D8Z]
 theorem toX_app (n : ℕ) (T : Tower D) :
-    (toX D n).app T = T.toX n := sorry
+    (toX D n).app T = T.toX n := rfl
 
 /-- Naturality of the second maps of sequential Postnikov stage triangles. -/
 @[reassoc, stacks 0D8Z]
 theorem toNext_naturality (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    f.xMap (n + 1) ≫ T'.toNext n = T.toNext n ≫ f.yMap n := sorry
+    f.xMap (n + 1) ≫ T'.toNext n = T.toNext n ≫ f.yMap n := (f.comm_toNext n).w.symm
 
 variable (D) in
 /-- The second maps `Xₙ₊₁ ⟶ Yₙ` as a natural transformation of sequential Postnikov towers. -/
@@ -116,13 +110,13 @@ def toNext (n : ℕ) : row D (n + 1) ⟶ aux D n where
 /-- The component of the second-map natural transformation is the corresponding tower map. -/
 @[simp, stacks 0D8Z]
 theorem toNext_app (n : ℕ) (T : Tower D) :
-    (toNext D n).app T = T.toNext n := sorry
+    (toNext D n).app T = T.toNext n := rfl
 
 /-- Naturality of the connecting maps of sequential Postnikov stage triangles. -/
 @[reassoc, stacks 0D8Z]
 theorem connecting_naturality (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
     f.yMap n ≫ T'.connecting n =
-      T.connecting n ≫ (shiftFunctor D (1 : ℤ)).map (f.yMap (n + 1)) := sorry
+      T.connecting n ≫ (shiftFunctor D (1 : ℤ)).map (f.yMap (n + 1)) := (f.comm_connecting n).w.symm
 
 variable (D) in
 /-- The connecting maps `Yₙ ⟶ Yₙ₊₁[1]` as a natural transformation of sequential Postnikov
@@ -136,6 +130,6 @@ def connecting (n : ℕ) :
 /-- The component of the connecting natural transformation is the corresponding tower map. -/
 @[simp, stacks 0D8Z]
 theorem connecting_app (n : ℕ) (T : Tower D) :
-    (connecting D n).app T = T.connecting n := sorry
+    (connecting D n).app T = T.connecting n := rfl
 
 end CategoryTheory.PostnikovSystem.Tower.Stage

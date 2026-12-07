@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.LowerShriek
@@ -79,7 +73,9 @@ theorem sourceMap_naturality (A : DGA(OD))
     (tensorFunctor ((functor adj A).obj M)).map g ≫
         (Bimod.whiskerRight (toBimodMap ((functor adj A).map f)) N').hom =
       (Bimod.whiskerRight (toBimodMap ((functor adj A).map f)) N).hom ≫
-        (tensorFunctor ((functor adj A).obj M')).map g := sorry
+        (tensorFunctor ((functor adj A).obj M')).map g := by
+  exact congrArg (fun f ↦ f.hom) (Bimod.whisker_exchange_bimod
+    (toBimodMap ((functor adj A).map f)) g)
 
 /-- The source-side natural transformation induced by a morphism of localized right DG
 modules. -/
@@ -100,8 +96,19 @@ noncomputable def sourceFunctor (A : DGA(OD)) :
         (DifferentialGradedAlgebra.moduleCategory (J := JD) (𝒪 := OD)) ℤ where
   obj M := tensorFunctor ((functor adj A).obj M)
   map f := sourceMap adj A f
-  map_id := sorry
-  map_comp := sorry
+  map_id M := by
+    apply NatTrans.ext
+    funext N
+    change ((toBimodFunctor A ⋙ Bimod.tensorRight N ⋙
+      Bimod.forget (Mon.trivial _)).map ((functor adj A).map (𝟙 M))) = 𝟙 _
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+  map_comp f g := by
+    apply NatTrans.ext
+    funext N
+    change ((toBimodFunctor A ⋙ Bimod.tensorRight N ⋙
+      Bimod.forget (Mon.trivial _)).map ((functor adj A).map (f ≫ g))) = _
+    rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]
+    rfl
 
 /-- Naturality of applying the ambient left adjoint to relative tensor after restricting a left
 DG module. -/
@@ -119,7 +126,13 @@ theorem targetMap_naturality (A : DGA(OD))
           (toBimodMap (J := JC) (𝒪 := OC) f)
           ((restrictionLeft (R := R) A).obj N)).hom ≫
         ((restrictionLeft (R := R) A ⋙
-          tensorFunctor (J := JC) (𝒪 := OC) M' ⋙ L).map g) := sorry
+          tensorFunctor (J := JC) (𝒪 := OC) M' ⋙ L).map g) := by
+  change L.map _ ≫ L.map _ = L.map _ ≫ L.map _
+  rw [← L.map_comp, ← L.map_comp]
+  apply congrArg L.map
+  exact congrArg (fun f ↦ f.hom) (Bimod.whisker_exchange_bimod
+    (toBimodMap (J := JC) (𝒪 := OC) f)
+    ((restrictionLeft (R := R) A).map g))
 
 /-- The target-side natural transformation induced by a morphism of localized right DG
 modules. -/
@@ -146,8 +159,20 @@ noncomputable def targetFunctor (A : DGA(OD)) :
   obj M := restrictionLeft (R := R) A ⋙
     tensorFunctor (J := JC) (𝒪 := OC) M ⋙ L
   map f := targetMap (L := L) A f
-  map_id := sorry
-  map_comp := sorry
+  map_id M := by
+    apply NatTrans.ext
+    funext N
+    change ((toBimodFunctor (RAlg(A)) ⋙
+      Bimod.tensorRight ((restrictionLeft (R := R) A).obj N) ⋙
+      Bimod.forget (Mon.trivial _) ⋙ L).map (𝟙 M)) = 𝟙 _
+    exact CategoryTheory.Functor.map_id _ M
+  map_comp f g := by
+    apply NatTrans.ext
+    funext N
+    change ((toBimodFunctor (RAlg(A)) ⋙
+      Bimod.tensorRight ((restrictionLeft (R := R) A).obj N) ⋙
+      Bimod.forget (Mon.trivial _) ⋙ L).map (f ≫ g)) = _
+    exact CategoryTheory.Functor.map_comp _ f g
 
 /-- The source tensor written in the right-module presentation used by the generic monoidal
 projection formula. -/
@@ -200,19 +225,90 @@ noncomputable def iso (A : DGA(OD))
   sourceIso adj A M N ≪≫ monoidalIso adj A M N ≪≫
     L.mapIso (restrictedTensorIso (R := R) A M N)
 
+omit [UnivLE.{max uC vC, wC}] [UnivLE.{max uD vD, wD}] in
+private theorem compose_naturality {E : Type*} [Category E]
+    {A₀ A₁ B₀ B₁ C₀ C₁ D₀ D₁ : E}
+    {f : A₀ ⟶ A₁} {g : B₀ ⟶ B₁} {h : C₀ ⟶ C₁} {i : D₀ ⟶ D₁}
+    {a : A₀ ⟶ B₀} {a' : A₁ ⟶ B₁}
+    {b : B₀ ⟶ C₀} {b' : B₁ ⟶ C₁}
+    {c : C₀ ⟶ D₀} {c' : C₁ ⟶ D₁}
+    (h₁ : f ≫ a' = a ≫ g) (h₂ : g ≫ b' = b ≫ h)
+    (h₃ : h ≫ c' = c ≫ i) :
+    f ≫ (a' ≫ b' ≫ c') = (a ≫ b ≫ c) ≫ i := by
+  rw [← Category.assoc, ← Category.assoc, h₁]
+  simp only [Category.assoc]
+  rw [← Category.assoc g b' c', h₂]
+  simp only [Category.assoc]
+  rw [h₃]
+
+set_option maxHeartbeats 1000000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The objectwise DG projection formula is natural in the localized right module. -/
 theorem iso_natural_left (A : DGA(OD))
     {M M' : Mod(RAlg(A), d)} (f : M ⟶ M')
     (N : LModD(A)) :
     ((sourceFunctor adj A).map f).app N ≫ (iso adj A M' N).hom =
-      (iso adj A M N).hom ≫ ((targetFunctor (L := L) A).map f).app N := sorry
+      (iso adj A M N).hom ≫ ((targetFunctor (L := L) A).map f).app N := by
+  let P := (normalize (R := R) A).obj M
+  let p := (normalize (R := R) A).map f
+  let x := (adj.rightModuleLowerShriek A.toMon).map p
+  let Q := (R.mapBimod A.toMon (Mon.trivial _)).obj N
+  have h₁ :
+      ((sourceFunctor adj A).map f).app N ≫ (sourceIso adj A M' N).hom =
+        (sourceIso adj A M N).hom ≫ (Bimod.whiskerRight x N).hom := by
+    have h := congrArg
+      (fun k ↦ (Bimod.tensorRight N ⋙ Bimod.forget (Mon.trivial _)).map k)
+      ((toBimodCounitIso (J := JD) (𝒪 := OD) A).hom.naturality x)
+    simp only [CategoryTheory.Functor.map_comp] at h
+    exact h
+  have h₂ :
+      (Bimod.whiskerRight x N).hom ≫ (monoidalIso adj A M' N).hom =
+        (monoidalIso adj A M N).hom ≫ L.map (Bimod.whiskerRight p Q).hom := by
+    exact congrArg (fun t ↦ (t.app N).hom)
+      (CategoryTheory.Adjunction.RelativeTensor.iso_natural_left adj
+        A.toMon (Mon.trivial _) p)
+  have h₃ :
+      (Bimod.whiskerRight p Q).hom ≫ (restrictedTensorIso (R := R) A M' N).hom =
+        (restrictedTensorIso (R := R) A M N).hom ≫
+          (Bimod.whiskerRight (toBimodMap (J := JC) (𝒪 := OC) f)
+            ((restrictionLeft (R := R) A).obj N)).hom := by
+    exact congrArg (fun f ↦ f.hom)
+      (Bimod.ChangeOfScalars.tensorIso_natural_left (RAlgIso(A)) (toBimodMap (J := JC) (𝒪 := OC) f) Q)
+  have h₃' := congrArg L.map h₃
+  simp only [CategoryTheory.Functor.map_comp] at h₃'
+  exact compose_naturality h₁ h₂ h₃'
 
+set_option maxHeartbeats 1000000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The objectwise DG projection formula is natural in the ambient left module. -/
 theorem iso_natural_right (A : DGA(OD))
     (M : Mod(RAlg(A), d))
     {N N' : LModD(A)} (g : N ⟶ N') :
     ((sourceFunctor adj A).obj M).map g ≫ (iso adj A M N').hom =
-      (iso adj A M N).hom ≫ ((targetFunctor (L := L) A).obj M).map g := sorry
+      (iso adj A M N).hom ≫ ((targetFunctor (L := L) A).obj M).map g := by
+  let P := (normalize (R := R) A).obj M
+  let X := (adj.rightModuleLowerShriek A.toMon).obj P
+  let q := (R.mapBimod A.toMon (Mon.trivial _)).map g
+  have h₁ :
+      (tensorFunctor ((functor adj A).obj M)).map g ≫ (sourceIso adj A M N').hom =
+        (sourceIso adj A M N).hom ≫ (Bimod.whiskerLeft X g).hom := by
+    exact congrArg (fun f ↦ f.hom)
+      (Bimod.whisker_exchange_bimod (toBimodCounitIsoApp (J := JD) (𝒪 := OD) X).hom g)
+  have h₂ :
+      (Bimod.whiskerLeft X g).hom ≫ (monoidalIso adj A M N').hom =
+        (monoidalIso adj A M N).hom ≫ L.map (Bimod.whiskerLeft P q).hom := by
+    exact congrArg (fun f ↦ f.hom)
+      (CategoryTheory.Adjunction.RelativeTensor.iso_natural_right adj
+        A.toMon (Mon.trivial _) P g)
+  have h₃ :
+      (Bimod.whiskerLeft P q).hom ≫ (restrictedTensorIso (R := R) A M N').hom =
+        (restrictedTensorIso (R := R) A M N).hom ≫
+          (tensorFunctor M).map ((restrictionLeft (R := R) A).map g) := by
+    exact congrArg (fun f ↦ f.hom)
+      (Bimod.ChangeOfScalars.tensorIso_natural_right (RAlgIso(A)) (toBimod (J := JC) (𝒪 := OC) M) q)
+  have h₃' := congrArg L.map h₃
+  simp only [CategoryTheory.Functor.map_comp] at h₃'
+  exact compose_naturality h₁ h₂ h₃'
 
 /-- The DG projection formula as a natural isomorphism in the ambient left module. -/
 @[stacks 0FRX "DG projection formula natural in the left module"]
@@ -226,7 +322,10 @@ module. -/
 theorem isoRight_naturality (A : DGA(OD))
     {M M' : Mod(RAlg(A), d)} (f : M ⟶ M') :
     (sourceFunctor adj A).map f ≫ (isoRight adj A M').hom =
-      (isoRight adj A M).hom ≫ (targetFunctor (L := L) A).map f := sorry
+      (isoRight adj A M).hom ≫ (targetFunctor (L := L) A).map f := by
+  apply NatTrans.ext
+  funext N
+  exact iso_natural_left adj A f N
 
 /-- Lemma 24.19.2 (0FRX), reusable form: the DG lower-shriek projection formula as an
 isomorphism of curried bifunctors, hence functorial in both module variables. -/
@@ -240,7 +339,7 @@ isomorphism. -/
 @[simp]
 theorem natIso_app_app (A : DGA(OD))
     (M : Mod(RAlg(A), d)) (N : LModD(A)) :
-    ((natIso adj A).app M).app N = iso adj A M N := sorry
+    ((natIso adj A).app M).app N = iso adj A M N := rfl
 
 end SheafOfModules.RingedSite.DifferentialGradedModule.LowerShriek.ProjectionFormula
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -24,43 +18,43 @@ The logarithmic class of an invertible module maps to the de Rham first Chern cl
 and finite cup products map to the corresponding de Rham and Hodge products in the
 expected Hodge-filtration stages. -/
 @[stacks 0FME] #check (AlgebraicGeometry.Scheme.DeRham.hodgeMap_gammaCupProduct :
-  ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f) {a : ℕ}
+  ∀ {X S : Scheme.{u}} (f : X ⟶ S) {a : ℕ}
     (L : Fin a → X.Modules) [∀ i, Scheme.Modules.Invertible (L i)],
-    (hodgeMap f (a : ℤ) (2 * (a : ℤ))).hom (gammaCupProduct f C L) =
-      C.deRhamCupProduct
-        (fun i ↦ C.deRhamFirstChern (Scheme.Modules.picardClass (L i))))
+    (hodgeMap f (a : ℤ) (2 * (a : ℤ))).hom (gammaCupProduct f L) =
+      canonicalDeRhamCupProduct f
+        (fun i ↦ firstChernClass f (L i)))
 
-#check (gammaOne : ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f)
+#check (gammaOne : ∀ {X S : Scheme.{u}} (f : X ⟶ S)
   (L : X.Modules) [Scheme.Modules.Invertible L], hodgeSource f 1 2)
-#check (hodgeMap_gammaOne : ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f)
+#check (hodgeMap_gammaOne : ∀ {X S : Scheme.{u}} (f : X ⟶ S)
   (L : X.Modules) [Scheme.Modules.Invertible L],
-  (hodgeMap f 1 2).hom (gammaOne f C L) =
-    C.deRhamFirstChern (Scheme.Modules.picardClass L))
+  (hodgeMap f 1 2).hom (gammaOne f L) =
+    firstChernClass f L)
 #check (hodgeProjection_gammaOne : ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-  (C : ChernClassContext f) (L : X.Modules) [Scheme.Modules.Invertible L],
-  C.hodgeProjection 1 (gammaOne f C L) =
-    C.hodgeFirstChern (Scheme.Modules.picardClass L))
+  (L : X.Modules) [Scheme.Modules.Invertible L],
+  CanonicalChern.hodgeProjection f 1 (gammaOne f L) =
+    CanonicalChern.hodgeFirstChern f (Scheme.Modules.picardClass L))
 #check (deRhamFirstChern_mem_hodgeFiltration :
-  ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f)
+  ∀ {X S : Scheme.{u}} (f : X ⟶ S)
     (L : X.Modules) [Scheme.Modules.Invertible L],
     ∃ z : hodgeFiltrationStage f 2 1,
       ((hodgeFiltration f 2).stage 1).arrow.hom z =
-        C.deRhamFirstChern (Scheme.Modules.picardClass L))
+        firstChernClass f L)
 #check (gammaCupProduct : ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-  (C : ChernClassContext f) {a : ℕ} (L : Fin a → X.Modules)
+  {a : ℕ} (L : Fin a → X.Modules)
   [∀ i, Scheme.Modules.Invertible (L i)], hodgeSource f (a : ℤ) (2 * (a : ℤ)))
 #check (deRhamFirstChernCupProduct_mem_hodgeFiltration :
-  ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f) {a : ℕ}
+  ∀ {X S : Scheme.{u}} (f : X ⟶ S) {a : ℕ}
     (L : Fin a → X.Modules) [∀ i, Scheme.Modules.Invertible (L i)],
     ∃ z : hodgeFiltrationStage f (2 * (a : ℤ)) (a : ℤ),
       ((hodgeFiltration f (2 * (a : ℤ))).stage (a : ℤ)).arrow.hom z =
-        C.deRhamCupProduct
-          (fun i ↦ C.deRhamFirstChern (Scheme.Modules.picardClass (L i))))
+        canonicalDeRhamCupProduct f
+          (fun i ↦ firstChernClass f (L i)))
 #check (hodgeProjection_gammaCupProduct :
-  ∀ {X S : Scheme.{u}} (f : X ⟶ S) (C : ChernClassContext f) {a : ℕ}
+  ∀ {X S : Scheme.{u}} (f : X ⟶ S) {a : ℕ}
     (L : Fin a → X.Modules) [∀ i, Scheme.Modules.Invertible (L i)],
-    C.hodgeProjection a (gammaCupProduct f C L) =
-      C.hodgeCupProduct
-        (fun i ↦ C.hodgeFirstChern (Scheme.Modules.picardClass (L i))))
+    CanonicalChern.hodgeProjection f a (gammaCupProduct f L) =
+      CanonicalChern.hodgeCupProduct f
+        (fun i ↦ CanonicalChern.hodgeFirstChern f (Scheme.Modules.picardClass (L i))))
 
 end AlgebraicGeometry.Scheme.DeRham

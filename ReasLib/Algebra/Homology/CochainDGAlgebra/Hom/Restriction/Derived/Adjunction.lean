@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom.Restriction.Derived.Basic
@@ -22,7 +16,7 @@ extension-restriction adjunction to the foundational derived restriction functor
 
 noncomputable section
 
-universe u v
+universe u v w
 
 open CategoryTheory DifferentialGradedCategory
 open scoped DifferentialGradedCategory DifferentialGradedModule
@@ -33,27 +27,28 @@ variable {R : Type u} [CommRing R]
 variable {A B : CochainDGAlgebra.{u, v} R}
 
 /-- Derived extension of scalars along `f`, implemented by derived tensor with the canonical
-`(A, B)`-bimodule `{}_A B_B`. -/
+`(A, B)`-bimodule `{}_A B_B`, at the common module-carrier universe `max v w`. -/
 @[stacks 0BYX "canonical derived extension of scalars"]
 abbrev extension (f : A ⟶ B) :
-    CategoryTheory.Functor (DifferentialGradedModule.Derived.Category A)
-      (DifferentialGradedModule.Derived.Category B) :=
-  DifferentialGradedBimodule.Tensor.derivedFunctor
+    CategoryTheory.Functor (DifferentialGradedModule.Derived.Category.{u, max v w} A)
+      (DifferentialGradedModule.Derived.Category.{u, max v w} B) :=
+  DifferentialGradedBimodule.Tensor.derivedFunctor.{u, max v w, v, v, v}
     (DifferentialGradedBimodule.ChangeOfRings.extension.{u, v, 0} f)
 
 /-- Example 22.33.6 (0BYX) (1): derived internal Hom from `{}_A B_B` is canonically
 isomorphic to restriction of scalars, via evaluation at `1 ∈ B`. -/
 @[stacks 0BYX "derived evaluation at one"]
 noncomputable def internalHomIsoRestriction (f : A ⟶ B) :
-    DifferentialGradedBimodule.InternalHom.derivedFunctor
+    DifferentialGradedBimodule.InternalHom.derivedFunctor.{u, v, v, v}
         (DifferentialGradedBimodule.ChangeOfRings.extension.{u, v, 0} f) ≅
-      restriction f :=
-  CategoryTheory.Functor.RightDerived.totalIsoLiftOfIso
-    (F := DifferentialGradedBimodule.InternalHom.derivedSourceFunctor
+      restriction.{u, v, v, v} f :=
+  CategoryTheory.Functor.IsRightDerivedFunctor.isoLiftOfIso
+    (DifferentialGradedModule.quasiIso.{u, v, v} B)
+    (DifferentialGradedBimodule.InternalHom.derivedFunctor.{u, v, v, v}
       (DifferentialGradedBimodule.ChangeOfRings.extension.{u, v, 0} f))
-    (G := f.restrictDgFunctor.mapK ⋙ DifferentialGradedModule.Derived.Q A)
-    (L := DifferentialGradedModule.Derived.Q B)
-    (DifferentialGradedModule.quasiIso B) (restriction_inverts f)
+    (DifferentialGradedBimodule.InternalHom.derivedUnit.{u, v, v, v}
+      (DifferentialGradedBimodule.ChangeOfRings.extension.{u, v, 0} f))
+    (restriction_inverts f)
     (Functor.isoWhiskerRight
       (DifferentialGradedBimodule.ChangeOfRings.evalOneMapKIso f)
       (DifferentialGradedModule.Derived.Q A))
@@ -61,8 +56,9 @@ noncomputable def internalHomIsoRestriction (f : A ⟶ B) :
 /-- Example 22.33.6 (0BYX) (2): derived extension of scalars is left adjoint to derived
 restriction of scalars. -/
 @[stacks 0BYX "derived extension-restriction adjunction"]
-noncomputable def adjunction (f : A ⟶ B) : extension f ⊣ restriction f :=
-  (DifferentialGradedBimodule.TensorHom.derivedAdjunction
+noncomputable def adjunction (f : A ⟶ B) :
+    extension.{u, v, 0} f ⊣ restriction.{u, v, v, v} f :=
+  (DifferentialGradedBimodule.TensorHom.derivedAdjunction.{u, 0, v, v}
     (DifferentialGradedBimodule.ChangeOfRings.extension.{u, v, 0} f)).ofNatIsoRight
       (internalHomIsoRestriction f)
 
@@ -70,36 +66,37 @@ noncomputable def adjunction (f : A ⟶ B) : extension f ⊣ restriction f :=
 extension--restriction adjunction. -/
 @[stacks 0BYX "derived restriction shift compatibility"]
 noncomputable instance restrictionCommShift (f : A ⟶ B) :
-    (restriction f).CommShift ℤ :=
+    (restriction.{u, v, v, v} f).CommShift ℤ :=
   (adjunction f).rightAdjointCommShift ℤ
 
 /-- Derived restriction is triangulated by the right-adjoint exactness theorem. -/
 @[stacks 0BYX "derived restriction triangulated structure"]
 instance restrictionIsTriangulated (f : A ⟶ B) :
-    (restriction f).IsTriangulated := sorry
+    (restriction.{u, v, v, v} f).IsTriangulated := sorry
 
 /-- Example 22.33.6 (0BYX) (3): the extension-restriction adjunction as a reusable Hom
 equivalence. -/
 @[stacks 0BYX "derived extension-restriction Hom equivalence"]
 noncomputable def homEquiv (f : A ⟶ B)
-    (M : DifferentialGradedModule.Derived.Category A)
-    (N : DifferentialGradedModule.Derived.Category B) :
-    ((extension f).obj M ⟶ N) ≃ (M ⟶ (restriction f).obj N) :=
+    (M : DifferentialGradedModule.Derived.Category.{u, v} A)
+    (N : DifferentialGradedModule.Derived.Category.{u, v} B) :
+    ((extension.{u, v, 0} f).obj M ⟶ N) ≃ (M ⟶ (restriction.{u, v, v, v} f).obj N) :=
   (adjunction f).homEquiv M N
 
 /-- Example 22.33.6 (0BYX) (4): derived restriction is canonically derived tensor with the
 regular `(B, A)`-bimodule `{}_B B_A`. -/
 @[stacks 0BYX "derived restriction as tensoring with the regular bimodule"]
 noncomputable def restrictionIsoTensor (f : A ⟶ B) :
-    restriction f ≅
-      DifferentialGradedBimodule.Tensor.derivedFunctor
+    restriction.{u, v, v, v} f ≅
+      DifferentialGradedBimodule.Tensor.derivedFunctor.{u, v, v, v, v}
         (DifferentialGradedBimodule.ChangeOfRings.restriction.{u, v, 0} f) :=
-  CategoryTheory.Functor.LeftDerived.liftIsoTotalOfIso
-    (F := f.restrictDgFunctor.mapK ⋙ DifferentialGradedModule.Derived.Q A)
-    (G := DifferentialGradedBimodule.Tensor.derivedSourceFunctor
+  CategoryTheory.Functor.IsLeftDerivedFunctor.liftIsoOfIso
+    (DifferentialGradedModule.quasiIso.{u, v, v} B)
+    (DifferentialGradedBimodule.Tensor.derivedFunctor.{u, v, v, v, v}
       (DifferentialGradedBimodule.ChangeOfRings.restriction.{u, v, 0} f))
-    (L := DifferentialGradedModule.Derived.Q B)
-    (DifferentialGradedModule.quasiIso B) (restriction_inverts f)
+    (DifferentialGradedBimodule.Tensor.derivedCounit.{u, v, v, v, v}
+      (DifferentialGradedBimodule.ChangeOfRings.restriction.{u, v, 0} f))
+    (restriction_inverts f)
     (Functor.isoWhiskerRight
       (DifferentialGradedBimodule.ChangeOfRings.restrictionTensorMapKIso f).symm
       (DifferentialGradedModule.Derived.Q A))

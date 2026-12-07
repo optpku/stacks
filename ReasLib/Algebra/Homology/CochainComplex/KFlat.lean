@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.Relative
@@ -35,17 +29,35 @@ section
 
 variable {R : Type u} [CommRing R]
 
-/-- A cochain complex of `R`-modules is termwise flat if each module `K^n` is flat. -/
-@[stacks 064K "cochain-module compatibility predicate"]
-def IsTermwiseFlat (K : CochainComplex (ModuleCat R) ℤ) : Prop :=
-  ∀ n : ℤ, Module.Flat R (K.X n : Type u)
+/-- The universe-polymorphic algebraic form of termwise flatness for a cochain complex of
+`R`-modules: each module `K^n` is flat.
 
-/-- The algebraic degreewise-flat predicate for cochain complexes agrees with the canonical
-categorical termwise-flat predicate. -/
+`HomologicalComplex.IsTermwiseFlat` is the canonical categorical owner.  This compatibility
+predicate also allows the modules and the ring to live in different universes, where mathlib
+does not provide the monoidal structure on `ModuleCat`.  In the common universe it agrees with
+the canonical owner by `isTermwiseFlat_iff_categorical`. -/
+@[stacks 064K "cochain-module compatibility predicate"]
+def IsTermwiseFlat (K : CochainComplex (ModuleCat.{v} R) ℤ) : Prop :=
+  ∀ n : ℤ, Module.Flat R (K.X n)
+
+/-- In the universe supported by the monoidal structure on `ModuleCat`, the algebraic
+degreewise-flat predicate agrees with canonical categorical termwise flatness. -/
 @[stacks 064K "cochain-module compatibility bridge"]
 theorem isTermwiseFlat_iff_categorical
-    (K : CochainComplex (ModuleCat R) ℤ) :
-    CochainComplex.IsTermwiseFlat K ↔ HomologicalComplex.IsTermwiseFlat K := sorry
+    (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    CochainComplex.IsTermwiseFlat K ↔ HomologicalComplex.IsTermwiseFlat K := by
+  constructor
+  · intro hK n
+    letI : PreservesColimits (tensorLeft (K.X n)) :=
+      (ihom.adjunction (K.X n)).leftAdjoint_preservesColimits
+    letI : PreservesFiniteColimits (tensorLeft (K.X n)) :=
+      PreservesColimits.preservesFiniteColimits _
+    refine ⟨?_⟩
+    exact ⟨(Module.Flat.iff_preservesFiniteLimits_tensorRight (K.X n)).mp (hK n),
+      preservesFiniteColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight (K.X n))⟩
+  · intro hK n
+    exact (Module.Flat.iff_preservesFiniteLimits_tensorRight (K.X n)).mpr
+      (hK n).exact_tensor.1
 
 end
 
@@ -69,7 +81,8 @@ totalization. -/
 lemma acyclic_tensorObj_of_isKFlat {K : CochainComplex C ℤ} (hK : K.IsKFlat)
     {M : CochainComplex C ℤ} [HomologicalComplex.HasTensor M K]
     (hM : M.Acyclic) :
-    (HomologicalComplex.tensorObj M K).Acyclic := sorry
+    (HomologicalComplex.tensorObj M K).Acyclic := by
+  exact hK hM
 
 /-- A cochain complex is K-flat exactly when totalized tensoring with it preserves acyclic
 cochain complexes. -/
@@ -77,7 +90,7 @@ theorem isKFlat_iff (K : CochainComplex C ℤ) :
     K.IsKFlat ↔
       ∀ ⦃M : CochainComplex C ℤ⦄
         [HomologicalComplex.HasTensor M K], M.Acyclic →
-        (HomologicalComplex.tensorObj M K).Acyclic := sorry
+        (HomologicalComplex.tensorObj M K).Acyclic := Iff.rfl
 
 end
 

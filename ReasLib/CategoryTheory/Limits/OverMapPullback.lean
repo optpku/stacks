@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- Import decisions:
@@ -49,7 +43,8 @@ namespace Implementation
 pullback of their base arrows. -/
 private theorem objectCondition {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
-    x.fst.hom ≫ f = (x.iso.hom.left ≫ x.snd.hom) ≫ a := sorry
+    x.fst.hom ≫ f = (x.iso.hom.left ≫ x.snd.hom) ≫ a := by
+  simpa [Category.assoc] using (Over.w x.iso.hom).symm
 /- Proof strategy: take the underlying-arrow equation of `Over.w x.iso.hom`, reverse it, and
 reassociate. -/
 
@@ -63,7 +58,14 @@ private noncomputable def objectHom {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 /-- Compatibility of `objectHom` with a morphism in the categorical pullback. -/
 private theorem mapComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {x y : (Over.map f) ⊡ (Over.map a)} (φ : x ⟶ y) :
-    φ.fst.left ≫ objectHom f a y = objectHom f a x := sorry
+    φ.fst.left ≫ objectHom f a y = objectHom f a x := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Limits.pullback.hom_ext
+    · simpa [objectHom, Category.assoc] using Over.w φ.fst
+    · have h : φ.fst.left ≫ y.iso.hom.left = x.iso.hom.left ≫ φ.snd.left :=
+        congrArg (fun k => k.left) φ.w
+      simp only [objectHom, Category.assoc, Limits.pullback.lift_snd]
+      rw [← Category.assoc, h, Category.assoc, Over.w φ.snd]
 /- Proof strategy: use `Limits.pullback.hom_ext`; the first projection is `Over.w φ.fst`, and the
 second combines the underlying equation of `φ.w` with `Over.w φ.snd`. -/
 
@@ -76,13 +78,17 @@ private noncomputable def map {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 /-- `map` preserves identity morphisms. -/
 private theorem mapId {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
-    map f a (𝟙 x) = 𝟙 (Over.mk (objectHom f a x)) := sorry
+    map f a (𝟙 x) = 𝟙 (Over.mk (objectHom f a x)) := by
+  apply Over.OverMorphism.ext
+  rfl
 /- Proof strategy: apply `Over.OverMorphism.ext` and reduce to the identity law in `C`. -/
 
 /-- `map` preserves composition. -/
 private theorem mapComp {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {x y z : (Over.map f) ⊡ (Over.map a)} (φ : x ⟶ y) (ψ : y ⟶ z) :
-    map f a (φ ≫ ψ) = map f a φ ≫ map f a ψ := sorry
+    map f a (φ ≫ ψ) = map f a φ ≫ map f a ψ := by
+  apply Over.OverMorphism.ext
+  rfl
 /- Proof strategy: apply `Over.OverMorphism.ext` and reduce to associativity of underlying
 morphisms. -/
 
@@ -100,7 +106,10 @@ private theorem inverseObjectIsoComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (c : Over (Limits.pullback f a)) :
     (Iso.refl c.left).hom ≫
         ((Over.map a).obj (Over.mk (c.hom ≫ Limits.pullback.snd f a))).hom =
-      ((Over.map f).obj (Over.mk (c.hom ≫ Limits.pullback.fst f a))).hom := sorry
+      ((Over.map f).obj (Over.mk (c.hom ≫ Limits.pullback.fst f a))).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    simpa [Category.assoc] using
+      (congrArg (fun k => c.hom ≫ k) (Limits.pullback.condition (f := f) (g := a))).symm
 /- Proof strategy: use `Limits.pullback.condition` and reassociate after the identity morphism. -/
 
 /-- The structural isomorphism over `U` in the inverse construction. -/
@@ -122,7 +131,9 @@ private noncomputable def inverseObject {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 private theorem inverseMapFstComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {c d : Over (Limits.pullback f a)} (g : c ⟶ d) :
     g.left ≫ (Over.mk (d.hom ≫ Limits.pullback.fst f a)).hom =
-      (Over.mk (c.hom ≫ Limits.pullback.fst f a)).hom := sorry
+      (Over.mk (c.hom ≫ Limits.pullback.fst f a)).hom := by
+  simpa [Category.assoc] using
+    congrArg (fun k => k ≫ Limits.pullback.fst f a) (Over.w g)
 /- Proof strategy: postcompose `Over.w g` with `Limits.pullback.fst f a` and reassociate. -/
 
 /-- The first slice morphism in the inverse construction. -/
@@ -135,7 +146,9 @@ private noncomputable def inverseMapFst {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 private theorem inverseMapSndComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {c d : Over (Limits.pullback f a)} (g : c ⟶ d) :
     g.left ≫ (Over.mk (d.hom ≫ Limits.pullback.snd f a)).hom =
-      (Over.mk (c.hom ≫ Limits.pullback.snd f a)).hom := sorry
+      (Over.mk (c.hom ≫ Limits.pullback.snd f a)).hom := by
+  simpa [Category.assoc] using
+    congrArg (fun k => k ≫ Limits.pullback.snd f a) (Over.w g)
 /- Proof strategy: postcompose `Over.w g` with `Limits.pullback.snd f a` and reassociate. -/
 
 /-- The second slice morphism in the inverse construction. -/
@@ -148,7 +161,10 @@ private noncomputable def inverseMapSnd {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 private theorem inverseMapComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {c d : Over (Limits.pullback f a)} (g : c ⟶ d) :
     (Over.map f).map (inverseMapFst f a g) ≫ (inverseObject f a d).iso.hom =
-      (inverseObject f a c).iso.hom ≫ (Over.map a).map (inverseMapSnd f a g) := sorry
+      (inverseObject f a c).iso.hom ≫ (Over.map a).map (inverseMapSnd f a g) := by
+  apply Over.OverMorphism.ext
+  change g.left ≫ 𝟙 _ = 𝟙 _ ≫ g.left
+  simp
 /- Proof strategy: apply `Over.OverMorphism.ext`; all four underlying arrows are `g.left` and the
 remaining equation is an identity law. -/
 
@@ -163,14 +179,24 @@ private noncomputable def inverseMap {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 /-- `inverseMap` preserves identity morphisms. -/
 private theorem inverseMapId {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (c : Over (Limits.pullback f a)) :
-    inverseMap f a (𝟙 c) = 𝟙 (inverseObject f a c) := sorry
+    inverseMap f a (𝟙 c) = 𝟙 (inverseObject f a c) := by
+  apply CategoricalPullback.hom_ext
+  · apply Over.OverMorphism.ext
+    rfl
+  · apply Over.OverMorphism.ext
+    rfl
 /- Proof strategy: apply `CategoricalPullback.hom_ext` and then `Over.OverMorphism.ext` on both
 projections. -/
 
 /-- `inverseMap` preserves composition. -/
 private theorem inverseMapComp {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {c d e : Over (Limits.pullback f a)} (g : c ⟶ d) (h : d ⟶ e) :
-    inverseMap f a (g ≫ h) = inverseMap f a g ≫ inverseMap f a h := sorry
+    inverseMap f a (g ≫ h) = inverseMap f a g ≫ inverseMap f a h := by
+  apply CategoricalPullback.hom_ext
+  · apply Over.OverMorphism.ext
+    rfl
+  · apply Over.OverMorphism.ext
+    rfl
 /- Proof strategy: apply `CategoricalPullback.hom_ext` and then `Over.OverMorphism.ext` on both
 projections. -/
 
@@ -187,7 +213,10 @@ private noncomputable def inverse {A W U : C} (f : W ⟶ U) (a : A ⟶ U) :
 private theorem unitFstIsoComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
     (Iso.refl x.fst.left).hom ≫ ((forward f a ⋙ inverse f a).obj x).fst.hom =
-      x.fst.hom := sorry
+      x.fst.hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    change 𝟙 _ ≫ objectHom f a x ≫ Limits.pullback.fst f a = x.fst.hom
+    simp [objectHom]
 /- Proof strategy: project `objectHom` to the first pullback leg and use
 `Limits.pullback.lift_fst`. -/
 
@@ -202,7 +231,10 @@ private theorem unitSndIsoComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
     ((Over.forget U).mapIso x.iso.symm).hom ≫
         ((forward f a ⋙ inverse f a).obj x).snd.hom =
-      x.snd.hom := sorry
+      x.snd.hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    change x.iso.inv.left ≫ objectHom f a x ≫ Limits.pullback.snd f a = x.snd.hom
+    simp [objectHom, ← Category.assoc]
 /- Proof strategy: project `objectHom` to the second pullback leg, then cancel the underlying
 components of `x.iso.symm` and `x.iso`. -/
 
@@ -217,7 +249,11 @@ private theorem unitComponentComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
     (Over.map f).map (unitFstIso f a x).hom ≫
         ((forward f a ⋙ inverse f a).obj x).iso.hom =
-      x.iso.hom ≫ (Over.map a).map (unitSndIso f a x).hom := sorry
+      x.iso.hom ≫ (Over.map a).map (unitSndIso f a x).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Over.OverMorphism.ext
+    change 𝟙 _ ≫ 𝟙 _ = x.iso.hom.left ≫ x.iso.inv.left
+    simp
 /- Proof strategy: apply `Over.OverMorphism.ext` and use `x.iso.hom_inv_id` on underlying
 arrows. -/
 
@@ -232,7 +268,14 @@ private noncomputable def unitComponent {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
 private theorem unitNaturality {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {x y : (Over.map f) ⊡ (Over.map a)} (φ : x ⟶ y) :
     φ ≫ (unitComponent f a y).hom =
-      (unitComponent f a x).hom ≫ (forward f a ⋙ inverse f a).map φ := sorry
+      (unitComponent f a x).hom ≫ (forward f a ⋙ inverse f a).map φ := by
+  apply CategoricalPullback.hom_ext
+  · apply Over.OverMorphism.ext
+    change φ.fst.left ≫ 𝟙 _ = 𝟙 _ ≫ φ.fst.left
+    simp
+  · apply Over.OverMorphism.ext
+    change φ.snd.left ≫ y.iso.inv.left = x.iso.inv.left ≫ φ.fst.left
+    exact congrArg (fun k => k.left) φ.w'
 /- Proof strategy: apply `CategoricalPullback.hom_ext` and `Over.OverMorphism.ext`; the second
 component is the underlying inverse-direction square `φ.w'`. -/
 
@@ -244,7 +287,13 @@ private noncomputable def unitIso {A W U : C} (f : W ⟶ U) (a : A ⟶ U) :
 /-- Coherence of the counit component over the ordinary pullback. -/
 private theorem counitComponentComm {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (c : Over (Limits.pullback f a)) :
-    (Iso.refl c.left).hom ≫ c.hom = ((inverse f a ⋙ forward f a).obj c).hom := sorry
+    (Iso.refl c.left).hom ≫ c.hom = ((inverse f a ⋙ forward f a).obj c).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+    change 𝟙 _ ≫ c.hom = Limits.pullback.lift
+      (c.hom ≫ Limits.pullback.fst f a) (𝟙 _ ≫ (c.hom ≫ Limits.pullback.snd f a)) _
+    apply Limits.pullback.hom_ext
+    · simp
+    · simp
 /- Proof strategy: apply `Limits.pullback.hom_ext` and use the two lift projection equations. -/
 
 /-- Objectwise counit of the ordinary-pullback comparison. -/
@@ -257,7 +306,10 @@ private noncomputable def counitComponent {A W U : C} (f : W ⟶ U) (a : A ⟶ U
 private theorem counitNaturality {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {c d : Over (Limits.pullback f a)} (g : c ⟶ d) :
     (inverse f a ⋙ forward f a).map g ≫ (counitComponent f a d).hom =
-      (counitComponent f a c).hom ≫ g := sorry
+      (counitComponent f a c).hom ≫ g := by
+  apply Over.OverMorphism.ext
+  change g.left ≫ 𝟙 _ = 𝟙 _ ≫ g.left
+  simp
 /- Proof strategy: apply `Over.OverMorphism.ext`; both sides have underlying arrow `g.left`. -/
 
 /-- Counit natural isomorphism of the ordinary-pullback comparison. -/
@@ -270,7 +322,10 @@ private theorem triangle {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
     (forward f a).map ((unitIso f a).hom.app x) ≫
         (counitIso f a).hom.app ((forward f a).obj x) =
-      𝟙 ((forward f a).obj x) := sorry
+      𝟙 ((forward f a).obj x) := by
+  apply Over.OverMorphism.ext
+  change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp
 /- Proof strategy: apply `Over.OverMorphism.ext`; the underlying arrow is the identity after the
 two pullback projections. -/
 
@@ -290,7 +345,8 @@ noncomputable def equivalence {A W U : C} (f : W ⟶ U) (a : A ⟶ U) :
 categorical-pullback object. -/
 @[simp] theorem equivalenceFunctorObjHomFst {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
-    ((equivalence f a).functor.obj x).hom ≫ Limits.pullback.fst f a = x.fst.hom := sorry
+    ((equivalence f a).functor.obj x).hom ≫ Limits.pullback.fst f a = x.fst.hom := by
+  exact Limits.pullback.lift_fst _ _ _
 /- Proof strategy: unfold the public equivalence through its private forward functor and apply
 `Limits.pullback.lift_fst` to the explicitly assembled pullback lift. -/
 
@@ -299,7 +355,8 @@ structural isomorphism identifying the two slice domains. -/
 @[simp] theorem equivalenceFunctorObjHomSnd {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (x : (Over.map f) ⊡ (Over.map a)) :
     ((equivalence f a).functor.obj x).hom ≫ Limits.pullback.snd f a =
-      x.iso.hom.left ≫ x.snd.hom := sorry
+      x.iso.hom.left ≫ x.snd.hom := by
+  exact Limits.pullback.lift_snd _ _ _
 /- Proof strategy: unfold the public equivalence through its private forward functor and apply
 `Limits.pullback.lift_snd` to the explicit pullback lift. -/
 
@@ -307,7 +364,8 @@ structural isomorphism identifying the two slice domains. -/
 component. -/
 @[simp] theorem equivalenceFunctorMapLeft {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     {x y : (Over.map f) ⊡ (Over.map a)} (φ : x ⟶ y) :
-    ((equivalence f a).functor.map φ).left = φ.fst.left := sorry
+    ((equivalence f a).functor.map φ).left = φ.fst.left := by
+  rfl
 /- Proof strategy: unfold the public equivalence and its private morphism assembly; the
 underlying arrow supplied to `Over.homMk` is exactly `φ.fst.left`. -/
 
@@ -316,7 +374,8 @@ ordinary-pullback projection. -/
 @[simp] theorem equivalenceInverseObjFst {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (c : Over (Limits.pullback f a)) :
     ((equivalence f a).inverse.obj c).fst =
-      Over.mk (c.hom ≫ Limits.pullback.fst f a) := sorry
+      Over.mk (c.hom ≫ Limits.pullback.fst f a) := by
+  rfl
 /- Proof strategy: unfold the public equivalence through its private inverse functor and read
 the first object field of the categorical-pullback object. -/
 
@@ -325,7 +384,8 @@ ordinary-pullback projection. -/
 @[simp] theorem equivalenceInverseObjSnd {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     (c : Over (Limits.pullback f a)) :
     ((equivalence f a).inverse.obj c).snd =
-      Over.mk (c.hom ≫ Limits.pullback.snd f a) := sorry
+      Over.mk (c.hom ≫ Limits.pullback.snd f a) := by
+  rfl
 /- Proof strategy: unfold the public equivalence through its private inverse functor and read
 the second object field of the categorical-pullback object. -/
 
@@ -338,7 +398,9 @@ private theorem functorFstNaturality {A W U : C} (f : W ⟶ U) (a : A ⟶ U)
     ((equivalence f a).functor ⋙ Over.forget (Limits.pullback f a)).map φ ≫
         (Iso.refl _).hom =
       (Iso.refl _).hom ≫
-        (π₁ (Over.map f) (Over.map a) ⋙ Over.forget W).map φ := sorry
+        (π₁ (Over.map f) (Over.map a) ⋙ Over.forget W).map φ := by
+  change φ.fst.left ≫ 𝟙 _ = 𝟙 _ ≫ φ.fst.left
+  simp
 /- Proof strategy: unfold `forward`; both sides are the underlying arrow `φ.fst.left`. -/
 
 end Implementation

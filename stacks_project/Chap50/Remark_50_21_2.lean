@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChernClass.SplittingPrinciple
@@ -47,7 +41,7 @@ invertible module `L`. -/
     (gradedAlgebra := D.gradedAlgebra) D.toTheory D.componentEquiv
     (DeRhamRule.ofTotalChernClass D) (DeRhamRule.ofTotalChernClass_surjective D)
     DeRhamRule.app (DeRhamRule.ofTotalChernClass_app D)
-    (fun X ↦ (D.chernClass X).deRhamFirstChern) D.firstChernClass_spec c :
+    (fun X ↦ firstChernClassOfPicard (absoluteBase X.obj)) D.firstChernClass_spec c :
     ∀ (X : Scheme.Qcqs.{u})
       (E L : ObjectProperty.FullSubcategory
         (SheafOfModules.IsFiniteLocallyFree : ObjectProperty X.obj.Modules))
@@ -67,7 +61,7 @@ invertible module `L`. -/
                   (SheafOfModules.IsFiniteLocallyFree : ObjectProperty X.obj.Modules) E)
                 (i - j)) : D.A.obj (Opposite.op X)) *
           ((D.componentEquiv X 1).symm
-              ((D.chernClass X).deRhamFirstChern
+              (firstChernClassOfPicard (absoluteBase X.obj)
                 (Scheme.Modules.picardClass L.obj)) : D.A.obj (Opposite.op X)) ^ j)
 
 end AlgebraicGeometry

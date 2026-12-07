@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -11,6 +5,9 @@ public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.DerivedFun
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor
 public import ReasLib.CategoryTheory.Functor.Additive.Constant
 public import ReasLib.CategoryTheory.Monoidal.FunctorCategory
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.Tower
+public import ReasLib.Algebra.Homology.DerivedCategory.TensorProduct.Sequential.Basic
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
 
 /-!
 # Tensor Products and Sequential Derived Limits
@@ -91,5 +88,65 @@ noncomputable abbrev tensorLeft
   tensorLeftFactor K ⋙ functor A
 
 end
+
+section Modules
+
+variable {R : Type u} [CommRing R]
+
+/-- For modules, fixed-left tensoring evaluates to the tower of stagewise derived tensors.
+The isomorphism is between functors in the system variable, so it is natural in the system;
+its components are isomorphisms of towers, including all transition maps.  We state existence
+in `Prop` rather than select comparison data from an unproved existence statement. -/
+@[stacks 091K "stagewise tensor comparison, natural in the system"]
+theorem tensorLeftFactor_tower_comparison (K : DerivedCategory (ModuleCat R)) :
+    Nonempty
+      (tensorLeftFactor K ⋙ Stage.towerFunctor (ModuleCat R) ≅
+        Stage.towerFunctor (ModuleCat R) ⋙
+          (Functor.whiskeringRight ℕᵒᵖ (DerivedCategory (ModuleCat R))
+            (DerivedCategory (ModuleCat R))).obj
+              (DerivedCategory.DerivedTensor.Left.functor K)) := sorry
+
+/-- The fixed-right construction evaluates to fixed-right derived tensoring at each stage,
+naturally in its variable left argument. -/
+@[stacks 091J "fixed-right evaluation comparison"]
+theorem tensorRightFactor_evaluation_comparison
+    (E : DerivedCategory (SequentialInverseSystem (ModuleCat R))) (n : ℕ) :
+    Nonempty
+      (tensorRightFactor E ⋙ Stage.derivedEvaluation (ModuleCat R) n ≅
+        DerivedCategory.DerivedTensor.Right.functor
+          ((Stage.derivedEvaluation (ModuleCat R) n).obj E)) := sorry
+
+/-- Both fixed-factor constructions represent the same ordered tensor `Δ(K) ⊗ᴸ E`.
+This compares the two derivations without exchanging the tensor factors. -/
+@[stacks 091J "fixed-right and fixed-left tensor comparison"]
+theorem tensorRightFactor_tensorLeftFactor_comparison
+    (E : DerivedCategory (SequentialInverseSystem (ModuleCat R)))
+    (K : DerivedCategory (ModuleCat R)) :
+    Nonempty ((tensorRightFactor E).obj K ≅ (tensorLeftFactor K).obj E) := sorry
+
+/-- The fixed-right construction has the same stagewise tensor tower, with its transition
+maps, as the fixed-left construction used in the distinguished-triangle formulation. -/
+@[stacks 091J "fixed-right tower comparison"]
+theorem tensorRightFactor_tower_comparison
+    (E : DerivedCategory (SequentialInverseSystem (ModuleCat R)))
+    (K : DerivedCategory (ModuleCat R)) :
+    Nonempty
+      (Stage.tower ((tensorRightFactor E).obj K) ≅
+        Stage.tower E ⋙ DerivedCategory.DerivedTensor.Left.functor K) := by
+  obtain ⟨e⟩ := tensorRightFactor_tensorLeftFactor_comparison E K
+  obtain ⟨t⟩ := tensorLeftFactor_tower_comparison K
+  exact ⟨(Stage.towerFunctor (ModuleCat R)).mapIso e ≪≫ t.app E⟩
+
+/-- Taking derived inverse limits preserves the comparison of the two fixed-factor forms. -/
+@[stacks 091J, stacks 091K "comparison after derived inverse limit"]
+theorem tensorRight_tensorLeft_comparison
+    [HasDerivedFunctor (ModuleCat R)]
+    (E : DerivedCategory (SequentialInverseSystem (ModuleCat R)))
+    (K : DerivedCategory (ModuleCat R)) :
+    Nonempty ((tensorRight E).obj K ≅ (tensorLeft K).obj E) := by
+  obtain ⟨e⟩ := tensorRightFactor_tensorLeftFactor_comparison E K
+  exact ⟨(functor (ModuleCat R)).mapIso e⟩
+
+end Modules
 
 end CategoryTheory.DerivedLimit

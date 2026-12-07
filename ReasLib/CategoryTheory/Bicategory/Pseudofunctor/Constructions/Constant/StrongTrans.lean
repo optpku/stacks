@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Constructions.Constant.Basic
@@ -44,7 +38,10 @@ namespace Implementation
 private theorem constMap.naturality.naturality {X Y : B} (h : X ⟶ Y) :
     ∀ {a b : J} {k l : a ⟶ b} (η : k ⟶ l),
       (const J X).map₂ η ▷ h ≫ (λ_ h ≪≫ (ρ_ h).symm).hom =
-        (λ_ h ≪≫ (ρ_ h).symm).hom ≫ h ◁ (const J Y).map₂ η := sorry
+        (λ_ h ≪≫ (ρ_ h).symm).hom ≫ h ◁ (const J Y).map₂ η := by
+  intro a b k l η
+  simp
+  bicategory
 /- Proof strategy: unfold `const`; naturality of the left and right unitors rewrites both
 sides to the same composite. -/
 
@@ -52,7 +49,10 @@ sides to the same composite. -/
 private theorem constMap.naturality.id {X Y : B} (h : X ⟶ Y) :
     ∀ a : J,
       (λ_ h ≪≫ (ρ_ h).symm).hom ≫ h ◁ ((const J Y).mapId a).hom =
-        ((const J X).mapId a).hom ▷ h ≫ (λ_ h).hom ≫ (ρ_ h).inv := sorry
+        ((const J X).mapId a).hom ▷ h ≫ (λ_ h).hom ≫ (ρ_ h).inv := by
+  intro a
+  simp
+  bicategory
 /- Proof strategy: unfold `const`; expand the identity comparisons and apply the standard
 left-right unitor compatibility for `h`. -/
 
@@ -65,7 +65,10 @@ private theorem constMap.naturality.comp {X Y : B} (h : X ⟶ Y) :
           (const J X).map k ◁ (λ_ h ≪≫ (ρ_ h).symm).hom ≫
           (α_ ((const J X).map k) h ((const J Y).map l)).inv ≫
           (λ_ h ≪≫ (ρ_ h).symm).hom ▷ (const J Y).map l ≫
-          (α_ h ((const J Y).map k) ((const J Y).map l)).hom := sorry
+          (α_ h ((const J Y).map k) ((const J Y).map l)).hom := by
+  intro a b c k l
+  simp
+  bicategory
 /- Proof strategy: unfold `const`; all diagram arrows become identities, and the pentagon
 and triangle coherence equations identify the two composites. -/
 
@@ -84,14 +87,14 @@ def constMap {X Y : B} (h : X ⟶ Y) : const J X ⟶ const J Y where
 `1`-morphism. -/
 @[simp]
 theorem constMap.app {X Y : B} (h : X ⟶ Y) (a : J) :
-    (constMap J h).app a = h := sorry
+    (constMap J h).app a = h := by rfl
 
 /-- The naturality comparison of a pointwise map between constant pseudofunctors is the
 canonical composite of unitors. -/
 @[simp]
 theorem constMap.naturality {X Y : B} (h : X ⟶ Y)
     {a b : J} (f : a ⟶ b) :
-    (constMap J h).naturality f = λ_ h ≪≫ (ρ_ h).symm := sorry
+    (constMap J h).naturality f = λ_ h ≪≫ (ρ_ h).symm := by rfl
 
 namespace Implementation
 
@@ -100,7 +103,10 @@ variable (J) in
 private theorem constMap₂.naturality {X Y : B} {h k : X ⟶ Y} (η : h ⟶ k) :
     ∀ {a b : J} (l : a ⟶ b),
       (const J X).map l ◁ η ≫ ((constMap J k).naturality l).hom =
-        ((constMap J h).naturality l).hom ≫ η ▷ (const J Y).map l := sorry
+        ((constMap J h).naturality l).hom ≫ η ▷ (const J Y).map l := by
+  intro a b l
+  simp
+  bicategory
 /- Proof strategy: unfold `constMap` and `const`; use naturality of `η` with both unitors,
 then normalize whiskering by bicategory coherence. -/
 
@@ -117,12 +123,14 @@ def constMap₂ {X Y : B} {h k : X ⟶ Y} (η : h ⟶ k) :
 `2`-morphism. -/
 @[simp]
 theorem constMap₂.app {X Y : B} {h k : X ⟶ Y} (η : h ⟶ k) (a : J) :
-    (constMap₂ J η).as.app a = η := sorry
+    (constMap₂ J η).as.app a = η := by rfl
 
 variable (J) in
 /-- Pointwise constant modifications preserve identity `2`-morphisms. -/
 theorem constMap₂.id {X Y : B} (h : X ⟶ Y) :
-    constMap₂ J (𝟙 h) = 𝟙 (constMap J h) := sorry
+    constMap₂ J (𝟙 h) = 𝟙 (constMap J h) := by
+  ext a
+  rfl
 /- Proof strategy: apply modification extensionality; each component is the identity
 `2`-morphism by definition. -/
 
@@ -130,7 +138,9 @@ variable (J) in
 /-- Pointwise constant modifications preserve vertical composition. -/
 theorem constMap₂.comp {X Y : B} {h k l : X ⟶ Y}
     (η : h ⟶ k) (θ : k ⟶ l) :
-    constMap₂ J (η ≫ θ) = constMap₂ J η ≫ constMap₂ J θ := sorry
+    constMap₂ J (η ≫ θ) = constMap₂ J η ≫ constMap₂ J θ := by
+  ext a
+  rfl
 /- Proof strategy: apply modification extensionality; componentwise both sides are `η ≫ θ`. -/
 
 variable (J) in
@@ -146,13 +156,13 @@ variable (J) in
 /-- The object action of the hom functor for varying constant diagrams is `constMap`. -/
 @[simp]
 theorem constMapFunctor.obj {X Y : B} (h : X ⟶ Y) :
-    (constMapFunctor J X Y).obj h = constMap J h := sorry
+    (constMapFunctor J X Y).obj h = constMap J h := by rfl
 
 variable (J) in
 /-- The morphism action of the hom functor for varying constant diagrams is `constMap₂`. -/
 @[simp]
 theorem constMapFunctor.map {X Y : B} {h k : X ⟶ Y} (η : h ⟶ k) :
-    (constMapFunctor J X Y).map η = constMap₂ J η := sorry
+    (constMapFunctor J X Y).map η = constMap₂ J η := by rfl
 
 end ConstantStrongTransImplementation
 

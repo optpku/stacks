@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor.ChangeOfRings
@@ -68,6 +62,36 @@ noncomputable def compIso
     Functor.isoWhiskerLeft (Ext σ)
       (Functor.isoWhiskerRight
         (ModuleCat.DerivedExtension.Tensor.FixedRight.comparisonIso τ N)
+        (DTP K)) ≪≫
+    Functor.isoWhiskerLeft (Ext σ)
+      (Functor.associator (Ext τ) (DTP ((Ext τ).obj N)) (DTP K)) ≪≫
+    (Functor.associator (Ext σ) (Ext τ)
+      (DTP ((Ext τ).obj N) ⋙ DTP K)).symm ≪≫
+    Functor.isoWhiskerRight
+      (ModuleCat.DerivedExtension.Composition.iso σ τ)
+      (DTP ((Ext τ).obj N) ⋙ DTP K) ≪≫
+    Functor.isoWhiskerLeft (Ext (τ.comp σ))
+      (CategoryTheory.DerivedCategory.DerivedTensor.Right.tensorAssoc T
+        ((Ext τ).obj N) K)
+
+/-- Three-ring composition using the middle scalar extension witness explicitly. -/
+noncomputable def compIsoOfWitness
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat C))
+    (σ : A →+* B) (τ : B →+* C)
+    (w :
+      (Functor.Homotopy.toDerived (ModuleCat.extendScalars.{u, u, u} τ)).HasLeftDerivedFunctor
+        (HomotopyCategory.quasiIso (ModuleCat.{u} B) (ComplexShape.up ℤ)))
+    [Small.{u} B]
+    (N : DerivedCategory (ModuleCat B)) (K : DerivedCategory (ModuleCat C)) :
+    CategoryTheory.derivedTensorChangeOfRings σ N ⋙
+        CategoryTheory.derivedTensorChangeOfRings τ K ≅
+      CategoryTheory.derivedTensorChangeOfRings (τ.comp σ) (rightFactor τ N K) :=
+  Functor.associator (Ext σ) (DTP N) (Ext τ ⋙ DTP K) ≪≫
+    Functor.isoWhiskerLeft (Ext σ)
+      (Functor.associator (DTP N) (Ext τ) (DTP K)).symm ≪≫
+    Functor.isoWhiskerLeft (Ext σ)
+      (Functor.isoWhiskerRight
+        (ModuleCat.DerivedExtension.Tensor.FixedRight.comparisonIsoOfWitness τ w N)
         (DTP K)) ≪≫
     Functor.isoWhiskerLeft (Ext σ)
       (Functor.associator (Ext τ) (DTP ((Ext τ).obj N)) (DTP K)) ≪≫

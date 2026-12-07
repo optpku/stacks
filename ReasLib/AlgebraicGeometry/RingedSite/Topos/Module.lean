@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
@@ -64,7 +58,10 @@ noncomputable def modulePushforward (f : ToposHom X Y) :
 /-- Module direct image along an arbitrary morphism of ringed topoi is additive. -/
 @[stacks 03D6 "additivity of ringed-topos module direct image"]
 theorem modulePushforward_additive (f : ToposHom X Y) :
-    f.modulePushforward.Additive := sorry
+    f.modulePushforward.Additive := by
+  letI := f.toTopos.moduleDirectImage_additive X.structureSheaf
+  unfold modulePushforward
+  infer_instance
 
 namespace ModulePullback
 

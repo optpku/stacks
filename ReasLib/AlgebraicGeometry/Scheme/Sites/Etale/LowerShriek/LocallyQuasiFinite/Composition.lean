@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Subobject.FactorThru
@@ -478,6 +472,10 @@ private theorem lowerShriekComp_stalk_pullback
 
 /-- The mixed composition comparison is invertible, as detected by geometric stalks. -/
 instance lowerShriekComp_isIso : IsIso (lowerShriekComp f' g) := by
+  letI : LocallySmall.{u} Y.Etale := locallySmall_self _
+  letI : Y.smallEtaleTopology.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{u}) :=
+    @hasSheafCompose_of_preservesLimitsOfSize _ _ _ _ _ _ Y.smallEtaleTopology
+      (CategoryTheory.forget AddCommGrpCat.{u}) AddCommGrpCat.adj.rightAdjoint_preservesLimits
   have component (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
       IsIso ((lowerShriekComp f' g).app F) := by
     let s (y : Y) : Spec (.of (AlgebraicClosure (Y.residueField y))) ⟶ Y :=

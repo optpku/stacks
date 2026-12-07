@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -54,7 +48,12 @@ theorem forallLocallyOfFinitePresentation_iff :
     forallLocallyOfFinitePresentation f ↔
       ∀ (Z P : AlgebraicSpace S) (g : Z ⟶ Y) [LocallyOfFinitePresentation g]
         (pZ : P ⟶ Z) (pX : P ⟶ X),
-        IsPullback pZ pX g f → Closed pZ := sorry
+        IsPullback pZ pX g f → Closed pZ := by
+  constructor
+  · intro h Z P g _ pZ pX sq
+    exact h sq
+  · intro h Z P g _ pZ pX sq
+    exact h Z P g pZ pX sq
 
 namespace forallLocallyOfFinitePresentation
 
@@ -63,19 +62,20 @@ namespace forallLocallyOfFinitePresentation
 theorem of (h : ∀ {Z P : AlgebraicSpace S} {g : Z ⟶ Y}
     [LocallyOfFinitePresentation g] {pZ : P ⟶ Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → Closed pZ) :
-    forallLocallyOfFinitePresentation f := sorry
+    forallLocallyOfFinitePresentation f := h
 
 /-- Under `forallLocallyOfFinitePresentation f`, the test-leg of any
 locally-of-finite-presentation pullback of `f` is closed. -/
 theorem spec (h : forallLocallyOfFinitePresentation f) {Z P : AlgebraicSpace S}
     {g : Z ⟶ Y} [LocallyOfFinitePresentation g] {pZ : P ⟶ Z} {pX : P ⟶ X}
-    (sq : IsPullback pZ pX g f) : Closed pZ := sorry
+    (sq : IsPullback pZ pX g f) : Closed pZ := h sq
 
 /-- The chosen base-change projection `pullback.snd f g` is closed whenever
 `g` is locally of finite presentation. -/
 theorem pullback_snd (h : forallLocallyOfFinitePresentation f)
     {Z : AlgebraicSpace S} (g : Z ⟶ Y) [LocallyOfFinitePresentation g]
-    [HasPullback f g] : Closed (pullback.snd f g) := sorry
+    [HasPullback f g] : Closed (pullback.snd f g) := by
+  exact h (IsPullback.of_hasPullback f g).flip
 
 end forallLocallyOfFinitePresentation
 
@@ -97,7 +97,12 @@ theorem existsEtaleAffineSpace_iff : existsEtaleAffineSpace f ↔
         ∀ (n : ℕ) (P : AlgebraicSpace S)
           (pA : P ⟶ ofOver (affineSpaceOver V n)) (pX : P ⟶ X),
           IsPullback pA pX (ofOverMap (affineSpaceOver.proj V n) ≫ ψ) f →
-            Closed pA := sorry
+            Closed pA := by
+  constructor
+  · rintro ⟨V, ψ, hE, hS, h⟩
+    exact ⟨V, ψ, hE, hS, fun n P pA pX sq => h n sq⟩
+  · rintro ⟨V, ψ, hE, hS, h⟩
+    exact ⟨V, ψ, hE, hS, fun n {P} {pA} {pX} sq => h n P pA pX sq⟩
 
 namespace existsEtaleAffineSpace
 
@@ -108,7 +113,7 @@ theorem of {V : Over S} (ψ : ofOver V ⟶ Y) [Etale ψ] [Surjective ψ]
       {pA : P ⟶ ofOver (affineSpaceOver V n)} {pX : P ⟶ X},
       IsPullback pA pX (ofOverMap (affineSpaceOver.proj V n) ≫ ψ) f →
         Closed pA) :
-    existsEtaleAffineSpace f := sorry
+    existsEtaleAffineSpace f := ⟨V, ψ, inferInstance, inferInstance, h⟩
 
 /-- `existsEtaleAffineSpace f` supplies a surjective étale scheme atlas of `Y`
 along which affine-space products of pullbacks of `f` are closed. -/
@@ -118,7 +123,7 @@ theorem spec (h : existsEtaleAffineSpace f) :
         ∀ (n : ℕ) {P : AlgebraicSpace S}
           {pA : P ⟶ ofOver (affineSpaceOver V n)} {pX : P ⟶ X},
           IsPullback pA pX (ofOverMap (affineSpaceOver.proj V n) ≫ ψ) f →
-            Closed pA := sorry
+            Closed pA := h
 
 end existsEtaleAffineSpace
 
@@ -142,13 +147,13 @@ theorem tfae_quasiCompact :
 base change along a morphism locally of finite presentation has closed
 projection on points. -/
 theorem iff_forallLocallyOfFinitePresentation :
-    UniversallyClosed f ↔ Closed.forallLocallyOfFinitePresentation f := sorry
+    UniversallyClosed f ↔ Closed.forallLocallyOfFinitePresentation f := (tfae_quasiCompact f).out 0 1
 
 /-- A quasi-compact morphism of algebraic spaces is universally closed iff some
 surjective étale scheme atlas of the target has closed affine-space product
 projections. -/
 theorem iff_existsEtaleAffineSpace :
-    UniversallyClosed f ↔ Closed.existsEtaleAffineSpace f := sorry
+    UniversallyClosed f ↔ Closed.existsEtaleAffineSpace f := (tfae_quasiCompact f).out 0 2
 
 end UniversallyClosed
 

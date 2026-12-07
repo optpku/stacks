@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -50,34 +44,43 @@ noncomputable abbrev kernel (A : CategoryTheory.Over (CommAlgCat.of R T)) : Idea
 /-- A morphism over the target preserves structural maps to that target. -/
 @[stacks 04GV "target-map naturality for over-object morphisms"]
 theorem map_comp {A B : CategoryTheory.Over (CommAlgCat.of R T)} (f : A ⟶ B) :
-    (map B).comp (hom f) = map A := sorry
+    (map B).comp (hom f) = map A :=
+  congrArg (fun g : A.left ⟶ CommAlgCat.of R T => g.hom.toRingHom) f.w
 
 /-- The kernel selected by the target map contracts along an over-object morphism. -/
 @[stacks 04GV "kernel contraction for over-object morphisms"]
 theorem kernel_comap {A B : CategoryTheory.Over (CommAlgCat.of R T)} (f : A ⟶ B) :
-    kernel A = Ideal.comap (hom f) (kernel B) := sorry
+    kernel A = Ideal.comap (hom f) (kernel B) := by
+  ext a
+  change map A a = 0 ↔ ((map B).comp (hom f)) a = 0
+  rw [map_comp]
 
 /-- The kernel of a structural map to a domain is prime. -/
 @[stacks 04GV "primality of an over-object target kernel"]
 instance kernel_isPrime [IsDomain T] (A : CategoryTheory.Over (CommAlgCat.of R T)) :
-    (kernel A).IsPrime := sorry
+    (kernel A).IsPrime := RingHom.ker_isPrime (map A)
 
 /-- The structural target map restricts to the fixed algebra map on the base ring. -/
 @[stacks 04GV "base compatibility of an over-object target map"]
 theorem map_comp_algebraMap (A : CategoryTheory.Over (CommAlgCat.of R T)) :
-    (map A).comp (algebraMap R A.left) = algebraMap R T := sorry
+    (map A).comp (algebraMap R A.left) = algebraMap R T :=
+  RingHom.ext A.hom.hom.commutes
 
 /-- The target kernel contracts to the kernel of the fixed base-to-target map. -/
 @[stacks 04GV "base-kernel contraction for an over-object target"]
 theorem kernel_comap_algebraMap (A : CategoryTheory.Over (CommAlgCat.of R T)) :
     RingHom.ker (algebraMap R T) =
-      Ideal.comap (algebraMap R A.left) (kernel A) := sorry
+      Ideal.comap (algebraMap R A.left) (kernel A) := by
+  ext r
+  change algebraMap R T r = 0 ↔ ((map A).comp (algebraMap R A.left)) r = 0
+  rw [map_comp_algebraMap]
 
 /-- An explicit base kernel identifies the corresponding contraction to the target kernel. -/
 @[stacks 04GV "base-prime contraction for an over-object target"]
 theorem baseComap {p : Ideal R} [p.IsPrime]
     (hbase : RingHom.ker (algebraMap R T) = p)
     (A : CategoryTheory.Over (CommAlgCat.of R T)) :
-    p = Ideal.comap (algebraMap R A.left) (kernel A) := sorry
+    p = Ideal.comap (algebraMap R A.left) (kernel A) :=
+  hbase.symm.trans (kernel_comap_algebraMap A)
 
 end CommAlgCat.Over.Target

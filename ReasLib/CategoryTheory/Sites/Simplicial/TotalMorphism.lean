@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Mates
+public import ReasLib.CategoryTheory.Sites.Grothendieck.SimplicialTotalMorphism
 public import ReasLib.CategoryTheory.Sites.Topos.Composition
 public import ReasLib.CategoryTheory.Sites.Simplicial.Morphism
 public import ReasLib.CategoryTheory.Sites.Simplicial.Stage
@@ -55,24 +49,42 @@ def totalFunctor : totalSite C' ⥤ totalSite C :=
 theorem totalFunctor_obj (n : SimplexCategory) (U : C'.obj n) :
     (totalFunctor α).obj (ofObj C' n U) =
       ofObj C n ((α.app n).toFunctor.obj U) :=
-  sorry
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- `v_total` intertwines the degree-`n` inclusions on morphisms. -/
 theorem totalFunctor_map_ofStage {n : SimplexCategory} {X Y : C'.obj n} (f : X ⟶ Y) :
     (totalFunctor α).map ((ofStage C' n).map f) =
-      (ofStage C n).map ((α.app n).toFunctor.map f) :=
-  sorry
+      (ofStage C n).map ((α.app n).toFunctor.map f) := by
+  apply Quiver.Hom.unop_inj
+  change (Grothendieck.map (Functor.whiskerRight α Cat.opFunctor)).map
+      (ofStageMap C' n f).unop = (ofStageMap C n ((α.app n).toFunctor.map f)).unop
+  rw [ofStageMap_unop, ofStageMap_unop]
+  simpa [Grothendieck.ιCompMap] using
+    (Grothendieck.ιCompMap (Functor.whiskerRight α Cat.opFunctor) n).hom.naturality f.op
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The degree-`n` inclusion of `C'` followed by `v_total` is the component functor followed by
 the degree-`n` inclusion of `C`. -/
 def totalFunctor_comp_ofStage (n : SimplexCategory) :
     ofStage C' n ⋙ totalFunctor α ≅ (α.app n).toFunctor ⋙ ofStage C n :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun {X Y} f => by
+    change (totalFunctor α).map ((ofStage C' n).map f) ≫ 𝟙 _ =
+      𝟙 _ ≫ (ofStage C n).map ((α.app n).toFunctor.map f)
+    simp only [Category.comp_id, Category.id_comp]
+    apply Quiver.Hom.unop_inj
+    change (Grothendieck.map (Functor.whiskerRight α Cat.opFunctor)).map
+        (ofStageMap C' n f).unop = (ofStageMap C n ((α.app n).toFunctor.map f)).unop
+    rw [ofStageMap_unop, ofStageMap_unop]
+    simpa [Grothendieck.ιCompMap] using
+      (Grothendieck.ιCompMap (Functor.whiskerRight α Cat.opFunctor) n).hom.naturality f.op)
 
 /-- `totalFunctor_comp_ofStage` is the identity on objects. -/
 theorem totalFunctor_comp_ofStage_hom_app (n : SimplexCategory) (U : C'.obj n) :
     (totalFunctor_comp_ofStage α n).hom.app U = 𝟙 _ :=
-  sorry
+  rfl
 
 variable [HasWeakSheafify (topology C J) (Type w)]
 variable [HasWeakSheafify (topology C' J') (Type w)]
@@ -106,13 +118,13 @@ def total : MorphismOfTopoiIn (topology C' J') (topology C J) :=
 theorem total_inverseImage :
     (total J J' α).inverseImage =
       (totalFunctor α).sheafPullback (Type w) (topology C' J') (topology C J) :=
-  sorry
+  rfl
 
 /-- Direct image of `total` is continuous sheaf pushforward along `v_total`. -/
 theorem total_pushforward :
     (total J J' α).pushforward =
       (totalFunctor α).sheafPushforwardContinuous (Type w) (topology C' J') (topology C J) :=
-  sorry
+  rfl
 
 /-- The composite `ofStage C' n ⋙ v_total` is continuous. -/
 instance instTotalFunctorCompOfStageIsContinuous (n : SimplexCategory) :
@@ -132,10 +144,9 @@ instance instComponentCompOfStageIsContinuous (n : SimplexCategory) :
 def restrict_pushforward_stageRestrict (n : SimplexCategory) :
     (total J J' α).pushforward ⋙ stageRestrict C' J' (Type w) n ≅
       stageRestrict C J (Type w) n ⋙ (topos J J' α n).pushforward :=
-  Functor.sheafPushforwardContinuousComp' (totalFunctor_comp_ofStage α n) (Type w)
-      (J' n).toGrothendieck (topology C' J') (topology C J) ≪≫
-    (Functor.sheafPushforwardContinuousComp ((α.app n).toFunctor) (ofStage C n) (Type w)
-      (J' n).toGrothendieck (J n).toGrothendieck (topology C J)).symm
+  Functor.TotalSiteRightKan.continuousSquare (ofStage C n) (ofStage C' n)
+    (α.app n).toFunctor (totalFunctor α) (totalFunctor_comp_ofStage α n).symm
+    (J n).toGrothendieck (topology C J) (J' n).toGrothendieck (topology C' J')
 
 /-- The mixed identity `(g'_n)⁻¹ ∘ h_total,* ≅ h_n,* ∘ g_n⁻¹`, obtained by transporting
 `restrict_pushforward_stageRestrict` along `g_n⁻¹ ≅ stageRestrict`. -/
@@ -155,16 +166,443 @@ def inverseImage_comp_stageRestrict_mate (n : SimplexCategory) :
   (mateEquiv (total J J' α).adjunction (topos J J' α n).adjunction).symm
     (restrict_pushforward_stageRestrict J J' α n).hom
 
-/-- The mate of the mixed identity along `h_total` and `h_n` is invertible. -/
-instance inverseImage_comp_stageRestrict_mate_isIso (n : SimplexCategory) :
-    IsIso (inverseImage_comp_stageRestrict_mate J J' α n) :=
-  sorry
+section StageRightKan
 
-/-- Inverse-image form of the degree-`n` square after replacing `g_n⁻¹` by `stageRestrict`. -/
+omit instC instC' hα
+omit [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C.obj m)ᵒᵖ ⥤ Type w),
+    ((C.map φ).toFunctor).op.HasLeftKanExtension P]
+  [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C'.obj m)ᵒᵖ ⥤ Type w),
+    ((C'.map φ).toFunctor).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), ((α.app n).toFunctor).op.HasLeftKanExtension P]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P]
+  [∀ P : (totalSite C')ᵒᵖ ⥤ Type w, (totalFunctor α).op.HasLeftKanExtension P]
+
+variable (n : SimplexCategory) (P : (C.obj n)ᵒᵖ ⥤ Type w)
+
+/-- Presheaf Beck–Chevalley comparison of the actual stage/total square,
+using the same owner as the fiberwise presentation. -/
+def stageRightKanComparison :
+    (ofStage C n).op.ran ⋙
+        (Functor.whiskeringLeft _ _ (Type w)).obj (totalFunctor α).op ⟶
+      (Functor.whiskeringLeft _ _ (Type w)).obj (α.app n).toFunctor.op ⋙
+        (ofStage C' n).op.ran :=
+  Functor.TotalSiteRightKan.comparison (ofStage C n).op (ofStage C' n).op
+    (α.app n).toFunctor.op (totalFunctor α).op
+    (NatIso.op (totalFunctor_comp_ofStage α n).symm).hom
+
+/-- Restrict the stage right-Kan cone along the component of `α`. -/
+def stageRightKanForwardLeg (X : (totalSite C')ᵒᵖ)
+    (c : StructuredArrow X (ofStage C' n).op) :
+    ((ofStage C n).op.ran.obj P).obj ((totalFunctor α).op.obj X) ⟶
+      P.obj ((α.app n).toFunctor.op.obj c.right) :=
+  ((ofStage C n).op.ran.obj P).map ((totalFunctor α).op.map c.hom) ≫
+    ((ofStage C n).op.ranCounit.app P).app ((α.app n).toFunctor.op.obj c.right)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The restricted right-Kan legs form a cone. -/
+theorem stageRightKanForwardLeg_naturality (X : (totalSite C')ᵒᵖ)
+    {c d : StructuredArrow X (ofStage C' n).op} (f : c ⟶ d) :
+    stageRightKanForwardLeg α n P X c ≫ P.map ((α.app n).toFunctor.op.map f.right) =
+      stageRightKanForwardLeg α n P X d := by
+  have h := (totalFunctor_comp_ofStage α n).hom.naturality f.right.unop
+  change (totalFunctor α).map ((ofStage C' n).map f.right.unop) ≫ 𝟙 _ =
+    𝟙 _ ≫ (ofStage C n).map ((α.app n).toFunctor.map f.right.unop) at h
+  simp only [Category.comp_id, Category.id_comp] at h
+  have hop := congrArg Quiver.Hom.op h
+  change (totalFunctor α).op.map ((ofStage C' n).op.map f.right) =
+    (ofStage C n).op.map ((α.app n).toFunctor.op.map f.right) at hop
+  have hc := ((ofStage C n).op.ranCounit.app P).naturality
+    ((α.app n).toFunctor.op.map f.right)
+  change ((ofStage C n).op.ran.obj P).map
+        ((ofStage C n).op.map ((α.app n).toFunctor.op.map f.right)) ≫
+      ((ofStage C n).op.ranCounit.app P).app ((α.app n).toFunctor.op.obj d.right) =
+    ((ofStage C n).op.ranCounit.app P).app ((α.app n).toFunctor.op.obj c.right) ≫
+      P.map ((α.app n).toFunctor.op.map f.right) at hc
+  dsimp only [stageRightKanForwardLeg]
+  rw [Category.assoc, ← hc]
+  change ((ofStage C n).op.ran.obj P).map ((totalFunctor α).op.map c.hom) ≫
+      (((ofStage C n).op.ran.obj P).map
+        ((ofStage C n).op.map ((α.app n).toFunctor.op.map f.right)) ≫ _) = _
+  rw [← hop, ← Category.assoc, ← Functor.map_comp, ← Functor.map_comp,
+    StructuredArrow.w]
+
+/-- The right-Kan cone obtained by restriction along `α`. -/
+def stageRightKanForwardCone (X : (totalSite C')ᵒᵖ) :
+    Cone (StructuredArrow.proj X (ofStage C' n).op ⋙ (α.app n).toFunctor.op ⋙ P) where
+  pt := ((ofStage C n).op.ran.obj P).obj ((totalFunctor α).op.obj X)
+  π :=
+    { app := stageRightKanForwardLeg α n P X
+      naturality := fun c d f => by
+        change 𝟙 _ ≫ stageRightKanForwardLeg α n P X d =
+          stageRightKanForwardLeg α n P X c ≫ P.map ((α.app n).toFunctor.op.map f.right)
+        rw [Category.id_comp]
+        exact (stageRightKanForwardLeg_naturality α n P X f).symm }
+
+/-- The forward component between the actual right adjoints, obtained by a limit lift. -/
+def stageRightKanForward (X : (totalSite C')ᵒᵖ) :
+    ((ofStage C n).op.ran.obj P).obj ((totalFunctor α).op.obj X) ⟶
+      ((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P)).obj X :=
+  ((ofStage C' n).op.isPointwiseRightKanExtensionRanCounit
+    ((α.app n).toFunctor.op ⋙ P) X).lift (stageRightKanForwardCone α n P X)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The shared comparison computes to the existing pointwise cone lift. -/
+theorem stageRightKanComparison_app (X : (totalSite C')ᵒᵖ) :
+    ((stageRightKanComparison α n).app P).app X = stageRightKanForward α n P X := by
+  apply ((ofStage C' n).op.isPointwiseRightKanExtensionRanCounit
+    ((α.app n).toFunctor.op ⋙ P) X).hom_ext
+  intro c
+  rw [stageRightKanForward, IsLimit.fac]
+  have h := Functor.TotalSiteRightKan.comparison_fac (ofStage C n).op (ofStage C' n).op
+    (α.app n).toFunctor.op (totalFunctor α).op
+    (NatIso.op (totalFunctor_comp_ofStage α n).symm).hom P X c
+  have he : (NatIso.op (totalFunctor_comp_ofStage α n).symm).hom.app c.right = 𝟙 _ := rfl
+  rw [he] at h
+  exact h.trans (congrArg (fun k => ((ofStage C n).op.ran.obj P).map k ≫
+    ((ofStage C n).op.ranCounit.app P).app ((α.app n).toFunctor.op.obj c.right))
+      (Category.comp_id ((totalFunctor α).op.map c.hom)))
+
+variable (X : (totalSite C')ᵒᵖ)
+
+open StageRightKan
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Transport each product factor by the naturality equality of `α`. -/
+def stageRightKanProductIso : (productCone C n P ((totalFunctor α).op.obj X)).pt ≅
+    (productCone C' n ((α.app n).toFunctor.op ⋙ P) X).pt where
+  hom := ↾fun x b => P.map ((Cat.Hom.toNatIso (eqToIso (α.naturality b))).hom.app
+    (obj X.unop)).op (x b)
+  inv := ↾fun x b => P.map ((Cat.Hom.toNatIso (eqToIso (α.naturality b))).inv.app
+    (obj X.unop)).op (x b)
+  hom_inv_id := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    funext b
+    change (P.map _ ≫ P.map _) (x b) = x b
+    rw [← P.map_comp, ← op_comp, Iso.inv_hom_id_app, op_id]
+    erw [P.map_id]
+    rfl
+  inv_hom_id := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    funext b
+    change (P.map _ ≫ P.map _) (x b) = x b
+    rw [← P.map_comp, ← op_comp, Iso.hom_inv_id_app, op_id]
+    erw [P.map_id]
+    rfl
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The transported coordinate is the cone leg at the image of the identity-fiber arrow. -/
+theorem stageRightKanProductCone_mappedIndex (x : (productCone C n P ((totalFunctor α).op.obj X)).pt)
+    (b : degree X.unop ⟶ n) :
+    (productCone C n P ((totalFunctor α).op.obj X)).π.app
+      (StructuredArrow.mk ((totalFunctor α).op.map
+        (homMk b (𝟙 _) : ofObj C' n ((C'.map b).toFunctor.obj (obj X.unop)) ⟶ X.unop).op)) x =
+      P.map ((Cat.Hom.toNatIso (eqToIso (α.naturality b))).hom.app (obj X.unop)).op (x b) := by
+  simp [productCone, commaEquiv, StageRightKan.cone, totalFunctor, homMk,
+    Grothendieck.map, Cat.opFunctor, Cat.Hom.toNatIso, CategoryTheory.Functor.map_id,
+    ofObj, obj, degree]
+/-- Both directions are products of the specified naturality isomorphisms and Kan cone maps. -/
+def stageRightKanObjectIso : ((ofStage C n).op.ran.obj P).obj ((totalFunctor α).op.obj X) ≅
+    ((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P)).obj X :=
+  ranProductIso C n P ((totalFunctor α).op.obj X) ≪≫
+    stageRightKanProductIso α n P X ≪≫ (ranProductIso C' n ((α.app n).toFunctor.op ⋙ P) X).symm
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit object isomorphism has the original cone lift as its forward map. -/
+theorem stageRightKanForward_eq_objectIso_hom :
+    stageRightKanForward α n P X = (stageRightKanObjectIso α n P X).hom := by
+  apply (cancel_mono (ranProductIso C' n ((α.app n).toFunctor.op ⋙ P) X).hom).mp
+  simp only [stageRightKanObjectIso, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
+  apply ConcreteCategory.hom_ext
+  intro x
+  funext b
+  change (ranProductIso C' n ((α.app n).toFunctor.op ⋙ P) X).hom
+      (stageRightKanForward α n P X x) b =
+    P.map ((Cat.Hom.toNatIso (eqToIso (α.naturality b))).hom.app (obj X.unop)).op
+      ((ranProductIso C n P ((totalFunctor α).op.obj X)).hom x b)
+  rw [ranProductIso_hom_apply]
+  let c : StructuredArrow X (ofStage C' n).op :=
+    StructuredArrow.mk ((homMk b (𝟙 _) :
+      ofObj C' n ((C'.map b).toFunctor.obj (obj X.unop)) ⟶ X.unop).op)
+  have hfac := ((ofStage C' n).op.isPointwiseRightKanExtensionRanCounit
+    ((α.app n).toFunctor.op ⋙ P) X).fac (stageRightKanForwardCone α n P X) c
+  change stageRightKanForward α n P X ≫
+      (((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P)).map c.hom ≫
+        ((ofStage C' n).op.ranCounit.app ((α.app n).toFunctor.op ⋙ P)).app c.right) =
+    stageRightKanForwardLeg α n P X c at hfac
+  change (stageRightKanForward α n P X ≫
+      (((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P)).map c.hom ≫
+        ((ofStage C' n).op.ranCounit.app ((α.app n).toFunctor.op ⋙ P)).app c.right)) x = _
+  rw [hfac]
+  have hs := IsLimit.conePointUniqueUpToIso_hom_comp
+    ((ofStage C n).op.isPointwiseRightKanExtensionRanCounit P ((totalFunctor α).op.obj X))
+    (productIsLimit C n P ((totalFunctor α).op.obj X))
+    (StructuredArrow.mk ((totalFunctor α).op.map c.hom))
+  exact (ConcreteCategory.congr_hom hs x).symm.trans
+    (stageRightKanProductCone_mappedIndex α n P X ((ranProductIso C n P ((totalFunctor α).op.obj X)).hom x) b)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The shared comparison is invertible for this actual stage square.
+The inverse is the displayed product transport, not an inverse chosen from `IsIso`. -/
+def stageRightKanComparisonIso :
+    (ofStage C n).op.ran ⋙
+        (Functor.whiskeringLeft _ _ (Type w)).obj (totalFunctor α).op ≅
+      (Functor.whiskeringLeft _ _ (Type w)).obj (α.app n).toFunctor.op ⋙
+        (ofStage C' n).op.ran :=
+  NatIso.ofComponents
+    (fun P => NatIso.ofComponents (fun X => stageRightKanObjectIso α n P X)
+      (fun {X Y} a => by
+        rw [← stageRightKanForward_eq_objectIso_hom,
+          ← stageRightKanForward_eq_objectIso_hom,
+          ← stageRightKanComparison_app, ← stageRightKanComparison_app]
+        exact ((stageRightKanComparison α n).app P).naturality a))
+    (fun {P Q} η => by
+      apply NatTrans.ext
+      funext X
+      have h := congrArg (fun k => k.app X) ((stageRightKanComparison α n).naturality η)
+      simpa only [NatTrans.comp_app, NatIso.ofComponents_hom_app, stageRightKanComparison_app,
+        stageRightKanForward_eq_objectIso_hom] using h)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The isomorphism retains precisely the canonical Beck–Chevalley forward map. -/
+theorem stageRightKanComparisonIso_hom :
+    (stageRightKanComparisonIso α n).hom = stageRightKanComparison α n := by
+  apply NatTrans.ext
+  funext P
+  apply NatTrans.ext
+  funext X
+  exact ((stageRightKanComparison_app α n P X).trans
+    (stageRightKanForward_eq_objectIso_hom α n P X)).symm
+
+end StageRightKan
+
+/-- The right-adjoint comparison is the mate along the two stage restrictions. -/
+def stageRestrict_rightAdjoint_mate (n : SimplexCategory) :
+    (ofStage C n).sheafPushforwardCocontinuous (Type w) (J n).toGrothendieck
+        (topology C J) ⋙ (total J J' α).pushforward ⟶
+      (topos J J' α n).pushforward ⋙
+        (ofStage C' n).sheafPushforwardCocontinuous (Type w) (J' n).toGrothendieck
+          (topology C' J') :=
+  mateEquiv
+    ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+      (J n).toGrothendieck (topology C J))
+    ((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+      (J' n).toGrothendieck (topology C' J'))
+    (restrict_pushforward_stageRestrict J J' α n).hom
+
+omit [HasWeakSheafify (topology C' J') (Type w)]
+  [HasSheafify (topology C J) (Type w)]
+  [HasSheafify (topology C' J') (Type w)]
+  [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
+  [∀ n, HasSheafify (J' n).toGrothendieck (Type w)]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P] in
+/-- The continuous pushforward comparison is the identity on sections. -/
+theorem restrict_pushforward_stageRestrict_hom_app_app (n : SimplexCategory)
+    (P : Sheaf (topology C J) (Type w)) (V : (C'.obj n)ᵒᵖ) :
+    (((restrict_pushforward_stageRestrict J J' α n).hom.app P).hom.app V) = 𝟙 _ := by
+  change P.obj.map (𝟙 _) = 𝟙 _
+  exact P.obj.map_id _
+
+omit [HasWeakSheafify (topology C' J') (Type w)]
+  [HasSheafify (topology C J) (Type w)]
+  [HasSheafify (topology C' J') (Type w)]
+  [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
+  [∀ n, HasSheafify (J' n).toGrothendieck (Type w)]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P] in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The canonical mate agrees with the specified pointwise cone lift. -/
+theorem stageRestrict_rightAdjoint_mate_app (n : SimplexCategory)
+    (P : Sheaf (J n).toGrothendieck (Type w)) (X : (totalSite C')ᵒᵖ) :
+    ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.app X =
+      stageRightKanForward α n P.obj X := by
+  apply ((ofStage C' n).op.isPointwiseRightKanExtensionRanCounit
+    ((α.app n).toFunctor.op ⋙ P.obj) X).hom_ext
+  intro c
+  unfold stageRightKanForward
+  rw [IsLimit.fac]
+  change ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.app X ≫
+      (((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P.obj)).map c.hom ≫
+        ((ofStage C' n).op.ranCounit.app ((α.app n).toFunctor.op ⋙ P.obj)).app c.right) =
+    stageRightKanForwardLeg α n P.obj X c
+  have hn := ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.naturality c.hom
+  change ((ofStage C n).op.ran.obj P.obj).map ((totalFunctor α).op.map c.hom) ≫
+      ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.app
+        ((ofStage C' n).op.obj c.right) =
+    ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.app X ≫
+      ((ofStage C' n).op.ran.obj ((α.app n).toFunctor.op ⋙ P.obj)).map c.hom at hn
+  rw [← Category.assoc, ← hn, Category.assoc]
+  have hc := mateEquiv_counit
+    ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+      (J n).toGrothendieck (topology C J))
+    ((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+      (J' n).toGrothendieck (topology C' J'))
+    (restrict_pushforward_stageRestrict J J' α n).hom P
+  have h := congrArg (fun k => k.hom.app c.right) hc
+  change ((stageRestrict_rightAdjoint_mate J J' α n).app P).hom.app
+      ((ofStage C' n).op.obj c.right) ≫
+      (((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+        (J' n).toGrothendieck (topology C' J')).counit.app
+        ((topos J J' α n).pushforward.obj P)).hom.app c.right =
+    ((restrict_pushforward_stageRestrict J J' α n).hom.app
+      ((ofStage C n).sheafPushforwardCocontinuous (Type w)
+        (J n).toGrothendieck (topology C J) |>.obj P)).hom.app c.right ≫
+      (((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+        (J n).toGrothendieck (topology C J)).counit.app P).hom.app
+          ((α.app n).toFunctor.op.obj c.right) at h
+  rw [restrict_pushforward_stageRestrict_hom_app_app, Category.id_comp,
+    Functor.sheafAdjunctionCocontinuous_counit_app_hom,
+    Functor.sheafAdjunctionCocontinuous_counit_app_hom,
+    Functor.ranAdjunction_counit, Functor.ranAdjunction_counit] at h
+  exact congrArg (fun k => _ ≫ k) h
+
+/-- The actual right adjoints of the two composites of inverse images.
+Both maps are built from the pointwise stage right Kan extensions. -/
+def stageRestrict_rightAdjoint_comp (n : SimplexCategory) :
+    (ofStage C n).sheafPushforwardCocontinuous (Type w) (J n).toGrothendieck
+        (topology C J) ⋙ (total J J' α).pushforward ≅
+      (topos J J' α n).pushforward ⋙
+        (ofStage C' n).sheafPushforwardCocontinuous (Type w) (J' n).toGrothendieck
+          (topology C' J') where
+  hom := Functor.TotalSiteRightKan.sheafComparison (ofStage C n) (ofStage C' n)
+    (α.app n).toFunctor (totalFunctor α) (totalFunctor_comp_ofStage α n).symm
+    (J n).toGrothendieck (topology C J) (J' n).toGrothendieck (topology C' J')
+  inv :=
+    { app := fun P => ⟨(stageRightKanComparisonIso α n).inv.app P.obj⟩
+      naturality := fun {P Q} η => by
+        apply Sheaf.hom_ext
+        exact (stageRightKanComparisonIso α n).inv.naturality η.hom }
+  hom_inv_id := by
+    apply NatTrans.ext
+    funext P
+    apply Sheaf.hom_ext
+    change (stageRightKanComparison α n).app P.obj ≫
+      (stageRightKanComparisonIso α n).inv.app P.obj = 𝟙 _
+    rw [← stageRightKanComparisonIso_hom]
+    exact (stageRightKanComparisonIso α n).hom_inv_id_app P.obj
+  inv_hom_id := by
+    apply NatTrans.ext
+    funext P
+    apply Sheaf.hom_ext
+    change (stageRightKanComparisonIso α n).inv.app P.obj ≫
+      (stageRightKanComparison α n).app P.obj = 𝟙 _
+    rw [← stageRightKanComparisonIso_hom]
+    exact (stageRightKanComparisonIso α n).inv_hom_id_app P.obj
+
+
+omit [HasWeakSheafify (topology C' J') (Type w)]
+  [HasSheafify (topology C J) (Type w)]
+  [HasSheafify (topology C' J') (Type w)]
+  [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
+  [∀ n, HasSheafify (J' n).toGrothendieck (Type w)]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P] in
+/-- The explicitly constructed right-adjoint isomorphism has the canonical mate as its hom. -/
+theorem stageRestrict_rightAdjoint_comp_hom (n : SimplexCategory) :
+    (stageRestrict_rightAdjoint_comp J J' α n).hom =
+      stageRestrict_rightAdjoint_mate J J' α n := by
+  apply NatTrans.ext
+  funext P
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext X
+  change ((stageRightKanComparison α n).app P.obj).app X = _
+  rw [stageRightKanComparison_app]
+  exact (stageRestrict_rightAdjoint_mate_app J J' α n P X).symm
+
+/-- Inverse-image comparison obtained only after constructing the comparison
+of the two right adjoints in `stageRestrict_rightAdjoint_comp`. -/
 def inverseImage_comp_stageRestrict (n : SimplexCategory) :
     (total J J' α).inverseImage ⋙ stageRestrict C J (Type w) n ≅
       stageRestrict C' J' (Type w) n ⋙ (topos J J' α n).inverseImage :=
-  (asIso (inverseImage_comp_stageRestrict_mate J J' α n)).symm
+  letI : ∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w),
+      (ofStage C n).op.HasPointwiseRightKanExtension P :=
+    ofStage_hasPointwiseRightKanExtension C
+  letI : ∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w),
+      (ofStage C' n).op.HasPointwiseRightKanExtension P :=
+    ofStage_hasPointwiseRightKanExtension C'
+  ((conjugateIsoEquiv
+    ((total J J' α).adjunction.comp
+      ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+        (J n).toGrothendieck (topology C J)))
+    (((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+      (J' n).toGrothendieck (topology C' J')).comp (topos J J' α n).adjunction)).symm
+    (stageRestrict_rightAdjoint_comp J J' α n)).symm
+
+omit [HasWeakSheafify (topology C' J') (Type w)]
+  [HasSheafify (topology C J) (Type w)]
+  [HasSheafify (topology C' J') (Type w)]
+  [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
+  [∀ n, HasSheafify (J' n).toGrothendieck (Type w)]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w),
+    (ofStage C n).op.HasPointwiseRightKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w),
+    (ofStage C' n).op.HasPointwiseRightKanExtension P] in
+/-- The inverse of the constructed comparison has exactly the original mate's direction
+and is the mate of the specified continuous pushforward comparison. -/
+theorem inverseImage_comp_stageRestrict_inv_eq_mate (n : SimplexCategory) :
+    (inverseImage_comp_stageRestrict J J' α n).inv =
+      inverseImage_comp_stageRestrict_mate J J' α n := by
+  letI : ∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w),
+      (ofStage C n).op.HasPointwiseRightKanExtension P :=
+    ofStage_hasPointwiseRightKanExtension C
+  letI : ∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w),
+      (ofStage C' n).op.HasPointwiseRightKanExtension P :=
+    ofStage_hasPointwiseRightKanExtension C'
+  change (conjugateEquiv
+    ((total J J' α).adjunction.comp
+      ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+        (J n).toGrothendieck (topology C J)))
+    (((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+      (J' n).toGrothendieck (topology C' J')).comp (topos J J' α n).adjunction)).symm
+    (stageRestrict_rightAdjoint_comp J J' α n).hom = _
+  rw [Equiv.symm_apply_eq, stageRestrict_rightAdjoint_comp_hom]
+  have hi := iterated_mateEquiv_conjugateEquiv
+      (total J J' α).adjunction (topos J J' α n).adjunction
+      ((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+        (J' n).toGrothendieck (topology C' J'))
+      ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+        (J n).toGrothendieck (topology C J))
+      (inverseImage_comp_stageRestrict_mate J J' α n)
+  change (mateEquiv
+    ((ofStage C n).sheafAdjunctionCocontinuous (Type w)
+      (J n).toGrothendieck (topology C J))
+    ((ofStage C' n).sheafAdjunctionCocontinuous (Type w)
+      (J' n).toGrothendieck (topology C' J'))
+    ((mateEquiv (total J J' α).adjunction (topos J J' α n).adjunction)
+      ((mateEquiv (total J J' α).adjunction (topos J J' α n).adjunction).symm
+        (restrict_pushforward_stageRestrict J J' α n).hom))).natTrans = _ at hi
+  rw [Equiv.apply_symm_apply] at hi
+  exact hi
+
+omit [HasWeakSheafify (topology C' J') (Type w)]
+  [HasSheafify (topology C J) (Type w)]
+  [HasSheafify (topology C' J') (Type w)]
+  [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
+  [∀ n, HasSheafify (J' n).toGrothendieck (Type w)]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w), (ofStage C n).op.HasLeftKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w), (ofStage C' n).op.HasLeftKanExtension P]
+  [∀ n (P : (C.obj n)ᵒᵖ ⥤ Type w),
+    (ofStage C n).op.HasPointwiseRightKanExtension P]
+  [∀ n (P : (C'.obj n)ᵒᵖ ⥤ Type w),
+    (ofStage C' n).op.HasPointwiseRightKanExtension P] in
+/-- The mate is invertible because it is the inverse of the constructed comparison. -/
+instance inverseImage_comp_stageRestrict_mate_isIso (n : SimplexCategory) :
+    IsIso (inverseImage_comp_stageRestrict_mate J J' α n) := by
+  rw [← inverseImage_comp_stageRestrict_inv_eq_mate J J' α n]
+  infer_instance
 
 /-- Inverse images commute with the degree-`n` morphisms of topoi:
 `g_n⁻¹ ∘ h_total⁻¹ ≅ h_n⁻¹ ∘ (g'_n)⁻¹`. -/

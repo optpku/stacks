@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Pseudofunctor.Lift.Construction
@@ -47,7 +41,10 @@ theorem Pullback.Lift.Hom.cone.w
     Functor.whiskerRight (φ.fst.app U) (L.app (v.obj U)) ≫
         (Pullback.Lift.Fiber.cone L R Q.fst Q.snd Q.iso U).iso.hom =
       (Pullback.Lift.Fiber.cone L R P.fst P.snd P.iso U).iso.hom ≫
-        Functor.whiskerRight (φ.snd.app U) (R.app (v.obj U)) := sorry
+        Functor.whiskerRight (φ.snd.app U) (R.app (v.obj U)) := by
+  change ((postcomp v K L).map φ.fst ≫ Q.iso.hom).app U =
+    (P.iso.hom ≫ (postcomp v K R).map φ.snd).app U
+  exact congrArg (fun t => t.app U) φ.w
 
 /-- A morphism between indexed categorical-pullback cones induces a morphism between their
 ordinary commutative squares in every fiber. -/
@@ -72,7 +69,7 @@ theorem Pullback.Lift.Hom.cone.fst
     {P Q :
       (postcomp v K L) ⊡ (postcomp v K R)}
     (φ : P ⟶ Q) (U : E) :
-    (Pullback.Lift.Hom.cone L R φ U).fst = φ.fst.app U := sorry
+    (Pullback.Lift.Hom.cone L R φ U).fst = φ.fst.app U := by rfl
 
 /-- The second natural-transformation component of a fiberwise cone morphism is inherited from
 the second indexed modification. -/
@@ -83,7 +80,7 @@ theorem Pullback.Lift.Hom.cone.snd
     {P Q :
       (postcomp v K L) ⊡ (postcomp v K R)}
     (φ : P ⟶ Q) (U : E) :
-    (Pullback.Lift.Hom.cone L R φ U).snd = φ.snd.app U := sorry
+    (Pullback.Lift.Hom.cone L R φ U).snd = φ.snd.app U := by rfl
 
 /-- The component natural transformation between pointwise-pullback lifts induced by a
 morphism of indexed categorical-pullback cones. -/
@@ -109,7 +106,7 @@ theorem Pullback.Lift.Hom.app.fst
     (φ : P ⟶ Q) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     ((Pullback.Lift.Hom.app L R φ U).app x).fst =
-      (φ.fst.app U).app x := sorry
+      (φ.fst.app U).app x := by rfl
 
 /-- The second component of the natural transformation between pointwise-pullback lifts is the
 second component of the cone morphism. -/
@@ -122,7 +119,7 @@ theorem Pullback.Lift.Hom.app.snd
     (φ : P ⟶ Q) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     ((Pullback.Lift.Hom.app L R φ U).app x).snd =
-      (φ.snd.app U).app x := sorry
+      (φ.snd.app U).app x := by rfl
 
 /-- The component natural transformations induced by a morphism of indexed
 categorical-pullback cones commute with base reindexing. -/
@@ -138,7 +135,18 @@ theorem Pullback.Lift.Hom.map.naturality
           ((Pullback.Lift.Hom.app L R φ U).app x) =
       (Pullback.Lift.Hom.app L R φ V).app
           ((K.map f.op.toLoc).toFunctor.obj x) ≫
-        ((Pullback.Lift.ofCone L R Q.fst Q.snd Q.iso).naturality f).hom.app x := sorry
+        ((Pullback.Lift.ofCone L R Q.fst Q.snd Q.iso).naturality f).hom.app x := by
+  apply CategoricalPullback.hom_ext
+  · change (P.fst.naturality f).hom.app x ≫
+      (F.map (v.map f).op.toLoc).toFunctor.map ((φ.fst.app U).app x) =
+        (φ.fst.app V).app ((K.map f.op.toLoc).toFunctor.obj x) ≫
+          (Q.fst.naturality f).hom.app x
+    exact φ.fst.naturality f x
+  · change (P.snd.naturality f).hom.app x ≫
+      (G.map (v.map f).op.toLoc).toFunctor.map ((φ.snd.app U).app x) =
+        (φ.snd.app V).app ((K.map f.op.toLoc).toFunctor.obj x) ≫
+          (Q.snd.naturality f).hom.app x
+    exact φ.snd.naturality f x
 
 /-- A morphism of compatible pairs of indexed functors induces a modification between their
 pointwise-pullback lifts. -/
@@ -163,7 +171,7 @@ theorem Pullback.Lift.Hom.map.app
     {P Q :
       (postcomp v K L) ⊡ (postcomp v K R)}
     (φ : P ⟶ Q) (U : E) :
-    (Pullback.Lift.Hom.map L R φ).app U = Pullback.Lift.Hom.app L R φ U := sorry
+    (Pullback.Lift.Hom.map L R φ).app U = Pullback.Lift.Hom.app L R φ U := by rfl
 
 /-- The lifted modification projects to the first component of the original cone morphism. -/
 @[simp]
@@ -175,7 +183,7 @@ theorem Pullback.Lift.Hom.map.app.fst
     (φ : P ⟶ Q) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (((Pullback.Lift.Hom.map L R φ).app U).app x).fst =
-      (φ.fst.app U).app x := sorry
+      (φ.fst.app U).app x := by rfl
 
 /-- The lifted modification projects to the second component of the original cone morphism. -/
 @[simp]
@@ -187,7 +195,7 @@ theorem Pullback.Lift.Hom.map.app.snd
     (φ : P ⟶ Q) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (((Pullback.Lift.Hom.map L R φ).app U).app x).snd =
-      (φ.snd.app U).app x := sorry
+      (φ.snd.app U).app x := by rfl
 
 /-- Pointwise-pullback lifting preserves identity cone morphisms. -/
 theorem Pullback.Lift.Hom.map.id
@@ -196,7 +204,14 @@ theorem Pullback.Lift.Hom.map.id
     (P :
       (postcomp v K L) ⊡ (postcomp v K R)) :
     Pullback.Lift.Hom.map L R (𝟙 P) =
-      𝟙 (Pullback.Lift.ofCone L R P.fst P.snd P.iso) := sorry
+      𝟙 (Pullback.Lift.ofCone L R P.fst P.snd P.iso) := by
+  apply IndexedFunctor.Hom.ext
+  funext U
+  apply NatTrans.ext
+  funext x
+  apply CategoricalPullback.hom_ext
+  · rfl
+  · rfl
 
 /-- Pointwise-pullback lifting preserves composition of cone morphisms. -/
 theorem Pullback.Lift.Hom.map.comp
@@ -206,7 +221,14 @@ theorem Pullback.Lift.Hom.map.comp
       (postcomp v K L) ⊡ (postcomp v K R)}
     (φ : P ⟶ Q) (ψ : Q ⟶ S) :
     Pullback.Lift.Hom.map L R (φ ≫ ψ) =
-      Pullback.Lift.Hom.map L R φ ≫ Pullback.Lift.Hom.map L R ψ := sorry
+      Pullback.Lift.Hom.map L R φ ≫ Pullback.Lift.Hom.map L R ψ := by
+  apply IndexedFunctor.Hom.ext
+  funext U
+  apply NatTrans.ext
+  funext x
+  apply CategoricalPullback.hom_ext
+  · rfl
+  · rfl
 
 end Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor
 

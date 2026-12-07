@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.KInjective
@@ -44,7 +38,11 @@ theorem map_bijective
     Function.Bijective
       (L.map :
         (K ⟶ (HomotopyCategory.quotient A (up ℤ)).obj I) →
-          (L.obj K ⟶ L.obj ((HomotopyCategory.quotient A (up ℤ)).obj I))) := sorry
+          (L.obj K ⟶ L.obj ((HomotopyCategory.quotient A (up ℤ)).obj I))) := by
+  letI : L.IsLocalization (HomotopyCategory.subcategoryAcyclic A).trW := by
+    rw [← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+    infer_instance
+  exact (CochainComplex.IsKInjective.rightOrthogonal I).map_bijective_of_isTriangulated L K
 
 /-- A K-injective target computes morphisms in any localization of the homotopy category at
 quasi-isomorphisms. The source is a Hom type in `HomotopyCategory A (up ℤ)`, and the target is the
@@ -65,7 +63,7 @@ theorem homEquiv_apply
     [L.IsLocalization (HomotopyCategory.quasiIso A (up ℤ))]
     (K : HomotopyCategory A (up ℤ)) (I : CochainComplex A ℤ) [I.IsKInjective]
     (f : K ⟶ (HomotopyCategory.quotient A (up ℤ)).obj I) :
-    homEquiv L K I f = L.map f := sorry
+    homEquiv L K I f = L.map f := rfl
 
 /-- The K-injective localization equivalence is contravariantly natural in its homotopy-category
 source. -/
@@ -74,7 +72,8 @@ theorem homEquiv_naturality_left
     [L.IsLocalization (HomotopyCategory.quasiIso A (up ℤ))]
     {K K' : HomotopyCategory A (up ℤ)} (I : CochainComplex A ℤ) [I.IsKInjective]
     (f : K' ⟶ K) (g : K ⟶ (HomotopyCategory.quotient A (up ℤ)).obj I) :
-    homEquiv L K' I (f ≫ g) = L.map f ≫ homEquiv L K I g := sorry
+    homEquiv L K' I (f ≫ g) = L.map f ≫ homEquiv L K I g := by
+  exact L.map_comp f g
 
 /-- The K-injective localization equivalence is covariantly natural along homotopy morphisms
 between K-injective targets. -/
@@ -86,7 +85,8 @@ theorem homEquiv_naturality_right
     (f : K ⟶ (HomotopyCategory.quotient A (up ℤ)).obj I)
     (g : (HomotopyCategory.quotient A (up ℤ)).obj I ⟶
       (HomotopyCategory.quotient A (up ℤ)).obj J) :
-    homEquiv L K J (f ≫ g) = homEquiv L K I f ≫ L.map g := sorry
+    homEquiv L K J (f ≫ g) = homEquiv L K I f ≫ L.map g := by
+  exact L.map_comp f g
 
 /-- Mapping the inverse of the K-injective localization equivalence recovers the localized
 morphism. -/
@@ -96,7 +96,8 @@ theorem homEquiv_map_symm_apply
     [L.IsLocalization (HomotopyCategory.quasiIso A (up ℤ))]
     (K : HomotopyCategory A (up ℤ)) (I : CochainComplex A ℤ) [I.IsKInjective]
     (f : L.obj K ⟶ L.obj ((HomotopyCategory.quotient A (up ℤ)).obj I)) :
-    L.map ((homEquiv L K I).symm f) = f := sorry
+    L.map ((homEquiv L K I).symm f) = f := by
+  exact (homEquiv L K I).apply_symm_apply f
 
 /-- Applying the inverse K-injective localization equivalence to a mapped homotopy morphism
 recovers that morphism. -/
@@ -106,7 +107,8 @@ theorem homEquiv_symm_map
     [L.IsLocalization (HomotopyCategory.quasiIso A (up ℤ))]
     (K : HomotopyCategory A (up ℤ)) (I : CochainComplex A ℤ) [I.IsKInjective]
     (f : K ⟶ (HomotopyCategory.quotient A (up ℤ)).obj I) :
-    (homEquiv L K I).symm (L.map f) = f := sorry
+    (homEquiv L K I).symm (L.map f) = f := by
+  exact (homEquiv L K I).symm_apply_apply f
 
 /-- Any quasi-isomorphism localization is fully faithful on all morphisms into the image of a
 K-injective complex. -/

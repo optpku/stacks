@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SheafAdjunction
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -20,15 +14,6 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace.EtaleAdditive
 variable {S : Scheme.{u}} {X Y : AlgebraicSpace S}
-
-/-- Continuous direct image and coefficient composition have definitionally equal
-carriers and maps, so their comparison is the actual identity isomorphism. -/
-def continuousComposeIso
-    {C D : Type _} [Category C] [Category D] {A B : Type _} [Category A] [Category B]
-    (v : C ⥤ D) (F : A ⥤ B) (J : GrothendieckTopology C) (K : GrothendieckTopology D)
-    [v.IsContinuous J K] [J.HasSheafCompose F] [K.HasSheafCompose F] :
-    v.sheafPushforwardContinuous A J K ⋙ sheafCompose J F ≅
-      sheafCompose K F ⋙ v.sheafPushforwardContinuous B J K := Iso.refl _
 
 /-- Actual additive limits over small source charts. -/
 instance smallLimits (X : AlgebraicSpace S) (U : (smallEtaleSite X)ᵒᵖ) :
@@ -56,15 +41,19 @@ instance spacesRightKan (X : AlgebraicSpace S) (P : (SmallEtale.AtlasCharts.Site
 def smallEquivalence (X : AlgebraicSpace S) :
     Sheaf (smallEtaleTopology X) AddCommGrpCat.{u} ≌
       Sheaf (AlgebraicGeometry.AlgebraicSpace.SmallEtale.AtlasCharts.topology X) AddCommGrpCat.{u} :=
-  ((SmallEtale.AtlasCharts.inclusion X).sheafAdjunctionCocontinuous AddCommGrpCat.{u}
-    (SmallEtale.AtlasCharts.topology X) (smallEtaleTopology X)).toEquivalence
+  Functor.IsDenseSubsite.RightKanSheafification.equivalence
+    (SmallEtale.AtlasCharts.topology X) (smallEtaleTopology X)
+    (SmallEtale.AtlasCharts.inclusion X) AddCommGrpCat.{u}
+    (SmallEtale.AtlasCharts.fullyFaithful X)
 
 /-- The same chart family gives a concrete presentation of the spaces-étale topos. -/
 def spaceEquivalence (X : AlgebraicSpace S) :
     Sheaf (spacesEtaleTopology X) AddCommGrpCat.{u} ≌
       Sheaf (AlgebraicGeometry.AlgebraicSpace.SmallEtale.AtlasCharts.topology X) AddCommGrpCat.{u} :=
-  ((AlgebraicGeometry.AlgebraicSpace.SpacesEtale.AtlasCharts.inclusion X).sheafAdjunctionCocontinuous AddCommGrpCat.{u}
-    (AlgebraicGeometry.AlgebraicSpace.SpacesEtale.AtlasCharts.topology X) (spacesEtaleTopology X)).toEquivalence
+  Functor.IsDenseSubsite.RightKanSheafification.equivalence
+    (SmallEtale.AtlasCharts.topology X) (spacesEtaleTopology X)
+    (SpacesEtale.AtlasCharts.inclusion X) AddCommGrpCat.{u}
+    (SpacesEtale.AtlasCharts.fullyFaithful X)
 
 /-- Actual restriction from spaces-étale sheaves to scheme charts. -/
 def restriction (X : AlgebraicSpace S) :
@@ -87,6 +76,7 @@ def restrictionExtensionIso (X : AlgebraicSpace S) :
         (smallEtaleTopology X) (spacesEtaleTopology X)).symm
       (spaceEquivalence X).inverse ≪≫ Functor.associator _ _ _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The actual small-chart counit determines the comparison on all scheme charts by descent. -/
 def extensionRestrictionIso (X : AlgebraicSpace S) :
     extension X ⋙ restriction X ≅ 𝟭 (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) :=
@@ -99,9 +89,47 @@ def extensionRestrictionIso (X : AlgebraicSpace S) :
       let i : (AlgebraicGeometry.AlgebraicSpace.SmallEtale.AtlasCharts.inclusion X).op ⋙
           ((restriction X).obj ((extension X).obj N)).obj ≅
             (AlgebraicGeometry.AlgebraicSpace.SmallEtale.AtlasCharts.inclusion X).op ⋙ N.obj :=
-        { hom := e.hom.hom, inv := e.inv.hom, hom_inv_id := sorry, inv_hom_id := sorry }
-      Functor.IsCoverDense.sheafIso i)
-    sorry
+        { hom := e.hom.hom
+          inv := e.inv.hom
+          hom_inv_id := congrArg
+            (sheafToPresheaf (SmallEtale.AtlasCharts.topology X) AddCommGrpCat.{u}).map
+            e.hom_inv_id
+          inv_hom_id := congrArg
+            (sheafToPresheaf (SmallEtale.AtlasCharts.topology X) AddCommGrpCat.{u}).map
+            e.inv_hom_id }
+      { hom := ⟨Functor.IsCoverDense.sheafHom i.hom⟩
+        inv := ⟨Functor.IsCoverDense.sheafHom i.inv⟩
+        hom_inv_id := by
+          apply (smallEquivalence X).functor.map_injective
+          apply Sheaf.hom_ext
+          change Functor.whiskerLeft (SmallEtale.AtlasCharts.inclusion X).op
+            (Functor.IsCoverDense.sheafHom i.hom ≫
+              Functor.IsCoverDense.sheafHom i.inv) = 𝟙 _
+          rw [Functor.whiskerLeft_comp, Functor.IsCoverDense.sheafHom_restrict_eq,
+            Functor.IsCoverDense.sheafHom_restrict_eq]
+          exact i.hom_inv_id
+        inv_hom_id := by
+          apply (smallEquivalence X).functor.map_injective
+          apply Sheaf.hom_ext
+          change Functor.whiskerLeft (SmallEtale.AtlasCharts.inclusion X).op
+            (Functor.IsCoverDense.sheafHom i.inv ≫
+              Functor.IsCoverDense.sheafHom i.hom) = 𝟙 _
+          rw [Functor.whiskerLeft_comp, Functor.IsCoverDense.sheafHom_restrict_eq,
+            Functor.IsCoverDense.sheafHom_restrict_eq]
+          exact i.inv_hom_id })
+    (by
+      intro N M g
+      apply (smallEquivalence X).functor.map_injective
+      apply Sheaf.hom_ext
+      change Functor.whiskerLeft (SmallEtale.AtlasCharts.inclusion X).op
+          (_ ≫ Functor.IsCoverDense.sheafHom _) =
+        Functor.whiskerLeft (SmallEtale.AtlasCharts.inclusion X).op
+          (Functor.IsCoverDense.sheafHom _ ≫ _)
+      simp only [Functor.whiskerLeft_comp, Functor.IsCoverDense.sheafHom_restrict_eq]
+      exact congrArg
+        (sheafToPresheaf (SmallEtale.AtlasCharts.topology X) AddCommGrpCat.{u}).map
+        ((spaceEquivalence X).counitIso.hom.naturality
+          ((smallEquivalence X).functor.map g)))
 
 /-- Equivalence with explicit extension and restriction functors. -/
 def siteEquivalence (X : AlgebraicSpace S) :
@@ -112,7 +140,7 @@ def siteEquivalence (X : AlgebraicSpace S) :
 /-- Actual small-site additive sheafification transports through the dense chart equivalence. -/
 instance spacesSheafification (X : AlgebraicSpace S) : HasSheafify (spacesEtaleTopology X) AddCommGrpCat.{u} :=
   Functor.IsDenseSubsite.hasSheafify_of_isEquivalence
-    (SpacesEtale.AtlasCharts.topology X) (spacesEtaleTopology X) (SpacesEtale.AtlasCharts.inclusion X)
+    (SmallEtale.AtlasCharts.topology X) (spacesEtaleTopology X) (SpacesEtale.AtlasCharts.inclusion X)
 
 /-- Base change only needs the explicit small family of target charts. -/
 def baseChange (f : X ⟶ Y) : AlgebraicGeometry.AlgebraicSpace.SmallEtale.AtlasCharts.Site Y ⥤ spacesEtaleSite X :=
@@ -188,7 +216,7 @@ def extensionForgetIso (X : AlgebraicSpace S) :
     Functor.isoWhiskerLeft (smallEquivalence X).functor
       (Functor.sheafPushforwardCocontinuous.compSheafComposeIso
         (SpacesEtale.AtlasCharts.inclusion X) (forget AddCommGrpCat.{u})
-        (SpacesEtale.AtlasCharts.topology X) (spacesEtaleTopology X)) ≪≫
+        (SmallEtale.AtlasCharts.topology X) (spacesEtaleTopology X)) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight
       (continuousComposeIso
@@ -208,45 +236,5 @@ def directImageForgetIso (f : X ⟶ Y) :
     Functor.isoWhiskerRight (extensionForgetIso X)
       ((etaleBaseChange f).sheafPushforwardContinuous (Type u) (smallEtaleTopology Y) (spacesEtaleTopology X)) ≪≫
     Functor.associator _ _ _
-
-/-- Forgetting ring structure preserves the actual small-chart right Kan extensions. -/
-theorem ringForgetPreservesRan (X : AlgebraicSpace S) :
-    (forget RingCat.{u}).PreservesRightKanExtensions (SpacesEtale.AtlasCharts.inclusion X).op := by
-  -- Local instance justification (defeq pin): the preservation calculation uses the explicit ring limits of ringSpaceEquivalence.
-  letI := EtaleRingedTopos.ringChartLimits X
-  -- Local instance justification (defeq pin): assemble pointwise right Kan extensions from those exact small ring limits before proving forgetful preservation.
-  letI (P : (SmallEtale.AtlasCharts.Site X)ᵒᵖ ⥤ RingCat.{u}) :
-      (SpacesEtale.AtlasCharts.inclusion X).op.HasPointwiseRightKanExtension P := by
-    intro U
-    infer_instance
-  -- Local instance justification (proof-local temporary data): transport ring-forgetful limit preservation from the actual small model of each comma category.
-  letI (U : (spacesEtaleSite X)ᵒᵖ) :
-      PreservesLimitsOfShape (StructuredArrow U (SpacesEtale.AtlasCharts.inclusion X).op)
-        (forget RingCat.{u}) :=
-    preservesLimitsOfShape_of_equiv
-      (equivSmallModel.{u} (StructuredArrow U (SpacesEtale.AtlasCharts.inclusion X).op)).symm
-      (forget RingCat.{u})
-  intro P
-  infer_instance
-
-/-- Forgetting ring operations commutes with the constructed spaces-étale ring extension. -/
-def ringExtensionForgetIso (X : AlgebraicSpace S) :
-    EtaleRingedTopos.ringExtension X ⋙ sheafCompose (spacesEtaleTopology X) (forget RingCat.{u}) ≅
-      sheafCompose (smallEtaleTopology X) (forget RingCat.{u}) ⋙ EtaleTopos.extension X := by
-  -- Local instance justification (defeq pin): select the ring-limit witness stored by the extension whose comparison is constructed here.
-  letI := EtaleRingedTopos.ringChartLimits X
-  -- Local instance justification (proof-local temporary data): the proved forgetful preservation witness supplies the explicit Kan comparison maps.
-  letI := ringForgetPreservesRan X
-  exact Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (EtaleRingedTopos.ringSmallEquivalence X).functor
-      (Functor.sheafPushforwardCocontinuous.compSheafComposeIso
-        (SpacesEtale.AtlasCharts.inclusion X) (forget RingCat.{u})
-        (SpacesEtale.AtlasCharts.topology X) (spacesEtaleTopology X)) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight
-      (continuousComposeIso
-        (SmallEtale.AtlasCharts.inclusion X) (forget RingCat.{u})
-        (SmallEtale.AtlasCharts.topology X) (smallEtaleTopology X))
-      (EtaleTopos.spaceEquivalence X).inverse ≪≫ Functor.associator _ _ _
 
 end AlgebraicGeometry.AlgebraicSpace.EtaleAdditive

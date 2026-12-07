@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.PuncturedAffineSpace.AffinePlane
@@ -23,8 +17,14 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.DerivedQCoh
 
-/-- For the blowup of the affine plane at the origin, the derived right-adjoint
-base-change map on the structure sheaf is not an isomorphism. -/
+/-- For the blowup of the affine plane at the origin, derived pullback of the
+right adjoint on the structure sheaf and the right adjoint of its derived pullback
+are not isomorphic (Stacks, Tag 0AAC). On the exceptional divisor these are
+`O_E(-1)[0]` and `O_E(-2)[1]`, respectively.
+
+The legacy name refers to failure of base change at the level of objects. No
+comparison map is asserted here: the canonical right mate is not invertible in
+this square, so its inverse cannot be used to define such a map. -/
 theorem blowupOriginBaseChange_not_isIso (k : Type u) [Field k] :
     let Y := Spec (CommRingCat.of (PuncturedAffinePlane.coordinateRing k))
     let I := Scheme.idealSheafDataOfIdealOnSpec (PuncturedAffinePlane.originIdeal k)
@@ -37,18 +37,10 @@ theorem blowupOriginBaseChange_not_isIso (k : Type u) [Field k] :
       (a : DerivedQCoh Y ⥤ DerivedQCoh X)
       (a' : DerivedQCoh I.subscheme ⥤ DerivedQCoh (I.comap f).subscheme)
       (fAdjunction : pushforwardCohomologyIn f ⊣ a)
-      (f'Adjunction : pushforwardCohomologyIn f' ⊣ a')
-      (dualBaseChangeIso :
-        a' ⋙ pushforwardCohomologyIn (I.comap f).subschemeι ≅
-          pushforwardCohomologyIn I.subschemeι ⋙ a)
-      (h_dualBaseChange : dualBaseChangeIso.hom =
-        BaseChange.rightMate (I.comap f).subschemeι f' f I.subschemeι sq.toCommSq
-          a a' fAdjunction f'Adjunction),
-      ¬ IsIso
-        ((DerivedBaseChange.mapOfRight
-          (pullbackPushforwardAdjunction I.subschemeι)
-          (pullbackPushforwardAdjunction (I.comap f).subschemeι)
-          dualBaseChangeIso.inv).app (structureSheaf Y)) := sorry
+      (f'Adjunction : pushforwardCohomologyIn f' ⊣ a'),
+      ¬ Nonempty
+        ((pullback (I.comap f).subschemeι).obj (a.obj (structureSheaf Y)) ≅
+          a'.obj ((pullback I.subschemeι).obj (structureSheaf Y))) := sorry
 
 /-- For the blowup of the affine plane at the origin, the blowup morphism and
 the origin immersion are not Tor independent. -/

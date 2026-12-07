@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -18,4 +12,4 @@ projective schemes over `k` to degree-zero rational Chow correspondences. -/
 @[stacks 0FG3] #check (@AlgebraicGeometry.Correspondence.Graded.graphFunctor :
   (k : Type u) → [Field k] →
     (AlgebraicGeometry.Correspondence.Graded.SchemeCategory k)ᵒᵖ ⥤
-      AlgebraicGeometry.Correspondence.Graded.DegreeZero (k := k))
+      AlgebraicGeometry.Correspondence.Category k)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.IdealPower.Filtration
@@ -48,7 +42,7 @@ variable {X : Scheme.{u}}
       (((IdealPowerFiltration.filtration I M).stage q).arrow ≫ f))
 
 #check (IdealPowerFiltration.filtered :
-  ∀ (I : X.IdealSheafData), X.Modules ⥤ FilteredObject X.Modules)
+  ∀ (I : X.IdealSheafData), X.Modules ⥤ DecreasingFilteredObject X.Modules)
 
 #check (IdealPowerFiltration.filtered_preservesZeroMorphisms :
   ∀ (I : X.IdealSheafData),
@@ -64,7 +58,7 @@ variable {X : Scheme.{u}}
 
 #check (IdealPowerComplex.filtered :
   ∀ (I : X.IdealSheafData) (K : CochainComplex X.Modules ℤ),
-    CochainComplex (FilteredObject X.Modules) ℤ)
+    CochainComplex (DecreasingFilteredObject X.Modules) ℤ)
 
 #check (IdealPowerComplex.underlyingIso :
   ∀ (I : X.IdealSheafData) (K : CochainComplex X.Modules ℤ),

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Biproduct
@@ -26,19 +20,19 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {A B D : FilteredObject C}
+variable {A B D : DecreasingFilteredObject C}
 
 /-- The difference morphism `(f, -g) : B ⊞ D ⟶ A` whose kernel models the pullback. -/
 private abbrev pullbackDifference (f : B ⟶ A) (g : D ⟶ A) : (B ⊞ D) ⟶ A :=
   biprod.desc f (-g)
 
 /-- The canonical filtered pullback model as the filtered kernel of `(f, -g)`. -/
-private abbrev pullbackModel (f : B ⟶ A) (g : D ⟶ A) : FilteredObject C :=
+private abbrev pullbackModel (f : B ⟶ A) (g : D ⟶ A) : DecreasingFilteredObject C :=
   kernel (pullbackDifference f g)
 
 /-- The first projection from the filtered-kernel pullback model. -/
@@ -61,7 +55,7 @@ noncomputable instance hasPullback (f : B ⟶ A) (g : D ⟶ A) : HasPullback f g
 right leg. -/
 @[stacks 05SN]
 theorem strict_snd_of_isPullback_of_strict
-    (f : B ⟶ A) (g : D ⟶ A) {P : FilteredObject C} {g' : P ⟶ B} {f' : P ⟶ D}
+    (f : B ⟶ A) (g : D ⟶ A) {P : DecreasingFilteredObject C} {g' : P ⟶ B} {f' : P ⟶ D}
     (sq : IsPullback g' f' f g) (hf : Strict f) : Strict f' := sorry
 
 /-- In the canonical pullback square, the pullback of a strict morphism is strict. -/
@@ -69,4 +63,4 @@ theorem strict_snd_of_isPullback_of_strict
 theorem strict_pullback_snd_of_strict (f : B ⟶ A) (g : D ⟶ A) (hf : Strict f) :
     Strict (pullback.snd f g : pullback f g ⟶ D) := sorry
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

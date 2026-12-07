@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Algebra.FlatLift.AdicCompletion
@@ -24,4 +18,18 @@ universe u v
   ∀ {R : Type u} {S : Type v} [CommRing R] [CommRing S],
     (R →+* S) → Ideal S → Prop)
 
+/- The cyclic quotient construction consumes reduction data; the chosen lift
+of the unit has a proved existence statement. -/
+#check @Algebra.NilpotentLift.exists_cyclic_generator_of_reduction
+#check @Algebra.NilpotentLift.cyclicModuleQuotientEquiv
+#check @Algebra.NilpotentLift.cyclicModuleReductionHom
+#check @Algebra.NilpotentLift.cyclicModuleReductionHom_eq
+#check @Algebra.NilpotentLift.exists_flat_cyclic_quotient_of_reduction
+
 end
+
+#check @Algebra.NilpotentLift.cyclicBaseChangeAlgHom
+#check @Algebra.NilpotentLift.cyclicBaseChangeAlgHom_bijective
+#check @Algebra.NilpotentLift.cyclicBaseChangeAlgEquiv
+#check @Algebra.NilpotentLift.cyclicBaseChangeAlgEquiv_tmul
+#check @Algebra.NilpotentLift.exists_flat_cyclic_algebra_lift_of_baseChange

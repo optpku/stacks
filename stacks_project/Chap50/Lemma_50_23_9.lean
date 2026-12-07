@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -35,13 +29,9 @@ conormal rank c as in Lemma 50.23.3, then for α in H^q(X, Ω^p_{X/S}) one has
     ∀ {Z X S : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] [Scheme.Hom.FinitePresentation i]
       (f : X ⟶ S) [Smooth f] [IsKoszulRegularImmersion i] (c p q : ℕ)
       [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)]
-      [derivedMonoidal : MonoidalCategory (coefficientDerived f)]
-      [qhMonoidal : AlgebraicGeometry.Scheme.DeRham.CoefficientQhMonoidal f]
-      [globalLaxMonoidal : (globalDerivedFunctor f).LaxMonoidal]
-      (T : CoefficientTensorModel f)
       (α : hodgeCohomologyObject f p (q : ℤ)),
     hodgeGysinAfterRestriction i f c p q α =
-      Scheme.DeRham.hodgeCup f T α (hodgeFundamentalClassOne i f c))
+      Scheme.DeRham.canonicalHodgeCup f α (hodgeFundamentalClassOne i f c))
 
 end Gysin
 end DeRham

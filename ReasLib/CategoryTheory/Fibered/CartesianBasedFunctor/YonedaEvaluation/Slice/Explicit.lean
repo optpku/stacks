@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -48,13 +42,29 @@ namespace evaluationIsoAmbient
 theorem hom.isHomLift (p : S ⥤ C) (chi : p.Cleavage) {U : C}
     (F : CartesianBasedFunctor.Yoneda.hom p U) (a : Over U) :
     p.IsHomLift (CategoryStruct.id a.left)
-      (evaluationIsoAmbient p chi F a).hom := sorry
+      (evaluationIsoAmbient p chi F a).hom := by
+  exact @Functor.IsStronglyCartesian.domainUniqueUpToIso_inv_isHomLift
+    _ _ _ _ p _ _ _ _ _ _ _ _ (Iso.refl a.left)
+    (Category.id_comp a.hom).symm
+    (chi.cartesianHom a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F))
+    (F.toFunctor.map (Over.mkIdTerminal.from a))
+    (chi.reindexLift a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)).isStronglyCartesian
+    (CartesianBasedFunctor.Map.stronglyCartesianOfLift F a.hom
+      (Over.mkIdTerminal.from a) (Over.mkIdTerminal.from.isStronglyCartesian a))
 
 /-- The inverse ambient comparison is vertical over the identity of the slice domain. -/
 theorem inv.isHomLift (p : S ⥤ C) (chi : p.Cleavage) {U : C}
     (F : CartesianBasedFunctor.Yoneda.hom p U) (a : Over U) :
     p.IsHomLift (CategoryStruct.id a.left)
-      (evaluationIsoAmbient p chi F a).inv := sorry
+      (evaluationIsoAmbient p chi F a).inv := by
+  exact @Functor.IsStronglyCartesian.domainUniqueUpToIso_hom_isHomLift
+    _ _ _ _ p _ _ _ _ _ _ _ _ (Iso.refl a.left)
+    (Category.id_comp a.hom).symm
+    (chi.cartesianHom a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F))
+    (F.toFunctor.map (Over.mkIdTerminal.from a))
+    (chi.reindexLift a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)).isStronglyCartesian
+    (CartesianBasedFunctor.Map.stronglyCartesianOfLift F a.hom
+      (Over.mkIdTerminal.from a) (Over.mkIdTerminal.from.isStronglyCartesian a))
 
 end evaluationIsoAmbient
 
@@ -78,7 +88,20 @@ theorem hom.comp_cartesian (p : S ⥤ C) (chi : p.Cleavage) {U : C}
     (evaluationIso p chi F a).hom.1 ≫
         chi.cartesianHom a.hom
           ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F) =
-      evaluationHom p F a := sorry
+      evaluationHom p F a := by
+  change (Functor.IsStronglyCartesian.DomainIso.ofBaseIso p
+      (g := Iso.refl a.left) (Category.id_comp a.hom).symm
+      (chi.cartesianHom a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F))
+      (F.toFunctor.map (Over.mkIdTerminal.from a))
+      (chi.reindexLift a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F)).isStronglyCartesian
+      (CartesianBasedFunctor.Map.stronglyCartesianOfLift F a.hom
+        (Over.mkIdTerminal.from a) (Over.mkIdTerminal.from.isStronglyCartesian a))).hom ≫
+      chi.cartesianHom a.hom ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F) =
+    evaluationHom p F a
+  rw [Functor.IsStronglyCartesian.DomainIso.ofBaseIso.hom_fac]
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [evaluationHom, CartesianBasedFunctor.Yoneda.Slice.evaluationHom,
+      eqToHom_refl, Category.comp_id]
 
 /-- Expanded factorization of the explicit-cleavage comparison before codomain normalization. -/
 theorem hom.comp_cartesian_transport (p : S ⥤ C) (chi : p.Cleavage)
@@ -87,7 +110,9 @@ theorem hom.comp_cartesian_transport (p : S ⥤ C) (chi : p.Cleavage)
         chi.cartesianHom a.hom
           ((CartesianBasedFunctor.Yoneda.evaluation p U).obj F) ≫
         eqToHom (CartesianBasedFunctor.Yoneda.evaluation.obj p U F) =
-      F.toFunctor.map (Over.mkIdTerminal.from a) := sorry
+      F.toFunctor.map (Over.mkIdTerminal.from a) := by
+  rw [← Category.assoc, hom.comp_cartesian p chi F a,
+    evaluationHom.comp_transport]
 
 /-- The explicit-cleavage arbitrary-slice comparison is natural in the cartesian based
 functor. -/
@@ -99,7 +124,22 @@ theorem hom.naturality (p : S ⥤ C) (chi : p.Cleavage) {U : C}
         (evaluationIso p chi G a).hom =
       (evaluationIso p chi F a).hom ≫
         (a.hom⁎[chi]).map
-          ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) := sorry
+          ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) := by
+  apply Functor.Cleavage.cartesianHom.ext chi a.hom
+  change ((BasedNatTrans.fiberApp eta.hom a.left (fiberObj a)).1 ≫
+      (evaluationIso p chi G a).hom.1) ≫
+        chi.cartesianHom a.hom
+          ((CartesianBasedFunctor.Yoneda.evaluation p U).obj G) =
+    ((evaluationIso p chi F a).hom.1 ≫
+      ((a.hom⁎[chi]).map ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta)).1) ≫
+        chi.cartesianHom a.hom
+          ((CartesianBasedFunctor.Yoneda.evaluation p U).obj G)
+  simp only [Category.assoc]
+  erw [evaluationIso.hom.comp_cartesian p chi G a]
+  erw [Functor.Cleavage.reindex.map_fac]
+  rw [← Category.assoc, evaluationIso.hom.comp_cartesian p chi F a]
+  simpa only [Category.assoc] using
+    (CartesianBasedFunctor.Yoneda.Slice.evaluationHom.naturality p eta a)
 
 /-- Inverse form of naturality of the explicit-cleavage arbitrary-slice comparison. -/
 @[reassoc]
@@ -110,7 +150,11 @@ theorem inv.naturality (p : S ⥤ C) (chi : p.Cleavage) {U : C}
         BasedNatTrans.fiberApp eta.hom a.left (fiberObj a) =
       (a.hom⁎[chi]).map
           ((CartesianBasedFunctor.Yoneda.evaluation p U).map eta) ≫
-        (evaluationIso p chi G a).inv := sorry
+        (evaluationIso p chi G a).inv := by
+  apply (cancel_mono (evaluationIso p chi G a).hom).1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  erw [evaluationIso.hom.naturality p chi eta a]
+  simp
 
 /-- Restriction along a slice morphism agrees with iterated reindexing, including the canonical
 base-composition transport. -/

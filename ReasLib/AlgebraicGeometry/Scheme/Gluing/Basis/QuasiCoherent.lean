@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -142,9 +136,7 @@ def LocalModuleCompatibility {Y : Scheme.{u}} (toBase : Y ⟶ S) (M : Y.Modules)
   ∀ ⦃i j : D.ι⦄ (hij : D.U i ≤ D.U j),
     relativeGlueingComparison toBase (D.rho hij) (D.F j) (D.F i) M
         (localSchemeIso i) hij (localSchemeIso j)
-        (localTransitionSourceIso D toBase localSchemeIso hij (localTransition hij))
-        (restrictedLocalModuleIso D toBase M localSchemeIso localModuleIso hij).hom
-        (reorientedLocalModuleIso D toBase M localSchemeIso localModuleIso i) =
+        (localTransition hij) (localModuleIso j) (localModuleIso i) =
       (D.theta hij).hom
 
 /-- A realization of a basis-indexed quasi-coherent gluing datum is a scheme over `S` with a

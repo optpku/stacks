@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Restrict
+public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Proper.FiniteUnion
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteSupport.Sections
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteSupport.Presheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek
@@ -188,6 +184,52 @@ def sectionsToCompactSupport (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
       (compactSupportSections f F V)
       (supportExtensionByZero_mem_compactSupportSections f F A))
 
+set_option backward.privateInPublic true in
+/-- Zero extension restricts to the original section on its ambient open. -/
+theorem sectionsToCompactSupport_restrict
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {V : Y.Etale}
+    (A : Admissible f V) (σ : sections f F A) :
+    F.obj.map (ambientInclusion f A).op (sectionsToCompactSupport f F A σ).val = σ.val := by
+  exact ConcreteCategory.congr_hom
+    (F.property.amalgamateOfArrows_map (supportCoverMap f A) (supportCover_mem f A)
+      (supportExtensionLocalMap f F A)
+      (fun {W i k} a b h ↦ supportExtensionLocalMap_compatible f F A W i k a b h)
+      false) σ
+
+set_option backward.privateInPublic true in
+/-- Zero extension vanishes on the complement of the closed admissible support. -/
+theorem sectionsToCompactSupport_complement
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {V : Y.Etale}
+    (A : Admissible f V) (σ : sections f F A) :
+    F.obj.map (complementInclusion f A).op (sectionsToCompactSupport f F A σ).val = 0 := by
+  exact ConcreteCategory.congr_hom
+    (F.property.amalgamateOfArrows_map (supportCoverMap f A) (supportCover_mem f A)
+      (supportExtensionLocalMap f F A)
+      (fun {W i k} a b h ↦ supportExtensionLocalMap_compatible f F A W i k a b h)
+      true) σ
+
+set_option backward.privateInPublic true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual zero extension has support inside the named admissible subset. -/
+theorem sectionsToCompactSupport_support_subset
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) {V : Y.Etale}
+    (A : Admissible f V) (σ : sections f F A) :
+    (abelianSheafSectionSupport F ((smallEtalePullback f).obj V)
+      (sectionsToCompactSupport f F A σ).val : Set (baseChangeScheme f V)) ⊆ A.subset := by
+  intro x hx
+  by_contra hn
+  let t : (complementOpen f A).toScheme := ⟨x, hn⟩
+  have ht : t ∈ abelianSheafSectionSupport F (complementEtale f A)
+      (F.obj.map (complementInclusion f A).op (sectionsToCompactSupport f F A σ).val) := by
+    change t ∈ (abelianSheafSectionSupport F (complementEtale f A)
+      (F.obj.map (complementInclusion f A).op (sectionsToCompactSupport f F A σ).val) :
+        Set (complementEtale f A).left)
+    rw [abelianSheafSectionSupport_restrict_eq]
+    exact hx
+  rw [sectionsToCompactSupport_complement] at ht
+  exact ((mem_abelianSheafSectionsSupportedIn_iff F (complementEtale f A) ∅ 0).mp
+    (abelianSheafSectionsSupportedIn F (complementEtale f A) ∅).zero_mem) ht
+
 /-- The zero-extension comparison acts by the amalgamation of the supported
 section with zero. -/
 theorem sectionsToCompactSupport_apply
@@ -198,6 +240,15 @@ theorem sectionsToCompactSupport_apply
         supportExtensionByZero_mem_compactSupportSections f F A σ⟩ :=
   rfl
 
+-- The compatibility of zero extension with enlargement of an admissible
+-- support is a named proposition so that the cocone exposes its gluing law.
+private theorem sectionsToCompactSupport_naturality
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    {A B : Admissible f V} (h : A ⟶ B) :
+    (diagram f F V).map h ≫ sectionsToCompactSupport f F B =
+      sectionsToCompactSupport f F A :=
+  sorry
+
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator must expose this private implementation to the public comparison definitions.
 set_option backward.privateInPublic true in
@@ -207,7 +258,7 @@ private def sectionsToCompactSupportCocone
     Cocone (diagram f F V) :=
   Cocone.mk (AddCommGrpCat.of (compactSupportSections f F V))
     { app := fun A ↦ sectionsToCompactSupport f F A
-      naturality := sorry }
+      naturality := fun A B h ↦ sectionsToCompactSupport_naturality f F V h }
 
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator requires access to the private zero-extension cocone.
@@ -220,6 +271,16 @@ def lowerShriekPresheafComparisonApp
       AddCommGrpCat.of (compactSupportSections f F V) :=
   colimit.desc (diagram f F V) (sectionsToCompactSupportCocone f F V)
 
+theorem lowerShriekPresheafComparisonApp_naturality
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W) :
+    ((lowerShriekPresheaf f).obj F).map g ≫
+          lowerShriekPresheafComparisonApp f F W.unop =
+      lowerShriekPresheafComparisonApp f F V.unop ≫
+        ((etaleLowerShriek f ⋙
+          sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g :=
+  sorry
+
 /-- The canonical forward comparison `f_{p!} ⟶ f_!` of abelian presheaves on
 `Y_étale`. -/
 def lowerShriekPresheafComparison :
@@ -228,7 +289,7 @@ def lowerShriekPresheafComparison :
         sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u} where
   app F :=
     { app := fun V ↦ lowerShriekPresheafComparisonApp f F V.unop
-      naturality := sorry }
+      naturality := fun V W g ↦ lowerShriekPresheafComparisonApp_naturality f F g }
   naturality := sorry
 
 /-- Evaluating the forward comparison at an abelian étale sheaf and an étale
@@ -238,6 +299,39 @@ theorem lowerShriekPresheafComparison_app
     ((lowerShriekPresheafComparison f).app F).app (op V) =
       lowerShriekPresheafComparisonApp f F V :=
   rfl
+
+/-- The forward comparison sends each finite-support coprojection to the
+zero-extension map used to define the comparison cocone. -/
+theorem lowerShriekPresheafComparisonApp_apply
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (A : Admissible f V) (σ : sections f F A) :
+    (lowerShriekPresheafComparisonApp f F V).hom
+        ((colimit.ι (diagram f F V) A).hom σ) =
+      (sectionsToCompactSupport f F A).hom σ := by
+  exact colimit.ι_desc_apply (sectionsToCompactSupportCocone f F V) A σ
+
+/-- The forward comparison commutes with restriction in the étale base. -/
+theorem lowerShriekPresheafComparison_restrict
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W) :
+    ((lowerShriekPresheaf f).obj F).map g ≫
+          ((lowerShriekPresheafComparison f).app F).app W =
+      ((lowerShriekPresheafComparison f).app F).app V ≫
+        ((etaleLowerShriek f ⋙
+          sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g := by
+  exact ((lowerShriekPresheafComparison f).app F).naturality g
+
+/-- Elementwise form of forward restriction compatibility. -/
+theorem lowerShriekPresheafComparison_restrict_apply
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W)
+    (σ : ((lowerShriekPresheaf f).obj F).obj V) :
+    (((lowerShriekPresheafComparison f).app F).app W).hom
+        (((lowerShriekPresheaf f).obj F).map g σ) =
+      (((etaleLowerShriek f ⋙
+        sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g)
+        (((lowerShriekPresheafComparison f).app F).app V σ) := by
+  exact ConcreteCategory.congr_hom (lowerShriekPresheafComparison_restrict f F g) σ
 
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator must expose this private implementation to the public comparison definitions.
@@ -305,22 +399,153 @@ private theorem topOpen_mem_sectionsSupportedIn
         (FiniteSupport.Admissible.ofCompactSupport f F V σ).isClosed_in_ambient :=
   sorry
 
--- Local declaration justification (metaprogramming implementation): Lean's module
--- elaborator requires access to the private top-open transport and its support proof.
+-- The underlying function is kept separate from its additive laws.
 set_option backward.privateInPublic true in
-/-- The objectwise inverse comparison `f_! F(V) ⟶ f_{p!} F(V)` sending a
-compactly supported section to its class in the colimit of `H_Z(F)`. -/
+/-- Send a compactly supported section to its supported colimit class. -/
+def lowerShriekPresheafComparisonInvAppValue
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ : compactSupportSections f F V) :
+    ((lowerShriekPresheaf f).obj F).obj (op V) :=
+  (colimit.ι (diagram f F V) (FiniteSupport.Admissible.ofCompactSupport f F V σ)).hom
+    ⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom σ.1,
+      topOpen_mem_sectionsSupportedIn f F V σ⟩
+
+set_option backward.privateInPublic true in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The zero section represents the zero colimit class. -/
+theorem lowerShriekPresheafComparisonInvAppValue_zero
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale) :
+    lowerShriekPresheafComparisonInvAppValue f F V 0 = 0 := by
+  unfold lowerShriekPresheafComparisonInvAppValue
+  have hz : (⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom 0,
+      topOpen_mem_sectionsSupportedIn f F V 0⟩ :
+      sections f F (FiniteSupport.Admissible.ofCompactSupport f F V 0)) = 0 := by
+    apply Subtype.ext
+    exact map_zero _
+  exact (congrArg (colimit.ι (diagram f F V)
+    (FiniteSupport.Admissible.ofCompactSupport f F V 0)).hom hz).trans (map_zero _)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A proper closed subset gives a finite admissible support with top ambient
+open. The reduced closed subscheme supplies the eligibility witness. -/
+private def admissibleOfProperClosed (V : Y.Etale)
+    (Z : Closeds (baseChangeScheme f V))
+    (hZ : ClosedSubset.IsProperOver (baseChangeToBase f V) Z) : Admissible f V := by
+  have hf : LocallyQuasiFinite f := inferInstance
+  let T := Scheme.ClosedSubschemeStructure.reduced Z
+  letI : IsProper (T.ι ≫ baseChangeToBase f V) := hZ
+  letI : LocallyQuasiFinite (baseChangeToBase f V) :=
+    MorphismProperty.pullback_fst (P := @LocallyQuasiFinite) V.hom f hf
+  letI : LocallyQuasiFinite (T.ι ≫ baseChangeToBase f V) := inferInstance
+  letI : IsFinite (T.ι ≫ baseChangeToBase f V) :=
+    IsFinite.of_isProper_of_locallyQuasiFinite _
+  exact Admissible.ofIndex f
+    ⟨(⟨Z, Z.isClosed.isLocallyClosed⟩, OrderDual.toDual ⊤),
+      ⟨⟨T.subscheme, T.ι, inferInstance, inferInstance,
+        Scheme.IdealSheafData.range_vanishingIdeal_subschemeι Z⟩,
+        Set.subset_univ _, Z.isClosed.preimage (Scheme.Opens.ι _).continuous⟩⟩
+
+set_option backward.privateInPublic true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A supported colimit class is unchanged after enlarging its closed support.
+Both representatives use the same top ambient open. -/
+private theorem lowerShriekPresheafComparisonInvAppValue_eq_on_support
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ : compactSupportSections f F V) (Z : Closeds (baseChangeScheme f V))
+    (hZ : ClosedSubset.IsProperOver (baseChangeToBase f V) Z)
+    (hσ : abelianSheafSectionSupport F ((smallEtalePullback f).obj V) σ.val ≤ Z)
+    (s : sections f F (admissibleOfProperClosed f V Z hZ))
+    (hs : s.val = (F.obj.map (topOpenEtaleIso f V).hom.op).hom σ.val) :
+    lowerShriekPresheafComparisonInvAppValue f F V σ =
+      colimit.ι (diagram f F V) (admissibleOfProperClosed f V Z hZ) s := by
+  let A := FiniteSupport.Admissible.ofCompactSupport f F V σ
+  let B := admissibleOfProperClosed f V Z hZ
+  have hab : A ≤ B := ⟨hσ, le_rfl⟩
+  let t : sections f F A :=
+    ⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom σ.val,
+      topOpen_mem_sectionsSupportedIn f F V σ⟩
+  have ht : (diagram f F V).map (homOfLE hab) t = s := by
+    apply Subtype.ext
+    change F.obj.map (FiniteSupportColimit.ambientHom f hab).op t.val = s.val
+    have hh : FiniteSupportColimit.ambientHom f hab = 𝟙 _ := by
+      apply MorphismProperty.Over.Hom.ext
+      change (baseChangeScheme f V).homOfLE (show (⊤ : (baseChangeScheme f V).Opens) ≤ ⊤
+        from le_rfl) = 𝟙 _
+      simp
+    have hm : F.obj.map (FiniteSupportColimit.ambientHom f hab).op = 𝟙 _ := by
+      change F.obj.map (FiniteSupportColimit.ambientHom f hab).op =
+        𝟙 (F.obj.obj (op (mk ((⊤ : (baseChangeScheme f V).Opens).ι ≫ baseChangeToSource f V))))
+      rw [hh]
+      exact F.obj.map_id _
+    rw [hm]
+    exact hs.symm
+  have hw := ConcreteCategory.congr_hom (colimit.w (diagram f F V) (homOfLE hab)) t
+  change colimit.ι (diagram f F V) B ((diagram f F V).map (homOfLE hab) t) = _ at hw
+  rw [ht] at hw
+  exact hw.symm
+
+set_option backward.privateInPublic true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Addition is computed in the single supported section group for the union
+of the two closed proper supports, then passed through its colimit leg. -/
+theorem lowerShriekPresheafComparisonInvAppValue_add
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ τ : compactSupportSections f F V) :
+    lowerShriekPresheafComparisonInvAppValue f F V (σ + τ) =
+      lowerShriekPresheafComparisonInvAppValue f F V σ +
+        lowerShriekPresheafComparisonInvAppValue f F V τ := by
+  let U := (smallEtalePullback f).obj V
+  let Zσ := abelianSheafSectionSupport F U σ.val
+  let Zτ := abelianSheafSectionSupport F U τ.val
+  let Z : Closeds (baseChangeScheme f V) := Zσ ⊔ Zτ
+  letI : LocallyOfFiniteType (baseChangeToBase f V) :=
+    MorphismProperty.pullback_fst V.hom f inferInstance
+  have hZ : ClosedSubset.IsProperOver (baseChangeToBase f V) Z := by
+    have hp := ClosedSubset.IsProperOver.iSup (baseChangeToBase f V)
+      (fun b : ULift.{u} Bool ↦ if b.down then Zτ else Zσ) (by
+        rintro ⟨b⟩
+        cases b
+        · exact σ.property
+        · exact τ.property)
+    have he : (⨆ b : ULift.{u} Bool, if b.down then Zτ else Zσ) = Z := by
+      simp [Z, iSup_bool_eq, sup_comm]
+    exact he ▸ hp
+  let B := admissibleOfProperClosed f V Z hZ
+  let tσ : sections f F B := ⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom σ.val, by
+    apply (mem_sections f F B _).mpr
+    rintro _ ⟨x, hx, rfl⟩
+    have hx' := abelianSheafSectionSupport_restrict_subset F
+      (topOpenEtaleIso f V).hom σ.val hx
+    exact (show Zσ ≤ Z from le_sup_left) hx'⟩
+  let tτ : sections f F B := ⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom τ.val, by
+    apply (mem_sections f F B _).mpr
+    rintro _ ⟨x, hx, rfl⟩
+    have hx' := abelianSheafSectionSupport_restrict_subset F
+      (topOpenEtaleIso f V).hom τ.val hx
+    exact (show Zτ ≤ Z from le_sup_right) hx'⟩
+  have hsum : abelianSheafSectionSupport F U (σ + τ).val ≤ Z := by
+    intro x hx
+    exact (abelianSheafSectionSupport_add_subset F U σ.val τ.val hx).elim
+      (fun h ↦ (show Zσ ≤ Z from le_sup_left) h)
+      (fun h ↦ (show Zτ ≤ Z from le_sup_right) h)
+  rw [lowerShriekPresheafComparisonInvAppValue_eq_on_support f F V (σ + τ) Z hZ
+      hsum (tσ + tτ) (by exact (map_add _ σ.val τ.val).symm),
+    lowerShriekPresheafComparisonInvAppValue_eq_on_support f F V σ Z hZ
+      le_sup_left tσ rfl,
+    lowerShriekPresheafComparisonInvAppValue_eq_on_support f F V τ Z hZ
+      le_sup_right tτ rfl,
+    map_add]
+
+/-- The objectwise inverse comparison, with its proved additive laws. -/
 def lowerShriekPresheafComparisonInvApp
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale) :
     AddCommGrpCat.of (compactSupportSections f F V) ⟶
       ((lowerShriekPresheaf f).obj F).obj (op V) :=
   AddCommGrpCat.ofHom
-    { toFun := fun σ ↦
-        (colimit.ι (diagram f F V) (FiniteSupport.Admissible.ofCompactSupport f F V σ)).hom
-          ⟨(F.obj.map (topOpenEtaleIso f V).hom.op).hom σ.1,
-            topOpen_mem_sectionsSupportedIn f F V σ⟩
-      map_zero' := sorry
-      map_add' := sorry }
+    { toFun := lowerShriekPresheafComparisonInvAppValue f F V
+      map_zero' := lowerShriekPresheafComparisonInvAppValue_zero f F V
+      map_add' := lowerShriekPresheafComparisonInvAppValue_add f F V }
 
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator requires access to the private top-open transport and its support proof in its statement.
@@ -335,6 +560,16 @@ theorem lowerShriekPresheafComparisonInvApp_apply
           topOpen_mem_sectionsSupportedIn f F V σ⟩ :=
   rfl
 
+theorem lowerShriekPresheafComparisonInvApp_naturality
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W) :
+    ((etaleLowerShriek f ⋙
+      sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g ≫
+          lowerShriekPresheafComparisonInvApp f F W.unop =
+      lowerShriekPresheafComparisonInvApp f F V.unop ≫
+        ((lowerShriekPresheaf f).obj F).map g :=
+  sorry
+
 /-- The canonical inverse comparison `f_! ⟶ f_{p!}` of abelian presheaves on
 `Y_étale`. -/
 def lowerShriekPresheafComparisonInv :
@@ -343,7 +578,7 @@ def lowerShriekPresheafComparisonInv :
       lowerShriekPresheaf f where
   app F :=
     { app := fun V ↦ lowerShriekPresheafComparisonInvApp f F V.unop
-      naturality := sorry }
+      naturality := fun V W g ↦ lowerShriekPresheafComparisonInvApp_naturality f F g }
   naturality := sorry
 
 /-- Evaluating the inverse comparison at an abelian étale sheaf and an étale
@@ -354,6 +589,47 @@ theorem lowerShriekPresheafComparisonInv_app
       lowerShriekPresheafComparisonInvApp f F V :=
   rfl
 
+/-- The inverse comparison commutes with restriction in the étale base. -/
+theorem lowerShriekPresheafComparisonInv_restrict
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W) :
+    ((etaleLowerShriek f ⋙
+      sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g ≫
+          ((lowerShriekPresheafComparisonInv f).app F).app W =
+      ((lowerShriekPresheafComparisonInv f).app F).app V ≫
+        ((lowerShriekPresheaf f).obj F).map g := by
+  exact ((lowerShriekPresheafComparisonInv f).app F).naturality g
+
+/-- Elementwise form of inverse restriction compatibility. -/
+theorem lowerShriekPresheafComparisonInv_restrict_apply
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
+    {V W : Y.Etaleᵒᵖ} (g : V ⟶ W)
+    (σ : ((etaleLowerShriek f ⋙
+      sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).obj V) :
+    (((lowerShriekPresheafComparisonInv f).app F).app W)
+        (((etaleLowerShriek f ⋙
+          sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}).obj F).map g σ) =
+      (((lowerShriekPresheaf f).obj F).map g)
+        (((lowerShriekPresheafComparisonInv f).app F).app V σ) := by
+  exact ConcreteCategory.congr_hom (lowerShriekPresheafComparisonInv_restrict f F g) σ
+
+/-- The zero-extension comparison and the colimit-coprojection comparison are
+mutual inverses on the finite-support presheaf.  The remaining proof is the
+sectionwise support-generation argument. -/
+theorem lowerShriekPresheafComparison_hom_inv_id :
+    lowerShriekPresheafComparison f ≫ lowerShriekPresheafComparisonInv f =
+      𝟙 (lowerShriekPresheaf f) :=
+  sorry
+
+/-- The colimit-coprojection comparison and zero-extension comparison are
+mutual inverses on the compact-support presheaf.  The remaining proof is the
+sectionwise support-generation argument. -/
+theorem lowerShriekPresheafComparison_inv_hom_id :
+    lowerShriekPresheafComparisonInv f ≫ lowerShriekPresheafComparison f =
+      𝟙 (etaleLowerShriek f ⋙
+        sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u}) :=
+  sorry
+
 /-- For a separated locally quasi-finite morphism, the finite-support presheaf
 is canonically naturally isomorphic to the underlying compact-support sheaf. -/
 @[stacks 0F6N]
@@ -363,8 +639,8 @@ def lowerShriekPresheafIso :
         sheafToPresheaf Y.smallEtaleTopology AddCommGrpCat.{u} where
   hom := lowerShriekPresheafComparison f
   inv := lowerShriekPresheafComparisonInv f
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := lowerShriekPresheafComparison_hom_inv_id f
+  inv_hom_id := lowerShriekPresheafComparison_inv_hom_id f
 
 /-- The canonical finite-support identification at an abelian étale sheaf. -/
 def lowerShriekPresheafIso_app

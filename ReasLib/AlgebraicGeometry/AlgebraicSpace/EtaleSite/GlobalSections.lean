@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
@@ -66,6 +60,22 @@ instance globalSections_additive (X : AlgebraicSpace S)
       change a ≫ (f + g) = a ≫ f + a ≫ g
       simp only [Preadditive.comp_add] }
 
+/-- The canonical identification of the usual small-site global sections with
+`Hom(ℤ̲, -)`. Its maps come from the constant-sheaf adjunction. -/
+def globalSectionsFromGammaIso (X : AlgebraicSpace S)
+    [HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasGlobalSectionsFunctor (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [Preadditive (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})] :
+    Sheaf.Γ (smallEtaleTopology X) AddCommGrpCat.{u + 1} ≅ globalSections X :=
+  NatIso.ofComponents
+    (fun F ↦ (Sheaf.globalSectionsAddEquivConstantIntegerSheafHomOnSite
+      (smallEtaleTopology X) F).toAddCommGrpIso)
+    (by
+      intro F G f
+      ext x
+      exact Sheaf.globalSectionsAddEquivConstantIntegerSheafHomOnSite_naturality
+        (smallEtaleTopology X) f x)
+
 /-- On a site admitting a global-sections right adjoint to the constant sheaf, `Hom(ℤ̲, -)`
 recovers `Sheaf.Γ`. -/
 theorem globalSections_isomorphic_gamma (X : AlgebraicSpace S)
@@ -73,6 +83,6 @@ theorem globalSections_isomorphic_gamma (X : AlgebraicSpace S)
     [HasGlobalSectionsFunctor (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
     [Preadditive (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})] :
     IsIsomorphic (globalSections X) (Sheaf.Γ (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
-  sorry
+  ⟨(globalSectionsFromGammaIso X).symm⟩
 
 end AlgebraicGeometry.AlgebraicSpace

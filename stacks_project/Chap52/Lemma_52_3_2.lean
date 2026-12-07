@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.PrincipalCompletion
@@ -43,7 +37,8 @@ are identified with principal derived completion. -/
               ((Scheme.Modules.toRingedSpace X).obj F)))))
 
 /- Lemma 52.3.2 (2): the cohomology and completion terms form the displayed
-commutative diagram in every degree. -/
+commutative diagram in every degree, with the prescribed quotient, left-column
+and middle-row comparisons. -/
 @[stacks 0BLD] #check
   (AlgebraicGeometry.Scheme.PrincipalCompletion.existsCohomologyDiagram :
     ∀ {A : Type u} [CommRing A] {X : Scheme.{u}}
@@ -51,4 +46,5 @@ commutative diagram in every degree. -/
       (hstable : kernelStabilizes
         (RingedSpace.globalSectionMul (Scheme.Hom.globalSectionsMap g f)
           ((Scheme.Modules.toRingedSpace X).obj F))) (p : ℤ),
-      Nonempty (AlgebraicGeometry.Scheme.PrincipalCompletion.CohomologyDiagram g f F p))
+      Nonempty (@AlgebraicGeometry.Scheme.PrincipalCompletion.CohomologyDiagram
+        A _ X g f F _ hstable p))

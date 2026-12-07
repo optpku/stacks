@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
@@ -68,7 +62,8 @@ theorem ofApproximation_spec (J : FunctorialComplexApproximation C)
       (∀ (M : CochainComplex C ℤ) (n : ℤ),
         Injective (((ofApproximation J h_injective h_isKInjective).toFunctor.obj M).X n)) ∧
       ∀ (M : CochainComplex C ℤ),
-        ((ofApproximation J h_injective h_isKInjective).toFunctor.obj M).IsKInjective := sorry
+        ((ofApproximation J h_injective h_isKInjective).toFunctor.obj M).IsKInjective :=
+  ⟨J.mono_app, J.quasiIso_app, h_injective, h_isKInjective⟩
 
 /-- The objectwise K-injective resolution supplied by a functorial resolution. -/
 @[stacks 079P "objectwise K-injective resolution"]
@@ -81,19 +76,20 @@ def resolution (R : Functorial C) (M : CochainComplex C ℤ) :
 functor at `M`. -/
 @[stacks 079P "objectwise resolving complex", simp]
 theorem resolution_complex (R : Functorial C) (M : CochainComplex C ℤ) :
-    (R.resolution M).complex = R.toFunctor.obj M := sorry
+    (R.resolution M).complex = R.toFunctor.obj M := rfl
 
 /-- The comparison map of `R.resolution M` is the component of the functorial comparison. -/
 @[stacks 079P "objectwise resolution comparison", simp]
 theorem resolution_ι (R : Functorial C) (M : CochainComplex C ℤ) :
-    (R.resolution M).ι = R.ι.app M := sorry
+    (R.resolution M).ι = R.ι.app M := rfl
 
 /-- The maps of the underlying approximation functor intertwine the objectwise resolution
 comparisons. -/
 @[stacks 079P "objectwise resolution naturality", reassoc (attr := simp)]
 theorem resolution_naturality (R : Functorial C) {M N : CochainComplex C ℤ}
     (f : M ⟶ N) :
-    (R.resolution M).ι ≫ R.toFunctor.map f = f ≫ (R.resolution N).ι := sorry
+    (R.resolution M).ι ≫ R.toFunctor.map f = f ≫ (R.resolution N).ι :=
+  (R.ι.naturality f).symm
 
 /-- Functorial K-injective resolutions exist in every Grothendieck abelian category. -/
 @[stacks 079P "bundled existence"]

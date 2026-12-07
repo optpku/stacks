@@ -1,10 +1,5 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GrothendieckLarge
 
 public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.DirectImage
@@ -62,3 +57,31 @@ theorem higherDirectImage_eq (f : X ⟶ Y) [Abelian X.Modules] [Abelian Y.Module
   rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Modules
+
+open CategoryTheory.Limits
+
+namespace AlgebraicGeometry.AlgebraicSpace.Modules
+variable {S : Scheme.{u}}
+
+/-- Modules on the existing canonical lifted small étale ringed site. -/
+abbrev Lift (X : AlgebraicSpace S) := RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X)
+
+instance lift_abelian (X : AlgebraicSpace S) : Abelian (Lift X) := by
+  -- Local instance justification (proof-local temporary data): bind the proved upper-universe additive sheafification.
+  letI : HasSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1} := by infer_instance
+  -- Local instance justification (proof-local temporary data): bind exactness for that same sheafification.
+  letI : X.smallEtaleTopology.WEqualsLocallyBijective AddCommGrpCat.{u + 1} := by infer_instance
+  infer_instance
+
+instance lift_resolutions (X : AlgebraicSpace S) : HasInjectiveResolutions (Lift X) :=
+  SheafOfModules.LargeSite.injectiveResolutions X.smallEtaleTopology (commRingedSiteLift X).structureSheaf
+
+instance pushforwardLift_additive {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    (pushforwardLift f).Additive := RingedSite.ToposHom.modulePushforward_additive (ringedToposHomLift f)
+
+/-- Ordinary higher direct image of the canonical larger-universe pushforward. -/
+def higherDirectImageLift {X Y : AlgebraicSpace S} (f : X ⟶ Y) (i : ℕ) : Lift X ⥤ Lift Y :=
+  (pushforwardLift f).rightDerived i
+
+end AlgebraicGeometry.AlgebraicSpace.Modules
+

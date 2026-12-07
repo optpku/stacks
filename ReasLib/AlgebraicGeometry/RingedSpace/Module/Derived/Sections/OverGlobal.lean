@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Sections
@@ -54,15 +48,17 @@ abbrev functor (X : RingedSpace.{u}) (U : Opens X.carrier) :
 
 /-- Restriction of scalars along the section-ring map is additive. -/
 instance restrictionToGlobal_additive (X : RingedSpace.{u}) (U : Opens X.carrier) :
-    (restrictionToGlobal X U).Additive := sorry
+    (restrictionToGlobal X U).Additive where
+  map_add := rfl
 
 /-- The section functor over global scalars is additive. -/
 instance functor_additive (X : RingedSpace.{u}) (U : Opens X.carrier) :
-    (functor X U).Additive := sorry
+    (functor X U).Additive where
+  map_add := rfl
 
 /-- The section functor over global scalars preserves zero morphisms. -/
 instance functor_preservesZeroMorphisms (X : RingedSpace.{u}) (U : Opens X.carrier) :
-    (functor X U).PreservesZeroMorphisms := sorry
+    (functor X U).PreservesZeroMorphisms := by infer_instance
 
 /-- The cochain-level section functor over global scalars, followed by localization. -/
 abbrev toDerived (X : RingedSpace.{u}) (U : Opens X.carrier) :
@@ -73,7 +69,8 @@ abbrev toDerived (X : RingedSpace.{u}) (U : Opens X.carrier) :
 instance toDerived_hasRightDerivedFunctor
     (X : RingedSpace.{u}) (U : Opens X.carrier) [IsGrothendieckAbelian X.Modules] :
     (toDerived X U).HasRightDerivedFunctor
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) :=
+  Functor.RightDerived.Cochain.hasDerived (functor X U)
 
 /-- The total right derived sections over global scalars. -/
 @[stacks 05S9 "derived sections over global scalars"]
@@ -95,7 +92,11 @@ noncomputable abbrev unit (X : RingedSpace.{u}) [IsGrothendieckAbelian X.Modules
 instance isRightDerived (X : RingedSpace.{u}) [IsGrothendieckAbelian X.Modules]
     (U : Opens X.carrier) :
     (derived X U).IsRightDerivedFunctor (unit X U)
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) :=
+  Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit
+    (toDerived X U)
+    (DerivedCategory.Q : CochainComplex X.Modules ℤ ⥤ DerivedCategory X.Modules)
+    (HomologicalComplex.quasiIso X.Modules (up ℤ))
 
 /-- The cochain-level global-sections functor, viewed at the terminal open. -/
 abbrev globalToDerived (X : RingedSpace.{u}) :
@@ -106,7 +107,8 @@ abbrev globalToDerived (X : RingedSpace.{u}) :
 instance globalToDerived_hasRightDerivedFunctor
     (X : RingedSpace.{u}) [IsGrothendieckAbelian X.Modules] :
     (globalToDerived X).HasRightDerivedFunctor
-      (HomologicalComplex.quasiIso X.Modules (up ℤ)) := sorry
+      (HomologicalComplex.quasiIso X.Modules (up ℤ)) :=
+  Functor.RightDerived.Cochain.hasDerived (moduleGlobalSectionsFunctor X)
 
 /-- The total right derived global-sections functor used as the source of restriction maps. -/
 @[stacks 05S9 "derived global sections source"]
@@ -127,7 +129,11 @@ noncomputable abbrev globalUnit (X : RingedSpace.{u})
 noncomputable def restriction (X : RingedSpace.{u}) (U : Opens X.carrier) :
     moduleGlobalSectionsFunctor X ⟶ functor X U where
   app M := M.val.map (topOpenRestriction (X := X) (op U))
-  naturality := sorry
+  naturality := by
+    intro M N f
+    ext x
+    exact (PresheafOfModules.naturality_apply f.val
+      (topOpenRestriction (X := X) (op U)) x).symm
 
 /-- The induced natural transformation on cochain complexes. -/
 abbrev restrictionOnComplexes (X : RingedSpace.{u}) (U : Opens X.carrier) :

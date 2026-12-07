@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Flat.Basic
@@ -113,5 +107,28 @@ theorem comparisonApp_isIso_of_finiteness
   · exact
       comparisonApp_isIso_of_finiteTorDimension_of_isPseudoCoherent_of_boundedBelow
         σ MR MS T K L hS hK hL
+
+/-- The four finiteness cases applied to the canonical tensor comparison of the same witness.
+The proof debt belongs to the four pre-existing finiteness theorems above. -/
+theorem comparisonOfWitness_app_isIso_of_finiteness
+    (σ : R →+* S)
+    (w :
+      (Functor.Homotopy.toDerived (ModuleCat.extendScalars.{u, u, u} σ)).HasLeftDerivedFunctor
+        (HomotopyCategory.quasiIso (ModuleCat.{u} R) (ComplexShape.up ℤ)))
+    [Small.{u} R]
+    (M : RHom.BifunctorComparison (A := R))
+    (M' : RHom.BifunctorComparison (A := S))
+    (MR : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} R))
+    (MS : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} S))
+    (hR : ModuleCat.DerivedExtension.Tensor.ModelIsNatural R MR)
+    (hS : ModuleCat.DerivedExtension.Tensor.ModelIsNatural S MS)
+    (K L : DerivedCategory (ModuleCat.{u} R))
+    (hcases : K.IsPerfect ∨ (ModuleCat.restrictedRegular₀ σ).IsPerfect ∨
+      (σ.Flat ∧ K.IsPseudoCoherent ∧ ∃ n : ℤ, L.IsGE n) ∨
+      (HasFiniteTorDimension (R := R) (ModuleCat.restrictedRegular₀ σ) ∧
+        K.IsPseudoCoherent ∧ ∃ n : ℤ, L.IsGE n)) :
+    IsIso ((comparisonOfWitness σ w MR MS hR hS M M').app (Opposite.op K, L)) :=
+  comparisonApp_isIso_of_finiteness σ M M'
+    (tensorComparisonOfWitness σ w MR MS hR hS) K L hcases
 
 end CategoryTheory.DerivedCategory.InternalHom.RHom.BaseChange.ScalarExtension

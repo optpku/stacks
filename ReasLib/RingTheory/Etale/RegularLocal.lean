@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import ReasLib.RingTheory.Etale.Noetherian
+public import ReasLib.RingTheory.Etale.LocalRing
 import Mathlib.Tactic.CrossRefAttribute
 import ReasLib.RingTheory.Etale.Neighborhood.LocalConsequences
 import ReasLib.RingTheory.RegularLocalRing.Fiber
@@ -16,8 +11,9 @@ import ReasLib.RingTheory.RegularLocalRing.Flat
 /-!
 # Regular local rings along etale maps
 
-This leaf records the prime-local regularity equivalence for an etale algebra. The statement uses
-the canonical prime localizations, so no separate lies-over witness is part of the API.
+This leaf records regularity invariance for essentially étale local homomorphisms and the
+prime-local regularity equivalence for an étale algebra. The latter uses the canonical prime
+localizations, so no separate lies-over witness is part of the API.
 
 @stack 0AH0
 -/
@@ -43,15 +39,30 @@ theorem localizationAtPrime_isRegularLocalRing_iff [Algebra.Etale A B]
 
 end Algebra.Etale
 
-namespace RingHom.Etale
+namespace RingHom.EssEtale
 
-/-- An étale local homomorphism between Noetherian local rings preserves and reflects
-regular-locality. -/
+/-- An essentially étale local homomorphism between Noetherian local rings preserves and
+reflects regular-locality. This is the local-ring notion of étaleness in Stacks 025N;
+`RingHom.EssEtale.iff_localRing` identifies it with flatness, formal unramifiedness, and
+essential finite type, without requiring finite presentation of the homomorphism. -/
 @[stacks 025N]
 theorem isRegularLocalRing_iff
     {A : Type u} {B : Type v} [CommRing A] [CommRing B]
     [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing A] [IsNoetherianRing B]
-    {f : A →+* B} [IsLocalHom f] (hf : f.Etale) :
+    {f : A →+* B} [IsLocalHom f] (hf : f.EssEtale) :
     IsRegularLocalRing A ↔ IsRegularLocalRing B := sorry
+
+end RingHom.EssEtale
+
+namespace RingHom.Etale
+
+/-- An étale local homomorphism between Noetherian local rings preserves and reflects
+regular-locality, as a special case of the essentially étale statement. -/
+theorem isRegularLocalRing_iff
+    {A : Type u} {B : Type v} [CommRing A] [CommRing B]
+    [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing A] [IsNoetherianRing B]
+    {f : A →+* B} [IsLocalHom f] (hf : f.Etale) :
+    IsRegularLocalRing A ↔ IsRegularLocalRing B :=
+  RingHom.EssEtale.isRegularLocalRing_iff (RingHom.EssEtale.of_etale hf)
 
 end RingHom.Etale

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
@@ -56,24 +50,24 @@ noncomputable def rationalPointClass
       (@LocallyOfFiniteType.isLocallyNoetherian X.left (Spec (CommRingCat.of k)) X.hom
         inferInstance
         (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-          (@instUniversallyCatenaryRingOfField.{u, u} k _)).toIsLocallyNoetherian)
+          (@instUniversallyCatenaryRingOfField.{u} k _)).toIsLocallyNoetherian)
       (X.hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ)))
       (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction X.left
         (Spec (CommRingCat.of k)) X.hom
         (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-          (@instUniversallyCatenaryRingOfField.{u, u} k _))
+          (@instUniversallyCatenaryRingOfField.{u} k _))
         inferInstance (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ))
         (@instIsDimensionFunctionZero (Spec (CommRingCat.of k)) inferInstance inferInstance)) 0 :=
   @chowClass X.left
     (@LocallyOfFiniteType.isLocallyNoetherian X.left (Spec (CommRingCat.of k)) X.hom
       inferInstance
       (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _)).toIsLocallyNoetherian)
+        (@instUniversallyCatenaryRingOfField.{u} k _)).toIsLocallyNoetherian)
     (X.hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ)))
     (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction X.left
       (Spec (CommRingCat.of k)) X.hom
       (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _))
+        (@instUniversallyCatenaryRingOfField.{u} k _))
       inferInstance (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ))
       (@instIsDimensionFunctionZero (Spec (CommRingCat.of k)) inferInstance inferInstance)) 0
     (CycleGroup.point
@@ -90,12 +84,12 @@ theorem rationalPointClass_eq_chowClass
         (@LocallyOfFiniteType.isLocallyNoetherian X.left (Spec (CommRingCat.of k)) X.hom
           inferInstance
           (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-            (@instUniversallyCatenaryRingOfField.{u, u} k _)).toIsLocallyNoetherian)
+            (@instUniversallyCatenaryRingOfField.{u} k _)).toIsLocallyNoetherian)
         (X.hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ)))
         (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction X.left
           (Spec (CommRingCat.of k)) X.hom
           (@AlgebraicGeometry.instUniversallyCatenarySpec k _
-            (@instUniversallyCatenaryRingOfField.{u, u} k _))
+            (@instUniversallyCatenaryRingOfField.{u} k _))
           inferInstance (fun _ : Spec (CommRingCat.of k) ↦ (0 : ℤ))
           (@instIsDimensionFunctionZero (Spec (CommRingCat.of k)) inferInstance inferInstance)) 0
         (CycleGroup.point
@@ -116,14 +110,14 @@ theorem rationalPointSub_divisible
         (@LocallyOfFiniteType.isLocallyNoetherian (pullback X.hom (specMap k K))
           (Spec (CommRingCat.of K)) (pullback.snd X.hom (specMap k K)) inferInstance
           (@AlgebraicGeometry.instUniversallyCatenarySpec K _
-            (@instUniversallyCatenaryRingOfField.{u, u} K _)).toIsLocallyNoetherian)
+            (@instUniversallyCatenaryRingOfField.{u} K _)).toIsLocallyNoetherian)
         ((pullback.snd X.hom (specMap k K)).relativeDimensionFunction
           (fun _ : Spec (CommRingCat.of K) ↦ (0 : ℤ)))
         (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction
           (pullback X.hom (specMap k K)) (Spec (CommRingCat.of K))
           (pullback.snd X.hom (specMap k K))
           (@AlgebraicGeometry.instUniversallyCatenarySpec K _
-            (@instUniversallyCatenaryRingOfField.{u, u} K _))
+            (@instUniversallyCatenaryRingOfField.{u} K _))
           inferInstance (fun _ : Spec (CommRingCat.of K) ↦ (0 : ℤ))
           (@instIsDimensionFunctionZero (Spec (CommRingCat.of K)) inferInstance inferInstance)) 0),
       FieldExtension.algebraicExtensionPullback k K X 0

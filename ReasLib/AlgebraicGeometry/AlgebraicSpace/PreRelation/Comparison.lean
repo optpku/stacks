@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
@@ -37,20 +31,20 @@ def comparison {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B} (φ : U �
 theorem comparison_fst {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (φ : U ⟶ X) :
     comparison φ ≫ prod.fst = pullback.fst φ φ :=
-  sorry
+  by exact prod.lift_fst _ _
 
 /-- The second projection of `comparison φ` is `pullback.snd φ φ`. -/
 theorem comparison_snd {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (φ : U ⟶ X) :
     comparison φ ≫ prod.snd = pullback.snd φ φ :=
-  sorry
+  by exact prod.lift_snd _ _
 
 /-- The comparison morphism is the product lift of the two kernel-pair projections. -/
 theorem comparison_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (φ : U ⟶ X) :
     comparison φ ≫ prod.fst = pullback.fst φ φ ∧
       comparison φ ≫ prod.snd = pullback.snd φ φ :=
-  sorry
+  by exact ⟨comparison_fst φ, comparison_snd φ⟩
 
 /-- The projection `p` of the pullback of `comparison φ` along `P.hom`, landing in the
 source of the pre-relation. -/
@@ -64,7 +58,7 @@ def toRelation {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
 theorem toRelation_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (P : PreRelation U) (φ : U ⟶ X) :
     P.toRelation φ = pullback.snd (comparison φ) P.hom :=
-  sorry
+  rfl
 
 /-- The projection `q` of the pullback of `comparison φ` along `P.hom`, landing in the
 kernel pair `U ×_X U`. -/
@@ -78,14 +72,14 @@ def toKernelPair {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
 theorem toKernelPair_spec {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (P : PreRelation U) (φ : U ⟶ X) :
     P.toKernelPair φ = pullback.fst (comparison φ) P.hom :=
-  sorry
+  rfl
 
 /-- The square with vertices `pullback (comparison φ) P.hom`, `P.left`, `pullback φ φ`,
 and `U ⨯ U` commutes. -/
 theorem toKernelPair_comp_comparison {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U X : Over B} (P : PreRelation U) (φ : U ⟶ X) :
     P.toKernelPair φ ≫ comparison φ = P.toRelation φ ≫ P.hom :=
-  sorry
+  by exact pullback.condition
 
 /-- An invariant morphism induces the morphism from its pre-relation to its
 kernel pair, with projections equal to the target and source maps. -/
@@ -98,18 +92,23 @@ def induced {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
 theorem induced_fst {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ) :
     P.induced hφ ≫ pullback.fst φ φ = P.t :=
-  sorry
+  by exact pullback.lift_fst _ _ _
 
 /-- The second projection of `P.induced hφ` is the source map of the pre-relation. -/
 theorem induced_snd {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ) :
     P.induced hφ ≫ pullback.snd φ φ = P.s :=
-  sorry
+  by exact pullback.lift_snd _ _ _
 
 /-- The induced morphism composes with `comparison φ` to the defining map of `P`. -/
 theorem induced_comp {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
     (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ) :
     P.induced hφ ≫ comparison φ = P.hom :=
-  sorry
+  by
+    apply prod.hom_ext
+    · rw [Category.assoc, comparison_fst, induced_fst]
+      rfl
+    · rw [Category.assoc, comparison_snd, induced_snd]
+      rfl
 
 end AlgebraicGeometry.AlgebraicSpace.PreRelation

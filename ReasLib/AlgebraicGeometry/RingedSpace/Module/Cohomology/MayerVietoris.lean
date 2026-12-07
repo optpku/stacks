@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
@@ -106,6 +100,100 @@ theorem sequence_exact (U V : Opens X.carrier) (hUV : U ⊔ V = ⊤)
           𝟙 _ ≫ S.fromBiprod (underlying F) (n + 1)
         simp only [Category.comp_id, Category.id_comp])
   exact exact_of_iso e (S.sequence_exact (underlying F) n (n + 1) rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The three middle terms of an exact Mayer--Vietoris segment give vanishing on the
+union from vanishing on the intersection and on each of the two opens.  Exactness is
+an explicit input so this implication can be used independently of its construction. -/
+theorem isZero_of_sequence_exact (U V : Opens X.carrier) (hUV : U ⊔ V = ⊤)
+    (F : X.Modules) (n : ℕ) (hExact : (sequence U V hUV F n).Exact)
+    (hInter : IsZero ((underlying F).H' n (U ⊓ V)))
+    (hU : IsZero ((underlying F).H' (n + 1) U))
+    (hV : IsZero ((underlying F).H' (n + 1) V)) :
+    IsZero ((underlying F).H' (n + 1) ⊤) := by
+  exact (hExact.exact 2).isZero_of_both_isZero hInter
+    ((biprod_isZero_iff _ _).2 ⟨hU, hV⟩)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Vanishing on a finite union from the intersection-wise degree bounds.
+The empty-open hypothesis includes degree zero; no positivity assumption on `p` is needed. -/
+theorem isZero_on_finite_union (F : X.Modules)
+    (hEmpty : ∀ q, IsZero ((underlying F).H' q ⊥))
+    (m : ℕ) (U : Fin m → Opens X.carrier) (p : ℕ)
+    (hLocal : ∀ (I : Finset (Fin m)), I.Nonempty → ∀ q,
+      p + 1 ≤ q + I.card → IsZero ((underlying F).H' q (I.inf U))) :
+    IsZero ((underlying F).H' p (⨆ i, U i)) := by
+  classical
+  induction m generalizing p with
+  | zero =>
+    have hbot : (⨆ i : Fin 0, U i) = ⊥ := by
+      apply le_antisymm (iSup_le fun i ↦ Fin.elim0 i) bot_le
+    rw [hbot]
+    exact hEmpty p
+  | succ m ih =>
+    let A : Opens X.carrier := ⨆ i : Fin m, U i.castSucc
+    let B := U (Fin.last m)
+    have hA : IsZero ((underlying F).H' p A) := by
+      apply ih (fun i ↦ U i.castSucc) p
+      intro I hI q hq
+      have h := hLocal (I.image Fin.castSucc) (hI.image _) q
+      simpa only [Finset.inf_image, Function.comp_def,
+        Finset.card_image_of_injective _ (Fin.castSucc_injective _)] using
+        h (by simpa only [Finset.card_image_of_injective _ (Fin.castSucc_injective _)] using hq)
+    have hB : IsZero ((underlying F).H' p B) := by
+      simpa [B] using hLocal {Fin.last m} (by simp) p (by simp)
+    let S := Opens.mayerVietorisSquare A B
+    have hUnion : (⨆ i, U i) = A ⊔ B := by
+      apply le_antisymm
+      · apply iSup_le
+        intro i
+        refine Fin.lastCases ?_ (fun j ↦ ?_) i
+        · exact le_sup_right
+        · exact (le_iSup (fun j : Fin m ↦ U j.castSucc) j).trans le_sup_left
+      · exact sup_le (iSup_le fun i ↦ le_iSup U i.castSucc) (le_iSup U (Fin.last m))
+    rw [hUnion]
+    cases p with
+    | zero =>
+      haveI : Mono (S.toBiprod (underlying F) 0) := by
+        apply (AddCommGrpCat.mono_iff_injective _).2
+        intro x y hxy
+        apply Abelian.Ext.precomp_mk₀_injective_of_epi (underlying F) S.shortComplex.g
+        change (Abelian.Ext.mk₀ S.shortComplex.g).comp x (zero_add 0) =
+          (Abelian.Ext.mk₀ S.shortComplex.g).comp y (zero_add 0)
+        rw [← S.biprodAddEquiv_symm_biprodIsoProd_hom_toBiprod_apply,
+          ← S.biprodAddEquiv_symm_biprodIsoProd_hom_toBiprod_apply, hxy]
+      exact IsZero.of_mono (S.toBiprod (underlying F) 0)
+        ((biprod_isZero_iff _ _).2 ⟨hA, hB⟩)
+    | succ p =>
+      have hInter : IsZero ((underlying F).H' p (A ⊓ B)) := by
+        rw [show A ⊓ B = ⨆ i : Fin m, U i.castSucc ⊓ B from iSup_inf_eq _ _]
+        apply ih (fun i ↦ U i.castSucc ⊓ B) p
+        intro I hI q hq
+        have hlast : Fin.last m ∉ I.image Fin.castSucc := by
+          simp only [Finset.mem_image]
+          rintro ⟨i, _, hi⟩
+          have hv := congrArg Fin.val hi
+          have hiLt := i.isLt
+          simp only [Fin.val_castSucc, Fin.val_last] at hv
+          omega
+        have hcard : (insert (Fin.last m) (I.image Fin.castSucc)).card = I.card + 1 := by
+          rw [Finset.card_insert_of_notMem hlast,
+            Finset.card_image_of_injective _ (Fin.castSucc_injective _)]
+        have h := hLocal (insert (Fin.last m) (I.image Fin.castSucc))
+          (by simp) q (by rw [hcard]; omega)
+        have hinf : I.inf (fun i ↦ U i.castSucc ⊓ B) =
+            B ⊓ I.inf (fun i ↦ U i.castSucc) := by
+          apply le_antisymm
+          · obtain ⟨i, hi⟩ := hI
+            exact le_inf ((Finset.inf_le hi).trans inf_le_right)
+              (Finset.le_inf fun j hj ↦ (Finset.inf_le hj).trans inf_le_left)
+          · apply Finset.le_inf
+            intro i hi
+            exact le_inf (inf_le_right.trans (Finset.inf_le hi)) inf_le_left
+        rw [hinf]
+        simpa only [Finset.inf_insert, Finset.inf_image, Function.comp_def, B] using h
+      exact ((S.sequence_exact (underlying F) p (p + 1) rfl).exact 2).isZero_of_both_isZero
+        hInter ((biprod_isZero_iff _ _).2 ⟨hA, hB⟩)
 
 /-- The cohomology map on an open induced by a morphism of modules. -/
 @[stacks 01EB "cohomology map on an open"]

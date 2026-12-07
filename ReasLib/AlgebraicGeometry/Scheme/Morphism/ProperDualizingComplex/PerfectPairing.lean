@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingComplex.Pairing
 public import ReasLib.AlgebraicGeometry.Scheme.K0.PerfectComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteType.Noetherian
-public import ReasLib.CategoryTheory.Monoidal.Closed.Duality
+public import ReasLib.CategoryTheory.Monoidal.Closed.Duality.Linear
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.MonoidalLinear
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Duality
 
 @[expose] public section
@@ -25,13 +20,32 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex
 
+/- The derived tensor product used below is the canonical K-flat tensor on
+  `D(𝒪_X)`.  The closed structure remains an explicit choice, but it is now
+  necessarily a closed structure for this fixed tensor owner. -/
+local instance perfectPairingCanonicalMonoidal {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace
+
+local instance perfectPairingCanonicalSymmetric {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    SymmetricCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  RingedSpace.ModuleDerived.symmetricCategory X.toRingedSpace
+
 /-- The canonical comparison from the degree-zero tensor-dual presentation of
 `Hⁱ(X, ω_X ⊗ᴸ Eᵛ)` to `Extⁱ(E, ω_X)`. -/
 noncomputable def perfectTensorExtComparison
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ) :
     DerivedExt.value f (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace))
@@ -41,19 +55,21 @@ noncomputable def perfectTensorExtComparison
             (LocallyOfFiniteType.isLocallyNoetherian f)).obj
               ((@Scheme.K0.perfectToBoundedCoherent X
                 (FiniteType.isNoetherian f)).obj E)).obj
-          (properDualizingComplex f).obj i where
-  toFun ξ := MonoidalClosed.Dual.homComparison E.obj
-    ((properDualizingComplex f).obj⟦i⟧)
-      ((ShiftedHom.homEquiv (0 : ℤ) rfl).symm ξ)
-  map_add' := sorry
-  map_smul' := sorry
+          (properDualizingComplex f).obj i := by
+  letI := RingedSpace.ModuleDerived.scalarLinear X.toRingedSpace (globalSectionsMap f)
+  letI := RingedSpace.ModuleDerived.monoidalLinearFor X.toRingedSpace (globalSectionsMap f)
+  exact (MonoidalClosed.Dual.homComparisonLinearMap k E.obj
+    ((properDualizingComplex f).obj⟦i⟧)).comp
+      (ShiftedHom.zeroLinearEquiv k _ _).toLinearMap
 
 /-- The tensor-dual comparison is bijective because a perfect complex is right-dualizable. -/
 theorem perfectTensorExtComparison_bijective
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ) :
     Function.Bijective (perfectTensorExtComparison f E i) := sorry
@@ -63,9 +79,11 @@ by the dual evaluation map, in the pointwise form of
 `MonoidalClosed.Dual.Pairing.commSq_apply`. -/
 theorem perfectTensorExtComparison_comp
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ)
     (ξ : DerivedExt.value f (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace))
@@ -74,15 +92,19 @@ theorem perfectTensorExtComparison_comp
     η ≫ perfectTensorExtComparison f E i ξ =
       right ((properDualizingComplex f).obj⟦i⟧) E.obj
         (top ((properDualizingComplex f).obj⟦i⟧) E.obj
-          ((ShiftedHom.homEquiv (0 : ℤ) rfl).symm ξ, η)) := sorry
+          ((ShiftedHom.homEquiv (0 : ℤ) rfl).symm ξ, η)) := by
+  exact (commSq_apply ((properDualizingComplex f).obj⟦i⟧) E.obj
+    ((ShiftedHom.homEquiv (0 : ℤ) rfl).symm ξ) η).symm
 
 /-- The tensor-dual trace pairing, obtained by transporting `pairingWith` along
 the canonical tensor-to-`Ext` comparison in its first argument. -/
 noncomputable def perfectPairingWith
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ) :=
@@ -98,9 +120,11 @@ noncomputable def perfectPairingWith
 `Hⁱ(X, ω_X ⊗ᴸ Eᵛ) × H⁻ⁱ(X, E)` is perfect in every degree. -/
 instance pairingWith_isPerfPair_of_perfect
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ) :
@@ -111,9 +135,11 @@ the dual evaluation map; `MonoidalClosed.Dual.Pairing.commSq_apply` identifies t
 the displayed `homComparison`, and `pairingWith_trace` supplies the trace formula. -/
 theorem perfectPairingWith_apply
     {k : Type u} [Field k] {X : Scheme.{u}}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [BraidedCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)]
     (e : fieldObject k ≅ ModuleCat.of k k)
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (E : @RingedSpace.ModuleDerived.Perfect X.toRingedSpace) (i : ℤ)

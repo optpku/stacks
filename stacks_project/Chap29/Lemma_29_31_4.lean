@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.BaseChange
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.AffineBaseChange
 import StacksCheckRecall
 
 open CategoryTheory Limits
@@ -30,3 +24,19 @@ variable [AlgebraicGeometry.Flat g]
 #check
   (AlgebraicGeometry.Scheme.Hom.Conormal.map_isIso_of_isPullback_of_flat sq :
     IsIso (AlgebraicGeometry.Scheme.Hom.Conormal.map sq.toCommSq))
+
+/- The affine chart identifies the actual scheme conormal arrow with the ideal cotangent
+base-change map after transporting both ends through the canonical affine section maps. -/
+section AffineChart
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+variable [Algebra R S] [Algebra R T]
+variable (I : Ideal S)
+
+#check
+  (AlgebraicGeometry.Scheme.Hom.Conormal.affineBaseChangeTransportedMap_eq_tensorCotangentHom
+    I :
+      AlgebraicGeometry.Scheme.Hom.Conormal.affineBaseChangeTransportedMap I =
+        Ideal.tensorCotangentHom R T I)
+
+end AffineChart

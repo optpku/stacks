@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -38,7 +32,9 @@ theorem compProjComponent_naturality (Φ : LocalizerMorphism W₁ W₂) (X : C�
           CostructuredArrow.proj W₂.Q (W₂.Q.obj (Φ.functor.obj X))).map f ≫
         𝟙 (Φ.functor.obj V.left) =
       𝟙 (Φ.functor.obj U.left) ≫
-        (CostructuredArrow.proj W₁.Q (W₁.Q.obj X) ⋙ Φ.functor).map f := sorry
+        (CostructuredArrow.proj W₁.Q (W₁.Q.obj X) ⋙ Φ.functor).map f := by
+  change Φ.functor.map f.left ≫ 𝟙 _ = 𝟙 _ ≫ Φ.functor.map f.left
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The induced localization costructured-arrow functor commutes with the source projection by
 an identity-component natural isomorphism. -/
@@ -56,13 +52,13 @@ namespace compProjIso
 @[simp]
 theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (compProjIso Φ X).hom.app U = 𝟙 (Φ.functor.obj U.left) := sorry
+    (compProjIso Φ X).hom.app U = 𝟙 (Φ.functor.obj U.left) := rfl
 
 /-- The inverse source-projection comparison component is the identity. -/
 @[simp]
 theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (compProjIso Φ X).inv.app U = 𝟙 (Φ.functor.obj U.left) := sorry
+    (compProjIso Φ X).inv.app U = 𝟙 (Φ.functor.obj U.left) := rfl
 
 end compProjIso
 
@@ -81,13 +77,15 @@ namespace diagramIso
 @[simp]
 theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁) (F : C₂ ⥤ D)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (diagramIso Φ X F).hom.app U = 𝟙 (F.obj (Φ.functor.obj U.left)) := sorry
+    (diagramIso Φ X F).hom.app U = 𝟙 (F.obj (Φ.functor.obj U.left)) := by
+  exact F.map_id _
 
 /-- The inverse costructured-arrow diagram comparison has identity components. -/
 @[simp]
 theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁) (F : C₂ ⥤ D)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (diagramIso Φ X F).inv.app U = 𝟙 (F.obj (Φ.functor.obj U.left)) := sorry
+    (diagramIso Φ X F).inv.app U = 𝟙 (F.obj (Φ.functor.obj U.left)) := by
+  exact F.map_id _
 
 end diagramIso
 
@@ -118,7 +116,10 @@ theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     {F₁ : C₁ ⥤ D₁} {F₂ : C₂ ⥤ D₂} {G : D₁ ⥤ D₂}
     (e : Φ.functor ⋙ F₂ ≅ F₁ ⋙ G)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (diagramIsoOfIso Φ X e).hom.app U = e.hom.app U.left := sorry
+    (diagramIsoOfIso Φ X e).hom.app U = e.hom.app U.left := by
+  change 𝟙 _ ≫ F₂.map (𝟙 _) ≫ 𝟙 _ ≫ e.hom.app U.left ≫ 𝟙 _ = _
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
 
 /-- The inverse functor-level costructured-arrow comparison is computed pointwise by `e.inv`. -/
 @[simp]
@@ -127,7 +128,11 @@ theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     {F₁ : C₁ ⥤ D₁} {F₂ : C₂ ⥤ D₂} {G : D₁ ⥤ D₂}
     (e : Φ.functor ⋙ F₂ ≅ F₁ ⋙ G)
     (U : CostructuredArrow W₁.Q (W₁.Q.obj X)) :
-    (diagramIsoOfIso Φ X e).inv.app U = e.inv.app U.left := sorry
+    (diagramIsoOfIso Φ X e).inv.app U = e.inv.app U.left := by
+  change (((𝟙 _ ≫ e.inv.app U.left) ≫ 𝟙 _) ≫ F₂.map (𝟙 _)) ≫ 𝟙 _ = _
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+  exact Category.comp_id (e.inv.app U.left)
 
 end diagramIsoOfIso
 
@@ -143,7 +148,9 @@ theorem compProjComponent_naturality (Φ : LocalizerMorphism W₁ W₂) (X : C�
           StructuredArrow.proj (W₂.Q.obj (Φ.functor.obj X)) W₂.Q).map f ≫
         𝟙 (Φ.functor.obj V.right) =
       𝟙 (Φ.functor.obj U.right) ≫
-        (StructuredArrow.proj (W₁.Q.obj X) W₁.Q ⋙ Φ.functor).map f := sorry
+        (StructuredArrow.proj (W₁.Q.obj X) W₁.Q ⋙ Φ.functor).map f := by
+  change Φ.functor.map f.right ≫ 𝟙 _ = 𝟙 _ ≫ Φ.functor.map f.right
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The induced localization structured-arrow functor commutes with the target projection by an
 identity-component natural isomorphism. -/
@@ -161,13 +168,13 @@ namespace compProjIso
 @[simp]
 theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (compProjIso Φ X).hom.app U = 𝟙 (Φ.functor.obj U.right) := sorry
+    (compProjIso Φ X).hom.app U = 𝟙 (Φ.functor.obj U.right) := rfl
 
 /-- The inverse target-projection comparison component is the identity. -/
 @[simp]
 theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (compProjIso Φ X).inv.app U = 𝟙 (Φ.functor.obj U.right) := sorry
+    (compProjIso Φ X).inv.app U = 𝟙 (Φ.functor.obj U.right) := rfl
 
 end compProjIso
 
@@ -186,13 +193,15 @@ namespace diagramIso
 @[simp]
 theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁) (F : C₂ ⥤ D)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (diagramIso Φ X F).hom.app U = 𝟙 (F.obj (Φ.functor.obj U.right)) := sorry
+    (diagramIso Φ X F).hom.app U = 𝟙 (F.obj (Φ.functor.obj U.right)) := by
+  exact F.map_id _
 
 /-- The inverse structured-arrow diagram comparison has identity components. -/
 @[simp]
 theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁) (F : C₂ ⥤ D)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (diagramIso Φ X F).inv.app U = 𝟙 (F.obj (Φ.functor.obj U.right)) := sorry
+    (diagramIso Φ X F).inv.app U = 𝟙 (F.obj (Φ.functor.obj U.right)) := by
+  exact F.map_id _
 
 end diagramIso
 
@@ -223,7 +232,10 @@ theorem hom_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     {F₁ : C₁ ⥤ D₁} {F₂ : C₂ ⥤ D₂} {G : D₁ ⥤ D₂}
     (e : Φ.functor ⋙ F₂ ≅ F₁ ⋙ G)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (diagramIsoOfIso Φ X e).hom.app U = e.hom.app U.right := sorry
+    (diagramIsoOfIso Φ X e).hom.app U = e.hom.app U.right := by
+  change 𝟙 _ ≫ F₂.map (𝟙 _) ≫ 𝟙 _ ≫ e.hom.app U.right ≫ 𝟙 _ = _
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
 
 /-- The inverse functor-level structured-arrow comparison is computed pointwise by `e.inv`. -/
 @[simp]
@@ -232,7 +244,11 @@ theorem inv_app (Φ : LocalizerMorphism W₁ W₂) (X : C₁)
     {F₁ : C₁ ⥤ D₁} {F₂ : C₂ ⥤ D₂} {G : D₁ ⥤ D₂}
     (e : Φ.functor ⋙ F₂ ≅ F₁ ⋙ G)
     (U : StructuredArrow (W₁.Q.obj X) W₁.Q) :
-    (diagramIsoOfIso Φ X e).inv.app U = e.inv.app U.right := sorry
+    (diagramIsoOfIso Φ X e).inv.app U = e.inv.app U.right := by
+  change (((𝟙 _ ≫ e.inv.app U.right) ≫ 𝟙 _) ≫ F₂.map (𝟙 _)) ≫ 𝟙 _ = _
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+  exact Category.comp_id (e.inv.app U.right)
 
 end diagramIsoOfIso
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -42,12 +36,17 @@ namespace AlgebraicGeometry.ChowGroup.Dedekind
 /-- The Over-diagonal is the transport of `pullback.diagonal` along `prodLeftIsoPullback`. -/
 theorem diagonal_left_eq {S : Scheme.{u}} (X : Over S) :
     (diagonal X).left =
-      pullback.diagonal X.hom ≫ (Over.prodLeftIsoPullback X X).inv := sorry
+      pullback.diagonal X.hom ≫ (Over.prodLeftIsoPullback X X).inv := by
+  apply (cancel_mono (Over.prodLeftIsoPullback X X).hom).1
+  apply pullback.hom_ext <;>
+    simp [Category.assoc, ← Over.comp_left, diagonal, prod.lift_fst, prod.lift_snd]
 
 /-- The Over-diagonal is an immersion. -/
 instance diagonal_isImmersion {S : Scheme.{u}} (X : Over S)
     [Smooth X.hom] :
-    IsImmersion (diagonal X).left := sorry
+    IsImmersion (diagonal X).left := by
+  rw [diagonal_left_eq]
+  infer_instance
 
 /-- The Over-diagonal of a smooth morphism is a regular immersion. -/
 instance diagonal_isRegularImmersion {S : Scheme.{u}} (X : Over S)
@@ -76,7 +75,8 @@ theorem DiagonalSpecialization_spec {S : Scheme.{u}} [UniversallyCatenary S]
       conormalSheaf (diagonal X).left)
     (D : DiagonalSpecialization δ X e) :
     IsClosedImmersion (diagonal X).left.liftCoborder ∧
-      IsOpenImmersion (diagonal X).left.coborderRange.ι := sorry
+      IsOpenImmersion (diagonal X).left.coborderRange.ι := by
+  exact ⟨inferInstance, inferInstance⟩
 
 /-- The canonical degree-`r` Gysin class of the Over-diagonal, obtained from the regular
 immersion Gysin class of `diagonal X` after coborder factorization. -/
@@ -104,7 +104,8 @@ theorem diagonalGysinClass_def {S : Scheme.{u}} [UniversallyCatenary S]
       BivariantClass.overHom_eq_over (diagonal X) ▸
         BivariantClass.coborder_factorization (diagonal X) ▸
           BivariantClass.gysin_open_degree r ▸
-            BivariantClass.gysinImmersion δ (diagonal X) e D r := sorry
+            BivariantClass.gysinImmersion δ (diagonal X) e D r := by
+  rfl
 
 /-- For a smooth scheme with conormal sheaf of constant rank `r`, the intersection
 product caps the Dedekind exterior product with the degree-`r` diagonal Gysin class. -/
@@ -150,7 +151,8 @@ theorem intersectionProduct_def {S : Scheme.{u}} [UniversallyCatenary S]
       Total.cap δ (diagonalGysinClass δ X e D r)
         (fiberProductToBase fY fZ) (fiberProductToProduct fY fZ) (prod.map fY fZ)
         (intersectionSquare_isPullback fY fZ)
-        (Total.exteriorProduct δ h_delta Y Z alpha beta) := sorry
+        (Total.exteriorProduct δ h_delta Y Z alpha beta) := by
+  rfl
 
 /-- The intersection product of homogeneous classes is the degree-`n + m - 1 - r`
 cap of their Dedekind exterior product. -/
@@ -178,7 +180,8 @@ theorem intersectionProduct_of {S : Scheme.{u}} [UniversallyCatenary S]
         ((diagonalGysinClass δ X e D r).cap
           (fiberProductToBase fY fZ) (fiberProductToProduct fY fZ) (prod.map fY fZ)
           (intersectionSquare_isPullback fY fZ) (n + m - 1)
-          (ExteriorProduct.pairing δ h_delta Y Z n m alpha beta)) := sorry
+          (ExteriorProduct.pairing δ h_delta Y Z n m alpha beta)) := by
+  rw [intersectionProduct_def, Total.exteriorProduct_of, Total.cap_of]
 
 /-- The finite sum of diagonal Gysin coefficients acting on a homogeneous exterior
 product. Relative point dimensions are nonnegative over the specified Dedekind
@@ -252,7 +255,9 @@ theorem intersectionProductTotal_of {S : Scheme.{u}} [UniversallyCatenary S]
           (fiberProductToBase fY fZ) (fiberProductToProduct fY fZ) (prod.map fY fZ)
           (intersectionSquare_isPullback fY fZ)
           (DirectSum.of (fun d : ℤ ↦ RelativeChow δ (Y ⨯ Z) d) (n + m - 1)
-            (ExteriorProduct.pairing δ h_delta Y Z n m alpha beta)) := sorry
+            (ExteriorProduct.pairing δ h_delta Y Z n m alpha beta)) := by
+  simp [intersectionProductTotal, intersectionProductHomogeneous,
+    DirectSum.toAddMonoid_of, Total.cap_of]
 
 /-- When the diagonal conormal sheaf has constant rank, the total intersection
 product agrees with the product using that single Gysin coefficient. -/
@@ -309,13 +314,16 @@ theorem intersectionProductTotal_independent {S : Scheme.{u}} [UniversallyCatena
 /-- The fiber-product associator is proper on underlying schemes. -/
 instance fiberProductAssociator_isProper {S : Scheme.{u}} {X Y Z W : Over S}
     (fY : Y ⟶ X) (fZ : Z ⟶ X) (fW : W ⟶ X) :
-    IsProper (fiberProductAssociator fY fZ fW).hom.left := sorry
+    IsProper (fiberProductAssociator fY fZ fW).hom.left := by
+  exact MorphismProperty.of_isIso @IsProper _
 
 /-- The first projection of the associator recovers the composite first projections. -/
 theorem fiberProductAssociator_hom_fst {S : Scheme.{u}} {X Y Z W : Over S}
     (fY : Y ⟶ X) (fZ : Z ⟶ X) (fW : W ⟶ X) :
     (fiberProductAssociator fY fZ fW).hom ≫ pullback.fst fY (pullback.fst fZ fW ≫ fZ) =
-      pullback.fst (pullback.fst fY fZ ≫ fY) fW ≫ pullback.fst fY fZ := sorry
+      pullback.fst (pullback.fst fY fZ ≫ fY) fW ≫ pullback.fst fY fZ := by
+  simp [fiberProductAssociator, Category.assoc, pullback.congrHom_hom, pullback.map,
+    pullback.lift_fst_assoc]
 
 /-- Over a locally Dedekind base, the intersection product of total Chow classes is
 associative after pushforward along the fiber-product associator. -/

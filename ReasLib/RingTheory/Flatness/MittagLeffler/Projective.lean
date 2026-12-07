@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Projective
@@ -56,12 +50,13 @@ theorem of_flat_mittagLeffler (hflat : Module.Flat R M)
     Module.Projective R M := sorry
 
 /-- Theorem 10.93.3, tag `059Z`: a module is projective exactly when it is flat,
-Mittag-Leffler, and an internal direct sum of countably generated submodules. -/
+Mittag-Leffler, and an internal direct sum of countably generated submodules.
+The decomposition index lives in the universe of `M`, as in Kaplansky's decomposition. -/
 @[stacks 059Z]
 theorem iff_flat_mittagLeffler_directSum :
     Module.Projective R M ↔
       Module.Flat R M ∧ Module.MittagLeffler R M ∧
-        Module.IsDirectSumOfCountablyGenerated R M := sorry
+        Module.IsDirectSumOfCountablyGenerated.{u, v, v} R M := sorry
 
 end Module.Projective
 

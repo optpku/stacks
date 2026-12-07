@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap59.Lemma_59_51_6_Presheaf
@@ -18,6 +12,10 @@ open AlgebraicGeometry
 open Opposite
 
 noncomputable section
+
+-- Use the canonical Abelian parent structures consistently in derived functors.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe w u
 

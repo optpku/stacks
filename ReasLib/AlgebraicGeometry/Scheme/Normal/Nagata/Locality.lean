@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.LocalRingProperty.Locality
@@ -35,7 +29,7 @@ universally Japanese section ring. -/
 @[stacks 033W]
 theorem iff_forall_affineOpen :
     UniversallyJapanese X ↔
-      ∀ U : X.affineOpens, UniversallyJapaneseRing.{u, u} (Γ(X, U)) := sorry
+      ∀ U : X.affineOpens, UniversallyJapaneseRing (Γ(X, U)) := sorry
 
 /-- A scheme is universally Japanese exactly when some affine open cover has
 universally Japanese section rings. -/
@@ -43,7 +37,7 @@ universally Japanese section rings. -/
 theorem iff_exists_affineOpenCover :
     UniversallyJapanese X ↔
       ∃ 𝒰 : X.AffineOpenCover,
-        ∀ i : 𝒰.I₀, UniversallyJapaneseRing.{u, u} (Γ(X, (𝒰.f i).opensRange)) := sorry
+        ∀ i : 𝒰.I₀, UniversallyJapaneseRing (Γ(X, (𝒰.f i).opensRange)) := sorry
 
 end UniversallyJapanese
 

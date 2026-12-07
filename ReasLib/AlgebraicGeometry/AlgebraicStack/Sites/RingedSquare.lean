@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
@@ -39,6 +33,150 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicStack
 
+section StructureMapComputations
+
+open RingedSite
+
+-- These computations compare the canonical internal-ring adjunction with the
+-- presheaf Ran adjunction used by the specified pushforward comparisons.
+variable {A B C : RingedSite.{u + 1, u, u}}
+variable [A.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable [B.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable [C.siteTopology.HasSheafCompose (forget RingCat.{u})]
+private theorem ringedSquare_forget_fromInternal_map {R T : Sheaf.InternalRing.RingObjects A.siteTopology}
+    (φ : R ⟶ T) :
+    (sheafCompose A.siteTopology (forget RingCat.{u})).map
+      (Sheaf.InternalRing.fromInternal.map φ) =
+        (Sheaf.InternalRing.RingObjects.forget A.siteTopology).map φ := by
+  rfl
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_underlyingMap_comp (f : ToposHom A B) (g : ToposHom B C) :
+    (comp f g).underlyingMap = f.toTopos.inverseImage.map g.underlyingMap ≫ f.underlyingMap := by
+  simp [underlyingMap, MorphismOfTopoiIn.ringInverseImageCompIso,
+    MorphismOfTopoiIn.ringInverseImageForgetIso,
+    MorphismOfTopoiIn.internalRingInverseImageCompIso,
+    Functor.mapRingOfFiniteProductsCompIso, Functor.mapRingBraidedIso,
+    Functor.mapRingCompIso, Functor.mapRingOfFiniteProductsNatIso,
+    Functor.mapRingNatIso, LeftExactAdjunction.compInverseImageIso,
+    ringedSquare_forget_fromInternal_map, Sheaf.InternalRing.RingObjects.forget,
+    Sheaf.InternalRing.toInternalForgetIso, Sheaf.InternalRing.fromInternalForgetIso,
+    MorphismOfTopoiIn.internalRingInverseImageForgetIso,
+    Functor.mapRingOfFiniteProductsForgetIso, Functor.mapRingNatTrans,
+    Functor.MapRing.natApp, Functor.MapRing.compAppIso, Functor.MapRing.compHom,
+    Sheaf.InternalRing.fromToIso, Sheaf.InternalRing.Comparison.fromToAppIso,
+    Sheaf.InternalRing.Comparison.fromToInv,
+    MorphismOfTopoiIn.ringInverseImage, MorphismOfTopoiIn.internalRingInverseImage,
+    Functor.mapRingOfFiniteProducts, Functor.mapRing, Functor.mapRingMap,
+    CategoryTheory.Functor.map_id]
+  all_goals dsimp only [Sheaf.InternalRing.RingObjects.hom]
+  all_goals
+    repeat first
+    | erw [CategoryTheory.Functor.map_id]
+    | erw [Category.id_comp]
+    | erw [Category.comp_id]
+  all_goals rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_cocontinuous_underlyingMap (G : A.carrier ⥤ B.carrier) [G.IsCocontinuous A.siteTopology B.siteTopology]
+    [HasSheafify A.siteTopology (Type u)]
+    [∀ P : A.carrierᵒᵖ ⥤ Type u, G.op.HasPointwiseRightKanExtension P]
+    (η : G.op ⋙ B.structureSheaf.obj ⟶ A.structureSheaf.obj) :
+    (Cocontinuous.toRingedTopos G η).underlyingMap =
+      Cocontinuous.underlyingStructureMap G η := by
+  change (Cocontinuous.toTopos G).ringInverseImageForgetIso.inv.app B.structureSheaf ≫
+    ((Cocontinuous.toTopos G).ringInverseImageForgetIso.hom.app B.structureSheaf ≫
+      Cocontinuous.underlyingStructureMap G η) = _
+  simp
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_cocontinuous_directStructureMap_hom (G : A.carrier ⥤ B.carrier) [G.IsCocontinuous A.siteTopology B.siteTopology]
+    [HasSheafify A.siteTopology (Type u)]
+    [∀ P : A.carrierᵒᵖ ⥤ Type u, G.op.HasPointwiseRightKanExtension P]
+    (η : G.op ⋙ B.structureSheaf.obj ⟶ A.structureSheaf.obj) :
+    (Cocontinuous.toRingedTopos G η).underlyingDirectImageMap.hom =
+      (G.op.ranAdjunction (Type u)).homEquiv _ _ (Functor.whiskerRight η (forget RingCat.{u})) := by
+  erw [underlyingDirectImageMap_eq_adjunct, ringedSquare_cocontinuous_underlyingMap]
+  change (((G.sheafPullbackCocontinuousAdjunction A.siteTopology B.siteTopology).homEquiv _ _)
+    (Cocontinuous.underlyingStructureMap G η)).hom = _
+  erw [Functor.sheafPullbackCocontinuousAdjunction,
+    Adjunction.restrictFullyFaithful_homEquiv_apply]
+  dsimp
+  change (((G.op.ranAdjunction (Type u)).comp
+      (sheafificationAdjunction A.siteTopology (Type u))).unit.app _ ≫
+      G.op.ran.map (𝟙 _) ≫ G.op.ran.map (Cocontinuous.underlyingStructureMap G η).hom ≫ 𝟙 _) = _
+  simp only [CategoryTheory.Functor.map_id, Category.assoc, Category.id_comp, Category.comp_id]
+  repeat first
+  | erw [Category.id_comp]
+  | erw [Category.comp_id]
+  change (((G.op.ranAdjunction (Type u)).comp
+    (sheafificationAdjunction A.siteTopology (Type u))).homEquiv _ _)
+      (Cocontinuous.underlyingStructureMap G η) = _
+  erw [Adjunction.comp_homEquiv]
+  simp only [Cocontinuous.underlyingStructureMap, Equiv.trans_apply]
+  exact congrArg ((G.op.ranAdjunction (Type u)).homEquiv _ _)
+    (((sheafificationAdjunction A.siteTopology (Type u)).homEquiv _ _).apply_symm_apply _)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_underlyingDirectImageMap_comp (f : ToposHom A B) (g : ToposHom B C) :
+    (comp f g).underlyingDirectImageMap =
+      g.underlyingDirectImageMap ≫ g.toTopos.pushforward.map f.underlyingDirectImageMap := by
+  erw [underlyingDirectImageMap_eq_adjunct, ringedSquare_underlyingMap_comp]
+  change ((g.toTopos.adjunction.comp f.toTopos.adjunction).homEquiv _ _) _ = _
+  erw [Adjunction.comp_homEquiv]
+  change (g.toTopos.adjunction.homEquiv _ _)
+    ((f.toTopos.adjunction.homEquiv _ _)
+      (f.toTopos.inverseImage.map g.underlyingMap ≫ f.underlyingMap)) = _
+  erw [f.toTopos.adjunction.homEquiv_naturality_left,
+    g.toTopos.adjunction.homEquiv_naturality_right,
+    ← underlyingDirectImageMap_eq_adjunct, ← underlyingDirectImageMap_eq_adjunct]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_comm_of_underlying {f g : ToposHom A B}
+    (α : f.toTopos.pushforward ⟶ g.toTopos.pushforward)
+    (h : f.underlyingDirectImageMap ≫ α.app (RingedSite.Hom.underlyingStructureSheaf A) =
+      g.underlyingDirectImageMap) :
+    f.directStructureMap ≫ (MorphismOfTopoiIn.ringDirectImageNatTrans α).app A.structureSheaf =
+      g.directStructureMap := by
+  let F := sheafCompose B.siteTopology (forget RingCat.{u})
+  apply F.map_injective
+  apply (cancel_mono (g.toTopos.ringDirectImageForgetIso.hom.app A.structureSheaf)).1
+  erw [Functor.map_comp, Category.assoc,
+    ← MorphismOfTopoiIn.ringDirectImageNatTrans_forget α A.structureSheaf,
+    ← Category.assoc]
+  exact h
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem ringedSquare_cocontinuous_comp_directStructureMap_hom (G : A.carrier ⥤ B.carrier) (H : B.carrier ⥤ C.carrier)
+    [G.IsCocontinuous A.siteTopology B.siteTopology]
+    [H.IsCocontinuous B.siteTopology C.siteTopology]
+    [HasSheafify A.siteTopology (Type u)] [HasSheafify B.siteTopology (Type u)]
+    [∀ P : A.carrierᵒᵖ ⥤ Type u, G.op.HasPointwiseRightKanExtension P]
+    [∀ P : B.carrierᵒᵖ ⥤ Type u, H.op.HasPointwiseRightKanExtension P]
+    (η : G.op ⋙ B.structureSheaf.obj ⟶ A.structureSheaf.obj)
+    (θ : H.op ⋙ C.structureSheaf.obj ⟶ B.structureSheaf.obj) :
+    (comp (Cocontinuous.toRingedTopos G η)
+      (Cocontinuous.toRingedTopos H θ)).underlyingDirectImageMap.hom =
+    (H.op.ranAdjunction (Type u)).homEquiv _ _
+      ((G.op.ranAdjunction (Type u)).homEquiv _ _
+        (Functor.whiskerLeft G.op (Functor.whiskerRight θ (forget RingCat.{u})) ≫
+          Functor.whiskerRight η (forget RingCat.{u}))) := by
+  erw [ringedSquare_underlyingDirectImageMap_comp]
+  change (Cocontinuous.toRingedTopos H θ).underlyingDirectImageMap.hom ≫
+    H.op.ran.map (Cocontinuous.toRingedTopos G η).underlyingDirectImageMap.hom = _
+  erw [ringedSquare_cocontinuous_directStructureMap_hom, ringedSquare_cocontinuous_directStructureMap_hom,
+    ← Adjunction.homEquiv_naturality_right]
+  congr 1
+  exact ((G.op.ranAdjunction (Type u)).homEquiv_naturality_left
+    (Functor.whiskerRight θ (forget RingCat.{u}))
+    (Functor.whiskerRight η (forget RingCat.{u}))).symm
+
+end StructureMapComputations
+
 variable {S : Scheme.{u}} {X Y : GroupoidsOver S}
 variable [AlgebraicStack X] [AlgebraicStack Y]
 
@@ -54,7 +192,7 @@ def lisseEtaleBeckChevalleySquare (f : X ⟶ Y) [Smooth f] :
 `(lisseEtaleMap_comp_ι f).symm`. -/
 theorem lisseEtaleBeckChevalleySquare_iso (f : X ⟶ Y) [Smooth f] :
     (lisseEtaleBeckChevalleySquare f).iso = (lisseEtaleMap_comp_ι f).symm :=
-  sorry
+  rfl
 
 /-- The canonical Sites comparison `g⁻¹ f_* ⟶ f'_*(g')⁻¹` of the lisse-étale
 functoriality square. -/
@@ -84,7 +222,7 @@ theorem lisseEtalePushforwardRestrictionComparison_eq (f : X ⟶ Y) [Smooth f]
     lisseEtalePushforwardRestrictionComparison f =
       CatCommSq.BeckChevalley.comparison.{u} (lisseEtaleTopology X) X.etaleTopology
         (lisseEtaleTopology Y) Y.etaleTopology (lisseEtaleBeckChevalleySquare f) :=
-  sorry
+  rfl
 
 /-- The canonical lisse-étale comparison `g⁻¹ f_* ⟶ f'_*(g')⁻¹` is an
 isomorphism. -/
@@ -122,7 +260,7 @@ theorem lisseEtalePushforwardRestrictionIso_eq (f : X ⟶ Y) [Smooth f]
     [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ Type u, (lisseEtaleMap f).op.HasPointwiseRightKanExtension P] :
     lisseEtalePushforwardRestrictionIso f =
       (asIso (lisseEtalePushforwardRestrictionComparison f)).symm :=
-  sorry
+  rfl
 
 /-- Direct images around the lisse-étale functoriality square are canonically
 isomorphic by composition of cocontinuous pushforwards. -/
@@ -170,8 +308,10 @@ theorem lisseEtaleFunctorialSquare_homIso_eq (f : X ⟶ Y) [Smooth f]
         (sheafPushforwardCocontinuousComp (lisseEtaleTopology X)
           (lisseEtaleTopology Y) Y.etaleTopology (lisseEtaleMap f)
           (lisseEtaleInclusion Y)).symm :=
-  sorry
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility of `lisseEtaleFunctorialSquare_homIso` with ring-valued
 direct-image structure maps. -/
 theorem lisseEtaleFunctorialSquare_homIso_comm (f : X ⟶ Y) [Smooth f]
@@ -193,8 +333,26 @@ theorem lisseEtaleFunctorialSquare_homIso_comm (f : X ⟶ Y) [Smooth f]
           (lisseEtaleFunctorialSquare_homIso f).hom).app
           (lisseEtaleRingedSite X).structureSheaf =
       (comp (lisseEtaleMap.ringedToposHom f)
-        (lisseEtaleRingedToposHom Y)).directStructureMap :=
-  sorry
+        (lisseEtaleRingedToposHom Y)).directStructureMap := by
+  apply ringedSquare_comm_of_underlying
+  change _ ≫ (((sheafPushforwardCocontinuousComp' (lisseEtaleTopology X) X.etaleTopology Y.etaleTopology
+    (lisseEtaleInclusion X) (toFunctor f) (lisseEtaleMap_comp_ι f).symm).hom.app
+      (RingedSite.Hom.underlyingStructureSheaf (lisseEtaleRingedSite X))) ≫
+    ((sheafPushforwardCocontinuousComp (lisseEtaleTopology X) (lisseEtaleTopology Y) Y.etaleTopology
+      (lisseEtaleMap f) (lisseEtaleInclusion Y)).inv.app _)) = _
+  erw [← Category.assoc]
+  apply (cancel_mono ((sheafPushforwardCocontinuousComp (lisseEtaleTopology X)
+    (lisseEtaleTopology Y) Y.etaleTopology (lisseEtaleMap f) (lisseEtaleInclusion Y)).hom.app
+      (RingedSite.Hom.underlyingStructureSheaf (lisseEtaleRingedSite X)))).1
+  simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  apply Sheaf.hom_ext
+  simp only [← Category.assoc]
+  change (comp (lisseEtaleRingedToposHom X) (toFunctor.etaleRingedToposHom f)).underlyingDirectImageMap.hom ≫ _ =
+    (comp (lisseEtaleMap.ringedToposHom f) (lisseEtaleRingedToposHom Y)).underlyingDirectImageMap.hom ≫ _
+  erw [ringedSquare_cocontinuous_comp_directStructureMap_hom, ringedSquare_cocontinuous_comp_directStructureMap_hom]
+  erw [sheafPushforwardCocontinuousComp'_homEquiv,
+    sheafPushforwardCocontinuousComp_homEquiv]
+  congr 1
 
 /-- The commutative square of ringed topoi for a smooth morphism of algebraic
 stacks, with edges `g'`, `f'`, `f`, and `g`. -/
@@ -237,7 +395,7 @@ theorem lisseEtaleFunctorialSquare_upper (f : X ⟶ Y) [Smooth f]
     [(lisseEtaleTopology Y).HasSheafCompose (forget RingCat.{u})]
     [Y.etaleTopology.HasSheafCompose (forget RingCat.{u})] :
     (lisseEtaleFunctorialSquare f).upper = lisseEtaleRingedToposHom X :=
-  sorry
+  rfl
 
 /-- The left edge of `lisseEtaleFunctorialSquare` is the restricted morphism
 `f'`. -/
@@ -255,7 +413,7 @@ theorem lisseEtaleFunctorialSquare_left (f : X ⟶ Y) [Smooth f]
     [(lisseEtaleTopology Y).HasSheafCompose (forget RingCat.{u})]
     [Y.etaleTopology.HasSheafCompose (forget RingCat.{u})] :
     (lisseEtaleFunctorialSquare f).left = lisseEtaleMap.ringedToposHom f :=
-  sorry
+  rfl
 
 /-- The right edge of `lisseEtaleFunctorialSquare` is the associated-étale
 morphism of `f`. -/
@@ -273,7 +431,7 @@ theorem lisseEtaleFunctorialSquare_right (f : X ⟶ Y) [Smooth f]
     [(lisseEtaleTopology Y).HasSheafCompose (forget RingCat.{u})]
     [Y.etaleTopology.HasSheafCompose (forget RingCat.{u})] :
     (lisseEtaleFunctorialSquare f).right = toFunctor.etaleRingedToposHom f :=
-  sorry
+  rfl
 
 /-- The lower edge of `lisseEtaleFunctorialSquare` is the lisse-étale inclusion
 of `Y`. -/
@@ -291,7 +449,7 @@ theorem lisseEtaleFunctorialSquare_lower (f : X ⟶ Y) [Smooth f]
     [(lisseEtaleTopology Y).HasSheafCompose (forget RingCat.{u})]
     [Y.etaleTopology.HasSheafCompose (forget RingCat.{u})] :
     (lisseEtaleFunctorialSquare f).lower = lisseEtaleRingedToposHom Y :=
-  sorry
+  rfl
 
 /-- The stored `2`-cell of `lisseEtaleFunctorialSquare` is
 `lisseEtaleFunctorialSquare_homIso`. -/
@@ -310,7 +468,7 @@ theorem lisseEtaleFunctorialSquare_homIso_eq_cell (f : X ⟶ Y) [Smooth f]
     [Y.etaleTopology.HasSheafCompose (forget RingCat.{u})] :
     (lisseEtaleFunctorialSquare f).cell.homIso =
       lisseEtaleFunctorialSquare_homIso f :=
-  sorry
+  rfl
 
 /-- The mixed identity `g'_!(f')⁻¹ ≅ f⁻¹ g_!` of lisse-étale functoriality, as
 the left-adjoint mate of `lisseEtalePushforwardRestrictionIso`. -/
@@ -357,7 +515,7 @@ theorem lisseEtaleLowerShriekInverseImageIso_eq (f : X ⟶ Y) [Smooth f]
         ((lisseEtaleLowerShriek.adjunction Y).comp
           ((toFunctor f).sheafPullbackCocontinuousAdjunction
             X.etaleTopology Y.etaleTopology)) :=
-  sorry
+  rfl
 
 /-- The site square `ι_X ≫ toFunctor f ≅ flatFppfMap f ≫ ι_Y` in the
 `CatCommSq` packing used by Beck-Chevalley. -/
@@ -371,7 +529,7 @@ def flatFppfBeckChevalleySquare (f : X ⟶ Y) [Flat f] :
 `(flatFppfMap_comp_ι f).symm`. -/
 theorem flatFppfBeckChevalleySquare_iso (f : X ⟶ Y) [Flat f] :
     (flatFppfBeckChevalleySquare f).iso = (flatFppfMap_comp_ι f).symm :=
-  sorry
+  rfl
 
 /-- The canonical Sites comparison `g⁻¹ f_* ⟶ f'_*(g')⁻¹` of the flat-fppf
 functoriality square. -/
@@ -402,7 +560,7 @@ theorem flatFppfPushforwardRestrictionComparison_eq (f : X ⟶ Y) [Flat f]
       CatCommSq.BeckChevalley.comparison.{u} (flatFppfTopology X)
         (inheritedFppfTopology X) (flatFppfTopology Y)
         (inheritedFppfTopology Y) (flatFppfBeckChevalleySquare f) :=
-  sorry
+  rfl
 
 /-- The canonical flat-fppf comparison `g⁻¹ f_* ⟶ f'_*(g')⁻¹` is an
 isomorphism. -/
@@ -440,7 +598,7 @@ theorem flatFppfPushforwardRestrictionIso_eq (f : X ⟶ Y) [Flat f]
     [∀ P : (flatFppfSite X)ᵒᵖ ⥤ Type u, (flatFppfMap f).op.HasPointwiseRightKanExtension P] :
     flatFppfPushforwardRestrictionIso f =
       (asIso (flatFppfPushforwardRestrictionComparison f)).symm :=
-  sorry
+  rfl
 
 /-- Direct images around the flat-fppf functoriality square are canonically
 isomorphic by composition of cocontinuous pushforwards. -/
@@ -489,8 +647,10 @@ theorem flatFppfFunctorialSquare_homIso_eq (f : X ⟶ Y) [Flat f]
         (sheafPushforwardCocontinuousComp (flatFppfTopology X)
           (flatFppfTopology Y) (inheritedFppfTopology Y) (flatFppfMap f)
           (flatFppfInclusion Y)).symm :=
-  sorry
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility of `flatFppfFunctorialSquare_homIso` with ring-valued
 direct-image structure maps. -/
 theorem flatFppfFunctorialSquare_homIso_comm (f : X ⟶ Y) [Flat f]
@@ -512,8 +672,26 @@ theorem flatFppfFunctorialSquare_homIso_comm (f : X ⟶ Y) [Flat f]
           (flatFppfFunctorialSquare_homIso f).hom).app
           (flatFppfRingedSite X).structureSheaf =
       (comp (flatFppfMap.ringedToposHom f)
-        (flatFppfRingedToposHom Y)).directStructureMap :=
-  sorry
+        (flatFppfRingedToposHom Y)).directStructureMap := by
+  apply ringedSquare_comm_of_underlying
+  change _ ≫ (((sheafPushforwardCocontinuousComp' (flatFppfTopology X) (inheritedFppfTopology X) (inheritedFppfTopology Y)
+    (flatFppfInclusion X) (toFunctor f) (flatFppfMap_comp_ι f).symm).hom.app
+      (RingedSite.Hom.underlyingStructureSheaf (flatFppfRingedSite X))) ≫
+    ((sheafPushforwardCocontinuousComp (flatFppfTopology X) (flatFppfTopology Y) (inheritedFppfTopology Y)
+      (flatFppfMap f) (flatFppfInclusion Y)).inv.app _)) = _
+  erw [← Category.assoc]
+  apply (cancel_mono ((sheafPushforwardCocontinuousComp (flatFppfTopology X)
+    (flatFppfTopology Y) (inheritedFppfTopology Y) (flatFppfMap f) (flatFppfInclusion Y)).hom.app
+      (RingedSite.Hom.underlyingStructureSheaf (flatFppfRingedSite X)))).1
+  simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  apply Sheaf.hom_ext
+  simp only [← Category.assoc]
+  change (comp (flatFppfRingedToposHom X) (inheritedFppfRingedToposHom f)).underlyingDirectImageMap.hom ≫ _ =
+    (comp (flatFppfMap.ringedToposHom f) (flatFppfRingedToposHom Y)).underlyingDirectImageMap.hom ≫ _
+  erw [ringedSquare_cocontinuous_comp_directStructureMap_hom, ringedSquare_cocontinuous_comp_directStructureMap_hom]
+  erw [sheafPushforwardCocontinuousComp'_homEquiv,
+    sheafPushforwardCocontinuousComp_homEquiv]
+  congr 1
 
 /-- The commutative square of ringed topoi for a flat morphism of algebraic
 stacks, with edges `g'`, `f'`, `f`, and `g`. -/
@@ -556,7 +734,7 @@ theorem flatFppfFunctorialSquare_upper (f : X ⟶ Y) [Flat f]
     [(flatFppfTopology Y).HasSheafCompose (forget RingCat.{u})]
     [(inheritedFppfTopology Y).HasSheafCompose (forget RingCat.{u})] :
     (flatFppfFunctorialSquare f).upper = flatFppfRingedToposHom X :=
-  sorry
+  rfl
 
 /-- The left edge of `flatFppfFunctorialSquare` is the restricted morphism
 `f'`. -/
@@ -574,7 +752,7 @@ theorem flatFppfFunctorialSquare_left (f : X ⟶ Y) [Flat f]
     [(flatFppfTopology Y).HasSheafCompose (forget RingCat.{u})]
     [(inheritedFppfTopology Y).HasSheafCompose (forget RingCat.{u})] :
     (flatFppfFunctorialSquare f).left = flatFppfMap.ringedToposHom f :=
-  sorry
+  rfl
 
 /-- The right edge of `flatFppfFunctorialSquare` is the inherited-fppf morphism
 of `f`. -/
@@ -592,7 +770,7 @@ theorem flatFppfFunctorialSquare_right (f : X ⟶ Y) [Flat f]
     [(flatFppfTopology Y).HasSheafCompose (forget RingCat.{u})]
     [(inheritedFppfTopology Y).HasSheafCompose (forget RingCat.{u})] :
     (flatFppfFunctorialSquare f).right = inheritedFppfRingedToposHom f :=
-  sorry
+  rfl
 
 /-- The lower edge of `flatFppfFunctorialSquare` is the flat-fppf inclusion of
 `Y`. -/
@@ -610,7 +788,7 @@ theorem flatFppfFunctorialSquare_lower (f : X ⟶ Y) [Flat f]
     [(flatFppfTopology Y).HasSheafCompose (forget RingCat.{u})]
     [(inheritedFppfTopology Y).HasSheafCompose (forget RingCat.{u})] :
     (flatFppfFunctorialSquare f).lower = flatFppfRingedToposHom Y :=
-  sorry
+  rfl
 
 /-- The stored `2`-cell of `flatFppfFunctorialSquare` is
 `flatFppfFunctorialSquare_homIso`. -/
@@ -629,7 +807,7 @@ theorem flatFppfFunctorialSquare_homIso_eq_cell (f : X ⟶ Y) [Flat f]
     [(inheritedFppfTopology Y).HasSheafCompose (forget RingCat.{u})] :
     (flatFppfFunctorialSquare f).cell.homIso =
       flatFppfFunctorialSquare_homIso f :=
-  sorry
+  rfl
 
 /-- The mixed identity `g'_!(f')⁻¹ ≅ f⁻¹ g_!` of flat-fppf functoriality, as
 the left-adjoint mate of `flatFppfPushforwardRestrictionIso`. -/
@@ -676,6 +854,6 @@ theorem flatFppfLowerShriekInverseImageIso_eq (f : X ⟶ Y) [Flat f]
         ((flatFppfLowerShriek.adjunction Y).comp
           ((toFunctor f).sheafPullbackCocontinuousAdjunction
             (inheritedFppfTopology X) (inheritedFppfTopology Y))) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicStack

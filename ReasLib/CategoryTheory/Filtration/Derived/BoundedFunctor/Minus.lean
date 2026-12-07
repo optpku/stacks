@@ -1,21 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization.Lift
+public import ReasLib.CategoryTheory.Filtration.Derived.Forget
 public import ReasLib.Algebra.Homology.HomotopyCategory.Bounded
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
 # Bounded-above functors on finite filtered derived categories
 
-The homotopy-level graded-piece and forgetful functors are separated from their inversion
-conditions and localization lifts.  Each descended functor takes its inversion certificate
-explicitly, matching the data/Prop boundary used by the bounded-below API.
+The canonical inversion isomorphisms wrap the ordinary derived localization inverses in the
+bounded full subcategory. Each descended functor also retains its explicit inversion certificate
+API, matching the bounded-below construction.
 -/
 
 @[expose] public section
@@ -26,7 +21,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
@@ -37,8 +32,8 @@ namespace Minus.GradedPiece
 /-- The bounded-above homotopy-to-derived functor given by the `p`-th associated-graded piece. -/
 @[stacks 05S6 "bounded-above finite filtered graded-piece functor"]
 noncomputable def homotopy (p : ℤ) :
-    HomotopyCategory.Minus (FilteredObject.Finite.category C) ⥤ DerivedCategory.Minus C :=
-  (FilteredObject.Finite.AssociatedGraded.functor C ⋙
+    HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C) ⥤ DerivedCategory.Minus C :=
+  (DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
       GradedObject.eval p).mapHomotopyCategoryMinus ⋙
     DerivedCategory.Minus.Qh C
 
@@ -46,9 +41,30 @@ noncomputable def homotopy (p : ℤ) :
 @[stacks 05S6 "bounded-above finite filtered graded-piece functor"]
 abbrev Inverts (p : ℤ) : Prop := (Minus.QuasiIso C).IsInvertedBy (homotopy C p)
 
+/-- Inversion in the bounded full subcategory, using the ordinary derived localization
+inverse of the underlying quasi-isomorphism. Both morphism fields are concrete. -/
+noncomputable def isoOfQuasiIso (p : ℤ)
+    {X Y : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)}
+    (f : X ⟶ Y) (hf : Minus.QuasiIso C f) :
+    (homotopy C p).obj X ≅ (homotopy C p).obj Y :=
+  ObjectProperty.isoMk DerivedCategory.TStructure.t.minus
+    (Localization.isoOfHom DerivedCategory.Qh
+      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ))
+      (((DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
+        GradedObject.eval p).mapHomotopyCategory (ComplexShape.up ℤ)).map f.hom)
+      (GradedPiece.map_quasiIso C p f.hom hf))
+
+@[simp]
+theorem isoOfQuasiIso_hom (p : ℤ)
+    {X Y : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)}
+    (f : X ⟶ Y) (hf : Minus.QuasiIso C f) :
+    (isoOfQuasiIso C p f hf).hom = (homotopy C p).map f := rfl
+
 /-- The bounded-above `p`-th graded-piece source inverts filtered quasi-isomorphisms. -/
 @[stacks 05S6 "bounded-above finite filtered graded-piece functor"]
-theorem inverts (p : ℤ) : Inverts C p := sorry
+theorem inverts (p : ℤ) : Inverts C p := by
+  intro X Y f hf
+  exact (isoOfQuasiIso C p f hf).isIso_hom
 
 /-- The `p`-th graded-piece functor on the bounded-above finite filtered derived category. -/
 @[stacks 05S6 "bounded-above finite filtered graded-piece functor"]
@@ -81,17 +97,38 @@ namespace Minus.Forget
 /-- The bounded-above homotopy-to-derived functor obtained by forgetting the filtration. -/
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
 noncomputable def homotopy :
-    HomotopyCategory.Minus (FilteredObject.Finite.category C) ⥤ DerivedCategory.Minus C :=
-  (FilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
+    HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C) ⥤ DerivedCategory.Minus C :=
+  (DecreasingFilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
     DerivedCategory.Minus.Qh C
 
 /-- The inversion condition needed to descend the bounded-above forgetful functor. -/
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
 abbrev Inverts : Prop := (Minus.QuasiIso C).IsInvertedBy (homotopy C)
 
+/-- Inversion in the bounded full subcategory, using the ordinary derived localization
+inverse of the underlying quasi-isomorphism. Both morphism fields are concrete. -/
+noncomputable def isoOfQuasiIso
+    {X Y : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)}
+    (f : X ⟶ Y) (hf : Minus.QuasiIso C f) :
+    (homotopy C).obj X ≅ (homotopy C).obj Y :=
+  ObjectProperty.isoMk DerivedCategory.TStructure.t.minus
+    (Localization.isoOfHom DerivedCategory.Qh
+      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ))
+      (((DecreasingFilteredObject.Finite.Forget.functor C).mapHomotopyCategory
+        (ComplexShape.up ℤ)).map f.hom)
+      (Forget.map_quasiIso C f.hom hf))
+
+@[simp]
+theorem isoOfQuasiIso_hom
+    {X Y : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)}
+    (f : X ⟶ Y) (hf : Minus.QuasiIso C f) :
+    (isoOfQuasiIso C f hf).hom = (homotopy C).map f := rfl
+
 /-- Forgetting a finite filtration inverts bounded-above filtered quasi-isomorphisms. -/
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
-theorem inverts : Inverts C := sorry
+theorem inverts : Inverts C := by
+  intro X Y f hf
+  exact (isoOfQuasiIso C f hf).isIso_hom
 
 /-- The forgetful functor from the bounded-above finite filtered derived category. -/
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
@@ -119,4 +156,4 @@ noncomputable abbrev canonicalFacIso :
 
 end Minus.Forget
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

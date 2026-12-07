@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.HomComplex.Shift
@@ -46,6 +40,50 @@ abbrev actionCochain
       ModuleCat.castLinearMap (congrArg M.X ((add_comm i p).trans hpq))
         (rho.toEndomorphismDGAHom.map i a p)
 
+private theorem castLinearMap_add {M N N' : ModuleCat.{v} R} (h : N = N')
+    (f g : M →ₗ[R] N) :
+    ModuleCat.castLinearMap h (f + g) =
+      ModuleCat.castLinearMap h f + ModuleCat.castLinearMap h g := by
+  cases h
+  rfl
+
+private theorem castLinearMap_smul {M N N' : ModuleCat.{v} R} (h : N = N')
+    (r : R) (f : M →ₗ[R] N) :
+    ModuleCat.castLinearMap h (r • f) = r • ModuleCat.castLinearMap h f := by
+  cases h
+  rfl
+
+private theorem actionCochain_add
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (i : ℤ) (a b : A.X i) :
+    actionCochain rho i (a + b) = actionCochain rho i a + actionCochain rho i b := by
+  ext p q hpq x
+  let h : M.X (i + p) = M.X q := congrArg M.X ((add_comm i p).trans hpq)
+  change ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) (a + b) p) x =
+    ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) a p) x +
+      ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) b p) x
+  rw [map_add]
+  simp only [Pi.add_apply, LinearMap.add_apply]
+  rw [castLinearMap_add]
+  rfl
+
+private theorem actionCochain_smul
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (i : ℤ) (r : R) (a : A.X i) :
+    actionCochain rho i (r • a) = r • actionCochain rho i a := by
+  ext p q hpq x
+  let h : M.X (i + p) = M.X q := congrArg M.X ((add_comm i p).trans hpq)
+  change ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) (r • a) p) x =
+    r • ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) a p) x
+  rw [map_smul]
+  simp only [Pi.smul_apply, LinearMap.smul_apply]
+  rw [castLinearMap_smul]
+  rfl
+
 /-- The left action cochain on `M⟦k⟧`, including the canonical Koszul sign
 `(-1)^(i * k)` for an algebra element of degree `i`. -/
 abbrev shiftedActionCochain
@@ -55,6 +93,25 @@ abbrev shiftedActionCochain
     (k i : ℤ) (a : A.X i) : Cochain (M⟦k⟧) (M⟦k⟧) i :=
   ((i * k).negOnePow : R) • (actionCochain rho i a).shift k
 
+private theorem shiftedActionCochain_add
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (k i : ℤ) (a b : A.X i) :
+    shiftedActionCochain rho k i (a + b) =
+      shiftedActionCochain rho k i a + shiftedActionCochain rho k i b := by
+  simp only [shiftedActionCochain, actionCochain_add, Cochain.shift_add, smul_add]
+
+private theorem shiftedActionCochain_smul
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (k i : ℤ) (r : R) (a : A.X i) :
+    shiftedActionCochain rho k i (r • a) = r • shiftedActionCochain rho k i a := by
+  simp only [shiftedActionCochain]
+  rw [actionCochain_smul, Cochain.shift_smul]
+  exact smul_comm _ _ _
+
 /-- The shifted left action cochain is the simultaneous shift twisted by its Koszul sign. -/
 @[simp]
 theorem shiftedActionCochain_eq
@@ -63,9 +120,11 @@ theorem shiftedActionCochain_eq
       (fun n ↦ M.X n) (underlyingDifferential M))
     (k i : ℤ) (a : A.X i) :
     shiftedActionCochain rho k i a =
-      ((i * k).negOnePow : R) • (actionCochain rho i a).shift k := sorry
+      ((i * k).negOnePow : R) • (actionCochain rho i a).shift k := rfl
 
-/-- A left action on `M` induces the opposite-handed endomorphism action on `Hom^•(M, N)`. -/
+/-- A left action on `M` induces the opposite-handed endomorphism action on `Hom^•(M, N)`.
+The sign `(-1)^(i * p)` cancels the sign of `ofEndomorphismDGAHom`, so the resulting
+right action is ordinary precomposition, as in Stacks 0FQ4. -/
 def rightEndomorphismDGAHom
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
@@ -74,12 +133,36 @@ def rightEndomorphismDGAHom
     EndomorphismDGAHom A.opposite (moduleFamily R M N) (moduleDifferential R M N) where
   map i :=
     { toFun := fun a p ↦
-        { toFun := fun f ↦ (actionCochain rho i a).comp f rfl
-          map_add' := sorry
-          map_smul' := sorry }
-      map_add' := sorry
-      map_smul' := sorry }
-  d_sq := sorry
+        { toFun := fun f ↦ ((i * p).negOnePow : R) • (actionCochain rho i a).comp f rfl
+          map_add' := by
+            intro f g
+            rw [Cochain.comp_add, smul_add]
+          map_smul' := by
+            intro r f
+            rw [Cochain.comp_smul, smul_comm]
+            rfl }
+      map_add' := by
+        intro a b
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (actionCochain rho i (a + b)).comp f rfl = _
+        rw [actionCochain_add, Cochain.add_comp, smul_add]
+        rfl
+      map_smul' := by
+        intro r a
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (actionCochain rho i (r • a)).comp f rfl = _
+        rw [actionCochain_smul, Cochain.smul_comp, smul_comm]
+        rfl }
+  d_sq := by
+    intro n x
+    have h := congrArg
+      (fun f : moduleFamily R M N n ⟶ moduleFamily R M N (n + 1 + 1) => f.hom x)
+      (moduleDifferential_comp R M N n)
+    simpa using h
   map_one := sorry
   map_mul := sorry
   comm_d := sorry
@@ -106,12 +189,36 @@ def shiftedSourceRightEndomorphismDGAHom
       (moduleFamily R (M⟦k⟧) N) (moduleDifferential R (M⟦k⟧) N) where
   map i :=
     { toFun := fun a p ↦
-        { toFun := fun f ↦ (shiftedActionCochain rho k i a).comp f rfl
-          map_add' := sorry
-          map_smul' := sorry }
-      map_add' := sorry
-      map_smul' := sorry }
-  d_sq := sorry
+        { toFun := fun f ↦ ((i * p).negOnePow : R) • (shiftedActionCochain rho k i a).comp f rfl
+          map_add' := by
+            intro f g
+            rw [Cochain.comp_add, smul_add]
+          map_smul' := by
+            intro r f
+            rw [Cochain.comp_smul, smul_comm]
+            rfl }
+      map_add' := by
+        intro a b
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (shiftedActionCochain rho k i (a + b)).comp f rfl = _
+        rw [shiftedActionCochain_add, Cochain.add_comp, smul_add]
+        rfl
+      map_smul' := by
+        intro r a
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (shiftedActionCochain rho k i (r • a)).comp f rfl = _
+        rw [shiftedActionCochain_smul, Cochain.smul_comp, smul_comm]
+        rfl }
+  d_sq := by
+    intro n x
+    have h := congrArg
+      (fun f : moduleFamily R (M⟦k⟧) N n ⟶ moduleFamily R (M⟦k⟧) N (n + 1 + 1) => f.hom x)
+      (moduleDifferential_comp R (M⟦k⟧) N n)
+    simpa using h
   map_one := sorry
   map_mul := sorry
   comm_d := sorry
@@ -177,7 +284,7 @@ theorem leftShiftHom_hom
     (k n : ℤ) :
     (leftShiftHom N rho k).hom n =
       (Cochain.leftShiftLinearEquiv R M N (n - k) k n
-        (sub_add_cancel n k)).toLinearMap := sorry
+        (sub_add_cancel n k)).toLinearMap := rfl
 
 /-- The inverse first-variable shift map for internal Hom from a left DG action. -/
 def leftShiftInv
@@ -202,7 +309,7 @@ theorem leftShiftInv_hom
     (k n : ℤ) :
     (leftShiftInv N rho k).hom n =
       (Cochain.leftShiftLinearEquiv R M N (n - k) k n
-        (sub_add_cancel n k)).symm.toLinearMap := sorry
+        (sub_add_cancel n k)).symm.toLinearMap := rfl
 
 /-- The fixed-underlying first-variable shift isomorphism induced by a left DG action. -/
 def leftShiftIso
@@ -213,8 +320,16 @@ def leftShiftIso
     (k : ℤ) : shiftedRight N rho k ≅ shiftedSourceRight N rho k where
   hom := leftShiftHom N rho k
   inv := leftShiftInv N rho k
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply DifferentialGradedModule.hom_ext
+    intro n x
+    exact (Cochain.leftShiftLinearEquiv R M N (n - k) k n
+      (sub_add_cancel n k)).symm_apply_apply x
+  inv_hom_id := by
+    apply DifferentialGradedModule.hom_ext
+    intro n x
+    exact (Cochain.leftShiftLinearEquiv R M N (n - k) k n
+      (sub_add_cancel n k)).apply_symm_apply x
 
 /-- The forward map of the first-variable shift isomorphism from a left action is
 `leftShiftHom`. -/
@@ -224,7 +339,7 @@ theorem leftShiftIso_hom
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M)) (k : ℤ) :
-    (leftShiftIso N rho k).hom = leftShiftHom N rho k := sorry
+    (leftShiftIso N rho k).hom = leftShiftHom N rho k := rfl
 
 /-- The inverse map of the first-variable shift isomorphism from a left action is
 `leftShiftInv`. -/
@@ -234,7 +349,7 @@ theorem leftShiftIso_inv
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : LeftDifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M)) (k : ℤ) :
-    (leftShiftIso N rho k).inv = leftShiftInv N rho k := sorry
+    (leftShiftIso N rho k).inv = leftShiftInv N rho k := rfl
 
 namespace Action
 
@@ -294,7 +409,7 @@ theorem shiftIso_hom
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : LeftDifferentialGradedModule.ActionOn A M) (k : ℤ) :
-    (shiftIso N rho k).hom = shiftHom N rho k := sorry
+    (shiftIso N rho k).hom = shiftHom N rho k := rfl
 
 /-- The inverse map of `shiftIso` is `shiftInv`. -/
 @[simp]
@@ -302,7 +417,7 @@ theorem shiftIso_inv
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : LeftDifferentialGradedModule.ActionOn A M) (k : ℤ) :
-    (shiftIso N rho k).inv = shiftInv N rho k := sorry
+    (shiftIso N rho k).inv = shiftInv N rho k := rfl
 
 end Action
 
@@ -321,25 +436,93 @@ abbrev actionCochain
       ModuleCat.castLinearMap (congrArg M.X ((add_comm i p).trans hpq))
         (rho.toEndomorphismDGAHom.map i a p)
 
-/-- The right action cochain on a simultaneous shift of the source complex. -/
+/-- The opposite-endomorphism cochain of the shifted right module.
+Although right module shifts have no action sign, conversion to opposite endomorphisms
+uses the shifted input degree, contributing `(-1)^(i * k)`. -/
 abbrev shiftedActionCochain
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (rho : DifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M))
     (k i : ℤ) (a : A.X i) : Cochain (M⟦k⟧) (M⟦k⟧) i :=
-  (actionCochain rho i a).shift k
+  ((i * k).negOnePow : R) • (actionCochain rho i a).shift k
 
-/-- The shifted right action cochain is the simultaneous shift without an additional action
-sign. -/
+private theorem castLinearMap_add {M N N' : ModuleCat.{v} R} (h : N = N')
+    (f g : M →ₗ[R] N) :
+    ModuleCat.castLinearMap h (f + g) =
+      ModuleCat.castLinearMap h f + ModuleCat.castLinearMap h g := by
+  cases h
+  rfl
+
+private theorem castLinearMap_smul {M N N' : ModuleCat.{v} R} (h : N = N')
+    (r : R) (f : M →ₗ[R] N) :
+    ModuleCat.castLinearMap h (r • f) = r • ModuleCat.castLinearMap h f := by
+  cases h
+  rfl
+
+private theorem actionCochain_add
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : DifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (i : ℤ) (a b : A.X i) :
+    actionCochain rho i (a + b) = actionCochain rho i a + actionCochain rho i b := by
+  ext p q hpq x
+  let h : M.X (i + p) = M.X q := congrArg M.X ((add_comm i p).trans hpq)
+  change ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) (a + b) p) x =
+    ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) a p) x +
+      ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) b p) x
+  rw [map_add]
+  simp only [Pi.add_apply, LinearMap.add_apply]
+  rw [castLinearMap_add]
+  rfl
+
+private theorem actionCochain_smul
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : DifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (i : ℤ) (r : R) (a : A.X i) :
+    actionCochain rho i (r • a) = r • actionCochain rho i a := by
+  ext p q hpq x
+  let h : M.X (i + p) = M.X q := congrArg M.X ((add_comm i p).trans hpq)
+  change ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) (r • a) p) x =
+    r • ModuleCat.castLinearMap h ((rho.toEndomorphismDGAHom.map i) a p) x
+  rw [map_smul]
+  simp only [Pi.smul_apply, LinearMap.smul_apply]
+  rw [castLinearMap_smul]
+  rfl
+
+private theorem shiftedActionCochain_add
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : DifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (k i : ℤ) (a b : A.X i) :
+    shiftedActionCochain rho k i (a + b) =
+      shiftedActionCochain rho k i a + shiftedActionCochain rho k i b := by
+  simp only [shiftedActionCochain, actionCochain_add, Cochain.shift_add, smul_add]
+
+private theorem shiftedActionCochain_smul
+    {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
+    (rho : DifferentialGradedModule.WithFixedUnderlying A
+      (fun n ↦ M.X n) (underlyingDifferential M))
+    (k i : ℤ) (r : R) (a : A.X i) :
+    shiftedActionCochain rho k i (r • a) = r • shiftedActionCochain rho k i a := by
+  simp only [shiftedActionCochain]
+  rw [actionCochain_smul, Cochain.shift_smul]
+  exact smul_comm _ _ _
+
+
+/-- The shifted opposite-endomorphism cochain includes the input-degree conversion sign. -/
 @[simp]
 theorem shiftedActionCochain_eq
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (rho : DifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M))
     (k i : ℤ) (a : A.X i) :
-    shiftedActionCochain rho k i a = (actionCochain rho i a).shift k := sorry
+    shiftedActionCochain rho k i a =
+      ((i * k).negOnePow : R) • (actionCochain rho i a).shift k := rfl
 
-/-- A right action on `M` induces the left endomorphism action on `Hom^•(M, N)`. -/
+/-- A right action on `M` induces the left endomorphism action on `Hom^•(M, N)`.
+The sign `(-1)^(i * p)` exchanges the algebra element and the degree-`p` cochain;
+`actionCochain` already includes the sign exchanging the algebra element and its input. -/
 def leftEndomorphismDGAHom
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
@@ -348,12 +531,36 @@ def leftEndomorphismDGAHom
     EndomorphismDGAHom A (moduleFamily R M N) (moduleDifferential R M N) where
   map i :=
     { toFun := fun a p ↦
-        { toFun := fun f ↦ (actionCochain rho i a).comp f rfl
-          map_add' := sorry
-          map_smul' := sorry }
-      map_add' := sorry
-      map_smul' := sorry }
-  d_sq := sorry
+        { toFun := fun f ↦ ((i * p).negOnePow : R) • (actionCochain rho i a).comp f rfl
+          map_add' := by
+            intro f g
+            rw [Cochain.comp_add, smul_add]
+          map_smul' := by
+            intro r f
+            rw [Cochain.comp_smul, smul_comm]
+            rfl }
+      map_add' := by
+        intro a b
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (actionCochain rho i (a + b)).comp f rfl = _
+        rw [actionCochain_add, Cochain.add_comp, smul_add]
+        rfl
+      map_smul' := by
+        intro r a
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (actionCochain rho i (r • a)).comp f rfl = _
+        rw [actionCochain_smul, Cochain.smul_comp, smul_comm]
+        rfl }
+  d_sq := by
+    intro n x
+    have h := congrArg
+      (fun f : moduleFamily R M N n ⟶ moduleFamily R M N (n + 1 + 1) => f.hom x)
+      (moduleDifferential_comp R M N n)
+    simpa using h
   map_one := sorry
   map_mul := sorry
   comm_d := sorry
@@ -380,12 +587,36 @@ def shiftedSourceLeftEndomorphismDGAHom
       (moduleFamily R (M⟦k⟧) N) (moduleDifferential R (M⟦k⟧) N) where
   map i :=
     { toFun := fun a p ↦
-        { toFun := fun f ↦ (shiftedActionCochain rho k i a).comp f rfl
-          map_add' := sorry
-          map_smul' := sorry }
-      map_add' := sorry
-      map_smul' := sorry }
-  d_sq := sorry
+        { toFun := fun f ↦ ((i * p).negOnePow : R) • (shiftedActionCochain rho k i a).comp f rfl
+          map_add' := by
+            intro f g
+            rw [Cochain.comp_add, smul_add]
+          map_smul' := by
+            intro r f
+            rw [Cochain.comp_smul, smul_comm]
+            rfl }
+      map_add' := by
+        intro a b
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (shiftedActionCochain rho k i (a + b)).comp f rfl = _
+        rw [shiftedActionCochain_add, Cochain.add_comp, smul_add]
+        rfl
+      map_smul' := by
+        intro r a
+        funext p
+        apply LinearMap.ext
+        intro f
+        change ((i * p).negOnePow : R) • (shiftedActionCochain rho k i (r • a)).comp f rfl = _
+        rw [shiftedActionCochain_smul, Cochain.smul_comp, smul_comm]
+        rfl }
+  d_sq := by
+    intro n x
+    have h := congrArg
+      (fun f : moduleFamily R (M⟦k⟧) N n ⟶ moduleFamily R (M⟦k⟧) N (n + 1 + 1) => f.hom x)
+      (moduleDifferential_comp R (M⟦k⟧) N n)
+    simpa using h
   map_one := sorry
   map_mul := sorry
   comm_d := sorry
@@ -451,7 +682,7 @@ theorem leftShiftHom_hom
     (k n : ℤ) :
     (leftShiftHom N rho k).hom n =
       (Cochain.leftShiftLinearEquiv R M N (n - k) k n
-        (sub_add_cancel n k)).toLinearMap := sorry
+        (sub_add_cancel n k)).toLinearMap := rfl
 
 /-- The inverse first-variable shift map for internal Hom from a right DG action. -/
 def leftShiftInv
@@ -476,7 +707,7 @@ theorem leftShiftInv_hom
     (k n : ℤ) :
     (leftShiftInv N rho k).hom n =
       (Cochain.leftShiftLinearEquiv R M N (n - k) k n
-        (sub_add_cancel n k)).symm.toLinearMap := sorry
+        (sub_add_cancel n k)).symm.toLinearMap := rfl
 
 /-- The fixed-underlying first-variable shift isomorphism induced by a right DG action. -/
 def leftShiftIso
@@ -487,8 +718,16 @@ def leftShiftIso
     (k : ℤ) : shiftedLeft N rho k ≅ shiftedSourceLeft N rho k where
   hom := leftShiftHom N rho k
   inv := leftShiftInv N rho k
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply LeftDifferentialGradedModule.hom_ext
+    intro n x
+    exact (Cochain.leftShiftLinearEquiv R M N (n - k) k n
+      (sub_add_cancel n k)).symm_apply_apply x
+  inv_hom_id := by
+    apply LeftDifferentialGradedModule.hom_ext
+    intro n x
+    exact (Cochain.leftShiftLinearEquiv R M N (n - k) k n
+      (sub_add_cancel n k)).apply_symm_apply x
 
 /-- The forward map of the first-variable shift isomorphism from a right action is
 `leftShiftHom`. -/
@@ -498,7 +737,7 @@ theorem leftShiftIso_hom
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : DifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M)) (k : ℤ) :
-    (leftShiftIso N rho k).hom = leftShiftHom N rho k := sorry
+    (leftShiftIso N rho k).hom = leftShiftHom N rho k := rfl
 
 /-- The inverse map of the first-variable shift isomorphism from a right action is
 `leftShiftInv`. -/
@@ -508,7 +747,7 @@ theorem leftShiftIso_inv
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : DifferentialGradedModule.WithFixedUnderlying A
       (fun n ↦ M.X n) (underlyingDifferential M)) (k : ℤ) :
-    (leftShiftIso N rho k).inv = leftShiftInv N rho k := sorry
+    (leftShiftIso N rho k).inv = leftShiftInv N rho k := rfl
 
 namespace Action
 
@@ -568,7 +807,7 @@ theorem shiftIso_hom
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : DifferentialGradedModule.ActionOn A M) (k : ℤ) :
-    (shiftIso N rho k).hom = shiftHom N rho k := sorry
+    (shiftIso N rho k).hom = shiftHom N rho k := rfl
 
 /-- The inverse map of `shiftIso` is `shiftInv`. -/
 @[simp]
@@ -576,7 +815,7 @@ theorem shiftIso_inv
     {A : CochainDGAlgebra.{u, v} R} {M : CochainComplex (ModuleCat.{v} R) ℤ}
     (N : CochainComplex (ModuleCat.{v} R) ℤ)
     (rho : DifferentialGradedModule.ActionOn A M) (k : ℤ) :
-    (shiftIso N rho k).inv = shiftInv N rho k := sorry
+    (shiftIso N rho k).inv = shiftInv N rho k := rfl
 
 end Action
 

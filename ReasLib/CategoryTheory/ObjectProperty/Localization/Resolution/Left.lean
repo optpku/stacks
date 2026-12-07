@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.ObjectProperty.Localization.FullSubcategory
@@ -69,35 +63,43 @@ abbrev hom {R R' : LeftResolution P S X} (f : R ⟶ R') : R.object ⟶ R'.object
   LocalizerMorphism.LeftResolution.hom f
 
 /-- The model of a left resolution satisfies the chosen object property. -/
-theorem model_mem (R : LeftResolution P S X) : P R.object := sorry
+theorem model_mem (R : LeftResolution P S X) : P R.object := R.model.property
 
 /-- The comparison of a left resolution belongs to the chosen morphism property. -/
-theorem comparison_mem (R : LeftResolution P S X) : S R.comparison := sorry
+theorem comparison_mem (R : LeftResolution P S X) : S R.comparison := R.hw
 
 /-- The identity morphism of left resolutions induces the identity between bundled models. -/
 @[simp]
 theorem id_modelHom (R : LeftResolution P S X) :
-    modelHom (𝟙 R) = 𝟙 R.model := sorry
+    modelHom (𝟙 R) = 𝟙 R.model := rfl
 
 /-- Composition of left-resolution morphisms induces composition between bundled models. -/
 @[simp]
 theorem comp_modelHom {R R' R'' : LeftResolution P S X} (f : R ⟶ R') (g : R' ⟶ R'') :
-    modelHom (f ≫ g) = modelHom f ≫ modelHom g := sorry
+    modelHom (f ≫ g) = modelHom f ≫ modelHom g := rfl
 
 /-- The identity morphism of left resolutions induces the ambient identity. -/
 @[simp]
 theorem id_hom (R : LeftResolution P S X) :
-    hom (𝟙 R) = 𝟙 R.object := sorry
+    hom (𝟙 R) = 𝟙 R.object := by
+  change (fullSubcategoryLocalizerMorphism P S).functor.map (modelHom (𝟙 R)) = 𝟙 _
+  rw [id_modelHom]
+  exact (fullSubcategoryLocalizerMorphism P S).functor.map_id _
 
 /-- Composition of left-resolution morphisms induces composition of ambient morphisms. -/
 @[simp]
 theorem comp_hom {R R' R'' : LeftResolution P S X} (f : R ⟶ R') (g : R' ⟶ R'') :
-    hom (f ≫ g) = hom f ≫ hom g := sorry
+    hom (f ≫ g) = hom f ≫ hom g := by
+  change (fullSubcategoryLocalizerMorphism P S).functor.map (modelHom (f ≫ g)) =
+    (fullSubcategoryLocalizerMorphism P S).functor.map (modelHom f) ≫
+      (fullSubcategoryLocalizerMorphism P S).functor.map (modelHom g)
+  rw [comp_modelHom]
+  exact (fullSubcategoryLocalizerMorphism P S).functor.map_comp _ _
 
 /-- A morphism of left resolutions commutes with the comparisons in the ambient category. -/
 @[reassoc]
 theorem comparison_naturality {R R' : LeftResolution P S X} (f : R ⟶ R') :
-    hom f ≫ R'.comparison = R.comparison := sorry
+    hom f ≫ R'.comparison = R.comparison := f.comm
 
 /-- The functor selecting the bundled model of each left resolution. -/
 @[stacks 0GSL "left-resolution model functor"]
@@ -108,12 +110,12 @@ abbrev modelFunctor (P : ObjectProperty D) (S : MorphismProperty D) (X : D) :
 /-- The model functor returns the bundled model of a left resolution. -/
 @[simp]
 theorem modelFunctor_obj (R : LeftResolution P S X) :
-    (modelFunctor P S X).obj R = R.model := sorry
+    (modelFunctor P S X).obj R = R.model := rfl
 
 /-- The model functor maps a resolution morphism to its bundled model morphism. -/
 @[simp]
 theorem modelFunctor_map {R R' : LeftResolution P S X} (f : R ⟶ R') :
-    (modelFunctor P S X).map f = modelHom f := sorry
+    (modelFunctor P S X).map f = modelHom f := rfl
 
 /-- The functor selecting the ambient object underlying each left-resolution model. -/
 @[stacks 0GSL "left-resolution ambient model functor"]
@@ -124,17 +126,21 @@ abbrev objectFunctor (P : ObjectProperty D) (S : MorphismProperty D) (X : D) :
 /-- The ambient model functor returns the object underlying a left-resolution model. -/
 @[simp]
 theorem objectFunctor_obj (R : LeftResolution P S X) :
-    (objectFunctor P S X).obj R = R.object := sorry
+    (objectFunctor P S X).obj R = R.object := rfl
 
 /-- The ambient model functor maps a resolution morphism to its ambient morphism. -/
 @[simp]
 theorem objectFunctor_map {R R' : LeftResolution P S X} (f : R ⟶ R') :
-    (objectFunctor P S X).map f = hom f := sorry
+    (objectFunctor P S X).map f = hom f := rfl
 
 /-- Naturality of the left-resolution comparisons in functorial form. -/
 theorem comparisonNatTrans_naturality {R R' : LeftResolution P S X} (f : R ⟶ R') :
     (objectFunctor P S X).map f ≫ R'.comparison =
-      R.comparison ≫ ((Functor.const (LeftResolution P S X)).obj X).map f := sorry
+      R.comparison ≫ ((Functor.const (LeftResolution P S X)).obj X).map f := by
+  change (fullSubcategoryLocalizerMorphism P S).functor.map (modelHom f) ≫ R'.comparison =
+    R.comparison ≫ 𝟙 X
+  rw [Category.comp_id]
+  exact f.comm
 
 /-- The comparisons from left-resolution models to `X` form a natural transformation. -/
 @[stacks 0GSL "natural family of left-resolution comparisons"]
@@ -145,22 +151,27 @@ abbrev comparisonNatTrans (P : ObjectProperty D) (S : MorphismProperty D) (X : D
 /-- Evaluating the natural comparison at a left resolution gives its comparison morphism. -/
 @[simp]
 theorem comparisonNatTrans_app (R : LeftResolution P S X) :
-    (comparisonNatTrans P S X).app R = R.comparison := sorry
+    (comparisonNatTrans P S X).app R = R.comparison := rfl
 
 /-- Left resolutions are nonempty exactly when an explicit model and comparison exist. -/
 theorem nonempty_iff :
     Nonempty (LeftResolution P S X) ↔
-      ∃ (Y : P.FullSubcategory) (f : Y.obj ⟶ X), S f := sorry
+      ∃ (Y : P.FullSubcategory) (f : Y.obj ⟶ X), S f := by
+  constructor
+  · rintro ⟨R⟩
+    exact ⟨R.model, R.comparison, R.hw⟩
+  · rintro ⟨Y, f, hf⟩
+    exact ⟨mk Y f hf⟩
 
 /-- The model selected by `mk` is the supplied object. -/
 @[simp]
 theorem mk_model (Y : P.FullSubcategory) (f : Y.obj ⟶ X) (hf : S f) :
-    (mk Y f hf).model = Y := sorry
+    (mk Y f hf).model = Y := rfl
 
 /-- The comparison selected by `mk` is the supplied morphism. -/
 @[simp]
 theorem mk_comparison (Y : P.FullSubcategory) (f : Y.obj ⟶ X) (hf : S f) :
-    (mk Y f hf).comparison = f := sorry
+    (mk Y f hf).comparison = f := rfl
 
 end LeftResolution
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Groupoid.InFunctors.Representable
@@ -30,6 +24,4 @@ is a groupoid in functors on `C`. -/
 @[stacks 06K8] #check (CategoryTheory.GroupoidInFunctors.Representable.spec :
   ∀ {C : Type u} [Category.{v} C] (G : CategoryTheory.GroupoidInFunctors.Representable C),
     HasPushout G.s G.t ∧
-      IsGroupoidInFunctors (coyoneda.obj (op G.U)) (coyoneda.obj (op G.R))
-        (coyoneda.map G.s.op) (coyoneda.map G.t.op)
-        (CategoryTheory.GroupoidInFunctors.Representable.compApp G.s G.t G.c))
+      CategoryTheory.GroupoidInFunctors.IsRepresentable G.toGroupoidInFunctors)

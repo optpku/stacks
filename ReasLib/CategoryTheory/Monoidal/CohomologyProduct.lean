@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CommSq
@@ -76,7 +70,8 @@ abbrev map (i : ι₁) (j : ι₂) (K : C₁) (L : C₂) {M : C₃}
 theorem naturality (i : ι₁) (j : ι₂) {K K' : C₁} {L L' : C₂}
     (f : K ⟶ K') (g : L ⟶ L') :
     tensorE.map (Prod.mkHom ((H₁ i).map f) ((H₂ j).map g)) ≫ P.app i j K' L' =
-      P.app i j K L ≫ (H₃ (degree i j)).map (tensorC.map (Prod.mkHom f g)) := sorry
+      P.app i j K L ≫ (H₃ (degree i j)).map (tensorC.map (Prod.mkHom f g)) := by
+  exact (P.product i j).naturality (Prod.mkHom f g)
 
 /-- Naturality transports a commuting square through a graded pairing. -/
 @[stacks 0G77 "graded pairing commuting square"]
@@ -89,7 +84,12 @@ theorem map_commSq (i : ι₁) (j : ι₂)
       (P.map i j K L f)
       (tensorE.map (Prod.mkHom ((H₁ i).map a) ((H₂ j).map b)))
       ((H₃ (degree i j)).map c)
-      (P.map i j K' L' g) := sorry
+      (P.map i j K' L' g) := by
+  constructor
+  dsimp only [map]
+  rw [Category.assoc, ← Functor.map_comp, h.w, Functor.map_comp,
+    ← Category.assoc, ← P.naturality]
+  simp only [Category.assoc]
 
 /-- The specialization of `map_commSq` with the left input fixed and the right input varying. -/
 @[stacks 0G77 "graded pairing fixed-left commuting square"]
@@ -102,7 +102,8 @@ theorem map_commSq_right (i : ι₁) (j : ι₂)
       (P.map i j K L f)
       (tensorE.map (Prod.mkHom (𝟙 ((H₁ i).obj K)) ((H₂ j).map b)))
       ((H₃ (degree i j)).map c)
-      (P.map i j K L' g) := sorry
+      (P.map i j K L' g) := by
+  simpa only [Functor.map_id] using P.map_commSq i j (𝟙 K) b f g c h
 
 /-- The specialization of `map_commSq` with the right input fixed and the left input varying. -/
 @[stacks 0G77 "graded pairing fixed-right commuting square"]
@@ -115,7 +116,8 @@ theorem map_commSq_left (i : ι₁) (j : ι₂)
       (P.map i j K L f)
       (tensorE.map (Prod.mkHom ((H₁ i).map a) (𝟙 ((H₂ j).obj L))))
       ((H₃ (degree i j)).map c)
-      (P.map i j K' L g) := sorry
+      (P.map i j K' L g) := by
+  simpa only [Functor.map_id] using P.map_commSq i j a (𝟙 L) f g c h
 
 end GradedPairing
 
@@ -147,7 +149,8 @@ abbrev map (i j : ι) (K L : C) {M : C} (f : tensorC.obj (K, L) ⟶ M) :=
 @[stacks 0G77 "self graded product naturality", reassoc (attr := simp)]
 theorem naturality (i j : ι) {K K' L L' : C} (f : K ⟶ K') (g : L ⟶ L') :
     tensorE.map (Prod.mkHom ((H i).map f) ((H j).map g)) ≫ P.app i j K' L' =
-      P.app i j K L ≫ (H (i + j)).map (tensorC.map (Prod.mkHom f g)) := sorry
+      P.app i j K L ≫ (H (i + j)).map (tensorC.map (Prod.mkHom f g)) := by
+  exact GradedPairing.naturality P i j f g
 
 /-- Transport a commuting square through a self graded product. -/
 @[stacks 0G77 "self graded product commuting square"]
@@ -157,7 +160,8 @@ theorem map_commSq (i j : ι) {K K' L L' M M' : C}
     (h : CommSq f (tensorC.map (Prod.mkHom a b)) c g) :
     CommSq (P.map i j K L f)
       (tensorE.map (Prod.mkHom ((H i).map a) ((H j).map b)))
-      ((H (i + j)).map c) (P.map i j K' L' g) := sorry
+      ((H (i + j)).map c) (P.map i j K' L' g) := by
+  exact GradedPairing.map_commSq P i j a b f g c h
 
 /-- The fixed-left specialization of `map_commSq`. -/
 @[stacks 0G77 "self graded product fixed-left commuting square"]
@@ -166,7 +170,8 @@ theorem map_commSq_right (i j : ι) {K : C} {L L' M M' : C} (b : L ⟶ L')
     (h : CommSq f (tensorC.map (Prod.mkHom (𝟙 K) b)) c g) :
     CommSq (P.map i j K L f)
       (tensorE.map (Prod.mkHom (𝟙 ((H i).obj K)) ((H j).map b)))
-      ((H (i + j)).map c) (P.map i j K L' g) := sorry
+      ((H (i + j)).map c) (P.map i j K L' g) := by
+  exact GradedPairing.map_commSq_right P i j b f g c h
 
 /-- The fixed-right specialization of `map_commSq`. -/
 @[stacks 0G77 "self graded product fixed-right commuting square"]
@@ -175,7 +180,8 @@ theorem map_commSq_left (i j : ι) {K K' L M M' : C} (a : K ⟶ K')
     (h : CommSq f (tensorC.map (Prod.mkHom a (𝟙 L))) c g) :
     CommSq (P.map i j K L f)
       (tensorE.map (Prod.mkHom ((H i).map a) (𝟙 ((H j).obj L))))
-      ((H (i + j)).map c) (P.map i j K' L g) := sorry
+      ((H (i + j)).map c) (P.map i j K' L g) := by
+  exact GradedPairing.map_commSq_left P i j a f g c h
 
 end CohomologyProduct
 

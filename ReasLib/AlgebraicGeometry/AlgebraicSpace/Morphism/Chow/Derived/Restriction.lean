@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Chow.Derived
@@ -37,7 +31,7 @@ private def pushforwardComposition {S : Scheme.{u}} {T U V : AlgebraicSpace S}
       Modules.moduleDerivedPushforward (f ≫ g) :=
   (((Modules.derivedPullbackPushforwardAdjunction g).comp
     (Modules.derivedPullbackPushforwardAdjunction f)).ofNatIsoLeft
-      (asIso (modulePullbackDerived.compComparison f g))).rightAdjointUniq
+      (modulePullbackDerived.compIso f g)).rightAdjointUniq
         (Modules.derivedPullbackPushforwardAdjunction (f ≫ g))
 
 private def pullbackSingleComparison {S : Scheme.{u}} {T U : AlgebraicSpace S}
@@ -461,7 +455,7 @@ private theorem projectiveOpen_etale (M : DerivedChowPresentation x) : Etale M.V
 private theorem toOfSchemePullback (M : DerivedChowPresentation x) :
     IsPullback M.ambientOpenι M.ambientOpenTo
       (ProjectiveSpace.toOfScheme M.n X) M.V.ι :=
-  ReasLibPullback.isPullback _ _
+  AlgebraicGeometry.AlgebraicSpace.isPullback _ _
 
 private theorem immersionPullback (M : DerivedChowPresentation x) :
     IsPullback M.preimageι M.preimageToAmbientOpen M.immersion M.ambientOpenι := by
@@ -470,7 +464,7 @@ private theorem immersionPullback (M : DerivedChowPresentation x) :
     pullback.lift_snd (f := homFunctor (ProjectiveSpace.toOfScheme M.n X))
       (g := homFunctor M.V.ι) _ _ _
   rw [hs]
-  exact ReasLibPullback.isPullback M.projectiveProjection M.V.ι
+  exact AlgebraicGeometry.AlgebraicSpace.isPullback M.projectiveProjection M.V.ι
 
 private theorem preimageToAmbientOpen_closed (M : DerivedChowPresentation x) :
     IsClosedImmersion M.preimageToAmbientOpen := by

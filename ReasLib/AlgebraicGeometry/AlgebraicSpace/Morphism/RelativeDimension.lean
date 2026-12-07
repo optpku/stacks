@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -14,6 +8,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FiberStalkDimension
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.ResidueFieldTrdeg
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiberDimension.FiniteType
 
 /-!
 # Relative dimension of morphisms of algebraic spaces
@@ -59,7 +55,7 @@ theorem relativeDimensionLEAt_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
             a ≫ f = ofOverMap h ≫ b ∧
               Points.map a (ofOver.pointsEquiv U u) = x ∧
                 topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) :=
-  sorry
+  Iff.rfl
 
 namespace RelativeDimensionLEAt
 
@@ -75,23 +71,9 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ}
     (hx : Points.map a (ofOver.pointsEquiv U u) = x)
     (hu : topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞)) :
     RelativeDimensionLEAt f d x :=
-  sorry
+  ⟨U, V, a, b, h, u, ha, hb, w, hx, hu⟩
 
 end RelativeDimensionLEAt
-
-/-- Given one étale scheme square over `f` with a germ mapping to `x`, the
-pointwise bound at `x` is equivalent to the local topological Krull dimension
-of the scheme-theoretic fibre being at most `d` at that germ. -/
-theorem relativeDimensionLEAt_iff_of_etale {S : Scheme.{u}}
-    {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ} {x : Points X}
-    {U V : Over S} {a : ofOver U ⟶ X} {b : ofOver V ⟶ Y} {h : U ⟶ V}
-    {u : U.left} (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
-    (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
-    (w : a ≫ f = ofOverMap h ≫ b)
-    (hx : Points.map a (ofOver.pointsEquiv U u) = x) :
-    RelativeDimensionLEAt f d x ↔
-      topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) :=
-  sorry
 
 /-- A morphism `f : X ⟶ Y` of algebraic spaces has relative dimension `d` at a
 point `x` of `X` if some étale scheme square over `f` has scheme-theoretic fibre
@@ -120,7 +102,7 @@ theorem relativeDimensionEqAt_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
             a ≫ f = ofOverMap h ≫ b ∧
               Points.map a (ofOver.pointsEquiv U u) = x ∧
                 topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+  Iff.rfl
 
 /-- Relative dimension `d` at `x` holds if and only if every étale scheme square
 through `x` has `dim_u(U_v) = d`. -/
@@ -150,7 +132,7 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ∞}
     (hx : Points.map a (ofOver.pointsEquiv U u) = x)
     (hu : topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞)) :
     RelativeDimensionEqAt f d x :=
-  sorry
+  ⟨U, V, a, b, h, u, ha, hb, w, hx, hu⟩
 
 /-- If `f` has relative dimension `d` at `x`, then any étale scheme square
 through `x` has `dim_u(U_v) = d`. -/
@@ -161,7 +143,7 @@ theorem apply {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ�
     (hb : (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf b)
     (w : a ≫ f = ofOverMap h ≫ b) (hx : Points.mapOfOver a u = x) :
     topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+  (relativeDimensionEqAt_iff_forall f d x).mp hf U V a b h u ha hb w hx
 
 end RelativeDimensionEqAt
 
@@ -176,8 +158,35 @@ theorem relativeDimensionEqAt_iff_of_etale {S : Scheme.{u}}
     (w : a ≫ f = ofOverMap h ≫ b)
     (hx : Points.map a (ofOver.pointsEquiv U u) = x) :
     RelativeDimensionEqAt f d x ↔
-      topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+      topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) := by
+  constructor
+  · intro hf
+    exact hf.apply a b h u ha hb w hx
+  · intro hu
+    exact RelativeDimensionEqAt.of ha hb w hx hu
+
+/-- Given one étale scheme square over `f` with a germ mapping to `x`, the
+pointwise bound at `x` is equivalent to the local topological Krull dimension
+of the scheme-theoretic fibre being at most `d` at that germ. -/
+theorem relativeDimensionLEAt_iff_of_etale {S : Scheme.{u}}
+    {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ} {x : Points X}
+    {U V : Over S} {a : ofOver U ⟶ X} {b : ofOver V ⟶ Y} {h : U ⟶ V}
+    {u : U.left} (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
+    (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
+    (w : a ≫ f = ofOverMap h ≫ b)
+    (hx : Points.map a (ofOver.pointsEquiv U u) = x) :
+    RelativeDimensionLEAt f d x ↔
+      topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) := by
+  constructor
+  · rintro ⟨U', V', a', b', h', u', ha', hb', w', hx', hu'⟩
+    have hn : topologicalKrullDimAt (h'.left.asFiber u') ≠ ⊥ :=
+      topologicalKrullDimAt_ne_bot _
+    obtain ⟨e, he⟩ := WithBot.ne_bot_iff_exists.mp hn
+    have hdim : RelativeDimensionEqAt f e x :=
+      RelativeDimensionEqAt.of ha' hb' w' hx' he.symm
+    have heq := (relativeDimensionEqAt_iff_of_etale ha hb w hx).mp hdim
+    exact heq.le.trans (he.symm ▸ hu')
+  · exact fun hu ↦ RelativeDimensionLEAt.of ha hb w hx hu
 
 /-- On a morphism of schemes over `S`, viewed as a morphism of algebraic spaces,
 the relative dimension at the image of `u` is `d` if and only if
@@ -186,7 +195,11 @@ theorem relativeDimensionEqAt_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
     (h : U ⟶ V) (d : ℕ∞) (u : U.left) :
     RelativeDimensionEqAt (ofOverMap h) d (ofOver.pointsEquiv U u) ↔
       topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+  relativeDimensionEqAt_iff_of_etale
+    (ofOver_id_presheaf_etale U) (ofOver_id_presheaf_etale V)
+    (by
+      change (𝟙 (yoneda.obj U)) ≫ yoneda.map h = yoneda.map h ≫ 𝟙 (yoneda.obj V)
+      simp) (Points.map_id _)
 
 /-- A morphism has finite relative dimension `d` at `x` when its local
 fibre dimension is `d`. This is the specialization of `RelativeDimensionEqAt`
@@ -246,8 +259,9 @@ theorem relativeDimensionAt_iff_of_etale {S : Scheme.{u}}
 bound. -/
 theorem relativeDimensionLEAt_of_relativeDimensionAt {S : Scheme.{u}}
     {X Y : AlgebraicSpace S} {f : X ⟶ Y} {d : ℕ} {x : Points X}
-    (h : RelativeDimensionAt f d x) : RelativeDimensionLEAt f d x :=
-  sorry
+    (h : RelativeDimensionAt f d x) : RelativeDimensionLEAt f d x := by
+  rcases h with ⟨U, V, a, b, h, u, ha, hb, w, hx, hu⟩
+  exact ⟨U, V, a, b, h, u, ha, hb, w, hx, hu.le⟩
 
 /-- A morphism `f : X ⟶ Y` of algebraic spaces over `S` has relative dimension
 at most `d` if it has relative dimension at most `d` at every point of `X`. -/
@@ -257,13 +271,25 @@ class RelativeDimensionLE {S : Scheme.{u}} {X Y : AlgebraicSpace S}
   /-- The pointwise relative-dimension bound. -/
   relativeDimensionLEAt : ∀ x : Points X, RelativeDimensionLEAt f d x
 
+private theorem topologicalKrullDimAt_id_asFiber_eq_zero (U : Scheme.{u}) (u : U) :
+    topologicalKrullDimAt (Scheme.Hom.asFiber (𝟙 U) u) = 0 := by
+  let e := Scheme.Hom.fiberHomeo (𝟙 U) ((𝟙 U) u)
+  haveI : Subsingleton ((𝟙 U) ⁻¹' {((𝟙 U) u)}) := by
+    refine ⟨fun a b ↦ Subtype.ext ?_⟩
+    exact a.property.trans b.property.symm
+  letI := e.injective.subsingleton
+  exact le_antisymm
+    ((topologicalKrullDimAt_le_topologicalKrullDim _).trans
+      (topologicalKrullDim_zero_of_discreteTopology _))
+    (topologicalKrullDimAt_nonneg _)
+
 namespace RelativeDimensionLE
 
 /-- A morphism of relative dimension at most `d` has the bound at a chosen
 source point. -/
 theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) (d : ℕ)
     [RelativeDimensionLE f d] (x : Points X) : RelativeDimensionLEAt f d x :=
-  sorry
+  RelativeDimensionLE.relativeDimensionLEAt x
 
 /-- An étale scheme square over a morphism of relative dimension at most `d`
 has scheme-theoretic fibre of local topological Krull dimension at most `d` at
@@ -275,13 +301,20 @@ theorem of_etale {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) (d : �
     (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
     (w : a ≫ f = ofOverMap h ≫ b) (u : U.left) :
     topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) :=
-  sorry
+  (relativeDimensionLEAt_iff_of_etale ha hb w rfl).mp
+    (spec f d (Points.map a (ofOver.pointsEquiv U u)))
 
 /-- The identity morphism of an algebraic space has relative dimension at most
 `0`. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
-    RelativeDimensionLE (𝟙 X) 0 :=
-  sorry
+    RelativeDimensionLE (𝟙 X) 0 := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, a, ha, has⟩ := X.atlas
+  obtain ⟨u, hu⟩ := (Points.isOpenQuotientMap_mapOfOver a ha has).surjective x
+  exact RelativeDimensionLEAt.of (h := 𝟙 U) ha ha (by
+      change a ≫ 𝟙 X.functorOfPoints = yoneda.map (𝟙 U) ≫ a
+      simp) hu
+    (by simpa using (topologicalKrullDimAt_id_asFiber_eq_zero U.left u).le)
 
 end RelativeDimensionLE
 
@@ -299,7 +332,7 @@ namespace RelativeDimension
 chosen source point. -/
 theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) (d : ℕ)
     [RelativeDimension f d] (x : Points X) : RelativeDimensionAt f d x :=
-  sorry
+  RelativeDimension.relativeDimensionAt x
 
 /-- An étale scheme square over a morphism of relative dimension `d` has
 scheme-theoretic fibre of local topological Krull dimension `d` at every source
@@ -311,16 +344,29 @@ theorem of_etale {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) (d : �
     (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
     (w : a ≫ f = ofOverMap h ≫ b) (u : U.left) :
     topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+  (relativeDimensionAt_iff_of_etale ha hb w rfl).mp
+    (spec f d (Points.map a (ofOver.pointsEquiv U u)))
 
 /-- The identity morphism of an algebraic space has relative dimension `0`. -/
-instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : RelativeDimension (𝟙 X) 0 :=
-  sorry
+instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : RelativeDimension (𝟙 X) 0 := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, a, ha, has⟩ := X.atlas
+  obtain ⟨u, hu⟩ := (Points.isOpenQuotientMap_mapOfOver a ha has).surjective x
+  exact RelativeDimensionAt.of (h := 𝟙 U) ha ha (by
+      change a ≫ 𝟙 X.functorOfPoints = yoneda.map (𝟙 U) ≫ a
+      simp) hu
+    (by simpa using topologicalKrullDimAt_id_asFiber_eq_zero U.left u)
 
 /-- An isomorphism of algebraic spaces has relative dimension `0`. -/
 instance of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
-    [IsIso f] : RelativeDimension f 0 :=
-  sorry
+    [IsIso f] : RelativeDimension f 0 := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, a, ha, has⟩ := X.atlas
+  obtain ⟨u, hu⟩ := (Points.isOpenQuotientMap_mapOfOver a ha has).surjective x
+  exact RelativeDimensionAt.of (h := 𝟙 U) ha (Etale.of_etale (f := f) a ha)
+    (by
+      change a ≫ f = yoneda.map (𝟙 U) ≫ (a ≫ f)
+      simp) hu (by simpa using topologicalKrullDimAt_id_asFiber_eq_zero U.left u)
 
 end RelativeDimension
 
@@ -329,7 +375,7 @@ end RelativeDimension
 instance (priority := 900) instRelativeDimensionLE_of_relativeDimension
     {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) (d : ℕ)
     [RelativeDimension f d] : RelativeDimensionLE f d :=
-  sorry
+  ⟨fun x ↦ relativeDimensionLEAt_of_relativeDimensionAt (RelativeDimension.spec f d x)⟩
 
 /-- A morphism of schemes over `S`, viewed as a morphism of algebraic spaces,
 has relative dimension at most `d` if and only if every source point of the
@@ -338,8 +384,20 @@ Krull dimension at most `d`. -/
 theorem relativeDimensionLE_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
     (h : U ⟶ V) (d : ℕ) :
     RelativeDimensionLE (ofOverMap h) d ↔
-      ∀ u : U.left, topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) :=
-  sorry
+      ∀ u : U.left, topologicalKrullDimAt (h.left.asFiber u) ≤ (d : WithBot ℕ∞) := by
+  constructor
+  · intro hf u
+    exact RelativeDimensionLE.of_etale (ofOverMap h) d
+      (ofOver_id_presheaf_etale U) (ofOver_id_presheaf_etale V) (by
+      change (𝟙 (yoneda.obj U)) ≫ yoneda.map h = yoneda.map h ≫ 𝟙 (yoneda.obj V)
+      simp) u
+  · intro hf
+    refine ⟨fun x ↦ ?_⟩
+    obtain ⟨u, rfl⟩ := (ofOver.pointsEquiv U).surjective x
+    exact RelativeDimensionLEAt.of (ofOver_id_presheaf_etale U)
+      (ofOver_id_presheaf_etale V) (by
+      change (𝟙 (yoneda.obj U)) ≫ yoneda.map h = yoneda.map h ≫ 𝟙 (yoneda.obj V)
+      simp) (Points.map_id _) (hf u)
 
 /-- A morphism of schemes over `S`, viewed as a morphism of algebraic spaces,
 has relative dimension `d` if and only if every source point of the underlying
@@ -348,8 +406,20 @@ scheme morphism has scheme-theoretic fibre of local topological Krull dimension
 theorem relativeDimension_ofOverMap_iff {S : Scheme.{u}} {U V : Over S}
     (h : U ⟶ V) (d : ℕ) :
     RelativeDimension (ofOverMap h) d ↔
-      ∀ u : U.left, topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) :=
-  sorry
+      ∀ u : U.left, topologicalKrullDimAt (h.left.asFiber u) = (d : WithBot ℕ∞) := by
+  constructor
+  · intro hf u
+    exact RelativeDimension.of_etale (ofOverMap h) d
+      (ofOver_id_presheaf_etale U) (ofOver_id_presheaf_etale V) (by
+      change (𝟙 (yoneda.obj U)) ≫ yoneda.map h = yoneda.map h ≫ 𝟙 (yoneda.obj V)
+      simp) u
+  · intro hf
+    refine ⟨fun x ↦ ?_⟩
+    obtain ⟨u, rfl⟩ := (ofOver.pointsEquiv U).surjective x
+    exact RelativeDimensionAt.of (ofOver_id_presheaf_etale U)
+      (ofOver_id_presheaf_etale V) (by
+      change (𝟙 (yoneda.obj U)) ≫ yoneda.map h = yoneda.map h ≫ 𝟙 (yoneda.obj V)
+      simp) (Points.map_id _) (hf u)
 
 /-- For a locally finite type morphism of algebraic spaces, fibre-stalk
 dimension `d` and residue-field transcendence degree `r` at a point imply
@@ -367,8 +437,11 @@ theorem relativeDimensionAt_add_eq {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) [LocallyOfFiniteType f] {d r e : ℕ∞} {x : Points X}
     (he : RelativeDimensionEqAt f e x) (hd : FiberStalkDimEqAt f d x)
     (hr : ResidueFieldTrdegEqAt f r x) :
-    e = d + r :=
-  sorry
+    e = d + r := by
+  rcases he with ⟨U, V, a, b, h, u, ha, hb, w, hx, he⟩
+  have he' := (relativeDimensionAt_eq_fiberStalkDim_add_trdeg f hd hr).apply
+    a b h u ha hb w hx
+  exact WithBot.coe_injective (he.symm.trans he')
 
 /-- On any étale scheme square over a locally finite type morphism of algebraic
 spaces, the local topological Krull dimension of the scheme-theoretic fibre
@@ -383,7 +456,9 @@ theorem etaleSquare_topologicalKrullDimAt_eq_stalk_add_trdeg
     (w : a ≫ f = ofOverMap h ≫ b) :
     topologicalKrullDimAt (h.left.asFiber u) =
       ringKrullDim (Scheme.Hom.fiberStalkAt h.left u) +
-        Scheme.Hom.residueFieldTrdegAt h.left u :=
-  sorry
+        Scheme.Hom.residueFieldTrdegAt h.left u := by
+  letI : AlgebraicGeometry.LocallyOfFiniteType h.left :=
+    LocallyOfFiniteType.of_etale a b h ha hb w
+  exact Scheme.Hom.FiberDimension.topologicalAt_eq_stalk_add_trdeg h.left u
 
 end AlgebraicGeometry.AlgebraicSpace

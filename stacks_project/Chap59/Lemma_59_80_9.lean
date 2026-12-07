@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -16,6 +10,8 @@ open AlgebraicGeometry.Scheme
 open scoped AlgebraicGeometry
 
 universe u
+
+attribute [local instance 3000] CategoryTheory.HasSheafify.isRightAdjoint
 
 /- Lemma 59.80.9 (1): an affine scheme admits an integral surjective cover on
 which every closed subscheme has vanishing positive-degree small-étale

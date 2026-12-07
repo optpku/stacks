@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.DirectImage.BaseChange
@@ -157,7 +151,9 @@ namespace HigherDirectImage.InverseSystem
 /-- The reflexive scheme transitions form a commutative square with a stage morphism. -/
 theorem selfSquare (i : I) :
     OrderDualInverseSystem.transitionMap DX (le_refl i) ≫ g i =
-      g i ≫ OrderDualInverseSystem.transitionMap DS (le_refl i) := sorry
+      g i ≫ OrderDualInverseSystem.transitionMap DS (le_refl i) := by
+  change DX.map (𝟙 _) ≫ g i = g i ≫ DS.map (𝟙 _)
+  rw [DX.map_id, DS.map_id, Category.id_comp, Category.comp_id]
 
 /-- The reflexive transition on a pulled-back higher direct image is defined independently
 of a family of compatibility equations. -/
@@ -183,10 +179,83 @@ def transition {i j : I} (hij : i ≤ j) :
         (OrderDualInverseSystem.transitionMap DS hij) (hg hij) p).app (F.obj i) ≫
           schemeHigherDirectImageMap (g j) (F.transition hij) p)
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- The higher-direct-image transitions compose through every intermediate stage. -/
 theorem transition_comp {i j k : I} (hij : i ≤ j) (hjk : j ≤ k) :
     transition DX DS g hg cS F p (le_trans hij hjk) =
-      transition DX DS g hg cS F p hij ≫ transition DX DS g hg cS F p hjk := sorry
+      transition DX DS g hg cS F p hij ≫ transition DX DS g hg cS F p hjk := by
+  let R (i : I) :=
+    ((smallEtalePullback (g i)).sheafPushforwardContinuous AddCommGrpCat.{u}
+      (DS.obj (OrderDual.toDual i)).smallEtaleTopology
+      (DX.obj (OrderDual.toDual i)).smallEtaleTopology).rightDerived p
+  let ψ {a b : I} (h : a ≤ b) :
+      (transitionPullback DS h).obj ((R a).obj (F.obj a)) ⟶ (R b).obj (F.obj b) :=
+    (HigherDirectImage.baseChange (g a) (g b)
+      (OrderDualInverseSystem.transitionMap DX h)
+      (OrderDualInverseSystem.transitionMap DS h) (hg h) p).app (F.obj a) ≫
+        (R b).map (F.transition h)
+  have hb := HigherDirectImage.baseChange_comp_of_eq (g i) (g j) (g k)
+    (OrderDualInverseSystem.transitionMap DX hij)
+    (OrderDualInverseSystem.transitionMap DS hij)
+    (OrderDualInverseSystem.transitionMap DX hjk)
+    (OrderDualInverseSystem.transitionMap DS hjk) (hg hij) (hg hjk)
+    (OrderDualInverseSystem.transitionMap DX (le_trans hij hjk))
+    (OrderDualInverseSystem.transitionMap DS (le_trans hij hjk))
+    (OrderDualInverseSystem.transitionMap_comp DX hij hjk).symm
+    (OrderDualInverseSystem.transitionMap_comp DS hij hjk).symm
+    (hg (le_trans hij hjk)) p (F.obj i)
+  rw [← HigherDirectImage.transitionPullbackCompIso_eq,
+    ← HigherDirectImage.transitionPullbackCompIso_eq] at hb
+  have hn := HigherDirectImage.baseChange_naturality (g j) (g k)
+    (OrderDualInverseSystem.transitionMap DX hjk)
+    (OrderDualInverseSystem.transitionMap DS hjk) (hg hjk) p (F.transition hij)
+  have hs :
+      (transitionPullbackCompIso DS hij hjk).hom.app ((R i).obj (F.obj i)) ≫
+          ψ (le_trans hij hjk) =
+        (transitionPullback DS hjk).map (ψ hij) ≫ ψ hjk := by
+    dsimp only [ψ]
+    simp only [Functor.map_comp, Category.assoc]
+    have hb' := congrArg (fun f => f ≫ (R k).map (F.transition (le_trans hij hjk))) hb
+    simp only [Category.assoc] at hb'
+    erw [← hb']
+    change _ = _ ≫ ((transitionPullback DS hjk).map ((R j).map (F.transition hij)) ≫
+      (HigherDirectImage.baseChange (g j) (g k)
+        (OrderDualInverseSystem.transitionMap DX hjk)
+        (OrderDualInverseSystem.transitionMap DS hjk) (hg hjk) p).app (F.obj j) ≫ _)
+    have hn' := congrArg (fun f => f ≫ (R k).map (F.transition hjk)) hn
+    simp only [Category.assoc] at hn'
+    erw [hn']
+    erw [← (R k).map_comp, ← (R k).map_comp, F.transition_comp hij hjk]
+    all_goals rfl
+  have hs' : ψ (le_trans hij hjk) =
+      (transitionPullbackCompIso DS hij hjk).inv.app ((R i).obj (F.obj i)) ≫
+        ((transitionPullback DS hjk).map (ψ hij) ≫ ψ hjk) := by
+    calc
+      _ = (transitionPullbackCompIso DS hij hjk).inv.app ((R i).obj (F.obj i)) ≫
+          ((transitionPullbackCompIso DS hij hjk).hom.app ((R i).obj (F.obj i)) ≫
+            ψ (le_trans hij hjk)) := by simp
+      _ = _ := congrArg
+        (fun f => (transitionPullbackCompIso DS hij hjk).inv.app ((R i).obj (F.obj i)) ≫ f) hs
+  change (conePullbackCompIso DS cS (le_trans hij hjk)).inv.app _ ≫
+      (conePullback DS cS k).map (ψ (le_trans hij hjk)) =
+    ((conePullbackCompIso DS cS hij).inv.app _ ≫
+      (conePullback DS cS j).map (ψ hij)) ≫
+    ((conePullbackCompIso DS cS hjk).inv.app _ ≫
+      (conePullback DS cS k).map (ψ hjk))
+  rw [hs']
+  simp only [Functor.map_comp, Category.assoc]
+  have hc := congrArg
+    (fun f => f ≫ (conePullback DS cS k).map ((transitionPullback DS hjk).map (ψ hij)) ≫
+      (conePullback DS cS k).map (ψ hjk))
+    (HigherDirectImage.conePullbackCompIso_assoc DS cS hij hjk ((R i).obj (F.obj i)))
+  simp only [Category.assoc] at hc
+  erw [hc]
+  have hnCone := congrArg (fun f => f ≫ (conePullback DS cS k).map (ψ hjk))
+    ((conePullbackCompIso DS cS hjk).inv.naturality (ψ hij))
+  simp only [Functor.comp_map, Category.assoc] at hnCone
+  erw [hnCone]
+
 
 /-- The raw diagram retains the original pulled-back stage objects and reflexive transitions,
 with genuine categorical identities adjoined separately. -/
@@ -212,10 +281,46 @@ def stageMap (i : I) :
     (cS.π.app (OrderDual.toDual i)) (hgX i) p).app (F.obj i) ≫
       schemeHigherDirectImageMap gX (colimitInverseImage_ι DX cX F i) p
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- The stage comparisons are compatible with all raw transition maps. -/
 theorem stageMap_naturality {i j : I} (hij : i ≤ j) :
     transition DX DS g hg cS F p hij ≫ stageMap DX DS g cX cS gX hgX F p j =
-      stageMap DX DS g cX cS gX hgX F p i := sorry
+      stageMap DX DS g cX cS gX hgX F p i := by
+  let R := ((smallEtalePullback gX).sheafPushforwardContinuous AddCommGrpCat.{u}
+    cS.pt.smallEtaleTopology cX.pt.smallEtaleTopology).rightDerived p
+  have hb := HigherDirectImage.baseChange_comp_of_eq (g i) (g j) gX
+    (OrderDualInverseSystem.transitionMap DX hij)
+    (OrderDualInverseSystem.transitionMap DS hij)
+    (cX.π.app (OrderDual.toDual j)) (cS.π.app (OrderDual.toDual j))
+    (hg hij) (hgX j)
+    (cX.π.app (OrderDual.toDual i)) (cS.π.app (OrderDual.toDual i))
+    (cX.w (homOfLE (OrderDual.toDual_le_toDual.mpr hij)))
+    (cS.w (homOfLE (OrderDual.toDual_le_toDual.mpr hij))) (hgX i) p (F.obj i)
+  rw [← HigherDirectImage.conePullbackCompIso_eq,
+    ← HigherDirectImage.conePullbackCompIso_eq] at hb
+  have hb' := congrArg (fun f =>
+    (conePullbackCompIso DS cS hij).inv.app _ ≫ f ≫
+      R.map ((conePullbackCompIso DX cX hij).inv.app (F.obj i))) hb
+  dsimp only [schemeHigherDirectImageMap, schemeHigherDirectImage, R] at hb'
+  simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app,
+    CategoryTheory.Functor.map_id, Category.comp_id, Iso.inv_hom_id_app_assoc] at hb'
+  have hn := HigherDirectImage.baseChange_naturality (g j) gX
+    (cX.π.app (OrderDual.toDual j)) (cS.π.app (OrderDual.toDual j))
+    (hgX j) p (F.transition hij)
+  have hi := HigherDirectImage.colimitInverseImage_ι_naturality DX cX F hij
+  unfold transition stageMap
+  simp only [Functor.map_comp, Category.assoc]
+  change _ ≫ (_ ≫ (_ ≫ (_ ≫ R.map (colimitInverseImage_ι DX cX F j)))) = _
+  erw [reassoc_of% hn]
+  have hb'' := congrArg (fun f => f ≫
+    R.map ((conePullback DX cX j).map (F.transition hij)) ≫
+    R.map (colimitInverseImage_ι DX cX F j)) hb'
+  simp only [Category.assoc] at hb''
+  erw [hb'']
+  erw [← R.map_comp, ← R.map_comp, hi]
+  rfl
+
 
 /-- The raw stage comparisons form a cocone with vertex the higher direct image
 of the inverse-image colimit. -/
@@ -242,6 +347,14 @@ def comparison [HasColimit (diagram DX DS g hg cS F p)] :
     colimit (diagram DX DS g hg cS F p) ⟶
       schemeHigherDirectImage gX (colimitInverseImage DX cX F) p :=
   colimit.desc (diagram DX DS g hg cS F p) (cocone DX DS g hg cX cS gX hgX F p)
+
+/-- On every original stage, colimit descent is the specified base-change map
+followed by higher direct image of the coefficient colimit injection. -/
+theorem comparison_ι [HasColimit (diagram DX DS g hg cS F p)] (i : I) :
+    colimit.ι (diagram DX DS g hg cS F p) i ≫
+        comparison DX DS g hg cX cS gX hgX F p =
+      stageMap DX DS g cX cS gX hgX F p i := by
+  exact colimit.ι_desc (cocone DX DS g hg cX cS gX hgX F p) i
 
 end HigherDirectImage.InverseSystem
 

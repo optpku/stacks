@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -24,5 +18,5 @@ normalization `ν : S' ⟶ S` of `S` in `X`, formalized as `f.fromNormalization`
   ∀ {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f]
     [Scheme.Nagata S] [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens X] [IsReduced X],
     (∀ x : X, x ∈ genericPoints X →
-      Algebra.FiniteType (S.residueField (f x)) (X.residueField x)) →
+      Algebra.EssFiniteType (S.residueField (f x)) (X.residueField x)) →
     IsFinite f.fromNormalization)

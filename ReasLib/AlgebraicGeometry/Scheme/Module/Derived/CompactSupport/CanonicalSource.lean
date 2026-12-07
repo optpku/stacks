@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CompactSupport.SourceRestriction
 public import ReasLib.AlgebraicGeometry.Scheme.Compactification.UpperShriek
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CompactSupport.CompactificationChange
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
 
 @[expose] public section
 open AlgebraicGeometry CategoryTheory
@@ -19,6 +14,10 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.ModuleDerived.CompactSupport
 variable {k : Type u} [Field k]
+
+-- Fix the concrete K-injective RHom owner for the canonical K-flat tensor.
+-- Closed-structure data are constructed here, rather than supplied by callers.
+attribute [local instance] RingedSpace.ModuleDerived.InternalHom.monoidalClosed
 
 /-- A compactification supplied by the existing Nagata owner for the finite-type
 separated structure morphism. Only this genuine geometric existence choice is made. -/
@@ -38,14 +37,10 @@ variable (U U' : Scheme.FiniteTypeSeparatedOver (Spec (CommRingCat.of k)))
 variable [HomotopyTensorDescends (dualityCompactification U).obj.right.left.toRingedSpace]
 variable [TensorDescends (dualityCompactification U).obj.right.left.toRingedSpace]
 variable [IsLocalization (dualityCompactification U).obj.right.left.toRingedSpace]
-variable [MonoidalClosed (RingedSpace.ModuleDerived
-  (dualityCompactification U).obj.right.left.toRingedSpace)]
 variable [HomotopyTensorDescends U.obj.left.toRingedSpace]
 variable [TensorDescends U.obj.left.toRingedSpace] [IsLocalization U.obj.left.toRingedSpace]
-variable [MonoidalClosed (RingedSpace.ModuleDerived U.obj.left.toRingedSpace)]
 variable [HomotopyTensorDescends U'.obj.left.toRingedSpace]
 variable [TensorDescends U'.obj.left.toRingedSpace] [IsLocalization U'.obj.left.toRingedSpace]
-variable [MonoidalClosed (RingedSpace.ModuleDerived U'.obj.left.toRingedSpace)]
 variable [DerivedCategory.DerivedTensor.Bifunctor.Has
   (C := RingedSpace.Modules (dualityCompactification U).obj.right.left.toRingedSpace)]
 variable [DerivedCategory.DerivedTensor.Bifunctor.Has
@@ -166,8 +161,6 @@ theorem canonicalSourceDuality_commonCompactificationRestriction
 variable [HomotopyTensorDescends (dualityCompactification U').obj.right.left.toRingedSpace]
 variable [TensorDescends (dualityCompactification U').obj.right.left.toRingedSpace]
 variable [IsLocalization (dualityCompactification U').obj.right.left.toRingedSpace]
-variable [MonoidalClosed (RingedSpace.ModuleDerived
-  (dualityCompactification U').obj.right.left.toRingedSpace)]
 variable [DerivedCategory.DerivedTensor.Bifunctor.Has
   (C := RingedSpace.Modules (dualityCompactification U').obj.right.left.toRingedSpace)]
 variable [DerivedCategory.DerivedTensor.Bifunctor.Has

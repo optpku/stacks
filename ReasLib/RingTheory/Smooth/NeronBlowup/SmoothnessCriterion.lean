@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Extension.Cotangent.ConormalBaseChange
@@ -51,10 +45,13 @@ base-changed conormal cokernel is free over `L`, then `A` is smooth at the close
 @[stacks 0BJ5]
 theorem smooth_of_presentation
     (S : Algebra.DVR.Factorization R L)
-    (P : S.toTarget.SurjectivePresentation)
-    (hpresentation : Algebra.SmoothAtPrime R P.B P.closedCenterPoint)
+    (P : Algebra.Extension R S.mid)
+    (hpresentation : Algebra.SmoothAtPrime R P.Ring (P.closedCenterPoint S.toTarget))
     (hgeneric : Algebra.SmoothAtPrime R S.mid S.genericPoint)
-    [hfree : Module.Free L P.ConormalCokernel] :
-    Algebra.SmoothAtPrime R S.mid S.closedPoint := sorry
+    [hfree : Module.Free L (P.ConormalCokernel L)] :
+    Algebra.SmoothAtPrime R S.mid S.closedPoint := by
+  letI : Module.Free L (L ⊗[S.mid] Ω[S.mid⁄R]) :=
+    (P.conormalCokernel_free_iff L).mp hfree
+  exact smooth_of_kaehler S hgeneric
 
 end Algebra.DVR.Factorization.ClosedCenter

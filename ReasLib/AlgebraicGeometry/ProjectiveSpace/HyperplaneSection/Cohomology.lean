@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.HyperplaneSection.Twist
@@ -37,8 +31,8 @@ variable (P : ProjectiveSpaceOver (Spec (CommRingCat.of k)) n)
 /-- The cohomology of the restriction of the `d`th twist to a hyperplane section. -/
 noncomputable abbrev hyperplaneSectionTwistedHyperplaneCohomology
     (ℱ : P.scheme.Modules) (s : P.tautologicalSheaf.sections) (d : ℤ) (q : ℕ) :
-    AddCommGrpCat :=
-  RingedSpace.moduleCohomology
+    AddCommGrpCat.{u} :=
+  RingedSpace.moduleCohomology (X := (P.tautologicalZeroScheme s).toRingedSpace)
     (hyperplaneSectionTwistedHyperplaneModule P ℱ s d) q
 
 /-- The six-object cohomology window of a short exact twisted hyperplane-section complex. -/

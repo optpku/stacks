@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Tensor
@@ -60,6 +54,18 @@ theorem associatedInternalHomLift_ihom {X : GroupoidsOver S}
         ((commAssociatedModulesLiftFunctor X τ).obj G) :=
   rfl
 
+/-- The sheafification unit for a pointwise tensor, followed by its canonical
+identification with the module tensor. This comparison is defined for actual
+module sheaves, with no quasi-coherence assumption. -/
+def moduleTensorPointwiseComparisonPresheaf {X : GroupoidsOver S}
+    {τ : StandardTopology} (M N : commAssociatedModules X τ) :
+    PresheafOfModules.Monoidal.tensorObj M.val N.val ⟶
+      (moduleTensorAssociated M N).val :=
+  moduleSheafificationUnitToVal.{u + 1, u, u, u}
+      (commAssociatedStructureSheaf X τ)
+      (PresheafOfModules.Monoidal.tensorObj M.val N.val) ≫
+    (associatedModuleTensorIso M N).hom.val
+
 /-- Pure tensors in the lift of the module tensor: lower the two sections,
 apply the sheafification unit and the tensor comparison, then lift the result. -/
 def moduleTensorLiftPairing {X : GroupoidsOver S} {τ : StandardTopology}
@@ -75,6 +81,105 @@ def moduleTensorLiftPairing {X : GroupoidsOver S} {τ : StandardTopology}
           (PresheafOfModules.Monoidal.tensorObj M.val N.val)).app U
         (x.down ⊗ₜ y.down)))
 
+section PairingLaws
+
+variable {X : GroupoidsOver S} {τ : StandardTopology}
+variable (M N : commAssociatedModules X τ) (U : X.totalᵒᵖ)
+
+/-- Linearity of the canonical lifted pure-tensor pairing. -/
+theorem moduleTensorLiftPairing_add_left (x x' : ((commAssociatedModulesLiftFunctor X τ).obj M).val.obj U)
+    (y : ((commAssociatedModulesLiftFunctor X τ).obj N).val.obj U) :
+    moduleTensorLiftPairing M N U (x + x') y =
+      moduleTensorLiftPairing M N U x y + moduleTensorLiftPairing M N U x' y := by
+  let c : M.val.obj U ⊗[(commAssociatedStructureSheaf X τ).obj.obj U] N.val.obj U →ₗ[
+      (commAssociatedStructureSheaf X τ).obj.obj U]
+      (moduleTensorAssociated M N).val.obj U :=
+    ((associatedModuleTensorIso M N).hom.val.app U).hom.comp
+      ((moduleSheafificationUnitToVal.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ)
+        (PresheafOfModules.Monoidal.tensorObj M.val N.val)).app U).hom
+  apply ULift.ext
+  change c ((x.down + x'.down) ⊗ₜ y.down) =
+    c (x.down ⊗ₜ y.down) + c (x'.down ⊗ₜ y.down)
+  rw [TensorProduct.add_tmul]
+  exact c.map_add _ _
+
+/-- Linearity of the canonical lifted pure-tensor pairing. -/
+theorem moduleTensorLiftPairing_smul_left (r : (commAssociatedStructureSheafLift X τ).obj.obj U)
+    (x : ((commAssociatedModulesLiftFunctor X τ).obj M).val.obj U)
+    (y : ((commAssociatedModulesLiftFunctor X τ).obj N).val.obj U) :
+    moduleTensorLiftPairing M N U (r • x) y =
+      r • moduleTensorLiftPairing M N U x y := by
+  let c : M.val.obj U ⊗[(commAssociatedStructureSheaf X τ).obj.obj U] N.val.obj U →ₗ[
+      (commAssociatedStructureSheaf X τ).obj.obj U]
+      (moduleTensorAssociated M N).val.obj U :=
+    ((associatedModuleTensorIso M N).hom.val.app U).hom.comp
+      ((moduleSheafificationUnitToVal.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ)
+        (PresheafOfModules.Monoidal.tensorObj M.val N.val)).app U).hom
+  apply ULift.ext
+  change c (r.down • (x.down ⊗ₜ y.down)) = r.down • c (x.down ⊗ₜ y.down)
+  exact c.map_smul r.down (x.down ⊗ₜ y.down)
+
+/-- Linearity of the canonical lifted pure-tensor pairing. -/
+theorem moduleTensorLiftPairing_add_right (x : ((commAssociatedModulesLiftFunctor X τ).obj M).val.obj U)
+    (y y' : ((commAssociatedModulesLiftFunctor X τ).obj N).val.obj U) :
+    moduleTensorLiftPairing M N U x (y + y') =
+      moduleTensorLiftPairing M N U x y + moduleTensorLiftPairing M N U x y' := by
+  let c : M.val.obj U ⊗[(commAssociatedStructureSheaf X τ).obj.obj U] N.val.obj U →ₗ[
+      (commAssociatedStructureSheaf X τ).obj.obj U]
+      (moduleTensorAssociated M N).val.obj U :=
+    ((associatedModuleTensorIso M N).hom.val.app U).hom.comp
+      ((moduleSheafificationUnitToVal.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ)
+        (PresheafOfModules.Monoidal.tensorObj M.val N.val)).app U).hom
+  apply ULift.ext
+  change c (x.down ⊗ₜ (y.down + y'.down)) =
+    c (x.down ⊗ₜ y.down) + c (x.down ⊗ₜ y'.down)
+  rw [TensorProduct.tmul_add]
+  exact c.map_add _ _
+
+/-- Linearity of the canonical lifted pure-tensor pairing. -/
+theorem moduleTensorLiftPairing_smul_right (r : (commAssociatedStructureSheafLift X τ).obj.obj U)
+    (x : ((commAssociatedModulesLiftFunctor X τ).obj M).val.obj U)
+    (y : ((commAssociatedModulesLiftFunctor X τ).obj N).val.obj U) :
+    moduleTensorLiftPairing M N U x (r • y) =
+      r • moduleTensorLiftPairing M N U x y := by
+  let c : M.val.obj U ⊗[(commAssociatedStructureSheaf X τ).obj.obj U] N.val.obj U →ₗ[
+      (commAssociatedStructureSheaf X τ).obj.obj U]
+      (moduleTensorAssociated M N).val.obj U :=
+    ((associatedModuleTensorIso M N).hom.val.app U).hom.comp
+      ((moduleSheafificationUnitToVal.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ)
+        (PresheafOfModules.Monoidal.tensorObj M.val N.val)).app U).hom
+  apply ULift.ext
+  change c (x.down ⊗ₜ (r.down • y.down)) = r.down • c (x.down ⊗ₜ y.down)
+  rw [TensorProduct.tmul_smul]
+  exact c.map_smul r.down (x.down ⊗ₜ y.down)
+
+end PairingLaws
+
+/-- The lifted pure-tensor pairing commutes with restriction because its
+unlifted comparison is a morphism of module presheaves. -/
+theorem moduleTensorLiftPairing_naturality {X : GroupoidsOver S}
+    {τ : StandardTopology} (M N : commAssociatedModules X τ)
+    {U V : X.totalᵒᵖ} (i : U ⟶ V)
+    (x : ((commAssociatedModulesLiftFunctor X τ).obj M).val.obj U)
+    (y : ((commAssociatedModulesLiftFunctor X τ).obj N).val.obj U) :
+    ((commAssociatedModulesLiftFunctor X τ).obj (moduleTensorAssociated M N)).val.map i
+        (moduleTensorLiftPairing M N U x y) =
+      moduleTensorLiftPairing M N V
+        (((commAssociatedModulesLiftFunctor X τ).obj M).val.map i x)
+        (((commAssociatedModulesLiftFunctor X τ).obj N).val.map i y) := by
+  apply ULift.ext
+  change (moduleTensorAssociated M N).val.map i
+      ((moduleTensorPointwiseComparisonPresheaf M N).app U (x.down ⊗ₜ y.down)) =
+    (moduleTensorPointwiseComparisonPresheaf M N).app V
+      (M.val.map i x.down ⊗ₜ N.val.map i y.down)
+  exact (PresheafOfModules.naturality_apply
+    (moduleTensorPointwiseComparisonPresheaf M N) i
+    (x.down ⊗ₜ[(commAssociatedStructureSheaf X τ).obj.obj U] y.down)).symm
+
 /-- Pointwise tensor of universe lifts as a bilinear map into the lift of the
 module-category tensor. -/
 noncomputable def moduleTensorLiftBilinear {X : GroupoidsOver S}
@@ -87,8 +192,11 @@ noncomputable def moduleTensorLiftBilinear {X : GroupoidsOver S}
   app U :=
     LinearMap.mk₂ ((commAssociatedStructureSheafLift X τ).obj.obj U)
       (moduleTensorLiftPairing M N U)
-      sorry sorry sorry sorry
-  naturality := sorry
+      (moduleTensorLiftPairing_add_left M N U)
+      (moduleTensorLiftPairing_smul_left M N U)
+      (moduleTensorLiftPairing_add_right M N U)
+      (moduleTensorLiftPairing_smul_right M N U)
+  naturality := moduleTensorLiftPairing_naturality M N
 
 /-- The bilinear map uses the named pure-tensor pairing on sections. -/
 @[simp]
@@ -151,7 +259,7 @@ theorem associatedInternalHomLiftCongr_eq {X : GroupoidsOver S}
                 ((commAssociatedModulesLiftFunctor X τ).obj G₁)).symm
             (𝟙 (associatedInternalHomLift F₁ G₁)) ≫
           (commAssociatedModulesLiftFunctor X τ).map g) :=
-  sorry
+  rfl
 
 /-- Curry an actual evaluation in commutative coefficients after the canonical
 comparison for universe lifts. This construction is shared by topology

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.HigherDirectImage
@@ -38,6 +32,7 @@ theorem toFppfLQCohFbc_comp_inclusion (X : GroupoidsOver S)
 fppf `LQCoh^{fbc}`. -/
 theorem higherDirectImage_mem_lqcohFbc {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
     (i : ℕ) (F : QCoh X) :
     FppfModules.lqcohFbc Y
@@ -48,6 +43,7 @@ theorem higherDirectImage_mem_lqcohFbc {X Y : GroupoidsOver S}
 `LQCoh^{fbc}`. -/
 def higherDirectImageToLQCohFbc {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh X ⥤ FppfModules.LQCohFbc Y :=
   (FppfModules.lqcohFbc Y).lift
@@ -59,6 +55,7 @@ def higherDirectImageToLQCohFbc {X Y : GroupoidsOver S}
 `R^i f_*`. -/
 theorem higherDirectImageToLQCohFbc_comp_inclusion {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh.higherDirectImageToLQCohFbc f i ⋙ FppfModules.inclusion Y =
       QCoh.inclusion X ⋙
@@ -69,6 +66,7 @@ theorem higherDirectImageToLQCohFbc_comp_inclusion {X Y : GroupoidsOver S}
 quasi-coherent higher direct image. -/
 theorem higherDirectImageToLQCohFbc_comp_coreflector {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     higherDirectImageToLQCohFbc f i ⋙ FppfModules.LQCohFbc.coreflector Y =
       higherDirectImageFunctor f i := sorry

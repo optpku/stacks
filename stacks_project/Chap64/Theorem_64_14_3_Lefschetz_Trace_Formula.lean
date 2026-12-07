@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Lefschetz.ProjectiveCurve
@@ -44,11 +38,13 @@ variable [∀ Z : Scheme.{u},
     HasInjectiveResolutions (Sheaf Z.smallEtaleTopology AddCommGrpCat.{u})]
 
 /- Theorem 64.14.3 (Lefschetz Trace Formula). For a projective curve over a finite field
-and a constructible Tor-finite complex over a finite, possibly noncommutative ring,
-the global Lefschetz number equals the sum of local geometric Frobenius traces. -/
+and a constructible Tor-finite complex over a finite, possibly noncommutative ring of cardinality
+prime to the characteristic, the global Lefschetz number equals the sum of local geometric Frobenius traces. -/
+-- The printed statement without the standing coprimality assumption is false: ℙ¹/𝔽₂, Λ = ℤ/4 gives 1 ≠ 3.
 @[stacks 03TZ] #check
   (AlgebraicGeometry.SchemeOverField.lefschetzTraceFormula :
     ∀ (X : SchemeOverField k) [Curve X] [Projective X.hom]
+      (hΛ : Nat.Coprime (Nat.card Λ) (Fintype.card k))
       (K : Scheme.Etale.Derived.FiniteRing.ConstructibleTorFinite (X := X.left) (Λ := Λ)),
       globalLefschetzNumber X K.obj (isPerfect_geometricRGamma X K) =
       CompactSupportTrace.traceGeometricFrobeniusStalks K.obj

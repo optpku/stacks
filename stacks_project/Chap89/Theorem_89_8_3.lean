@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Resolution.Surface
@@ -40,7 +34,7 @@ the henselian local ring `henselianLocalRing Y.normalization y` is normal. -/
       [ ∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y),
           IsAlteration f ∧ IsRegular X
       , ∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y), IsResolution f
-      , HasResolutionByNormalizedBlowups Y h_dim
+      , HasResolutionByNormalizedBlowups Y
       , hasFiniteNormalizationNormalCompletions Y ])
 
 #check (AlgebraicGeometry.AlgebraicSpace.regularAlteration_iff_resolution :
@@ -55,7 +49,7 @@ the henselian local ring `henselianLocalRing Y.normalization y` is normal. -/
       (h_dim : dimension Y = 2),
     (∃ (X : AlgebraicSpace S) (_ : IsIntegral X) (f : X ⟶ Y),
       IsAlteration f ∧ IsRegular X) ↔
-      HasResolutionByNormalizedBlowups Y h_dim)
+      HasResolutionByNormalizedBlowups Y)
 
 #check (AlgebraicGeometry.AlgebraicSpace.regularAlteration_iff_finiteNormalization_normalCompletions :
     ∀ {S : Scheme.{u}} (Y : AlgebraicSpace S) [IsNoetherian Y] [IsIntegral Y]

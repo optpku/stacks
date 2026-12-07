@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Presheaf
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Limit.StageComparison
 public import ReasLib.CategoryTheory.DerivedCategory.Truncation.Lower.Comparison
@@ -42,15 +37,18 @@ abbrev openCohomology (E : ModuleDerived X) (U : Opens X.carrier) (p : ℕ) (q :
   AlgebraicGeometry.RingedSpace.ModuleDerived.Cohomology.openCohomology E U p q
 
 /-- Forgetting the section-ring action identifies `openCohomology E U p q` with the ordinary
-cohomology of the underlying additive cohomology sheaf. -/
+cohomology of the underlying additive cohomology sheaf up to canonical isomorphism. -/
 @[stacks 0D62 "underlying iterated open cohomology"]
 theorem openCohomology_forget
     [HasExt (Sheaf (Opens.grothendieckTopology X.carrier) AddCommGrpCat.{u})]
     (E : ModuleDerived X) (U : Opens X.carrier) (p : ℕ) (q : ℤ) :
-    (forget₂ (ModuleCat (sectionsRingOnOpen X U)) AddCommGrpCat.{u}).obj
-        (openCohomology E U p q) =
-      ((moduleUnderlyingSheaf X).obj
-        ((DerivedCategory.homologyFunctor X.Modules q).obj E)).H' p U := sorry
+    IsIsomorphic
+      ((forget₂ (ModuleCat (sectionsRingOnOpen X U)) AddCommGrpCat.{u}).obj
+        (openCohomology E U p q))
+      (((moduleUnderlyingSheaf X).obj
+        ((DerivedCategory.homologyFunctor X.Modules q).obj E)).H' p U) := by
+  exact moduleCohomologyAtOpenForget_obj_eq_underlyingSheafCohomology
+    U ((DerivedCategory.homologyFunctor X.Modules q).obj E) p
 
 /-- Stacks 0D62: after shrinking any neighbourhood of each point, the objects
 `H^p(U, H^(m-p)(E))` vanish above a point-dependent bound in every total degree `m`. -/

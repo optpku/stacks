@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -34,7 +28,7 @@ namespace Ideal.IsGeneratedByRegularSequence
 variable {R : Type u} {S : Type v}
 variable [CommRing R] [CommRing S] [Algebra R S]
 variable [IsLocalRing S] [IsLocalHom (algebraMap R S)]
-variable [IsRegularLocalRing R] [Module.Flat R S] [IsNoetherianRing S]
+variable [IsRegularLocalRing R] [Module.Flat R S]
 
 /-- Lemma 10.135.12: in a flat local square of quotient maps with regular source and closed fiber,
 regular-sequence generation of the target kernel and its closed-fiber image descends to the source

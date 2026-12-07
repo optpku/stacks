@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -196,8 +190,7 @@ private theorem exists_ideal_of_definition :
     ∃ I : Ideal A, TopologicalRing.Ideal.IsIdealOfDefinition I := by
   obtain ⟨I, hI, _⟩ :=
     TopologicalRing.IsAdicRing.exists_ideal_isAdicComplete (R := A)
-  refine ⟨I, ?_, (isAdic_iff.mp hI).2⟩
-  simpa using (isAdic_iff.mp hI).1 1
+  exact ⟨I, TopologicalRing.Ideal.isIdealOfDefinition_of_isAdic hI⟩
 
 omit [TopologicalRing.IsAdicRing A] [IsNoetherianRing A] in
 private theorem not_le_iff_of_isIdealOfDefinition (q : Ideal A) [q.IsPrime]
@@ -207,10 +200,10 @@ private theorem not_le_iff_of_isIdealOfDefinition (q : Ideal A) [q.IsPrime]
   apply not_congr
   constructor
   · intro hIq
-    obtain ⟨n, hn⟩ := hJ.2 I (hI.1.mem_nhds I.zero_mem)
+    obtain ⟨n, hn⟩ := hJ.2.1 I (hI.1.mem_nhds I.zero_mem)
     exact Ideal.IsPrime.le_of_pow_le ((show J ^ n ≤ I from hn).trans hIq)
   · intro hJq
-    obtain ⟨n, hn⟩ := hI.2 J (hJ.1.mem_nhds J.zero_mem)
+    obtain ⟨n, hn⟩ := hI.2.1 J (hJ.1.mem_nhds J.zero_mem)
     exact Ideal.IsPrime.le_of_pow_le ((show I ^ n ≤ J from hn).trans hJq)
 
 omit [TopologicalSpace A] [TopologicalRing.IsAdicRing A] [IsNoetherianRing A] in
@@ -321,7 +314,7 @@ theorem iff_nontrivialTopology (q : Ideal A) :
       refine ⟨hq, hdim, ?_⟩
       intro hdiscrete
       obtain ⟨I, hI⟩ := exists_ideal_of_definition (A := A)
-      obtain ⟨n, hn⟩ := hI.2 q ((hquot.mp hdiscrete).mem_nhds q.zero_mem)
+      obtain ⟨n, hn⟩ := hI.2.1 q ((hquot.mp hdiscrete).mem_nhds q.zero_mem)
       exact hnot I hI (Ideal.IsPrime.le_of_pow_le (show I ^ n ≤ q from hn))
     · rintro ⟨hq, hdim, hnot⟩
       refine ⟨hq, hdim, ?_⟩

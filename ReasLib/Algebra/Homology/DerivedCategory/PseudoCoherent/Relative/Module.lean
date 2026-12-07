@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Module
@@ -36,40 +30,44 @@ after restriction along every surjective finite polynomial presentation. -/
 @[stacks 065I "module relative m-pseudo-coherence over every presentation"]
 theorem isMPseudoCoherentRelativeTo_iff_overEveryPolynomialPresentation
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] (M : ModuleCat A) (m : ℤ) :
+    [Algebra.FiniteType R A] (M : ModuleCat.{w} A) (m : ℤ) :
     M.IsMPseudoCoherentRelativeTo R m ↔
       ∀ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A) (_ : Function.Surjective α),
-        ((ModuleCat.restrictScalars α.toRingHom).obj M).IsMPseudoCoherent m := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj M)).IsMPseudoCoherent m := sorry
 
 /-- Relative `m`-pseudo-coherence of a module can be checked after restriction along one
 surjective finite polynomial presentation. -/
 @[stacks 065I "module relative m-pseudo-coherence over some presentation"]
 theorem isMPseudoCoherentRelativeTo_iff_overSomePolynomialPresentation
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] (M : ModuleCat A) (m : ℤ) :
+    [Algebra.FiniteType R A] (M : ModuleCat.{w} A) (m : ℤ) :
     M.IsMPseudoCoherentRelativeTo R m ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A), Function.Surjective α ∧
-        ((ModuleCat.restrictScalars α.toRingHom).obj M).IsMPseudoCoherent m := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj M)).IsMPseudoCoherent m := sorry
 
 /-- Relative pseudo-coherence of a module is equivalent to absolute pseudo-coherence after
 restriction along every surjective finite polynomial presentation. -/
 @[stacks 065I "module relative pseudo-coherence over every presentation"]
 theorem isPseudoCoherentRelativeTo_iff_overEveryPolynomialPresentation
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] (M : ModuleCat A) :
+    [Algebra.FiniteType R A] (M : ModuleCat.{w} A) :
     M.IsPseudoCoherentRelativeTo R ↔
       ∀ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A) (_ : Function.Surjective α),
-        ((ModuleCat.restrictScalars α.toRingHom).obj M).IsPseudoCoherent := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj M)).IsPseudoCoherent := sorry
 
 /-- Relative pseudo-coherence of a module can be checked after restriction along one
 surjective finite polynomial presentation. -/
 @[stacks 065I "module relative pseudo-coherence over some presentation"]
 theorem isPseudoCoherentRelativeTo_iff_overSomePolynomialPresentation
     {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FiniteType R A] (M : ModuleCat A) :
+    [Algebra.FiniteType R A] (M : ModuleCat.{w} A) :
     M.IsPseudoCoherentRelativeTo R ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A), Function.Surjective α ∧
-        ((ModuleCat.restrictScalars α.toRingHom).obj M).IsPseudoCoherent := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj M)).IsPseudoCoherent := sorry
 
 end CategoryTheory.ModuleCat
 
@@ -84,7 +82,8 @@ theorem isMPseudoCoherentRelativeTo_iff_overEveryPolynomialPresentation
     Module.IsMPseudoCoherentRelativeTo R A M m ↔
       ∀ n : ℕ,
         ∀ (α : MvPolynomial (Fin n) R →ₐ[R] A) (_ : Function.Surjective α),
-          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M)).IsMPseudoCoherent m := sorry
+          ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M))).IsMPseudoCoherent m := sorry
 
 /-- Relative `m`-pseudo-coherence of an ordinary module can be checked after restriction along
 one surjective finite polynomial presentation. -/
@@ -94,7 +93,8 @@ theorem isMPseudoCoherentRelativeTo_iff_overSomePolynomialPresentation
     [Algebra.FiniteType R A] [AddCommGroup M] [Module A M] (m : ℤ) :
     Module.IsMPseudoCoherentRelativeTo R A M m ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A), Function.Surjective α ∧
-        ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M)).IsMPseudoCoherent m := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M))).IsMPseudoCoherent m := sorry
 
 /-- Relative pseudo-coherence of an ordinary module is equivalent to absolute pseudo-coherence
 after restriction along every surjective finite polynomial presentation. -/
@@ -105,7 +105,8 @@ theorem isPseudoCoherentRelativeTo_iff_overEveryPolynomialPresentation
     Module.IsPseudoCoherentRelativeTo R A M ↔
       ∀ n : ℕ,
         ∀ (α : MvPolynomial (Fin n) R →ₐ[R] A) (_ : Function.Surjective α),
-          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M)).IsPseudoCoherent := sorry
+          ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M))).IsPseudoCoherent := sorry
 
 /-- Relative pseudo-coherence of an ordinary module can be checked after restriction along one
 surjective finite polynomial presentation. -/
@@ -115,7 +116,8 @@ theorem isPseudoCoherentRelativeTo_iff_overSomePolynomialPresentation
     [Algebra.FiniteType R A] [AddCommGroup M] [Module A M] :
     Module.IsPseudoCoherentRelativeTo R A M ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A), Function.Surjective α ∧
-        ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M)).IsPseudoCoherent := sorry
+        ((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).obj
+          ((ModuleCat.restrictScalars α.toRingHom).obj (ModuleCat.of A M))).IsPseudoCoherent := sorry
 
 end CategoryTheory.Module
 
@@ -146,7 +148,7 @@ theorem neg_iff_hasLengthFiniteFreeResolutionRelativeTo (d : ℕ) :
         let P := MvPolynomial (Fin n) R
         ∀ (α : P →ₐ[R] A) (_ : Function.Surjective α),
           let _ : Module P M := Module.compHom M α.toRingHom
-          Module.HasLengthFiniteFreeResolution P M d := sorry
+          Module.HasLengthFiniteFreeResolution P (ULift.{u, w} M) d := sorry
 
 end CategoryTheory.Module.IsMPseudoCoherentRelativeTo
 
@@ -165,8 +167,8 @@ theorem iff_hasFiniteFreeResolutionRelativeTo :
         let P := MvPolynomial (Fin n) R
         ∀ (α : P →ₐ[R] A) (_ : Function.Surjective α),
           let _ : Module P M := Module.compHom M α.toRingHom
-          ∃ (F : ChainComplex (ModuleCat P) ℕ)
-            (π : F ⟶ ChainComplex.moduleSingle P (ModuleCat.of P M)),
+          ∃ (F : ChainComplex (ModuleCat.{max u w} P) ℕ)
+            (π : F ⟶ ChainComplex.moduleSingle P (ModuleCat.of P (ULift.{u, w} M))),
             ChainComplex.IsFiniteFreeResolution π := sorry
 
 end CategoryTheory.Module.IsPseudoCoherentRelativeTo

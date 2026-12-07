@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.MonoEpi
@@ -26,10 +20,10 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [HasImages C] [HasPullbacks C] [HasEqualizers C]
-variable {A B D : FilteredObject C}
+variable {A B D : DecreasingFilteredObject C}
 
 /-- A strict monomorphism sends an intersection with a filtration stage to the corresponding
 intersection in its target. -/
@@ -56,4 +50,4 @@ strict. -/
 theorem strict_comp_of_epi [Balanced C] (f : A ⟶ B) (g : B ⟶ D) [Epi f.hom]
     (hf : Strict f) (hg : Strict g) : Strict (f ≫ g) := sorry
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

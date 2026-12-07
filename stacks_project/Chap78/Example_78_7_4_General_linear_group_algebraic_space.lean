@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -46,7 +40,7 @@ group-scheme example, so the displayed `GLₙ,S` construction is the intended on
         (t : AlgebraicGeometry.AlgebraicSpace.ofOver T ⟶ B) →
           (h : Over.mk t ⟶ AlgebraicGeometry.AlgebraicSpace.GeneralLinear.asOver B n) →
             AlgebraicGeometry.AlgebraicSpace.GeneralLinear.homOverMulEquiv n
-                (AlgebraicGeometry.AlgebraicSpace.GeneralLinear.overMap g ≫ t)
+                (AlgebraicGeometry.AlgebraicSpace.ofOverMap g ≫ t)
                 (AlgebraicGeometry.AlgebraicSpace.GeneralLinear.sliceMap g t ≫ h) =
               Matrix.GeneralLinearGroup.map (Scheme.Γ.map g.left.op).hom
                 (AlgebraicGeometry.AlgebraicSpace.GeneralLinear.homOverMulEquiv n t h))

@@ -1,14 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.FourierMukai
-public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction.Naturality
-public import Mathlib.CategoryTheory.Monoidal.Category
 
 @[expose] public section
 
@@ -24,15 +16,6 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.QCoh
-
-/-- A morphism of kernels induces a natural transformation of tensor-by-kernel
-functors on quasicoherent modules. -/
-def tensorRightHom {P : Scheme.{u}} {K K' : Scheme.QCoh P} (α : K ⟶ K') :
-    tensorRight K ⟶ tensorRight K' :=
-  FullSubcategory.restrict.natTrans
-    (tensorRightPreservesQuasiCoherent K)
-    (tensorRightPreservesQuasiCoherent K')
-    ((curriedTensor P.Modules).flip.map α.hom)
 
 /-- A morphism of kernels induces a natural transformation of their
 Fourier--Mukai functors. -/

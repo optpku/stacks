@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -11,6 +5,7 @@ public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Skyscraper
+public import Mathlib.CategoryTheory.Sites.Point.Conservative
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Stalk.Coproduct
 
 /-!
@@ -127,6 +122,82 @@ def abelianStalkCoproductAdjunction_homEquiv
       (F ⟶ (abelianSkyscraperProduct f ybar).obj A) :=
   (abelianStalkCoproductAdjunction f ybar).homEquiv F A
 
+section Families
+
+variable {S : Scheme.{u}}
+
+/-- A product over any small family of geometric points, with varying
+coefficients. The small index is essential: the type of all geometric points
+itself lives in a larger universe. -/
+def abelianSkyscraperFamilyProduct {I : Type u} (p : I → GeometricPoint S)
+    (A : I → AddCommGrpCat.{u}) : Sheaf S.smallEtaleTopology AddCommGrpCat.{u} :=
+  ∏ᶜ fun i ↦ (toSmallEtalePoint (p i)).skyscraperSheafFunctor.obj (A i)
+
+/-- A specified geometric point over each underlying point, using the
+algebraic closure of its residue field. -/
+def residueGeometricPoint (s : S) : GeometricPoint S :=
+  GeometricPoint.of (AlgebraicClosure (S.residueField s))
+    ((Scheme.SpecToEquivOfField (AlgebraicClosure (S.residueField s)) S).symm
+      ⟨s, CommRingCat.ofHom (algebraMap (S.residueField s) _)⟩)
+
+omit [HasProducts.{u} AddCommGrpCat.{u}] in
+set_option backward.isDefEq.respectTransparency false in
+/-- One specified geometric point over each point is already conservative;
+no product indexed by the large type of all geometric points is needed. -/
+theorem isConservativeFamily_residueGeometricPoint (S : Scheme.{u}) :
+    (ObjectProperty.ofObj (fun s : S ↦
+      toSmallEtalePoint (residueGeometricPoint s))).IsConservativeFamilyOfPoints := by
+  letI : ∀ s : S, IsSepClosed (residueGeometricPoint s).K := fun s ↦
+    @IsSepClosed.of_isAlgClosed _ (residueGeometricPoint s).field
+      (residueGeometricPoint s).isAlgClosed
+  apply Scheme.isConservative_pointSmallEtale
+    (fun s : S ↦ (residueGeometricPoint s).hom)
+  ext s
+  simp only [Set.mem_iUnion, Set.mem_range, Set.mem_univ, iff_true]
+  refine ⟨s, default, ?_⟩
+  change ((Scheme.SpecToEquivOfField (AlgebraicClosure (S.residueField s)) S).symm
+    ⟨s, CommRingCat.ofHom (algebraMap (S.residueField s) _)⟩) default = s
+  simp [Scheme.SpecToEquivOfField]
+
+/-- The degree-zero Godement object, with the stalk at each specified
+geometric point as coefficient. -/
+def abelianGodement (G : Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :
+    Sheaf S.smallEtaleTopology AddCommGrpCat.{u} :=
+  abelianSkyscraperFamilyProduct (fun s : S ↦ residueGeometricPoint s)
+    (fun s ↦ (toSmallEtalePoint (residueGeometricPoint s)).sheafFiber.obj G)
+
+/-- The canonical map into the Godement object is the product of the stalk
+adjunction units. -/
+def abelianGodementEmbedding (G : Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :
+    G ⟶ abelianGodement G :=
+  Pi.lift fun s : S ↦
+    (toSmallEtalePoint (residueGeometricPoint s)).skyscraperSheafAdjunction.unit.app G
+
+@[reassoc (attr := simp)]
+theorem abelianGodementEmbedding_π
+    (G : Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) (s : S) :
+    abelianGodementEmbedding G ≫ Pi.π _ s =
+      (toSmallEtalePoint (residueGeometricPoint s)).skyscraperSheafAdjunction.unit.app G :=
+  Pi.lift_π _ _
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The Godement map is monic because its components detect every stalk map. -/
+instance abelianGodementEmbedding_mono
+    (G : Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :
+    Mono (abelianGodementEmbedding G) where
+  right_cancellation {F} g h w := by
+    apply ((isConservativeFamily_residueGeometricPoint S).jointlyFaithful
+      AddCommGrpCat.{u}).map_injective
+    rintro ⟨_, ⟨s⟩⟩
+    apply ((toSmallEtalePoint (residueGeometricPoint s)).skyscraperSheafAdjunction.homEquiv
+      F ((toSmallEtalePoint (residueGeometricPoint s)).sheafFiber.obj G)).injective
+    have w' := congrArg (fun k ↦ k ≫ Pi.π _ s) w
+    simpa only [Category.assoc, abelianGodementEmbedding_π,
+      ← Adjunction.homEquiv_id, ← Adjunction.homEquiv_naturality_left,
+      Category.comp_id] using w'
+
+end Families
 
 end AlgebraicGeometry.Scheme.Etale
 

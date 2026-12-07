@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -179,7 +173,9 @@ theorem canonicalLinearSystem_eq {k : Type u} [Field k] [IsAlgClosed k]
         {h : MvPolynomial (Fin 2) k | h.totalDegree ≤ 2} := sorry
 
 /-- For a fixed nonsingular plane quintic, the dimensions of five-point
-Riemann–Roch spaces attained in the affine chart are exactly `1`, `2`, and `3`. -/
+Riemann–Roch spaces attained in the affine chart are exactly `1`, `2`, and `3`.
+These positive values of the totalized helper imply actual finite-dimensionality;
+see `finiteDimensional_riemannRochSubmodule_fivePointDivisor`. -/
 theorem riemannRochDim_sum_mem {k : Type u} [Field k] [IsAlgClosed k]
     (F : MvPolynomial (Fin 3) k) (hF : F ∈ ProjectiveSpace.grading k 2 5)
     [Fact (Irreducible F)] [IsDomain (affineCoordinateRing F)]
@@ -191,8 +187,35 @@ theorem riemannRochDim_sum_mem {k : Type u} [Field k] [IsAlgClosed k]
             (fivePointDivisor F hF P h_closed) = n} =
       ({1, 2, 3} : Set ℕ) := sorry
 
+/-- The five-point spaces in the projective application of 09U2 are genuinely
+finite-dimensional. This follows from the positive dimensions in
+`riemannRochDim_sum_mem`, so their totalized `finrank` values are classical `l(D)`.
+This is a named theorem rather than a global finite-dimensionality instance. -/
+theorem finiteDimensional_riemannRochSubmodule_fivePointDivisor
+    {k : Type u} [Field k] [IsAlgClosed k]
+    (F : MvPolynomial (Fin 3) k) (hF : F ∈ ProjectiveSpace.grading k 2 5)
+    [Fact (Irreducible F)] [IsDomain (affineCoordinateRing F)]
+    [Scheme.Regular (Hypersurface.scheme 2 5 F hF)]
+    (P : Fin 5 → (abstractCurve 5 F hF).left)
+    (h_closed : ∀ i, P i ∈ closedPoints (abstractCurve 5 F hF).left)
+    (h_affine : ∀ i, P i ∈ standardChartOpen 5 F hF)
+    (h_inj : Function.Injective P) :
+    FiniteDimensional k (Scheme.riemannRochSubmodule (abstractCurve 5 F hF)
+      (fivePointDivisor F hF P h_closed)) := by
+  have hmem : Scheme.riemannRochDim (abstractCurve 5 F hF)
+      (fivePointDivisor F hF P h_closed) ∈ ({1, 2, 3} : Set ℕ) := by
+    rw [← riemannRochDim_sum_mem F hF]
+    exact ⟨P, h_closed, h_affine, h_inj, rfl⟩
+  apply FiniteDimensional.of_finrank_pos
+  change 0 < Scheme.riemannRochDim (abstractCurve 5 F hF)
+    (fivePointDivisor F hF P h_closed)
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
+  omega
+
 /-- The dimension of a five-point Riemann–Roch space equals the rank of the
-quadratic polynomials vanishing at those affine points. -/
+quadratic polynomials vanishing at those affine points. Finite-dimensionality of
+the actual Riemann–Roch space is supplied by
+`finiteDimensional_riemannRochSubmodule_fivePointDivisor`. -/
 theorem riemannRochDim_sum_eq_vanishingPolynomials {k : Type u} [Field k] [IsAlgClosed k]
     (F : MvPolynomial (Fin 3) k) (hF : F ∈ ProjectiveSpace.grading k 2 5)
     [Fact (Irreducible F)] [IsDomain (affineCoordinateRing F)]

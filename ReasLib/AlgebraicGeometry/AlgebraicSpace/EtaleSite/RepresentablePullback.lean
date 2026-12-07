@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
@@ -136,14 +130,14 @@ instance smallEtalePullback_isMorphismOfSites {X Y : AlgebraicSpace S} (f : X �
 private lemma smallEtalePullback_objIso_hom_condition {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (hf : yoneda.relativelyRepresentable f) (V : smallEtaleSite Y) :
     ofOverMap (hf.snd V.hom) ≫ V.hom = hf.fst V.hom ≫ f :=
-  sorry
+  (hf.isPullback V.hom).w.symm
 
 /-- The chosen pullback projections satisfy the equation for a lift into the representing
 pullback. -/
 private lemma smallEtalePullback_objIso_inv_condition {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (hf : yoneda.relativelyRepresentable f) (V : smallEtaleSite Y) :
     pullback.snd V.hom f ≫ f = pullback.fst V.hom f ≫ V.hom :=
-  sorry
+  pullback.condition.symm
 
 /-- The canonical arrow from the representing fibre product to the chosen fibre product. -/
 private noncomputable def smallEtalePullback_objIsoHom {X Y : AlgebraicSpace S} {f : X ⟶ Y}
@@ -187,7 +181,7 @@ noncomputable def smallEtalePullback_objIso {X Y : AlgebraicSpace S} {f : X ⟶ 
 private lemma smallEtalePullbackCompInclusion_w {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (hf : yoneda.relativelyRepresentable f) (V : smallEtaleSite Y) :
     (smallEtalePullback_objIso hf V).hom ≫ pullback.snd V.hom f = hf.fst V.hom :=
-  sorry
+  pullback.lift_snd _ _ _
 
 /-- The fibre product comparisons commute with base change of chart arrows. -/
 private lemma smallEtalePullbackCompInclusion_naturality {X Y : AlgebraicSpace S}
@@ -218,6 +212,61 @@ theorem smallEtalePullbackCompInclusion_app_left {X Y : AlgebraicSpace S} (f : X
     ((smallEtalePullbackCompInclusion f hf).hom.app V).left =
       (smallEtalePullback_objIso hf V).hom :=
   rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A cartesian square on functors of points gives a cartesian square of
+algebraic spaces, by the same universal lift. -/
+theorem isPullback_of_functorOfPoints
+    {P X Y B : AlgebraicSpace S} {a : P ⟶ X} {b : P ⟶ Y}
+    {f : X ⟶ B} {g : Y ⟶ B}
+    (sq : IsPullback (C := (Over S)ᵒᵖ ⥤ Type u) a b f g) :
+    IsPullback a b f g := by
+  exact IsPullback.of_isLimit (PullbackCone.IsLimit.mk (C := AlgebraicSpace S) sq.w
+    (fun c ↦ sq.lift c.fst c.snd c.condition)
+    (fun c ↦ sq.lift_fst _ _ _) (fun c ↦ sq.lift_snd _ _ _)
+    (fun c m hm₁ hm₂ ↦ sq.hom_ext
+      (hm₁.trans (sq.lift_fst _ _ _).symm)
+      (hm₂.trans (sq.lift_snd _ _ _).symm)))
+
+/-- A scheme cartesian square over `S` remains cartesian as algebraic spaces. -/
+theorem ofOverMap_isPullback
+    {P X Y B : Over S} {a : P ⟶ X} {b : P ⟶ Y} {f : X ⟶ B} {g : Y ⟶ B}
+    (sq : IsPullback a b f g) :
+    IsPullback (ofOverMap a) (ofOverMap b) (ofOverMap f) (ofOverMap g) :=
+  isPullback_of_functorOfPoints (sq.map yoneda)
+
+/-- A represented cartesian square compares with the actual spaces-étale
+pullback. Both projection equations are retained, also for iterated base change. -/
+theorem spacesEtalePullback_exists_iso_of_isPullback
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y) (V : smallEtaleSite Y)
+    {T : Over S} (a : ofOver T ⟶ X) (b : T ⟶ V.left)
+    (sq : IsPullback (ofOverMap b) a V.hom f) :
+    ∃ e : ofOver T ≅ ((spacesEtalePullback f).obj
+        ((smallEtaleToSpaces Y).obj V)).left,
+      e.hom ≫ pullback.fst V.hom f = ofOverMap b ∧
+        e.hom ≫ ((spacesEtalePullback f).obj
+          ((smallEtaleToSpaces Y).obj V)).hom = a := by
+  exact ⟨sq.isoIsPullback _ _ (IsPullback.of_hasPullback V.hom f),
+    sq.isoIsPullback_hom_fst _ _ (IsPullback.of_hasPullback V.hom f),
+    sq.isoIsPullback_hom_snd _ _ (IsPullback.of_hasPullback V.hom f)⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Iterating a represented cartesian square over a scheme atlas gives the
+same pullback as direct base change over the algebraic-space target. -/
+theorem spacesEtalePullback_exists_iso_of_iterated_isPullback
+    {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    {W XW T : Over S} (w : ofOver W ⟶ Y) (x : ofOver XW ⟶ X)
+    (g : XW ⟶ W) (sq : IsPullback x (ofOverMap g) f w)
+    (V : smallEtaleSite Y) (v : V.left ⟶ W)
+    (hv : ofOverMap v ≫ w = V.hom) (a : T ⟶ XW) (b : T ⟶ V.left)
+    (localSq : IsPullback (ofOverMap b) (ofOverMap a) (ofOverMap v) (ofOverMap g)) :
+    ∃ e : ofOver T ≅ ((spacesEtalePullback f).obj
+        ((smallEtaleToSpaces Y).obj V)).left,
+      e.hom ≫ pullback.fst V.hom f = ofOverMap b ∧
+        e.hom ≫ ((spacesEtalePullback f).obj
+          ((smallEtaleToSpaces Y).obj V)).hom = ofOverMap a ≫ x := by
+  apply spacesEtalePullback_exists_iso_of_isPullback f V (ofOverMap a ≫ x) b
+  simpa only [hv] using (localSq.paste_vert sq.flip)
 
 /-- For a representable morphism, the direct image on small étale topoi is the continuous
 sheaf pushforward along the representing base-change functor. -/

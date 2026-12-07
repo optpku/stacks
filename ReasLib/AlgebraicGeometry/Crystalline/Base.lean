@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
@@ -45,29 +39,6 @@ structure Base (p : ℕ) [Fact p.Prime] : Type (u + 1) where
   sourceToClosed : source ⟶ ideal.subscheme
   /-- The prime `p` is nilpotent on every affine open section of the source. -/
   prime_nilpotent : ∀ U : source.affineOpens, IsNilpotent (p : Γ(source, U))
-
-/-- Construct a prime-local relative crystalline base from its constituent data. -/
-def Base.of (p : ℕ) [Fact p.Prime] (scheme : Scheme.{u})
-    (ideal : scheme.IdealSheafData)
-    (quasiCoherent : ideal.toModule.IsQuasicoherent)
-    (dividedPowers : ∀ V : scheme.affineOpens, DividedPowers (ideal.ideal V))
-    (compatible :
-      ∀ (V : scheme.affineOpens) (f : Γ(scheme, V)),
-        (dividedPowers V).IsDPMorphism (dividedPowers (scheme.affineBasicOpen f))
-          (scheme.presheaf.map (homOfLE (scheme.basicOpen_le f)).op).hom)
-    (toSpec : scheme ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p))))
-    (source : Scheme.{u}) (sourceToClosed : source ⟶ ideal.subscheme)
-    (prime_nilpotent : ∀ U : source.affineOpens, IsNilpotent (p : Γ(source, U))) :
-    Base p where
-  scheme := scheme
-  ideal := ideal
-  quasiCoherent := quasiCoherent
-  dividedPowers := dividedPowers
-  compatible := compatible
-  toSpec := toSpec
-  source := source
-  sourceToClosed := sourceToClosed
-  prime_nilpotent := prime_nilpotent
 
 /-- Replace the source of a crystalline base while retaining its divided-power base. -/
 @[reducible]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.BaseChange.Comparison
@@ -96,7 +90,8 @@ noncomputable abbrev tensorComparisonOfModels
     (eS : ModuleCat.DerivedExtension.Tensor.derivedTensor S ≅
       MonoidalCategory.tensor (DerivedCategory (ModuleCat.{u, u} S))) :
     TensorComparison σ :=
-  ModuleCat.DerivedExtension.Tensor.ambientTensorComparison σ eR eS
+  Functor.TensorComparison.ofBifunctorIso (functor σ)
+    (ModuleCat.DerivedExtension.Tensor.nativeComparisonIso σ) eR eS
 
 /-- `08I4:` The coherent scalar-extension `RHom` comparison assembled from explicit
 derived-tensor model isomorphisms. -/
@@ -125,7 +120,14 @@ noncomputable abbrev tensorComparison
     (hR : ModuleCat.DerivedExtension.Tensor.ModelIsNatural R MR)
     (hS : ModuleCat.DerivedExtension.Tensor.ModelIsNatural S MS) :
     TensorComparison σ :=
-  ModuleCat.DerivedExtension.Tensor.ambientTensorComparisonOfModels σ MR MS hR hS
+  Functor.TensorComparison.ofBifunctorIso (functor σ)
+    (ModuleCat.DerivedExtension.Tensor.nativeComparisonIso σ)
+    (DerivedTensor.Bifunctor.Monoidal.functorIsoTensorOf
+      (C := ModuleCat.{u} R) MR
+      (fun E => ModuleCat.derivedTensorBifunctorRightCompatible R E) hR)
+    (DerivedTensor.Bifunctor.Monoidal.functorIsoTensorOf
+      (C := ModuleCat.{u} S) MS
+      (fun E => ModuleCat.derivedTensorBifunctorRightCompatible S E) hS)
 
 /-- `08I4:` The aligned scalar-extension `RHom` comparison from fixed-right models. -/
 @[stacks 08I4 "scalar-extension RHom comparison from fixed-right models"]
@@ -237,6 +239,81 @@ theorem comparisonOfModels_natural_target
       comparisonApp σ M M' (tensorComparisonOfModels σ eR eS) K L₁ ≫
         RHom.map (A := S) (𝟙 ((functor σ).obj K)) ((functor σ).map f) :=
   comparison_natural_target σ M M' (tensorComparisonOfModels σ eR eS) K f
+
+section Witness
+
+variable (σ : R →+* S)
+variable (w :
+  (Functor.Homotopy.toDerived (ModuleCat.extendScalars.{u, u, u} σ)).HasLeftDerivedFunctor
+    (HomotopyCategory.quasiIso (ModuleCat.{u} R) (ComplexShape.up ℤ)))
+variable [Small.{u} R]
+variable (MR : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} R))
+variable (MS : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} S))
+variable (hR : ModuleCat.DerivedExtension.Tensor.ModelIsNatural R MR)
+variable (hS : ModuleCat.DerivedExtension.Tensor.ModelIsNatural S MS)
+
+/-- The witness-aware entry uses counit-compatible fixed-right models, rather than arbitrary
+isomorphisms to the ambient tensors. -/
+noncomputable abbrev tensorComparisonOfWitness :=
+  ModuleCat.DerivedExtension.Tensor.Independent.Derived.alignedAmbientTensorComparisonOfModels
+    σ w MR MS hR hS
+
+/-- The inverse tensor component used by evaluation contains this same witness's
+`alignedComparisonIso`, between the canonically induced ambient model components. -/
+theorem tensorComparisonOfWitness_inv_app (K L : DerivedCategory (ModuleCat.{u} R)) :
+    let E := ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w
+    let eR := DerivedTensor.Bifunctor.Monoidal.functorIsoTensorOf MR
+      (fun N => ModuleCat.derivedTensorBifunctorRightCompatible R N) hR
+    let eS := DerivedTensor.Bifunctor.Monoidal.functorIsoTensorOf MS
+      (fun N => ModuleCat.derivedTensorBifunctorRightCompatible S N) hS
+    (tensorComparisonOfWitness σ w MR MS hR hS).inv.app (K, L) =
+      eS.inv.app (E.obj K, E.obj L) ≫
+      (ModuleCat.DerivedExtension.Tensor.Independent.Derived.alignedComparisonIso σ w).inv.app
+        (K, L) ≫ E.map (eR.hom.app (K, L)) := by
+  simp [tensorComparisonOfWitness,
+    ModuleCat.DerivedExtension.Tensor.Independent.Derived.alignedAmbientTensorComparisonOfModels,
+    ModuleCat.DerivedExtension.Tensor.Independent.Derived.alignedAmbientTensorComparison,
+    Functor.TensorComparison.ofBifunctorIso, Category.assoc] <;> rfl
+
+/-- Canonical RHom base change for the caller's same scalar-extension witness. -/
+noncomputable abbrev comparisonOfWitness
+    (M : RHom.BifunctorComparison (A := R))
+    (M' : RHom.BifunctorComparison (A := S)) :=
+  RHom.BaseChange.comparison
+    (ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w) M M'
+    (tensorComparisonOfWitness σ w MR MS hR hS)
+
+/-- Public three-factor component formula. -/
+theorem comparisonOfWitness_app
+    (M : RHom.BifunctorComparison (A := R))
+    (M' : RHom.BifunctorComparison (A := S))
+    (K L : DerivedCategory (ModuleCat.{u} R)) :
+    (comparisonOfWitness σ w MR MS hR hS M M').app (Opposite.op K, L) =
+      (ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w).map
+        (M.objIso K L).hom ≫
+      Functor.PullbackInternalHom.Left.comparisonApp M.closed M'.closed
+        (ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w)
+        (tensorComparisonOfWitness σ w MR MS hR hS) K L ≫
+      (M'.objIso
+        ((ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w).obj K)
+        ((ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w).obj L)).inv := rfl
+
+/-- The middle factor transposes to the inverse tensor comparison followed by evaluation. -/
+theorem comparisonOfWitness_transpose
+    (M : RHom.BifunctorComparison (A := R))
+    (M' : RHom.BifunctorComparison (A := S))
+    (K L : DerivedCategory (ModuleCat.{u} R)) :
+    let E := ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w
+    let T := tensorComparisonOfWitness σ w MR MS hR hS
+    ((MonoidalClosed.adjunctionOf M'.closed (E.obj K)).homEquiv _ _).symm
+      (Functor.PullbackInternalHom.Left.comparisonApp M.closed M'.closed E T K L) =
+      T.inv.app (K, (MonoidalClosed.ihomOf M.closed K).obj L) ≫
+        E.map ((MonoidalClosed.adjunctionOf M.closed K).counit.app L) :=
+  Functor.PullbackInternalHom.Left.comparisonOf_spec M.closed M'.closed
+    (ModuleCat.DerivedExtension.Tensor.Independent.Derived.E σ w)
+    (tensorComparisonOfWitness σ w MR MS hR hS) K L
+
+end Witness
 
 end Comparison
 

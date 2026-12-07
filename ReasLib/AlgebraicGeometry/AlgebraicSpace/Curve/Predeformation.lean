@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import ReasLib.AlgebraicGeometry.FormalDeformation.DeformationCategory
 public import ReasLib.AlgebraicGeometry.FormalDeformation.InfinitesimalAutomorphisms.Predeformation
 public import ReasLib.CategoryTheory.Cofibered.FiberIsoClass
-public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.Scheme
+public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.Category
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.Category
 
 /-!
@@ -50,18 +44,30 @@ namespace Predeformation
 /-- An object of `ℱ_{Curves, k, x}`: a morphism `x ⟶ ξ` in
 `Curves.Obj S` lying over `Spec(k) ⟶ Spec(A)` for some
 `A : ArtinianLocalAlgCat Λ k`. -/
-structure Obj where
-  /-- The Artinian local `Λ`-algebra over which the target lies. -/
-  base : ArtinianLocalAlgCat Λ k
-  /-- The target object of `Curves.p S`, lying over `specOver base`. -/
-  target : (p S).Fiber (specOver openImmersion base)
-  /-- The morphism `x ⟶ target` in the total category of `Curves.p S`. -/
-  fromResidue :
-    Fiber.fiberInclusion.obj x ⟶ Fiber.fiberInclusion.obj target
-  /-- `fromResidue` lies over `specOver_toResidue base`. -/
-  over_fromResidue :
-    (p S).IsHomLift
-      (specOver_toResidue openImmersion kToS h_factor base) fromResidue
+abbrev Obj :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Obj openImmersion kToS h_factor (toGroupoids S) x
+
+section
+
+variable {openImmersion kToS h_factor x}
+
+/-- The stored Artinian base in the common residue-lift model. -/
+abbrev Obj.base (ξ : Obj openImmersion kToS h_factor x) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Object.base ξ
+
+/-- The stored target in the common residue-lift model. -/
+abbrev Obj.target (ξ : Obj openImmersion kToS h_factor x) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Object.target ξ
+
+/-- The stored residue arrow in the common residue-lift model. -/
+abbrev Obj.fromResidue (ξ : Obj openImmersion kToS h_factor x) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Object.fromResidue ξ
+
+/-- The stored lift compatibility in the common residue-lift model. -/
+abbrev Obj.over_fromResidue (ξ : Obj openImmersion kToS h_factor x) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Object.over_fromResidue ξ
+
+end
 
 /-- Bundle an Artinian base, a fibre object, and a lift of `x` into an object of
 `ℱ_{Curves, k, x}`. -/
@@ -72,11 +78,9 @@ def Obj.of (base : ArtinianLocalAlgCat Λ k)
     (over_fromResidue :
       (p S).IsHomLift
         (specOver_toResidue openImmersion kToS h_factor base) fromResidue) :
-    Obj openImmersion kToS h_factor x where
-  base := base
-  target := target
-  fromResidue := fromResidue
-  over_fromResidue := over_fromResidue
+    Obj openImmersion kToS h_factor x :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Object.of openImmersion kToS h_factor (toGroupoids S) x
+    base target fromResidue over_fromResidue
 
 /-- An object of `ℱ_{Curves, k, x}` is a morphism `x ⟶ ξ`
 lying over `specOver_toResidue`. -/
@@ -93,17 +97,23 @@ variable {openImmersion kToS h_factor x}
 
 /-- A morphism `(x ⟶ ξ) ⟶ (x ⟶ η)` in `ℱ_{Curves, k, x}` is a
 commutative triangle with reversed arrow `η.target ⟶ ξ.target`. -/
-structure Hom (ξ η : Obj openImmersion kToS h_factor x) where
-  /-- The underlying morphism of Artinian local `Λ`-algebras. -/
-  baseHom : ξ.base ⟶ η.base
-  /-- The reversed arrow `η.target ⟶ ξ.target` in the total category. -/
-  hom :
-    Fiber.fiberInclusion.obj η.target ⟶ Fiber.fiberInclusion.obj ξ.target
-  /-- `hom` lies over `specOverMap baseHom`. -/
-  over_hom :
-    (p S).IsHomLift (specOverMap openImmersion baseHom) hom
-  /-- The triangle `ξ.fromResidue = η.fromResidue ≫ hom`. -/
-  triangle : ξ.fromResidue = η.fromResidue ≫ hom
+abbrev Hom (ξ η : Obj openImmersion kToS h_factor x) := AlgebraicGeometry.GroupoidsOver.Predeformation.Hom ξ η
+
+/-- Compatibility view of the common residue-lift morphism. -/
+abbrev Hom.baseHom {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.baseHom α
+
+/-- Compatibility view of the common residue-lift morphism. -/
+abbrev Hom.hom {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.hom α
+
+/-- Compatibility view of the common residue-lift morphism. -/
+abbrev Hom.over_hom {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.over_hom α
+
+/-- Compatibility view of the common residue-lift morphism. -/
+abbrev Hom.triangle {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η) :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.triangle α
 
 /-- Bundle a base morphism and a reversed total-category arrow into a morphism of
 `ℱ_{Curves, k, x}`. -/
@@ -111,31 +121,18 @@ def Hom.of {ξ η : Obj openImmersion kToS h_factor x} (baseHom : ξ.base ⟶ η
     (hom : Fiber.fiberInclusion.obj η.target ⟶ Fiber.fiberInclusion.obj ξ.target)
     (over_hom :
       (p S).IsHomLift (specOverMap openImmersion baseHom) hom)
-    (triangle : ξ.fromResidue = η.fromResidue ≫ hom) : Hom ξ η where
-  baseHom := baseHom
-  hom := hom
-  over_hom := over_hom
-  triangle := triangle
+    (triangle : ξ.fromResidue = η.fromResidue ≫ hom) : Hom ξ η :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.of baseHom hom over_hom triangle
 
 /-- The identity morphism of an object of `ℱ_{Curves, k, x}`. -/
-def Hom.id (ξ : Obj openImmersion kToS h_factor x) : Hom ξ ξ := by
-  have laws :
-      (p S).IsHomLift (specOverMap openImmersion (𝟙 ξ.base))
-        (𝟙 (Fiber.fiberInclusion.obj ξ.target)) ∧
-      ξ.fromResidue = ξ.fromResidue ≫ 𝟙 (Fiber.fiberInclusion.obj ξ.target) := by
-    sorry
-  exact Hom.of (𝟙 ξ.base) (𝟙 (Fiber.fiberInclusion.obj ξ.target)) laws.1 laws.2
+def Hom.id (ξ : Obj openImmersion kToS h_factor x) : Hom ξ ξ :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.id ξ
 
 /-- Composition of residue lifts composes base maps covariantly and
 reverses the order of the total-category arrows. -/
 def Hom.comp {ξ η ζ : Obj openImmersion kToS h_factor x} (α : Hom ξ η)
-    (β : Hom η ζ) : Hom ξ ζ := by
-  have laws :
-      (p S).IsHomLift (specOverMap openImmersion (α.baseHom ≫ β.baseHom))
-        (β.hom ≫ α.hom) ∧
-      ξ.fromResidue = ζ.fromResidue ≫ (β.hom ≫ α.hom) := by
-    sorry
-  exact Hom.of (α.baseHom ≫ β.baseHom) (β.hom ≫ α.hom) laws.1 laws.2
+    (β : Hom η ζ) : Hom ξ ζ :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.Hom.comp α β
 
 /-- A morphism of `ℱ_{Curves, k, x}` is a base map together
 with a reversed triangle in `Curves.Obj S`. -/
@@ -149,31 +146,13 @@ end
 
 /-- The category of residue lifts of a curve over Artinian local algebras,
 with compatible reversed triangles as morphisms. -/
-def category : Cat.{u + 1, u + 1} := by
-  have laws :
-      (∀ {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η),
-        Hom.comp (Hom.id ξ) α = α) ∧
-      (∀ {ξ η : Obj openImmersion kToS h_factor x} (α : Hom ξ η),
-        Hom.comp α (Hom.id η) = α) ∧
-      (∀ {ξ η ζ ω : Obj openImmersion kToS h_factor x}
-        (α : Hom ξ η) (β : Hom η ζ) (γ : Hom ζ ω),
-        Hom.comp (Hom.comp α β) γ = Hom.comp α (Hom.comp β γ)) := by
-    sorry
-  exact ⟨Obj openImmersion kToS h_factor x, {
-    Hom := Hom
-    id := Hom.id
-    comp := Hom.comp
-    id_comp := laws.1
-    comp_id := laws.2.1
-    assoc := laws.2.2 }⟩
+def category : Cat.{u + 1, u + 1} :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.bundledCategory openImmersion kToS h_factor (toGroupoids S) x
 
 /-- The forgetful functor `ℱ_{Curves, k, x} ⥤
 ArtinianLocalAlgCat Λ k`. -/
-def forget : category openImmersion kToS h_factor x ⥤ ArtinianLocalAlgCat Λ k where
-  obj ξ := ξ.base
-  map α := α.baseHom
-  map_id _ := rfl
-  map_comp _ _ := rfl
+def forget : category openImmersion kToS h_factor x ⥤ ArtinianLocalAlgCat Λ k :=
+  AlgebraicGeometry.GroupoidsOver.Predeformation.forget openImmersion kToS h_factor (toGroupoids S) x
 
 /-- The object map of `forget` is the stored Artinian base. -/
 theorem forget_obj (ξ : Obj openImmersion kToS h_factor x) :

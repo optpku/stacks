@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.AlgebraBaseChange
@@ -32,6 +26,7 @@ variable [∀ i : I, HasSheafify (stage A B σ f i).smallEtaleTopology AddCommGr
 variable [∀ i : I, HasWeakSheafify (stage A B σ f i).smallEtaleTopology AddCommGrpCat.{u}]
 variable [∀ i : I, HasExt.{u} (Sheaf (stage A B σ f i).smallEtaleTopology AddCommGrpCat.{u})]
 variable [HasColimit B]
+variable [IsDirected I (· ≤ ·)]
 variable [HasSheafify (limit A B σ f).smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasWeakSheafify (limit A B σ f).smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasExt.{u} (Sheaf (limit A B σ f).smallEtaleTopology AddCommGrpCat.{u})]
@@ -42,8 +37,6 @@ variable (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
 variable (p : ℕ)
 
 section
-
-variable [IsDirected I (· ≤ ·)]
 
 /-- The cohomology map induced by a transition between two stage inverse images. -/
 def cohomologyMap {i j : I} (hij : i ≤ j) :
@@ -108,7 +101,7 @@ theorem comparison_ι [HasColimit (cohomologyDiagram A B σ f F p)] (i : I) :
 end
 
 /-- The canonical algebra-base-change comparison is an isomorphism for qcqs `f`. -/
-instance comparison_isIso [IsDirected I (· ≤ ·)] [QuasiCompact f] [QuasiSeparated f]
+instance comparison_isIso [QuasiCompact f] [QuasiSeparated f]
     [HasColimit (cohomologyDiagram A B σ f F p)] :
     IsIso (comparison A B σ f F p) := sorry
 

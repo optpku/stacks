@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.Morphism
@@ -86,7 +80,7 @@ def spfCompleted {A B C : Type u}
     Sheaf (Scheme.fppfTopology.over S) (Type u) :=
   @spf (Algebra.TensorProduct.Completed C A B) _ _
     (Algebra.TensorProduct.Completed.isWeaklyAdmissibleRing hφA hφB)
-    S (completedStructureHom hC) _
+    S (completedStructureHom hC)
 
 /-- The projection from the completed tensor formal spectrum to the
 left factor, induced by the canonical inclusion of rings. -/

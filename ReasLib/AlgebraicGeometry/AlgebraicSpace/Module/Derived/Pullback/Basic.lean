@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Basic
@@ -33,7 +27,17 @@ namespace AlgebraicGeometry.AlgebraicSpace.Modules
 
 /-- Module pullback along any algebraic-space morphism is additive. -/
 instance instAdditive_pullback {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
-    (pullback f).Additive := sorry
+    (pullback f).Additive := by
+  letI := (pullbackPushforwardAdjunction f).leftAdjoint_preservesColimits
+  exact CategoryTheory.rightExactFunctor_le_additiveFunctor _ _ _
+    (show PreservesFiniteColimits (pullback f) from inferInstance)
+
+/-- Ordinary module pullback preserves finite colimits for every algebraic-space morphism. -/
+instance instPreservesFiniteColimits_pullback
+    {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    PreservesFiniteColimits (pullback f) := by
+  letI := (pullbackPushforwardAdjunction f).leftAdjoint_preservesColimits
+  infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace.Modules
 
@@ -75,7 +79,13 @@ theorem pullbackCounitComponent_naturality (f : X ⟶ Y)
     {A B : HomotopyCategory Y.Modules (up ℤ)} (a : A ⟶ B) :
     (DerivedCategory.Qh ⋙ pullback f).map a ≫ pullbackCounitComponent f B =
       pullbackCounitComponent f A ≫
-        (Functor.Homotopy.toDerived (Modules.pullback f)).map a := sorry
+        (Functor.Homotopy.toDerived (Modules.pullback f)).map a := by
+  obtain ⟨b, rfl⟩ := (HomotopyCategory.quotient Y.Modules (up ℤ)).map_surjective
+    (show (HomotopyCategory.quotient Y.Modules (up ℤ)).obj A.as ⟶
+      (HomotopyCategory.quotient Y.Modules (up ℤ)).obj B.as from a)
+  exact ((Functor.isoWhiskerRight (DerivedCategory.quotientCompQhIso Y.Modules)
+      (pullback f)).hom ≫ pullbackCochainCounit f ≫
+      (Functor.Homotopy.cochainIso (Modules.pullback f)).inv).naturality b
 
 /-- The homotopy counit descends the actual cochain augmentation. -/
 def pullbackCounit (f : X ⟶ Y) :
@@ -102,12 +112,31 @@ def homotopyExtensionLift (f : X ⟶ Y) (G : ModuleDerived Y ⥤ ModuleDerived X
       Functor.Homotopy.toDerived (Modules.pullback f)) : G ⟶ pullback f :=
   Modules.CellModels.extensionLift f G (extensionCochainComparison f G β)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The descended lift satisfies the homotopy-level extension equation. -/
 theorem homotopyExtensionLift_fac (f : X ⟶ Y) (G : ModuleDerived Y ⥤ ModuleDerived X)
     (β : DerivedCategory.Qh (C := Y.Modules) ⋙ G ⟶
       Functor.Homotopy.toDerived (Modules.pullback f)) :
     Functor.whiskerLeft DerivedCategory.Qh (homotopyExtensionLift f G β) ≫
-      pullbackCounit f = β := sorry
+      pullbackCounit f = β := by
+  ext K
+  have h := congrArg (fun t ↦ t.app K.as)
+    (Modules.CellModels.extensionLift_fac f G (extensionCochainComparison f G β))
+  change (homotopyExtensionLift f G β).app (DerivedCategory.Qh.obj K) ≫
+    (pullback f).map ((DerivedCategory.quotientCompQhIso Y.Modules).hom.app K.as) ≫
+      (pullbackCochainCounit f).app K.as ≫
+        (Functor.Homotopy.cochainIso (Modules.pullback f)).inv.app K.as = β.app K
+  rw [← Category.assoc, ← (homotopyExtensionLift f G β).naturality]
+  simp only [Category.assoc]
+  dsimp [homotopyExtensionLift, pullbackCochainCounit] at h ⊢
+  change (Modules.CellModels.extensionLift f G (extensionCochainComparison f G β)).app
+    (DerivedCategory.Q.obj K.as) ≫ (Modules.CellModels.pullbackUsingCellsCounit f).app K.as =
+      (extensionCochainComparison f G β).app K.as at h
+  rw [reassoc_of% h]
+  simp [extensionCochainComparison, ← Functor.map_comp_assoc]
+  change G.map (𝟙 (DerivedCategory.Qh.obj K)) ≫
+    𝟙 (G.obj (DerivedCategory.Qh.obj K)) ≫ β.app K = β.app K
+  rw [G.map_id, Category.id_comp, Category.id_comp]
 
 /-- The extension morphism retains the actual cochain-model lift. -/
 def homotopyTerminalLift (f : X ⟶ Y)
@@ -117,12 +146,40 @@ def homotopyTerminalLift (f : X ⟶ Y)
   CostructuredArrow.homMk (homotopyExtensionLift f E.left E.hom)
     (homotopyExtensionLift_fac f E.left E.hom)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The homotopy lift is uniquely determined by the augmentation comparison. -/
 theorem homotopyTerminalLift_unique (f : X ⟶ Y)
     (E : Functor.RightExtension (DerivedCategory.Qh (C := Y.Modules))
       (Functor.Homotopy.toDerived (Modules.pullback f)))
     (m : E ⟶ Functor.RightExtension.mk (pullback f) (pullbackCounit f)) :
-    m = homotopyTerminalLift f E := sorry
+    m = homotopyTerminalLift f E := by
+  apply CostructuredArrow.hom_ext
+  let γ : E.left ⟶ pullback f := m.left
+  change γ = homotopyExtensionLift f E.left E.hom
+  apply (pullback f).leftDerived_ext (pullbackCochainCounit f)
+    (HomologicalComplex.quasiIso Y.Modules (up ℤ)) E.left
+  ext A
+  change γ.app (DerivedCategory.Q.obj A) ≫ (pullbackCochainCounit f).app A =
+    (homotopyExtensionLift f E.left E.hom).app (DerivedCategory.Q.obj A) ≫
+      (pullbackCochainCounit f).app A
+  have h := congrArg (fun t ↦ t.app ((HomotopyCategory.quotient Y.Modules (up ℤ)).obj A))
+    ((CostructuredArrow.w m).trans (homotopyExtensionLift_fac f E.left E.hom).symm)
+  change γ.app (DerivedCategory.Qh.obj
+      ((HomotopyCategory.quotient Y.Modules (up ℤ)).obj A)) ≫
+      (pullback f).map ((DerivedCategory.quotientCompQhIso Y.Modules).hom.app A) ≫
+      (pullbackCochainCounit f).app A ≫
+      (Functor.Homotopy.cochainIso (Modules.pullback f)).inv.app A =
+    (homotopyExtensionLift f E.left E.hom).app (DerivedCategory.Qh.obj
+      ((HomotopyCategory.quotient Y.Modules (up ℤ)).obj A)) ≫
+      (pullback f).map ((DerivedCategory.quotientCompQhIso Y.Modules).hom.app A) ≫
+      (pullbackCochainCounit f).app A ≫
+      (Functor.Homotopy.cochainIso (Modules.pullback f)).inv.app A at h
+  rw [← γ.naturality_assoc,
+    ← (homotopyExtensionLift f E.left E.hom).naturality_assoc] at h
+  exact (cancel_epi (E.left.map
+    ((DerivedCategory.quotientCompQhIso Y.Modules).hom.app A))).mp
+      ((cancel_mono ((Functor.Homotopy.cochainIso (Modules.pullback f)).inv.app A)).mp
+        (by simpa only [Category.assoc] using h))
 
 /-- The universal witness contains the actual homotopy lift, with only its laws deferred. -/
 def pullbackHomotopyTerminalWitness (f : X ⟶ Y) :
@@ -195,13 +252,15 @@ instance instPreservesFiniteLimits_pullback_of_etale (f : X ⟶ Y) [AlgebraicSpa
 
 /-- Module pullback is a left adjoint and preserves finite colimits. -/
 instance instPreservesFiniteColimits_pullback_of_etale (f : X ⟶ Y) [AlgebraicSpace.Etale f] :
-    PreservesFiniteColimits (Modules.pullback f) := sorry
+    PreservesFiniteColimits (Modules.pullback f) := inferInstance
 
 /-- Exact pullback preserves the actual augmentation quasi-isomorphism. -/
 theorem etaleAugmentation_quasiIso (f : X ⟶ Y) [AlgebraicSpace.Etale f]
     (K : CochainComplex Y.Modules ℤ) :
     QuasiIso (((Modules.pullback f).mapHomologicalComplex (up ℤ)).map
-      (SheafOfModules.CellReplacement.augmentation K)) := sorry
+      (SheafOfModules.CellReplacement.augmentation K)) := by
+  letI := SheafOfModules.CellReplacement.augmentation_quasiIso K
+  infer_instance
 
 /-- On a cochain complex, exact pullback is identified using formal localization of the
 actual augmentation and the native exact-functor comparison. -/
@@ -216,6 +275,7 @@ def pullbackIsoMapDerivedCategoryOnInput (f : X ⟶ Y) [AlgebraicSpace.Etale f]
         (SheafOfModules.CellReplacement.augmentation K)) (etaleAugmentation_quasiIso f K) ≪≫
     ((Modules.pullback f).mapDerivedCategoryFactors.app K).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The exact-pullback comparison uses the actual functorial augmentation square. -/
 theorem pullbackIsoMapDerivedCategoryOnInput_naturality
     (f : X ⟶ Y) [AlgebraicSpace.Etale f]
@@ -223,7 +283,14 @@ theorem pullbackIsoMapDerivedCategoryOnInput_naturality
     (DerivedCategory.Q ⋙ pullback f).map a ≫
         (pullbackIsoMapDerivedCategoryOnInput f B).hom =
       (pullbackIsoMapDerivedCategoryOnInput f A).hom ≫
-        (DerivedCategory.Q ⋙ (Modules.pullback f).mapDerivedCategory).map a := sorry
+        (DerivedCategory.Q ⋙ (Modules.pullback f).mapDerivedCategory).map a := by
+  simpa [pullbackIsoMapDerivedCategoryOnInput, pullback,
+    Modules.CellModels.ordinaryPullbackCochain,
+    SheafOfModules.CellReplacement.augmentationNatTrans, Functor.comp_obj, Category.assoc] using
+    ((Modules.CellModels.pullbackUsingCells_fac f).hom ≫
+      Functor.whiskerRight (SheafOfModules.CellReplacement.augmentationNatTrans
+        (R := structureSheaf Y)) (Modules.CellModels.ordinaryPullbackCochain f) ≫
+      (Modules.pullback f).mapDerivedCategoryFactors.inv).naturality a
 
 /-- The comparison is natural on original cochain inputs. -/
 def pullbackIsoMapDerivedCategoryOnCochains (f : X ⟶ Y) [AlgebraicSpace.Etale f] :

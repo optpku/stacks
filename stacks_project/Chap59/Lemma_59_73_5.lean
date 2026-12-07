@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.SetPresentation
@@ -26,11 +20,7 @@ namespace CategoryTheory.Sheaf
     [HasWeakSheafify X.smallEtaleTopology (Type (u + 1))] →
     [HasCoproducts.{u} (Sheaf X.smallEtaleTopology (Type (u + 1)))] →
     (F : Sheaf X.smallEtaleTopology (Type (u + 1))) →
-      IsConstructibleEtaleSet
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteLocallyConstant G) F ↔
+      IsConstructibleEtaleSet F ↔
         IsCoequalizerOfQcQsSheafifiedRepresentable F)
 
 end CategoryTheory.Sheaf

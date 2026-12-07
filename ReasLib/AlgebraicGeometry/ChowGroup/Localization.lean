@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Pushforward
@@ -22,9 +16,26 @@ open CategoryTheory
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.CycleGroup.Localization
+
+/-- A locally finite boundary family on a quasi-compact open immersion can be summed on
+its ambient point closures using the existing boundary. The functions on those ambient
+closures and their dimension conditions are explicit inputs. -/
+theorem boundary_open_apply {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (d : X → ℤ) [IsDimensionFunction d] (U : X.Opens) [QuasiCompact U.ι]
+    (k : ℤ) {J : Type v} (x : J → U.toScheme)
+    (hx : ∀ j, d (U.ι (x j)) = k + 1)
+    (f : ∀ j, (Scheme.PointClosure.scheme (U.ι (x j))).functionFieldˣ)
+    (hlocal : LocallyFinite fun j ↦
+      (Scheme.PointClosure.closedSubset (x j) : Set U.toScheme)) (z : X) :
+    CycleGroup.toAlgebraicCycle d k
+      (RationalEquivalence.boundary d k (fun j ↦ U.ι (x j)) hx f
+        (RationalEquivalence.locallyFinite_image_pointClosure U.ι x hlocal)) z =
+      ∑ᶠ j, CycleGroup.toAlgebraicCycle d k
+        (RationalEquivalence.principal d k (U.ι (x j)) (hx j) (f j)) z :=
+  RationalEquivalence.boundary_image_apply d k U.ι x hx f hlocal z
 
 /-- If two cycles restrict to rationally equivalent cycles on an open subscheme, their
 difference is rationally equivalent to a cycle pushed forward from the reduced complement. -/
@@ -193,5 +204,65 @@ theorem exact {S X : Scheme.{u}} (p : X ⟶ S) [UniversallyCatenary S]
 instance openPullback_epi (U : X.Opens) (k : ℤ) :
     Epi (Localization.complex p δ U k).g :=
   (Localization.exact p δ U k).2
+
+/-- A map killing closed-complement classes kills the closure lift of every open boundary.
+This is the well-definedness law for descent; it does not select a lift or an inverse. -/
+theorem closureLift_boundary {M : Type*} [AddCommGroup M] (U : X.Opens) (k : ℤ)
+    (φ : @ChowGroup X (LocallyOfFiniteType.isLocallyNoetherian p)
+      (p.relativeDimensionFunction δ) inferInstance k →+ M)
+    (hφ : ∀ γ, φ (Localization.closedPushforward p δ U k γ) = 0) :
+    @RationalEquivalence.boundaries U.toScheme
+        (LocallyOfFiniteType.isLocallyNoetherian (U.ι ≫ p))
+        ((U.ι ≫ p).relativeDimensionFunction δ) inferInstance k ≤
+      (φ.comp ((@chowClass X (LocallyOfFiniteType.isLocallyNoetherian p)
+        (p.relativeDimensionFunction δ) inferInstance k).comp
+          (CycleGroup.Localization.closureLift p δ U k))).ker := by
+  letI := LocallyOfFiniteType.isLocallyNoetherian p
+  letI := LocallyOfFiniteType.isLocallyNoetherian (U.ι ≫ p)
+  letI := LocallyOfFiniteType.isLocallyNoetherian
+    ((Scheme.ClosedSubschemeStructure.reduced U.compl).ι ≫ p)
+  intro α hα
+  change φ (chowClass _ k (CycleGroup.Localization.closureLift p δ U k α)) = 0
+  obtain ⟨γ, hγ⟩ := CycleGroup.Localization.exists_closedPushforward p δ U k
+    (CycleGroup.Localization.closureLift p δ U k α) 0 (by
+      change CycleGroup.Localization.openPullback p δ U k
+        (CycleGroup.Localization.closureLift p δ U k α) -
+          CycleGroup.Localization.openPullback p δ U k 0 ∈ _
+      rw [CycleGroup.Localization.openPullback_closureLift, map_zero, sub_zero]
+      exact hα)
+  have hc : chowClass _ k (CycleGroup.Localization.closureLift p δ U k α) =
+      Localization.closedPushforward p δ U k (chowClass _ k γ) := by
+    rw [closedPushforward_chowClass]
+    apply QuotientAddGroup.eq_iff_sub_mem.mpr
+    simpa only [RationalEquivalence.RationallyEquivalent, zero_add] using hγ
+  rw [hc]
+  exact hφ _
+
+/-- Descend by closing open cycle representatives and then taking their Chow classes.
+Only the well-definedness proof uses localization; the value uses the displayed closure lift. -/
+noncomputable def desc {M : Type*} [AddCommGroup M] (U : X.Opens) (k : ℤ)
+    (φ : @ChowGroup X (LocallyOfFiniteType.isLocallyNoetherian p)
+      (p.relativeDimensionFunction δ) inferInstance k →+ M)
+    (hφ : ∀ γ, φ (Localization.closedPushforward p δ U k γ) = 0) :
+    @ChowGroup U.toScheme (LocallyOfFiniteType.isLocallyNoetherian (U.ι ≫ p))
+      ((U.ι ≫ p).relativeDimensionFunction δ) inferInstance k →+ M :=
+  QuotientAddGroup.lift _
+    (φ.comp ((@chowClass X (LocallyOfFiniteType.isLocallyNoetherian p)
+      (p.relativeDimensionFunction δ) inferInstance k).comp
+        (CycleGroup.Localization.closureLift p δ U k)))
+    (closureLift_boundary p δ U k φ hφ)
+
+/-- The descended map computes on an open cycle by the specified ambient closure. -/
+theorem desc_chowClass {M : Type*} [AddCommGroup M] (U : X.Opens) (k : ℤ)
+    (φ : @ChowGroup X (LocallyOfFiniteType.isLocallyNoetherian p)
+      (p.relativeDimensionFunction δ) inferInstance k →+ M)
+    (hφ : ∀ γ, φ (Localization.closedPushforward p δ U k γ) = 0)
+    (α : CycleGroup U.toScheme ((U.ι ≫ p).relativeDimensionFunction δ) k) :
+    desc p δ U k φ hφ
+      (@chowClass U.toScheme (LocallyOfFiniteType.isLocallyNoetherian (U.ι ≫ p))
+        ((U.ι ≫ p).relativeDimensionFunction δ) inferInstance k α) =
+      φ (@chowClass X (LocallyOfFiniteType.isLocallyNoetherian p)
+        (p.relativeDimensionFunction δ) inferInstance k
+        (CycleGroup.Localization.closureLift p δ U k α)) := rfl
 
 end AlgebraicGeometry.ChowGroup.Localization

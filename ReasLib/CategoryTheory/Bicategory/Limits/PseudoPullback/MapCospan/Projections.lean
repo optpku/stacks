@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.MapCospan.Hom
@@ -47,7 +41,7 @@ theorem mapCospan.fstIso.hom (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.fstIso S T ψ).hom =
-      (lift.fstIso (S.changeCospan ψ) T).hom := sorry
+      (lift.fstIso (S.changeCospan ψ) T).hom := rfl
 
 /-- The inverse first-projection comparison for `mapCospan` is the inverse universal-lift
 comparison.
@@ -57,7 +51,7 @@ theorem mapCospan.fstIso.inv (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.fstIso S T ψ).inv =
-      (lift.fstIso (S.changeCospan ψ) T).inv := sorry
+      (lift.fstIso (S.changeCospan ψ) T).inv := rfl
 
 /-- The universal map induced by a cospan transformation commutes with the second projection up
 to the canonical lift comparison.
@@ -76,7 +70,7 @@ theorem mapCospan.sndIso.hom (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.sndIso S T ψ).hom =
-      (lift.sndIso (S.changeCospan ψ) T).hom := sorry
+      (lift.sndIso (S.changeCospan ψ) T).hom := rfl
 
 /-- The inverse second-projection comparison for `mapCospan` is the inverse universal-lift
 comparison.
@@ -86,7 +80,7 @@ theorem mapCospan.sndIso.inv (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.sndIso S T ψ).inv =
-      (lift.sndIso (S.changeCospan ψ) T).inv := sorry
+      (lift.sndIso (S.changeCospan ψ) T).inv := rfl
 
 /-- The universal map induced by a cospan transformation commutes with the central leg up to the
 canonical lift comparison.
@@ -104,7 +98,7 @@ theorem mapCospan.baseIso.hom (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.baseIso S T ψ).hom =
-      (lift.baseIso (S.changeCospan ψ) T).hom := sorry
+      (lift.baseIso (S.changeCospan ψ) T).hom := rfl
 
 /-- The inverse central-leg comparison for `mapCospan` is the inverse universal-lift comparison. -/
 @[simp]
@@ -112,7 +106,7 @@ theorem mapCospan.baseIso.inv (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     (mapCospan.baseIso S T ψ).inv =
-      (lift.baseIso (S.changeCospan ψ) T).inv := sorry
+      (lift.baseIso (S.changeCospan ψ) T).inv := rfl
 
 /-- The first-leg cell of the canonical changed-cospan cone morphism is the forward
 first-projection comparison. -/
@@ -120,7 +114,8 @@ first-projection comparison. -/
 theorem mapCospan.hom.fstFac (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
-    fstFac (mapCospan.hom S T ψ) = (mapCospan.fstIso S T ψ).hom := sorry
+    fstFac (mapCospan.hom S T ψ) = (mapCospan.fstIso S T ψ).hom := by
+  exact lift.hom.fstFac (S.changeCospan ψ) T
 
 /-- The second-leg cell of the canonical changed-cospan cone morphism is the forward
 second-projection comparison. -/
@@ -128,7 +123,8 @@ second-projection comparison. -/
 theorem mapCospan.hom.sndFac (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
-    sndFac (mapCospan.hom S T ψ) = (mapCospan.sndIso S T ψ).hom := sorry
+    sndFac (mapCospan.hom S T ψ) = (mapCospan.sndIso S T ψ).hom := by
+  exact lift.hom.sndFac (S.changeCospan ψ) T
 
 /-- The central cell of the canonical changed-cospan cone morphism is the forward central-leg
 comparison. -/
@@ -136,7 +132,8 @@ comparison. -/
 theorem mapCospan.hom.baseFac (S : PseudoPullbackCone f g)
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
-    baseFac (mapCospan.hom S T ψ) = (mapCospan.baseIso S T ψ).hom := sorry
+    baseFac (mapCospan.hom S T ψ) = (mapCospan.baseIso S T ψ).hom := by
+  exact lift.hom.baseFac (S.changeCospan ψ) T
 
 /-- In a locally groupoidal bicategory, the first-leg isomorphism of the canonical
 changed-cospan cone morphism is `mapCospan.fstIso`. -/
@@ -146,7 +143,8 @@ theorem mapCospan.hom.fstIso [IsLocallyGroupoid B]
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     PseudoPullbackCone.fstIso (mapCospan.hom S T ψ) =
-      mapCospan.fstIso S T ψ := sorry
+      mapCospan.fstIso S T ψ := by
+  exact lift.hom.fstIso (S.changeCospan ψ) T
 
 /-- In a locally groupoidal bicategory, the second-leg isomorphism of the canonical
 changed-cospan cone morphism is `mapCospan.sndIso`. -/
@@ -156,7 +154,8 @@ theorem mapCospan.hom.sndIso [IsLocallyGroupoid B]
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     PseudoPullbackCone.sndIso (mapCospan.hom S T ψ) =
-      mapCospan.sndIso S T ψ := sorry
+      mapCospan.sndIso S T ψ := by
+  exact lift.hom.sndIso (S.changeCospan ψ) T
 
 /-- In a locally groupoidal bicategory, the central isomorphism of the canonical changed-cospan
 cone morphism is `mapCospan.baseIso`. -/
@@ -166,6 +165,7 @@ theorem mapCospan.hom.baseIso [IsLocallyGroupoid B]
     (T : PseudoPullbackCone f' g') (ψ : CospanTransform f g f' g')
     [T.IsBilimit] :
     PseudoPullbackCone.baseIso (mapCospan.hom S T ψ) =
-      mapCospan.baseIso S T ψ := sorry
+      mapCospan.baseIso S T ψ := by
+  exact lift.hom.baseIso (S.changeCospan ψ) T
 
 end CategoryTheory.Bicategory.PseudoPullbackCone

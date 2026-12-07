@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Deformation.Perturbation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Deformation.Sheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.BaseChange
+public import Mathlib.CategoryTheory.Adjunction.Additive
 
 /-!
 # Hom-sheaf action on infinitesimal deformations of maps of algebraic spaces
@@ -75,21 +70,59 @@ theorem restrictParameter_comp (sY' : Y' ⟶ B) (iX : X ⟶ X') (iY : Y ⟶ Y')
       restrictParameter sY' iX iY a (f ≫ g) θ :=
   sorry
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction of the zero local Hom parameter is zero. -/
 theorem restrictParameter_zero (sY' : Y' ⟶ B) (iX : X ⟶ X') (iY : Y ⟶ Y')
     (a : X ⟶ Y) [IsFirstOrderThickening iX] {U' V' : spacesEtaleSite X'}
     (f : V' ⟶ U') :
-    restrictParameter sY' iX iY a f 0 = 0 :=
-  sorry
+    restrictParameter sY' iX iY a f 0 = 0 := by
+  let g := (spacesEtalePullback iX).map f
+  letI : (Modules.pushforward g.left).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  letI : (Modules.pullback g.left).Additive :=
+    (Modules.pullbackPushforwardAdjunction g.left).left_adjoint_additive
+  dsimp only [restrictParameter]
+  rw [(Modules.pullback g.left).map_zero]
+  simp only [comp_zero, zero_comp]
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction of local Hom parameters preserves addition. -/
 theorem restrictParameter_add (sY' : Y' ⟶ B) (iX : X ⟶ X') (iY : Y ⟶ Y')
     (a : X ⟶ Y) [IsFirstOrderThickening iX] {U' V' : spacesEtaleSite X'}
     (f : V' ⟶ U') (θ η : parameterHom sY' iX iY a U') :
     restrictParameter sY' iX iY a f (θ + η) =
-      restrictParameter sY' iX iY a f θ + restrictParameter sY' iX iY a f η :=
-  sorry
+      restrictParameter sY' iX iY a f θ + restrictParameter sY' iX iY a f η := by
+  let g := (spacesEtalePullback iX).map f
+  letI : (Modules.pushforward g.left).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  letI : (Modules.pullback g.left).Additive :=
+    (Modules.pullbackPushforwardAdjunction g.left).left_adjoint_additive
+  dsimp only [restrictParameter]
+  rw [(Modules.pullback g.left).map_add]
+  simp only [Preadditive.comp_add, Preadditive.add_comp]
+  rfl
 
+/-- Transporting both ends of a morphism along specified isomorphisms is bijective. -/
+private theorem parameterHom_isoComp_bijective {C : Type*} [Category C]
+    {M N P Q : C} {p : M ⟶ N} {q : P ⟶ Q}
+    (e : M ≅ N) (f : P ≅ Q) (he : e.hom = p) (hf : f.hom = q) :
+    Function.Bijective (fun θ : N ⟶ P ↦ p ≫ θ ≫ q) := by
+  rw [← he, ← hf]
+  constructor
+  · intro θ η h
+    simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id,
+      Iso.inv_hom_id_assoc] using congrArg (fun k ↦ e.inv ≫ k ≫ f.inv) h
+  · intro ψ
+    refine ⟨e.inv ≫ ψ ≫ f.inv, ?_⟩
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      Iso.hom_inv_id_assoc]
+
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
 /-- Canonical conormal base change identifies morphisms between the restrictions
 of `a^* Ω_{Y/B}` and `C_{X/X'}` with local Hom parameters. -/
 theorem parameterHom_baseChange_bijective (sY' : Y' ⟶ B) (iX : X ⟶ X')
@@ -100,8 +133,14 @@ theorem parameterHom_baseChange_bijective (sY' : Y' ⟶ B) (iX : X ⟶ X')
           ((Modules.pullback a).obj (relativeDifferentials (iY ≫ sY'))) ⟶
         (Modules.pullback (toSource iX U')).obj (conormalSheaf iX) ↦
       ((Modules.pullbackCompIso (toSource iX U') a).inv.app _ ≫ θ ≫
-        Conormal.map (thickeningPullbackSq iX U') : parameterHom sY' iX iY a U')) :=
-  sorry
+        Conormal.map (thickeningPullbackSq iX U') : parameterHom sY' iX iY a U')) := by
+  letI : Etale U'.hom := U'.prop
+  refine parameterHom_isoComp_bijective
+    ((Modules.pullbackCompIso (toSource iX U') a).app
+      (relativeDifferentials (iY ≫ sY'))).symm
+    (Conormal.mapEtaleIso (f := toSource iX U') (i := closedι iX U')
+      (IsPullback.of_hasPullback U'.hom iX).flip) rfl ?_
+  exact Conormal.mapEtaleIso_hom _
 
 /-- The presheaf on `X'_spaces,étale` whose value at `U'` is the type of
 `𝒪_U`-linear maps `(a|_U)^* Ω_{Y/B} ⟶ C_{U/U'}`. -/
@@ -188,6 +227,9 @@ theorem isSectionPerturbation_iff (sX' : X' ⟶ B) (sY' : Y' ⟶ B) (iX : X ⟶ 
           sq θ t.1 :=
   Iff.rfl
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The sheaf of Hom parameters acts on the sheaf of compatible lifts: each local
 parameter uniquely perturbs a given compatible section. -/
 theorem existsUnique_sectionPerturbation (sX' : X' ⟶ B) (sY' : Y' ⟶ B)
@@ -197,17 +239,77 @@ theorem existsUnique_sectionPerturbation (sX' : X' ⟶ B) (sY' : Y' ⟶ B)
     (U' : spacesEtaleSite X') (θ : parameterHom sY' iX iY a U')
     (s : (sectionsSheaf sX' sY' iX iY a A).obj.obj (op U')) :
     ExistsUnique fun t : (sectionsSheaf sX' sY' iX iY a A).obj.obj (op U') ↦
-      IsSectionPerturbation sX' sY' iX iY a A U' θ s t :=
-  sorry
+      IsSectionPerturbation sX' sY' iX iY a A U' θ s t := by
+  letI := closedι_isFirstOrderThickening iX U'
+  obtain ⟨sq, hs⟩ := s.property.2
+  have ha : (toSource iX U' ≫ a) ≫ (iY ≫ sY') =
+      closedι iX U' ≫ (U'.hom ≫ sX') := by
+    rw [← Category.assoc, sq.w, Category.assoc, s.property.1]
+  obtain ⟨b, hb, huniq⟩ := existsUnique_perturbation (iY ≫ sY')
+    (U'.hom ≫ sX') sY' (closedι iX U') iY (toSource iX U' ≫ a)
+    s.val rfl ha s.property.1 sq θ
+  have hbmem : b ∈ sections sX' sY' iX iY a A U' := by
+    refine ⟨hb.1, ?_⟩
+    obtain ⟨sqb, heq, _⟩ := hb.2
+    refine ⟨sqb, ?_⟩
+    change (Modules.pullbackCompIso (toSource iX U') a).hom.app _ ≫
+      Conormal.map sqb = _
+    rw [← heq, ← inducedConormalMap_def iX iY a U' s.val sq]
+    exact hs
+  refine ⟨⟨b, hbmem⟩, ⟨sq, hb⟩, ?_⟩
+  intro t ht
+  apply Subtype.ext
+  obtain ⟨sqt, ht⟩ := ht
+  exact huniq t.val ht
 
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The zero differential parameter induces the zero factorization map. -/
+theorem factorizationMap_derivationOfPullback_zero (sY : Y ⟶ B) (iX : X ⟶ X')
+    (iY : Y ⟶ Y') (a : X ⟶ Y)
+    [IsFirstOrderThickening iX] :
+    factorizationMap sY iX iY a (derivationOfPullback sY a 0) = 0 := by
+  letI : (Modules.pushforward a).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  letI : (Modules.pullback a).Additive :=
+    (Modules.pullbackPushforwardAdjunction a).left_adjoint_additive
+  have hθ := (Modules.pullbackPushforwardAdjunction a).homAddEquiv_zero
+    (relativeDifferentials sY) (conormalSheaf iX)
+  have hz : derivationAdditiveMap sY ((Modules.pushforward a).obj (conormalSheaf iX))
+      (derivationOfPullback sY a 0) = 0 := by
+    ext U x
+    change (((Modules.pullbackPushforwardAdjunction a).homEquiv _ _ 0).val.app U)
+      ((universalDerivation sY).d x) = 0
+    rw [hθ]
+    rfl
+  letI := (EtaleAdditive.adjunction a).isRightAdjoint
+  letI : (EtaleAdditive.directImage a).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  letI : (EtaleAdditive.inverseImage a).Additive :=
+    (EtaleAdditive.adjunction a).left_adjoint_additive
+  simp only [factorizationMap, derivationAdjunct, pulledDerivation, hz,
+    Functor.map_zero, zero_comp, comp_zero]
+
+set_option maxRecDepth 4096 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The zero Hom parameter acts as the identity on a compatible lift. -/
 theorem act_zero (sX' : X' ⟶ B) (sY' : Y' ⟶ B) (iX : X ⟶ X') (iY : Y ⟶ Y')
     (a : X ⟶ Y) [IsFirstOrderThickening iX] [IsFirstOrderThickening iY]
     (A : (Modules.pullback a).obj (conormalSheaf iY) ⟶ conormalSheaf iX)
     (U' : spacesEtaleSite X')
     (s : (sectionsSheaf sX' sY' iX iY a A).obj.obj (op U')) :
-    IsSectionPerturbation sX' sY' iX iY a A U' 0 s s :=
-  sorry
+    IsSectionPerturbation sX' sY' iX iY a A U' 0 s s := by
+  letI := closedι_isFirstOrderThickening iX U'
+  obtain ⟨sq, _⟩ := s.property.2
+  refine ⟨sq, s.property.1, sq, rfl, ?_⟩
+  rw [factorizationMap_derivationOfPullback_zero]
+  unfold structureMapDifference_restrict structureMapDifference
+  rw [sub_self]
+  letI : (EtaleAdditive.restriction (closedSpace iX U')).IsRightAdjoint :=
+    (EtaleAdditive.siteEquivalence (closedSpace iX U')).isRightAdjoint_functor
+  letI : (EtaleAdditive.restriction (closedSpace iX U')).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  exact (EtaleAdditive.restriction (closedSpace iX U')).map_zero _ _
 
 /-- Acting by a sum of Hom parameters is successive action. -/
 theorem act_add (sX' : X' ⟶ B) (sY' : Y' ⟶ B) (iX : X ⟶ X') (iY : Y ⟶ Y')

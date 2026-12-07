@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.CharP.Basic
+public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -27,6 +22,11 @@ public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Line
 public import ReasLib.AlgebraicGeometry.Scheme.Automorphism.UniversalFamily
 public import ReasLib.AlgebraicGeometry.Scheme.Pushout.ClosedImmersion
 public import ReasLib.CategoryTheory.Limits.Shapes.Equalizer
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Tactic.FinCases
 
 /-!
 # A non-reduced automorphism group of a fat-point pushout
@@ -49,13 +49,20 @@ namespace AlgebraicGeometry.FatPointPushout
 
 variable {k : Type u} [Field k]
 
+local instance [CharP k 2] : CharP (DualNumber k) 2 := by
+  apply CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero
+  simpa only [map_ofNat, map_zero] using
+    congrArg (algebraMap k (DualNumber k)) (CharTwo.two_eq_zero (R := k))
+
 /-- The square of the maximal ideal at a `k`-point `a` of the affine line. -/
 def doublePointIdeal (a : k) : Ideal (Polynomial k) :=
   Ideal.span ({X - C a} : Set (Polynomial k)) ^ 2
 
 /-- Membership in `doublePointIdeal a` means divisibility by `(X - C a)^2`. -/
 theorem mem_doublePointIdeal {a : k} {f : Polynomial k} :
-    f ∈ doublePointIdeal a ↔ ∃ g : Polynomial k, f = g * (X - C a) ^ 2 := sorry
+    f ∈ doublePointIdeal a ↔ ∃ g : Polynomial k, f = g * (X - C a) ^ 2 := by
+  rw [doublePointIdeal, Ideal.span_singleton_pow, Ideal.mem_span_singleton']
+  exact exists_congr fun g ↦ eq_comm
 
 /-- The fat point `Spec(k[t] / (t - a)^2)`. -/
 abbrev doublePoint (a : k) : Scheme.{u} :=
@@ -81,6 +88,41 @@ def affineLineIso :
 def affineLineι : Spec (CommRingCat.of (Polynomial k)) ⟶ ProjectiveLine.scheme k :=
   affineLineIso.inv ≫ (ProjectiveLine.chartXIso k).inv ≫ (ProjectiveLine.chartX k).ι
 
+/-- The concrete affine chart respects the structure morphism to the base field. -/
+private theorem affineLineι_toSpec :
+    affineLineι (k := k) ≫ ProjectiveLine.toSpec k =
+      Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))) := by
+  have hchart : (ProjectiveLine.chartXIso k).hom ≫
+      (𝔸(ULift.{u} (Fin 1); Spec (CommRingCat.of k)) ↘ Spec (CommRingCat.of k)) =
+        (ProjectiveLine.chartX k).ι ≫ ProjectiveLine.toSpec k := by
+    apply (cancel_epi (Proj.basicOpenIsoSpec (ProjectiveSpace.grading k 1)
+      (MvPolynomial.X (0 : Fin 2)) (MvPolynomial.isHomogeneous_X k 0)
+        Nat.zero_lt_one).inv).mp
+    simp only [ProjectiveLine.chartXIso, ProjectiveSpace.CoordinateChart.iso,
+      ProjectiveSpace.CoordinateChart.isoWith, Iso.trans_hom, Iso.symm_hom,
+      Functor.mapIso_inv, Iso.op_inv, Scheme.Spec_map, Category.assoc,
+      Iso.inv_hom_id_assoc]
+    erw [AffineSpace.SpecIso_inv_over (n := ULift.{u} (Fin 1)) (CommRingCat.of k)]
+    erw [← Category.assoc, Proj.basicOpenIsoSpec_inv_ι]
+    simp only [ProjectiveLine.toSpec, ProjectiveSpace.toSpec, Proj.awayι_toSpecZero_assoc]
+    simp only [Iso.symm_hom, Functor.mapIso_inv,
+      Iso.op_inv, Scheme.Spec_map, Quiver.Hom.unop_op, ← Spec.map_comp]
+    erw [← Spec.map_comp]
+    congr 1
+    ext r : 2
+    change ProjectiveSpace.affineChartHom (R := k) 1 0 Equiv.ulift.symm
+      (MvPolynomial.C r) = _
+    simp [ProjectiveSpace.affineChartHom, ProjectiveSpace.coefficientToCoordinateAway]
+    congr 1
+  simp only [affineLineι, Category.assoc, ← hchart, Iso.inv_hom_id_assoc]
+  simp only [affineLineIso, Iso.trans_inv, Category.assoc]
+  rw [AffineSpace.SpecIso_inv_over]
+  simp only [Functor.mapIso_inv, Iso.symm_inv, Iso.op_hom, Scheme.Spec_map,
+    ← Spec.map_comp]
+  congr 1
+  ext r : 2
+  simp
+
 /-- The canonical closed immersion of one fat point into the affine line. -/
 def doublePointToAffineLine (a : k) :
     doublePoint a ⟶ Spec (CommRingCat.of (Polynomial k)) :=
@@ -96,10 +138,85 @@ def closedImmersion (a b c : k) (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) 
   coprod.desc (doublePointToProjectiveLine a)
     (coprod.desc (doublePointToProjectiveLine b) (doublePointToProjectiveLine c))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The morphism `T ⟶ P^1_k` is a closed immersion when `a, b, c` are pairwise distinct. -/
 theorem closedImmersion_isClosedImmersion [IsAlgClosed k] [CharP k 2]
     (a b c : k) (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
-    IsClosedImmersion (closedImmersion a b c hab hbc hca) := sorry
+    IsClosedImmersion (closedImmersion a b c hab hbc hca) := by
+  let q : Polynomial k →+* doublePointRing a × doublePointRing b × doublePointRing c :=
+    RingHom.prod (Ideal.Quotient.mk (doublePointIdeal a))
+      (RingHom.prod (Ideal.Quotient.mk (doublePointIdeal b))
+        (Ideal.Quotient.mk (doublePointIdeal c)))
+  have hq : Function.Surjective q := by
+    let v : Fin 3 → k := ![a, b, c]
+    have hv : Function.Injective v := by
+      intro i j hij
+      fin_cases i <;> fin_cases j <;> simp_all [v]
+    have hpair : Pairwise (fun i j : Fin 3 ↦
+        IsCoprime (doublePointIdeal (v i)) (doublePointIdeal (v j))) := by
+      intro i j hij
+      apply IsCoprime.pow
+      exact (Ideal.isCoprime_span_singleton_iff _ _).mpr
+        (Polynomial.pairwise_coprime_X_sub_C hv hij)
+    intro x
+    let y : (i : Fin 3) → Polynomial k ⧸ doublePointIdeal (v i) :=
+      Fin.cases x.1 (Fin.cases x.2.1 (Fin.cases x.2.2 (fun i ↦ Fin.elim0 i)))
+    obtain ⟨p, hp⟩ := Ideal.pi_quotient_surjective hpair y
+    refine ⟨p, ?_⟩
+    apply Prod.ext
+    · exact hp 0
+    · exact Prod.ext (hp 1) (hp 2)
+  let e : thickening a b c ⟶
+      Spec (CommRingCat.of (doublePointRing a × doublePointRing b × doublePointRing c)) :=
+    coprod.map (𝟙 (doublePoint a)) (coprodSpec (doublePointRing b) (doublePointRing c)) ≫
+      coprodSpec (doublePointRing a) (doublePointRing b × doublePointRing c)
+  haveI : IsIso e := by dsimp [e]; infer_instance
+  haveI : IsClosedImmersion (Spec.map (CommRingCat.ofHom q)) :=
+    IsClosedImmersion.spec_of_surjective _ hq
+  have he : e ≫ Spec.map (CommRingCat.ofHom q) =
+      coprod.desc (doublePointToAffineLine a)
+        (coprod.desc (doublePointToAffineLine b) (doublePointToAffineLine c)) := by
+    apply coprod.hom_ext
+    · simp [e, coprodSpec, doublePointToAffineLine, Category.assoc, ← Spec.map_comp, q]
+      congr 1
+    · simp only [e, Category.assoc, coprod.inr_map_assoc, coprod.inr_desc]
+      apply coprod.hom_ext
+      · simp [coprodSpec, doublePointToAffineLine, Category.assoc, ← Spec.map_comp, q]
+        congr 1
+      · simp [coprodSpec, doublePointToAffineLine, Category.assoc, ← Spec.map_comp, q]
+        congr 1
+  haveI : IsOpenImmersion (affineLineι (k := k)) := by
+    dsimp [affineLineι]
+    infer_instance
+  haveI : Mono (closedImmersion a b c hab hbc hca) := by
+    have hfactor : closedImmersion a b c hab hbc hca =
+        (e ≫ Spec.map (CommRingCat.ofHom q)) ≫ affineLineι := by
+      rw [he]
+      simp only [coprod.desc_comp, closedImmersion, doublePointToProjectiveLine]
+    rw [hfactor]
+    infer_instance
+  letI : IsSeparated (ProjectiveLine.toSpec k) := ProjectiveLine.toSpec_isSeparated k
+  have hfinite (d : k) : IsFinite (doublePointToProjectiveLine d) := by
+    letI : Module.Finite k (doublePointRing d) := by
+      letI : Module.Finite k (Polynomial k ⧸ Ideal.span {(X - C d) ^ 2}) :=
+        ((Polynomial.monic_X_sub_C d).pow 2).finite_quotient
+      apply Module.Finite.equiv (Ideal.quotientEquivAlgOfEq k
+        (show Ideal.span {(X - C d) ^ 2} = doublePointIdeal d by
+          rw [doublePointIdeal, Ideal.span_singleton_pow])).toLinearEquiv
+    haveI : IsFinite (doublePointToProjectiveLine d ≫ ProjectiveLine.toSpec k) := by
+      rw [doublePointToProjectiveLine, Category.assoc, affineLineι_toSpec,
+        doublePointToAffineLine, ← Spec.map_comp]
+      change IsFinite (Spec.map (CommRingCat.ofHom (algebraMap k (doublePointRing d))))
+      rw [IsFinite.SpecMap_iff]
+      exact RingHom.finite_algebraMap.mpr inferInstance
+    exact IsFinite.of_comp _ (ProjectiveLine.toSpec k)
+  letI := hfinite a
+  letI := hfinite b
+  letI := hfinite c
+  apply (IsClosedImmersion.iff_isFinite_and_mono _).mpr
+  refine ⟨?_, inferInstance⟩
+  dsimp [closedImmersion]
+  infer_instance
 
 attribute [instance] closedImmersion_isClosedImmersion
 
@@ -127,7 +244,8 @@ def rightInclusion [IsAlgClosed k] [CharP k 2] (a b c : k)
 theorem scheme_isPushout [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
     IsPushout (closedImmersion a b c hab hbc hca) (closedImmersion a b c hab hbc hca)
-      (leftInclusion a b c hab hbc hca) (rightInclusion a b c hab hbc hca) := sorry
+      (leftInclusion a b c hab hbc hca) (rightInclusion a b c hab hbc hca) := by
+  exact IsPushout.of_hasPushout _ _
 
 /-- The structure morphism of the pushout `X` to `Spec k`. -/
 def schemeToSpec [IsAlgClosed k] [CharP k 2] (a b c : k)
@@ -162,12 +280,43 @@ theorem mem_infinityPair [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) (x : scheme a b c hab hbc hca) :
     x ∈ infinityPair a b c hab hbc hca ↔
       x = (leftInclusion a b c hab hbc hca).base (ProjectiveLine.infinityPoint k) ∨
-        x = (rightInclusion a b c hab hbc hca).base (ProjectiveLine.infinityPoint k) := sorry
+        x = (rightInclusion a b c hab hbc hca).base (ProjectiveLine.infinityPoint k) := by
+  simp [infinityPair]
 
 /-- The two infinity points form a closed subset of `X`. -/
 theorem isClosed_infinityPair [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
-    IsClosed (infinityPair a b c hab hbc hca) := sorry
+    IsClosed (infinityPair a b c hab hbc hca) := by
+  letI : IsSeparated (ProjectiveLine.toSpec k) := ProjectiveLine.toSpec_isSeparated k
+  letI : IsClosedImmersion (ProjectiveLine.infinitySection k ≫ ProjectiveLine.toSpec k) := by
+    rw [ProjectiveLine.infinitySection_toSpec]
+    infer_instance
+  letI : IsClosedImmersion (ProjectiveLine.infinitySection k) :=
+    IsClosedImmersion.of_comp _ (ProjectiveLine.toSpec k)
+  have hInfinity : IsClosed ({ProjectiveLine.infinityPoint k} : Set (ProjectiveLine.scheme k)) := by
+    have h := (Scheme.Hom.isClosedEmbedding (ProjectiveLine.infinitySection k)).isClosedMap
+      {IsLocalRing.closedPoint k} isClosed_singleton
+    have hset : (ProjectiveLine.infinitySection k) '' {IsLocalRing.closedPoint k} =
+        ({ProjectiveLine.infinityPoint k} : Set (ProjectiveLine.scheme k)) := by
+      apply Set.ext
+      intro x
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        have hy' : y = IsLocalRing.closedPoint k := hy
+        subst y
+        rfl
+      · intro hx
+        exact ⟨IsLocalRing.closedPoint k, rfl, hx.symm⟩
+    exact hset ▸ h
+  letI : IsClosedImmersion (leftInclusion a b c hab hbc hca) := by
+    exact Scheme.Pushout.ClosedImmersion.instInlIsClosedImmersion
+      (closedImmersion a b c hab hbc hca) (closedImmersion a b c hab hbc hca)
+  letI : IsClosedImmersion (rightInclusion a b c hab hbc hca) := by
+    exact Scheme.Pushout.ClosedImmersion.instInrIsClosedImmersion
+      (closedImmersion a b c hab hbc hca) (closedImmersion a b c hab hbc hca)
+  simpa only [Set.image_singleton, Set.singleton_union, infinityPair] using
+    ((Scheme.Hom.isClosedEmbedding (leftInclusion a b c hab hbc hca)).isClosedMap _ hInfinity).union
+      ((Scheme.Hom.isClosedEmbedding (rightInclusion a b c hab hbc hca)).isClosedMap _ hInfinity)
 
 /-- The affine open `U ⊂ X` is the complement of the two infinity points, i.e. the image of
 `A^1_k ⨿ A^1_k`. -/
@@ -201,12 +350,28 @@ def affineChartRight [IsAlgClosed k] [CharP k 2] (a b c : k)
 /-- The left affine chart lands in the affine open `U`. -/
 theorem affineChartLeft_preimage_affineOpen [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
-    ⊤ ≤ affineChartLeft a b c hab hbc hca ⁻¹ᵁ affineOpen a b c hab hbc hca := sorry
+    ⊤ ≤ affineChartLeft a b c hab hbc hca ⁻¹ᵁ affineOpen a b c hab hbc hca := by
+  intro x hx
+  change (affineChartLeft a b c hab hbc hca).base x ∈
+    (affineOpen a b c hab hbc hca : Set (scheme a b c hab hbc hca))
+  rw [affineOpen_eq_range]
+  refine ⟨(coprod.inl : Spec (CommRingCat.of (Polynomial k)) ⟶ affineCoprod k).base x, ?_⟩
+  change ((coprod.inl : Spec (CommRingCat.of (Polynomial k)) ⟶ affineCoprod k) ≫ affineCoprodToScheme a b c hab hbc hca).base x = _
+  rw [affineCoprodToScheme, coprod.inl_desc]
+  rfl
 
 /-- The right affine chart lands in the affine open `U`. -/
 theorem affineChartRight_preimage_affineOpen [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
-    ⊤ ≤ affineChartRight a b c hab hbc hca ⁻¹ᵁ affineOpen a b c hab hbc hca := sorry
+    ⊤ ≤ affineChartRight a b c hab hbc hca ⁻¹ᵁ affineOpen a b c hab hbc hca := by
+  intro x hx
+  change (affineChartRight a b c hab hbc hca).base x ∈
+    (affineOpen a b c hab hbc hca : Set (scheme a b c hab hbc hca))
+  rw [affineOpen_eq_range]
+  refine ⟨(coprod.inr : Spec (CommRingCat.of (Polynomial k)) ⟶ affineCoprod k).base x, ?_⟩
+  change ((coprod.inr : Spec (CommRingCat.of (Polynomial k)) ⟶ affineCoprod k) ≫ affineCoprodToScheme a b c hab hbc hca).base x = _
+  rw [affineCoprodToScheme, coprod.inr_desc]
+  rfl
 
 /-- The left parallel arrow of the equalizer, reducing the first factor at `a, b, c`. -/
 def equalizerLeft (a b c : k) :
@@ -242,12 +407,70 @@ def sectionsToAffineCharts [IsAlgClosed k] [CharP k 2] (a b c : k)
           ((affineChartRight a b c hab hbc hca).appLE (affineOpen a b c hab hbc hca) ⊤
             (affineChartRight_preimage_affineOpen a b c hab hbc hca)))))
 
+/-- Equal morphisms on an affine overlap give equal maps on sections. -/
+private theorem section_comparison {X : Scheme.{u}} {R S : CommRingCat.{u}} (q : R ⟶ S)
+    (f g : Spec R ⟶ X) (h : Spec.map q ≫ f = Spec.map q ≫ g)
+    (U : X.Opens) (hf : ⊤ ≤ f ⁻¹ᵁ U) (hg : ⊤ ≤ g ⁻¹ᵁ U) :
+    f.appLE U ⊤ hf ≫ (Scheme.ΓSpecIso R).hom ≫ q =
+      g.appLE U ⊤ hg ≫ (Scheme.ΓSpecIso R).hom ≫ q := by
+  have happ {p r : Spec S ⟶ X} (hp : ⊤ ≤ p ⁻¹ᵁ U) (hr : ⊤ ≤ r ⁻¹ᵁ U)
+      (e : p = r) : p.appLE U ⊤ hp = r.appLE U ⊤ hr := by
+    subst r
+    rfl
+  simp only [← Scheme.ΓSpecIso_naturality, ← Category.assoc]
+  change (f.appLE U ⊤ hf ≫ (Spec.map q).appLE ⊤ ⊤ (by simp)) ≫
+      (Scheme.ΓSpecIso S).hom =
+    (g.appLE U ⊤ hg ≫ (Spec.map q).appLE ⊤ ⊤ (by simp)) ≫
+      (Scheme.ΓSpecIso S).hom
+  erw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact congrArg (fun t ↦ t ≫ (Scheme.ΓSpecIso S).hom) (happ _ _ h)
+
 /-- The two affine-chart restrictions equalize the parallel arrows `k[t] × k[t] ⇉ ∏ k[t]/(t - p)^2`. -/
 theorem sectionsToAffineCharts_equalizes [IsAlgClosed k] [CharP k 2] (a b c : k)
     (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
     sectionsToAffineCharts a b c hab hbc hca ≫ CommRingCat.ofHom (equalizerLeft a b c) =
       sectionsToAffineCharts a b c hab hbc hca ≫
-        CommRingCat.ofHom (equalizerRight a b c) := sorry
+        CommRingCat.ofHom (equalizerRight a b c) := by
+  have H : closedImmersion a b c hab hbc hca ≫ leftInclusion a b c hab hbc hca =
+      closedImmersion a b c hab hbc hca ≫ rightInclusion a b c hab hbc hca :=
+    pushout.condition
+  have ha : doublePointToAffineLine a ≫ affineChartLeft a b c hab hbc hca =
+      doublePointToAffineLine a ≫ affineChartRight a b c hab hbc hca := by
+    have h := congrArg (fun f : thickening a b c ⟶ scheme a b c hab hbc hca ↦
+      (coprod.inl : doublePoint a ⟶ thickening a b c) ≫ f) H
+    dsimp only [thickening, closedImmersion] at h
+    simpa only [coprod.inl_desc_assoc, doublePointToProjectiveLine,
+      affineChartLeft, affineChartRight, Category.assoc] using h
+  have hb : doublePointToAffineLine b ≫ affineChartLeft a b c hab hbc hca =
+      doublePointToAffineLine b ≫ affineChartRight a b c hab hbc hca := by
+    have h := congrArg (fun f : thickening a b c ⟶ scheme a b c hab hbc hca ↦
+      (coprod.inl : doublePoint b ⟶ doublePoint b ⨿ doublePoint c) ≫ coprod.inr ≫ f) H
+    dsimp only [thickening, closedImmersion] at h
+    simpa only [coprod.inr_desc_assoc, coprod.inl_desc_assoc,
+      doublePointToProjectiveLine, affineChartLeft, affineChartRight, Category.assoc] using h
+  have hc : doublePointToAffineLine c ≫ affineChartLeft a b c hab hbc hca =
+      doublePointToAffineLine c ≫ affineChartRight a b c hab hbc hca := by
+    have h := congrArg (fun f : thickening a b c ⟶ scheme a b c hab hbc hca ↦
+      (coprod.inr : doublePoint c ⟶ doublePoint b ⨿ doublePoint c) ≫ coprod.inr ≫ f) H
+    dsimp only [thickening, closedImmersion] at h
+    simpa only [coprod.inr_desc_assoc, doublePointToProjectiveLine,
+      affineChartLeft, affineChartRight, Category.assoc] using h
+  have hsections (d : k)
+      (hd : doublePointToAffineLine d ≫ affineChartLeft a b c hab hbc hca =
+        doublePointToAffineLine d ≫ affineChartRight a b c hab hbc hca) :=
+    section_comparison (CommRingCat.ofHom (Ideal.Quotient.mk (doublePointIdeal d)))
+      (affineChartLeft a b c hab hbc hca) (affineChartRight a b c hab hbc hca) hd
+      (affineOpen a b c hab hbc hca)
+      (affineChartLeft_preimage_affineOpen a b c hab hbc hca)
+      (affineChartRight_preimage_affineOpen a b c hab hbc hca)
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  apply Prod.ext
+  · exact ConcreteCategory.congr_hom (hsections a ha) x
+  · apply Prod.ext
+    · exact ConcreteCategory.congr_hom (hsections b hb) x
+    · exact ConcreteCategory.congr_hom (hsections c hc) x
 
 /-- The square of the principal ideal generated by `X - C (algebraMap k (DualNumber k) a)` in `Polynomial (DualNumber k)`. -/
 def doublePointIdealDualNumber (a : k) : Ideal (Polynomial (DualNumber k)) :=
@@ -296,7 +519,22 @@ theorem translation_comp_mk_eq_zero [CharP k 2] (a : k) :
     ∀ p : Polynomial (DualNumber k), p ∈ doublePointIdealDualNumber a →
       ((Ideal.Quotient.mk (doublePointIdealDualNumber a)).comp
           (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom.toRingHom)
-        p = 0 := sorry
+        p = 0 := by
+  intro p hp
+  rw [doublePointIdealDualNumber, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton'] at hp
+  obtain ⟨g, rfl⟩ := hp
+  change Ideal.Quotient.mk _ ((Polynomial.algEquivAevalXAddC
+    (ε : DualNumber k)) (g * (X - C (algebraMap k (DualNumber k) a)) ^ 2)) = 0
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  have hs : (X + C (ε : DualNumber k) - C (algebraMap k (DualNumber k) a)) ^ 2 =
+      (X - C (algebraMap k (DualNumber k) a)) ^ 2 := by
+    rw [add_sub_right_comm, CharTwo.add_sq, ← map_pow, DualNumber.eps_pow_two,
+      map_zero, add_zero]
+  simp only [map_mul, map_pow, map_sub, Polynomial.algEquivAevalXAddC_apply,
+    aeval_X, aeval_C, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  rw [hs, doublePointIdealDualNumber, Ideal.span_singleton_pow]
+  exact Ideal.mem_span_singleton'.mpr ⟨_, rfl⟩
 
 /-- The automorphism of one fat-point ring induced by `t ↦ t + ε`. -/
 def quotientTranslation [CharP k 2] (a : k) :
@@ -310,7 +548,8 @@ def quotientTranslation [CharP k 2] (a : k) :
 theorem quotientTranslation_comp_mk [CharP k 2] (a : k) :
     (quotientTranslation a).comp (Ideal.Quotient.mk (doublePointIdealDualNumber a)) =
       (Ideal.Quotient.mk (doublePointIdealDualNumber a)).comp
-        (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom.toRingHom := sorry
+        (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom.toRingHom := by
+  rfl
 
 /-- The product of the three descended translations on the fat-point rings. -/
 def quotientTranslationProd [CharP k 2] (a b c : k) :
@@ -328,13 +567,17 @@ def equalizerDualNumber (a b c : k) :
 theorem mem_equalizerDualNumber (a b c : k)
     {x : Polynomial (DualNumber k) × Polynomial (DualNumber k)} :
     x ∈ equalizerDualNumber a b c ↔
-      equalizerLeftDualNumber a b c x = equalizerRightDualNumber a b c x := sorry
+      equalizerLeftDualNumber a b c x = equalizerRightDualNumber a b c x := by
+  rfl
 
 /-- In characteristic `2`, translation preserves the dual-number equalizer. -/
 theorem translationProd_mem_equalizerDualNumber [CharP k 2] (a b c : k)
     {x : Polynomial (DualNumber k) × Polynomial (DualNumber k)}
     (hx : x ∈ equalizerDualNumber a b c) :
-    translationProd x ∈ equalizerDualNumber a b c := sorry
+    translationProd x ∈ equalizerDualNumber a b c := by
+  change equalizerLeftDualNumber a b c (translationProd x) =
+    equalizerRightDualNumber a b c (translationProd x)
+  exact congrArg (quotientTranslationProd a b c) hx
 
 /-- The endomorphism of the dual-number equalizer induced by `t ↦ t + ε`. -/
 def translationEqualizer [CharP k 2] (a b c : k) :
@@ -346,7 +589,8 @@ def translationEqualizer [CharP k 2] (a b c : k) :
 /-- The induced equalizer map is restriction of `translationProd`. -/
 theorem translationEqualizer_subtype [CharP k 2] (a b c : k) :
     (equalizerDualNumber a b c).subtype.comp (translationEqualizer a b c) =
-      translationProd.toRingHom.comp (equalizerDualNumber a b c).subtype := sorry
+      translationProd.toRingHom.comp (equalizerDualNumber a b c).subtype := by
+  rfl
 
 /-- Base change of the affine line from `k` to `DualNumber k`. -/
 def polynomialBaseChange :
@@ -383,7 +627,14 @@ theorem affineChartLeftDualNumber_comm [IsAlgClosed k] [CharP k 2] (a b c : k)
     (polynomialBaseChange ≫ affineChartLeft a b c hab hbc hca) ≫
         schemeToSpec a b c hab hbc hca =
       Spec.map (CommRingCat.ofHom (algebraMap (DualNumber k) (Polynomial (DualNumber k)))) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k (DualNumber k))) := sorry
+        Spec.map (CommRingCat.ofHom (algebraMap k (DualNumber k))) := by
+  dsimp only [affineChartLeft, schemeToSpec, leftInclusion, scheme]
+  simp only [Category.assoc, pushout.inl_desc]
+  rw [affineLineι_toSpec]
+  simp only [polynomialBaseChange, ← Spec.map_comp]
+  congr 1
+  ext r : 2
+  simp
 
 /-- The right affine chart over `DualNumber k` commutes with the two projections of the
 base-change pullback. -/
@@ -392,7 +643,14 @@ theorem affineChartRightDualNumber_comm [IsAlgClosed k] [CharP k 2] (a b c : k)
     (polynomialBaseChange ≫ affineChartRight a b c hab hbc hca) ≫
         schemeToSpec a b c hab hbc hca =
       Spec.map (CommRingCat.ofHom (algebraMap (DualNumber k) (Polynomial (DualNumber k)))) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k (DualNumber k))) := sorry
+        Spec.map (CommRingCat.ofHom (algebraMap k (DualNumber k))) := by
+  dsimp only [affineChartRight, schemeToSpec, rightInclusion, scheme]
+  simp only [Category.assoc, pushout.inr_desc]
+  rw [affineLineι_toSpec]
+  simp only [polynomialBaseChange, ← Spec.map_comp]
+  congr 1
+  ext r : 2
+  simp
 
 /-- The left affine chart of `X` after base change to the dual numbers. -/
 def affineChartLeftDualNumber [IsAlgClosed k] [CharP k 2] (a b c : k)
@@ -446,38 +704,75 @@ theorem autRestriction_not_surjective [IsAlgClosed k] [CharP k 2] (a b c : k)
 /-- Dual-number translation is not the identity on the polynomial ring. -/
 theorem translation_ne_id [CharP k 2] :
     (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom ≠
-      AlgHom.id (DualNumber k) (Polynomial (DualNumber k)) := sorry
+      AlgHom.id (DualNumber k) (Polynomial (DualNumber k)) := by
+  intro h
+  have hX := DFunLike.congr_fun h X
+  have hε : (ε : DualNumber k) = 0 := by
+    simpa [Polynomial.algEquivAevalXAddC_apply] using hX
+  have := congrArg TrivSqZeroExt.snd hε
+  simpa using this
 
 /-- Dual-number translation is an involution in characteristic two. -/
 theorem translation_comp_self [CharP k 2] :
     (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom.comp
         (Polynomial.algEquivAevalXAddC (ε : DualNumber k)).toAlgHom =
-      AlgHom.id (DualNumber k) (Polynomial (DualNumber k)) := sorry
+      AlgHom.id (DualNumber k) (Polynomial (DualNumber k)) := by
+  apply Polynomial.algHom_ext
+  simp [Polynomial.algEquivAevalXAddC_apply, CharTwo.add_self_eq_zero, add_assoc]
 
 /-- Simultaneous translation on the three double-point coordinate rings is an involution. -/
 theorem quotientTranslationProd_comp_self [CharP k 2] (a b c : k) :
     (quotientTranslationProd a b c).comp (quotientTranslationProd a b c) =
       RingHom.id (doublePointRingDualNumber a × doublePointRingDualNumber b ×
-        doublePointRingDualNumber c) := sorry
+        doublePointRingDualNumber c) := by
+  have h (d : k) : (quotientTranslation d).comp (quotientTranslation d) =
+      RingHom.id (doublePointRingDualNumber d) := by
+    apply Ideal.Quotient.ringHom_ext
+    apply RingHom.ext
+    intro p
+    change Ideal.Quotient.mk _ ((Polynomial.algEquivAevalXAddC
+      (ε : DualNumber k)) ((Polynomial.algEquivAevalXAddC (ε : DualNumber k)) p)) =
+        Ideal.Quotient.mk _ p
+    exact congrArg (Ideal.Quotient.mk _) (DFunLike.congr_fun
+      (translation_comp_self (k := k)) p)
+  ext x <;> exact DFunLike.congr_fun (h _) _
 
 /-- Simultaneous translation commutes with restriction from the first affine branch. -/
 theorem equalizerLeftDualNumber_comp_translationProd [CharP k 2] (a b c : k) :
     (equalizerLeftDualNumber a b c).comp translationProd.toRingHom =
-      (quotientTranslationProd a b c).comp (equalizerLeftDualNumber a b c) := sorry
+      (quotientTranslationProd a b c).comp (equalizerLeftDualNumber a b c) := by
+  ext x <;> rfl
 
 /-- Simultaneous translation commutes with restriction from the second affine branch. -/
 theorem equalizerRightDualNumber_comp_translationProd [CharP k 2] (a b c : k) :
     (equalizerRightDualNumber a b c).comp translationProd.toRingHom =
-      (quotientTranslationProd a b c).comp (equalizerRightDualNumber a b c) := sorry
+      (quotientTranslationProd a b c).comp (equalizerRightDualNumber a b c) := by
+  ext x <;> rfl
 
 /-- Translation restricted to the equalizer ring is an involution. -/
 theorem translationEqualizer_comp_self [CharP k 2] (a b c : k) :
     (translationEqualizer a b c).comp (translationEqualizer a b c) =
-      RingHom.id (equalizerDualNumber a b c) := sorry
+      RingHom.id (equalizerDualNumber a b c) := by
+  apply RingHom.ext
+  intro x
+  apply Subtype.ext
+  change translationProd (translationProd x.val) = x.val
+  apply Prod.ext
+  · exact DFunLike.congr_fun (translation_comp_self (k := k)) x.val.1
+  · exact DFunLike.congr_fun (translation_comp_self (k := k)) x.val.2
 
 /-- Translation restricted to the equalizer ring is not the identity. -/
 theorem translationEqualizer_ne_id [CharP k 2] (a b c : k) :
-    translationEqualizer a b c ≠ RingHom.id (equalizerDualNumber a b c) := sorry
+    translationEqualizer a b c ≠ RingHom.id (equalizerDualNumber a b c) := by
+  intro h
+  let x : equalizerDualNumber a b c := ⟨(X, X), rfl⟩
+  have hx := congrArg (fun f : equalizerDualNumber a b c →+* equalizerDualNumber a b c ↦
+    (f x).val.1) h
+  change (Polynomial.algEquivAevalXAddC (ε : DualNumber k)) X = X at hx
+  have hε : (ε : DualNumber k) = 0 := by
+    simpa [Polynomial.algEquivAevalXAddC_apply] using hx
+  have := congrArg TrivSqZeroExt.snd hε
+  simpa using this
 
 /-- The automorphisms of the curve glued along three double points are represented by a
 non-reduced scheme carrying a universal automorphism family. -/

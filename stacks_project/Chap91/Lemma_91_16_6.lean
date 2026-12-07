@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.MapObstruction
@@ -47,8 +41,8 @@ whose kernel is an ideal sheaf `ℐ` of square zero. Let `K, L` be objects of `D
 `K₀ = K ⊗ᴸ 𝒪₀` and `L₀ = L ⊗ᴸ 𝒪₀` in `D⁻(𝒪₀)`. Given `α₀ : K₀ ⟶ L₀` in `D(𝒪₀)` there is a
 canonical element `o(α₀)` in `Ext⁽1⁾(K₀, L₀ ⊗ᴸ ℐ)` whose vanishing is necessary and sufficient
 for the existence of a map `α : K ⟶ L` in `D(𝒪)` with `α₀ = α ⊗ᴸ id`. The class `o(α₀)` is
-`mapObstruction π h_sq α₀`, and `α ⊗ᴸ id` is `(tensorO0 π).map α`. -/
-@[stacks 0DIY] #check (RingedSite.Hom.ModuleDerived.mapObstruction_eq_zero_iff :
+`Canonical.mapObstruction π h_sq α₀`, and `α ⊗ᴸ id` is `(tensorO0 π).map α`. -/
+@[stacks 0DIY] #check (RingedSite.Hom.ModuleDerived.Canonical.mapObstruction_eq_zero_iff :
   ∀ {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
     [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
     [UnivLE.{max u v, w}]
@@ -82,20 +76,13 @@ for the existence of a map `α : K ⟶ L` in `D(𝒪)` with `α₀ = α ⊗ᴸ i
     [KFlat.TensorDescends 𝒪₀]
     [KFlat.IsLocalization 𝒪₀]
     [Tensor.Has 𝒪₀]
-    [(tensorO0 π).OplaxMonoidal]
     [(pushforwardO0 π).CommShift ℤ]
     [∀ (L : ModuleDerived.{w, u, v, w}
         (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
-    [∀ (L : ModuleDerived.{w, u, v, w}
-        (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
-        (M : ModuleDerived.{w, u, v, w}
-          (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)),
-      IsIso ((moduleDerivedAdjunction.{w} (sameSiteHom π)).projectionFormulaMate L M)]
-    [IsIso (pushforwardSingleUnit π (unitModule J 𝒪₀))]
     {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
       {a b : ℤ} [K.IsLE a] [L.IsLE b]
       (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L),
-      mapObstruction π h_sq α₀ = 0 ↔
+      Canonical.mapObstruction π h_sq α₀ = 0 ↔
         ∃ α : K ⟶ L, (tensorO0 π).map α = α₀)
 
 end RingedSite.Hom.ModuleDerived

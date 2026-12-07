@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
@@ -57,16 +51,24 @@ namespace Implementation
 
 /-- Identity components are left identities in the homotopy `1`-category. -/
 private theorem id_comp {X Y : Obj B} (f : Hom X Y) :
-    comp (id X) f = f := sorry
+    comp (id X) f = f := by
+  refine Quotient.inductionOn f (fun f ↦ ?_)
+  exact Quotient.sound (CategoryTheory.Zigzag.of_hom (λ_ f).hom)
 
 /-- Identity components are right identities in the homotopy `1`-category. -/
 private theorem comp_id {X Y : Obj B} (f : Hom X Y) :
-    comp f (id Y) = f := sorry
+    comp f (id Y) = f := by
+  refine Quotient.inductionOn f (fun f ↦ ?_)
+  exact Quotient.sound (CategoryTheory.Zigzag.of_hom (ρ_ f).hom)
 
 /-- Composition of components is associative in the homotopy `1`-category. -/
 private theorem assoc
     {W X Y Z : Obj B} (f : Hom W X) (g : Hom X Y) (h : Hom Y Z) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  refine Quotient.inductionOn f (fun f ↦ ?_)
+  refine Quotient.inductionOn g (fun g ↦ ?_)
+  refine Quotient.inductionOn h (fun h ↦ ?_)
+  exact Quotient.sound (CategoryTheory.Zigzag.of_hom (α_ f g h).hom)
 
 end Implementation
 
@@ -112,7 +114,8 @@ by
 
 /-- Rewrapping the underlying object of a homotopy-category object recovers that object. -/
 @[simp]
-theorem mk_as (X : HomotopyCategory B) : HomotopyCategory.mk X.as = X := sorry
+theorem mk_as (X : HomotopyCategory B) : HomotopyCategory.mk X.as = X := by
+  rfl
 
 /-- The morphism of the homotopy `1`-category represented by a `1`-morphism of `B`. -/
 @[stacks 04SC "represented morphism in the homotopy category"]
@@ -124,29 +127,36 @@ namespace mkHom
 
 /-- Equality of represented morphisms is exactly zigzag-connectedness in the hom-category. -/
 theorem eq_iff_zigzag {X Y : B} {f g : X ⟶ Y} :
-    mkHom f = mkHom g ↔ Zigzag f g := sorry
+    mkHom f = mkHom g ↔ Zigzag f g := by
+  exact Quotient.eq
 
 /-- Zigzag-connected `1`-morphisms represent the same homotopy-category morphism. -/
 theorem eq_of_zigzag {X Y : B} {f g : X ⟶ Y} (h : Zigzag f g) :
-    mkHom f = mkHom g := sorry
+    mkHom f = mkHom g := by
+  exact Quotient.sound h
 
 /-- A `2`-morphism identifies its source and target in the homotopy `1`-category. -/
 theorem eq_of_hom {X Y : B} {f g : X ⟶ Y} (eta : f ⟶ g) :
-    mkHom f = mkHom g := sorry
+    mkHom f = mkHom g := by
+  exact eq_of_zigzag (CategoryTheory.Zigzag.of_hom eta)
 
 /-- The class represented by an identity is the identity class. -/
 @[simp]
-theorem id (X : B) : mkHom (𝟙 X) = 𝟙 (HomotopyCategory.mk X) := sorry
+theorem id (X : B) : mkHom (𝟙 X) = 𝟙 (HomotopyCategory.mk X) := by
+  rfl
 
 /-- Taking the represented class preserves horizontal composition. -/
 @[simp]
 theorem comp {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    mkHom (f ≫ g) = mkHom f ≫ mkHom g := sorry
+    mkHom (f ≫ g) = mkHom f ≫ mkHom g := by
+  rfl
 
 /-- Every morphism of the homotopy category has a representative in the corresponding
 hom-category of the bicategory. -/
 theorem surjective (X Y : HomotopyCategory B) :
-    Function.Surjective (fun f : X.as ⟶ Y.as ↦ (mkHom f : X ⟶ Y)) := sorry
+    Function.Surjective (fun f : X.as ⟶ Y.as ↦ (mkHom f : X ⟶ Y)) := by
+  intro f
+  exact Quotient.exists_rep f
 
 /-- To prove a property of homotopy-category morphisms, it suffices to prove it on represented
 `1`-morphisms. -/
@@ -155,7 +165,9 @@ theorem induction
     {motive : ∀ {X Y : HomotopyCategory B}, (X ⟶ Y) → Prop}
     {X Y : HomotopyCategory B} (f : X ⟶ Y)
     (mk : ∀ {A A' : B} (g : A ⟶ A'), motive (mkHom g)) :
-    motive f := sorry
+    motive f := by
+  obtain ⟨g, rfl⟩ := surjective X Y f
+  exact mk g
 
 end mkHom
 

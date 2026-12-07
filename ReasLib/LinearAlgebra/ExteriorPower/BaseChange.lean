@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.LinearAlgebra.ExteriorAlgebra.BaseChange
@@ -81,6 +75,108 @@ noncomputable def baseChangeInv (p : ℕ) :
     (((TensorProduct.isBaseChange R M S).exteriorAlgebraEquiv).symm.toLinearMap.comp
       (Submodule.subtype (⋀[S]^p (S ⊗[R] M))))
 
+/-- The forward exterior-power map on pure generators, proved from its alternating
+universal property rather than from a scalar-restriction comparison theorem. -/
+theorem baseChangeHom_tmul_ιMulti (p : ℕ) (scalar : S) (vectors : Fin p → M) :
+    baseChangeHom R S M p (scalar ⊗ₜ[R] ιMulti R p vectors) =
+      scalar • ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index) := by
+  let originalModule : Module S (⋀[S]^p (S ⊗[R] M)) := inferInstance
+  let restrictedModule : Module R (RestrictScalars R S (⋀[S]^p (S ⊗[R] M))) :=
+    @RestrictScalars.module R S (⋀[S]^p (S ⊗[R] M)) _ _ _ _ originalModule
+  letI := @RestrictScalars.moduleOrig R S (⋀[S]^p (S ⊗[R] M)) _ _ originalModule
+  change scalar • (restrictScalarsMap (R := R) (S := S) p
+    (TensorProduct.mk R S M 1) (ιMulti R p vectors)) = _
+  congr 1
+  dsimp only [restrictScalarsMap]
+  exact @alternatingMapLinearEquiv_apply_ιMulti R _ p M
+    (RestrictScalars R S (⋀[S]^p (S ⊗[R] M))) _ _ _ restrictedModule _ vectors
+
+/-- The full exterior-algebra comparison on a homogeneous pure tensor. -/
+theorem exteriorAlgebraEquiv_tmul_ιMulti (p : ℕ) (scalar : S) (vectors : Fin p → M) :
+    (TensorProduct.isBaseChange R M S).exteriorAlgebraEquiv
+        (scalar ⊗ₜ[R] ExteriorAlgebra.ιMulti R p vectors) =
+      scalar • ExteriorAlgebra.ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index) := by
+  induction p generalizing scalar with
+  | zero =>
+    simp only [ExteriorAlgebra.ιMulti_zero_apply]
+    have h : scalar ⊗ₜ[R] (1 : ExteriorAlgebra R M) =
+        scalar • (1 : S ⊗[R] ExteriorAlgebra R M) := by
+      simp [Algebra.TensorProduct.one_def, TensorProduct.smul_tmul', smul_eq_mul]
+    rw [h, map_smul, map_one]
+  | succ p ih =>
+    rw [ExteriorAlgebra.ιMulti_succ_apply]
+    have ht : scalar ⊗ₜ[R]
+        (ExteriorAlgebra.ι R (vectors 0) * ExteriorAlgebra.ιMulti R p (Matrix.vecTail vectors)) =
+        (scalar ⊗ₜ[R] ExteriorAlgebra.ι R (vectors 0)) *
+          (1 ⊗ₜ[R] ExteriorAlgebra.ιMulti R p (Matrix.vecTail vectors)) := by
+      simp [Algebra.TensorProduct.tmul_mul_tmul]
+    rw [ht, map_mul, IsBaseChange.exteriorAlgebraEquiv_tmul_ι, ih]
+    simp [ExteriorAlgebra.ιMulti_succ_apply, Matrix.vecTail, Function.comp_def]
+
+/-- The specified inverse on homogeneous generators whose entries are pure tensors. -/
+theorem baseChangeInv_ιMulti (p : ℕ) (scalars : Fin p → S) (vectors : Fin p → M) :
+    baseChangeInv R S M p
+        (ιMulti S p (fun index ↦ scalars index ⊗ₜ[R] vectors index)) =
+      (∏ index, scalars index) ⊗ₜ[R] ιMulti R p vectors := by
+  have h : (TensorProduct.isBaseChange R M S).exteriorAlgebraEquiv.symm
+      (ExteriorAlgebra.ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index)) =
+        1 ⊗ₜ[R] ExteriorAlgebra.ιMulti R p vectors := by
+    apply (TensorProduct.isBaseChange R M S).exteriorAlgebraEquiv.injective
+    simp [exteriorAlgebraEquiv_tmul_ιMulti]
+  have hpure : (fun index ↦ scalars index ⊗ₜ[R] vectors index) =
+      (fun index ↦ scalars index • (1 ⊗ₜ[R] vectors index)) := by
+    funext index
+    simp [TensorProduct.smul_tmul']
+  rw [hpure, AlternatingMap.map_smul_univ, map_smul]
+  change (∏ index, scalars index) •
+    ((degreeProjection R M p).baseChange S)
+      ((TensorProduct.isBaseChange R M S).exteriorAlgebraEquiv.symm
+        (ExteriorAlgebra.ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index))) = _
+  rw [h, LinearMap.baseChange_tmul, degreeProjection_ιMulti]
+  simp [TensorProduct.smul_tmul']
+
+/-- The two specified maps are inverse on the scalar-extension source. -/
+theorem baseChangeInv_comp_baseChangeHom (p : ℕ) :
+    (baseChangeInv R S M p).comp (baseChangeHom R S M p) = LinearMap.id := by
+  apply TensorProduct.AlgebraTensorModule.curry_injective
+  apply LinearMap.ext
+  intro scalar
+  apply exteriorPower.linearMap_ext
+  ext vectors
+  change baseChangeInv R S M p
+    (baseChangeHom R S M p (scalar ⊗ₜ[R] ιMulti R p vectors)) = _
+  rw [baseChangeHom_tmul_ιMulti, map_smul]
+  rw [baseChangeInv_ιMulti R S M p (fun _ ↦ 1) vectors]
+  simp [TensorProduct.smul_tmul']
+
+/-- The two specified maps are inverse on the target exterior power. -/
+theorem baseChangeHom_comp_baseChangeInv (p : ℕ) :
+    (baseChangeHom R S M p).comp (baseChangeInv R S M p) = LinearMap.id := by
+  classical
+  have hspan : Submodule.span S (Set.range (TensorProduct.mk R S M 1)) = ⊤ := by
+    apply top_le_iff.mp
+    intro x hx
+    clear hx
+    induction x using TensorProduct.induction_on with
+    | zero => exact Submodule.zero_mem _
+    | tmul scalar m =>
+      simpa only [TensorProduct.mk_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using
+        Submodule.smul_mem (Submodule.span S (Set.range (TensorProduct.mk R S M 1))) scalar
+          (Submodule.subset_span (Set.mem_range_self m))
+    | add x y hx hy => exact Submodule.add_mem _ hx hy
+  apply LinearMap.ext_on (ιMulti_span_of_span S p (S ⊗[R] M) hspan)
+  rintro _ ⟨vectors, hvectors, rfl⟩
+  have hv : ∀ i, ∃ m : M, (1 ⊗ₜ[R] m : S ⊗[R] M) = vectors i := by
+    intro i
+    exact hvectors (Set.mem_range_self i)
+  choose m hm using hv
+  have hvec : vectors = fun i ↦ 1 ⊗ₜ[R] m i := funext fun i ↦ (hm i).symm
+  subst vectors
+  change baseChangeHom R S M p
+    (baseChangeInv R S M p (ιMulti S p (fun i ↦ 1 ⊗ₜ[R] m i))) = _
+  rw [baseChangeInv_ιMulti R S M p (fun _ ↦ 1) m, baseChangeHom_tmul_ιMulti]
+  simp
+
 /-- Exterior powers commute with arbitrary scalar extension, with both maps
 specified independently of the inverse laws. -/
 noncomputable def baseChangeEquiv (p : ℕ) :
@@ -89,21 +185,21 @@ noncomputable def baseChangeEquiv (p : ℕ) :
   invFun := baseChangeInv R S M p
   map_add' := (baseChangeHom R S M p).map_add
   map_smul' := (baseChangeHom R S M p).map_smul
-  left_inv := by sorry
-  right_inv := by sorry
+  left_inv := fun x ↦ LinearMap.congr_fun (baseChangeInv_comp_baseChangeHom R S M p) x
+  right_inv := fun x ↦ LinearMap.congr_fun (baseChangeHom_comp_baseChangeInv R S M p) x
 
 /-- The forward comparison on exterior generators. -/
 theorem baseChangeEquiv_tmul_ιMulti (p : ℕ) (scalar : S) (vectors : Fin p → M) :
     baseChangeEquiv R S M p (scalar ⊗ₜ[R] ιMulti R p vectors) =
-      scalar • ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index) := by
-  sorry
+      scalar • ιMulti S p (fun index ↦ 1 ⊗ₜ[R] vectors index) :=
+  baseChangeHom_tmul_ιMulti R S M p scalar vectors
 
 /-- The inverse comparison on exterior generators with pure-tensor entries. -/
 theorem baseChangeEquiv_symm_ιMulti (p : ℕ) (scalars : Fin p → S)
     (vectors : Fin p → M) :
     (baseChangeEquiv R S M p).symm
         (ιMulti S p (fun index ↦ scalars index ⊗ₜ[R] vectors index)) =
-      (∏ index, scalars index) ⊗ₜ[R] ιMulti R p vectors := by
-  sorry
+      (∏ index, scalars index) ⊗ₜ[R] ιMulti R p vectors :=
+  baseChangeInv_ιMulti R S M p scalars vectors
 
 end exteriorPower

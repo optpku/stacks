@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Modification.Cohomology
@@ -16,14 +10,14 @@ open AlgebraicGeometry CategoryTheory
 universe u
 
 /- Lemma 54.8.1 (1): the first structure-sheaf cohomology groups fit into the
-short exact sequence given by the first higher direct image. -/
+short exact sequence with canonical pullback and Leray edge maps. -/
 @[stacks 0AXF]
 #check (AlgebraicGeometry.IsModification.structureSheafH1_shortExact :
   ∀ (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [_root_.IsNormalRing A],
     ringKrullDim A = 2 → ∀ {X' X : Scheme.{u}}
       (f' : X' ⟶ Spec (.of A)) (f : X ⟶ Spec (.of A))
       [IsModification f'] [IsModification f] (g : X' ⟶ X),
-      CommSq g f' f (𝟙 (Spec (.of A))) → X.isNormal →
+      ∀ (sq : CommSq g f' f (𝟙 (Spec (.of A)))), X.isNormal →
       ∃ (i : Scheme.Hom.cohomology f (SheafOfModules.unit X.ringCatSheaf) 1 ⟶
           Scheme.Hom.cohomology f' (SheafOfModules.unit X'.ringCatSheaf) 1)
         (p : Scheme.Hom.cohomology f' (SheafOfModules.unit X'.ringCatSheaf) 1 ⟶
@@ -31,7 +25,35 @@ short exact sequence given by the first higher direct image. -/
             (RingedSpace.Hom.higherDirectImageModule g.toShHom
               (SheafOfModules.unit X'.ringCatSheaf) 1) 0)
         (zero : i ≫ p = 0),
-        (ShortComplex.mk i p zero).ShortExact)
+        (ShortComplex.mk i p zero).ShortExact ∧
+          (∀ ξ, i.hom ξ =
+            (eqToHom (congrArg
+              (fun k : X' ⟶ Spec (.of A) =>
+                Scheme.Hom.cohomology k (SheafOfModules.unit X'.ringCatSheaf) 1)
+              (show g ≫ f = f' from by simpa using sq.w))).hom
+              (((Scheme.Hom.cohomologyFunctor (g ≫ f) 1).map
+                (SheafOfModules.pullbackObjUnitToUnit g.toRingCatSheafHom)).hom
+                (Scheme.Hom.cohomologyPullback f g
+                  (SheafOfModules.unit X.ringCatSheaf) 1 ξ))) ∧
+          (let F := SheafOfModules.forget X'.ringCatSheaf
+           let E := PresheafOfModules.evaluation X'.ringCatSheaf.obj (Opposite.op ⊤)
+           let H := (F.rightDerived 1).obj (SheafOfModules.unit X'.ringCatSheaf)
+           let P := (PresheafOfModules.pushforward g.toRingCatSheafHom.hom).obj H
+           let η := (PresheafOfModules.sheafificationAdjunction
+             (𝟙 X.ringCatSheaf.obj)).unit.app P
+           let c := (RingedSite.Hom.HigherDirectImage.Presheaf.objIso
+             (RingedSpace.opensRingedSiteHom g.toShHom)
+             (SheafOfModules.unit X'.ringCatSheaf) 1).hom
+           let R₁ := RingedSpace.Hom.higherDirectImageModule g.toShHom
+             (SheafOfModules.unit X'.ringCatSheaf) 1
+           ∀ ξ,
+             ((Functor.rightDerivedZeroIsoSelf
+               (RingedSpace.moduleSectionsEvaluationFunctor X.toRingedSpace ⊤)).hom.app R₁).hom (p.hom ξ) =
+               (c.val.app (Opposite.op ⊤)).hom
+                 ((η.app (Opposite.op ⊤)).hom
+                   ((H.presheaf.map (homOfLE le_top).op).hom
+                     ((Functor.RightDerived.postcompObjIso F E 1
+                       (SheafOfModules.unit X'.ringCatSheaf)).hom.hom ξ)))))
 
 /- Lemma 54.8.1 (2): the support of the first higher direct image has dimension at most zero. -/
 @[stacks 0AXF]

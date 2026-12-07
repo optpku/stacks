@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.AffineOver.Quasicoherent
@@ -186,17 +180,11 @@ theorem affineOverDerivedRestriction_comparison (S : Scheme.{u})
         (affineOverChaoticStructureSheaf S)
         ((smallAffineZariskiToAffineOver S).map f)).app K) := sorry
 
-/-- Derived restriction takes comparison-quasi-coherent objects on all affine schemes over `S`
-to comparison-quasi-coherent objects on affine opens. -/
+/-- Derived restriction preserves comparison quasi-coherence and `u`-small cohomology
+sections from all affine schemes over `S` to affine opens. -/
 theorem affineOverRestriction_mapsTo (S : Scheme.{u}) :
-    ∀ K : RingedSite.Hom.ModuleDerived.{u + 1}
-        (RingedSite.ofCommRingSheaf (⊥ : GrothendieckTopology S.AffineOver)
-          (affineOverChaoticStructureSheaf S)),
-      CategoryTheory.ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
-          (affineOverChaoticStructureSheaf S) K →
-        CategoryTheory.ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
-          (affineChaoticStructureSheaf S)
-          ((affineOverDerivedRestriction S).obj K) := sorry
+    affineOverQCProperty S ≤
+      (affineQCProperty S).inverseImage (affineOverDerivedRestriction S) := sorry
 
 namespace AffineOverQC
 

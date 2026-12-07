@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Blowup.Normalized
@@ -15,12 +9,12 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Normalization.Decent
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Integral.FiniteComponents
 
 /-!
-# Sequences of normalized blowups and resolution of surfaces
+# Sequences of normalized blowups and resolution
 
-A two-dimensional Noetherian integral algebraic space has a resolution by
-normalized blowups when its canonical normalization is followed by a finite
-sequence of normalized point blowups, every stage is proper over the original
-space, and the terminal space is regular.
+A Noetherian integral algebraic space has a resolution by normalized blowups when
+its canonical normalization is followed by a finite sequence of normalized point
+blowups, every stage is proper over the original space, and the terminal space
+is regular.
 -/
 
 @[expose] public section
@@ -165,11 +159,11 @@ theorem factorsAsNormalizedBlowups_of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpa
     exact Category.comp_id f
   · trivial
 
-/-- A two-dimensional Noetherian integral algebraic space has a resolution by normalized blowups
-when its normalization is proper, a finite sequence of normalized point blowups has every later
-stage proper over the original space, and its terminal space is regular. -/
+/-- A Noetherian integral algebraic space has a resolution by normalized blowups when its
+normalization is proper, a finite sequence of normalized point blowups has every later stage
+proper over the original space, and its terminal space is regular. -/
 def HasResolutionByNormalizedBlowups {S : Scheme.{u}} (Y : AlgebraicSpace S)
-    [IsNoetherian Y] [IsIntegral Y] (h_dim : dimension Y = 2) : Prop :=
+    [IsNoetherian Y] [IsIntegral Y] : Prop :=
   ∃ (Z : AlgebraicSpace S) (s : NormalizedBlowupSequence Y.normalization Z),
     Proper Y.normalizationTo ∧
       s.EveryTargetOver Y.normalizationTo ∧ IsRegular Z
@@ -177,8 +171,8 @@ def HasResolutionByNormalizedBlowups {S : Scheme.{u}} (Y : AlgebraicSpace S)
 /-- The resolution predicate records the normalization, every proper intermediate stage, the
 finite normalized-blowup chain, and its regular terminal space. -/
 theorem hasResolutionByNormalizedBlowups_iff {S : Scheme.{u}} (Y : AlgebraicSpace S)
-    [IsNoetherian Y] [IsIntegral Y] (h_dim : dimension Y = 2) :
-    HasResolutionByNormalizedBlowups Y h_dim ↔
+    [IsNoetherian Y] [IsIntegral Y] :
+    HasResolutionByNormalizedBlowups Y ↔
       ∃ (Z : AlgebraicSpace S) (s : NormalizedBlowupSequence Y.normalization Z),
         Proper Y.normalizationTo ∧
           s.EveryTargetOver Y.normalizationTo ∧ IsRegular Z :=

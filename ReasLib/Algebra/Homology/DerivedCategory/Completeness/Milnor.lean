@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -68,7 +62,13 @@ theorem moduleCohomologyShortExact (I : Ideal A) (M : ModuleCat A) (i : ℕ) :
         (H (-(i : ℤ))).obj ((ModuleCat.single0 M)^∧[I, I.fg_of_isNoetherianRing]) ⟶
           limit (CategoryTheory.DerivedCategory.IdealPower.torSystem I M i))
       (h : ι ≫ π = 0),
-      (ShortComplex.mk ι π h).ShortExact := sorry
+      (ShortComplex.mk ι π h).ShortExact := by
+  have h := (CategoryTheory.DerivedCategory.IdealPower.completionComparison I
+    (ModuleCat.single0 M)).isDerivedLimit.cohomologyShortExact (-(i : ℤ))
+  rw [show -(i : ℤ) - 1 = -((i + 1 : ℕ) : ℤ) by omega,
+    moduleTensorHomologySystem_eq_torSystem I M (i + 1),
+    moduleTensorHomologySystem_eq_torSystem I M i] at h
+  exact h
 -- Proof strategy: apply `IsDerivedLimit.cohomologyShortExact` to the ideal-power tensor
 -- tower and rewrite its two homology systems with `moduleTensorHomologySystem_eq_torSystem`.
 
@@ -89,7 +89,9 @@ theorem boundedAboveCohomologyShortExact
             (CategoryTheory.DerivedCategory.IdealPower.tensorSystem I K.obj ⋙
               H (-(i : ℤ))))
       (h : ι ≫ π = 0),
-      (ShortComplex.mk ι π h).ShortExact := sorry
+      (ShortComplex.mk ι π h).ShortExact := by
+  exact (CategoryTheory.DerivedCategory.IdealPower.completionComparison I K.obj).isDerivedLimit.cohomologyShortExact
+    (-(i : ℤ))
 -- Proof strategy: apply the general Milnor cohomology short exact sequence to the selected
 -- derived limit of `tensorSystem I K.obj` and normalize the two adjacent cohomological degrees.
 

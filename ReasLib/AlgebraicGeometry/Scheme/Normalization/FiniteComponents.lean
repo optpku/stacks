@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Normal.Components
@@ -213,6 +207,11 @@ theorem isBirational_of_isReduced_finiteComponents
       (sigmaOpenCover (fun η : genericPoints X ↦ Spec (X.residueField η.1)))
   have hrel := Hom.bijOn_genericPoints_toNormalization_of_isNormal
     (genericPointSpectrumCoproductTo X) (genericPointSpectrumCoproduct_isNormal X)
+  haveI : Finite (genericPoints X.normalization) :=
+    (bijOn_genericPoints X).finite_iff_finite.mpr
+      (genericPoints.finite (Set.toFinite _))
+  haveI : Finite (irreducibleComponents X.normalization) :=
+    Finite.of_surjective genericPoints.component genericPoints.component_surjective
   refine ⟨bijOn_genericPoints X, ?_⟩
   intro η hη
   obtain ⟨y, hy, rfl⟩ := hrel.surjOn hη

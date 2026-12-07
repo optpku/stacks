@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization.Triangulated
@@ -15,7 +9,7 @@ open CategoryTheory CategoryTheory.MorphismProperty CategoryTheory.ObjectPropert
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 /- Lemma 13.13.9 (`05S6`): the three bounded variants of finite filtered acyclic complexes
 and finite filtered quasi-isomorphisms. -/
@@ -96,4 +90,4 @@ filtered quasi-isomorphisms, and is triangulated. -/
 @[stacks 05S6 "(3)"] #check Bounded.Quotient.isLocalization
 @[stacks 05S6 "(3)"] #check Bounded.Quotient.isTriangulated
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

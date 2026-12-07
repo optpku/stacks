@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -133,6 +127,15 @@ abbrev grading
     AddSubgroup (graded L F G) :=
   AddMonoidHom.range (DirectSum.of (degree L F G) (n : ℤ))
 
+/-- Reading the specified component recovers a homogeneous morphism numerator exactly. -/
+theorem grading_of_component
+    (L : X.Modules) [Invertible L] (F G : X.Modules) (n : ℕ)
+    (α : grading L F G n) :
+    DirectSum.of (degree L F G) (n : ℤ) ((α : graded L F G) (n : ℤ)) =
+      (α : graded L F G) := by
+  obtain ⟨β, hβ⟩ := α.2
+  rw [← hβ, DirectSum.of_eq_same]
+
 /-- Multiplication by a section of degree `i` sends a twisted morphism of degree `j` to degree
 `i + j`. -/
 theorem smul_mem_grading
@@ -169,8 +172,8 @@ noncomputable def localizedMk
     localized L F G s :=
   let numerator : grading L F G n :=
     ⟨DirectSum.of (degree L F G) (n : ℤ) α, ⟨α, rfl⟩⟩
-  let denominatorDegreeNumerator : grading L F G (n • (1 : ℕ)) := by
-    simpa using numerator
+  let denominatorDegreeNumerator : grading L F G (n • (1 : ℕ)) :=
+    ⟨numerator.1, by simpa using numerator.2⟩
   ⟨HomogeneousLocalization.Away.Module.powMkHomogeneous
       (RingedSpace.GradedSections.grading L) (grading L F G)
       (Modules.GradedSections.degreeOne L s) n denominatorDegreeNumerator,
@@ -183,7 +186,16 @@ theorem exists_localizedMk_eq
     (L : X.Modules) [Invertible L] (F G : X.Modules) (s : Γ(L, ⊤))
     (z : localized L F G s) :
     ∃ n : ℕ, ∃ α : degree L F G (n : ℤ),
-      z = localizedMk L F G s n α := sorry
+      z = localizedMk L F G s n α := by
+  obtain ⟨n, m, hm⟩ := (HomogeneousLocalization.Away.Module.mem_degreeZeroPart_iff
+    (RingedSpace.GradedSections.grading L) (grading L F G)
+    (Modules.GradedSections.degreeOne L s)).mp z.2
+  have hmem : (m : graded L F G) ∈ grading L F G n := by
+    simpa using m.2
+  obtain ⟨α, hα⟩ := hmem
+  refine ⟨n, α, Subtype.ext ?_⟩
+  simpa only [localizedMk, HomogeneousLocalization.Away.Module.powMkHomogeneous,
+    hα] using hm
 
 /-- Additive maps out of the localized twisted-morphism module agree when they agree on every
 standard homogeneous fraction. -/
@@ -193,7 +205,10 @@ theorem localized_hom_ext
     {f g : localized L F G s →+ A}
     (h : ∀ n : ℕ, ∀ α : degree L F G (n : ℤ),
       f (localizedMk L F G s n α) = g (localizedMk L F G s n α)) :
-    f = g := sorry
+    f = g := by
+  ext z
+  obtain ⟨n, α, rfl⟩ := exists_localizedMk_eq L F G s z
+  exact h n α
 
 /-- The morphism on the nonvanishing open represented by `α / s^n`, obtained by restricting
 `α` and contracting its tensor-power factor. -/
@@ -232,8 +247,9 @@ noncomputable def localizedComparisonFun
     let representative :
         Σ n : ℕ, grading L F G (n • (1 : ℕ)) :=
       ⟨Classical.choose h, Classical.choose (Classical.choose_spec h)⟩
-    let α : degree L F G (representative.1 : ℤ) := by
-      simpa using Classical.choose representative.2.2
+    -- Read the specified direct-sum component; no further choice of a range preimage is needed.
+    let α : degree L F G (representative.1 : ℤ) :=
+      representative.2.1 (representative.1 : ℤ)
     fractionValue L F G s representative.1 α
 
 /-- The localized comparison function sends zero to the zero morphism. -/

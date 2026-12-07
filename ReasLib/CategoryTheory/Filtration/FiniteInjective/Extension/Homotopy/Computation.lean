@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension.Homotopy.Basic
@@ -26,7 +20,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Homotopy
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Homotopy
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -36,7 +30,7 @@ the boundedness property. -/
 @[stacks 05U1 "bounded-below homotopy inclusion comparison"]
 noncomputable def compInclusionIso {T : A ⥤+ B} (E : Extension T) :
     E.homotopy ⋙
-        (HomotopyCategory.plus (FilteredObject.Finite.category B)).ι ≅
+        (HomotopyCategory.plus (DecreasingFilteredObject.Finite.category B)).ι ≅
       (HomotopyCategory.plus (category A)).ι ⋙
         E.functor.obj.mapHomotopyCategory (ComplexShape.up ℤ) :=
   Functor.Homotopy.Plus.compInclusionIso E.functor.obj
@@ -91,4 +85,4 @@ theorem forgetIso_inv_app {T : A ⥤+ B} (E : Extension T)
           (Iso.refl (forget A ⋙ T.obj))).hom.app K ≫
         (Functor.mapHomotopyCategoryPlusCompIso E.forgetIso).inv.app K := sorry
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Homotopy
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Homotopy

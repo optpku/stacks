@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived.Naturality
@@ -217,6 +211,8 @@ private def targetPresentationIso :
         (Iso.refl (f.modulePushforward.{z} ⋙ moduleGlobalSectionsFunctor.{z} Y)) (up ℤ))
       DerivedCategory.Qh
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse homotopy comparison reverses the actual ordinary sections isomorphism
 and the native presentation isomorphisms. -/
 private def homotopyComparisonIso :
@@ -226,8 +222,28 @@ private def homotopyComparisonIso :
     Functor.whiskerRight
       (NatTrans.mapHomotopyCategory (moduleGlobalSectionsPushforwardNatIso.{z} f).inv (up ℤ))
       DerivedCategory.Qh ≫ (sourcePresentationIso f).inv
-  hom_inv_id := by sorry
-  inv_hom_id := by sorry
+  hom_inv_id := by
+    let e := sourcePresentationIso f ≪≫
+      Functor.isoWhiskerRight
+        (NatIso.mapHomotopyCategory (moduleGlobalSectionsPushforwardNatIso.{z} f) (up ℤ))
+        DerivedCategory.Qh ≪≫ (targetPresentationIso f).symm
+    have hh : derivedGlobalSectionsPushforwardNat f = e.hom := by
+      simp [e, derivedGlobalSectionsPushforwardNat, sourcePresentationIso,
+        targetPresentationIso]
+    rw [hh]
+    simpa only [e, Iso.trans_inv, Iso.symm_inv, Functor.isoWhiskerRight_inv,
+      NatIso.mapHomotopyCategory.inv, Category.assoc] using e.hom_inv_id
+  inv_hom_id := by
+    let e := sourcePresentationIso f ≪≫
+      Functor.isoWhiskerRight
+        (NatIso.mapHomotopyCategory (moduleGlobalSectionsPushforwardNatIso.{z} f) (up ℤ))
+        DerivedCategory.Qh ≪≫ (targetPresentationIso f).symm
+    have hh : derivedGlobalSectionsPushforwardNat f = e.hom := by
+      simp [e, derivedGlobalSectionsPushforwardNat, sourcePresentationIso,
+        targetPresentationIso]
+    rw [hh]
+    simpa only [e, Iso.trans_inv, Iso.symm_inv, Functor.isoWhiskerRight_inv,
+      NatIso.mapHomotopyCategory.inv, Category.assoc] using e.inv_hom_id
 
 -- The ambient module universe contains both the site and its coefficient rings.
 -- The original site-size bounds alone do not provide a Grothendieck module category.
@@ -253,6 +269,24 @@ private noncomputable def modelToChosen
     (α := Functor.KInjectiveModel.Homotopy.unit F)
     (α'₂ := Functor.RightDerived.Homotopy.unit F)
     (W := HomotopyCategory.quasiIso A (up ℤ))
+
+omit hXw hYw hXXw hYYw hYXw [UnivLE.{max uX vX, z}]
+  [UnivLE.{max uY vY, z}] hXu hYu [UnivLE.{max uX vX w, z}] hYstrong in
+private theorem modelToChosen_unit
+    {A B : Type*} [Category* A] [Abelian A] [Category* B] [Abelian B]
+    [HasDerivedCategory A] [HasDerivedCategory B] [IsGrothendieckAbelian.{z} A]
+    (F : A ⥤ B) [F.Additive]
+    [Functor.HasRightDerivedFunctor (Functor.Homotopy.toDerived F)
+      (HomotopyCategory.quasiIso A (up ℤ))] :
+    Functor.KInjectiveModel.Homotopy.unit F ≫
+      Functor.whiskerLeft DerivedCategory.Qh (modelToChosen F).hom =
+        Functor.RightDerived.Homotopy.unit F := by
+  simpa only [modelToChosen, Functor.rightDerivedUnique,
+    Functor.rightDerivedNatIso_hom, Iso.refl_hom, Category.id_comp] using
+    Functor.rightDerivedNatTrans_fac
+      (Functor.KInjectiveModel.derived.{z} F) (Functor.RightDerived.Homotopy.functor F)
+      (Functor.KInjectiveModel.Homotopy.unit F) (Functor.RightDerived.Homotopy.unit F)
+      (HomotopyCategory.quasiIso A (up ℤ)) (𝟙 _)
 
 private def sourceModelIso :
     Functor.KInjectiveModel.derived.{z}
@@ -284,19 +318,180 @@ private def targetModelIso :
     Functor.isoWhiskerLeft (modulePushforwardDerived.{z} f)
       (modelToChosen (moduleGlobalSectionsFunctor.{z} Y))
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 omit hY hF hYu hYstrong in
 private theorem sourceModelIso_unit :
     Functor.KInjectiveModel.Homotopy.unit
         (moduleGlobalSectionsFunctor.{z} X ⋙ globalSectionsRestriction.{z, uX, vX, uY, vY, w} f) ≫
       Functor.whiskerLeft (moduleLocalization.{z} X) (sourceModelIso f).hom =
-        (sourcePresentationIso f).inv ≫ derivedGlobalSectionsSourceUnit f := sorry
+        (sourcePresentationIso f).inv ≫ derivedGlobalSectionsSourceUnit f := by
+  apply CategoryTheory.Quotient.natTrans_ext
+  ext K
+  change (Functor.KInjectiveModel.Homotopy.unit
+      (moduleGlobalSectionsFunctor.{z} X ⋙ globalSectionsRestriction.{z, uX, vX, uY, vY, w} f)).app
+      ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K) ≫
+      (sourceModelIso f).hom.app (DerivedCategory.Q.obj K) =
+    ((sourcePresentationIso f).inv ≫ derivedGlobalSectionsSourceUnit f).app
+      ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K)
+  have h := NatTrans.congr_app (modelToChosen_unit.{z} (moduleGlobalSectionsFunctor.{z} X))
+    ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K)
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app] at h
+  simp only [sourceModelIso, Iso.trans_hom, Iso.symm_hom,
+    Functor.isoWhiskerRight_hom, NatTrans.comp_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, derivedGlobalSectionsSourceUnit,
+    Functor.associator_hom_app]
+  rw [← h]
+  simp [Functor.KInjectiveModel.Homotopy.unit_app_quotient,
+    Functor.KInjectiveModel.Homotopy.unitOnCochains,
+    Functor.KInjectiveModel.unit, Functor.KInjectiveModel.postcomposeIso,
+    Localization.liftNatIso, Localization.liftNatTrans_app,
+    Functor.KInjectiveModel.postcomposeOnCochains,
+    Functor.KInjectiveModel.postcomposeOnInput,
+    sourcePresentationIso, Functor.Homotopy.cochainIso,
+    DerivedCategory.quotientCompQhIso,
+    HomologicalComplexUpToQuasiIso.quotientCompQhIso,
+    Functor.mapHomotopyCategoryFactors, Functor.mapHomotopyCategoryCompIso,
+    Functor.mapHomologicalComplexCompIso, NatIso.mapHomologicalComplex,
+    Functor.mapDerivedCategoryFactorsh,
+    Functor.mapHomologicalComplexUpToQuasiIsoFactorsh,
+    Functor.mapHomotopyCategory_obj,
+    Functor.map_comp, Category.assoc]
+  dsimp only [Functor.KInjectiveModel.ordinaryCochain, globalSectionsRestrictionDerived,
+    Functor.comp_obj, Functor.comp_map, CategoryTheory.Quotient.natTransLift,
+    HomotopyCategory.quotient, CategoryTheory.Quotient.functor]
+  dsimp only [NatTrans.id_app, Functor.comp_obj]
+  simp only [(DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing Y))).map_id,
+    (DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing X))).map_id,
+    (Functor.KInjectiveModel.derived.{z}
+      (moduleGlobalSectionsFunctor.{z} X ⋙ globalSectionsRestriction.{z, uX, vX, uY, vY, w} f)).map_id,
+    (globalSectionsRestrictionDerived.{z, uX, vX, uY, vY, w} f).map_id,
+    (Functor.RightDerived.Homotopy.functor (moduleGlobalSectionsFunctor.{z} X)).map_id,
+    @Category.id_comp (ModuleSections.Derived.{z} Y),
+    @Category.comp_id (ModuleSections.Derived.{z} Y),
+    Iso.inv_hom_id_app_assoc]
+  let F := moduleGlobalSectionsFunctor.{z} X
+  let G := globalSectionsRestriction.{z, uX, vX, uY, vY, w} f
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{z} (ModuleCat.{z} X)
+  let a := (CochainComplex.KInjectiveResolution.Construction.augmentation.{z}
+    (ModuleCat.{z} X)).app K
+  let T := Functor.KInjectiveModel.derived.{z} (F ⋙ G)
+  let e := Functor.KInjectiveModel.fac.{z} (F ⋙ G)
+  let d := (Functor.KInjectiveModel.fac.{z} F).inv.app K
+  let c := (modelToChosen F).hom.app (DerivedCategory.Q.obj K)
+  change 𝟙 _ ≫ 𝟙 _ ≫
+      DerivedCategory.Q.map (((F ⋙ G).mapHomologicalComplex (up ℤ)).map a) ≫
+      e.inv.app K ≫ T.map (𝟙 _) ≫ e.hom.app K ≫
+      G.mapDerivedCategoryFactors.inv.app ((F.mapHomologicalComplex (up ℤ)).obj (R.obj K)) ≫
+      G.mapDerivedCategory.map d ≫ G.mapDerivedCategory.map c =
+    𝟙 _ ≫ G.mapDerivedCategoryFactors.inv.app ((F.mapHomologicalComplex (up ℤ)).obj K) ≫
+      G.mapDerivedCategory.map (𝟙 _) ≫ G.mapDerivedCategory.map (𝟙 _) ≫
+      G.mapDerivedCategory.map (DerivedCategory.Q.map ((F.mapHomologicalComplex (up ℤ)).map a)) ≫
+      G.mapDerivedCategory.map d ≫ G.mapDerivedCategory.map c ≫
+      G.mapDerivedCategory.map ((Functor.RightDerived.Homotopy.functor F).map (𝟙 _))
+  simp only [T.map_id, G.mapDerivedCategory.map_id,
+    (Functor.RightDerived.Homotopy.functor F).map_id, Category.id_comp, Category.comp_id,
+    Iso.inv_hom_id_app_assoc]
+  erw [Category.id_comp, Category.id_comp, e.inv_hom_id_app_assoc]
+  exact G.mapDerivedCategoryFactors.inv.naturality_assoc
+      ((F.mapHomologicalComplex (up ℤ)).map a)
+      (G.mapDerivedCategory.map d ≫ G.mapDerivedCategory.map c)
 
+
+set_option maxHeartbeats 800000 in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 omit hX hXw hXXw hYYw hYXw hXu in
 private theorem targetModelIso_unit :
     Functor.KInjectiveModel.Homotopy.unit
         (f.modulePushforward.{z} ⋙ moduleGlobalSectionsFunctor.{z} Y) ≫
       Functor.whiskerLeft (moduleLocalization.{z} X) (targetModelIso f).hom =
-        (targetPresentationIso f).inv ≫ derivedGlobalSectionsTargetUnit f := sorry
+        (targetPresentationIso f).inv ≫ derivedGlobalSectionsTargetUnit f := by
+  apply CategoryTheory.Quotient.natTrans_ext
+  ext K
+  change (Functor.KInjectiveModel.Homotopy.unit
+      (f.modulePushforward.{z} ⋙ moduleGlobalSectionsFunctor.{z} Y)).app
+      ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K) ≫
+      (targetModelIso f).hom.app (DerivedCategory.Q.obj K) =
+    ((targetPresentationIso f).inv ≫ derivedGlobalSectionsTargetUnit f).app
+      ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K)
+  have hF := NatTrans.congr_app (modelToChosen_unit.{z} f.modulePushforward.{z})
+    ((HomotopyCategory.quotient (ModuleCat.{z} X) (up ℤ)).obj K)
+  have hG := NatTrans.congr_app (modelToChosen_unit.{z} (moduleGlobalSectionsFunctor.{z} Y))
+    ((HomotopyCategory.quotient (ModuleCat.{z} Y) (up ℤ)).obj
+      ((f.modulePushforward.{z}.mapHomologicalComplex (up ℤ)).obj K))
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app] at hF hG
+  simp only [targetModelIso, Iso.trans_hom, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, derivedGlobalSectionsTargetUnit,
+    Functor.associator_hom_app]
+  erw [← hF, ← hG]
+  simp [Functor.KInjectiveModel.Homotopy.unit_app_quotient,
+    Functor.KInjectiveModel.Homotopy.unitOnCochains,
+    Functor.KInjectiveModel.compositionIso_hom,
+    Functor.KInjectiveModel.compositionComparison_app,
+    Functor.KInjectiveModel.compositionComparisonOnCochains,
+    Functor.KInjectiveModel.unit, Functor.KInjectiveModel.ordinaryCochain,
+    targetPresentationIso, Functor.Homotopy.cochainIso,
+    DerivedCategory.quotientCompQhIso,
+    HomologicalComplexUpToQuasiIso.quotientCompQhIso,
+    Functor.mapHomotopyCategoryFactors, Functor.mapHomotopyCategoryCompIso,
+    Functor.mapHomologicalComplexCompIso, NatIso.mapHomologicalComplex,
+    Functor.mapHomotopyCategory_obj, Functor.map_comp, Category.assoc]
+
+  dsimp only [Functor.comp_obj, Functor.comp_map, CategoryTheory.Quotient.natTransLift,
+    HomotopyCategory.quotient, CategoryTheory.Quotient.functor, NatTrans.id_app]
+  let F := f.modulePushforward.{z}
+  let G := moduleGlobalSectionsFunctor.{z} Y
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{z} (ModuleCat.{z} X)
+  let a := (CochainComplex.KInjectiveResolution.Construction.augmentation.{z}
+    (ModuleCat.{z} X)).app K
+  let T := Functor.KInjectiveModel.derived.{z} G
+  let U := Functor.RightDerived.Homotopy.functor G
+  let e := Functor.KInjectiveModel.fac.{z} (F ⋙ G)
+  let d := (Functor.KInjectiveModel.fac.{z} F).inv.app K
+  let c := (modelToChosen F).hom.app (DerivedCategory.Q.obj K)
+  let H := Functor.KInjectiveModel.derived.{z} (F ⋙ G)
+  let b := ((F.mapHomologicalComplex (up ℤ)).map a)
+  let FK := (F.mapHomologicalComplex (up ℤ)).obj K
+  let FRK := (F.mapHomologicalComplex (up ℤ)).obj (R.obj K)
+  change 𝟙 _ ≫ (DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing Y))).map (𝟙 _) ≫
+      𝟙 _ ≫ DerivedCategory.Q.map (((F ⋙ G).mapHomologicalComplex (up ℤ)).map a) ≫
+      e.inv.app K ≫ H.map (𝟙 _) ≫ e.hom.app K ≫ 𝟙 _ ≫
+      DerivedCategory.Q.map ((G.mapHomologicalComplex (up ℤ)).map
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{z}
+          (ModuleCat.{z} Y)).app FRK)) ≫
+      (Functor.KInjectiveModel.fac.{z} G).inv.app FRK ≫
+      T.map d ≫ T.map c ≫ (modelToChosen G).hom.app _ =
+    (DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing Y))).map (𝟙 _) ≫
+      𝟙 _ ≫ (DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing Y))).map (𝟙 _) ≫
+      𝟙 _ ≫ DerivedCategory.Q.map ((G.mapHomologicalComplex (up ℤ)).map
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{z}
+          (ModuleCat.{z} Y)).app FK)) ≫
+      (Functor.KInjectiveModel.fac.{z} G).inv.app FK ≫
+      (modelToChosen G).hom.app _ ≫ U.map (𝟙 _) ≫
+      U.map ((DerivedCategory.Qh (C := ModuleCat.{z} Y)).map (𝟙 _)) ≫ U.map (𝟙 _) ≫
+      U.map (DerivedCategory.Q.map b) ≫ U.map d ≫ U.map c ≫
+      U.map ((Functor.RightDerived.Homotopy.functor F).map (𝟙 _))
+  simp only [(DerivedCategory.Qh (C := _root_.ModuleCat.{z} (globalSectionsRing Y))).map_id,
+    (DerivedCategory.Qh (C := ModuleCat.{z} Y)).map_id, H.map_id, U.map_id,
+    (Functor.RightDerived.Homotopy.functor F).map_id, Category.id_comp, Category.comp_id]
+  erw [Category.id_comp, U.map_id, Category.id_comp, Category.id_comp,
+    e.inv_hom_id_app_assoc]
+  have hn := (Functor.KInjectiveModel.unit G).naturality b
+  simp only [Functor.KInjectiveModel.unit, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.leftUnitor_inv_app, Category.id_comp, Functor.KInjectiveModel.ordinaryCochain,
+    Functor.comp_map, Category.assoc] at hn
+  erw [reassoc_of% hn]
+  simp only [Functor.comp_map, ← T.map_comp, ← U.map_comp, Category.assoc]
+  have hc := (modelToChosen G).hom.naturality (DerivedCategory.Q.map b ≫ d ≫ c)
+  simp only [(Functor.KInjectiveModel.derived.{z} G).map_comp,
+    (Functor.RightDerived.Homotopy.functor G).map_comp, Category.assoc] at hc
+  convert congrArg (fun t => DerivedCategory.Q.map ((G.mapHomologicalComplex (up ℤ)).map
+      ((CochainComplex.KInjectiveResolution.Construction.augmentation.{z}
+        (ModuleCat.{z} Y)).app FK)) ≫
+      (Functor.KInjectiveModel.fac.{z} G).inv.app FK ≫ t) hc using 1 <;> first | rfl | (simp only [U.map_comp, Category.assoc]; rfl)
+
 
 /-- The source universal maps transport the actual model's initial extension through
 exact scalar restriction and the caller's chosen derived global sections. -/
@@ -358,6 +553,12 @@ noncomputable instance derivedGlobalSectionsPushforwardComparison_isIso :
 noncomputable def derivedGlobalSectionsPushforwardIso :
     derivedGlobalSectionsSourceDerived f ≅ derivedGlobalSectionsTargetDerived f :=
   asIso (derivedGlobalSectionsPushforwardComparison f)
+
+/-- The derived isomorphism retains the original canonical comparison as its forward map. -/
+@[simp]
+theorem derivedGlobalSectionsPushforwardIso_hom :
+    (derivedGlobalSectionsPushforwardIso f).hom =
+      derivedGlobalSectionsPushforwardComparison f := rfl
 
 /-- Each object component of the derived global-sections comparison is invertible. -/
 @[stacks 0D6H "derived global-sections comparison component"]

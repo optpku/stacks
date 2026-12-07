@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.ClosedImmersion
@@ -77,7 +71,7 @@ theorem jointRankTopChern_def
 short exact sequence from the new virtual normal bundle into the pulled original bundle,
 restriction of the original class equals the quotient top Chern class composed with the
 new virtual-normal class, as completed families on all joint rank loci. -/
-theorem closedClassBaseChange_eq_topChern_comp
+theorem closedClassBaseChangeWithDeformation_eq_topChern_comp
     {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (p' : X' ⟶ S) [LocallyOfFiniteType p']
@@ -100,12 +94,8 @@ theorem closedClassBaseChange_eq_topChern_comp
       (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
       square V).map = Scheme.Modules.dualMap ι ≫ V'.map) :
     ((fun ranks : ℕ × ℕ ↦
-      @DirectSum.of ℕ
-        (fun n : ℕ ↦ BivariantClass delta
-          (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ))
-        (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-          (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)).toAddCommMonoid)
-        inferInstance (ranks.1 + ranks.2)
+      DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+          (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)) (ranks.1 + ranks.2)
         (BivariantClass.ComponentRestriction.restrict delta
           (overHom (i' ≫ p') p' i' rfl) (ranks.1 + ranks.2 : ℤ)
           (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens) ⊤
@@ -113,7 +103,7 @@ theorem closedClassBaseChange_eq_topChern_comp
           (BivariantClass.restrict delta (f := overHom (i ≫ p) p i rfl)
             g (overHom (i' ≫ p') p' i' rfl) f
             square (ranks.1 + ranks.2 : ℤ)
-            (globalClassOfRank delta (i ≫ p) p i rfl V D (ranks.1 + ranks.2))))) :
+            (globalClassOfRankWithDeformation delta (i ≫ p) p i rfl V D (ranks.1 + ranks.2))))) :
       BivariantClass.OpenRestriction.Completion delta (overHom (i' ≫ p') p' i' rfl)
         (fun ranks : ℕ × ℕ ↦
           @rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)
@@ -126,27 +116,77 @@ theorem closedClassBaseChange_eq_topChern_comp
           (𝟙 (BivariantClass.ComponentRestriction.over (Over.mk (i' ≫ p'))
             (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)))
           (jointRankHom p' i' V' E ranks.1 ranks.2)
-          (@DirectSum.of ℕ
-            (fun n : ℕ ↦ BivariantClass delta
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
               (𝟙 (BivariantClass.ComponentRestriction.over (Over.mk (i' ≫ p'))
                 (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)))
-              (n : ℤ))
-            (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-              (𝟙 (BivariantClass.ComponentRestriction.over (Over.mk (i' ≫ p'))
-                (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓
-                  (Scheme.Modules.rankClopen E ranks.2).toOpens))) (n : ℤ)).toAddCommMonoid)
-            inferInstance ranks.2
+              (n : ℤ)) ranks.2
             (jointRankTopChern delta p' i' V' E ranks.1 ranks.2))
-          (@DirectSum.of ℕ
-            (fun n : ℕ ↦ BivariantClass delta
-              (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ))
-            (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-              (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)).toAddCommMonoid)
-            inferInstance ranks.1
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)) ranks.1
             (BivariantClass.ComponentRestriction.restrict delta
               (overHom (i' ≫ p') p' i' rfl) (ranks.1 : ℤ)
               (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens) ⊤
               (by rw [Scheme.Hom.preimage_top]; exact le_top)
-              (globalClassOfRank delta (i' ≫ p') p' i' rfl V' D' ranks.1))))) := sorry
+              (globalClassOfRankWithDeformation delta (i' ≫ p') p' i' rfl V' D' ranks.1))))) := sorry
 
+
+theorem closedClassBaseChange_eq_topChern_comp
+    {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (p' : X' ⟶ S) [LocallyOfFiniteType p']
+    (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [IsClosedImmersion i]
+    (i' : Z' ⟶ X') [LocallyOfFiniteType (i' ≫ p')] [IsClosedImmersion i']
+    (g : Over.mk (i' ≫ p') ⟶ Over.mk (i ≫ p)) (f : Over.mk p' ⟶ Over.mk p)
+    (square : IsPullback g.left i' i f.left)
+    (V : VirtualNormalBundle i) (V' : VirtualNormalBundle i')
+    (E : Z'.Modules)
+    (ι : V'.module ⟶ (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+      (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+      square V).module)
+    (πE : (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+      (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+      square V).module ⟶ E) (hzero : ι ≫ πE = 0)
+    [E.IsFiniteLocallyFree]
+    (hshort : (ShortComplex.mk ι πE hzero).ShortExact)
+    (hfactor : (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
+      (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
+      square V).map = Scheme.Modules.dualMap ι ≫ V'.map) :
+    ((fun ranks : ℕ × ℕ ↦
+      DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+          (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)) (ranks.1 + ranks.2)
+        (BivariantClass.ComponentRestriction.restrict delta
+          (overHom (i' ≫ p') p' i' rfl) (ranks.1 + ranks.2 : ℤ)
+          (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens) ⊤
+          (by rw [Scheme.Hom.preimage_top]; exact le_top)
+          (BivariantClass.restrict delta (f := overHom (i ≫ p) p i rfl)
+            g (overHom (i' ≫ p') p' i' rfl) f
+            square (ranks.1 + ranks.2 : ℤ)
+            (globalClassOfRank delta (i ≫ p) p i rfl V (ranks.1 + ranks.2))))) :
+      BivariantClass.OpenRestriction.Completion delta (overHom (i' ≫ p') p' i' rfl)
+        (fun ranks : ℕ × ℕ ↦
+          @rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)
+        (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
+        (fun _ ↦ by rw [Scheme.Hom.preimage_top]; exact le_top)) =
+    (fun ranks : ℕ × ℕ ↦
+      BivariantClass.Nonnegative.castHom delta
+        (Category.id_comp (jointRankHom p' i' V' E ranks.1 ranks.2))
+        (BivariantClass.Nonnegative.comp delta
+          (𝟙 (BivariantClass.ComponentRestriction.over (Over.mk (i' ≫ p'))
+            (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)))
+          (jointRankHom p' i' V' E ranks.1 ranks.2)
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (𝟙 (BivariantClass.ComponentRestriction.over (Over.mk (i' ≫ p'))
+                (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens)))
+              (n : ℤ)) ranks.2
+            (jointRankTopChern delta p' i' V' E ranks.1 ranks.2))
+          (DirectSum.of (fun n : ℕ ↦ BivariantClass delta
+              (jointRankHom p' i' V' E ranks.1 ranks.2) (n : ℤ)) ranks.1
+            (BivariantClass.ComponentRestriction.restrict delta
+              (overHom (i' ≫ p') p' i' rfl) (ranks.1 : ℤ)
+              (@rankOpen Z' X' i' (inferInstance : IsImmersion i') V' ranks.1 ⊓ (Scheme.Modules.rankClopen E ranks.2).toOpens) ⊤
+              (by rw [Scheme.Hom.preimage_top]; exact le_top)
+              (globalClassOfRank delta (i' ≫ p') p' i' rfl V' ranks.1))))) := by
+  exact closedClassBaseChangeWithDeformation_eq_topChern_comp delta p p' i i' g f square V V'
+    (ClosedDeformation.canonicalClosedDeformation (i ≫ p) p i rfl V)
+    (ClosedDeformation.canonicalClosedDeformation (i' ≫ p') p' i' rfl V') E ι πE hzero hshort hfactor
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.ShortExact

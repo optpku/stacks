@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
 public import ReasLib.AlgebraicGeometry.BivariantClass.Cutoff.SumProduct
 
 @[expose] public section
@@ -69,9 +64,7 @@ def mixedMul
     (c : (i : ℕ) → Cutoff δ f p (i : ℤ))
     (d : (j : ℕ) → Cutoff δ f q (j : ℤ)) :
     BivariantClass δ f (n : ℤ) :=
-  @Finset.sum _ (BivariantClass δ f (n : ℤ))
-    (pointwiseAddCommGroup δ f (n : ℤ)).toAddCommMonoid
-    (Finset.antidiagonal n).attach
+  (Finset.antidiagonal n).attach.sum
     (fun ij ↦ mulTerm δ f p q n hn ij.1.1 ij.1.2
       (Finset.mem_antidiagonal.mp ij.2) (c ij.1.1) (d ij.1.2))
 
@@ -84,9 +77,7 @@ theorem mixedMul_apply
     (c : (i : ℕ) → Cutoff δ f p (i : ℤ))
     (d : (j : ℕ) → Cutoff δ f q (j : ℤ)) :
     mixedMul δ f p q n hn c d =
-      @Finset.sum _ (BivariantClass δ f (n : ℤ))
-        (pointwiseAddCommGroup δ f (n : ℤ)).toAddCommMonoid
-        (Finset.antidiagonal n).attach
+      (Finset.antidiagonal n).attach.sum
         (fun ij ↦ mulTerm δ f p q n hn ij.1.1 ij.1.2
           (Finset.mem_antidiagonal.mp ij.2) (c ij.1.1) (d ij.1.2)) := sorry
 

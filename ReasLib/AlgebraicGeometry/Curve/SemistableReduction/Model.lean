@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Localization.AtPrime.FractionRing
@@ -57,7 +51,7 @@ theorem SemistableModel.isMinimal_iff {R K : Type u} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     {C : SchemeOverField K} [Curve C] [Smooth C.hom] [Projective C.hom]
     (M : SemistableModel R K C) :
-    SemistableModel.isMinimal R K M ↔ IsMinimalModel M.regularModel.base := sorry
+    SemistableModel.isMinimal R K M ↔ IsMinimalModel M.regularModel.base := Iff.rfl
 
 /-- A smooth projective curve over a fraction field has semistable reduction when a
 semistable model exists over the discrete valuation ring. -/
@@ -72,7 +66,12 @@ theorem hasSemistableReduction_iff {R K : Type u} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     {C : SchemeOverField K} [Curve C] [Smooth C.hom] [Projective C.hom] :
     hasSemistableReduction R K C ↔
-      ∃ M : RegularModel R K C, AtWorstNodal M.base := sorry
+      ∃ M : RegularModel R K C, AtWorstNodal M.base := by
+  constructor
+  · rintro ⟨M⟩
+    exact ⟨M.regularModel, M.atWorstNodal⟩
+  · rintro ⟨M, h⟩
+    exact ⟨SemistableModel.ofRegularModel M h⟩
 
 /-- A branch of semistable reduction over a maximal localization of an integral closure. -/
 structure SemistableReductionBranch (R K K' : Type u) [CommRing R] [IsDomain R]
@@ -157,7 +156,7 @@ theorem hasSemistableReductionAtMaximal_iff {R K K' : Type u} [CommRing R] [IsDo
     (C : SchemeOverField K') :
     hasSemistableReductionAtMaximal R K K' C ↔
       ∀ m : MaximalSpectrum (integralClosure R K'),
-        Nonempty (SemistableReductionBranch R K K' C m) := sorry
+        Nonempty (SemistableReductionBranch R K K' C m) := Iff.rfl
 
 /-- The named special fibre is the fibre over the closed point of the local base. -/
 theorem specialFiber_def {R K : Type u} [CommRing R] [IsDomain R]
@@ -181,14 +180,18 @@ theorem specialFiberOverResidueField_def {R K : Type u} [CommRing R] [IsDomain R
     {C : SchemeOverField K} [Curve C] [Smooth C.hom] [Projective C.hom]
     (M : SemistableModel R K C) :
     (specialFiberOverResidueField R K M).hom =
-      (M.regularModel.base.fiberOverSpecResidueField (IsLocalRing.closedPoint R)).hom := sorry
+      (M.regularModel.base.fiberOverSpecResidueField (IsLocalRing.closedPoint R)).hom := rfl
 
 /-- The special fibre of a supplied semistable model is a Noetherian scheme. -/
 theorem SemistableModel.specialFiber_isNoetherian {R K : Type u} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     {C : SchemeOverField K} [Curve C] [Smooth C.hom] [Projective C.hom]
     (model : SemistableModel R K C) :
-    IsNoetherian (specialFiberOverResidueField R K model).left := sorry
+    IsNoetherian (specialFiberOverResidueField R K model).left := by
+  letI := model.regularModel.finiteType
+  change IsNoetherian (pullback model.regularModel.base
+    ((Spec (CommRingCat.of R)).fromSpecResidueField (IsLocalRing.closedPoint R)))
+  exact ⟨⟩
 
 /-- A local semistable model has smooth genus-one special fibre when its canonical fibre over the
 residue field is a smooth projective curve with constant global functions and genus one. -/
@@ -214,7 +217,7 @@ theorem SmoothGenusOneFiber_iff {R K : Type u} [CommRing R] [IsDomain R]
         (h_proper : IsProper X.hom)
         (hΓ : Function.Bijective (Scheme.Hom.globalSectionsMap X.hom)),
         @SchemeOverField.genus _ inferInstance X h_proper
-          (@topologicalKrullDim_eq_one _ inferInstance X h_curve) hΓ = 1 := sorry
+          (@topologicalKrullDim_eq_one _ inferInstance X h_curve) hΓ = 1 := Iff.rfl
 
 /-- A minimal semistable model has either smooth genus-one special fibre or a rational cycle. -/
 def GenusOneMinimalFiberShape (R K : Type u) [CommRing R] [IsDomain R]
@@ -239,7 +242,7 @@ theorem GenusOneMinimalFiberShape_iff {R K : Type u} [CommRing R] [IsDomain R]
           Nonempty (RationalCycleWitness
             ((Spec (CommRingCat.of R)).residueField (IsLocalRing.closedPoint R))
             (specialFiberOverResidueField R K M)
-            (noetherian := SemistableModel.specialFiber_isNoetherian M))) := sorry
+            (noetherian := SemistableModel.specialFiber_isNoetherian M))) := Iff.rfl
 
 /-- The genus-one special-fibre shape attached to a maximal-localization branch. -/
 def SemistableReductionBranch.genusOneShape {R K K' : Type u} [CommRing R] [IsDomain R]
@@ -270,7 +273,7 @@ theorem SemistableReductionBranch.isMinimal_iff {R K K' : Type u} [CommRing R] [
     SemistableReductionBranch.isMinimal m B ↔
       @SemistableModel.isMinimal (Localization.AtPrime m.asIdeal) K'
         inferInstance inferInstance B.localDVR inferInstance B.localAlgebra B.localFraction C
-          B.curve B.smooth B.projective B.model := sorry
+          B.curve B.smooth B.projective B.model := Iff.rfl
 
 /-- A branch has genus-one shape exactly when its selected model has minimal genus-one fibre shape. -/
 theorem SemistableReductionBranch.genusOneShape_iff {R K K' : Type u} [CommRing R] [IsDomain R]
@@ -281,7 +284,7 @@ theorem SemistableReductionBranch.genusOneShape_iff {R K K' : Type u} [CommRing 
     SemistableReductionBranch.genusOneShape m B ↔
       @GenusOneMinimalFiberShape (Localization.AtPrime m.asIdeal) K'
         inferInstance inferInstance B.localDVR inferInstance B.localAlgebra B.localFraction C
-          B.curve B.smooth B.projective B.model := sorry
+          B.curve B.smooth B.projective B.model := Iff.rfl
 
 /-- Every minimal regular model over a selected branch is semistable, has the genus-one
 special-fibre alternatives, and is isomorphic over the local base to the selected model. -/

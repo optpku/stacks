@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Cones
 public import Mathlib.CategoryTheory.Limits.IsLimit
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 
 /-!
 # Base change of cocones of algebraic spaces
@@ -129,6 +123,6 @@ theorem overlapHom_spec {X : AlgebraicSpace S} {ι : Type w}
         overPullbackFst (family b).hom (family a) ≫ (family a).hom ∧
       overlapHom family a b =
         overPullbackSnd (family b).hom (family a) ≫ (family b).hom :=
-  ⟨rfl, (ReasLibPullback.isPullback (family a).hom (family b).hom).w⟩
+  ⟨rfl, (AlgebraicGeometry.AlgebraicSpace.isPullback (family a).hom (family b).hom).w⟩
 
 end AlgebraicGeometry.AlgebraicSpace

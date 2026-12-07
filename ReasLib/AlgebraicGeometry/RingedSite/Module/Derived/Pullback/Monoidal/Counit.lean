@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Pullback.Monoidal
@@ -403,7 +397,9 @@ theorem comparison_eq_monoidal
         (ModuleDerived.{w} (RingedSite.ofCommRingSheaf JY OY)))
     (hcompat : IsMonoidalComparison (JX := JX) (JY := JY) f eX eY) :
     comparison (JX := JX) (JY := JY) f =
-      monoidalComparison (JX := JX) (JY := JY) f eX eY := sorry
+      monoidalComparison (JX := JX) (JY := JY) f eX eY := by
+  exact (TensorComparison.IsComparison.eq_comparison _ _ _ _ _ _ _ _
+    (ModuleDerived.Tensor.qis (J := JY) OY) _ _ _ _ hcompat).symm
 
 end MonoidalModel
 

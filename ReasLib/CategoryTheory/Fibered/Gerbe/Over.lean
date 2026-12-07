@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Gerbe.Basic
@@ -55,20 +49,23 @@ namespace StackOver.Groupoids.Hom.IsGerbeMorphism
 @[stacks 06P2 "relative-gerbe objectwise readout"]
 theorem locallyEssentiallySurjective
     {F : X ⟶ Y} (hF : IsGerbeMorphism F) :
-    StackOver.Groupoids.Hom.LocallyEssentiallySurjective F := sorry
+    StackOver.Groupoids.Hom.LocallyEssentiallySurjective F :=
+  hF.1
 
 /-- A relative gerbe is locally surjective on every canonical Hom-presheaf of its underlying
 stack morphism. -/
 @[stacks 06P2 "relative-gerbe Hom-presheaf readout"]
 theorem homwiseLocallySurjective
     {F : X ⟶ Y} (hF : IsGerbeMorphism F) :
-    StackOver.Groupoids.Hom.Homwise.IsLocallySurjective F := sorry
+    StackOver.Groupoids.Hom.Homwise.IsLocallySurjective F :=
+  hF.2
 
 /-- A relative gerbe locally lifts fiber morphisms. -/
 @[stacks 06P2 "relative-gerbe local-lifting readout"]
 theorem locallyLifts
     {F : X ⟶ Y} (hF : IsGerbeMorphism F) :
-    StackOver.Groupoids.Hom.LocallyLifts F := sorry
+    StackOver.Groupoids.Hom.LocallyLifts F :=
+  hF.2
 
 /-- Lemma 8.11.3: a factorization of a stack morphism, compatible with the original morphism up
 to a based natural isomorphism, is a gerbe for the inherited topology exactly when the original
@@ -98,7 +95,9 @@ theorem iff_factorization_of_eq
     (ha : a.IsEquivalence)
     (hfactor : BasedFunctor.comp a F' = StackOver.Groupoids.Hom.toBasedFunctor F) :
     IsGerbe (Y.p.inheritedTopology J) F'.toFunctor ↔
-      IsGerbeMorphism F := sorry
+      IsGerbeMorphism F := by
+  apply iff_factorization F a F' ha
+  exact ⟨eqToIso hfactor⟩
 
 /-- Lemma 8.11.3 (tag 06P1), existence form: the relative gerbe condition can be tested on a
 factorization through any groupoid-fibered category equivalent to the source.  The intermediate
@@ -122,7 +121,8 @@ objects and local lifting of fiber morphisms. -/
 theorem iff_localConditions (F : X ⟶ Y) :
     IsGerbeMorphism F ↔
       StackOver.Groupoids.Hom.LocallyEssentiallySurjective F ∧
-        StackOver.Groupoids.Hom.LocallyLifts F := sorry
+        StackOver.Groupoids.Hom.LocallyLifts F :=
+  Iff.rfl
 
 /-- The canonical Hom-presheaf characterization of a relative gerbe: local essential
 surjectivity on objects together with homwise local surjectivity. -/
@@ -130,13 +130,15 @@ surjectivity on objects together with homwise local surjectivity. -/
 theorem iff_homwise (F : X ⟶ Y) :
     IsGerbeMorphism F ↔
       StackOver.Groupoids.Hom.LocallyEssentiallySurjective F ∧
-        StackOver.Groupoids.Hom.Homwise.IsLocallySurjective F := sorry
+        StackOver.Groupoids.Hom.Homwise.IsLocallySurjective F :=
+  Iff.rfl
 
 /-- Lemma 8.11.6: relative gerbes of stacks in groupoids are closed under composition. -/
 @[stacks 06R3]
 theorem comp {F : X ⟶ Y} {G : Y ⟶ Z}
     (hF : IsGerbeMorphism F) (hG : IsGerbeMorphism G) :
-    IsGerbeMorphism (F ≫ G) := sorry
+    IsGerbeMorphism (F ≫ G) := by
+  exact CartesianBasedFunctor.IsGerbeMorphism.comp hF hG
 
 end StackOver.Groupoids.Hom.IsGerbeMorphism
 

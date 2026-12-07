@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Associated.Functor
@@ -66,7 +60,9 @@ theorem geometricSectionsIsoApp_naturality (alpha : R →+* X.globalSectionsRing
     {G H : X.Modules} (f : G ⟶ H) :
     (geometricSectionsFunctor alpha).map f ≫ (geometricSectionsIsoApp alpha H).hom =
       (geometricSectionsIsoApp alpha G).hom ≫
-        (RingedSpace.moduleGlobalSectionsRestrictionFunctor X alpha).map f := sorry
+        (RingedSpace.moduleGlobalSectionsRestrictionFunctor X alpha).map f := by
+  ext x
+  rfl
 
 /-- The inverses of the objectwise global-sections comparisons are natural. -/
 @[reassoc, stacks 01BH "inverse global sections comparison naturality"]
@@ -75,7 +71,9 @@ theorem geometricSectionsIsoAppInv_naturality (alpha : R →+* X.globalSectionsR
     (RingedSpace.moduleGlobalSectionsRestrictionFunctor X alpha).map f ≫
         (geometricSectionsIsoApp alpha H).inv =
       (geometricSectionsIsoApp alpha G).inv ≫
-        (geometricSectionsFunctor alpha).map f := sorry
+        (geometricSectionsFunctor alpha).map f := by
+  ext x
+  rfl
 
 /-- The objectwise global-sections comparisons form the forward natural transformation. -/
 @[stacks 01BH "global sections comparison natural transformation"]
@@ -98,7 +96,7 @@ comparison isomorphism. -/
 @[simp, stacks 01BH "global sections comparison natural transformation component"]
 theorem geometricSectionsNatTrans_app (alpha : R →+* X.globalSectionsRing)
     (G : X.Modules) :
-    (geometricSectionsNatTrans alpha).app G = (geometricSectionsIsoApp alpha G).hom := sorry
+    (geometricSectionsNatTrans alpha).app G = (geometricSectionsIsoApp alpha G).hom := rfl
 
 /-- A component of the inverse global-sections comparison is the inverse of the objectwise
 comparison isomorphism. -/
@@ -106,19 +104,25 @@ comparison isomorphism. -/
 theorem geometricSectionsInvNatTrans_app (alpha : R →+* X.globalSectionsRing)
     (G : X.Modules) :
     (geometricSectionsInvNatTrans alpha).app G =
-      (geometricSectionsIsoApp alpha G).inv := sorry
+      (geometricSectionsIsoApp alpha G).inv := rfl
 
 /-- The forward global-sections comparison followed by its inverse is the identity. -/
 @[simp, stacks 01BH "global sections comparison natural forward-inverse law"]
 theorem geometricSectionsNatTrans_hom_inv_id
     (alpha : R →+* X.globalSectionsRing) :
-    geometricSectionsNatTrans alpha ≫ geometricSectionsInvNatTrans alpha = 𝟙 _ := sorry
+    geometricSectionsNatTrans alpha ≫ geometricSectionsInvNatTrans alpha = 𝟙 _ := by
+  apply NatTrans.ext
+  funext G
+  exact (geometricSectionsIsoApp alpha G).hom_inv_id
 
 /-- The inverse global-sections comparison followed by the forward comparison is the identity. -/
 @[simp, stacks 01BH "global sections comparison natural inverse-forward law"]
 theorem geometricSectionsNatTrans_inv_hom_id
     (alpha : R →+* X.globalSectionsRing) :
-    geometricSectionsInvNatTrans alpha ≫ geometricSectionsNatTrans alpha = 𝟙 _ := sorry
+    geometricSectionsInvNatTrans alpha ≫ geometricSectionsNatTrans alpha = 𝟙 _ := by
+  apply NatTrans.ext
+  funext G
+  exact (geometricSectionsIsoApp alpha G).inv_hom_id
 
 /-- Geometric pushforward to the ringed point followed by top evaluation is naturally isomorphic
 to ordinary global sections with scalars restricted along `alpha`. -/
@@ -134,33 +138,33 @@ noncomputable def geometricSectionsIso (alpha : R →+* X.globalSectionsRing) :
 /-- The forward natural transformation of `geometricSectionsIso` is the named comparison. -/
 @[simp, stacks 01BH "global sections natural isomorphism hom"]
 theorem geometricSectionsIso_hom (alpha : R →+* X.globalSectionsRing) :
-    (geometricSectionsIso alpha).hom = geometricSectionsNatTrans alpha := sorry
+    (geometricSectionsIso alpha).hom = geometricSectionsNatTrans alpha := rfl
 
 /-- The inverse natural transformation of `geometricSectionsIso` is the named inverse
 comparison. -/
 @[simp, stacks 01BH "global sections natural isomorphism inverse"]
 theorem geometricSectionsIso_inv (alpha : R →+* X.globalSectionsRing) :
-    (geometricSectionsIso alpha).inv = geometricSectionsInvNatTrans alpha := sorry
+    (geometricSectionsIso alpha).inv = geometricSectionsInvNatTrans alpha := rfl
 
 /-- A component of `geometricSectionsIso` is the objectwise global-sections comparison
 isomorphism. -/
 @[simp, stacks 01BH "global sections natural isomorphism component"]
 theorem geometricSectionsIso_app (alpha : R →+* X.globalSectionsRing) (G : X.Modules) :
-    (geometricSectionsIso alpha).app G = geometricSectionsIsoApp alpha G := sorry
+    (geometricSectionsIso alpha).app G = geometricSectionsIsoApp alpha G := rfl
 
 /-- A forward component of `geometricSectionsIso` is the hom of the objectwise comparison. -/
 @[simp, stacks 01BH "global sections natural isomorphism hom component"]
 theorem geometricSectionsIso_hom_app (alpha : R →+* X.globalSectionsRing)
     (G : X.Modules) :
     (geometricSectionsIso alpha).hom.app G =
-      (geometricSectionsIsoApp alpha G).hom := sorry
+      (geometricSectionsIsoApp alpha G).hom := rfl
 
 /-- An inverse component of `geometricSectionsIso` is the inverse of the objectwise comparison. -/
 @[simp, stacks 01BH "global sections natural isomorphism inverse component"]
 theorem geometricSectionsIso_inv_app (alpha : R →+* X.globalSectionsRing)
     (G : X.Modules) :
     (geometricSectionsIso alpha).inv.app G =
-      (geometricSectionsIsoApp alpha G).inv := sorry
+      (geometricSectionsIsoApp alpha G).inv := rfl
 
 /-- The associated-module functor is left adjoint to ordinary global sections with scalars
 restricted along `alpha`. -/

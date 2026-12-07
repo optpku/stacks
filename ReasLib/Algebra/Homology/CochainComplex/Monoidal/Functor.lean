@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Monoidal
@@ -73,7 +67,10 @@ theorem pointwiseTensorComponent_comm₁ (K L : CochainComplex C ℤ)
     pointwiseTensorComponent F K L p q ≫
         ((mappedTensorBicomplex F K L).d p p').f q =
       ((tensorBicomplexMap F K L).d p p').f q ≫
-        pointwiseTensorComponent F K L p' q := sorry
+        pointwiseTensorComponent F K L p' q := by
+  change LaxMonoidal.μ F (K.X p) (L.X q) ≫ F.map (K.d p p' ▷ L.X q) =
+    (F.map (K.d p p') ▷ F.obj (L.X q)) ≫ LaxMonoidal.μ F (K.X p') (L.X q)
+  exact (LaxMonoidal.μ_natural_left F (K.d p p') (L.X q)).symm
 
 /-- The pointwise tensorator commutes with the differential in the second direction. -/
 theorem pointwiseTensorComponent_comm₂ (K L : CochainComplex C ℤ)
@@ -81,7 +78,10 @@ theorem pointwiseTensorComponent_comm₂ (K L : CochainComplex C ℤ)
     pointwiseTensorComponent F K L p q ≫
         ((mappedTensorBicomplex F K L).X p).d q q' =
       ((tensorBicomplexMap F K L).X p).d q q' ≫
-        pointwiseTensorComponent F K L p q' := sorry
+        pointwiseTensorComponent F K L p q' := by
+  change LaxMonoidal.μ F (K.X p) (L.X q) ≫ F.map (K.X p ◁ L.d q q') =
+    (F.obj (K.X p) ◁ F.map (L.d q q')) ≫ LaxMonoidal.μ F (K.X p) (L.X q')
+  exact (LaxMonoidal.μ_natural_right F (K.X p) (L.d q q')).symm
 
 /-- The base tensorator assembled into an isomorphism of columns of the pointwise tensor
 bicomplexes. -/
@@ -97,7 +97,9 @@ theorem tensorBicomplexColumnIso_natural (K L : CochainComplex C ℤ)
     (p p' : ℤ) (h : (up ℤ).Rel p p') :
     (tensorBicomplexColumnIso F K L p).hom ≫ (mappedTensorBicomplex F K L).d p p' =
       (tensorBicomplexMap F K L).d p p' ≫
-        (tensorBicomplexColumnIso F K L p').hom := sorry
+        (tensorBicomplexColumnIso F K L p').hom := by
+  ext q
+  exact pointwiseTensorComponent_comm₁ F K L p p' q h
 
 /-- The pointwise tensor bicomplex of the mapped complexes is canonically isomorphic to the
 termwise image of the original pointwise tensor bicomplex. -/
@@ -135,6 +137,7 @@ noncomputable def tensorComparison :
   (HomologicalComplex₂.total.mapIso (tensorBicomplexIso F K L) (up ℤ)).hom ≫
     HomologicalComplex₂.Total.Map.Comparison.hom F (tensorBicomplex K L) (up ℤ)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- On the `(p, q)` summand, the cochain-complex tensor comparison is the base tensorator followed
 by the image under `F` of the original inclusion into the total tensor complex. -/
 @[reassoc]
@@ -143,7 +146,13 @@ theorem ι_tensorComparison (p q n : ℤ) (h : p + q = n) :
         ((map F).obj K) ((map F).obj L) p q n h ≫
         (tensorComparison F K L).f n =
       LaxMonoidal.μ F (K.X p) (L.X q) ≫
-        F.map (HomologicalComplex.ιTensorObj K L p q n h) := sorry
+        F.map (HomologicalComplex.ιTensorObj K L p q n h) := by
+  change (tensorBicomplexMap F K L).ιTotal (up ℤ) p q n h ≫
+    ((HomologicalComplex₂.total.map (tensorBicomplexIso F K L).hom (up ℤ)).f n ≫
+      (HomologicalComplex₂.Total.Map.Comparison.hom F (tensorBicomplex K L) (up ℤ)).f n) = _
+  rw [← Category.assoc, HomologicalComplex₂.ιTotal_map, Category.assoc,
+    HomologicalComplex₂.Total.Map.Comparison.ι_hom]
+  rfl
 
 /-- The exact preservation condition needed for the tensor comparison on `K` and `L`: `F`
 preserves the coproduct defining every total degree of their pointwise tensor bicomplex. -/
@@ -156,13 +165,19 @@ abbrev PreservesTensorTotal : Prop :=
 coproducts used by the total tensor complex. -/
 @[stacks 07A4 "invertible cochain-complex tensor comparison"]
 theorem tensorComparison_isIso [PreservesTensorTotal F K L] :
-    IsIso (tensorComparison F K L) := sorry
+    IsIso (tensorComparison F K L) := by
+  letI := HomologicalComplex₂.Total.Map.Comparison.isIso_of_preservesTotalDegreeCoproducts
+    F (tensorBicomplex K L) (up ℤ)
+  unfold tensorComparison
+  infer_instance
 
 /-- Preservation of all colimits of the relevant size is a convenient sufficient condition for
 invertibility of the cochain-complex tensor comparison. -/
 theorem tensorComparison_isIso_of_preservesColimits
     [PreservesColimitsOfSize.{0, 0} F] :
-    IsIso (tensorComparison F K L) := sorry
+    IsIso (tensorComparison F K L) := by
+  letI : PreservesTensorTotal F K L := fun _ ↦ inferInstance
+  exact tensorComparison_isIso F K L
 
 end Total
 

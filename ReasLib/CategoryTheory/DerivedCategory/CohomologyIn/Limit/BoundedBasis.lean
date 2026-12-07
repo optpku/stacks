@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Homology.Plus
@@ -50,17 +44,19 @@ abbrev homologyTower
   K ⋙ Homology.functor P j
 
 /-- A bounded cohomology basis identifies one cohomology object of a sequential homotopy limit
-with the eventual value of the corresponding cohomology tower. -/
+with the eventual value of the corresponding cohomology tower, provided the cohomology towers
+are eventually constant in every degree. -/
 @[stacks 0D6T]
 theorem homology_isomorphic_at_of_boundedBasis
     (basis : BoundedCohomologyBasis 𝒪 P)
     (Ksys : SequentialInverseSystem (DerivedCategory.Plus.CohomologyIn P))
     (K : DerivedCategory (SheafOfModules.{max z v} 𝒪))
     (hK : HomotopyLimit.IsOf (Ksys ⋙ ambient P) K)
-    (j : ℤ) (Hj : P.FullSubcategory)
-    (hEventually : (homologyTower 𝒪 P Ksys j).IsEventuallyConstantWithValue Hj) :
+    (j : ℤ) (H : ℤ → P.FullSubcategory)
+    (hEventually : ∀ i : ℤ,
+      (homologyTower 𝒪 P Ksys i).IsEventuallyConstantWithValue (H i)) :
     IsIsomorphic
-      ((DerivedCategory.homologyFunctor (SheafOfModules.{max z v} 𝒪) j).obj K) Hj.obj := sorry
+      ((DerivedCategory.homologyFunctor (SheafOfModules.{max z v} 𝒪) j).obj K) (H j).obj := sorry
 
 /-- Lemma 21.25.3 (0D6T): for a tower in `D⁺[P]` with a bounded cohomology basis, every
 eventual cohomology value is the corresponding cohomology object of its homotopy limit. -/

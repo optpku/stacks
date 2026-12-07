@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.DirectImage.NormalizedInverseSystem
@@ -128,13 +122,13 @@ def abelianPushforwardSystem : AbelianSheafSystem DX :=
 /-- The stage sheaf of `abelianPushforwardSystem` is the projection pushforward. -/
 theorem abelianPushforwardSystem_obj (i : I) :
     (abelianPushforwardSystem DX cX F).obj i = abelianStagePushforward DX cX F i :=
-  sorry
+  rfl
 
 /-- The transition of `abelianPushforwardSystem` is the adjunction mate `φ`. -/
 theorem abelianPushforwardSystem_transition {i j : I} (hij : i ≤ j) :
     (abelianPushforwardSystem DX cX F).transition hij =
       abelianStageTransition DX cX F hij :=
-  sorry
+  rfl
 
 variable [HasColimit (inverseImageDiagram DX cX (abelianPushforwardSystem DX cX F))]
 
@@ -157,8 +151,8 @@ def counitComparison :
 theorem counitComparison_ι (i : I) :
     colimitInverseImage_ι DX cX (abelianPushforwardSystem DX cX F) i ≫
         counitComparison DX cX F =
-      (coneLegSheafAdjunction DX cX i).counit.app F :=
-  sorry
+      (coneLegSheafAdjunction DX cX i).counit.app F := by
+  exact colimit.ι_desc (abelianCounitCocone DX cX F) i
 
 /-- If the inverse system is a directed limit with affine transition morphisms, the
 counit comparison is an isomorphism. -/
@@ -183,6 +177,7 @@ def higherDirectImage_stagePushforwardComparison :
       (abelianPushforwardSystem DX cX F) p ≫
     schemeHigherDirectImageMap gX (counitComparison DX cX F) p
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The specialized comparison restricts to the normalized stage map composed with
 `R^p g_*` of the counit. -/
 theorem higherDirectImage_stagePushforwardComparison_ι (i : I) :
@@ -191,8 +186,10 @@ theorem higherDirectImage_stagePushforwardComparison_ι (i : I) :
         higherDirectImage_stagePushforwardComparison DX DS g hg cX cS gX hgX F p =
       higherDirectImage_pullbackStageMap DX DS g cX cS gX hgX
           (abelianPushforwardSystem DX cX F) p i ≫
-        schemeHigherDirectImageMap gX (counitComparison DX cX F) p :=
-  sorry
+        schemeHigherDirectImageMap gX (counitComparison DX cX F) p := by
+  unfold higherDirectImage_stagePushforwardComparison
+  rw [← Category.assoc, higherDirectImage_pullbackComparison_ι]
+  all_goals rfl
 
 /-- Higher direct image along the limit is the colimit of the pulled-back stage
 higher direct images applied to the projected pushforwards. -/

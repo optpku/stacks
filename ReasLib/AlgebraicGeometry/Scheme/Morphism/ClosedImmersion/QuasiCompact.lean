@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -26,12 +20,8 @@ namespace AlgebraicGeometry
 /-- A closed immersion of schemes is quasi-compact. -/
 theorem IsClosedImmersion.quasiCompact
     {X Y : Scheme.{u}} {f : X ⟶ Y} (h : IsClosedImmersion f) :
-    QuasiCompact f := sorry
-
-/-- Closed immersions are canonically quasi-compact. -/
-instance instQuasiCompactOfIsClosedImmersion
-    {X Y : Scheme.{u}} {f : X ⟶ Y} [h : IsClosedImmersion f] :
-    QuasiCompact f :=
-  h.quasiCompact
+    QuasiCompact f := by
+  letI := h
+  infer_instance
 
 end AlgebraicGeometry

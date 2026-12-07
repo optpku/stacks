@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Reindex.Explicit.Construction
@@ -50,7 +44,7 @@ theorem pseudofunctor.obj
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage) (U : C) :
     (pseudofunctor F G χX χY χS).obj
         (LocallyDiscrete.mk (op U)) =
-      Cat.of ((F.fiberFunctor U) ⊡ (G.fiberFunctor U)) := sorry
+      Cat.of ((F.fiberFunctor U) ⊡ (G.fiberFunctor U)) := rfl
 
 /-- The arrow action of the modeled fiber-pullback pseudofunctor is componentwise
 reindexing. -/
@@ -60,7 +54,7 @@ theorem pseudofunctor.map.toFunctor
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     {U V : C} (f : V ⟶ U) :
     ((pseudofunctor F G χX χY χS).map f.op.toLoc).toFunctor =
-      BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f := sorry
+      BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f := rfl
 
 /-- Objectwise action of the modeled fiber-pullback pseudofunctor is componentwise
 reindexing. -/
@@ -71,7 +65,7 @@ theorem pseudofunctor.map.obj
     {U V : C} (f : V ⟶ U)
     (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     ((pseudofunctor F G χX χY χS).map f.op.toLoc).toFunctor.obj P =
-      (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f).obj P := sorry
+      (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f).obj P := rfl
 
 /-- Morphismwise action of the modeled fiber-pullback pseudofunctor is componentwise
 reindexing. -/
@@ -82,7 +76,7 @@ theorem pseudofunctor.map.hom
     {U V : C} (f : V ⟶ U)
     {P Q : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)} (φ : P ⟶ Q) :
     ((pseudofunctor F G χX χY χS).map f.op.toLoc).toFunctor.map φ =
-      (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f).map φ := sorry
+      (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f).map φ := rfl
 
 /-- The identity constraint of the modeled fiber-pullback pseudofunctor is the inverse of the
 unit comparison from an object to its identity reindexing. -/
@@ -92,7 +86,7 @@ theorem pseudofunctor.mapId.hom.app
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     (U : C) (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     ((pseudofunctor F G χX χY χS).mapIdOp U).hom.toNatTrans.app P =
-      (idIso F G χX χY χS U).inv.app P := sorry
+      (idIso F G χX χY χS U).inv.app P := rfl
 
 /-- The inverse identity constraint of the modeled fiber-pullback pseudofunctor is the unit
 comparison from an object to its identity reindexing. -/
@@ -102,7 +96,7 @@ theorem pseudofunctor.mapId.inv.app
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     (U : C) (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     ((pseudofunctor F G χX χY χS).mapIdOp U).inv.toNatTrans.app P =
-      (idIso F G χX χY χS U).hom.app P := sorry
+      (idIso F G χX χY χS U).hom.app P := rfl
 
 /-- The composition constraint of the modeled fiber-pullback pseudofunctor is the canonical
 comparison from direct to successive reindexing. -/
@@ -113,7 +107,7 @@ theorem pseudofunctor.mapComp.hom.app
     {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     ((pseudofunctor F G χX χY χS).mapCompOp f g).hom.toNatTrans.app P =
-      (mapCompIso F G χX χY χS f g).hom.app P := sorry
+      (mapCompIso F G χX χY χS f g).hom.app P := rfl
 
 /-- The inverse composition constraint of the modeled fiber-pullback pseudofunctor is the
 comparison from successive to direct reindexing. -/
@@ -124,7 +118,7 @@ theorem pseudofunctor.mapComp.inv.app
     {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     ((pseudofunctor F G χX χY χS).mapCompOp f g).inv.toNatTrans.app P =
-      (mapCompIso F G χX χY χS f g).inv.app P := sorry
+      (mapCompIso F G χX χY χS f g).inv.app P := rfl
 
 /-- The first projections from the modeled fiber pullbacks form an indexed functor to the
 left fiber pseudofunctor. -/
@@ -146,7 +140,7 @@ theorem fst.indexedFunctor.app
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     (U : C) :
     (fst.indexedFunctor F G χX χY χS).app U =
-      π₁ (F.fiberFunctor U) (G.fiberFunctor U) := sorry
+      π₁ (F.fiberFunctor U) (G.fiberFunctor U) := rfl
 
 /-- Naturality of the first modeled-fiber-pullback projection is its canonical first
 reindexing comparison. -/
@@ -156,7 +150,7 @@ theorem fst.indexedFunctor.naturality
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     {U V : C} (f : V ⟶ U) :
     (fst.indexedFunctor F G χX χY χS).naturality f =
-      fst.iso F G χX χY χS f := sorry
+      fst.iso F G χX χY χS f := rfl
 
 /-- Restricted-morphism transport through the first modeled-fiber-pullback projection is first
 projection on morphisms. -/
@@ -171,7 +165,10 @@ theorem fst.indexedFunctor.mapHom
       (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f₁).obj P ⟶
         (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f₂).obj Q) :
     (fst.indexedFunctor F G χX χY χS).mapHom f₁ f₂ φ =
-      φ.fst := sorry
+      φ.fst := by
+  exact Pullback.Fst.indexedFunctor.mapHom
+    (CartesianBasedFunctor.Indexed.explicit.functor F χX χS)
+    (CartesianBasedFunctor.Indexed.explicit.functor G χY χS) f₁ f₂ φ
 
 /-- The second projections from the modeled fiber pullbacks form an indexed functor to the
 right fiber pseudofunctor. -/
@@ -193,7 +190,7 @@ theorem snd.indexedFunctor.app
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     (U : C) :
     (snd.indexedFunctor F G χX χY χS).app U =
-      π₂ (F.fiberFunctor U) (G.fiberFunctor U) := sorry
+      π₂ (F.fiberFunctor U) (G.fiberFunctor U) := rfl
 
 /-- Naturality of the second modeled-fiber-pullback projection is its canonical second
 reindexing comparison. -/
@@ -203,7 +200,7 @@ theorem snd.indexedFunctor.naturality
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     {U V : C} (f : V ⟶ U) :
     (snd.indexedFunctor F G χX χY χS).naturality f =
-      snd.iso F G χX χY χS f := sorry
+      snd.iso F G χX χY χS f := rfl
 
 /-- Restricted-morphism transport through the second modeled-fiber-pullback projection is
 second projection on morphisms. -/
@@ -218,7 +215,10 @@ theorem snd.indexedFunctor.mapHom
       (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f₁).obj P ⟶
         (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS f₂).obj Q) :
     (snd.indexedFunctor F G χX χY χS).mapHom f₁ f₂ φ =
-      φ.snd := sorry
+      φ.snd := by
+  exact Pullback.Snd.indexedFunctor.mapHom
+    (CartesianBasedFunctor.Indexed.explicit.functor F χX χS)
+    (CartesianBasedFunctor.Indexed.explicit.functor G χY χS) f₁ f₂ φ
 
 end BasedCategory.PseudoPullback.reindex.explicit
 

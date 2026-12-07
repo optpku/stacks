@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,7 +15,7 @@ universe u
 locally of finite type, then every homogeneous class `c ∈ A^*(Y ⟶ X)` commutes with
 the virtual-normal class `c(Z ⟶ X, 𝒩)` in the sense of Remark 42.33.6. -/
 @[stacks 0FBP] #check
-  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClass_commute :
+  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClassWithDeformation_commute :
     ∀ {S X Z Y : Scheme.{u}} [UniversallyCatenary S]
     (δ : S → ℤ) [IsDimensionFunction δ]
     (pX : X ⟶ S) (pY : Y ⟶ S) (pZ : Z ⟶ S)
@@ -33,4 +27,4 @@ the virtual-normal class `c(Z ⟶ X, 𝒩)` in the sense of Remark 42.33.6. -/
     (r : ℕ),
     BivariantClass.Commute δ
       (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX) (overHom pZ pX i hi)
-      c (globalClassOfRank δ pZ pX i hi V D r))
+      c (globalClassOfRankWithDeformation δ pZ pX i hi V D r))

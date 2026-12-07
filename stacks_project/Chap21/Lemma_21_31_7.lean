@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.Topology.Category.LCCat.SmallToSlice.Abelian
+public import ReasLib.Topology.Category.LCCat.SmallToSlice.Derived
 public import ReasLib.CategoryTheory.Sites.Derived.Sections
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.Derived
 public import ReasLib.Topology.Sheaf.BaseChange.Proper
@@ -51,12 +45,12 @@ degree in its reusable owner. -/
 @[stacks 0DCU "(6)"]
 #check @LCCat.SmallToSlice.hypercohomology_isomorphic
 
-/- Lemma 21.31.7 (7): proper base change is supplied by the generic sheaf owner, with
-`IsProperMap` and `IsSeparatedMap` encoding properness in the source. -/
+/- Lemma 21.31.7 (7): the canonical comparisons land in the LC-Zariski slice,
+on sheaves and on bounded-below derived categories respectively. -/
 @[stacks 0DCU "(7a)"]
-#check @TopCat.Sheaf.BaseChange.map_isIso_of_proper
+#check @LCCat.SmallToSlice.zarRulePushforwardComparison_isIso_of_proper
 
 @[stacks 0DCU "(7b)"]
-#check @TopCat.Sheaf.BoundedBaseChange.IsMap.isIso_of_proper
+#check @LCCat.SmallToSlice.zarDerivedPushforwardComparison_isIso_of_proper
 
 end

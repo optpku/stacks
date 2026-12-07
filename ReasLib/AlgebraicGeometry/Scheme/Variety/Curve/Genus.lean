@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
@@ -12,6 +6,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
+public import ReasLib.AlgebraicGeometry.Scheme.Geometrically.IrreducibleCriteria
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
 
 /-!
@@ -46,13 +41,15 @@ theorem genus_def
     genus X = Scheme.Hom.cohomologyFinrank X.hom
       (SheafOfModules.unit X.left.ringCatSheaf : X.left.Modules) 1 := sorry
 
-/-- The genus of a smooth projective curve over an algebraically closed field is the
-dimension of the degree-one cohomology of its structure sheaf. -/
-noncomputable def genusOfAlgClosed
+/-- Compatibility alias for the genus of a smooth projective curve over an algebraically closed
+field. The canonical invariant is `genus`; algebraic closedness supplies the geometric
+irreducibility instance needed by that definition. -/
+noncomputable abbrev genusOfAlgClosed
     {k : Type u} [Field k] [IsAlgClosed k] (X : SchemeOverField k) [Curve X]
     [Projective X.hom] [Smooth X.hom] : ℕ :=
-  Scheme.Hom.cohomologyFinrank X.hom
-    (SheafOfModules.unit X.left.ringCatSheaf : X.left.Modules) 1
+  letI : GeometricallyIrreducible X.hom :=
+    GeometricallyIrreducible.of_isSepClosed X.hom
+  genus X
 
 /-- Over an algebraically closed field, the genus equals the degree-one structure-sheaf
 cohomology dimension. -/

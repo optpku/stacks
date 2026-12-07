@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
@@ -50,7 +44,7 @@ intrinsic embedding dimension equals the base-field dimension of the local cotan
 theorem embeddingDimensionAt_eq_cotangentDimensionAt_of_closedPoint
     [IsAlgClosed k] (X : SchemeOverField k) [LocallyAlgebraic X]
     (x : X.left) (hx : IsClosed {x}) :
-    Scheme.embeddingDimensionAt x = cotangentDimensionAt X x := sorry
+    Scheme.localEmbeddingDimensionAt x = cotangentDimensionAt X x := sorry
 
 end
 

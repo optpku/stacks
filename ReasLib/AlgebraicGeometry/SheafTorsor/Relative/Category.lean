@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.InGroupoids.Basic
@@ -103,14 +97,16 @@ theorem ofIso_f {ξ ξ' : Obj 𝒢} (f : ξ.U ⟶ ξ'.U)
     (g : (inverseImage f).obj ξ'.P.carrier ≅ ξ.P.carrier)
     (hg : IsEquivariant 𝒢 ξ ξ' f h g) : (ofIso 𝒢 f h g hg).f = f := rfl
 
-private theorem fiberPoint_ext {U : Over S} {b : ℬ.obj.obj (op U)}
+/-- Fibre points are determined by their underlying section. -/
+theorem fiberPoint_ext {U : Over S} {b : ℬ.obj.obj (op U)}
     {V : Over U.left} {x y : FiberPoint 𝒢 b V} (h : x.val = y.val) : x = y := by
   cases x
   cases y
   cases h
   rfl
 
-private theorem transport_val {U : Over S} {b b' : ℬ.obj.obj (op U)}
+/-- Transport along an equality of base sections retains the total section. -/
+theorem transport_val {U : Over S} {b b' : ℬ.obj.obj (op U)}
     (h : b = b') {V : Over U.left} (x : FiberPoint 𝒢 b V) :
     (FiberPoint.transport 𝒢 h x).val = x.val := by
   cases h

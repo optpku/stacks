@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -31,7 +25,10 @@ relation in `CH_(k-1)(P)`.
 -/
 @[stacks 02U6]
 #check
-  (AlgebraicGeometry.ChowGroup.ProjectiveBundle.existsUniqueChernClassCap :
+  ((by
+      intro S X P hS δ hδ p hp E r hE π hπ k α
+      simpa only [IsChernClassCapValue, chernClassCapRelation_iff]
+        using existsUniqueChernClassCap δ p E r π hπ k α) :
     ∀ {S X P : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
       (p : X ⟶ S) [LocallyOfFiniteType p] (E : X.Modules) (r : ℕ)
       [hE : Scheme.Modules.IsFiniteLocallyFreeOfRank r E]

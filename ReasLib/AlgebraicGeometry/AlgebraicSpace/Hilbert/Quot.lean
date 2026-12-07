@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Hilbert.Functor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.ProperSupport
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback.Sections
+public import ReasLib.CategoryTheory.Subobject.Kernel
 
 /-!
 # Hilbert functor as Quot of the structure sheaf
@@ -75,13 +70,13 @@ def toQuotPoint {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
 `Hom.idealSheafMap`. -/
 theorem toQuotPoint_module {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
     (p : Point f σ) :
-    (toQuotPoint p).point.module = toQuotPointModule p := sorry
+    (toQuotPoint p).point.module = toQuotPointModule p := rfl
 
 /-- The quotient map of `toQuotPoint p` is `Hom.idealSheafMap` transported along
 `Modules.structureModulePullbackIso`. -/
 theorem toQuotPoint_map {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
     (p : Point f σ) :
-    (toQuotPoint p).point.map = toQuotPointMap p := sorry
+    (toQuotPoint p).point.map = toQuotPointMap p := rfl
 
 /-- The structure-sheaf quotient `𝒪_{X_T} ⟶ Q` obtained by transporting a
 Quot-point of `𝒪_X` along `Modules.structureModulePullbackIso`. -/
@@ -100,7 +95,13 @@ def ofQuotPointKernel {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
 theorem ofQuotPointKernel_isQuasiCoherent {f : X ⟶ B} {σ : SchemeOver B}
     [FinitePresentation f]
     (Q : Quot.QuotPoint f (SheafOfModules.unit (structureSheaf X)) σ) :
-    IsQuasiCoherent (ofQuotPointKernel Q) := sorry
+    IsQuasiCoherent (ofQuotPointKernel Q) := by
+  letI := Q.point.isQuasicoherent
+  refine ⟨?_⟩
+  show quasiCoherentModuleProperty (fiber f σ) (ofQuotPointKernel Q).toModule
+  exact (quasiCoherentModuleProperty (fiber f σ)).prop_of_iso
+    (kernelSubobjectIso (ofQuotPointMap Q)).symm
+    (inferInstanceAs (kernel (ofQuotPointMap Q)).IsQuasicoherent)
 
 /-- The closed subspace of `X_T` cut out by `Ker(𝒪_{X_T} ⟶ Q)`. -/
 def ofQuotPointSubspace {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
@@ -131,33 +132,70 @@ def ofQuotPoint {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
 `Ker(𝒪_{X_T} ⟶ Q)`. -/
 theorem ofQuotPoint_spec {f : X ⟶ B} {σ : SchemeOver B} [FinitePresentation f]
     (Q : Quot.QuotPoint f (SheafOfModules.unit (structureSheaf X)) σ) :
-    (ofQuotPoint Q).subspace.idealSheaf = ofQuotPointKernel Q := sorry
+    (ofQuotPoint Q).subspace.idealSheaf = ofQuotPointKernel Q :=
+  @ClosedSubspace.ofQuasiCoherentIdeal_idealSheaf S (fiber f σ)
+    (ofQuotPointKernel Q) (ofQuotPointKernel_isQuasiCoherent Q)
 
 /-- Ideal-sheaf identification of Hilbert points is preserved by `toQuotPoint`. -/
 theorem toQuotPoint_rel (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
     ∀ (p q : Point f σ),
       (setoid f σ).r p q →
         (Quot.quotSetoid f (SheafOfModules.unit (structureSheaf X)) σ).r
-          (toQuotPoint p) (toQuotPoint q) := sorry
+          (toQuotPoint p) (toQuotPoint q) := by
+  intro p q hpq
+  change kernelSubobject (toQuotPointMap p) = kernelSubobject (toQuotPointMap q)
+  change p.subspace.idealSheaf = q.subspace.idealSheaf at hpq
+  unfold toQuotPointMap
+  rw [kernelSubobject_comp_eq_pullback, kernelSubobject_comp_eq_pullback]
+  change kernelSubobject (Hom.idealSheafMap p.subspace.ι) =
+    kernelSubobject (Hom.idealSheafMap q.subspace.ι) at hpq
+  erw [hpq]
+  rfl
 
 /-- Kernel identification of Quot-points of `𝒪_X` is preserved by `ofQuotPoint`. -/
 theorem ofQuotPoint_rel (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
     ∀ (Q₁ Q₂ : Quot.QuotPoint f (SheafOfModules.unit (structureSheaf X)) σ),
       (Quot.quotSetoid f (SheafOfModules.unit (structureSheaf X)) σ).r Q₁ Q₂ →
-        (setoid f σ).r (ofQuotPoint Q₁) (ofQuotPoint Q₂) := sorry
+        (setoid f σ).r (ofQuotPoint Q₁) (ofQuotPoint Q₂) := by
+  intro Q₁ Q₂ hQ
+  change kernelSubobject Q₁.point.map = kernelSubobject Q₂.point.map at hQ
+  change (ofQuotPoint Q₁).subspace.idealSheaf =
+    (ofQuotPoint Q₂).subspace.idealSheaf
+  rw [ofQuotPoint_spec, ofQuotPoint_spec]
+  unfold ofQuotPointKernel ofQuotPointMap
+  rw [kernelSubobject_comp_eq_pullback, kernelSubobject_comp_eq_pullback]
+  erw [hQ]
+  rfl
 
 /-- The two constructions are inverse on Hilbert points up to ideal-sheaf
 identification. -/
 theorem ofQuotPoint_toQuotPoint {f : X ⟶ B} {σ : SchemeOver B}
     [FinitePresentation f] (p : Point f σ) :
-    Rel (ofQuotPoint (toQuotPoint p)) p := sorry
+    Rel (ofQuotPoint (toQuotPoint p)) p := by
+  change (ofQuotPoint (toQuotPoint p)).subspace.idealSheaf = p.subspace.idealSheaf
+  rw [ofQuotPoint_spec]
+  change kernelSubobject
+    ((Modules.structureModulePullbackIso (pullback.fst f σ.hom)).hom ≫
+      ((Modules.structureModulePullbackIso (pullback.fst f σ.hom)).inv ≫
+        Hom.idealSheafMap p.subspace.ι)) = p.subspace.idealSheaf
+  simp only [← Category.assoc, Iso.hom_inv_id, Category.id_comp]
+  rfl
 
 /-- The two constructions are inverse on Quot-points of `𝒪_X` up to kernel
 identification. -/
 theorem toQuotPoint_ofQuotPoint {f : X ⟶ B} {σ : SchemeOver B}
     [FinitePresentation f]
     (Q : Quot.QuotPoint f (SheafOfModules.unit (structureSheaf X)) σ) :
-    Quot.Rel (toQuotPoint (ofQuotPoint Q)).point Q.point := sorry
+    Quot.Rel (toQuotPoint (ofQuotPoint Q)).point Q.point := by
+  change kernelSubobject (toQuotPointMap (ofQuotPoint Q)) = kernelSubobject Q.point.map
+  unfold toQuotPointMap
+  rw [kernelSubobject_comp_eq_pullback]
+  have hQ : kernelSubobject (Hom.idealSheafMap (ofQuotPoint Q).subspace.ι) =
+      ofQuotPointKernel Q := ofQuotPoint_spec Q
+  erw [hQ]
+  unfold ofQuotPointKernel ofQuotPointMap
+  erw [← kernelSubobject_comp_eq_pullback]
+  erw [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
 
 /-- Send an ideal-sheaf class of Hilbert points to its structure-sheaf quotient class. -/
 def toQuot (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
@@ -173,11 +211,17 @@ def ofQuot (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
 
 /-- Taking the kernel subspace after the structure-sheaf quotient recovers a Hilbert class. -/
 theorem quotEquiv_left_inv (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
-    Function.LeftInverse (ofQuot f σ) (toQuot f σ) := sorry
+    Function.LeftInverse (ofQuot f σ) (toQuot f σ) := by
+  intro q
+  induction q using Quotient.inductionOn' with | _ p =>
+    exact Quotient.sound (ofQuotPoint_toQuotPoint p)
 
 /-- Taking the structure-sheaf quotient after the kernel subspace recovers a Quot class. -/
 theorem quotEquiv_right_inv (f : X ⟶ B) [FinitePresentation f] (σ : SchemeOver B) :
-    Function.RightInverse (ofQuot f σ) (toQuot f σ) := sorry
+    Function.RightInverse (ofQuot f σ) (toQuot f σ) := by
+  intro q
+  induction q using Quotient.inductionOn' with | _ Q =>
+    exact Quotient.sound (toQuotPoint_ofQuotPoint Q)
 
 /-- Objectwise equivalence identifying Hilbert classes with Quot-classes of
 `𝒪_X`. -/
@@ -205,17 +249,20 @@ def quotIso (f : X ⟶ B) [FinitePresentation f] :
 /-- The component of `quotIso` at a test scheme is the objectwise equivalence
 `quotEquiv`. -/
 theorem quotIso_app (f : X ⟶ B) [FinitePresentation f] (σ : (SchemeOver B)ᵒᵖ) :
-    (quotIso f).app σ = (quotEquiv f σ.unop).toIso := sorry
+    (quotIso f).app σ = (quotEquiv f σ.unop).toIso := by
+  simp [quotIso]
 
 /-- The forward component of `quotIso` is the function of `quotEquiv`. -/
 theorem quotIso_hom_app (f : X ⟶ B) [FinitePresentation f]
     (σ : (SchemeOver B)ᵒᵖ) :
-    (quotIso f).hom.app σ = (quotEquiv f σ.unop).toIso.hom := sorry
+    (quotIso f).hom.app σ = (quotEquiv f σ.unop).toIso.hom := by
+  rfl
 
 /-- The inverse component of `quotIso` is the inverse function of `quotEquiv`. -/
 theorem quotIso_inv_app (f : X ⟶ B) [FinitePresentation f]
     (σ : (SchemeOver B)ᵒᵖ) :
-    (quotIso f).inv.app σ = (quotEquiv f σ.unop).toIso.inv := sorry
+    (quotIso f).inv.app σ = (quotEquiv f σ.unop).toIso.inv := by
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Hilbert
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Polynomial
@@ -23,11 +17,19 @@ basic open `basicOpen f` under `comap C : PrimeSpectrum A[X] → PrimeSpectrum A
 `⋃ i, basicOpen (f.coeff i)`. For a presentation with finitely many displayed
 coefficients, all coefficients beyond its degree vanish and their basic opens are empty.
 -/
-@[stacks 0FKE] #check (Polynomial.image_comap_C_basicOpen_eq_iUnion :
+@[stacks 0FKE] #check (Polynomial.image_comap_C_basicOpen :
   ∀ {A : Type u} [CommRing A] (f : A[X]),
     PrimeSpectrum.comap Polynomial.C ''
         (PrimeSpectrum.basicOpen f : Set (PrimeSpectrum A[X])) =
-      ⋃ i : ℕ, (PrimeSpectrum.basicOpen (f.coeff i) : Set (PrimeSpectrum A)))
+      (PrimeSpectrum.zeroLocus (Set.range f.coeff) : Set (PrimeSpectrum A))ᶜ)
+
+example {A : Type u} [CommRing A] (f : A[X]) :
+    PrimeSpectrum.comap Polynomial.C ''
+        (PrimeSpectrum.basicOpen f : Set (PrimeSpectrum A[X])) =
+      ⋃ i : ℕ, (PrimeSpectrum.basicOpen (f.coeff i) : Set (PrimeSpectrum A)) := by
+  ext x
+  rw [Polynomial.mem_image_comap_C_basicOpen]
+  simp [PrimeSpectrum.basicOpen]
 
 /- Pointwise, a prime lies in the image of `basicOpen f` iff some coefficient avoids it. -/
 #check (Polynomial.mem_image_comap_C_basicOpen :

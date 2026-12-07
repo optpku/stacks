@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.TypeConditions
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.TypeLocality
+public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.TypeAscent
 
 @[expose] public section
 
@@ -44,7 +39,12 @@ instance ofAffine {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
     (X : Sheaf (𝒮.bigTopology S) (Type (max u v)))
     [IsCountablyIndexedAffine X] : IsLocallyCountablyIndexed X :=
-  sorry
+  letI : IsFormalAlgebraicSpace X := inferInstance
+  { toIsFormalAlgebraicSpace := inferInstance
+    of_etale_affine := by
+      intro Y f hY het
+      letI : IsAffineFormalAlgebraicSpace Y := hY
+      exact IsCountablyIndexedAffine.of_representableByAlgebraicSpaces het.1 }
 
 /-- A locally countably indexed formal algebraic space has every representable
 étale affine chart countably indexed. -/
@@ -57,7 +57,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (hY : IsAffineFormalAlgebraicSpace Y)
     (het : ChosenBigFppfSite.etale f) :
     IsCountablyIndexedAffine Y :=
-  sorry
+  (inferInstance : IsLocallyCountablyIndexed X).of_etale_affine f hY het
 
 /-- Locally countably indexed unpacks as a formal algebraic space whose affine
 étale atlas objects are countably indexed. -/
@@ -74,7 +74,17 @@ theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
               (∀ i, ChosenBigFppfSite.etale (π i)) ∧
                   Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hc π) ∧
                     ∀ i, IsCountablyIndexedAffine (X_ i) :=
-  sorry
+  by
+    constructor
+    · intro h
+      letI : IsFormalAlgebraicSpace X := h.toIsFormalAlgebraicSpace
+      refine ⟨h.toIsFormalAlgebraicSpace, ?_⟩
+      exact (IsCountablyIndexedAffine.iff_etale_affine_atlas X).mp
+        (fun f hY het => h.of_etale_affine f hY het)
+    · rintro ⟨hFormal, hatlas⟩
+      letI : IsFormalAlgebraicSpace X := hFormal
+      refine { toIsFormalAlgebraicSpace := hFormal, of_etale_affine := ?_ }
+      exact (IsCountablyIndexedAffine.iff_etale_affine_atlas X).mpr hatlas
 
 end IsLocallyCountablyIndexed
 
@@ -103,7 +113,13 @@ instance ofAffine {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (X : Sheaf (𝒮.bigTopology S) (Type (max u v)))
     [IsCountablyIndexedAffine X] [IsClassicalAffine X] :
     IsLocallyClassical X :=
-  sorry
+  letI : IsFormalAlgebraicSpace X := inferInstance
+  { toIsFormalAlgebraicSpace := inferInstance
+    of_etale_affine := by
+      intro Y f hY het
+      letI : IsAffineFormalAlgebraicSpace Y := hY
+      exact ⟨IsCountablyIndexedAffine.of_representableByAlgebraicSpaces het.1,
+        IsClassicalAffine.of_representableByAlgebraicSpaces het.1⟩ }
 
 /-- A locally countably indexed and classical formal algebraic space has every
 étale affine chart countably indexed and classical. -/
@@ -115,7 +131,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (hY : IsAffineFormalAlgebraicSpace Y)
     (het : ChosenBigFppfSite.etale f) :
     IsCountablyIndexedAffine Y ∧ IsClassicalAffine Y :=
-  sorry
+  (inferInstance : IsLocallyClassical X).of_etale_affine f hY het
 
 /-- Locally countably indexed and classical unpacks as a formal algebraic space
 whose affine étale atlas objects are countably indexed and classical. -/
@@ -132,7 +148,17 @@ theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
               (∀ i, ChosenBigFppfSite.etale (π i)) ∧
                   Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hc π) ∧
                     ∀ i, IsCountablyIndexedAffine (X_ i) ∧ IsClassicalAffine (X_ i) :=
-  sorry
+  by
+    constructor
+    · intro h
+      letI : IsFormalAlgebraicSpace X := h.toIsFormalAlgebraicSpace
+      refine ⟨h.toIsFormalAlgebraicSpace, ?_⟩
+      exact (IsClassicalAffine.iff_etale_affine_atlas X).mp
+        (fun f hY het => h.of_etale_affine f hY het)
+    · rintro ⟨hFormal, hatlas⟩
+      letI : IsFormalAlgebraicSpace X := hFormal
+      refine { toIsFormalAlgebraicSpace := hFormal, of_etale_affine := ?_ }
+      exact (IsClassicalAffine.iff_etale_affine_atlas X).mpr hatlas
 
 end IsLocallyClassical
 
@@ -145,7 +171,9 @@ instance of_isLocallyClassical {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carri
     [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
     (X : Sheaf (𝒮.bigTopology S) (Type (max u v))) [IsLocallyClassical X] :
     IsLocallyCountablyIndexed X :=
-  sorry
+  let h := (inferInstance : IsLocallyClassical X)
+  { toIsFormalAlgebraicSpace := h.toIsFormalAlgebraicSpace
+    of_etale_affine := fun f hY het => (h.of_etale_affine f hY het).1 }
 
 end IsLocallyCountablyIndexed
 
@@ -171,7 +199,12 @@ instance ofAffine {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
     (X : Sheaf (𝒮.bigTopology S) (Type (max u v))) [IsWeaklyAdicAffine X] :
     IsLocallyWeaklyAdic X :=
-  sorry
+  letI : IsFormalAlgebraicSpace X := inferInstance
+  { toIsFormalAlgebraicSpace := inferInstance
+    of_etale_affine := by
+      intro Y f hY het
+      letI : IsAffineFormalAlgebraicSpace Y := hY
+      exact IsWeaklyAdicAffine.of_representableByAlgebraicSpaces het.1 }
 
 /-- A locally weakly adic formal algebraic space has every étale
 affine chart weakly adic. -/
@@ -183,7 +216,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (hY : IsAffineFormalAlgebraicSpace Y)
     (het : ChosenBigFppfSite.etale f) :
     IsWeaklyAdicAffine Y :=
-  sorry
+  (inferInstance : IsLocallyWeaklyAdic X).of_etale_affine f hY het
 
 /-- Locally weakly adic unpacks as a formal algebraic space whose affine étale
 atlas objects are weakly adic. -/
@@ -200,7 +233,17 @@ theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
               (∀ i, ChosenBigFppfSite.etale (π i)) ∧
                   Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hc π) ∧
                     ∀ i, IsWeaklyAdicAffine (X_ i) :=
-  sorry
+  by
+    constructor
+    · intro h
+      letI : IsFormalAlgebraicSpace X := h.toIsFormalAlgebraicSpace
+      refine ⟨h.toIsFormalAlgebraicSpace, ?_⟩
+      exact (IsWeaklyAdicAffine.iff_etale_affine_atlas X).mp
+        (fun f hY het => h.of_etale_affine f hY het)
+    · rintro ⟨hFormal, hatlas⟩
+      letI : IsFormalAlgebraicSpace X := hFormal
+      refine { toIsFormalAlgebraicSpace := hFormal, of_etale_affine := ?_ }
+      exact (IsWeaklyAdicAffine.iff_etale_affine_atlas X).mpr hatlas
 
 end IsLocallyWeaklyAdic
 
@@ -241,7 +284,7 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     (hY : IsAffineFormalAlgebraicSpace Y)
     (het : ChosenBigFppfSite.etale f) :
     IsNoetherianAffine Y :=
-  sorry
+  (inferInstance : IsFormalAlgebraicSpace.IsLocallyNoetherian X).of_etale_affine f hY het
 
 /-- Locally Noetherian unpacks as a formal algebraic space whose affine étale
 atlas objects are Noetherian. -/
@@ -258,7 +301,17 @@ theorem iff_atlas {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
               (∀ i, ChosenBigFppfSite.etale (π i)) ∧
                   Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hc π) ∧
                     ∀ i, IsNoetherianAffine (X_ i) :=
-  sorry
+  by
+    constructor
+    · intro h
+      letI : IsFormalAlgebraicSpace X := h.toIsFormalAlgebraicSpace
+      refine ⟨h.toIsFormalAlgebraicSpace, ?_⟩
+      exact (IsNoetherianAffine.iff_etale_affine_atlas X).mp
+        (fun f hY het => h.of_etale_affine f hY het)
+    · rintro ⟨hFormal, hatlas⟩
+      letI : IsFormalAlgebraicSpace X := hFormal
+      refine { toIsFormalAlgebraicSpace := hFormal, of_etale_affine := ?_ }
+      exact (IsNoetherianAffine.iff_etale_affine_atlas X).mpr hatlas
 
 end IsLocallyNoetherian
 

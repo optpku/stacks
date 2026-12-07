@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
@@ -99,20 +93,26 @@ theorem homMk_hom {Y Z : Obj U} (simplex : Z.index.unop ⟶ Y.index.unop)
     (homMk simplex hom w).hom = hom :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity simplex operator satisfies the commutativity condition. -/
 theorem Hom.id_w (Y : Obj U) :
     𝟙 Y.obj.left ≫ Y.obj.hom = Y.obj.hom ≫ U.map (𝟙 Y.index.unop).op :=
-  sorry
+  by
+    rw [op_id, U.map_id]
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- The identity morphism of an object of `Obj U`. -/
 def Hom.id (Y : Obj U) : Hom Y Y :=
   homMk (𝟙 Y.index.unop) (𝟙 Y.obj.left) (Hom.id_w Y)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composite simplex operators satisfy the commutativity condition. -/
 theorem Hom.comp_w {Y Z W : Obj U} (f : Hom Y Z) (g : Hom Z W) :
     (f.hom ≫ g.hom) ≫ W.obj.hom =
       Y.obj.hom ≫ U.map (g.simplex ≫ f.simplex).op :=
-  sorry
+  by
+    rw [op_comp, U.map_comp]
+    rw [Category.assoc, g.w, ← Category.assoc, f.w, Category.assoc]
 
 /-- Composition of morphisms of `Obj U` composes simplex operators and
 underlying maps. -/
@@ -122,17 +122,21 @@ def Hom.comp {Y Z W : Obj U} (f : Hom Y Z) (g : Hom Z W) : Hom Y W :=
 /-- Left identity for morphisms of `Obj U`. -/
 theorem Hom.id_comp {Y Z : Obj U} (f : Hom Y Z) :
     Hom.comp (Hom.id Y) f = f :=
-  sorry
+  by
+    cases f
+    simp [Hom.comp, Hom.id, homMk]
 
 /-- Right identity for morphisms of `Obj U`. -/
 theorem Hom.comp_id {Y Z : Obj U} (f : Hom Y Z) :
     Hom.comp f (Hom.id Z) = f :=
-  sorry
+  by
+    cases f
+    simp [Hom.comp, Hom.id, homMk]
 
 /-- Associativity for morphisms of `Obj U`. -/
 theorem Hom.assoc {Y Z W V : Obj U} (f : Hom Y Z) (g : Hom Z W) (h : Hom W V) :
     Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h) :=
-  sorry
+  rfl
 
 /-- The category of algebraic spaces étale over the stages of `U`. -/
 @[reducible]
@@ -154,12 +158,15 @@ namespace SpacesEtale
 
 variable {S : Scheme.{u}} {U : SimplicialObject (AlgebraicSpace S)}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Identity-simplex morphisms of `SpacesEtale U` satisfy the commutativity
 condition. -/
 theorem homOfStage_w {n : SimplexCategoryᵒᵖ} {V W : spacesEtaleSite (U.obj n)}
     (f : V ⟶ W) :
     f.left ≫ W.hom = V.hom ≫ U.map (𝟙 n.unop).op :=
-  sorry
+  by
+    rw [op_id, U.map_id]
+    exact (MorphismProperty.Over.w f).trans (Category.comp_id _).symm
 
 /-- The identity-simplex morphism of `SpacesEtale U` associated to a morphism of
 étale objects over a fixed stage. -/
@@ -172,7 +179,7 @@ private theorem includeStage_laws (n : SimplexCategoryᵒᵖ) :
     (∀ V : spacesEtaleSite (U.obj n), homOfStage (𝟙 V) = Hom.id (ofStage n V)) ∧
     (∀ {V W Z : spacesEtaleSite (U.obj n)} (f : V ⟶ W) (g : W ⟶ Z),
       homOfStage (f ≫ g) = Hom.comp (homOfStage f) (homOfStage g)) :=
-  sorry
+  ⟨fun V => rfl, fun f g => rfl⟩
 
 /-- The functor sending an étale object over `U.obj n` to the corresponding object
 of `SpacesEtale U` on the identity simplex. -/
@@ -200,7 +207,11 @@ theorem homEquivFromPullback_w {Y Z : SpacesEtale U} (φ : Z.index.unop ⟶ Y.in
     (g : Y.obj ⟶ (spacesEtalePullback (U.map φ.op)).obj Z.obj) :
     (g.left ≫ pullback.fst Z.obj.hom (U.map φ.op)) ≫ Z.obj.hom =
       Y.obj.hom ≫ U.map φ.op :=
-  sorry
+  by
+    exact (Category.assoc _ _ _).trans
+      ((congrArg (fun k => g.left ≫ k) pullback.condition).trans
+        ((Category.assoc _ _ _).symm.trans
+          (congrArg (fun k => k ≫ U.map φ.op) g.w)))
 
 /-- The commutative-square morphism associated to a simplex operator and a
 pullback-hom. -/
@@ -208,16 +219,32 @@ def homEquivFromPullback {Y Z : SpacesEtale U} (φ : Z.index.unop ⟶ Y.index.un
     (g : Y.obj ⟶ (spacesEtalePullback (U.map φ.op)).obj Z.obj) : Y ⟶ Z :=
   homMk φ (g.left ≫ pullback.fst Z.obj.hom (U.map φ.op)) (homEquivFromPullback_w φ g)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `homEquivFromPullback` recovers a commutative-square morphism from its adjunct. -/
 theorem homEquiv_left_inv {Y Z : SpacesEtale U} (f : Y ⟶ Z) :
     homEquivFromPullback f.simplex (homEquivToPullback f) = f :=
-  sorry
+  by
+    have hext {A B : Obj U} (f g : Hom A B)
+        (hs : f.simplex = g.simplex) (hh : f.hom = g.hom) : f = g := by
+      cases f
+      cases g
+      cases hs
+      cases hh
+      rfl
+    apply hext (homEquivFromPullback f.simplex (homEquivToPullback f)) f rfl
+    exact pullback.lift_fst _ _ _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `homEquivToPullback` recovers a pullback-hom from the rebuilt square. -/
 theorem homEquiv_right_inv {Y Z : SpacesEtale U} (φ : Z.index.unop ⟶ Y.index.unop)
     (g : Y.obj ⟶ (spacesEtalePullback (U.map φ.op)).obj Z.obj) :
     homEquivToPullback (homEquivFromPullback φ g) = g :=
-  sorry
+  by
+    apply MorphismProperty.Over.Hom.ext
+    change pullback.lift (g.left ≫ pullback.fst _ _) Y.obj.hom _ = g.left
+    apply pullback.hom_ext
+    · exact pullback.lift_fst _ _ _
+    · exact (pullback.lift_snd _ _ _).trans (MorphismProperty.Over.w g).symm
 
 /-- Morphisms `Y ⟶ Z` in `SpacesEtale U` are equivalently a simplex operator
 `φ : Z.index.unop ⟶ Y.index.unop` together with a morphism
@@ -271,8 +298,9 @@ theorem mem_spacesEtaleTotalPrecoverage_iff {Y : SpacesEtale U} {R : Presieve Y}
         (p : ∀ i, V i ⟶ Y.obj),
         R = SpacesEtale.ofStageArrows V p ∧
           Presieve.ofArrows V p ∈ spacesEtalePrecoverage (U.obj Y.index) Y.obj :=
-  sorry
+  Iff.rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An identity-degree family covers in `spacesEtaleTotalPrecoverage U` iff the
 underlying stage family covers. -/
 theorem ofStageArrows_mem_spacesEtaleTotalPrecoverage_iff {Y : SpacesEtale U}
@@ -280,7 +308,43 @@ theorem ofStageArrows_mem_spacesEtaleTotalPrecoverage_iff {Y : SpacesEtale U}
     (p : ∀ i, V i ⟶ Y.obj) :
     SpacesEtale.ofStageArrows V p ∈ spacesEtaleTotalPrecoverage U Y ↔
       Presieve.ofArrows V p ∈ spacesEtalePrecoverage (U.obj Y.index) Y.obj :=
-  sorry
+  by
+    let F := SpacesEtale.includeStage (U := U) Y.index
+    have hinj : Function.Injective F.obj := by
+      intro A B h
+      exact eq_of_heq (SpacesEtale.Obj.mk.inj h).2
+    have hfaith : ∀ {A B} (f g : A ⟶ B), F.map f = F.map g → f = g := by
+      intro A B f g h
+      apply MorphismProperty.Over.Hom.ext
+      exact congrArg SpacesEtale.Hom.hom h
+    have hmap : ∀ {R T : Presieve Y.obj}, R.map F = T.map F → R = T := by
+      intro R T h
+      apply le_antisymm
+      · intro Z f hf
+        have hm := Presieve.map_map (F := F) hf
+        rw [h] at hm
+        obtain ⟨W, hw, g, hg, he⟩ := Presieve.map_iff.mp hm
+        have hw' := hinj hw
+        subst W
+        simp only [eqToHom_refl, Category.id_comp] at he
+        exact hfaith g f he ▸ hg
+      · intro Z f hf
+        have hm := Presieve.map_map (F := F) hf
+        rw [← h] at hm
+        obtain ⟨W, hw, g, hg, he⟩ := Presieve.map_iff.mp hm
+        have hw' := hinj hw
+        subst W
+        simp only [eqToHom_refl, Category.id_comp] at he
+        exact hfaith g f he ▸ hg
+    constructor
+    · rintro ⟨K, hK, W, q, he, hq⟩
+      have he' : Presieve.ofArrows V p = Presieve.ofArrows W q := by
+        apply hmap
+        simpa only [Presieve.map_ofArrows, F, SpacesEtale.includeStage,
+          SpacesEtale.ofStageArrows] using he
+      rwa [he']
+    · intro hp
+      exact ⟨I, inferInstance, V, p, rfl, hp⟩
 
 /-- Identity-degree étale covers of the stages of `U` satisfy the site axioms. -/
 instance spacesEtaleTotalPrecoverage.instIsSite : (spacesEtaleTotalPrecoverage U).IsSite :=
@@ -334,12 +398,31 @@ def toSliceTotalMap {Y Z : SpacesEtale U} (f : Y ⟶ Z) :
   base := f.simplex.op
   fiber := toSliceTotalMap_fiber U f
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The total inclusion preserves identities and composition. -/
 private theorem toSliceTotal_laws :
     (∀ Y : SpacesEtale U, toSliceTotalMap U (𝟙 Y) = 𝟙 (toSliceTotalObj U Y)) ∧
     (∀ {Y Z W : SpacesEtale U} (f : Y ⟶ Z) (g : Z ⟶ W),
       toSliceTotalMap U (f ≫ g) = toSliceTotalMap U f ≫ toSliceTotalMap U g) :=
-  sorry
+  by
+    constructor
+    · intro Y
+      apply Grothendieck.ext _ _ (by change (𝟙 Y.index.unop).op = 𝟙 Y.index; rfl)
+      apply Over.OverMorphism.ext
+      simp [toSliceTotalMap, toSliceTotalMap_fiber, Grothendieck.id,
+        Over.eqToHom_left, SpacesEtale.categoryData, SpacesEtale.Hom.id,
+        SpacesEtale.homMk]
+      erw [Over.eqToHom_left]
+      rfl
+    · intro Y Z W f g
+      apply Grothendieck.ext _ _ (by rfl)
+      apply Over.OverMorphism.ext
+      simp [toSliceTotalMap, toSliceTotalMap_fiber, Grothendieck.comp,
+        Over.eqToHom_left, SpacesEtale.categoryData, SpacesEtale.Hom.comp,
+        SpacesEtale.homMk]
+      erw [Over.comp_left, Over.eqToHom_left]
+      change f.hom ≫ g.hom = 𝟙 _ ≫ (f.hom ≫ g.hom)
+      exact (Category.id_comp _).symm
 
 /-- The presenting functor of the top horizontal arrow: send an étale object over
 `U.obj n` to the same morphism viewed in `(Spaces/U_n)_fppf`, as an object of
@@ -378,12 +461,21 @@ def presentingCommSq_app (V : spacesEtaleSite X) :
       (Etale.SmallToBig.spacesEtaleToBig X ⋙ sliceAugmentationPullback U a).obj V :=
   Iso.refl _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality of `presentingCommSq_app`. -/
 theorem presentingCommSq_naturality {V W : spacesEtaleSite X} (f : V ⟶ W) :
     (augmentationFunctor U a ⋙ toSliceTotal U).map f ≫ (presentingCommSq_app U a W).hom =
       (presentingCommSq_app U a V).hom ≫
         (Etale.SmallToBig.spacesEtaleToBig X ⋙ sliceAugmentationPullback U a).map f :=
-  sorry
+  by
+    simp only [presentingCommSq_app, Iso.refl_hom, Category.comp_id, Category.id_comp]
+    apply Grothendieck.ext _ _ (by rfl)
+    apply Over.OverMorphism.ext
+    simp [augmentationFunctor, toSliceTotal, toSliceTotalMap, toSliceTotalMap_fiber,
+      SpacesEtale.includeStage, SpacesEtale.homOfStage, SpacesEtale.homMk,
+      sliceAugmentationPullback, Grothendieck.ι, Over.eqToHom_left]
+    erw [Over.comp_left, Over.eqToHom_left]
+    exact (Category.id_comp _).symm
 
 /-- The degree-zero presenting-functor square: pullback along `a0` then include into the fppf
 total site agrees with forget-to-`Over X` then `sliceAugmentationPullback`. -/

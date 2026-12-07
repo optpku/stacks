@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Module.Support.Proper
@@ -24,6 +18,6 @@ of the closed support of a finite-type quasi-coherent module. -/
       [ℱ.IsFiniteType] [ℱ.IsQuasicoherent]
       [AlgebraicGeometry.ClosedSubset.IsProperOver f
         (AlgebraicGeometry.Scheme.Modules.closedSupport ℱ)],
-      AlgebraicGeometry.ClosedSubset.IsProperOver f'
+      AlgebraicGeometry.IsProper ((AlgebraicGeometry.Scheme.ClosedSubschemeStructure.reduced
         (AlgebraicGeometry.Scheme.Modules.closedSupport
-          ((AlgebraicGeometry.Scheme.Modules.pullback g').obj ℱ)))
+          ((AlgebraicGeometry.Scheme.Modules.pullback g').obj ℱ))).ι ≫ f'))

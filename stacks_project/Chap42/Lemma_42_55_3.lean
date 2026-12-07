@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocalizedChern.RegularImmersion
@@ -43,7 +37,7 @@ universe u
       BivariantClass.pointwiseZero delta (overHom (i ≫ p) p i rfl) (t : ℤ))
 
 /- Lemma 42.55.3 (2): the top localized Chern class is the signed factorial multiple of the normal-sheaf class. -/
-@[stacks 0FEG] #check (AlgebraicGeometry.LocalizedChern.chernClass_pushforwardStructureSheaf_eq_normalClass :
+@[stacks 0FEG] #check (AlgebraicGeometry.LocalizedChern.chernClass_pushforwardStructureSheaf_eq_normalClassWithDeformation :
     ∀ {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [hclosed : IsClosedImmersion i]
@@ -66,6 +60,6 @@ universe u
         (@Situation.finiteness (S := S) (δ := delta) (X := Over.mk p)
           (Z := Z) (i := i) (E := E) (p := r) (mode := .rankBound) _ _ _ hclosed setup) =
       BivariantClass.pointwiseZsmul delta (overHom (i ≫ p) p i rfl) (r : ℤ)
-        (normalClass delta p i r e D)
+        (normalClassWithDeformation delta p i r e D)
         (((-1 : ℤ) ^ (r - 1)) * (Nat.factorial (r - 1) : ℤ)))
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Cohomology
@@ -17,8 +11,8 @@ import Mathlib.Tactic.CrossRefAttribute
 # Cofinal-cover comparison for sequential derived limits
 
 The stage comparison is stated using the canonical `IsDerivedLimit.stageProjection` and the
-set-valued cofinal-cover predicate.  This removes presentation-specific equality witnesses while
-retaining the source's sectionwise injectivity conclusion.
+cofinal predicate for indexed covering families. Local hypotheses apply only to the displayed
+members of each selected family, retaining the source's sectionwise injectivity conclusion.
 -/
 
 open CategoryTheory CategoryTheory.Limits Opposite
@@ -43,14 +37,15 @@ theorem stageProjection_mono_of_cofinal
     (K : RingedSite.Hom.ModuleDerived.{z} X)
     (V : X) (m : ℤ) (nV : ℕ)
     (hK : IsDerivedLimit Ksys K)
-    (CovV : Set (X.siteTopology.Cover V))
-    (hcofinal : cofinalCoverFamily X.siteTopology V CovV)
+    (CovV : Set (SemiRepresentableFamily.Over.{max u v} V))
+    (hcofinal : cofinalIndexedCoverFamily X.siteTopology V CovV)
     (hR1vanish :
-      ∀ ⦃T : X.siteTopology.Cover V⦄, T ∈ CovV → ∀ I : T.Arrow,
-        IsZero ((cohomologyTower X I.Y Ksys (m - 1)).firstDerivedLimit))
+      ∀ ⦃T : SemiRepresentableFamily.Over.{max u v} V⦄, T ∈ CovV → ∀ i : T.index,
+        IsZero ((cohomologyTower X (T.obj i).left Ksys (m - 1)).firstDerivedLimit))
     (hinj :
-      ∀ ⦃T : X.siteTopology.Cover V⦄, T ∈ CovV → ∀ I : T.Arrow, ∀ n : ℕ, ∀ hn : nV ≤ n,
-        Mono ((cohomologyTower X I.Y Ksys m).transitionMap hn)) :
+      ∀ ⦃T : SemiRepresentableFamily.Over.{max u v} V⦄, T ∈ CovV → ∀ i : T.index,
+        ∀ n : ℕ, ∀ hn : nV ≤ n,
+          Mono ((cohomologyTower X (T.obj i).left Ksys m).transitionMap hn)) :
     Mono
       ((RingedSite.Hom.ModuleDerived.cohomologySheafMap X m (hK.stageProjection nV)).1.app
         (op V)) := sorry

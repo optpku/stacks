@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.FormalObject.Identity
@@ -80,9 +74,12 @@ canonical cotangent comparison maps has a minimal versal truncation formal objec
 with orbit-bijective differential. -/
 theorem isMinimalVersal_truncationFormalObject (R : CompleteLocalAlgCat Λ k)
     (h_smooth :
-      (algebraMap Λ R.carrier).formally_smooth_for_adic (maximalIdeal R.carrier))
+      (algebraMap Λ R.carrier).formally_smooth_for_adic
+        (IsLocalRing.maximalIdeal R.carrier))
     (h_h1 :
-      Function.Bijective (toKerCotangent Λ R.carrier k (CompleteLocalAlgCat.algebraMap_surjective R)))
+      Function.Bijective
+        (Algebra.H1Cotangent.toKerCotangent Λ R.carrier k
+          (CompleteLocalAlgCat.algebraMap_surjective R)))
     (h_omega : Function.Bijective (mapBaseChange Λ R.carrier k)) :
     FormalObject.IsMinimalVersal (truncationFormalObject Λ k R) ∧
       FormalObject.BijectiveDifferentialOnOrbits (truncationFormalObject Λ k R) :=
@@ -93,9 +90,12 @@ canonical cotangent comparison maps is isomorphic to the base of any minimal
 versal identity formal object with orbit-bijective differential. -/
 theorem nonempty_iso_base_identity (R : CompleteLocalAlgCat Λ k)
     (h_smooth :
-      (algebraMap Λ R.carrier).formally_smooth_for_adic (maximalIdeal R.carrier))
+      (algebraMap Λ R.carrier).formally_smooth_for_adic
+        (IsLocalRing.maximalIdeal R.carrier))
     (h_h1 :
-      Function.Bijective (toKerCotangent Λ R.carrier k (CompleteLocalAlgCat.algebraMap_surjective R)))
+      Function.Bijective
+        (Algebra.H1Cotangent.toKerCotangent Λ R.carrier k
+          (CompleteLocalAlgCat.algebraMap_surjective R)))
     (h_omega : Function.Bijective (mapBaseChange Λ R.carrier k))
     (ξ : FormalObject (identityDown Λ k)) [FormalObject.IsMinimalVersal ξ]
     (h : FormalObject.BijectiveDifferentialOnOrbits ξ) :

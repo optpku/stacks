@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.Cech
@@ -62,7 +56,12 @@ noncomputable def tensorComparisonRight (K L : DerivedCategory (ModuleCat A)) :
 theorem tensorComparisonRight_comp_counit (K L : DerivedCategory (ModuleCat A)) :
     tensorComparisonRight I hI RΓ hRΓ K L ≫
         (hRΓ.counit.app (DerivedTensor.Right.obj K L)) =
-      tensorHom (𝟙 K) (hRΓ.counit.app L) := sorry
+      tensorHom (𝟙 K) (hRΓ.counit.app L) :=
+  (hRΓ.homEquiv
+    (⟨DerivedTensor.Right.obj K (RΓ.obj L).obj,
+      tensor_mem I hI K _ (Or.inr (RΓ.obj L).property)⟩ : IdealPowerTorsion I)
+    (DerivedTensor.Right.obj K L)).symm_apply_apply
+      (tensorHom (𝟙 K) (hRΓ.counit.app L))
 
 /-- Lemma 47.9.5 (0ALY): the right comparison is invertible. -/
 instance tensorComparisonRight_isIso (K L : DerivedCategory (ModuleCat A)) :
@@ -82,7 +81,12 @@ noncomputable def tensorComparisonLeft (K L : DerivedCategory (ModuleCat A)) :
 theorem tensorComparisonLeft_comp_counit (K L : DerivedCategory (ModuleCat A)) :
     tensorComparisonLeft I hI RΓ hRΓ K L ≫
         (hRΓ.counit.app (DerivedTensor.Right.obj K L)) =
-      tensorHom (hRΓ.counit.app K) (𝟙 L) := sorry
+      tensorHom (hRΓ.counit.app K) (𝟙 L) :=
+  (hRΓ.homEquiv
+    (⟨DerivedTensor.Right.obj (RΓ.obj K).obj L,
+      tensor_mem I hI _ L (Or.inl (RΓ.obj K).property)⟩ : IdealPowerTorsion I)
+    (DerivedTensor.Right.obj K L)).symm_apply_apply
+      (tensorHom (hRΓ.counit.app K) (𝟙 L))
 
 /-- Lemma 47.9.5 (0ALY): the left comparison is invertible. -/
 instance tensorComparisonLeft_isIso (K L : DerivedCategory (ModuleCat A)) :
@@ -103,7 +107,12 @@ noncomputable def tensorComparisonBoth (K L : DerivedCategory (ModuleCat A)) :
 theorem tensorComparisonBoth_comp_counit (K L : DerivedCategory (ModuleCat A)) :
     tensorComparisonBoth I hI RΓ hRΓ K L ≫
         (hRΓ.counit.app (DerivedTensor.Right.obj K L)) =
-      tensorHom (hRΓ.counit.app K) (hRΓ.counit.app L) := sorry
+      tensorHom (hRΓ.counit.app K) (hRΓ.counit.app L) :=
+  (hRΓ.homEquiv
+    (⟨DerivedTensor.Right.obj (RΓ.obj K).obj (RΓ.obj L).obj,
+      tensor_mem I hI _ _ (Or.inl (RΓ.obj K).property)⟩ : IdealPowerTorsion I)
+    (DerivedTensor.Right.obj K L)).symm_apply_apply
+      (tensorHom (hRΓ.counit.app K) (hRΓ.counit.app L))
 
 /-- Lemma 47.9.5 (0ALY): the two-sided comparison is invertible. -/
 instance tensorComparisonBoth_isIso (K L : DerivedCategory (ModuleCat A)) :
@@ -133,16 +142,16 @@ noncomputable def tensorObjIsoBoth (K L : DerivedCategory (ModuleCat A)) :
 /-- The inverse of `tensorObjIsoRight` is the canonical right comparison. -/
 @[simp]
 theorem tensorObjIsoRight_inv (K L : DerivedCategory (ModuleCat A)) :
-    (tensorObjIsoRight I hI RΓ hRΓ K L).inv = tensorComparisonRight I hI RΓ hRΓ K L := sorry
+    (tensorObjIsoRight I hI RΓ hRΓ K L).inv = tensorComparisonRight I hI RΓ hRΓ K L := rfl
 
 /-- The inverse of `tensorObjIsoLeft` is the canonical left comparison. -/
 @[simp]
 theorem tensorObjIsoLeft_inv (K L : DerivedCategory (ModuleCat A)) :
-    (tensorObjIsoLeft I hI RΓ hRΓ K L).inv = tensorComparisonLeft I hI RΓ hRΓ K L := sorry
+    (tensorObjIsoLeft I hI RΓ hRΓ K L).inv = tensorComparisonLeft I hI RΓ hRΓ K L := rfl
 
 /-- The inverse of `tensorObjIsoBoth` is the canonical two-sided comparison. -/
 @[simp]
 theorem tensorObjIsoBoth_inv (K L : DerivedCategory (ModuleCat A)) :
-    (tensorObjIsoBoth I hI RΓ hRΓ K L).inv = tensorComparisonBoth I hI RΓ hRΓ K L := sorry
+    (tensorObjIsoBoth I hI RΓ hRΓ K L).inv = tensorComparisonBoth I hI RΓ hRΓ K L := rfl
 
 end CategoryTheory.DerivedCategory.LocalCohomology

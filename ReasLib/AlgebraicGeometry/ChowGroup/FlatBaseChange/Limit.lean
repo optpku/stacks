@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -29,6 +23,40 @@ universe u
 
 namespace AlgebraicGeometry.ChowLimit
 
+private theorem quotient_eqToHom {B : Type*} (G : B → AddCommGrpCat.{u})
+    (N : ∀ b, AddSubgroup (G b)) {a b : B} (h : a = b) (x : G a) :
+    (eqToHom (congrArg (fun c ↦ AddCommGrpCat.of (G c ⧸ N c)) h))
+        (x : G a ⧸ N a) =
+      (↑(eqToHom (congrArg G h) x) : G b ⧸ N b) := by
+  subst b
+  rfl
+
+private theorem iteratedBaseChangeMap_chowClass
+    {S S' S'' X : Scheme.{u}} [UniversallyCatenary S'']
+    (f : X ⟶ S) [LocallyOfFiniteType f] (g : S' ⟶ S) (g' : S'' ⟶ S')
+    (δ'' : S'' → ℤ) [IsDimensionFunction δ''] {a b : ℤ} (h : a = b)
+    (α : CycleGroup (pullback (pullback.snd f g) g')
+      ((pullback.snd (pullback.snd f g) g').relativeDimensionFunction δ'') a) :
+    ChowGroup.iteratedBaseChangeMap f g g' δ'' h ↑α =
+      ↑(CycleGroup.iteratedBaseChangeMap f g g' δ'' h α) := by
+  subst b
+  rfl
+
+private theorem baseChangePullback_chowClass
+    {S S' X : Scheme.{u}} [UniversallyCatenary S] [UniversallyCatenary S']
+    (g : S' ⟶ S) [Flat g] (δ : S → ℤ) [IsDimensionFunction δ]
+    (δ' : S' → ℤ) [IsDimensionFunction δ'] (c : ℤ)
+    (hcompat : g.IsDimensionFunctionCompatible δ δ' c)
+    (f : X ⟶ S) [LocallyOfFiniteType f] (k : ℤ)
+    (α : CycleGroup X (f.relativeDimensionFunction δ) k) :
+    ChowGroup.baseChangePullback g δ δ' c hcompat f k
+        (@chowClass X (LocallyOfFiniteType.isLocallyNoetherian f)
+          (f.relativeDimensionFunction δ) inferInstance k α) =
+      @chowClass (pullback f g)
+        (LocallyOfFiniteType.isLocallyNoetherian (pullback.snd f g))
+        ((pullback.snd f g).relativeDimensionFunction δ') inferInstance (k + c)
+        (CycleGroup.baseChangePullback g δ δ' c hcompat f k α) := rfl
+
 variable {I : Type u} [Preorder I]
 variable {S : Scheme.{u}} [hS_catenary : UniversallyCatenary S]
 variable (D : OrderDual I ⥤ Scheme.{u})
@@ -41,7 +69,7 @@ abbrev stageMap (i : I) : D.obj (OrderDual.toDual i) ⟶ S :=
 
 /-- The stage structure morphism is the corresponding component of the system map. -/
 theorem stageMap_eq_app (i : I) :
-    stageMap D t i = t.app (OrderDual.toDual i) := sorry
+    stageMap D t i = t.app (OrderDual.toDual i) := rfl
 
 /-- The dimension function on a stage is the composite of its structure map with the
 dimension function on the base. -/
@@ -50,7 +78,7 @@ def stageDimension (i : I) : D.obj (OrderDual.toDual i) → ℤ :=
 
 /-- Evaluation of the dimension function induced on a stage. -/
 theorem stageDimension_apply (i : I) (x : D.obj (OrderDual.toDual i)) :
-    stageDimension D t δ i x = δ (stageMap D t i x) := sorry
+    stageDimension D t δ i x = δ (stageMap D t i x) := rfl
 
 /-- The base change of an `S`-scheme to the stage indexed by `i`. -/
 noncomputable abbrev stageBaseChange (X : Over S) (i : I) :
@@ -59,7 +87,7 @@ noncomputable abbrev stageBaseChange (X : Over S) (i : I) :
 
 /-- The underlying scheme of `stageBaseChange` is the canonical pullback scheme. -/
 theorem stageBaseChange_left (X : Over S) (i : I) :
-    (stageBaseChange D t X i).left = pullback X.hom (stageMap D t i) := sorry
+    (stageBaseChange D t X i).left = pullback X.hom (stageMap D t i) := rfl
 
 /-- The base change of an `S`-scheme to the limiting scheme. -/
 noncomputable abbrev limitBaseChange {S' : Scheme.{u}} (g : S' ⟶ S) (X : Over S) : Over S' :=
@@ -67,7 +95,7 @@ noncomputable abbrev limitBaseChange {S' : Scheme.{u}} (g : S' ⟶ S) (X : Over 
 
 /-- The underlying scheme of `limitBaseChange` is the canonical pullback scheme. -/
 theorem limitBaseChange_left {S' : Scheme.{u}} (g : S' ⟶ S) (X : Over S) :
-    (limitBaseChange g X).left = pullback X.hom g := sorry
+    (limitBaseChange g X).left = pullback X.hom g := rfl
 
 variable [hD_catenary : ∀ i : OrderDual I, UniversallyCatenary (D.obj i)]
 variable [hD_dimension : ∀ i : I, IsDimensionFunction (stageDimension D t δ i)]
@@ -135,12 +163,12 @@ noncomputable def cycleDiagram : I ⥤ AddCommGrpCat where
 /-- The objects of `cycleDiagram` are the degree-`k` cycle groups of the stagewise
 base changes. -/
 theorem cycleDiagram_obj (i : I) :
-    (cycleDiagram D t δ X k htransition).obj i = cycleObject D t δ X k i := sorry
+    (cycleDiagram D t δ X k htransition).obj i = cycleObject D t δ X k i := rfl
 
 /-- The maps of `cycleDiagram` are the canonical flat base-change transitions. -/
 theorem cycleDiagram_map {i j : I} (h : i ≤ j) :
     (cycleDiagram D t δ X k htransition).map (homOfLE h) =
-      cycleTransition D t δ X k htransition h := sorry
+      cycleTransition D t δ X k htransition h := rfl
 
 /-- The zero-shift flat pullback map on Chow groups from stage `i` to stage `j`. -/
 noncomputable def chowTransition {i j : I} (h : i ≤ j) :
@@ -163,15 +191,80 @@ noncomputable def chowTransition {i j : I} (h : i ≤ j) :
         inferInstance k))
       ((t.naturality (homOfLE h)).trans (Category.comp_id _)))
 
+set_option backward.isDefEq.respectTransparency false in
+omit hS_catenary hδ hstage_flat in
+/-- Chow transitions are induced by cycle transitions on representatives. -/
+theorem chowTransition_chowClass {i j : I} (h : i ≤ j)
+    (α : cycleObject D t δ X k i) :
+    chowTransition D t δ X k htransition h
+        (@chowClass (stageBaseChange D t X i).left
+          (LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X i).hom)
+          ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i))
+          inferInstance k α) =
+      @chowClass (stageBaseChange D t X j).left
+        (LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X j).hom)
+        ((stageBaseChange D t X j).hom.relativeDimensionFunction (stageDimension D t δ j))
+        inferInstance k (cycleTransition D t δ X k htransition h α) := by
+  letI := hD_catenary (OrderDual.toDual i)
+  letI := hD_catenary (OrderDual.toDual j)
+  letI := hD_dimension i
+  letI := hD_dimension j
+  letI := htransition_flat i j h
+  simp only [chowTransition, cycleTransition, ConcreteCategory.comp_apply,
+    ConcreteCategory.hom_ofHom, AddMonoidHom.comp_apply]
+  erw [baseChangePullback_chowClass (D.map (homOfLE h))
+    (stageDimension D t δ i) (stageDimension D t δ j) 0 (htransition i j h)
+    (stageBaseChange D t X i).hom k α]
+  simp only [chowClass, QuotientAddGroup.mk'_apply]
+  erw [iteratedBaseChangeMap_chowClass X.hom (stageMap D t i) (D.map (homOfLE h))
+    (stageDimension D t δ j) (add_zero k)]
+  exact quotient_eqToHom
+    (fun q ↦ AddCommGrpCat.of (CycleGroup (pullback X.hom q)
+      ((pullback.snd X.hom q).relativeDimensionFunction (stageDimension D t δ j)) k))
+    (fun q ↦ RationalEquivalence.boundaries
+      ((pullback.snd X.hom q).relativeDimensionFunction (stageDimension D t δ j)) k)
+    ((t.naturality (homOfLE h)).trans (Category.comp_id _)) _
+
 /-- The Chow transition along an identity arrow is the identity morphism. -/
 theorem chowTransition_id (i : I) :
-    chowTransition D t δ X k htransition (le_refl i) = 𝟙 _ := sorry
+    chowTransition D t δ X k htransition (le_refl i) = 𝟙 _ := by
+  letI := LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X i).hom
+  apply AddCommGrpCat.ext
+  intro α
+  obtain ⟨β, hβ⟩ := QuotientAddGroup.mk'_surjective (RationalEquivalence.boundaries
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k) α
+  change chowClass
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k β = α at hβ
+  subst α
+  rw [chowTransition_chowClass D t δ X k htransition (le_refl i) β]
+  simpa only [ConcreteCategory.id_apply] using
+    congrArg (chowClass
+      ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k)
+      (ConcreteCategory.congr_hom (cycleTransition_id D t δ X k htransition i) β)
 
 /-- Chow transitions compose along comparable stages. -/
 theorem chowTransition_comp {i j l : I} (hij : i ≤ j) (hjl : j ≤ l) :
     chowTransition D t δ X k htransition hij ≫
       chowTransition D t δ X k htransition hjl =
-        chowTransition D t δ X k htransition (hij.trans hjl) := sorry
+        chowTransition D t δ X k htransition (hij.trans hjl) := by
+  letI := LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X l).hom
+  letI := LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X i).hom
+  apply AddCommGrpCat.ext
+  intro α
+  obtain ⟨β, hβ⟩ := QuotientAddGroup.mk'_surjective (RationalEquivalence.boundaries
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k) α
+  change chowClass
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k β = α at hβ
+  subst α
+  simp only [ConcreteCategory.comp_apply]
+  rw [chowTransition_chowClass D t δ X k htransition hij β,
+    chowTransition_chowClass D t δ X k htransition hjl,
+    chowTransition_chowClass D t δ X k htransition (hij.trans hjl) β]
+  simpa only [ConcreteCategory.comp_apply] using
+    congrArg (chowClass
+      ((stageBaseChange D t X l).hom.relativeDimensionFunction (stageDimension D t δ l)) k)
+      (ConcreteCategory.congr_hom
+        (cycleTransition_comp D t δ X k htransition hij hjl) β)
 
 /-- The directed diagram of degree-`k` Chow groups of the stagewise base changes. -/
 noncomputable def chowDiagram : I ⥤ AddCommGrpCat where
@@ -184,12 +277,12 @@ noncomputable def chowDiagram : I ⥤ AddCommGrpCat where
 /-- The objects of `chowDiagram` are the degree-`k` Chow groups of the stagewise
 base changes. -/
 theorem chowDiagram_obj (i : I) :
-    (chowDiagram D t δ X k htransition).obj i = chowObject D t δ X k i := sorry
+    (chowDiagram D t δ X k htransition).obj i = chowObject D t δ X k i := rfl
 
 /-- The maps of `chowDiagram` are the canonical flat base-change transitions. -/
 theorem chowDiagram_map {i j : I} (h : i ≤ j) :
     (chowDiagram D t δ X k htransition).map (homOfLE h) =
-      chowTransition D t δ X k htransition h := sorry
+      chowTransition D t δ X k htransition h := rfl
 
 variable (c : Cone D) (g : c.pt ⟶ S) [hc_catenary : UniversallyCatenary c.pt]
 variable [hg_flat : Flat g]
@@ -201,7 +294,7 @@ abbrev coneMap (i : I) : c.pt ⟶ D.obj (OrderDual.toDual i) :=
   c.π.app (OrderDual.toDual i)
 
 /-- The cone map is the corresponding component of the limiting cone. -/
-theorem coneMap_eq_app (i : I) : coneMap D c i = c.π.app (OrderDual.toDual i) := sorry
+theorem coneMap_eq_app (i : I) : coneMap D c i = c.π.app (OrderDual.toDual i) := rfl
 
 section CompatibleLegs
 
@@ -246,7 +339,7 @@ noncomputable def cycleCocone : Cocone (cycleDiagram D t δ X k htransition) whe
 /-- A component of the cycle cocone is the canonical cycle pullback to the limit. -/
 theorem cycleCocone_ι_app (i : I) :
     (cycleCocone D t δ X k htransition c g δ' hπ hleg).ι.app i =
-      cycleLeg D t δ X k c g δ' hπ hleg i := sorry
+      cycleLeg D t δ X k c g δ' hπ hleg i := rfl
 
 /-- The canonical comparison from the colimit of stage cycle groups to cycles on the
 limiting base change. -/
@@ -260,7 +353,9 @@ noncomputable def cycleComparison :
 theorem colimit_ι_cycleComparison (i : I) :
     colimit.ι (cycleDiagram D t δ X k htransition) i ≫
       cycleComparison D t δ X k htransition c g δ' hπ hleg =
-        cycleLeg D t δ X k c g δ' hπ hleg i := sorry
+        cycleLeg D t δ X k c g δ' hπ hleg i := by
+  exact colimit.ι_desc
+    (cycleCocone D t δ X k htransition c g δ' hπ hleg) i
 
 /-- The canonical map from a stage Chow group to the Chow group on the limiting base
 change. -/
@@ -283,10 +378,60 @@ noncomputable def chowLeg (i : I) :
         ((pullback.snd X.hom q).relativeDimensionFunction δ') inferInstance k))
       ((congrArg (fun η ↦ η.app (OrderDual.toDual i)) hπ).trans (Category.id_comp g)))
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+omit hS_catenary hδ hstage_flat htransition_flat hg_flat in
+/-- The canonical Chow leg is induced by the cycle leg on representatives. -/
+theorem chowLeg_chowClass (i : I) (α : cycleObject D t δ X k i) :
+    chowLeg D t δ X k c g δ' hπ hleg i
+        (@chowClass (stageBaseChange D t X i).left
+          (LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X i).hom)
+          ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i))
+          inferInstance k α) =
+      @chowClass (limitBaseChange g X).left
+        (LocallyOfFiniteType.isLocallyNoetherian (limitBaseChange g X).hom)
+        ((limitBaseChange g X).hom.relativeDimensionFunction δ') inferInstance k
+        (cycleLeg D t δ X k c g δ' hπ hleg i α) := by
+  letI := hD_catenary (OrderDual.toDual i)
+  letI := hD_dimension i
+  letI := hleg_flat i
+  simp only [chowLeg, cycleLeg, ConcreteCategory.comp_apply,
+    ConcreteCategory.hom_ofHom, AddMonoidHom.comp_apply]
+  erw [baseChangePullback_chowClass (coneMap D c i)
+    (stageDimension D t δ i) δ' 0 (hleg i) (stageBaseChange D t X i).hom k α]
+  simp only [chowClass, QuotientAddGroup.mk'_apply]
+  erw [iteratedBaseChangeMap_chowClass X.hom (stageMap D t i) (coneMap D c i) δ' (add_zero k)]
+  exact quotient_eqToHom
+    (fun q ↦ AddCommGrpCat.of (CycleGroup (pullback X.hom q)
+      ((pullback.snd X.hom q).relativeDimensionFunction δ') k))
+    (fun q ↦ RationalEquivalence.boundaries
+      ((pullback.snd X.hom q).relativeDimensionFunction δ') k)
+    ((congrArg (fun η ↦ η.app (OrderDual.toDual i)) hπ).trans (Category.id_comp g))
+    (CycleGroup.iteratedBaseChangeMap X.hom (stageMap D t i) (coneMap D c i) δ' (add_zero k)
+      (CycleGroup.baseChangePullback (coneMap D c i) (stageDimension D t δ i) δ' 0
+        (hleg i) (stageBaseChange D t X i).hom k α))
+
 /-- Chow transition maps commute with the canonical maps to the limiting base change. -/
 theorem chowLeg_naturality {i j : I} (h : i ≤ j) :
     chowTransition D t δ X k htransition h ≫ chowLeg D t δ X k c g δ' hπ hleg j =
-      chowLeg D t δ X k c g δ' hπ hleg i := sorry
+      chowLeg D t δ X k c g δ' hπ hleg i := by
+  letI := LocallyOfFiniteType.isLocallyNoetherian (limitBaseChange g X).hom
+  letI := LocallyOfFiniteType.isLocallyNoetherian (stageBaseChange D t X i).hom
+  apply AddCommGrpCat.ext
+  intro α
+  obtain ⟨β, hβ⟩ := QuotientAddGroup.mk'_surjective (RationalEquivalence.boundaries
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k) α
+  change chowClass
+    ((stageBaseChange D t X i).hom.relativeDimensionFunction (stageDimension D t δ i)) k β = α at hβ
+  subst α
+  simp only [ConcreteCategory.comp_apply]
+  rw [chowTransition_chowClass D t δ X k htransition h β,
+    chowLeg_chowClass D t δ X k c g δ' hπ hleg j,
+    chowLeg_chowClass D t δ X k c g δ' hπ hleg i β]
+  simpa only [ConcreteCategory.comp_apply] using
+    congrArg (chowClass ((limitBaseChange g X).hom.relativeDimensionFunction δ') k)
+      (ConcreteCategory.congr_hom
+        (cycleLeg_naturality D t δ X k htransition c g δ' hπ hleg h) β)
 
 /-- The canonical cocone from the stage Chow groups to the Chow group on the limiting base
 change. -/
@@ -301,7 +446,7 @@ noncomputable def chowCocone : Cocone (chowDiagram D t δ X k htransition) where
 /-- A component of the Chow cocone is the canonical Chow pullback to the limit. -/
 theorem chowCocone_ι_app (i : I) :
     (chowCocone D t δ X k htransition c g δ' hπ hleg).ι.app i =
-      chowLeg D t δ X k c g δ' hπ hleg i := sorry
+      chowLeg D t δ X k c g δ' hπ hleg i := rfl
 
 /-- The canonical comparison from the colimit of stage Chow groups to the Chow group on the
 limiting base change. -/
@@ -315,7 +460,9 @@ noncomputable def chowComparison :
 theorem colimit_ι_chowComparison (i : I) :
     colimit.ι (chowDiagram D t δ X k htransition) i ≫
       chowComparison D t δ X k htransition c g δ' hπ hleg =
-        chowLeg D t δ X k c g δ' hπ hleg i := sorry
+        chowLeg D t δ X k c g δ' hπ hleg i := by
+  exact colimit.ι_desc
+    (chowCocone D t δ X k htransition c g δ' hπ hleg) i
 
 end CompatibleLegs
 
@@ -381,11 +528,17 @@ theorem chowCocone_isColimit : Nonempty (IsColimit
 /-- The canonical comparison from the colimit of stage cycle groups to cycles on the
 limiting base change of a quasi-compact finite-type scheme is an isomorphism. -/
 instance cycleComparison_isIso :
-    IsIso (limitCycleComparison D t δ X k htransition c g δ' hπ hc hcompat hstage) := sorry
+    IsIso (limitCycleComparison D t δ X k htransition c g δ' hπ hc hcompat hstage) := by
+  rcases cycleCocone_isColimit D t δ X k htransition c g δ' hπ hc hcompat hstage with ⟨h⟩
+  exact (colimit.isoColimitCocone
+    ⟨limitCycleCocone D t δ X k htransition c g δ' hπ hc hcompat hstage, h⟩).isIso_hom
 
 /-- The canonical comparison from the colimit of stage Chow groups to the Chow group on
 the limiting base change of a quasi-compact finite-type scheme is an isomorphism. -/
 instance chowComparison_isIso :
-    IsIso (limitChowComparison D t δ X k htransition c g δ' hπ hc hcompat hstage) := sorry
+    IsIso (limitChowComparison D t δ X k htransition c g δ' hπ hc hcompat hstage) := by
+  rcases chowCocone_isColimit D t δ X k htransition c g δ' hπ hc hcompat hstage with ⟨h⟩
+  exact (colimit.isoColimitCocone
+    ⟨limitChowCocone D t δ X k htransition c g δ' hπ hc hcompat hstage, h⟩).isIso_hom
 
 end AlgebraicGeometry.ChowLimit

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Submodule.Ker
@@ -35,19 +29,17 @@ variable {S : Type v} [Ring S] [SMul R S]
 variable {M : Type w} [AddCommGroup M] [Module R M] [Module S M]
 variable [IsScalarTower R S M]
 
-/-- Stacks `00DV`: the kernel of the quotient map restricted to `p` is the intersection with `P`,
-presented as a submodule of `p`. -/
-@[stacks 00DV "restricted quotient kernel as an intersection"]
+/-- The kernel of the quotient map restricted to `p` is the intersection with `P`, presented as a
+submodule of `p`. -/
 theorem ker_eq_comap (p : Submodule R M) (P : Submodule S M) :
     LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p) =
       (P.restrictScalars R).comap p.subtype := sorry
 
-/-- Stacks `00DV`: the canonical ambient intersection is linearly equivalent to the restricted
-quotient kernel inside `p`.
+/-- The canonical ambient intersection is linearly equivalent to the restricted quotient kernel
+inside `p`.
 
 The quotient-independent `toInf` bridge identifies the kernel's native comap presentation with
 `p ⊓ P.restrictScalars R`; `ker_eq_comap` is the only quotient-specific equality transport. -/
-@[stacks 00DV "ambient intersection-kernel equivalence for a restricted quotient"]
 def infEquivKer (p : Submodule R M) (P : Submodule S M) :
     (p ⊓ P.restrictScalars R : Submodule R M) ≃ₗ[R]
       LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p) :=
@@ -55,48 +47,42 @@ def infEquivKer (p : Submodule R M) (P : Submodule S M) :
       (LinearEquiv.ofEq _ _ (inf_comm (P.restrictScalars R) p))).symm).trans
     (LinearEquiv.ofEq _ _ (ker_eq_comap p P).symm)
 
-/-- Stacks `00DV`: the `P`-owned comap presentation of the intersection is linearly equivalent to
-the restricted quotient kernel.  This bridge is the specialization used by graded-submodule
-callers whose intersection is already packaged inside `P`. -/
-@[stacks 00DV "comap intersection-kernel equivalence for a restricted quotient"]
+/-- The `P`-owned comap presentation of the intersection is linearly equivalent to the restricted
+quotient kernel.  This bridge is the specialization used by graded-submodule callers whose
+intersection is already packaged inside `P`. -/
 def comapEquivKer (p : Submodule R M) (P : Submodule S M) :
     p.comap (P.restrictScalars R).subtype ≃ₗ[R]
       LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p) :=
   (Submodule.Intersection.toInf p (P.restrictScalars R)).trans (infEquivKer p P)
 
-/-- Stacks `00DV`: the ambient intersection is the image of the restricted quotient kernel. -/
-@[stacks 00DV "restricted quotient kernel as the ambient intersection"]
+/-- The ambient intersection is the image of the restricted quotient kernel. -/
 theorem map_ker_eq_inf (p : Submodule R M) (P : Submodule S M) :
     (LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p)).map p.subtype =
       p ⊓ P.restrictScalars R := sorry
 
-/-- Stacks `00DV`: the ambient intersection-kernel equivalence preserves the underlying element of
-`M`. -/
-@[simp, stacks 00DV "restricted quotient ambient intersection-kernel coercion"]
+/-- The ambient intersection-kernel equivalence preserves the underlying element of `M`. -/
+@[simp]
 theorem infEquivKer_coe
     (p : Submodule R M) (P : Submodule S M)
     (x : (p ⊓ P.restrictScalars R : Submodule R M)) :
     (infEquivKer p P x : M) = (x : M) := sorry
 
-/-- Stacks `00DV`: the inverse ambient intersection-kernel equivalence preserves the underlying
-element of `M`. -/
-@[simp, stacks 00DV "restricted quotient kernel-ambient intersection coercion"]
+/-- The inverse ambient intersection-kernel equivalence preserves the underlying element of `M`. -/
+@[simp]
 theorem infEquivKer_symm_coe
     (p : Submodule R M) (P : Submodule S M)
     (x : LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p)) :
     ((infEquivKer p P).symm x : M) = (x : M) := sorry
 
-/-- Stacks `00DV`: the comap intersection-kernel equivalence preserves the underlying element of
-`M`. -/
-@[simp, stacks 00DV "restricted quotient comap intersection-kernel coercion"]
+/-- The comap intersection-kernel equivalence preserves the underlying element of `M`. -/
+@[simp]
 theorem comapEquivKer_coe
     (p : Submodule R M) (P : Submodule S M)
     (x : p.comap (P.restrictScalars R).subtype) :
     (comapEquivKer p P x : M) = (x : M) := sorry
 
-/-- Stacks `00DV`: the inverse comap intersection-kernel equivalence preserves the underlying
-element of `M`. -/
-@[simp, stacks 00DV "restricted quotient kernel-comap intersection coercion"]
+/-- The inverse comap intersection-kernel equivalence preserves the underlying element of `M`. -/
+@[simp]
 theorem comapEquivKer_symm_coe
     (p : Submodule R M) (P : Submodule S M)
     (x : LinearMap.ker ((P.mkQ.restrictScalars R).domRestrict p)) :

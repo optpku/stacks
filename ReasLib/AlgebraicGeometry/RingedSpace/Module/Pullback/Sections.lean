@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Sections.Basic
@@ -51,12 +45,49 @@ values. -/
 @[simp]
 theorem pullbackSections_apply_top (f : X ⟶ Y) {F : Y.Modules} (s : F.sections) :
     (pullbackSections f s).1 (op ⊤) =
-      (globalSectionsPullback f F).hom (s.1 (op ⊤)) := sorry
+      (globalSectionsPullback f F).hom (s.1 (op ⊤)) := by
+  exact RingedSpace.sectionFromTop_eval_top _ _
 
 /-- Pullback of sections is natural in the module sheaf. -/
 theorem pullbackSections_naturality
     (f : X ⟶ Y) {F G : Y.Modules} (φ : F ⟶ G) (s : F.sections) :
     SheafOfModules.sectionsMap ((pullback f).map φ) (pullbackSections f s) =
-      pullbackSections f (SheafOfModules.sectionsMap φ s) := sorry
+      pullbackSections f (SheafOfModules.sectionsMap φ s) := by
+  unfold pullbackSections
+  rw [RingedSpace.sectionsMap_sectionFromTop]
+  congr 1
+  exact congrArg (fun k ↦ k.val.app (op ⊤) (s.1 (op ⊤)))
+    ((pullbackPushforwardAdjunction f).unit.naturality φ).symm
+
+/-- The value of an actual pulled-back global section on any open is obtained by
+restricting its adjunction-unit value on the top open. -/
+@[simp]
+theorem pullbackSections_apply (f : X ⟶ Y) {F : Y.Modules} (s : F.sections)
+    (U : (Opens X)ᵒᵖ) :
+    (pullbackSections f s).1 U =
+      ((pullback f).obj F).val.map (RingedSpace.topOpenRestriction U)
+        ((globalSectionsPullback f F).hom (s.1 (op ⊤))) := rfl
+
+/-- On the inverse image of an open, pullback of a compatible global section is
+computed by the actual adjunction unit on that open. -/
+theorem pullbackSections_apply_preimage (f : X ⟶ Y) {F : Y.Modules}
+    (s : F.sections) (V : Opens Y) :
+    (pullbackSections f s).1 (op (RingedSpace.preimageOpen f V)) =
+      ((pullbackPushforwardAdjunction f).unit.app F).val.app (op V) (s.1 (op V)) := by
+  rw [pullbackSections_apply]
+  have h := PresheafOfModules.naturality_apply
+    ((pullbackPushforwardAdjunction f).unit.app F).val
+    (RingedSpace.topOpenRestriction (op V)) (s.1 (op ⊤))
+  exact h.symm.trans (congrArg
+    (fun z ↦ ((pullbackPushforwardAdjunction f).unit.app F).val.app (op V) z)
+    (PresheafOfModules.sections_property s (RingedSpace.topOpenRestriction (op V))))
+
+/-- The actual top-open pullback map is natural in the module. -/
+theorem globalSectionsPullback_naturality (f : X ⟶ Y) {F G : Y.Modules}
+    (φ : F ⟶ G) (s : F.val.obj (op ⊤)) :
+    ((pullback f).map φ).val.app (op ⊤) ((globalSectionsPullback f F).hom s) =
+      (globalSectionsPullback f G).hom (φ.val.app (op ⊤) s) := by
+  exact congrArg (fun k ↦ k.val.app (op ⊤) s)
+    ((pullbackPushforwardAdjunction f).unit.naturality φ).symm
 
 end AlgebraicGeometry.RingedSpace.Hom

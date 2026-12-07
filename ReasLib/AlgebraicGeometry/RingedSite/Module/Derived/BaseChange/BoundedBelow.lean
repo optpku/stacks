@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
@@ -111,7 +105,9 @@ theorem sourceComparison_isIso
     [(g.modulePushforward.{z}).IsRightAdjoint] [IsFlat.{z} g]
     [EnoughInjectives (ModuleCat.{z} X)]
     [EnoughInjectives (ModuleCat.{z} Y)] :
-    IsIso (sourceComparison f g) := sorry
+    IsIso (sourceComparison f g) :=
+  Exact.sourceComparison_isIso
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
 
 /-- The source comparison upgraded to an isomorphism from an explicit invertibility
 certificate. -/
@@ -411,7 +407,11 @@ theorem mapOfIso_isMapOfIso
     (e : Functor.RightDerived.Bounded.functor
         (f.modulePushforward.{z} ⋙ (IsFlat.exactPullback.{z} g).obj) ≅
       source f g) :
-    IsMapOfIso square e (mapOfIso square e) := sorry
+    IsMapOfIso square e (mapOfIso square e) :=
+  Exact.mapOfIso_isMapOfIso
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
+    (I := IsFlat.exactPullback.{z} g') (H := f'.modulePushforward.{z})
+    (BaseChange.comparison g' f' f g square) e
 
 /-- The canonical bounded-below base-change map satisfies its comparison equation. -/
 @[stacks 0736 "bounded-below ringed-site base-change map specification"]
@@ -438,7 +438,11 @@ theorem map_isMap
     (square : TwoSquare g.modulePullback.{z} f.modulePullback.{z}
       f'.modulePullback.{z} g'.modulePullback.{z})
     (h : IsIso (sourceComparison f g)) :
-    IsMap square (map square h) := sorry
+    IsMap square (map square h) :=
+  Exact.map_isMap
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
+    (I := IsFlat.exactPullback.{z} g') (H := f'.modulePushforward.{z})
+    (BaseChange.comparison g' f' f g square) h
 
 /-- Every component of the canonical bounded-below base-change map satisfies the objectwise
 comparison equation. -/
@@ -467,7 +471,8 @@ theorem map_isMapAt
       f'.modulePullback.{z} g'.modulePullback.{z})
     (h : IsIso (sourceComparison f g))
     (K : DerivedCategory.Plus (ModuleCat.{z} X)) :
-    IsMapAt square K (app square h K) := sorry
+    IsMapAt square K (app square h K) :=
+  NatTrans.congr_app (map_isMap square h) K
 
 /-- The base-change transformation is independent of the proof that the source comparison is
 invertible. -/
@@ -495,7 +500,8 @@ theorem map_eq
     (square : TwoSquare g.modulePullback.{z} f.modulePullback.{z}
       f'.modulePullback.{z} g'.modulePullback.{z})
     (h₁ h₂ : IsIso (sourceComparison f g)) :
-    map square h₁ = map square h₂ := sorry
+    map square h₁ = map square h₂ := by
+  rfl
 
 /-- The concrete-source comparison equation uniquely determines the associated base-change
 map. -/
@@ -527,7 +533,11 @@ theorem IsMapOfIso.eq_mapOfIso
       source f g)
     {eta : source f g ⟶ target g' f'}
     (h_eta : IsMapOfIso square e eta) :
-    eta = mapOfIso square e := sorry
+    eta = mapOfIso square e :=
+  Exact.IsMapOfIso.eq_mapOfIso
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
+    (I := IsFlat.exactPullback.{z} g') (H := f'.modulePushforward.{z})
+    (BaseChange.comparison g' f' f g square) e h_eta
 
 /-- The canonical comparison equation uniquely determines the bounded-below base-change
 transformation. -/
@@ -556,7 +566,11 @@ theorem IsMap.eq_map
       f'.modulePullback.{z} g'.modulePullback.{z})
     (h : IsIso (sourceComparison f g))
     {eta : source f g ⟶ target g' f'} (h_eta : IsMap square eta) :
-    eta = map square h := sorry
+    eta = map square h :=
+  Exact.IsMap.eq_map
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
+    (I := IsFlat.exactPullback.{z} g') (H := f'.modulePushforward.{z})
+    (BaseChange.comparison g' f' f g square) h h_eta
 
 /-- The objectwise comparison equation uniquely determines a base-change component. -/
 @[stacks 0736 "uniqueness of bounded-below ringed-site base-change components"]
@@ -586,7 +600,11 @@ theorem IsMapAt.eq_app
     (K : DerivedCategory.Plus (ModuleCat.{z} X))
     {eta : (source f g).obj K ⟶ (target g' f').obj K}
     (h_eta : IsMapAt square K eta) :
-    eta = app square h K := sorry
+    eta = app square h K :=
+  Exact.IsMapAt.eq_app
+    (F := f.modulePushforward.{z}) (G := IsFlat.exactPullback.{z} g)
+    (I := IsFlat.exactPullback.{z} g') (H := f'.modulePushforward.{z})
+    (BaseChange.comparison g' f' f g square) h K h_eta
 
 /-- Components of the bounded-below base-change transformation are natural in the derived
 module object. -/
@@ -616,7 +634,8 @@ theorem app_naturality
     (h : IsIso (sourceComparison f g))
     {K L : DerivedCategory.Plus (ModuleCat.{z} X)} (phi : K ⟶ L) :
     (source f g).map phi ≫ app square h L =
-      app square h K ≫ (target g' f').map phi := sorry
+      app square h K ≫ (target g' f').map phi :=
+  (map square h).naturality phi
 
 -- The constructors inherit only the generic derived-square construction and the canonical
 -- module mate; any remaining `sorryAx` is proof debt in those shared categorical owners.

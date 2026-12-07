@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
@@ -64,5 +58,61 @@ theorem powMap_comp (hmn : m ∣ n) (hnk : n ∣ k) :
     (powMap (R := R) (m := m) (n := n) hmn).comp
         (powMap (R := R) (m := n) (n := k) hnk) =
       powMap (R := R) (m := m) (n := k) (hmn.trans hnk) := sorry
+
+/-- Divisibility transition for the inverse system of roots of unity.
+For nonzero target index this is the usual quotient power map. The only arrow
+with target index zero is the zero self-arrow, which must act as the identity;
+the raw quotient formula would instead use exponent `0 / 0 = 0`. -/
+def transitionMap (h : m ∣ n) : rootsOfUnity n R →* rootsOfUnity m R := by
+  by_cases hm : m = 0
+  · subst m
+    have hn : n = 0 := by
+      obtain ⟨a, ha⟩ := h
+      simpa using ha
+    subst n
+    exact MonoidHom.id _
+  · exact powMap h
+
+/-- Away from zero, the transition is the original quotient power map. -/
+theorem transitionMap_of_ne_zero (h : m ∣ n) (hm : m ≠ 0) :
+    transitionMap (R := R) h = powMap h := by
+  simp [transitionMap, hm]
+
+/-- Self-transitions, including the zero self-transition, are identities. -/
+@[simp] theorem transitionMap_self (n : ℕ) :
+    transitionMap (R := R) (dvd_refl n) = MonoidHom.id _ := by
+  by_cases hn : n = 0
+  · subst n
+    simp [transitionMap]
+  · rw [transitionMap_of_ne_zero _ hn]
+    apply MonoidHom.ext
+    intro ζ
+    apply Subtype.ext
+    simp [powMap, Nat.div_self (Nat.pos_of_ne_zero hn)]
+
+/-- The transitions compose along divisibility, also when an index is zero. -/
+theorem transitionMap_comp (hmn : m ∣ n) (hnk : n ∣ k) :
+    (transitionMap (R := R) hmn).comp (transitionMap hnk) =
+      transitionMap (hmn.trans hnk) := by
+  by_cases hm : m = 0
+  · subst m
+    have hn : n = 0 := by
+      obtain ⟨a, ha⟩ := hmn
+      simpa using ha
+    subst n
+    have hk : k = 0 := by
+      obtain ⟨a, ha⟩ := hnk
+      simpa using ha
+    subst k
+    simp [transitionMap]
+  · by_cases hn : n = 0
+    · subst n
+      have hk : k = 0 := by
+        obtain ⟨a, ha⟩ := hnk
+        simpa using ha
+      subst k
+      simp [transitionMap, hm]
+    · simp only [transitionMap_of_ne_zero _ hm, transitionMap_of_ne_zero _ hn]
+      exact powMap_comp hmn hnk
 
 end rootsOfUnity

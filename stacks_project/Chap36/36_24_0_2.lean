@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -44,11 +38,11 @@ open AlgebraicGeometry.Scheme.Modules.Kunneth
         (RingedSite.Hom.modulePullbackToDerived.{u} (coefficientPushforwardHom b))
         (RingedSite.Hom.ModuleQis.{u}
           (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
-      [Functor.HasLeftDerivedFunctor
+      [fiberPullbackHasLeftDerived : Functor.HasLeftDerivedFunctor
         (RingedSite.Hom.modulePullbackToDerived.{u} (fiberCoefficientHom a b))
         (RingedSite.Hom.ModuleQis.{u}
           (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
-      [Functor.HasLeftDerivedFunctor
+      [rightFiberPullbackHasLeftDerived : Functor.HasLeftDerivedFunctor
         (RingedSite.Hom.modulePullbackToDerived.{u} (rightFiberCoefficientHom a b))
         (RingedSite.Hom.ModuleQis.{u}
           (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
@@ -80,18 +74,12 @@ open AlgebraicGeometry.Scheme.Modules.Kunneth
         _ _ _ (leftCoefficientHom a b) (coefficientPushforwardHom a)
         inferInstance inferInstance inferInstance inferInstance inferInstance
         inferInstance inferInstance
-        (inferInstanceAs (Functor.HasLeftDerivedFunctor
-          (RingedSite.Hom.modulePullbackToDerived.{u} (fiberCoefficientHom a b))
-          (RingedSite.Hom.ModuleQis.{u}
-            (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace))))))]
+        fiberPullbackHasLeftDerived)]
       [IsIso (@RingedSite.Hom.modulePullbackDerived.compComparison.{u}
         _ _ _ (rightCoefficientHom a b) (coefficientPushforwardHom b)
         inferInstance inferInstance inferInstance inferInstance inferInstance
         inferInstance inferInstance
-        (inferInstanceAs (Functor.HasLeftDerivedFunctor
-          (RingedSite.Hom.modulePullbackToDerived.{u} (rightFiberCoefficientHom a b))
-          (RingedSite.Hom.ModuleQis.{u}
-            (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace))))))]
+        rightFiberPullbackHasLeftDerived)]
       [Functor.Monoidal
         (RingedSite.Hom.modulePullbackHomotopy.{u} (fiberCoefficientHom a b))]
       [HomotopyCategory.Koszul.TensorDescends
@@ -114,13 +102,11 @@ open AlgebraicGeometry.Scheme.Modules.Kunneth
       [T.PreservesZeroMorphisms] [∀ M, (T.obj M).PreservesZeroMorphisms]
       (F : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat a) ℤ)
       (G : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat b) ℤ)
-      [HomologicalComplex.HasMapBifunctor F G T (up ℤ)]
-      (globalSections : CoefficientGlobalSections S)
-      (model : CoefficientGlobalTensorModel S globalSections
-        (RelativeCupProduct.coefficientDerivedTensor (𝟙 S))),
+      [HomologicalComplex.HasMapBifunctor F G T (up ℤ)],
       ((AlgebraicGeometry.RingedSpace.ModuleDerived.Tensor.globalSectionsCurried
-          S.toRingedSpace).obj (derivedGlobalSections a globalSections F)).obj
-          (derivedGlobalSections b globalSections G) ⟶
-        totalDerivedGlobalSections a b T hT globalSections F G)
+          S.toRingedSpace).obj
+        (derivedGlobalSections a (coefficientDerivedGlobalSections S) F)).obj
+          (derivedGlobalSections b (coefficientDerivedGlobalSections S) G) ⟶
+        totalDerivedGlobalSections a b T hT (coefficientDerivedGlobalSections S) F G)
 
 end

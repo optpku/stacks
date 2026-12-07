@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor
@@ -34,12 +28,6 @@ variable [MonoidalCategory C] [MonoidalPreadditive C]
 variable [∀ K L : CochainComplex C ℤ,
   HomologicalComplex.HasMapBifunctor K L (curriedTensor C) (up ℤ)]
 
-/-- The localization used by fixed-right derived tensoring. -/
-@[stacks 064M "fixed-right tensor localization"]
-abbrev localization :
-    HomotopyCategory C (up ℤ) ⥤ DerivedCategory C :=
-  DerivedCategory.Qh
-
 /-- The quasi-isomorphisms inverted by fixed-right derived tensoring. -/
 @[stacks 064M "fixed-right tensor denominators"]
 abbrev qis : MorphismProperty (HomotopyCategory C (up ℤ)) :=
@@ -51,7 +39,7 @@ This is independent of the chosen tensor model: it only records the standard rep
 derived object and the comparison from its homotopy localization back to that object. -/
 @[stacks 064M "fixed-right representative comparison"]
 noncomputable def representativeIso (E : DerivedCategory C) :
-    localization.obj
+    DerivedCategory.Qh.obj
         ((HomotopyCategory.quotient C (up ℤ)).obj
           ((DerivedCategory.Q : CochainComplex C ℤ ⥤ DerivedCategory C).objPreimage E)) ≅ E :=
   (DerivedCategory.quotientCompQhIso C).app
@@ -62,13 +50,13 @@ noncomputable def representativeIso (E : DerivedCategory C) :
 its counit to `sourceFunctor E`, and the left-derived universal property. -/
 @[stacks 064M "explicit fixed-right derived tensor model"]
 abbrev Model (E : DerivedCategory C) :=
-  Functor.LeftDerived.Model (sourceFunctor E) (localization (C := C)) (qis (C := C))
+  Functor.LeftDerived.Model (sourceFunctor E) (DerivedCategory.Qh (C := C)) (qis (C := C))
 
 /-- Construct a fixed-right model from its selected functor, counit, and universal-property law. -/
 @[stacks 064M "fixed-right model constructor"]
 def Model.of (E : DerivedCategory C)
     (functor : DerivedCategory C ⥤ DerivedCategory C)
-    (counit : localization (C := C) ⋙ functor ⟶ sourceFunctor E)
+    (counit : DerivedCategory.Qh (C := C) ⋙ functor ⟶ sourceFunctor E)
     (h : functor.IsLeftDerivedFunctor counit (qis (C := C))) : Model E :=
   Functor.LeftDerived.Model.of functor counit h
 
@@ -81,7 +69,7 @@ noncomputable def canonicalModel (E : DerivedCategory C) [Has (C := C)] : Model 
 @[stacks 064M "transported fixed-right derived tensor counit"]
 noncomputable def counitOfIso (E : DerivedCategory C) [Has (C := C)]
     (T : DerivedCategory C ⥤ DerivedCategory C) (e : functor E ≅ T) :
-    localization (C := C) ⋙ T ⟶ sourceFunctor E :=
+    DerivedCategory.Qh (C := C) ⋙ T ⟶ sourceFunctor E :=
   (canonicalModel E).counitOfIso T e
 
 /-- The canonical isomorphism from fixed-right total derived tensoring to an explicit model. -/
@@ -103,7 +91,7 @@ theorem counitOfIso_modelIso (E : DerivedCategory C) [Has (C := C)]
 @[reassoc (attr := simp), stacks 064M "fixed-right model counit compatibility"]
 theorem modelIso_counit (E : DerivedCategory C) [Has (C := C)]
     (M : Model E) :
-    Functor.whiskerLeft (localization (C := C)) (modelIso E M).hom ≫ M.counit =
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (modelIso E M).hom ≫ M.counit =
       counit E :=
   (canonicalModel E).iso_hom_counit M
 
@@ -119,7 +107,7 @@ noncomputable abbrev modelIsoApp (E : DerivedCategory C) [Has (C := C)]
 @[reassoc (attr := simp), stacks 064M "fixed-right object model counit compatibility"]
 theorem modelIsoApp_counit (E : DerivedCategory C) [Has (C := C)]
     (M : Model E) (K : HomotopyCategory C (up ℤ)) :
-    (modelIsoApp E M ((localization (C := C)).obj K)).hom ≫ M.counit.app K =
+    (modelIsoApp E M ((DerivedCategory.Qh (C := C)).obj K)).hom ≫ M.counit.app K =
       (counit E).app K :=
   (canonicalModel E).isoApp_hom_counit M K
 

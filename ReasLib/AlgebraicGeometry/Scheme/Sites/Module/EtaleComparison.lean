@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.Equivalence
@@ -58,11 +52,11 @@ instance etaleRestriction_isRightAdjoint (τ : StandardTopology) (S : Scheme.{u}
     (isCoseparator_coseparator _) _
 
 /-- Realization of a quasi-coherent small-étale module as a scheme module,
-using the existing associated-module equivalence. -/
+by restriction to the small Zariski site and evaluation on opens. -/
 def etaleModuleRealization (S : Scheme.{u})
     (moduleSheaf : RingedSite.ModuleCat.{u} (Small.ringedSite S))
     [moduleSheaf.IsQuasicoherent] : Scheme.QCoh S :=
-  (AssociatedModule.smallFunctor .etale S).asEquivalence.inverse.obj
+  (AssociatedModule.smallOpens .etale S).obj
     ⟨moduleSheaf, inferInstanceAs (SheafOfModules.IsQuasicoherent moduleSheaf)⟩
 
 /-- The counit identifies the realized scheme module with the given small-étale module. -/
@@ -71,21 +65,57 @@ def etaleModuleRealizationIso (S : Scheme.{u})
     [moduleSheaf.IsQuasicoherent] :
     Small.associatedModule S (etaleModuleRealization S moduleSheaf).obj ≅ moduleSheaf :=
   (SheafOfModules.isQuasicoherent (smallStructureSheaf .etale S)).ι.mapIso
-    ((AssociatedModule.smallFunctor .etale S).asEquivalence.counitIso.app
+    ((AssociatedModule.smallOpensEquivalence .etale S).counitIso.app
       ⟨moduleSheaf, inferInstanceAs (SheafOfModules.IsQuasicoherent moduleSheaf)⟩)
 
 /-- Extension of quasi-coherent small-étale modules to a standard big site. -/
 def etaleModuleExtensionFunctor (τ : StandardTopology) (S : Scheme.{u}) :=
-  (AssociatedModule.smallFunctor .etale S).asEquivalence.inverse ⋙
+  (AssociatedModule.smallOpens .etale S) ⋙
     AssociatedModule.bigFunctor τ S
 
-/-- The extension functor is an equivalence, by the two associated-module equivalences. -/
+/-- The extension equivalence with its specified inverse: restrict a big-site
+module to opens, then form its associated small-étale module. Its unit and
+counit are the composites of the specified opens comparisons (D1); no
+realization object is selected from essential surjectivity. -/
+def etaleModuleExtensionEquivalence (τ : StandardTopology) (S : Scheme.{u}) :
+    (SheafOfModules.isQuasicoherent (smallStructureSheaf .etale S)).FullSubcategory ≌
+      (SheafOfModules.isQuasicoherent (bigStructureSheaf τ S)).FullSubcategory :=
+  (AssociatedModule.smallOpensEquivalence .etale S).symm.trans
+    (AssociatedModule.bigOpensEquivalence τ S)
+
+/-- The forward functor is the geometric extension already specified above. -/
+theorem etaleModuleExtensionEquivalence_functor (τ : StandardTopology) (S : Scheme.{u}) :
+    (etaleModuleExtensionEquivalence τ S).functor = etaleModuleExtensionFunctor τ S := rfl
+
+/-- The inverse evaluates on opens before associating to the small étale site,
+on both objects and morphisms. -/
+theorem etaleModuleExtensionEquivalence_inverse (τ : StandardTopology) (S : Scheme.{u}) :
+    (etaleModuleExtensionEquivalence τ S).inverse =
+      AssociatedModule.bigOpens τ S ⋙ AssociatedModule.smallFunctor .etale S := rfl
+
+/-- The unit of the specified extension and opens-restriction inverse.
+It is obtained by composing the inverse small-site counit with the big-site
+unit, as prescribed by the composite equivalence. -/
+def etaleModuleExtensionUnitIso (τ : StandardTopology) (S : Scheme.{u}) :
+    𝟭 (SheafOfModules.isQuasicoherent (smallStructureSheaf .etale S)).FullSubcategory ≅
+      etaleModuleExtensionFunctor τ S ⋙
+        (AssociatedModule.bigOpens τ S ⋙ AssociatedModule.smallFunctor .etale S) :=
+  (etaleModuleExtensionEquivalence τ S).unitIso
+
+/-- The counit of the specified opens-restriction inverse and extension.
+It is obtained by composing the associated inverse small-site unit with the
+big-site counit, as prescribed by the composite equivalence. -/
+def etaleModuleExtensionCounitIso (τ : StandardTopology) (S : Scheme.{u}) :
+    (AssociatedModule.bigOpens τ S ⋙ AssociatedModule.smallFunctor .etale S) ⋙
+        etaleModuleExtensionFunctor τ S ≅
+      𝟭 (SheafOfModules.isQuasicoherent (bigStructureSheaf τ S)).FullSubcategory :=
+  (etaleModuleExtensionEquivalence τ S).counitIso
+
+/-- The extension functor is an equivalence with the specified opens inverse. -/
 instance etaleModuleExtensionFunctor_isEquivalence
     (τ : StandardTopology) (S : Scheme.{u}) :
     (etaleModuleExtensionFunctor τ S).IsEquivalence :=
-  inferInstanceAs
-    (((AssociatedModule.smallFunctor .etale S).asEquivalence.inverse ⋙
-      AssociatedModule.bigFunctor τ S).IsEquivalence)
+  (etaleModuleExtensionEquivalence τ S).isEquivalence_functor
 
 /-- The big-site extension of a given quasi-coherent small-étale module. -/
 def etaleModuleExtension (τ : StandardTopology) (S : Scheme.{u})
@@ -99,7 +129,23 @@ theorem etaleModuleExtension_realization (τ : StandardTopology) (S : Scheme.{u}
     (moduleSheaf : RingedSite.ModuleCat.{u} (Small.ringedSite S))
     [moduleSheaf.IsQuasicoherent] :
     etaleModuleExtension τ S moduleSheaf =
-      Big.associatedModule τ S (etaleModuleRealization S moduleSheaf).obj := sorry
+      Big.associatedModule τ S (etaleModuleRealization S moduleSheaf).obj := rfl
+
+/-- Restriction of the associated big-site module has the same sections and
+restriction maps as the associated small-étale module. This comparison is
+constructed before substituting the realized module, keeping its data explicit. -/
+def etaleAssociatedModuleRestrictionIso (τ : StandardTopology) (S : Scheme.{u})
+    (hτ : τ ≠ .zariski) (F : S.Modules) [F.IsQuasicoherent] :
+    (SiteRestriction.bigToEtale τ S hτ).modulePushforward.obj
+      (Big.associatedModule τ S F) ≅ Small.associatedModule S F where
+  hom := ⟨{
+    app := fun _ ↦ 𝟙 _
+    naturality := by intro U V i; ext x; rfl }⟩
+  inv := ⟨{
+    app := fun _ ↦ 𝟙 _
+    naturality := by intro U V i; ext x; rfl }⟩
+  hom_inv_id := by ext U x; rfl
+  inv_hom_id := by ext U x; rfl
 
 /-- Restricting the extension to the small étale site is the realization counit. -/
 def etaleModuleExtension_restrictionIso (τ : StandardTopology) (S : Scheme.{u})
@@ -107,7 +153,8 @@ def etaleModuleExtension_restrictionIso (τ : StandardTopology) (S : Scheme.{u})
     (F : RingedSite.ModuleCat.{u} (Small.ringedSite S)) [F.IsQuasicoherent] :
     (SiteRestriction.bigToEtale τ S hτ).modulePushforward.obj
       (etaleModuleExtension τ S F) ≅ F :=
-  etaleModuleRealizationIso S F
+  etaleAssociatedModuleRestrictionIso τ S hτ (etaleModuleRealization S F).obj ≪≫
+    etaleModuleRealizationIso S F
 
 namespace GeometricSections
 
@@ -192,15 +239,28 @@ def presheaf (S : Scheme.{u})
   map {U V} g := (sectionIso .fppf S F U.unop).inv ≫
     (etaleModuleExtension .fppf S F).val.presheaf.map g ≫
       (sectionIso .fppf S F V.unop).hom
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro U
+    simp
+  map_comp := by
+    intro U V W f g
+    simp [Category.assoc]
 
 /-- Natural identification of the extension with the actual geometric sections rule. -/
 def sectionsIso (τ : StandardTopology) (S : Scheme.{u})
     (F : RingedSite.ModuleCat.{u} (Small.ringedSite S)) [F.IsQuasicoherent] :
   (etaleModuleExtension τ S F).val.presheaf ≅ presheaf S F :=
   NatIso.ofComponents (fun U ↦ sectionIso τ S F U.unop)
-    (sorry)
+    (by
+      intro U V g
+      change
+        (etaleModuleExtension .fppf S F).val.presheaf.map g ≫
+          (sectionIso .fppf S F V.unop).hom =
+        (sectionIso .fppf S F U.unop).hom ≫
+          ((sectionIso .fppf S F U.unop).inv ≫
+            (etaleModuleExtension .fppf S F).val.presheaf.map g ≫
+              (sectionIso .fppf S F V.unop).hom)
+      simp only [Iso.hom_inv_id_assoc])
 
 end GeometricSections
 
@@ -220,7 +280,8 @@ theorem etaleModuleExtension_sections (τ : StandardTopology) (S : Scheme.{u})
     IsIsomorphic
       ((etaleModuleExtension τ S moduleSheaf).val.presheaf.obj (op overScheme))
       (((Small.ringedHom overScheme.hom).modulePullback.{u}.obj moduleSheaf).val.presheaf.obj
-        (op (MorphismProperty.Over.mk _ (𝟙 overScheme.left) inferInstance))) := sorry
+        (op (MorphismProperty.Over.mk _ (𝟙 overScheme.left) inferInstance))) :=
+  ⟨GeometricSections.sectionIso τ S moduleSheaf overScheme⟩
 
 /-- Realization transports the lifted small-étale input to the existing associated-module
 carrier lift at the universe used for higher direct images. -/

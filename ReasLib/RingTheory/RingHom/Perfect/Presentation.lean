@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect
 public import ReasLib.RingTheory.RingHom.Perfect.Basic
 
@@ -29,7 +24,8 @@ universe u v
 namespace RingHom
 
 /-- A ring map has a perfect finite polynomial presentation when some surjective finite
-polynomial presentation makes the target a perfect module over the polynomial ring. -/
+polynomial presentation makes the lifted target a perfect module over the polynomial ring.
+The module universe contains the source ring, so finite projective resolutions are available. -/
 @[stacks 068Y "perfect polynomial presentation predicate"]
 def HasPerfectPolynomialPresentation
     {A : Type u} {B : Type v} [CommRing A] [CommRing B] (f : A →+* B) : Prop :=
@@ -37,7 +33,7 @@ def HasPerfectPolynomialPresentation
   ∃ (n : ℕ) (α : MvPolynomial (Fin n) A →ₐ[A] B),
     Function.Surjective α ∧
       let _ : Module (MvPolynomial (Fin n) A) B := Module.compHom B α.toRingHom
-      (ModuleCat.of (MvPolynomial (Fin n) A) B).IsPerfect
+      (ModuleCat.of (MvPolynomial (Fin n) A) (ULift.{u, v} B)).IsPerfect
 
 /-- Lemma 15.83.2: a ring map is perfect exactly when it admits a perfect finite polynomial
 presentation. -/
@@ -60,7 +56,7 @@ theorem exists_perfectPolynomialPresentation
     let _ : Algebra A B := f.toAlgebra
     ∃ (n : ℕ) (α : MvPolynomial (Fin n) A →ₐ[A] B), Function.Surjective α ∧
       let _ : Module (MvPolynomial (Fin n) A) B := Module.compHom B α.toRingHom
-      (ModuleCat.of (MvPolynomial (Fin n) A) B).IsPerfect := sorry
+      (ModuleCat.of (MvPolynomial (Fin n) A) (ULift.{u, v} B)).IsPerfect := sorry
 /- Proof strategy: take the forward implication of
 `isPerfectRingMap_iff_hasPerfectPolynomialPresentation`, unfold the presentation predicate, and
 normalize the algebra structure induced by `f`. -/
@@ -78,7 +74,7 @@ theorem isPerfectRingMap_iff_hasPerfectPolynomialPresentation
     (algebraMap A B).IsPerfectRingMap ↔
       ∃ (n : ℕ) (α : MvPolynomial (Fin n) A →ₐ[A] B), Function.Surjective α ∧
         let _ : Module (MvPolynomial (Fin n) A) B := Module.compHom B α.toRingHom
-        (ModuleCat.of (MvPolynomial (Fin n) A) B).IsPerfect := sorry
+        (ModuleCat.of (MvPolynomial (Fin n) A) (ULift.{u, v} B)).IsPerfect := sorry
 /- Proof strategy: specialize the intrinsic RingHom criterion to `algebraMap A B` and unfold
 `RingHom.HasPerfectPolynomialPresentation`; the induced algebra is definitionally the ambient
 algebra after the standard algebra-map extensionality bridge. -/
@@ -90,7 +86,7 @@ theorem isPerfectRingMap_of_hasPerfectPolynomialPresentation
     {n : ℕ} (α : MvPolynomial (Fin n) A →ₐ[A] B) (h_surjective : Function.Surjective α)
     (h_perfect :
       let _ : Module (MvPolynomial (Fin n) A) B := Module.compHom B α.toRingHom
-      (ModuleCat.of (MvPolynomial (Fin n) A) B).IsPerfect) :
+      (ModuleCat.of (MvPolynomial (Fin n) A) (ULift.{u, v} B)).IsPerfect) :
     (algebraMap A B).IsPerfectRingMap := sorry
 /- Proof strategy: package `n`, `α`, `h_surjective`, and `h_perfect` as a
 `HasPerfectPolynomialPresentation` witness, then use the reverse implication of the algebra-map

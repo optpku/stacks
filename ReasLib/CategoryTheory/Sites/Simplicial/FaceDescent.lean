@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
@@ -37,7 +31,7 @@ def vertexOp (n : SimplexCategory) : ⦋0⦌ ⟶ n :=
 /-- `vertexOp n` is `SimplexCategory.const ⦋0⦌ n (Fin.last n.len)`. -/
 theorem vertexOp_eq (n : SimplexCategory) :
     vertexOp n = SimplexCategory.const ⦋0⦌ n (Fin.last n.len) :=
-  sorry
+  rfl
 
 /-- The edge operator `τ^m_{φ(n)m} : ⦋1⦌ ⟶ m`, sending `0` to `φ (last n)` and `1` to
 `last m`. -/
@@ -49,21 +43,27 @@ theorem edgeOp_eq {n m : SimplexCategory} (φ : n ⟶ m) :
     edgeOp φ =
       SimplexCategory.mkOfLe (φ.toOrderHom (Fin.last n.len)) (Fin.last m.len)
         (Fin.le_last _) :=
-  sorry
+  rfl
 
 /-- `τ^n_n ≫ φ` agrees with `δ 1 ≫ τ^m_{φ(n)m}`. -/
 theorem vertexOp_comp {n m : SimplexCategory} (φ : n ⟶ m) :
     vertexOp n ≫ φ = SimplexCategory.δ (1 : Fin 2) ≫ edgeOp φ :=
-  sorry
+  by
+    apply SimplexCategory.Hom.ext_zero_left
+    rfl
 
 /-- `δ 0 ≫ τ^m_{φ(n)m}` agrees with `τ^m_m`. -/
 theorem edgeOp_comp_δ0 {n m : SimplexCategory} (φ : n ⟶ m) :
     SimplexCategory.δ (0 : Fin 2) ≫ edgeOp φ = vertexOp m :=
-  sorry
+  by
+    apply SimplexCategory.Hom.ext_zero_left
+    rfl
 
 /-- The last-vertex operator on `⦋0⦌` is the identity. -/
 theorem vertexOp_zero : vertexOp ⦋0⦌ = 𝟙 ⦋0⦌ :=
-  sorry
+  by
+    apply SimplexCategory.Hom.ext_zero_left
+    rfl
 
 variable (C : SimplexCategory ⥤ Cat.{v, u}) (J : ∀ n, Precoverage (C.obj n))
 variable [instWeakSheafify : ∀ n, HasWeakSheafify (J n).toGrothendieck (Type w)]
@@ -92,7 +92,7 @@ theorem inverseImageCompIso_eq {l m n : SimplexCategory} (ψ : l ⟶ m) (φ : m 
       (Functor.sheafPullbackComp' (J l).toGrothendieck (J m).toGrothendieck
           (J n).toGrothendieck (C.map ψ).toFunctor (C.map φ).toFunctor
           (map_comp_toFunctor C ψ φ)).symm :=
-  sorry
+  rfl
 
 /-- Reidentify `f_φ⁻¹` along an equality of simplex operators. -/
 def recodeInverseImage {m n : SimplexCategory} {φ ψ : m ⟶ n} (h : φ = ψ) :
@@ -105,7 +105,7 @@ def recodeInverseImage {m n : SimplexCategory} {φ ψ : m ⟶ n} (h : φ = ψ) :
 /-- `recodeInverseImage` is the identity when the operator equality is `rfl`. -/
 theorem recodeInverseImage_refl {m n : SimplexCategory} (φ : m ⟶ n) :
     recodeInverseImage C J A (rfl : φ = φ) = Iso.refl _ :=
-  sorry
+  rfl
 
 /-- Inverse image along an identity simplex operator identifies with the identity functor. -/
 def inverseImageIdIso (n : SimplexCategory) :
@@ -125,7 +125,7 @@ theorem inverseImageIdIso_eq (n : SimplexCategory) :
           (J n).toGrothendieck (J n).toGrothendieck)
         (Functor.sheafPushforwardContinuousId' (Cat.Hom.toNatIso (eqToIso (C.map_id n)))
           A (J n).toGrothendieck) :=
-  sorry
+  rfl
 
 /-- The pullback of `α` along a 2-face `δ i`, as a morphism of sheaves on `C_2`. -/
 def facePullback (i : Fin 3) {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
@@ -157,7 +157,7 @@ theorem facePullback_eq (i : Fin 3) {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
           (J ⦋1⦌).toGrothendieck (J ⦋2⦌).toGrothendieck).map α.hom ≫
         (inverseImageCompIso C J A (SimplexCategory.δ (0 : Fin 2))
             (SimplexCategory.δ i)).inv.app F :=
-  sorry
+  rfl
 
 /-- `(f_{δ 1})⁻¹ α` transported to a morphism out of `(f_{δ 1 ≫ δ 2})⁻¹ F`. -/
 def cocycleLeft {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
@@ -202,7 +202,7 @@ theorem cocycleLeft_eq {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
       (recodeInverseImage C J A
           (SimplexCategory.δ_comp_δ_self (i := (1 : Fin 2))).symm).hom.app F ≫
         facePullback C J A 1 α :=
-  sorry
+  rfl
 
 /-- `cocycleRight` is `(f_{δ 0})⁻¹ α ∘ (f_{δ 2})⁻¹ α` after the `δ_comp_δ` identifications. -/
 theorem cocycleRight_eq {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
@@ -219,7 +219,7 @@ theorem cocycleRight_eq {F : Sheaf ((J ⦋0⦌).toGrothendieck) A}
         (recodeInverseImage C J A
             (SimplexCategory.δ_comp_δ (i := (0 : Fin 2)) (j := (0 : Fin 2))
               le_rfl).symm).hom.app F :=
-  sorry
+  rfl
 
 /-- A pair `(F, α)` with `F` a sheaf on `C_0` and `α : (f_{δ 1})⁻¹ F ≅ (f_{δ 0})⁻¹ F` on
 `C_1` satisfying the `C_2` cocycle `(f_{δ 1})⁻¹ α = (f_{δ 0})⁻¹ α ∘ (f_{δ 2})⁻¹ α`. -/
@@ -255,7 +255,7 @@ def ofIso (F : Sheaf ((J ⦋0⦌).toGrothendieck) A)
 /-- The coface comparison is invertible and satisfies the degree-two cocycle. -/
 theorem spec (D : Obj C J A) :
     IsIso D.iso.hom ∧ cocycleLeft C J A D.iso = cocycleRight C J A D.iso :=
-  sorry
+  ⟨inferInstance, D.cocycle⟩
 
 /-- A morphism of face-descent pairs is a map of the underlying sheaves on `C_0` commuting
 with `α`. -/
@@ -292,15 +292,19 @@ theorem homMk_spec {D E : Obj C J A} (f : D.sheaf ⟶ E.sheaf)
       ((C.map (SimplexCategory.δ (1 : Fin 2))).toFunctor.sheafPullback A
         (J ⦋0⦌).toGrothendieck (J ⦋1⦌).toGrothendieck).map (homMk f comm).hom ≫ E.iso.hom =
       D.iso.hom ≫ ((C.map (SimplexCategory.δ (0 : Fin 2))).toFunctor.sheafPullback A
-        (J ⦋0⦌).toGrothendieck (J ⦋1⦌).toGrothendieck).map (homMk f comm).hom := sorry
+        (J ⦋0⦌).toGrothendieck (J ⦋1⦌).toGrothendieck).map (homMk f comm).hom := by
+  exact ⟨rfl, comm⟩
 
 /-- The identity morphism of face-descent pairs. -/
 def Hom.id (D : Obj C J A) : Hom D D :=
-  homMk (𝟙 D.sheaf) sorry
+  homMk (𝟙 D.sheaf) (by simp)
 
 /-- Composition of morphisms of face-descent pairs. -/
 def Hom.comp {D E F : Obj C J A} (f : Hom D E) (g : Hom E F) : Hom D F :=
-  homMk (f.hom ≫ g.hom) sorry
+  homMk (f.hom ≫ g.hom) (by
+    simp only [Functor.map_comp, Category.assoc]
+    rw [g.comm, ← Category.assoc, f.comm]
+    simp only [Category.assoc])
 
 /-- The underlying sheaf morphism of `homMk f comm` is `f`. -/
 theorem homMk_hom {D E : Obj C J A} (f : D.sheaf ⟶ E.sheaf)
@@ -310,7 +314,13 @@ theorem homMk_hom {D E : Obj C J A} (f : D.sheaf ⟶ E.sheaf)
         D.iso.hom ≫ ((C.map (SimplexCategory.δ (0 : Fin 2))).toFunctor.sheafPullback A
           (J ⦋0⦌).toGrothendieck (J ⦋1⦌).toGrothendieck).map f) :
     (homMk f comm).hom = f :=
-  sorry
+  rfl
+
+theorem Hom.ext_hom {D E : Obj C J A} {f g : Hom D E} (h : f.hom = g.hom) : f = g := by
+  cases f
+  cases g
+  cases h
+  rfl
 
 /-- The explicit category structure on coface descent objects. -/
 @[reducible]
@@ -318,9 +328,21 @@ def categoryData : Category (Obj C J A) where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by
+    intro D E f
+    apply Hom.ext_hom
+    change (𝟙 D.sheaf) ≫ f.hom = f.hom
+    simp
+  comp_id := by
+    intro D E f
+    apply Hom.ext_hom
+    change f.hom ≫ (𝟙 E.sheaf) = f.hom
+    simp
+  assoc := by
+    intro D E F G f g h
+    apply Hom.ext_hom
+    change (f.hom ≫ g.hom) ≫ h.hom = f.hom ≫ (g.hom ≫ h.hom)
+    simp
 
 end FaceDescent
 
@@ -370,16 +392,16 @@ theorem transitionOf_eq {n m : SimplexCategory} (φ : n ⟶ m) (D : FaceDescent 
         (recodeInverseImage C J A
             (SimplexCategory.Hom.ext_zero_left
               (SimplexCategory.δ (0 : Fin 2) ≫ edgeOp φ) (vertexOp m))).hom.app D.sheaf :=
-  sorry
+  rfl
 
 /-- The identity morphism of face-descent pairs is the identity on the underlying sheaf. -/
 theorem Hom.id_hom (D : Obj C J A) : (Hom.id D).hom = 𝟙 D.sheaf :=
-  sorry
+  rfl
 
 /-- Composition of face-descent pairs is composition of the underlying sheaf morphisms. -/
 theorem Hom.comp_hom {D E F : Obj C J A} (f : Hom D E) (g : Hom E F) :
     (Hom.comp f g).hom = f.hom ≫ g.hom :=
-  sorry
+  rfl
 
 end FaceDescent
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Types.Products
@@ -53,11 +47,15 @@ theorem etaleInverseImageSections_def {T : Over S} (y : ofOver T ⟶ Y)
         (op (smallEtaleSite.id T)) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The unique morphism in `T_étale` from an étale scheme over `T` to the identity object. -/
 def smallEtaleSite.homToId (T : Over S) (U : smallEtaleSite (ofOver T)) :
     U ⟶ smallEtaleSite.id T :=
-  MorphismProperty.CostructuredArrow.homMk (yoneda.preimage U.hom) trivial sorry
+  MorphismProperty.CostructuredArrow.homMk (yoneda.preimage U.hom) trivial (by
+    change yoneda.map (yoneda.preimage U.hom) ≫ 𝟙 _ = U.hom ≫ 𝟙 _
+    simp only [yoneda.map_preimage, Category.comp_id])
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A compatible family of sections of `y_small⁻¹ F` obtained by restricting a global
 section along `smallEtaleSite.homToId`. -/
 def etaleInverseImageSections.toFamily {T : Over S} {y : ofOver T ⟶ Y}
@@ -67,7 +65,19 @@ def etaleInverseImageSections.toFamily {T : Over S} {y : ofOver T ⟶ Y}
   ⟨fun U ↦
     ((smallEtaleMorphismOfTopoi y).inverseImage.obj F).obj.map
       (smallEtaleSite.homToId T U.unop).op s,
-    sorry⟩
+    by
+      intro U V f
+      have h : f.unop ≫ smallEtaleSite.homToId T U.unop =
+          smallEtaleSite.homToId T V.unop := by
+        apply MorphismProperty.CostructuredArrow.Hom.ext
+        apply yoneda.map_injective
+        have hw := f.unop.w
+        change yoneda.map f.unop.left ≫ U.unop.hom = V.unop.hom ≫ 𝟙 _ at hw
+        simpa [smallEtaleSite.homToId, smallEtaleSite.id] using hw
+      rw [← Functor.map_comp_apply]
+      exact congrArg
+        (fun k ↦ ((smallEtaleMorphismOfTopoi y).inverseImage.obj F).obj.map k s)
+        (congrArg Quiver.Hom.op h)⟩
 
 /-- Restriction of a global section of `y_small⁻¹ F` along `g : T' ⟶ T`, using
 `smallEtaleMorphismOfTopoiComp` and inverse image of the terminal sheaf. -/
@@ -181,7 +191,8 @@ theorem sheafSpace_spec (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))
         ∃ (U : Over S) (p : yoneda.obj U ⟶ (sheafSpace F h).functorOfPoints),
           (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf p ∧
             Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) p :=
-  sorry
+  ⟨(sheafSpace F h).isSheaf, (sheafSpace F h).representableDiagonal,
+    (sheafSpace F h).atlas⟩
 
 /-- The morphism `ofOver T ⟶ sheafSpace F h` associated to a pair `(y, s)`. -/
 def sheafSpace.homOfPair (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))
@@ -202,7 +213,17 @@ def sheafSpaceTo (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))
   app T :=
     TypeCat.ofHom fun p ↦
       yonedaEquiv ((@equivShrink.{u} (sheafSpacePair F T.unop) (h T.unop)).symm p).1
-  naturality := sorry
+  naturality {T T'} g := by
+    ext p
+    change yonedaEquiv
+        ((@equivShrink.{u} (sheafSpacePair F T'.unop) (h T'.unop)).symm
+          ((@equivShrink.{u} (sheafSpacePair F T'.unop) (h T'.unop))
+            (sheafSpacePair.restrict g.unop F
+              ((@equivShrink.{u} (sheafSpacePair F T.unop) (h T.unop)).symm p)))).1 =
+      Y.functorOfPoints.map g
+        (yonedaEquiv ((@equivShrink.{u} (sheafSpacePair F T.unop) (h T.unop)).symm p).1)
+    rw [Equiv.symm_apply_apply]
+    exact (yonedaEquiv_naturality' _ g).symm
 
 /-- Components of `sheafSpaceTo F h` send a shrunk pair to the underlying morphism `T ⟶ Y`. -/
 theorem sheafSpaceTo_app (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))
@@ -212,12 +233,19 @@ theorem sheafSpaceTo_app (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))
       yonedaEquiv ((@equivShrink.{u} (sheafSpacePair F T.unop) (h T.unop)).symm p).1 :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The projection `sheafSpace.homOfPair p ⟶ Y` recovers the first component of the pair. -/
 theorem sheafSpace.homOfPair_comp_sheafSpaceTo
     (F : Sheaf (smallEtaleTopology Y) (Type (u + 1))) (h : IsEtaleSheafSmall F)
     {T : Over S} (p : sheafSpacePair F T) :
     sheafSpace.homOfPair F h p ≫ sheafSpaceTo F h = p.1 :=
-  sorry
+  by
+    let e := @equivShrink.{u} (sheafSpacePair F T) (h T)
+    let eY := yonedaEquiv (X := T) (F := sheafSpaceFunctor F h)
+    apply yonedaEquiv.injective
+    change yonedaEquiv (e.symm (eY (eY.symm (e p)))).1 = yonedaEquiv p.1
+    exact congrArg (fun q : sheafSpacePair F T ↦ yonedaEquiv q.1)
+      ((congrArg e.symm (eY.apply_symm_apply (e p))).trans (e.symm_apply_apply p))
 
 /-- The structure morphism of the algebraic space associated to `F` is étale. -/
 instance instEtale_sheafSpaceTo (F : Sheaf (smallEtaleTopology Y) (Type (u + 1)))

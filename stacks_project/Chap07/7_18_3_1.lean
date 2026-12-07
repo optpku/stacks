@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
 public import ReasLib.CategoryTheory.Sites.Cofiltered.ColimitPullback
 
-universe u
+universe uI uC vC w
 
 @[expose] public section
 
@@ -20,12 +14,12 @@ arrows a : j ⟶ i.
 
 This is invertibility of ColimitPullback.comparison :
 colimit (sectionDiagram S F X) ⟶
-((stageCoconeFunctor i).sheafPullback (Type u) (stageTopology i)
+((stageCoconeFunctor i).sheafPullback (Type (max uI uC vC w)) (stageTopology i)
 colimitTopology).obj F evaluated at u_i(X). -/
 @[stacks 09YM] #check
-  (CategoryTheory.CofilteredSiteDiagram.ColimitPullback.comparison_isIso :
-    ∀ (S : CategoryTheory.CofilteredSiteDiagram.{u, u, u}) {i : S.I}
-      (F : CategoryTheory.Sheaf (S.stageTopology i) (Type u)) (X : S.stage i),
+  (CategoryTheory.CofilteredSiteDiagram.ColimitPullback.comparison_isIso.{uI, uC, vC, w} :
+    ∀ (S : CategoryTheory.CofilteredSiteDiagram.{uI, uC, vC}) {i : S.I}
+      (F : CategoryTheory.Sheaf (S.stageTopology i) (Type (max uI uC vC w))) (X : S.stage i),
       CategoryTheory.IsIso
         (CategoryTheory.CofilteredSiteDiagram.ColimitPullback.comparison S F X))
 

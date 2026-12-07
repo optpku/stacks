@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
@@ -229,7 +223,7 @@ instance instUnique_obj_residue [IsPredeformationFunctor G] :
 
 /-- Matching pair of values over `A ×_k k[V]`, using uniqueness at the residue field. -/
 def objSquareZeroAddPair [IsPredeformationFunctor G] [HasSchlessingerH2 G]
-    {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {V : Type u} [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V]
     (x y : G.obj (squareZero Λ k V)) :
     Types.PullbackObj
       (G.map (toResidue (squareZero Λ k V)))
@@ -240,7 +234,7 @@ def objSquareZeroAddPair [IsPredeformationFunctor G] [HasSchlessingerH2 G]
 through the dual-number comparisons supplied by Schlessinger's condition (H2). -/
 def squareZeroPullbackInverse [IsPredeformationFunctor G] [HasSchlessingerH2 G]
     (A : ArtinianLocalAlgCat Λ k) (V : Type u)
-    [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Types.PullbackObj (G.map (toResidue A)) (G.map (squareZeroToResidue Λ k V)) →
       G.obj (squareZeroPullback A V) := by
   classical
@@ -354,7 +348,7 @@ def squareZeroPullbackInverse [IsPredeformationFunctor G] [HasSchlessingerH2 G]
 /-- The finite-coordinate reconstruction is a two-sided inverse of the square-zero comparison. -/
 theorem squareZeroPullbackInverse_spec [IsPredeformationFunctor G] [HasSchlessingerH2 G]
     (A : ArtinianLocalAlgCat Λ k) (V : Type u)
-    [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Function.LeftInverse (squareZeroPullbackInverse G A V)
       (pullbackObjMap_subtype G (squareZeroPullbackFst A V) (squareZeroPullbackSnd A V)
         (toResidue A) (squareZeroToResidue Λ k V) (isPullback_squareZeroPullback A V)) ∧
@@ -364,48 +358,48 @@ theorem squareZeroPullbackInverse_spec [IsPredeformationFunctor G] [HasSchlessin
 
 /-- Addition on `G.obj (squareZero Λ k V)` via (H2) along `k[V] ×_k k[V]`. -/
 def addObjSquareZero [IsPredeformationFunctor G] [HasSchlessingerH2 G]
-    {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {V : Type u} [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V]
     (x y : G.obj (squareZero Λ k V)) : G.obj (squareZero Λ k V) :=
   G.map (squareZeroSum V)
     (squareZeroPullbackInverse G (squareZero Λ k V) V (objSquareZeroAddPair G x y))
 
 /-- Scalar multiplication on `G.obj (squareZero Λ k V)`. -/
-def smulObjSquareZero {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+def smulObjSquareZero {V : Type u} [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V]
     (r : k) (x : G.obj (squareZero Λ k V)) : G.obj (squareZero Λ k V) :=
   G.map (squareZeroMap (LinearMap.lsmul k V r)) x
 
 /-- Zero of `G.obj (squareZero Λ k V)`. -/
 def zeroObjSquareZero [IsPredeformationFunctor G]
-    {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    {V : Type u} [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     G.obj (squareZero Λ k V) :=
   G.map (residueToSquareZero V) (residuePoint G)
 
 /-- Addition on values at `k[V]`. -/
 instance instAdd_obj_squareZero [IsPredeformationFunctor G] [HasSchlessingerH2 G]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Add (G.obj (squareZero Λ k V)) where
   add := addObjSquareZero G
 
 /-- Zero on values at `k[V]`. -/
 instance instZero_obj_squareZero [IsPredeformationFunctor G]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Zero (G.obj (squareZero Λ k V)) where
   zero := zeroObjSquareZero G
 
 /-- Negation on values at `k[V]`. -/
 instance instNeg_obj_squareZero [IsPredeformationFunctor G]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Neg (G.obj (squareZero Λ k V)) where
   neg x := smulObjSquareZero G (-1) x
 
 /-- Scalar multiplication on values at `k[V]`. -/
-instance instSMul_obj_squareZero (V : Type u) [AddCommGroup V] [Module k V]
+instance instSMul_obj_squareZero (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V]
     [Module.Finite k V] : SMul k (G.obj (squareZero Λ k V)) where
   smul := smulObjSquareZero G
 
 /-- The additive group structure on `G(k[V])`. -/
 instance instAddCommGroup_obj_squareZero [IsPredeformationFunctor G] [HasSchlessingerH2 G]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     AddCommGroup (G.obj (squareZero Λ k V)) := by
   have laws :
       (∀ left middle right : G.obj (squareZero Λ k V), left + middle + right = left + (middle + right)) ∧
@@ -423,7 +417,7 @@ instance instAddCommGroup_obj_squareZero [IsPredeformationFunctor G] [HasSchless
 
 /-- The `k`-module structure on `G(k[V])`. -/
 instance instModule_obj_squareZero [IsPredeformationFunctor G] [HasSchlessingerH2 G]
-    (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+    (V : Type u) [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V] :
     Module k (G.obj (squareZero Λ k V)) := by
   have laws :
       (∀ value : G.obj (squareZero Λ k V), (1 : k) • value = value) ∧
@@ -443,8 +437,18 @@ instance instModule_obj_squareZero [IsPredeformationFunctor G] [HasSchlessingerH
 def fiberDualTangentEquiv_squareZero [IsPredeformationCategory p] :
     (fiberIsoClassFunctor p).obj (dualNumber Λ k) ≃
       (squareZeroEval (fiberIsoClassFunctor p)).obj (of k k) := by
-  let forward := (fiberIsoClassFunctor p).map (dualNumberIsoSquareZero Λ k).hom
-  let backward := (fiberIsoClassFunctor p).map (dualNumberIsoSquareZero Λ k).inv
+  let forward := (fiberIsoClassFunctor p).map
+    ((dualNumberIsoSquareZero Λ k).hom ≫
+      @squareZeroMap Λ k _ _ _ _ _ k (of k k)
+        _ _ inferInstance inferInstance _
+        _ _ (Module.CommOpposite.module k (of k k))
+          (Module.CommOpposite.isCentralScalar k (of k k)) _ LinearMap.id)
+  let backward := (fiberIsoClassFunctor p).map
+    (@squareZeroMap Λ k _ _ _ _ _ (of k k) k
+        _ _ (Module.CommOpposite.module k (of k k))
+          (Module.CommOpposite.isCentralScalar k (of k k)) _
+        _ _ inferInstance inferInstance _ LinearMap.id ≫
+      (dualNumberIsoSquareZero Λ k).inv)
   have laws : Function.LeftInverse backward forward ∧
       Function.RightInverse backward forward := sorry
   exact { toFun := forward, invFun := backward, left_inv := laws.1, right_inv := laws.2 }

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RationalFunction
@@ -101,6 +95,35 @@ theorem rationalFunctionRingToPiResidueField_apply (X : Scheme.{u})
     X.rationalFunctionRingToPiResidueField f η =
       X.residue η.1 (X.rationalFunctionRingToPiStalk f η) := rfl
 
+/-- On a reduced scheme, generic residue values detect rational functions.
+If a representative vanishes at all generic points, its basic open is empty,
+since the generic points are dense. Reducedness then makes the section zero. -/
+theorem rationalFunctionRingToPiResidueField_injective (X : Scheme.{u})
+    [Finite (irreducibleComponents X)] [IsReduced X] :
+    Function.Injective X.rationalFunctionRingToPiResidueField := by
+  apply (injective_iff_map_eq_zero _).mpr
+  intro f hf
+  obtain ⟨U, s, rfl⟩ := RationalFunction.exists_rep X f
+  have hEmpty : ¬ (X.basicOpen s : Set X).Nonempty := by
+    intro hne
+    have hdense : Dense (genericPoints X) := by
+      rw [dense_iff_closure_eq, genericPoints.closure]
+    obtain ⟨η, hηO, hη⟩ :=
+      hdense.inter_open_nonempty _ (X.basicOpen s).isOpen hne
+    have hηU : η ∈ U.val := X.basicOpen_le s hηO
+    have hzero : X.residue η (X.presheaf.germ U.val η hηU s) = 0 := by
+      have h := congrFun hf ⟨η, hη⟩
+      rw [rationalFunctionRingToPiResidueField_apply,
+        rationalFunctionRingToPiStalk_stage_apply X U s ⟨η, hη⟩ hηU] at h
+      exact h
+    have hu := (X.mem_basicOpen s η hηU).mp hηO
+    exact (hu.map (X.residue η).hom).ne_zero hzero
+  have hs : s = 0 := by
+    apply (AlgebraicGeometry.basicOpen_eq_bot_iff s).mp
+    apply SetLike.coe_injective
+    exact Set.not_nonempty_iff_eq_empty.mp hEmpty
+  rw [hs, map_zero]
+
 /-- For a reduced scheme with finitely many irreducible components, the comparison from its
 rational-function ring to the product of the component-generic residue fields is bijective. -/
 theorem rationalFunctionRingToPiResidueField_bijective (X : Scheme.{u})
@@ -133,3 +156,53 @@ theorem rationalFunctionRingToResidueField_genericPoint_bijective (X : Scheme.{u
         X.rationalFunctionRing → X.residueField (genericPoint X)) := sorry
 
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.RationalFunction
+
+open Opposite
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Pull back dense-open representatives along an open scheme map. The transition
+equations are the naturality equations of the actual map of structure sheaves. -/
+def pullbackOfIsOpenMap {X Y : Scheme.{u}} (f : X ⟶ Y) (hf : IsOpenMap f) :
+    RationalFunction Y →+* RationalFunction X :=
+  Ring.DirectLimit.lift
+    (fun U : DenseOpenIndex Y ↦ sections Y U)
+    (fun U V h ↦ (restriction Y U V h : sections Y U → sections Y V))
+    (RationalFunction X)
+    (fun U ↦ (stage X ⟨f ⁻¹ᵁ U.1, U.2.preimage hf⟩).comp (f.app U.1).hom)
+    (by
+      intro U V h s
+      have hn : f.app V.1 (Y.presheaf.map (homOfLE h).op s) =
+          X.presheaf.map ((Opens.map f.base).map (homOfLE h)).op (f.app U.1 s) :=
+        RingHom.congr_fun (congrArg CommRingCat.Hom.hom
+          (f.naturality (homOfLE h).op)) s
+      change stage X ⟨f ⁻¹ᵁ V.1, V.2.preimage hf⟩
+        (f.app V.1 (Y.presheaf.map (homOfLE h).op s)) = _
+      refine (congrArg (stage X ⟨f ⁻¹ᵁ V.1, V.2.preimage hf⟩) hn).trans ?_
+      exact Ring.DirectLimit.of_f
+        (ι := DenseOpenIndex X)
+        (G := fun W : DenseOpenIndex X ↦ sections X W)
+        (f := fun (U V : DenseOpenIndex X) h ↦
+          (restriction X U V h : sections X U → sections X V))
+        (i := ⟨f ⁻¹ᵁ U.1, U.2.preimage hf⟩)
+        (j := ⟨f ⁻¹ᵁ V.1, V.2.preimage hf⟩)
+        (show f ⁻¹ᵁ V.1 ≤ f ⁻¹ᵁ U.1 from ((Opens.map f.base).map (homOfLE h)).le) _)
+
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Pullback computes on each supplied dense-open representative. -/
+theorem pullbackOfIsOpenMap_stage {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (hf : IsOpenMap f) (U : DenseOpenIndex Y) (s : sections Y U) :
+    pullbackOfIsOpenMap f hf (stage Y U s) =
+      stage X ⟨f ⁻¹ᵁ U.1, U.2.preimage hf⟩ (f.app U.1 s) := by
+  simp [pullbackOfIsOpenMap, stage]
+
+/-- In particular the map on global sections is the original `appTop`. -/
+theorem pullbackOfIsOpenMap_stage_top {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (hf : IsOpenMap f) (s : Γ(Y, ⊤)) :
+    pullbackOfIsOpenMap f hf (stage Y ⟨⊤, dense_univ⟩ s) =
+      stage X ⟨⊤, dense_univ⟩ (f.appTop s) := by
+  exact pullbackOfIsOpenMap_stage f hf ⟨⊤, dense_univ⟩ s
+
+end AlgebraicGeometry.Scheme.RationalFunction

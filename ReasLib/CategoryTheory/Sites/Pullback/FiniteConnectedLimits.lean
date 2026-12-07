@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -37,7 +31,14 @@ finite connected limits of `Type`-valued sheaves. Preservation of a particular s
 by the generic `PreservesFiniteConnectedLimits` projection. -/
 instance preservesFiniteConnectedLimits
     [HasFiniteConnectedLimits C] [PreservesFiniteConnectedLimits u] :
-    PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) := sorry
+    PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) := by
+  letI : PreservesFiniteConnectedLimits
+      (sheafPullbackConstruction.sheafPullback u (Type t) J K) := by
+    change PreservesFiniteConnectedLimits
+      (sheafToPresheaf J (Type t) ⋙ u.op.lan ⋙ presheafToSheaf K (Type t))
+    infer_instance
+  exact PreservesFiniteConnectedLimits.ofIso
+    (sheafPullbackConstruction.sheafPullbackIso u (Type t) J K).symm
 
 namespace Pullbacks
 
@@ -48,7 +49,10 @@ theorem ofEqualizers
     [HasPullbacks C] [HasEqualizers C]
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
-    PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) := sorry
+    PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) := by
+  letI := HasFiniteConnectedLimits.Pullbacks.ofEqualizers C
+  letI := PreservesFiniteConnectedLimits.Pullbacks.ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion projected to an arbitrary finite connected shape. -/
 theorem preservesLimitsOfShape
@@ -56,21 +60,30 @@ theorem preservesLimitsOfShape
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u]
     (I : Type w) [SmallCategory I] [FinCategory I] [IsConnected I] :
-    PreservesLimitsOfShape I (u.sheafPullback (Type t) J K) := sorry
+    PreservesLimitsOfShape I (u.sheafPullback (Type t) J K) := by
+  letI : PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) :=
+    ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion specialized to preservation of pullbacks. -/
 theorem preservesPullbacks
     [HasPullbacks C] [HasEqualizers C]
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
-    PreservesLimitsOfShape WalkingCospan (u.sheafPullback (Type t) J K) := sorry
+    PreservesLimitsOfShape WalkingCospan (u.sheafPullback (Type t) J K) := by
+  letI : PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) :=
+    ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion specialized to preservation of equalizers. -/
 theorem preservesEqualizers
     [HasPullbacks C] [HasEqualizers C]
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
-    PreservesLimitsOfShape WalkingParallelPair (u.sheafPullback (Type t) J K) := sorry
+    PreservesLimitsOfShape WalkingParallelPair (u.sheafPullback (Type t) J K) := by
+  letI : PreservesFiniteConnectedLimits (u.sheafPullback (Type t) J K) :=
+    ofEqualizers u
+  infer_instance
 
 end Pullbacks
 

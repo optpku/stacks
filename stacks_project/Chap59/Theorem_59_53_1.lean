@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImageStalk
@@ -49,108 +43,35 @@ variable (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
   (henselizedFiberModelIso f s Rsh model).hom ≫
       henselizedFiberToX f s (etaleLocalRing S s) = henselizedFiberToX f s Rsh)
 
-variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasWeakSheafify (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasExt (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [HasExt (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u})]
-variable [HasInjectiveResolutions (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [Abelian (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [Abelian (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})]
-variable [Abelian (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u})]
-variable [EnoughInjectives (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [HasDerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [HasDerivedCategory (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})]
-variable [HasDerivedCategory (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology
-    AddCommGrpCat.{u})]
-variable [HasDerivedCategory AddCommGrpCat.{u}]
-variable [(etaleAbelianPushforward f).Additive]
-variable [((smallEtalePullback (henselizedFiberToX f s Rsh)).sheafPushforwardContinuous
-    AddCommGrpCat.{u} X.smallEtaleTopology
-    (henselizedFiber f s Rsh).smallEtaleTopology).IsRightAdjoint]
-variable [((smallEtalePullback (henselizedFiberToX f s Rsh)).sheafPullback AddCommGrpCat.{u}
-    X.smallEtaleTopology (henselizedFiber f s Rsh).smallEtaleTopology).Additive]
-variable [PreservesFiniteLimits
-    ((smallEtalePullback (henselizedFiberToX f s Rsh)).sheafPullback AddCommGrpCat.{u}
-      X.smallEtaleTopology (henselizedFiber f s Rsh).smallEtaleTopology)]
-variable [PreservesFiniteColimits
-    ((smallEtalePullback (henselizedFiberToX f s Rsh)).sheafPullback AddCommGrpCat.{u}
-      X.smallEtaleTopology (henselizedFiber f s Rsh).smallEtaleTopology)]
-variable [(sheafToPresheaf S.smallEtaleTopology AddCommGrpCat.{u} ⋙
-    s.toSmallEtalePoint.presheafFiber).Additive]
-variable [PreservesFiniteLimits
-    (sheafToPresheaf S.smallEtaleTopology AddCommGrpCat.{u} ⋙
-      s.toSmallEtalePoint.presheafFiber)]
-variable [PreservesFiniteColimits
-    (sheafToPresheaf S.smallEtaleTopology AddCommGrpCat.{u} ⋙
-      s.toSmallEtalePoint.presheafFiber)]
-variable [IsGrothendieckAbelian
-    (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u})]
-variable [(siteAbelianSectionsFunctor (henselizedFiber f s Rsh).smallEtaleTopology
-    (globalEtale (henselizedFiber f s Rsh))).Additive]
-variable [Functor.HasRightDerivedFunctor
-    (RightDerived.Cochain.toDerived
-      (siteAbelianSectionsFunctor (henselizedFiber f s Rsh).smallEtaleTopology
-        (globalEtale (henselizedFiber f s Rsh))))
-    (HomologicalComplex.quasiIso
-      (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u})
-      (ComplexShape.up ℤ))]
+/- Theorem 59.53.1: the strict henselization is pointed by the selected
+geometric point. The canonical map is induced by neighborhood restrictions;
+the underived and integer-degree versions are cohomology of this same map.
+The sheaf version regards its coefficient sheaf as a complex in degree zero. -/
+#check (henselizationModelNeighborhood s Rsh model :
+  StrictHenselianNeighborhood s (strictHenselizationMap S s Rsh))
 
-#check (AlgebraicGeometry.Scheme.Etale.henselizedSheafPullback f s Rsh :
-  Sheaf X.smallEtaleTopology AddCommGrpCat.{u} →
-    Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u})
+#check derivedPushforwardStalkComparison f s Rsh model
+#check derivedHigherDirectImageStalkComparison f s Rsh model
+#check higherDirectImageStrictHenselianComparison f s Rsh model
 
-#check (AlgebraicGeometry.Scheme.Etale.henselizedDerivedPullback f s Rsh :
-  DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) →
-    DerivedCategory (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u}))
-
-#check (AlgebraicGeometry.Scheme.Etale.henselizedDerivedGlobalSections f s Rsh :
-  DerivedCategory (Sheaf (henselizedFiber f s Rsh).smallEtaleTopology AddCommGrpCat.{u}) ⥤
-    DerivedCategory AddCommGrpCat.{u})
-
-/- Theorem 59.53.1: for a quasi-compact quasi-separated morphism of schemes,
-the geometric stalks of higher direct images are the étale cohomology groups
-of the strict-henselized fibre with inverse-image coefficients, using the
-explicit algebra identification `model` with the geometric étale stalk. The bounded-below
-derived variants identify all integer-degree cohomology groups and the derived
-stalk with derived global sections on that fibre. -/
 @[stacks 03Q9] #check
-  (AlgebraicGeometry.Scheme.Etale.higherDirectImage_stalk_eq_etaleCohomology f s Rsh model :
+  (higherDirectImage_stalk_eq_etaleCohomology f s Rsh model :
     ∀ [QuasiCompact f] [QuasiSeparated f]
-      (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ),
-    IsIsomorphic
-      (s.toSmallEtalePoint.sheafFiber.obj
-        (Sheaf.higherDirectImage (smallEtalePullback f) F n))
-      ((henselizedSheafPullback f s Rsh F).H'
-        n (globalEtale (henselizedFiber f s Rsh))))
+      (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) (n : ℕ),
+    IsIso (higherDirectImageStrictHenselianComparison f s Rsh model F n))
 
 #check
-  (AlgebraicGeometry.Scheme.Etale.derivedHigherDirectImage_stalk_eq_etaleCohomology f s Rsh model :
+  (derivedHigherDirectImage_stalk_eq_etaleCohomology f s Rsh model :
     ∀ [QuasiCompact f] [QuasiSeparated f]
-      (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))
+      (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}))
       (n : ℤ),
-    IsIsomorphic
-      (s.toSmallEtalePoint.sheafFiber.obj
-        ((DerivedCategory.homologyFunctor
-            (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) n).obj
-          (DerivedCategory.Plus.ι.obj
-            ((etaleAbelianPushforward f).rightDerivedFunctorPlus.obj K))))
-      ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} n).obj
-        ((henselizedDerivedGlobalSections f s Rsh).obj
-          (henselizedDerivedPullback f s Rsh (DerivedCategory.Plus.ι.obj K)))))
+    IsIso (derivedHigherDirectImageStalkComparison f s Rsh model K.obj n))
 
 #check
-  (AlgebraicGeometry.Scheme.Etale.derivedPushforward_stalk_eq_derivedGlobalSections f s Rsh model :
+  (derivedPushforward_stalk_eq_derivedGlobalSections f s Rsh model :
     ∀ [QuasiCompact f] [QuasiSeparated f]
-      (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})),
-    IsIsomorphic
-      ((sheafToPresheaf S.smallEtaleTopology AddCommGrpCat.{u} ⋙
-          s.toSmallEtalePoint.presheafFiber).mapDerivedCategory.obj
-        (DerivedCategory.Plus.ι.obj
-          ((etaleAbelianPushforward f).rightDerivedFunctorPlus.obj K)))
-      ((henselizedDerivedGlobalSections f s Rsh).obj
-        (henselizedDerivedPullback f s Rsh (DerivedCategory.Plus.ι.obj K))))
+      (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})),
+    IsIso (derivedPushforwardStalkComparison f s Rsh model K.obj))
 
 end AlgebraicGeometry.Scheme.Etale
 

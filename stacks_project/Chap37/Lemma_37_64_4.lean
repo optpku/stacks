@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.WeaklyEtale.Locality
@@ -52,7 +46,9 @@ maps on global sections. -/
 /- Lemma 37.64.4 (4): restricting a weakly étale morphism to compatible open subschemes
 preserves weak étaleness. -/
 @[stacks 094S] #check
-  (AlgebraicGeometry.Scheme.Hom.weaklyEtale_resLE :
-    ∀ {X S : Scheme.{u}} {f : X ⟶ S} {V : S.Opens} {U : X.Opens}
+  (show ∀ {X S : Scheme.{u}} {f : X ⟶ S} {V : S.Opens} {U : X.Opens}
       (e : U ≤ f ⁻¹ᵁ V),
-      WeaklyEtale f → WeaklyEtale (f.resLE V U e))
+      WeaklyEtale f → WeaklyEtale (f.resLE V U e) from by
+    intro X S f V U e hf
+    letI : WeaklyEtale f := hf
+    infer_instance)

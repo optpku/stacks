@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Basic
@@ -46,10 +40,12 @@ end HomLift
 namespace StronglyCartesian
 
 /-- An underlying strongly cartesian arrow induces a strongly cartesian relative-inertia
-morphism over the same displayed base arrow. -/
+morphism over the same displayed base arrow when the defining functor commutes with the
+projections to a common base. The equation `comm` makes the kernel automorphisms vertical
+by `RelativeInertia.base_eq_id`; no fibredness or cartesian preservation is needed. -/
 @[stacks 04Z4 "relative inertia lift from underlying arrow"]
 theorem ofUnderlying
-    (F : S ⥤ T) (p : S ⥤ C)
+    (F : S ⥤ T) (p : S ⥤ C) (q : T ⥤ C) (comm : F ⋙ q = p)
     {X Y : RelativeInertia F} {R Q : C} {f : R ⟶ Q} {φ : X ⟶ Y}
     (hφ : p.IsStronglyCartesian f (RelativeInertia.hom φ)) :
     (RelativeInertia.projection F p).IsStronglyCartesian f φ := sorry

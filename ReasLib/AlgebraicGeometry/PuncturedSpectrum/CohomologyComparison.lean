@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Completion.FormalFunctions
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.IdealPower.Quotient
 public import ReasLib.Topology.Sheaf.Cohomology.SupportedRestriction
 public import ReasLib.AlgebraicGeometry.PuncturedSpectrum
+public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.OpenComplement
 
 /-!
 # Cohomology comparisons on punctured spectra
@@ -46,19 +41,65 @@ noncomputable abbrev directImageCohomology
     ((Scheme.Modules.pushforward V.ι).obj
       ((Scheme.Modules.pullback V.ι).obj M)))
 
-/-- Restriction of a positive quotient to a neighborhood containing its support is bijective on
-sections over every open. -/
-theorem positiveQuotientUnitApp_bijective
+/-- A positive ideal-power quotient vanishes on the overlap with the ideal-support
+complement. This is the compatibility needed to glue a section with zero. -/
+theorem positiveQuotientOverlapRestriction_eq_zero
+    (I : Ideal A) (M : (scheme A).Modules) (n : ℕ)
+    (U : (scheme A).Opens) :
+    let Q := Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)
+    let D := ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι).openComplement
+    Q.presheaf.map (homOfLE (inf_le_left : U ⊓ D ≤ U)).op = 0 := sorry
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Extend from a neighborhood of the closed support by gluing the given section with zero
+on the open complement. The gluing map is the limit lift supplied by the sheaf condition. -/
+noncomputable def positiveQuotientExtensionAdditiveApp
     (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
     (hV : (((idealSheafDataOfIdealOnSpec I).comap
       (puncturedOpen A).ι).support : Set (scheme A)) ⊆ (V : Set (scheme A)))
     (n : ℕ) (W : ((scheme A).Opens)ᵒᵖ) :
-    Function.Bijective
-      (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
-        (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W).hom := sorry
+    ((Scheme.Modules.pushforward V.ι).obj
+      ((Scheme.Modules.pullback V.ι).obj
+        (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))).presheaf.obj W ⟶
+      (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)).presheaf.obj W := by
+  let Q := Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)
+  let D := ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι).openComplement
+  let U := V.ι ''ᵁ (V.ι ⁻¹ᵁ W.unop)
+  let F : (scheme A).carrier.Sheaf AddCommGrpCat.{u} :=
+    (SheafOfModules.toSheaf (scheme A).ringCatSheaf).obj Q
+  have hcover : W.unop ≤ U ⊔ D := by
+    intro x hx
+    by_cases h : x ∈ ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι).support
+    · left
+      exact ⟨⟨x, hV h⟩, hx, rfl⟩
+    · exact Or.inr h
+  let c : PullbackCone
+      (F.obj.map (homOfLE (inf_le_left : U ⊓ D ≤ U)).op)
+      (F.obj.map (homOfLE (inf_le_right : U ⊓ D ≤ D)).op) :=
+    PullbackCone.mk (𝟙 (F.obj.obj (op U))) 0 (by
+      rw [Category.id_comp, zero_comp]
+      change Q.presheaf.map (homOfLE (inf_le_left : U ⊓ D ≤ U)).op = 0
+      exact positiveQuotientOverlapRestriction_eq_zero I M n U)
+  let comparison := (Scheme.Modules.pushforward V.ι).mapIso
+    ((Scheme.Modules.restrictFunctorIsoPullback V.ι).app Q)
+  exact comparison.inv.app W.unop ≫
+    (F.isLimitPullbackCone U D).lift c ≫ F.obj.map (homOfLE hcover).op
+
+/-- Supported extension commutes with the action of the ambient section ring. -/
+theorem positiveQuotientExtensionAdditiveApp_smul
+    (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
+    (hV : (((idealSheafDataOfIdealOnSpec I).comap
+      (puncturedOpen A).ι).support : Set (scheme A)) ⊆ (V : Set (scheme A)))
+    (n : ℕ) (W : ((scheme A).Opens)ᵒᵖ) (r : (scheme A).ringCatSheaf.obj.obj W) :
+    positiveQuotientExtensionAdditiveApp I M V hV n W ≫
+        (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)).smul r =
+      ((Scheme.Modules.pushforward V.ι).obj
+        ((Scheme.Modules.pullback V.ι).obj
+          (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))).smul r ≫
+        positiveQuotientExtensionAdditiveApp I M V hV n W := sorry
 
 /-- The objectwise extension of sections of a positive quotient from a neighborhood containing
-its support. Its underlying function is the canonical inverse function of restriction. -/
+its support, obtained by gluing with zero on the open complement of the ideal support. -/
 noncomputable def positiveQuotientUnitInverseApp
     (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
     (hV : (((idealSheafDataOfIdealOnSpec I).comap
@@ -67,25 +108,8 @@ noncomputable def positiveQuotientUnitInverseApp
     ((Scheme.Modules.pushforward V.ι).obj
         ((Scheme.Modules.pullback V.ι).obj (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))).val.obj W ⟶
       (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)).val.obj W :=
-  let f := (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
-    (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W)
-  let linearEquiv := LinearEquiv.ofBijective f.hom
-    (positiveQuotientUnitApp_bijective I M V hV n W)
-  ConcreteCategory.ofHom linearEquiv.symm.toLinearMap
-
-/-- Objectwise supported-section extension is the inverse-function construction applied to the
-restriction map. -/
-theorem positiveQuotientUnitInverseApp_apply
-    (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
-    (hV : (((idealSheafDataOfIdealOnSpec I).comap
-      (puncturedOpen A).ι).support : Set (scheme A)) ⊆ (V : Set (scheme A)))
-    (n : ℕ) (W : ((scheme A).Opens)ᵒᵖ)
-    (x : ((Scheme.Modules.pushforward V.ι).obj
-      ((Scheme.Modules.pullback V.ι).obj (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))).val.obj W) :
-    positiveQuotientUnitInverseApp I M V hV n W x =
-      Function.invFun
-        (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
-          (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W).hom x := sorry
+  ModuleCat.homMk (positiveQuotientExtensionAdditiveApp I M V hV n W)
+    (positiveQuotientExtensionAdditiveApp_smul I M V hV n W)
 
 /-- The objectwise supported-section extensions commute with restriction maps. -/
 theorem positiveQuotientUnitInverseApp_naturality
@@ -137,6 +161,48 @@ theorem positiveQuotientInverse_comp_unit
           (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)) =
       𝟙 ((Scheme.Modules.pushforward V.ι).obj
         ((Scheme.Modules.pullback V.ι).obj (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))) := sorry
+
+/-- Restriction of a positive quotient to a neighborhood containing its support is bijective on
+sections over every open. -/
+theorem positiveQuotientUnitApp_bijective
+    (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
+    (hV : (((idealSheafDataOfIdealOnSpec I).comap
+      (puncturedOpen A).ι).support : Set (scheme A)) ⊆ (V : Set (scheme A)))
+    (n : ℕ) (W : ((scheme A).Opens)ᵒᵖ) :
+    Function.Bijective
+      (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
+        (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W).hom := by
+  let f := (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
+    (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W).hom
+  let g := (positiveQuotientUnitInverseApp I M V hV n W).hom
+  have hleft : Function.LeftInverse g f := by
+    intro x
+    exact congrArg (fun φ => (φ.val.app W) x)
+      (positiveQuotientUnit_comp_inverse I M V hV n)
+  have hright : Function.RightInverse g f := by
+    intro x
+    exact congrArg (fun φ => (φ.val.app W) x)
+      (positiveQuotientInverse_comp_unit I M V hV n)
+  exact ⟨hleft.injective, hright.surjective⟩
+
+/-- Objectwise supported-section extension is the inverse-function construction applied to the
+restriction map. -/
+theorem positiveQuotientUnitInverseApp_apply
+    (I : Ideal A) (M : (scheme A).Modules) (V : (scheme A).Opens)
+    (hV : (((idealSheafDataOfIdealOnSpec I).comap
+      (puncturedOpen A).ι).support : Set (scheme A)) ⊆ (V : Set (scheme A)))
+    (n : ℕ) (W : ((scheme A).Opens)ᵒᵖ)
+    (x : ((Scheme.Modules.pushforward V.ι).obj
+      ((Scheme.Modules.pullback V.ι).obj (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1)))).val.obj W) :
+    positiveQuotientUnitInverseApp I M V hV n W x =
+      Function.invFun
+        (((Scheme.Modules.pullbackPushforwardAdjunction V.ι).unit.app
+          (Scheme.Hom.IdealPowerCohomology.Quotient.stage I (puncturedOpen A).ι M (n + 1))).val.app W).hom x := by
+  apply (positiveQuotientUnitApp_bijective I M V hV n W).1
+  have hright := congrArg (fun φ => (φ.val.app W) x)
+    (positiveQuotientInverse_comp_unit I M V hV n)
+  exact hright.trans (Function.invFun_eq
+    ((positiveQuotientUnitApp_bijective I M V hV n W).2 x)).symm
 
 /-- The restriction unit for a positive quotient, with its inverse given by explicit
 supported-section extension. -/
@@ -291,16 +357,12 @@ theorem openCohomologyStageMap_smul
           ModuleCat.restrictScalars (Scheme.Hom.sectionsMap (puncturedOpen A).ι V)).map
             (Scheme.Hom.IdealPowerCohomology.Quotient.projection I (puncturedOpen A).ι M n)
       (forget₂ (ModuleCat A) AddCommGrpCat).map toQuotient ≫
-        eqToHom
-          (Scheme.Modules.moduleCohomologyAtOpenForget_obj_eq_underlyingSheafCohomology V Q i) ≫
+        (Scheme.Modules.moduleCohomologyAtOpenForgetIso V Q i).hom ≫
         TopCat.Sheaf.Cohomology.restrictionInverseOfSupport
           (((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι).support.isClosed)
           ((SheafOfModules.toSheaf (scheme A).ringCatSheaf).obj Q)
           (quotientRestrictionToComplement_eq_zero I M n) i V hV ≫
-        eqToHom (Scheme.Hom.cohomologyForget_obj_eq (puncturedOpen A).ι Q i).symm ≫
-        (forget₂ (ModuleCat A) AddCommGrpCat).map
-          (eqToHom (Scheme.Hom.IdealPowerCohomology.Quotient.tower_obj
-            I (puncturedOpen A).ι M i n).symm)
+        (Scheme.Hom.cohomologyForgetIso (puncturedOpen A).ι Q i).inv
     additiveMap ≫
         ((Scheme.Hom.IdealPowerCohomology.Quotient.tower I (puncturedOpen A).ι M i).obj
           (op n)).smul a =
@@ -324,16 +386,12 @@ noncomputable def openCohomologyStageMap
         ModuleCat.restrictScalars (Scheme.Hom.sectionsMap (puncturedOpen A).ι V)).map
           (Scheme.Hom.IdealPowerCohomology.Quotient.projection I (puncturedOpen A).ι M n)
     (forget₂ (ModuleCat A) AddCommGrpCat).map toQuotient ≫
-      eqToHom
-        (Scheme.Modules.moduleCohomologyAtOpenForget_obj_eq_underlyingSheafCohomology V Q i) ≫
+      (Scheme.Modules.moduleCohomologyAtOpenForgetIso V Q i).hom ≫
       TopCat.Sheaf.Cohomology.restrictionInverseOfSupport
         (((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι).support.isClosed)
         ((SheafOfModules.toSheaf (scheme A).ringCatSheaf).obj Q)
         (quotientRestrictionToComplement_eq_zero I M n) i V hV ≫
-      eqToHom (Scheme.Hom.cohomologyForget_obj_eq (puncturedOpen A).ι Q i).symm ≫
-      (forget₂ (ModuleCat A) AddCommGrpCat).map
-        (eqToHom (Scheme.Hom.IdealPowerCohomology.Quotient.tower_obj
-          I (puncturedOpen A).ι M i n).symm)
+      (Scheme.Hom.cohomologyForgetIso (puncturedOpen A).ι Q i).inv
   ModuleCat.homMk additiveMap (openCohomologyStageMap_smul I M V hV i n)
 
 /-- The maps from open cohomology to quotient cohomology commute with the
@@ -383,7 +441,8 @@ theorem openCohomologyComparison_π
     openCohomologyComparison I M V hV i ≫
         limit.π (Scheme.Hom.IdealPowerCohomology.Quotient.tower I (puncturedOpen A).ι M i)
           (op n) =
-      openCohomologyStageMap I M V hV i n := sorry
+      openCohomologyStageMap I M V hV i n := by
+  exact limit.lift_π (openCohomologyCone I M V hV i) (op n)
 
 /-- The open-cohomology comparison is independent of the proof that the open
 contains the ideal support. -/

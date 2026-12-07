@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Cech.Universal
@@ -71,11 +65,51 @@ degree-zero functor. -/
 noncomputable def zeroIso
     (hF : PreservesFiniteLimits (degreeZero 𝒪 U family)) :
     (((deltaFunctor 𝒪 U family).F 0).obj) ≅ (((derivedDeltaFunctor 𝒪 U family).F 0).obj) :=
+  letI := hF
   @asIso _ _ _ _ (Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family))
-    ((Functor.RightDerived.Bounded.zero.isIso_iff_preservesFiniteLimits
-      (degreeZero 𝒪 U family)).2 hF) ≪≫
+    (Functor.RightDerived.zero.isIso_of_preservesFiniteLimits
+      (degreeZero 𝒪 U family) (rightDerived 𝒪 U family)
+        (Functor.RightDerived.Bounded.unit (degreeZero 𝒪 U family))) ≪≫
     (Functor.RightDerived.cohomological.degreeIso
       (rightDerived 𝒪 U family) 0).symm
+
+/-- The forward comparison is the specified canonical zero unit, followed
+by the explicit change from derived degrees to delta-functor degrees. -/
+@[simp]
+theorem zeroIso_hom
+    (hF : PreservesFiniteLimits (degreeZero 𝒪 U family)) :
+    (zeroIso 𝒪 U family hF).hom =
+      Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) ≫
+        (Functor.RightDerived.cohomological.degreeIso
+          (rightDerived 𝒪 U family) 0).inv := rfl
+
+/-- Transporting the inverse comparison back to derived degrees gives a
+right inverse of the specified canonical zero unit. -/
+@[reassoc (attr := simp)]
+theorem zeroIso_unit_inv_id
+    (hF : PreservesFiniteLimits (degreeZero 𝒪 U family)) :
+    Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) ≫
+        (Functor.RightDerived.cohomological.degreeIso
+          (rightDerived 𝒪 U family) 0).inv ≫
+        (zeroIso 𝒪 U family hF).inv = 𝟙 _ := by
+  rw [← Category.assoc, ← zeroIso_hom 𝒪 U family hF]
+  exact (zeroIso 𝒪 U family hF).hom_inv_id
+
+/-- The same transported inverse is also a left inverse of the canonical
+zero unit; no arbitrary isomorphism is used in either inverse law. -/
+@[reassoc (attr := simp)]
+theorem zeroIso_inv_unit_id
+    (hF : PreservesFiniteLimits (degreeZero 𝒪 U family)) :
+    (Functor.RightDerived.cohomological.degreeIso
+        (rightDerived 𝒪 U family) 0).inv ≫
+        (zeroIso 𝒪 U family hF).inv ≫
+        Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) = 𝟙 _ := by
+  letI := hF
+  let e := Functor.RightDerived.cohomological.degreeIso (rightDerived 𝒪 U family) 0
+  let u := Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family)
+  change e.inv ≫ (e.hom ≫ inv u) ≫ u = 𝟙 _
+  simp [Category.assoc]
+  exact (Category.comp_id u).symm
 
 /-- The zero-degree comparison with the canonical left-exactness certificate supplied by the
 abstract Cech delta-functor interface. -/
@@ -85,6 +119,33 @@ noncomputable def canonicalZeroIso :
   zeroIso 𝒪 U family
     (CohomologicalDeltaFunctor.degreeZeroPreservesFiniteLimits
       (deltaFunctor 𝒪 U family))
+
+/-- The canonical comparison retains the specified zero unit. -/
+@[simp]
+theorem canonicalZeroIso_hom :
+    (canonicalZeroIso 𝒪 U family).hom =
+      Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) ≫
+        (Functor.RightDerived.cohomological.degreeIso
+          (rightDerived 𝒪 U family) 0).inv := rfl
+
+/-- Right inverse law for the canonical zero unit with the canonical
+Cech left-exactness certificate. -/
+@[reassoc (attr := simp)]
+theorem canonicalZeroIso_unit_inv_id :
+    Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) ≫
+        (Functor.RightDerived.cohomological.degreeIso
+          (rightDerived 𝒪 U family) 0).inv ≫
+        (canonicalZeroIso 𝒪 U family).inv = 𝟙 _ :=
+  zeroIso_unit_inv_id 𝒪 U family _
+
+/-- Left inverse law for the same canonical zero unit. -/
+@[reassoc (attr := simp)]
+theorem canonicalZeroIso_inv_unit_id :
+    (Functor.RightDerived.cohomological.degreeIso
+        (rightDerived 𝒪 U family) 0).inv ≫
+        (canonicalZeroIso 𝒪 U family).inv ≫
+        Functor.RightDerived.Bounded.zero (degreeZero 𝒪 U family) = 𝟙 _ :=
+  zeroIso_inv_unit_id 𝒪 U family _
 
 /-- The canonical comparison of the Cech and right-derived cohomological delta functors. -/
 @[stacks 01EN "Cech and right-derived delta-functor comparison"]

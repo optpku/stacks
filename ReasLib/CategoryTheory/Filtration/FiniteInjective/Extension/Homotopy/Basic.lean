@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension.Cochain.Basic
@@ -26,7 +20,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -37,7 +31,7 @@ namespace Extension
 @[stacks 05U1]
 def homotopy {T : A ⥤+ B} (E : Extension T) :
     HomotopyCategory.Plus (category A) ⥤
-      HomotopyCategory.Plus (FilteredObject.Finite.category B) :=
+      HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category B) :=
   E.functor.obj.mapHomotopyCategoryPlus
 
 namespace Homotopy
@@ -61,7 +55,7 @@ category. -/
 @[stacks 05U1 "bounded-below cochain-to-homotopy comparison"]
 def quotientIso {T : A ⥤+ B} (E : Extension T) :
     E.cochain ⋙
-        HomotopyCategory.Plus.quotient (FilteredObject.Finite.category B) ≅
+        HomotopyCategory.Plus.quotient (DecreasingFilteredObject.Finite.category B) ≅
       HomotopyCategory.Plus.quotient (category A) ⋙ E.homotopy :=
   Functor.Homotopy.Plus.quotientIso E.functor.obj
 
@@ -70,7 +64,7 @@ categories. -/
 @[stacks 05U1 "bounded-below forgetful comparison"]
 def forgetIso {T : A ⥤+ B} (E : Extension T) :
     E.homotopy ⋙
-        (FilteredObject.Finite.Forget.functor B).mapHomotopyCategoryPlus ≅
+        (DecreasingFilteredObject.Finite.Forget.functor B).mapHomotopyCategoryPlus ≅
       (forget A).mapHomotopyCategoryPlus ⋙
         T.obj.mapHomotopyCategoryPlus :=
   Functor.mapHomotopyCategoryPlusCompIso E.forgetIso ≪≫
@@ -81,4 +75,4 @@ end Homotopy
 
 end Extension
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

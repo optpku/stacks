@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImageStalk
@@ -47,7 +41,9 @@ private abbrev sectionsAbelian (T : Scheme.{u}) :
     CategoryTheory.Abelian (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
   @sheafIsAbelian _ _ _ _ inferInstance _ (sectionsSheafification T)
 
-namespace AlgebraicGeometry.Scheme.Etale
+namespace StacksProject.Chap59
+
+open AlgebraicGeometry.Scheme.Etale
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 variable (sbar : GeometricPoint S)
@@ -56,35 +52,37 @@ variable [Algebra (S.presheaf.stalk sbar.image) RshS]
 variable [IsStrictHenselizationOf (S.presheaf.stalk sbar.image) RshS]
 variable (tbar : GeometricPoint (strictHenselizationScheme S sbar RshS))
 
-/-- The geometric point of `S` obtained by composing `t̄` with the
-strict-henselization map `Spec(O^{sh}_{S,s̄}) ⟶ S`. -/
-def imageGeometricPoint : GeometricPoint S :=
-  @GeometricPoint.of _ tbar.K inferInstance tbar.isAlgClosed
-    (tbar.hom ≫ strictHenselizationMap S sbar RshS)
-
 variable (RshT : Type u) [CommRing RshT]
-variable [Algebra (S.presheaf.stalk (imageGeometricPoint sbar RshS tbar).image) RshT]
+variable [Algebra
+  (S.presheaf.stalk (tbar.map (strictHenselizationMap S sbar RshS)).image) RshT]
 variable [IsStrictHenselizationOf
-  (S.presheaf.stalk (imageGeometricPoint sbar RshS tbar).image) RshT]
+  (S.presheaf.stalk (tbar.map (strictHenselizationMap S sbar RshS)).image) RshT]
 variable (c :
-  strictHenselizationScheme S (imageGeometricPoint sbar RshS tbar) RshT ⟶
+  strictHenselizationScheme S (tbar.map (strictHenselizationMap S sbar RshS)) RshT ⟶
     strictHenselizationScheme S sbar RshS)
 variable (hc_over :
   c ≫ strictHenselizationMap S sbar RshS =
-    strictHenselizationMap S (imageGeometricPoint sbar RshS tbar) RshT)
+    strictHenselizationMap S (tbar.map (strictHenselizationMap S sbar RshS)) RshT)
 
 /-- The fibre-product morphism `id_X × c : X ×_S Spec(O^{sh}_{S,t̄}) ⟶
 X ×_S Spec(O^{sh}_{S,s̄})` over `f` and the Remark 59.75.2 comparison `c`. -/
 def idXTimesC :
-    henselizedFiber f (imageGeometricPoint sbar RshS tbar) RshT ⟶
+    henselizedFiber f (tbar.map (strictHenselizationMap S sbar RshS)) RshT ⟶
       henselizedFiber f sbar RshS :=
   pullback.map f
-    (strictHenselizationMap S (imageGeometricPoint sbar RshS tbar) RshT)
+    (strictHenselizationMap S (tbar.map (strictHenselizationMap S sbar RshS)) RshT)
     f (strictHenselizationMap S sbar RshS) (𝟙 X) c (𝟙 S)
     ((Category.comp_id f).trans (Category.id_comp f).symm)
     ((Category.comp_id
-        (strictHenselizationMap S (imageGeometricPoint sbar RshS tbar) RshT)).trans
+        (strictHenselizationMap S (tbar.map (strictHenselizationMap S sbar RshS)) RshT)).trans
       hc_over.symm)
+
+end StacksProject.Chap59
+
+/- Keep the former chapter helper spelling without defining data in the library namespace. -/
+namespace AlgebraicGeometry.Scheme.Etale
+
+export StacksProject.Chap59 (idXTimesC)
 
 end AlgebraicGeometry.Scheme.Etale
 

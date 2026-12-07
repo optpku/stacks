@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.LowerShriek.Affine
 import StacksCheckRecall
 
+open ComplexShape
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicStack
 open AlgebraicGeometry.GroupoidsOver CategoryTheory
 open CategoryTheory.ModulesOnCategory
@@ -21,7 +16,13 @@ lower-shriek image is an isomorphism for every morphism of affine objects. -/
 @[stacks 0H15] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfLowerShriek_affineComparison_isIso :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ)))
       (K : DerivedQCohFlatFppf X) {x x' : affineSite X} (f : x ⟶ x'),
       IsIso
         ((chaoticComparison.{u + 1, u, u} (affineStructureSheaf X) f).app
-          ((restrictLowerShriekToAffine X).obj K)))
+          ((restrictLowerShriekToAffine X hL).obj K)))

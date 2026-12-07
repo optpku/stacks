@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -33,7 +27,6 @@ variable {σ : R →+* R'}
 
 /-- A surjective semilinear map induces a surjective map on any compatible pair of submodule
 quotients. -/
-@[stacks 00DV "surjectivity of induced quotient maps"]
 theorem mapQ_surjective_of_surjective
     (f : M →ₛₗ[σ] M') (hf : Function.Surjective f)
     (p : Submodule R M) (q : Submodule R' M')
@@ -55,7 +48,6 @@ variable {σ : R →+* R'}
 
 /-- An induced map on submodule quotients is injective exactly when its target submodule has no
 additional preimage outside the source submodule. -/
-@[stacks 00DV "injectivity of induced quotient maps"]
 theorem mapQ_injective_iff
     (p : Submodule R M) (q : Submodule R' M')
     (f : M →ₛₗ[σ] M') (hpq : p ≤ comap f q) :
@@ -65,7 +57,6 @@ theorem mapQ_injective_iff
 
 /-- An induced map on submodule quotients is injective when the source submodule is the full
 preimage of the target submodule. -/
-@[stacks 00DV "injectivity of induced quotient maps"]
 theorem mapQ_injective_of_comap_le
     (p : Submodule R M) (q : Submodule R' M')
     (f : M →ₛₗ[σ] M') (hpq : p ≤ comap f q) (hqp : comap f q ≤ p) :

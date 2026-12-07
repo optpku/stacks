@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.InGroupoids.PseudoPullback
 public import ReasLib.CategoryTheory.Fibered.Stack.InGroupoidsOver
+public import ReasLib.CategoryTheory.Fibered.Stack.PseudoPullback.Closure
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.Induced
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.Bilimit
 import Mathlib.Tactic.CrossRefAttribute
@@ -62,7 +57,13 @@ site. This is the only additional closure input beyond the reusable
 @[stacks 02ZL "groupoid-stack two-fibre-product closure"]
 theorem isStackOnSite
     (F : X ⟶ S) (G : Y ⟶ S) :
-    IsStack.OnSite J (ambient F G).p := sorry
+    IsStack.OnSite J (ambient F G).p := by
+  let hX : IsStack.OnSite J X.p := X.property
+  let hY : IsStack.OnSite J Y.p := Y.property
+  let hS : IsPrestack.OnSite J S.p := IsStack.OnSite.toPrestack
+  exact @BasedCategory.PseudoPullback.isStackOnSite C _ J _ _ _
+    (FiberedCategoryOver.Groupoids.toCartesianBasedFunctor F.hom)
+    (FiberedCategoryOver.Groupoids.toCartesianBasedFunctor G.hom) hX hY hS
 
 /-- The canonical two-fibre product of two morphisms of stacks in groupoids. Its non-`Prop`
 data are owned by `CategoryTheory.TwoFibreProduct.apex`; the second field records precisely the
@@ -77,7 +78,8 @@ noncomputable abbrev apex
 groupoid-fibred two-fibre product. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product ambient readout"]
 theorem apex.toGroupoids (F : X ⟶ S) (G : Y ⟶ S) :
-    (apex F G).toGroupoids = ambient F G := sorry
+    (apex F G).toGroupoids = ambient F G := by
+  rfl
 
 /-- The left projection from the canonical two-fibre product of stacks in groupoids. -/
 @[stacks 02ZL "groupoid-stack two-fibre-product first projection"]
@@ -92,7 +94,8 @@ groupoid-fibred projection. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product first projection readout"]
 theorem fst.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (fst F G).hom =
-      CategoryTheory.TwoFibreProduct.fst.{u, v, w, vB} F.hom G.hom := sorry
+      CategoryTheory.TwoFibreProduct.fst.{u, v, w, vB} F.hom G.hom := by
+  rfl
 
 /-- The right projection from the canonical two-fibre product of stacks in groupoids. -/
 @[stacks 02ZL "groupoid-stack two-fibre-product second projection"]
@@ -107,7 +110,8 @@ groupoid-fibred projection. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product second projection readout"]
 theorem snd.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (snd F G).hom =
-      CategoryTheory.TwoFibreProduct.snd.{u, v, w, vB} F.hom G.hom := sorry
+      CategoryTheory.TwoFibreProduct.snd.{u, v, w, vB} F.hom G.hom := by
+  rfl
 
 /-- The canonical comparison isomorphism between the two projection composites
 of the groupoid-valued stack two-fibre product. -/
@@ -125,7 +129,8 @@ groupoid-fibred comparison cell. -/
 theorem comparisonIso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (comparisonIso F G).hom.hom =
       (CategoryTheory.TwoFibreProduct.comparisonIso.{u, v, w, vB}
-        F.hom G.hom).hom := sorry
+        F.hom G.hom).hom := by
+  rfl
 
 /-- Forgetting the inverse stack-level comparison cell recovers the inverse neutral
 groupoid-fibred comparison cell. -/
@@ -133,7 +138,8 @@ groupoid-fibred comparison cell. -/
 theorem comparisonIso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (comparisonIso F G).inv.hom =
       (CategoryTheory.TwoFibreProduct.comparisonIso.{u, v, w, vB}
-        F.hom G.hom).inv := sorry
+        F.hom G.hom).inv := by
+  rfl
 
 /-- The canonical pseudopullback cone of stacks in groupoids. Its comparison isomorphism is the
 generic groupoid-fibred comparison cell, lifted through the full stack subbicategory. -/
@@ -150,25 +156,29 @@ noncomputable abbrev cone
 two-fibre product. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product cone apex readout"]
 theorem cone.pt (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).pt = apex F G := sorry
+    (cone F G).pt = apex F G := by
+  rfl
 
 /-- The first leg of the canonical groupoid-valued stack cone is its first
 projection. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product cone first leg readout"]
 theorem cone.fst (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).fst = fst F G := sorry
+    (cone F G).fst = fst F G := by
+  rfl
 
 /-- The second leg of the canonical groupoid-valued stack cone is its second
 projection. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product cone second leg readout"]
 theorem cone.snd (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).snd = snd F G := sorry
+    (cone F G).snd = snd F G := by
+  rfl
 
 /-- The structural cell of the canonical groupoid-valued stack cone is its
 comparison isomorphism. -/
 @[simp, stacks 02ZL "groupoid-stack two-fibre-product cone comparison readout"]
 theorem cone.iso (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).iso = comparisonIso F G := sorry
+    (cone F G).iso = comparisonIso F G := by
+  rfl
 
 namespace cone
 
@@ -177,7 +187,9 @@ groupoids over `(C, J)`. -/
 @[stacks 02ZL "bilimit cone for a two-fibre product of stacks in groupoids", instance]
 theorem isBilimit
     (F : X ⟶ S) (G : Y ⟶ S) :
-    (CategoryTheory.StackOver.Groupoids.TwoFibreProduct.cone F G).IsBilimit := sorry
+    (CategoryTheory.StackOver.Groupoids.TwoFibreProduct.cone F G).IsBilimit := by
+  dsimp only [TwoFibreProduct.cone]
+  infer_instance
 
 end cone
 
@@ -187,9 +199,16 @@ explicit `BasedCategory.PseudoPullback` constructions exposed above. -/
 
 end TwoFibreProduct
 
-/-- The bicategory of stacks in groupoids over a site has pseudopullbacks. -/
+/-- The bicategory of stacks in groupoids over a site has pseudopullbacks when its total-object
+universe contains the base-object, base-hom, and total-hom universes. These are the universe
+bounds of the explicit cone: its objects include an isomorphism in the target stack. -/
 @[stacks 02ZL "pseudopullbacks of stacks in groupoids"]
-instance hasPseudoPullbacks : Bicategory.HasPseudoPullbacks (StackOver.Groupoids J) := sorry
+instance hasPseudoPullbacks :
+    Bicategory.HasPseudoPullbacks
+      (StackOver.Groupoids.{u, v, max w (max u (max v vB)), max v vB} J) := by
+  apply Bicategory.HasPseudoPullbacks.mk
+  intro X Y S F G
+  exact Bicategory.HasPseudoPullback.mk (TwoFibreProduct.cone.{u, v, w, vB} F G)
 
 end StackOver.Groupoids
 

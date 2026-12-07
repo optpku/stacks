@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Truncation.Naturality.Total.Compatibility
@@ -14,9 +8,9 @@ import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Compatibility of generic and truncation total abutments
 
-The neutral and truncation total realizations have the same abutment source.  Their targets are
-identified using the comparison isomorphisms already stored by the realization, so this bridge
-does not choose a new representative of a derived object.
+The neutral and truncation total realizations have the same abutment source. Their targets are
+identified by the fixed localization comparison of the selected representative, independently
+of either spectral-sequence abutment comparison.
 -/
 
 @[expose] public section
@@ -54,17 +48,32 @@ noncomputable def genericFunctor_abutmentSourceIso (n : ℤ) :
   NatIso.ofComponents (fun _ => Iso.refl _)
     (fun m => genericFunctor_abutmentSourceIso_naturality F n m)
 
-/-- The generic cochain-level abutment target and the derived-category target are compared by
-the stored generic and truncation abutment identifications. -/
+/-- The fixed representative comparison is natural because total morphisms carry a lift
+whose localization is the base morphism. -/
+theorem representativeTargetIso_naturality (n : ℤ)
+    {S T : Realization.Total F} (m : S ⟶ T) :
+    (genericFunctor F ⋙
+          RightDerived.SpectralSequence.Realization.Total.abutmentTarget F n).map m ≫
+        (representativeTargetIso F T.base n).hom =
+      (representativeTargetIso F S.base n).hom ≫ (abutmentTarget F n).map m := by
+  let H := Functor.RightDerived.Homotopy.cohomologyFunctor F n
+  change H.map (DerivedCategory.Q.map m.displayed.lift.hom) ≫
+      H.map (DerivedCategory.Q.objObjPreimageIso T.base).hom =
+    H.map (DerivedCategory.Q.objObjPreimageIso S.base).hom ≫ H.map m.base
+  rw [m.displayed.lift.comm]
+  simp only [← H.map_comp]
+  congr 1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- The generic cochain-level target is compared with the derived-category target by
+localizing the selected representative, without using either abutment identification. -/
 @[stacks 0BKM "generic target comparison for total truncation abutments"]
 noncomputable def genericFunctor_abutmentTargetIso (n : ℤ) :
     genericFunctor F ⋙
         RightDerived.SpectralSequence.Realization.Total.abutmentTarget F n ≅
       abutmentTarget F n :=
-  (Functor.isoWhiskerLeft (genericFunctor F)
-      (RightDerived.SpectralSequence.Realization.Total.abutmentComparison F n)).symm ≪≫
-    genericFunctor_abutmentSourceIso F n ≪≫
-    abutmentComparison F n
+  NatIso.ofComponents (fun S => representativeTargetIso F S.base n)
+    (fun m => representativeTargetIso_naturality F n m)
 
 /-- A component of the generic-to-truncation abutment source comparison. -/
 @[simp, stacks 0BKM "component of the generic source comparison for total truncation abutments"]
@@ -77,8 +86,10 @@ theorem genericFunctor_abutmentSourceIso_app (n : ℤ) (S : Realization.Total F)
 theorem genericFunctor_abutmentTargetIso_app (n : ℤ) (S : Realization.Total F) :
     (genericFunctor_abutmentTargetIso F n).app S =
       (S.obj.original.targetIso n).symm ≪≫ S.obj.targetIso n := by
-  change (S.obj.original.targetIso n).symm ≪≫ Iso.refl _ ≪≫ S.obj.targetIso n = _
-  simp only [Iso.refl_trans]
+  change representativeTargetIso F S.base n =
+    (S.obj.original.targetIso n).symm ≪≫
+      (S.obj.original.targetIso n ≪≫ representativeTargetIso F S.base n)
+  simp only [Iso.symm_self_id_assoc]
 
 /-- The forward component of the generic-to-truncation abutment target comparison. -/
 @[simp, stacks 0BKM "forward generic target comparison for total truncation abutments"]
@@ -147,6 +158,12 @@ theorem abutmentComparison_compat (n : ℤ) :
           (RightDerived.SpectralSequence.Realization.Total.abutmentComparison F n) ≪≫
         genericFunctor_abutmentTargetIso F n =
       genericFunctor_abutmentSourceIso F n ≪≫ abutmentComparison F n := by
-  simp only [genericFunctor_abutmentTargetIso, Iso.self_symm_id_assoc]
+  apply Iso.ext
+  ext S
+  change (S.obj.original.targetIso n).hom ≫
+      (representativeTargetIso F S.base n).hom =
+    (Iso.refl _).hom ≫ (S.obj.targetIso n).hom
+  simp only [Iso.refl_hom, Category.id_comp]
+  rfl
 
 end CategoryTheory.FilteredComplex.RightDerived.SpectralSequence.Truncation.Realization.Total

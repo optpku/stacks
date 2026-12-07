@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Basic
@@ -37,7 +31,13 @@ variable {F : X ⥤ᵇ Y} {f : X' ⥤ᵇ Y} {g : X'' ⥤ᵇ Y}
 theorem forgetTarget.w
     (h : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
       BasedCategory.ofFunctor f.toFunctor) :
-    h.toFunctor ⋙ X'.p = X''.p := sorry
+    h.toFunctor ⋙ X'.p = X''.p := by
+  calc
+    h.toFunctor ⋙ X'.p = h.toFunctor ⋙ (f.toFunctor ⋙ Y.p) :=
+      congrArg (fun q => h.toFunctor ⋙ q) f.w.symm
+    _ = (h.toFunctor ⋙ f.toFunctor) ⋙ Y.p := (Functor.assoc _ _ _).symm
+    _ = g.toFunctor ⋙ Y.p := congrArg (fun k => k ⋙ Y.p) h.w
+    _ = X''.p := g.w
 /- Proof strategy: rewrite `X'.p` and `X''.p` using `f.w` and `g.w`; after reassociation,
 `h.w` gives the middle equality. -/
 
@@ -55,14 +55,15 @@ def forgetTarget
 theorem forgetTarget.toFunctor
     (h : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
       BasedCategory.ofFunctor f.toFunctor) :
-    (forgetTarget h).toFunctor = h.toFunctor := sorry
+    (forgetTarget h).toFunctor = h.toFunctor := by rfl
 
 namespace Factorization
 
 /-- A strict factorization equality induces equality of the underlying functors to `Y.obj`. -/
 theorem overTarget.w
     (a : X ⥤ᵇ X') (ha : BasedFunctor.comp a f = F) :
-    a.toFunctor ⋙ f.toFunctor = F.toFunctor := sorry
+    a.toFunctor ⋙ f.toFunctor = F.toFunctor := by
+  exact congrArg BasedFunctor.toFunctor ha
 /- Proof strategy: apply `congrArg BasedFunctor.toFunctor` to `ha`. -/
 
 /-- Regard a strict factorization `a ⋙ f = F` as the corresponding morphism in `Cat/Y`.
@@ -80,7 +81,7 @@ factorizing based functor. -/
 @[simp]
 theorem overTarget.toFunctor
     (a : X ⥤ᵇ X') (ha : BasedFunctor.comp a f = F) :
-    (overTarget a ha).toFunctor = a.toFunctor := sorry
+    (overTarget a ha).toFunctor = a.toFunctor := by rfl
 
 end Factorization
 
@@ -96,13 +97,27 @@ variable {f : X' ⥤ᵇ Y} {g : X'' ⥤ᵇ Y}
 variable {h k l : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
   BasedCategory.ofFunctor f.toFunctor}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The total natural transformation of a `2`-morphism in `Cat/Y` is over the
 identity after forgetting the target from `Y` to `C`. -/
 theorem forgetTarget.overId (eta : h ⟶ k) :
     eqToHom (BasedFunctor.forgetTarget h).w.symm ≫
         Functor.whiskerRight eta.toNatTrans X'.p ≫
           eqToHom (BasedFunctor.forgetTarget k).w =
-      𝟙 X''.p := sorry
+      𝟙 X''.p := by
+  apply NatTrans.ext
+  funext x
+  letI : f.toFunctor.IsHomLift (𝟙 (g.obj x)) (eta.toNatTrans.app x) :=
+    eta.isHomLift' x
+  have he := congrArg Y.p.map
+    (IsHomLift.fac f.toFunctor (𝟙 (g.obj x)) (eta.toNatTrans.app x))
+  have hmap := Functor.congr_hom f.w (eta.toNatTrans.app x)
+  change Y.p.map (f.map (eta.toNatTrans.app x)) = _ at hmap
+  simp only [Functor.map_comp, Functor.map_id] at he
+  rw [hmap] at he
+  have he' := congrArg (fun t =>
+    eqToHom (g.w_obj x).symm ≫ t ≫ eqToHom (g.w_obj x)) he.symm
+  simpa [eqToHom_map, eqToHom_trans, Category.assoc] using he'
 
 /-- Forget a `2`-morphism in `Cat/Y` to its underlying `2`-morphism in
 `Cat/C`.  The total natural transformation is unchanged. -/
@@ -113,25 +128,29 @@ def forgetTarget (eta : h ⟶ k) :
 /-- The total natural transformation of a target-forgotten `2`-morphism is unchanged. -/
 @[simp]
 theorem forgetTarget.toNatTrans (eta : h ⟶ k) :
-    (forgetTarget eta).toNatTrans = eta.toNatTrans := sorry
+    (forgetTarget eta).toNatTrans = eta.toNatTrans := by rfl
 
 /-- Target forgetting leaves every total-category component of a `2`-morphism unchanged. -/
 @[simp]
 theorem forgetTarget.app (eta : h ⟶ k) (x : X''.obj) :
-    (forgetTarget eta).toNatTrans.app x = eta.toNatTrans.app x := sorry
+    (forgetTarget eta).toNatTrans.app x = eta.toNatTrans.app x := by rfl
 
 /-- Forgetting the identity `2`-morphism in `Cat/Y` gives the identity
 `2`-morphism in `Cat/C`. -/
 @[simp]
 theorem forgetTarget.id (h : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
     BasedCategory.ofFunctor f.toFunctor) :
-    forgetTarget (𝟙 h) = 𝟙 (BasedFunctor.forgetTarget h) := sorry
+    forgetTarget (𝟙 h) = 𝟙 (BasedFunctor.forgetTarget h) := by
+  apply BasedNatTrans.ext
+  rfl
 
 /-- Forgetting a vertical composite in `Cat/Y` gives the corresponding
 vertical composite in `Cat/C`. -/
 @[simp]
 theorem forgetTarget.comp (eta : h ⟶ k) (theta : k ⟶ l) :
-    forgetTarget (eta ≫ theta) = forgetTarget eta ≫ forgetTarget theta := sorry
+    forgetTarget (eta ≫ theta) = forgetTarget eta ≫ forgetTarget theta := by
+  apply BasedNatTrans.ext
+  rfl
 
 end BasedNatTrans
 
@@ -158,7 +177,7 @@ theorem forgetTarget.functor.obj
     (f : X' ⥤ᵇ Y) (g : X'' ⥤ᵇ Y)
     (h : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
       BasedCategory.ofFunctor f.toFunctor) :
-    (forgetTarget.functor f g).obj h = forgetTarget h := sorry
+    (forgetTarget.functor f g).obj h = forgetTarget h := by rfl
 
 /-- The morphism action of target forgetting is `BasedNatTrans.forgetTarget`. -/
 @[simp]
@@ -166,7 +185,7 @@ theorem forgetTarget.functor.map
     (f : X' ⥤ᵇ Y) (g : X'' ⥤ᵇ Y)
     {h k : BasedCategory.ofFunctor g.toFunctor ⥤ᵇ
       BasedCategory.ofFunctor f.toFunctor} (eta : h ⟶ k) :
-    (forgetTarget.functor f g).map eta = BasedNatTrans.forgetTarget eta := sorry
+    (forgetTarget.functor f g).map eta = BasedNatTrans.forgetTarget eta := by rfl
 
 /- Axiom audit: the non-Prop payloads of `forgetTarget` and `Factorization.overTarget` are exactly the
 supplied total functors. Their `sorryAx` dependency is confined to the Prop-valued commuting

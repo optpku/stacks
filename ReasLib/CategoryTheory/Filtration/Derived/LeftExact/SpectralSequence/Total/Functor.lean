@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Map.Forget
@@ -31,7 +25,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -43,12 +37,12 @@ namespace Realization
 identity-functor transport. -/
 theorem displayedFunctor_map_id
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     DisplayedCategory.Hom.cast
         (FilteredComplex.SpectralSequence.Realization.WithAbutment.displayedCategory
           (Abutment.functor T))
-        ((𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))).map_id K)
+        ((𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))).map_id K)
         ((Realization.Map.id S).toWithAbutmentMap) =
       (FilteredComplex.SpectralSequence.Realization.WithAbutment.displayedCategory
         (Abutment.functor T)).id S.toWithAbutment := sorry
@@ -57,14 +51,14 @@ theorem displayedFunctor_map_id
 identity-functor transport. -/
 theorem displayedFunctor_map_comp
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T K} {R : Realization T L} {U : Realization T M}
     (m : Realization.Map f S R) (n : Realization.Map g R U) :
     DisplayedCategory.Hom.cast
         (FilteredComplex.SpectralSequence.Realization.WithAbutment.displayedCategory
           (Abutment.functor T))
-        ((𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))).map_comp f g)
+        ((𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))).map_comp f g)
         ((Realization.Map.comp m n).toWithAbutmentMap) =
       (FilteredComplex.SpectralSequence.Realization.WithAbutment.displayedCategory
         (Abutment.functor T)).comp m.toWithAbutmentMap n.toWithAbutmentMap := sorry
@@ -77,7 +71,7 @@ noncomputable def displayedFunctor
     DisplayedFunctor (displayedCategory T)
       (FilteredComplex.SpectralSequence.Realization.WithAbutment.displayedCategory
         (Abutment.functor T))
-      (𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))) where
+      (𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))) where
   obj S := S.toWithAbutment
   map m := m.toWithAbutmentMap
   map_id := displayedFunctor_map_id T
@@ -107,7 +101,7 @@ theorem withAbutmentFunctor_forgetBase
 @[simp, stacks 015W "displayed finite right-derived realization functor"]
 theorem displayedFunctor_obj
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     (displayedFunctor T).obj S = S.toWithAbutment := sorry
 
@@ -115,7 +109,7 @@ theorem displayedFunctor_obj
 @[simp, stacks 015W "displayed finite right-derived realization functor"]
 theorem displayedFunctor_map
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     (displayedFunctor T).map m = m.toWithAbutmentMap := sorry
 
@@ -198,4 +192,4 @@ theorem Realization.functor_map_comp
     (Realization.functor T).map (m ≫ n) =
       (Realization.functor T).map m ≫ (Realization.functor T).map n := sorry
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

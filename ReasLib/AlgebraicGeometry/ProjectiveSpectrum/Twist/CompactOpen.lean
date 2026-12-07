@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.RatioOpenSections
@@ -181,10 +175,10 @@ theorem sectionNonvanishingOpen_twistSectionOnOpen_of_le_ratioOpen
         𝒜 hd hY (n : ℤ))).sectionNonvanishingOpen
         (Proj.AssociatedModule.twistSectionOnOpen 𝒜 Y f) =
       Y.ι ⁻¹ᵁ Proj.basicOpen 𝒜 (f : A) := by
-  exact sectionNonvanishingOpen_twistSectionOnOpen 𝒜 Y (Nat.mul_pos hn hd) f _
+  exact sectionNonvanishingOpen_twistSectionOnOpen 𝒜 Y hd hn hY f _
 
 private theorem exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage {d n : ℕ} (hd : 0 < d) (hn : 0 < n)
-    (Y : (Proj 𝒜).Opens) (f : 𝒜 (n * d))
+    (Y : (Proj 𝒜).Opens) (hY : Y ≤ projTwistRatioOpen 𝒜 d) (f : 𝒜 (n * d))
     (hL : Scheme.Modules.Invertible ((Scheme.Modules.restrictFunctor Y.ι).obj
       (Proj.AssociatedModule.twistingSheaf 𝒜 ((n : ℤ) * (d : ℤ))))) :
     ∃ s : Γ((Scheme.Modules.restrictFunctor Y.ι).obj
@@ -195,7 +189,7 @@ private theorem exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage {d n : �
   intro hL
   exact ⟨Proj.AssociatedModule.twistSectionOnOpen 𝒜 Y f,
     Proj.AssociatedModule.sectionNonvanishingOpen_twistSectionOnOpen
-      𝒜 Y (Nat.mul_pos hn hd) f hL⟩
+      𝒜 Y hd hn hY f hL⟩
 
 
 end Proj.AssociatedModule
@@ -216,7 +210,7 @@ theorem isBasis_projTwistSectionNonvanishingOpen_of_le_projTwistRatioOpen
   intro U x hx
   obtain ⟨n, f, hxf, hfU⟩ := exists_pos_mul_basicOpen_le 𝒜 hd (Y.ι ''ᵁ U)
     (Y.ι x) (by exact ⟨x, hx, rfl⟩)
-  obtain ⟨s, hs⟩ := Proj.AssociatedModule.exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage 𝒜 hd n.2 Y f
+  obtain ⟨s, hs⟩ := Proj.AssociatedModule.exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage 𝒜 hd n.2 Y hY f
     (projTwist_restrict_open_invertible_of_le_projTwistRatioOpen 𝒜 hd hY (n : ℤ))
   refine ⟨Y.ι ⁻¹ᵁ Proj.basicOpen 𝒜 (f : A), ⟨n, s, hs.symm⟩, hxf, ?_⟩
   intro y hy
@@ -239,7 +233,7 @@ theorem isBasis_affine_projTwistSectionNonvanishingOpen_of_le_projTwistRatioOpen
   intro U x hx
   obtain ⟨n, f, hxf, hfU⟩ := exists_pos_mul_basicOpen_le 𝒜 hd (Y.ι ''ᵁ U)
     (Y.ι x) (by exact ⟨x, hx, rfl⟩)
-  obtain ⟨s, hs⟩ := Proj.AssociatedModule.exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage 𝒜 hd n.2 Y f
+  obtain ⟨s, hs⟩ := Proj.AssociatedModule.exists_twistSectionOnOpen_nonvanishingOpen_eq_preimage 𝒜 hd n.2 Y hY f
     (projTwist_restrict_open_invertible_of_le_projTwistRatioOpen 𝒜 hd hY (n : ℤ))
   refine ⟨Y.ι ⁻¹ᵁ Proj.basicOpen 𝒜 (f : A), ⟨n, s, hs.symm, ?_⟩, hxf, ?_⟩
   · exact (Proj.isAffineOpen_basicOpen 𝒜 (f : A) f.2 (Nat.mul_pos n.2 hd)).preimage_of_isOpenImmersion

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict
@@ -15,10 +9,10 @@ open CategoryTheory Limits
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [HasImages C] [HasPullbacks C]
-variable {A B : FilteredObject C} (f : A ⟶ B)
+variable {A B : DecreasingFilteredObject C} (f : A ⟶ B)
 
 /- Definition 12.19.3 [0123] (1): strictness is the stagewise compatibility of quotient
 filtrations with the image filtration. -/
@@ -31,4 +25,4 @@ filtrations with the image filtration. -/
   Strict f ↔ ∀ p : ℤ,
     A.filtration.quotient f.hom p = imageSubobject f.hom ⊓ B.filtration p)
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

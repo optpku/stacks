@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -119,31 +113,31 @@ def finitePresentation
 @[stacks 02JO "finite-type flat module model"]
 theorem finiteType_source
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap)
-    (hP : P.finiteType) : P.sourceFiniteType := sorry
+    (hP : P.finiteType) : P.sourceFiniteType := hP.1
 
 /-- Extract the stage-map finite-type condition from a finite-type model. -/
 @[stacks 02JO "finite-type flat module model"]
 theorem finiteType_stage
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap)
-    (hP : P.finiteType) : P.stageFiniteType := sorry
+    (hP : P.finiteType) : P.stageFiniteType := hP.2.1
 
 /-- Extract the stage-module finiteness condition from a finite-type model. -/
 @[stacks 02JO "finite-type flat module model"]
 theorem finiteType_module
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap)
-    (hP : P.finiteType) : P.moduleFinite := sorry
+    (hP : P.finiteType) : P.moduleFinite := hP.2.2
 
 /-- Extract the stage-map finite-presentation condition from a finite-presentation model. -/
 @[stacks 02JO "finite-presentation flat module model"]
 theorem finitePresentation_stage
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap)
-    (hP : P.finitePresentation) : P.stageFinitePresentation := sorry
+    (hP : P.finitePresentation) : P.stageFinitePresentation := hP.1
 
 /-- Extract the stage-module finite-presentation condition from a finite-presentation model. -/
 @[stacks 02JO "finite-presentation flat module model"]
 theorem finitePresentation_module
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap)
-    (hP : P.finitePresentation) : P.moduleFinitePresentation := sorry
+    (hP : P.finitePresentation) : P.moduleFinitePresentation := hP.2
 
 /-- The ring pushout equivalence carried by a flat model. -/
 @[stacks 02JO "flat module model pushout equivalence"]
@@ -179,7 +173,16 @@ theorem pushoutEquiv_tmul
     let _ : Algebra R₀ S := (f.comp r).toAlgebra
     let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
     let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
-    P.pushoutEquiv (x ⊗ₜ[R₀] y) = f x * targetMap y := sorry
+    P.pushoutEquiv (x ⊗ₜ[R₀] y) = f x * targetMap y := by
+  let _ : Algebra R₀ R := r.toAlgebra
+  let _ : Algebra R₀ S₀ := stageMap.toAlgebra
+  let _ : Algebra R S := f.toAlgebra
+  let _ : Algebra S₀ S := targetMap.toAlgebra
+  let _ : Algebra R₀ S := (f.comp r).toAlgebra
+  let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
+  let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
+  let _ : Algebra.IsPushout R₀ R S₀ S := P.pushout
+  exact Algebra.IsPushout.equiv_tmul R₀ R S₀ S x y
 
 /-- The inverse pushout equivalence sends the image under `f` to the left
 tensor generator. -/
@@ -194,7 +197,16 @@ theorem pushoutEquiv_symm_f
     let _ : Algebra R₀ S := (f.comp r).toAlgebra
     let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
     let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
-    (P.pushoutEquiv).symm (f x) = x ⊗ₜ[R₀] (1 : S₀) := sorry
+    (P.pushoutEquiv).symm (f x) = x ⊗ₜ[R₀] (1 : S₀) := by
+  let _ : Algebra R₀ R := r.toAlgebra
+  let _ : Algebra R₀ S₀ := stageMap.toAlgebra
+  let _ : Algebra R S := f.toAlgebra
+  let _ : Algebra S₀ S := targetMap.toAlgebra
+  let _ : Algebra R₀ S := (f.comp r).toAlgebra
+  let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
+  let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
+  dsimp only
+  rw [AlgEquiv.symm_apply_eq, pushoutEquiv_tmul, map_one, mul_one]
 
 /-- The inverse pushout equivalence sends the target-stage map to the right
 tensor generator. -/
@@ -209,7 +221,16 @@ theorem pushoutEquiv_symm_targetMap
     let _ : Algebra R₀ S := (f.comp r).toAlgebra
     let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
     let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
-    (P.pushoutEquiv).symm (targetMap y) = (1 : R) ⊗ₜ[R₀] y := sorry
+    (P.pushoutEquiv).symm (targetMap y) = (1 : R) ⊗ₜ[R₀] y := by
+  let _ : Algebra R₀ R := r.toAlgebra
+  let _ : Algebra R₀ S₀ := stageMap.toAlgebra
+  let _ : Algebra R S := f.toAlgebra
+  let _ : Algebra S₀ S := targetMap.toAlgebra
+  let _ : Algebra R₀ S := (f.comp r).toAlgebra
+  let _ : IsScalarTower R₀ R S := IsScalarTower.of_algebraMap_eq' rfl
+  let _ : IsScalarTower R₀ S₀ S := IsScalarTower.of_algebraMap_eq' P.comm.symm
+  dsimp only
+  rw [AlgEquiv.symm_apply_eq, pushoutEquiv_tmul, map_one, one_mul]
 
 /-- The tensor-product equivalence supplied by the model's base-change field.
 The scalar and module actions are induced by `targetMap` and are kept local to
@@ -237,7 +258,7 @@ theorem comparisonEquiv_tmul
     let _ : Module S₀ M := Module.compHom M targetMap
     let _ : IsScalarTower S₀ S M :=
       @IsScalarTower.of_compHom S₀ S M _ _ targetMap.toAlgebra _
-    P.comparisonEquiv (s ⊗ₜ[S₀] m) = s • P.comparison m := sorry
+    P.comparisonEquiv (s ⊗ₜ[S₀] m) = s • P.comparison m := by rfl
 
 /-- The comparison equivalence sends the canonical tensor generator to the
 original stage-module comparison. -/
@@ -249,7 +270,9 @@ theorem comparisonEquiv_one_tmul
     let _ : Module S₀ M := Module.compHom M targetMap
     let _ : IsScalarTower S₀ S M :=
       @IsScalarTower.of_compHom S₀ S M _ _ targetMap.toAlgebra _
-    P.comparisonEquiv (1 ⊗ₜ[S₀] m) = P.comparison m := sorry
+    P.comparisonEquiv (1 ⊗ₜ[S₀] m) = P.comparison m := by
+  dsimp only
+  rw [comparisonEquiv_tmul, one_smul]
 
 /-- The inverse comparison equivalence sends a stage-module comparison to its
 canonical tensor generator. -/
@@ -261,13 +284,16 @@ theorem comparisonEquiv_symm_comparison
     let _ : Module S₀ M := Module.compHom M targetMap
     let _ : IsScalarTower S₀ S M :=
       @IsScalarTower.of_compHom S₀ S M _ _ targetMap.toAlgebra _
-    (P.comparisonEquiv).symm (P.comparison m) = (1 : S) ⊗ₜ[S₀] m := sorry
+    (P.comparisonEquiv).symm (P.comparison m) = (1 : S) ⊗ₜ[S₀] m := by
+  dsimp only
+  rw [LinearEquiv.symm_apply_eq, comparisonEquiv_one_tmul]
 
 /-- Pointwise form of the square-commutativity equation. -/
 @[stacks 02JO "flat module model commutativity"]
 theorem comm_apply
     (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap) (x : R₀) :
-    targetMap (stageMap x) = f (r x) := sorry
+    targetMap (stageMap x) = f (r x) := by
+  exact DFunLike.congr_fun P.comm x
 
 /-- The defining data and properties of a flat model, exposed as one
 source-facing specification theorem. -/
@@ -287,7 +313,7 @@ theorem spec (P : FlatModel (M := M) (M₀ := M₀) f r stageMap targetMap) :
        let _ : IsScalarTower S₀ S M :=
          @IsScalarTower.of_compHom S₀ S M _ _ targetMap.toAlgebra _
        IsBaseChange S P.comparison) ∧
-      Module.FlatAlong stageMap M₀ := sorry
+      Module.FlatAlong stageMap M₀ := ⟨P.comm, P.pushout, P.baseChange, P.flat⟩
 
 end FlatModel
 

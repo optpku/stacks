@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Finite
@@ -27,13 +21,13 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
 
-namespace FilteredObject.Finite
+namespace DecreasingFilteredObject.Finite
 
 /-- The category of cochain complexes whose terms carry finite filtrations. -/
 @[stacks 05TW "finite filtered complex category"]
 abbrev CochainComplex (C : Type u) [Category.{v} C] [HasZeroMorphisms C]
     [HasZeroObject C] :=
-  _root_.CochainComplex (FilteredObject.Finite.category C) ℤ
+  _root_.CochainComplex (DecreasingFilteredObject.Finite.category C) ℤ
 
 namespace CochainComplex
 
@@ -41,11 +35,11 @@ namespace CochainComplex
 @[stacks 05TW "finite filtered complex inclusion"]
 abbrev inclusion (C : Type u) [Category.{v} C] [HasZeroMorphisms C]
     [HasZeroObject C] :
-    FilteredObject.Finite.CochainComplex C ⥤ FilteredComplex C :=
-  (FilteredObject.Finite.inclusion C).mapHomologicalComplex (ComplexShape.up ℤ)
+    DecreasingFilteredObject.Finite.CochainComplex C ⥤ FilteredComplex C :=
+  (DecreasingFilteredObject.Finite.inclusion C).mapHomologicalComplex (ComplexShape.up ℤ)
 
 end CochainComplex
-end FilteredObject.Finite
+end DecreasingFilteredObject.Finite
 
 namespace FilteredComplex.Finite
 
@@ -53,7 +47,7 @@ namespace FilteredComplex.Finite
 objects. -/
 @[stacks 05TW "termwise finite filtered complex"]
 def lift (K : FilteredComplex C) (hK : K.HasFiniteFiltrations) :
-    FilteredObject.Finite.CochainComplex C :=
+    DecreasingFilteredObject.Finite.CochainComplex C :=
   { X n := ⟨K.X n, hK n⟩
     d i j := ObjectProperty.homMk (K.d i j)
     shape i j hij := by
@@ -77,8 +71,8 @@ def liftMap {K L : FilteredComplex C} (hK : K.HasFiniteFiltrations)
 finite filtered complex category. -/
 @[stacks 05TW "termwise finite filtered complex lift"]
 def liftMapTo {K : FilteredComplex C} (hK : K.HasFiniteFiltrations)
-    {L : FilteredObject.Finite.CochainComplex C}
-    (f : K ⟶ (FilteredObject.Finite.CochainComplex.inclusion C).obj L) :
+    {L : DecreasingFilteredObject.Finite.CochainComplex C}
+    (f : K ⟶ (DecreasingFilteredObject.Finite.CochainComplex.inclusion C).obj L) :
     lift K hK ⟶ L :=
   { f n := ObjectProperty.homMk (f.f n)
     comm' i j hij := by
@@ -91,21 +85,21 @@ namespace Lift
 filtered complex. -/
 @[simp, stacks 05TW "termwise finite filtered complex"]
 theorem inclusion_obj (K : FilteredComplex C) (hK : K.HasFiniteFiltrations) :
-    (FilteredObject.Finite.CochainComplex.inclusion C).obj (lift K hK) = K := sorry
+    (DecreasingFilteredObject.Finite.CochainComplex.inclusion C).obj (lift K hK) = K := sorry
 
 /-- Forgetting a lifted map between termwise finite filtered complexes recovers the original map. -/
 @[simp, stacks 05TW "termwise finite filtered complex map"]
 theorem inclusion_map {K L : FilteredComplex C} (hK : K.HasFiniteFiltrations)
     (hL : L.HasFiniteFiltrations) (f : K ⟶ L) :
-    (FilteredObject.Finite.CochainComplex.inclusion C).map (liftMap hK hL f) = f := sorry
+    (DecreasingFilteredObject.Finite.CochainComplex.inclusion C).map (liftMap hK hL f) = f := sorry
 
 /-- Forgetting a lift into an already finite filtered complex recovers its original comparison
 map. -/
 @[simp, stacks 05TW "termwise finite filtered complex lift"]
 theorem inclusion_mapTo {K : FilteredComplex C} (hK : K.HasFiniteFiltrations)
-    {L : FilteredObject.Finite.CochainComplex C}
-    (f : K ⟶ (FilteredObject.Finite.CochainComplex.inclusion C).obj L) :
-    (FilteredObject.Finite.CochainComplex.inclusion C).map (liftMapTo hK f) = f := sorry
+    {L : DecreasingFilteredObject.Finite.CochainComplex C}
+    (f : K ⟶ (DecreasingFilteredObject.Finite.CochainComplex.inclusion C).obj L) :
+    (DecreasingFilteredObject.Finite.CochainComplex.inclusion C).map (liftMapTo hK f) = f := sorry
 
 /-- The lift of an identity map between termwise finite filtered complexes is the identity. -/
 @[simp]

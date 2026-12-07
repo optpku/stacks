@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.DirectImage
@@ -19,6 +13,10 @@ open AlgebraicGeometry
 open Opposite
 
 noncomputable section
+
+-- Keep the structures used in the resolution hypotheses aligned with `rightDerived`.
+attribute [local instance 1001] Abelian.toPreadditive
+  Preadditive.preadditiveHasZeroMorphisms
 
 universe w u
 
@@ -48,18 +46,6 @@ theorem etalePushforward_cechCohomology_isZero_of_injective
     IsZero
       ((cechCohomologyOnSheaves Y.smallEtaleTopology 𝒱 p).obj
         ((etaleAbelianPushforward f).obj I)) := sorry
-
-/-- Preadditive structure on small-étale abelian sheaves induced by `Abelian`. -/
-instance sheafSmallEtale_preadditive (S : Scheme.{u})
-    [Abelian (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})] :
-    Preadditive (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :=
-  Abelian.toPreadditive
-
-/-- Zero morphisms on small-étale abelian sheaves induced by the preadditive structure. -/
-instance sheafSmallEtale_hasZeroMorphisms (S : Scheme.{u})
-    [Abelian (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})] :
-    HasZeroMorphisms (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) :=
-  Preadditive.preadditiveHasZeroMorphisms
 
 /-- The direct image of an injective étale sheaf is acyclic for sections over an étale object. -/
 theorem etalePushforward_sections_rightDerived_isZero_of_injective

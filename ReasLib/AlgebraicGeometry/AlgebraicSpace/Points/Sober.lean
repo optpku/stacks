@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Decent
@@ -40,19 +34,21 @@ namespace IsZariskiLocallyQuasiSeparated
 /-- The point space of a Zariski locally quasi-separated algebraic space is Kolmogorov. -/
 instance instT0SpacePoints {S : Scheme.{u}} (X : AlgebraicSpace S)
     [IsZariskiLocallyQuasiSeparated X] : T0Space (Points X) := by
-  sorry
+  exact (points_sober X).1
 
 /-- The point space of a Zariski locally quasi-separated algebraic space is quasi-sober. -/
 instance instQuasiSoberPoints {S : Scheme.{u}} (X : AlgebraicSpace S)
     [IsZariskiLocallyQuasiSeparated X] : QuasiSober (Points X) := by
-  sorry
+  exact (points_sober X).2
 
 /-- Every irreducible closed subset of the point space has a unique generic point. -/
 theorem existsUnique_isGenericPoint {S : Scheme.{u}} {X : AlgebraicSpace S}
     [IsZariskiLocallyQuasiSeparated X] {T : Set (Points X)}
     (hT_irred : IsIrreducible T) (hT_closed : IsClosed T) :
     ∃! x : Points X, IsGenericPoint x T := by
-  sorry
+  exact sober_iff_forall_irreducibleCloseds_existsUnique_genericPoint.mp
+    (points_sober X)
+    (TopologicalSpace.IrreducibleCloseds.mk T hT_irred hT_closed)
 
 end IsZariskiLocallyQuasiSeparated
 
@@ -81,8 +77,9 @@ theorem existsUnique_isGenericPoint_of_isDecent {S : Scheme.{u}} {X : AlgebraicS
 algebraic space is sober. -/
 theorem points_sober_of_quasiSeparated {S : Scheme.{u}} {B X : AlgebraicSpace S}
     [IsQuasiSeparated B] (f : X ⟶ B) [QuasiSeparated f] :
-    T0Space (Points X) ∧ QuasiSober (Points X) :=
-  sorry
+    T0Space (Points X) ∧ QuasiSober (Points X) := by
+  letI : IsQuasiSeparated X := IsQuasiSeparated.of_quasiSeparated f
+  exact points_sober X
 
 /-- Every irreducible closed subset of the point space of the source of a quasi-separated
 morphism to a quasi-separated algebraic space has a unique generic point. -/
@@ -90,6 +87,8 @@ theorem existsUnique_isGenericPoint_of_quasiSeparated {S : Scheme.{u}}
     {B X : AlgebraicSpace S} [IsQuasiSeparated B] (f : X ⟶ B) [QuasiSeparated f]
     {T : Set (Points X)} (hT_irred : IsIrreducible T) (hT_closed : IsClosed T) :
     ∃! x : Points X, IsGenericPoint x T :=
-  sorry
+  sober_iff_forall_irreducibleCloseds_existsUnique_genericPoint.mp
+    (points_sober_of_quasiSeparated f)
+    (TopologicalSpace.IrreducibleCloseds.mk T hT_irred hT_closed)
 
 end AlgebraicGeometry.AlgebraicSpace

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Comparison
@@ -72,6 +66,41 @@ theorem LeftAcyclic.Bounded.iff_vanishes [PreservesFiniteColimits F] (X : A) :
       LeftDerived.Bounded.Vanishes.belowZero LF X := sorry
 
 end BoundedAbove
+
+section CanonicalNumericalBridge
+
+variable {A : Type u₁} {B : Type u₂}
+  [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
+  [HasDerivedCategory.{w} A] [HasDerivedCategory.{w} B]
+  (F : A ⥤ B) [F.Additive] [PreservesFiniteColimits F]
+  [(𝟭 A).toBoundedAboveDerived.IsLocalization
+    (HomotopyCategory.Minus.quasiIso A)]
+  [F.toBoundedAboveDerived.HasLeftDerivedFunctor
+    (HomotopyCategory.Minus.quasiIso A)]
+  [(LeftAcyclic.Bounded F).HasEpiCover]
+
+/-- The canonical numerical zero locus is exactly the bounded left-acyclic objects.
+
+The negative cohomological degrees in the acyclicity characterization are reindexed by
+`n ↦ -n`; the successor degree `n + 1` is therefore the strictly negative degree `-(n + 1)`.
+-/
+theorem LeftAcyclic.Bounded.iff_homologicalDimension_eq_zero (X : A) :
+    LeftAcyclic.Bounded F X ↔
+      LeftDerived.Bounded.homologicalDimension F X = 0 := by
+  rw [LeftAcyclic.Bounded.iff_vanishes (F := F)
+    (LF := LeftDerived.Bounded.functor F) X,
+    LeftDerived.Bounded.homologicalDimension_eq_zero_iff]
+  constructor
+  · intro h n hn
+    exact h (i := -(n : ℤ)) (by omega)
+  · intro h i hi
+    have hin : 0 ≤ (-i : ℤ) := by omega
+    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hin
+    have hnpos : 0 < n := by omega
+    simpa only [LeftDerived.Bounded.homologicalDegree,
+      LeftDerived.homologicalDegree, ← hn, neg_neg] using h n hnpos
+
+end CanonicalNumericalBridge
 
 section ProjectiveResolutionVanishes
 

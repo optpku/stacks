@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Perfect.Determinant.AffineRestriction
@@ -87,12 +81,55 @@ def affineProjection (U : X.affineOpens) : sectionsModule X K U.1 ⟶ line X K U
       map_add' := by sorry
       map_smul' := by sorry }
 
-theorem affineProjection_bijective (U : X.affineOpens) :
-    Function.Bijective (affineProjection X K U).hom := by sorry
+set_option maxRecDepth 4096 in
+/-- Extend a value on an affine open to its family of restrictions. -/
+def affineExtension (U : X.affineOpens) : line X K U ⟶ sectionsModule X K U.1 :=
+  ModuleCat.ofHom (X := line X K U) (Y := sectionsModule X K U.1)
+    { toFun := fun s ↦ ⟨fun V ↦ (lineRestriction X K V.property).hom s,
+        fun V W hWV hVU ↦ restriction_comp X K (U := U) (V := V) (W := W) hVU hWV s⟩
+      map_add' := by
+        intro s t
+        apply Subtype.ext
+        funext V
+        exact map_add (lineRestriction X K V.property).hom s t
+      map_smul' := by
+        intro r s
+        apply Subtype.ext
+        funext V
+        exact map_smul (lineRestriction X K V.property).hom r s }
 
-def affineSectionsIso (U : X.affineOpens) : sectionsModule X K U.1 ≅ line X K U :=
-  (LinearEquiv.ofBijective (affineProjection X K U).hom
-    (affineProjection_bijective X K U)).toModuleIso
+set_option maxRecDepth 4096 in
+def affineSectionsIso (U : X.affineOpens) : sectionsModule X K U.1 ≅ line X K U where
+  hom := affineProjection X K U
+  inv := affineExtension X K U
+  hom_inv_id := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro s
+    apply Subtype.ext
+    funext V
+    exact s.property U V.val V.property le_rfl
+  inv_hom_id := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro s
+    exact restriction_id X K U s
+
+set_option maxRecDepth 4096 in
+@[simp] theorem affineSectionsIso_hom_apply (U : X.affineOpens)
+    (s : sectionsModule X K U.1) :
+    (affineSectionsIso X K U).hom s = s.val ⟨U, le_rfl⟩ := rfl
+
+set_option maxRecDepth 4096 in
+@[simp] theorem affineSectionsIso_inv_apply (U V : X.affineOpens) (hVU : V.1 ≤ U.1)
+    (s : line X K U) :
+    ((affineSectionsIso X K U).inv s).val ⟨V, hVU⟩ =
+      (lineRestriction X K hVU).hom s := rfl
+
+set_option maxRecDepth 4096 in
+theorem affineProjection_bijective (U : X.affineOpens) :
+    Function.Bijective (affineProjection X K U).hom :=
+  (affineSectionsIso X K U).toLinearEquiv.bijective
 
 def isRankZero : Prop := ∀ U : X.affineOpens,
   CanonicalRingDeterminant.isRankZero Γ(X, U.1) (affineObject X K U)

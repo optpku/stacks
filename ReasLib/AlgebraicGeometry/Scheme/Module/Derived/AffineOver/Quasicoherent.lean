@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AffineOver
@@ -38,14 +32,22 @@ theorem affineOverChaoticStructureSheaf_obj (S : Scheme.{u}) :
     (affineOverChaoticStructureSheaf S).obj =
       Scheme.Over.commStructurePresheaf (Scheme.AffineOver.forget S) := sorry
 
-/-- The canonical comparison quasi-coherence property on the chaotic category of all affine
-schemes over `S`. -/
+/-- The canonical comparison quasi-coherence property with `u`-small cohomology sections
+on the chaotic category of all affine schemes over `S`. -/
 abbrev affineOverQCProperty (S : Scheme.{u}) : ObjectProperty
     (RingedSite.Hom.ModuleDerived.{u + 1}
       (RingedSite.ofCommRingSheaf (⊥ : GrothendieckTopology S.AffineOver)
         (affineOverChaoticStructureSheaf S))) :=
-  CategoryTheory.ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
-    (affineOverChaoticStructureSheaf S)
+  fun K ↦ CategoryTheory.ModulesOnCategory.Chaotic.isQuasiCoherent.{u + 1, u, u}
+    (affineOverChaoticStructureSheaf S) K ∧
+    ∀ (n : ℤ) (U : S.AffineOverᵒᵖ),
+      Small.{u} (((@DerivedCategory.homologyFunctor
+        (RingedSite.ModuleCat.{u + 1}
+          (RingedSite.ofCommRingSheaf (⊥ : GrothendieckTopology S.AffineOver)
+            (affineOverChaoticStructureSheaf S))) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1}
+          (RingedSite.ofCommRingSheaf (⊥ : GrothendieckTopology S.AffineOver)
+            (affineOverChaoticStructureSheaf S))) n).obj K).val.obj U)
 
 /-- The comparison-defined category of quasi-coherent derived modules on all affine schemes
 over `S`. -/

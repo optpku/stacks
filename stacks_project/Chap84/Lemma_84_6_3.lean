@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FppfEtale.Cohomology
@@ -43,6 +37,16 @@ universe u
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} q).obj
         ((RΓ[(fppfTopology S).over X](Over.mk (𝟙 X))).obj
           (DerivedCategory.Plus.ι.obj ((aInverseAbPlus X).obj K)))))
+
+#check (AlgebraicGeometry.AlgebraicSpace.FppfEtale.plusCohomologyComparison_isIso :
+    ∀ {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (α : X.globalSections ⟶
+      (AlgebraicGeometry.AlgebraicSpace.FppfEtale.aInverseAb X).comp
+        (CategoryTheory.siteAbelianSectionsFunctor ((fppfTopology S).over X)
+          (Over.mk (𝟙 X))))
+    (hα : AlgebraicGeometry.AlgebraicSpace.FppfEtale.IsCanonicalSectionsComparison X α)
+    (K : DerivedCategory.Plus (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}))
+    (q : ℤ), IsIso (AlgebraicGeometry.AlgebraicSpace.FppfEtale.plusCohomologyComparison X α K q))
 
 #check (AlgebraicGeometry.AlgebraicSpace.FppfEtale.aInverseAb_obj_constantSheaf :
     ∀ {S : Scheme.{u}} {X : AlgebraicSpace S}

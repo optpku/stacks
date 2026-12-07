@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Definition
@@ -35,7 +29,8 @@ instance from `p`. -/
 instance ofFunctor.projectionInGroupoids
     {S : Type uX} [Category.{vX} S] (p : S ⥤ C)
     [Functor.IsFibered.InGroupoids p] :
-    Functor.IsFibered.InGroupoids (BasedCategory.ofFunctor p).p := sorry
+    Functor.IsFibered.InGroupoids (BasedCategory.ofFunctor p).p :=
+  inferInstanceAs (Functor.IsFibered.InGroupoids p)
 
 end BasedCategory
 
@@ -48,7 +43,10 @@ morphisms. Only the target projection needs to be fibred in groupoids; the sourc
 be an arbitrary based category over `C`. -/
 theorem PreservesStronglyCartesian.ofTargetInGroupoids
     (G : X ⥤ᵇ Y) [Functor.IsFibered.InGroupoids Y.p] :
-    G.PreservesStronglyCartesian := sorry
+    G.PreservesStronglyCartesian := by
+  intro a b α _
+  exact Functor.IsFibered.isStronglyCartesian_of_isCartesian Y.p
+    (Y.p.map (G.map α)) (G.map α)
 /- Proof strategy: take a strongly cartesian source arrow. Its image is an arbitrary target
 arrow, hence Cartesian by `Functor.IsFibered.InGroupoids.all_isCartesian`; fibredness of `Y.p`
 upgrades it canonically to a strongly cartesian arrow. -/
@@ -68,6 +66,13 @@ def ofTargetInGroupoids
     CartesianBasedFunctor p₁ p₂ :=
   ofBasedFunctor F
     (BasedFunctor.PreservesStronglyCartesian.ofTargetInGroupoids F)
+
+/-- Forgetting the automatic cartesian preservation recovers the supplied based functor. -/
+@[simp]
+theorem ofTargetInGroupoids.toBasedFunctor
+    (F : BasedCategory.ofFunctor p₁ ⥤ᵇ BasedCategory.ofFunctor p₂)
+    [Functor.IsFibered.InGroupoids p₂] :
+    (ofTargetInGroupoids F).toBasedFunctor = F := rfl
 
 end CartesianBasedFunctor
 

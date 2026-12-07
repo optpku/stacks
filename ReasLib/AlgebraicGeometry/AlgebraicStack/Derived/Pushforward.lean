@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Pushforward
@@ -97,6 +91,6 @@ theorem mapsDerivedLQCohFbc_iff (f : X ⟶ Y) :
       ∀ E : ModuleDerived X,
         DerivedCategory.cohomologyIn (FppfModules.lqcohFbc X) E →
           DerivedCategory.cohomologyIn (FppfModules.lqcohFbc Y)
-            ((moduleDerivedPushforward f).obj E) := sorry
+            ((moduleDerivedPushforward f).obj E) := Iff.rfl
 
 end AlgebraicGeometry.AlgebraicStack

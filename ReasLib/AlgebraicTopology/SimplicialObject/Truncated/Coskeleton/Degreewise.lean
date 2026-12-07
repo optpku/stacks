@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.KanExtension.Pointwise
@@ -89,15 +83,27 @@ theorem iso.hom {m n : ℕ} (U : SimplicialObject.Truncated C m) (hn : n ≤ m) 
     (iso U hn).hom =
       limit.π (inRange.diagram U hn)
         (StructuredArrow.mk
-          (𝟙 ((SimplexCategory.Truncated.inclusion m).op.obj (op ⦋n, hn⦌ₘ)))) := sorry
+          (𝟙 ((SimplexCategory.Truncated.inclusion m).op.obj (op ⦋n, hn⦌ₘ)))) := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse in-range coskeleton coordinate followed by any projection applies the truncated
 object to the unique preimage of that structured-arrow leg. -/
 @[reassoc (attr := simp), stacks 0184 "in-range coskeleton coordinate on every projection"]
 theorem iso.inv_π {m n : ℕ} (U : SimplicialObject.Truncated C m) (hn : n ≤ m)
     (g : inRange.Index m n hn) :
     (iso U hn).inv ≫ limit.π (inRange.diagram U hn) g =
-      U.map ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) := sorry
+      U.map ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) := by
+  let f : StructuredArrow.mk (Y := op ⦋n, hn⦌ₘ) (𝟙 (op ⦋n⦌)) ⟶ g :=
+    StructuredArrow.homMk
+      ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom)
+      (by
+        change 𝟙 _ ≫ (SimplexCategory.Truncated.inclusion m).op.map
+          ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) = g.hom
+        rw [Functor.map_preimage, Category.id_comp])
+  apply (cancel_epi (iso U hn).hom).1
+  rw [Iso.hom_inv_id_assoc]
+  exact (limit.w (inRange.diagram U hn) f).symm
 
 end inRange
 
@@ -113,6 +119,7 @@ noncomputable abbrev isoLimit {m : ℕ}
 
 namespace inRange
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The chosen coskeleton limit coordinate followed by the in-range coordinate is the component
 of the objectwise right-Kan-extension counit. -/
 @[simp, stacks 0184 "in-range coskeleton coordinate as the right Kan extension counit"]
@@ -120,7 +127,17 @@ theorem iso.counit {m n : ℕ} (U : SimplicialObject.Truncated C m)
     [U.HasPointwiseCoskeleton] (hn : n ≤ m) :
     (isoLimit U ⦋n⦌).hom ≫ (iso U hn).hom =
       ((SimplexCategory.Truncated.inclusion m).op.rightKanExtensionCounit U).app
-        (op ⦋n, hn⦌ₘ) := sorry
+        (op ⦋n, hn⦌ₘ) := by
+  change (Functor.RightKanExtension.objIsoLimit (SimplexCategory.Truncated.inclusion m).op
+    U (op ⦋n⦌)).hom ≫
+    limit.π (degree.diagram U ⦋n⦌)
+      (StructuredArrow.mk (Y := op ⦋n, hn⦌ₘ) (𝟙 (op ⦋n⦌))) = _
+  rw [Functor.RightKanExtension.objIsoLimit.hom_π]
+  exact (congrArg
+    (fun q => q ≫ ((SimplexCategory.Truncated.inclusion m).op.rightKanExtensionCounit
+      U).app (op ⦋n, hn⦌ₘ))
+    (((SimplexCategory.Truncated.inclusion m).op.rightKanExtension
+      U).map_id (op ⦋n⦌))).trans (Category.id_comp _)
 
 end inRange
 
@@ -143,13 +160,15 @@ theorem limitMap.π {m : ℕ} (U : SimplicialObject.Truncated C m)
     [HasLimit (diagram U Delta')]
     [HasLimit (diagram U Delta)] :
     limitMap U f ≫ limit.π (diagram U Delta) g =
-      limit.π (diagram U Delta') ((Index.map f).obj g) := sorry
+      limit.π (diagram U Delta') ((Index.map f).obj g) := by
+  exact Functor.RightKanExtension.limitMap.π _ _ f.op g
 
 /-- The degreewise objectwise-coskeleton limit map associated to an identity is the identity. -/
 @[simp, stacks 0183 "identity law for degreewise coskeleton limit maps"]
 theorem limitMap.id {m : ℕ} (U : SimplicialObject.Truncated C m)
     (Delta : SimplexCategory) [HasLimit (diagram U Delta)] :
-    limitMap U (𝟙 Delta) = 𝟙 (limit (diagram U Delta)) := sorry
+    limitMap U (𝟙 Delta) = 𝟙 (limit (diagram U Delta)) := by
+  exact Functor.RightKanExtension.limitMap.id _ _ (op Delta)
 
 /-- Degreewise objectwise-coskeleton limit maps send composition of simplex morphisms to
 composition in the reverse order. -/
@@ -160,7 +179,8 @@ theorem limitMap.comp {m : ℕ} (U : SimplicialObject.Truncated C m)
     [HasLimit (diagram U Delta'')]
     [HasLimit (diagram U Delta')]
     [HasLimit (diagram U Delta)] :
-    limitMap U (f ≫ g) = limitMap U g ≫ limitMap U f := sorry
+    limitMap U (f ≫ g) = limitMap U g ≫ limitMap U f := by
+  exact Functor.RightKanExtension.limitMap.comp _ _ g.op f.op
 
 namespace isoLimit
 
@@ -174,7 +194,8 @@ theorem hom_π {m : ℕ}
     (isoLimit U Delta).hom ≫ limit.π (diagram U Delta) g =
       (U.coskeleton).map g.hom ≫
         ((SimplexCategory.Truncated.inclusion m).op.rightKanExtensionCounit U).app
-          g.right := sorry
+          g.right := by
+  exact Functor.RightKanExtension.objIsoLimit.hom_π _ _ g
 
 /-- The inverse degreewise coskeleton coordinate recovers every limit projection from the
 objectwise right-Kan-extension counit. -/
@@ -185,7 +206,8 @@ theorem inv_π {m : ℕ}
     (isoLimit U Delta).inv ≫ (U.coskeleton).map g.hom ≫
         ((SimplexCategory.Truncated.inclusion m).op.rightKanExtensionCounit U).app
           g.right =
-      limit.π (diagram U Delta) g := sorry
+      limit.π (diagram U Delta) g := by
+  exact Functor.RightKanExtension.objIsoLimit.inv_π _ _ g
 
 /-- In canonical degreewise limit coordinates, the coskeleton structure map is the map induced
 by reindexing structured arrows. -/
@@ -197,7 +219,8 @@ theorem map {m : ℕ}
     (isoLimit U Delta').inv ≫
           (U.coskeleton).map f.op ≫
         (isoLimit U Delta).hom =
-      limitMap U f := sorry
+      limitMap U f := by
+  exact Functor.RightKanExtension.objIsoLimit.map _ _ f.op
 
 /-- In canonical degreewise limit coordinates, a coskeleton structure map followed by a
 projection is the projection indexed by the reindexed structured arrow. -/
@@ -210,7 +233,8 @@ theorem map_π {m : ℕ}
           (U.coskeleton).map f.op ≫
           (isoLimit U Delta).hom ≫
         limit.π (diagram U Delta) g =
-      limit.π (diagram U Delta') ((Index.map f).obj g) := sorry
+      limit.π (diagram U Delta') ((Index.map f).obj g) := by
+  exact Functor.RightKanExtension.objIsoLimit.map_π _ _ f.op g
 
 end isoLimit
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CommSq
@@ -21,7 +15,7 @@ target, smoothness at a point is equivalent to the infinitesimal lifting
 property at that point against square-zero surjections of local rings, and
 equivalently against small extensions. Global smoothness is equivalent to the
 lifting property against small extensions of Artinian local rings whose bottom
-arrow is of finite type.
+arrow is locally of finite type.
 -/
 
 @[expose] public section
@@ -138,32 +132,34 @@ theorem smoothAt_iff_hasSmallExtensionLiftingAt {S : Scheme.{u}}
   (smoothAt_tfae_infinitesimalLifting f x).out 0 2
 
 /-- The infinitesimal lifting property of `f` against small extensions of
-Artinian local rings whose bottom arrow is of finite type. -/
+Artinian local rings whose bottom arrow is locally of finite type.
+The historical name is retained; no quasi-compactness is required of the
+bottom arrow. -/
 def HasFiniteTypeSmallExtensionLifting {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) : Prop :=
   ∀ (B' B : Type u) [CommRing B'] [CommRing B] (π : B' →+* B) [π.IsSmallExtension]
     (σ : Spec (CommRingCat.of B') ⟶ S)
     (α : ofOver (Over.mk (Spec.map (CommRingCat.ofHom π) ≫ σ)) ⟶ X)
-    (β : ofOver (Over.mk σ) ⟶ Y) [FiniteType β],
+    (β : ofOver (Over.mk σ) ⟶ Y) [LocallyOfFiniteType β],
     CommSq α (ofOverSpecMap π σ) f β →
       ∃ γ : ofOver (Over.mk σ) ⟶ X, ofOverSpecMap π σ ≫ γ = α ∧ γ ≫ f = β
 
 /-- Unfolding of `HasFiniteTypeSmallExtensionLifting`: every solid square
-against a small extension whose bottom arrow is of finite type admits a lift. -/
+against a small extension whose bottom arrow is locally of finite type admits a lift. -/
 theorem hasFiniteTypeSmallExtensionLifting_iff {S : Scheme.{u}}
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
     HasFiniteTypeSmallExtensionLifting f ↔
       ∀ (B' B : Type u) [CommRing B'] [CommRing B] (π : B' →+* B) [π.IsSmallExtension]
         (σ : Spec (CommRingCat.of B') ⟶ S)
         (α : ofOver (Over.mk (Spec.map (CommRingCat.ofHom π) ≫ σ)) ⟶ X)
-        (β : ofOver (Over.mk σ) ⟶ Y) [FiniteType β],
+        (β : ofOver (Over.mk σ) ⟶ Y) [LocallyOfFiniteType β],
         CommSq α (ofOverSpecMap π σ) f β →
           ∃ γ : ofOver (Over.mk σ) ⟶ X, ofOverSpecMap π σ ≫ γ = α ∧ γ ≫ f = β :=
   Iff.rfl
 
 /-- A locally finite-type morphism of algebraic spaces to a locally Noetherian
 target is smooth if and only if every solid square against a small extension
-whose bottom arrow is of finite type admits a lift. -/
+whose bottom arrow is locally of finite type admits a lift. -/
 theorem smooth_iff_smallExtensionLifting {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) [IsLocallyNoetherian Y] [LocallyOfFiniteType f] :
     Smooth f ↔ HasFiniteTypeSmallExtensionLifting f :=

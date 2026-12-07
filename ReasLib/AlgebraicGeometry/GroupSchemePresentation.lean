@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
@@ -47,11 +41,21 @@ public theorem presentationPhi_shape (ℓ : ℕ) :
 
 /-- `Φ` is monic. -/
 public theorem presentationPhi_monic (ℓ : ℕ) (hℓ : Nat.Prime ℓ) :
-    (presentationPhi ℓ).Monic := sorry
+    (presentationPhi ℓ).Monic := by
+  unfold presentationPhi
+  apply monic_prod_of_monic
+  intro i hi
+  exact monic_X_sub_C _
 
 /-- `Φ` has degree `ℓ`. -/
 public theorem presentationPhi_natDegree (ℓ : ℕ) (hℓ : Nat.Prime ℓ) :
-    (presentationPhi ℓ).natDegree = ℓ := sorry
+    (presentationPhi ℓ).natDegree = ℓ := by
+  letI : Nontrivial (cyclotomicIntegers ℓ) :=
+    AdjoinRoot.nontrivial _ (ne_of_gt (degree_cyclotomic_pos ℓ ℤ hℓ.pos))
+  unfold presentationPhi
+  rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
+  simp only [natDegree_X_sub_C]
+  simp
 
 /-- Coordinate ring of `G`: `A[s, 1 / (π s + 1)]`. -/
 public noncomputable abbrev presentationGCoord (ℓ : ℕ) : Type :=
@@ -89,7 +93,7 @@ public noncomputable def presentationHOver (ℓ : ℕ) :
 public theorem presentationGCounit_isUnit (ℓ : ℕ) :
     IsUnit
       (aeval (0 : cyclotomicIntegers ℓ)
-        (C (presentationPi ℓ) * X + 1)) := sorry
+        (C (presentationPi ℓ) * X + 1)) := by simp
 
 /-- Counit of the Hopf algebra of `G`. -/
 public noncomputable def presentationGCounit (ℓ : ℕ) :
@@ -101,7 +105,7 @@ public noncomputable def presentationGCounit (ℓ : ℕ) :
 public theorem presentationHCounit_isUnit (ℓ : ℕ) :
     IsUnit
       (aeval (0 : cyclotomicIntegers ℓ)
-        (C (presentationPi ℓ ^ ℓ) * X + 1)) := sorry
+        (C (presentationPi ℓ ^ ℓ) * X + 1)) := by simp
 
 /-- Counit of the Hopf algebra of `H`. -/
 public noncomputable def presentationHCounit (ℓ : ℕ) :
@@ -119,7 +123,15 @@ public noncomputable def presentationGOneLeft (ℓ : ℕ) :
 public theorem presentationGOneLeft_w (ℓ : ℕ) :
     presentationGOneLeft ℓ ≫ (presentationGOver ℓ).hom =
       (𝟙_ (Over (Spec (CommRingCat.of (cyclotomicIntegers ℓ))))).hom :=
-  sorry
+  by
+  change Spec.map (CommRingCat.ofHom (presentationGCounit ℓ).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) = 𝟙 _
+  rw [← Spec.map_comp, ← Spec.map_id]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (presentationGCounit ℓ).commutes x
 
 /-- Unit morphism of `G` in `Over (Spec A)`. -/
 public noncomputable def presentationGOne (ℓ : ℕ) :
@@ -137,7 +149,15 @@ public noncomputable def presentationHOneLeft (ℓ : ℕ) :
 public theorem presentationHOneLeft_w (ℓ : ℕ) :
     presentationHOneLeft ℓ ≫ (presentationHOver ℓ).hom =
       (𝟙_ (Over (Spec (CommRingCat.of (cyclotomicIntegers ℓ))))).hom :=
-  sorry
+  by
+  change Spec.map (CommRingCat.ofHom (presentationHCounit ℓ).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) = 𝟙 _
+  rw [← Spec.map_comp, ← Spec.map_id]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (presentationHCounit ℓ).commutes x
 
 /-- Unit morphism of `H` in `Over (Spec A)`. -/
 public noncomputable def presentationHOne (ℓ : ℕ) :
@@ -174,11 +194,41 @@ public noncomputable def presentationGComulDenomInv (ℓ : ℕ) :
 
 /-- The comultiplied denominator is a unit. -/
 public theorem presentationGComulDenom_val_inv (ℓ : ℕ) :
-    presentationGComulDenom ℓ * presentationGComulDenomInv ℓ = 1 := sorry
+    presentationGComulDenom ℓ * presentationGComulDenomInv ℓ = 1 := by
+  let d : Polynomial (cyclotomicIntegers ℓ) := C (presentationPi ℓ) * X + 1
+  let L := Algebra.TensorProduct.includeLeft (R := cyclotomicIntegers ℓ)
+    (S := cyclotomicIntegers ℓ)
+    (A := presentationGCoord ℓ) (B := presentationGCoord ℓ)
+  let R := Algebra.TensorProduct.includeRight (R := cyclotomicIntegers ℓ)
+    (A := presentationGCoord ℓ) (B := presentationGCoord ℓ)
+  have hd : algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationGCoord ℓ) d =
+      algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ) (presentationPi ℓ) *
+        presentationG_s ℓ + 1 := by
+    simp only [d, map_add, map_mul, map_one, presentationG_s]
+    simp only [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  have hden : presentationGComulDenom ℓ =
+      L (algebraMap _ (presentationGCoord ℓ) d) *
+        R (algebraMap _ (presentationGCoord ℓ) d) := by
+    rw [hd]
+    change 1 + (presentationPi ℓ) • (L (presentationG_s ℓ) + R (presentationG_s ℓ) +
+      (presentationPi ℓ) • (L (presentationG_s ℓ) * R (presentationG_s ℓ))) = _
+    simp only [map_add, map_mul, map_one, AlgHom.commutes, Algebra.smul_def]
+    ring
+  rw [hden]
+  change (L (algebraMap _ (presentationGCoord ℓ) d) *
+    R (algebraMap _ (presentationGCoord ℓ) d)) *
+    (L (IsLocalization.Away.invSelf d) * R (IsLocalization.Away.invSelf d)) = 1
+  calc
+    _ = L (algebraMap _ (presentationGCoord ℓ) d * IsLocalization.Away.invSelf d) *
+        R (algebraMap _ (presentationGCoord ℓ) d * IsLocalization.Away.invSelf d) := by
+      simp only [map_mul]
+      ring
+    _ = 1 := by simp only [IsLocalization.Away.mul_invSelf, map_one, one_mul]
 
 /-- Reverse product for the comultiplied denominator unit. -/
 public theorem presentationGComulDenom_inv_val (ℓ : ℕ) :
-    presentationGComulDenomInv ℓ * presentationGComulDenom ℓ = 1 := sorry
+    presentationGComulDenomInv ℓ * presentationGComulDenom ℓ = 1 := by
+  exact (mul_comm _ _).trans (presentationGComulDenom_val_inv ℓ)
 
 /-- Unit structure on the comultiplied denominator of `G`. -/
 public noncomputable def presentationGComulDenomUnit (ℓ : ℕ) :
@@ -199,7 +249,10 @@ public noncomputable def presentationGComulPoly (ℓ : ℕ) :
 
 /-- The image of `π s + 1` under `presentationGComulPoly` is a unit. -/
 public theorem presentationGComulPoly_isUnit (ℓ : ℕ) :
-    IsUnit (presentationGComulPoly ℓ (C (presentationPi ℓ) * X + 1)) := sorry
+    IsUnit (presentationGComulPoly ℓ (C (presentationPi ℓ) * X + 1)) := by
+  convert (presentationGComulDenomUnit ℓ).isUnit using 1 <;>
+    simp [presentationGComulPoly, presentationGComulDenomUnit,
+      presentationGComulDenom, Algebra.smul_def, add_comm]
 
 /-- Comultiplication on the coordinate ring of `G`. -/
 public noncomputable def presentationGComul (ℓ : ℕ) :
@@ -237,11 +290,41 @@ public noncomputable def presentationHComulDenomInv (ℓ : ℕ) :
 
 /-- The comultiplied denominator of `H` is a unit. -/
 public theorem presentationHComulDenom_val_inv (ℓ : ℕ) :
-    presentationHComulDenom ℓ * presentationHComulDenomInv ℓ = 1 := sorry
+    presentationHComulDenom ℓ * presentationHComulDenomInv ℓ = 1 := by
+  let d : Polynomial (cyclotomicIntegers ℓ) := C (presentationPi ℓ ^ ℓ) * X + 1
+  let L := Algebra.TensorProduct.includeLeft (R := cyclotomicIntegers ℓ)
+    (S := cyclotomicIntegers ℓ)
+    (A := presentationHCoord ℓ) (B := presentationHCoord ℓ)
+  let R := Algebra.TensorProduct.includeRight (R := cyclotomicIntegers ℓ)
+    (A := presentationHCoord ℓ) (B := presentationHCoord ℓ)
+  have hd : algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationHCoord ℓ) d =
+      algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ) (presentationPi ℓ ^ ℓ) *
+        presentationH_t ℓ + 1 := by
+    simp only [d, map_add, map_mul, map_one, presentationH_t]
+    simp only [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  have hden : presentationHComulDenom ℓ =
+      L (algebraMap _ (presentationHCoord ℓ) d) *
+        R (algebraMap _ (presentationHCoord ℓ) d) := by
+    rw [hd]
+    change 1 + (presentationPi ℓ ^ ℓ) • (L (presentationH_t ℓ) + R (presentationH_t ℓ) +
+      (presentationPi ℓ ^ ℓ) • (L (presentationH_t ℓ) * R (presentationH_t ℓ))) = _
+    simp only [map_add, map_mul, map_one, AlgHom.commutes, Algebra.smul_def]
+    ring
+  rw [hden]
+  change (L (algebraMap _ (presentationHCoord ℓ) d) *
+    R (algebraMap _ (presentationHCoord ℓ) d)) *
+    (L (IsLocalization.Away.invSelf d) * R (IsLocalization.Away.invSelf d)) = 1
+  calc
+    _ = L (algebraMap _ (presentationHCoord ℓ) d * IsLocalization.Away.invSelf d) *
+        R (algebraMap _ (presentationHCoord ℓ) d * IsLocalization.Away.invSelf d) := by
+      simp only [map_mul]
+      ring
+    _ = 1 := by simp only [IsLocalization.Away.mul_invSelf, map_one, one_mul]
 
 /-- Reverse product for the comultiplied denominator unit of `H`. -/
 public theorem presentationHComulDenom_inv_val (ℓ : ℕ) :
-    presentationHComulDenomInv ℓ * presentationHComulDenom ℓ = 1 := sorry
+    presentationHComulDenomInv ℓ * presentationHComulDenom ℓ = 1 := by
+  exact (mul_comm _ _).trans (presentationHComulDenom_val_inv ℓ)
 
 /-- Unit structure on the comultiplied denominator of `H`. -/
 public noncomputable def presentationHComulDenomUnit (ℓ : ℕ) :
@@ -261,7 +344,10 @@ public noncomputable def presentationHComulPoly (ℓ : ℕ) :
 
 /-- The image of `π ^ ℓ t + 1` under `presentationHComulPoly` is a unit. -/
 public theorem presentationHComulPoly_isUnit (ℓ : ℕ) :
-    IsUnit (presentationHComulPoly ℓ (C (presentationPi ℓ ^ ℓ) * X + 1)) := sorry
+    IsUnit (presentationHComulPoly ℓ (C (presentationPi ℓ ^ ℓ) * X + 1)) := by
+  convert (presentationHComulDenomUnit ℓ).isUnit using 1 <;>
+    simp [presentationHComulPoly, presentationHComulDenomUnit,
+      presentationHComulDenom, Algebra.smul_def, add_comm]
 
 /-- Comultiplication on the coordinate ring of `H`. -/
 public noncomputable def presentationHComul (ℓ : ℕ) :
@@ -281,7 +367,20 @@ public noncomputable def presentationGMulLeft (ℓ : ℕ) :
 /-- Multiplication on `G` lies over `Spec A`. -/
 public theorem presentationGMulLeft_w (ℓ : ℕ) :
     presentationGMulLeft ℓ ≫ (presentationGOver ℓ).hom =
-      (presentationGOver ℓ ⊗ presentationGOver ℓ).hom := sorry
+      (presentationGOver ℓ ⊗ presentationGOver ℓ).hom := by
+  have hc : CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ)) ≫
+      CommRingCat.ofHom (presentationGComul ℓ).toRingHom =
+        CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ)
+          (presentationGCoord ℓ ⊗[cyclotomicIntegers ℓ] presentationGCoord ℓ)) := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact (presentationGComul ℓ).commutes x
+  change ((pullbackSpecIso _ _ _).hom ≫ Spec.map
+    (CommRingCat.ofHom (presentationGComul ℓ).toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap _ _)) = _
+  rw [Category.assoc, ← Spec.map_comp, hc, pullbackSpecIso_hom_base]
+  rfl
 
 /-- Multiplication morphism of `G`. -/
 public noncomputable def presentationGMul (ℓ : ℕ) :
@@ -299,7 +398,20 @@ public noncomputable def presentationHMulLeft (ℓ : ℕ) :
 /-- Multiplication on `H` lies over `Spec A`. -/
 public theorem presentationHMulLeft_w (ℓ : ℕ) :
     presentationHMulLeft ℓ ≫ (presentationHOver ℓ).hom =
-      (presentationHOver ℓ ⊗ presentationHOver ℓ).hom := sorry
+      (presentationHOver ℓ ⊗ presentationHOver ℓ).hom := by
+  have hc : CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ)) ≫
+      CommRingCat.ofHom (presentationHComul ℓ).toRingHom =
+        CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ)
+          (presentationHCoord ℓ ⊗[cyclotomicIntegers ℓ] presentationHCoord ℓ)) := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact (presentationHComul ℓ).commutes x
+  change ((pullbackSpecIso _ _ _).hom ≫ Spec.map
+    (CommRingCat.ofHom (presentationHComul ℓ).toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap _ _)) = _
+  rw [Category.assoc, ← Spec.map_comp, hc, pullbackSpecIso_hom_base]
+  rfl
 
 /-- Multiplication morphism of `H`. -/
 public noncomputable def presentationHMul (ℓ : ℕ) :
@@ -312,7 +424,25 @@ public theorem presentationGInv_isUnit (ℓ : ℕ) :
       (aeval
         (-presentationG_s ℓ *
           IsLocalization.Away.invSelf (C (presentationPi ℓ) * X + 1))
-        (C (presentationPi ℓ) * X + 1)) := sorry
+        (C (presentationPi ℓ) * X + 1)) := by
+  let d : Polynomial (cyclotomicIntegers ℓ) := C (presentationPi ℓ) * X + 1
+  have hd := IsLocalization.Away.mul_invSelf (S := presentationGCoord ℓ) d
+  have he : algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationGCoord ℓ) d =
+      algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ) (presentationPi ℓ) *
+        presentationG_s ℓ + 1 := by
+    simp only [d, map_add, map_mul, map_one, presentationG_s]
+    simp only [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  rw [he] at hd
+  apply isUnit_iff_exists_inv.mpr
+  refine ⟨algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationGCoord ℓ) d, ?_⟩
+  rw [he]
+  simp only [map_add, map_mul, map_one, aeval_C, aeval_X]
+  change (algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ) (presentationPi ℓ) *
+    (-presentationG_s ℓ * IsLocalization.Away.invSelf d) + 1) *
+    (algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ) (presentationPi ℓ) *
+      presentationG_s ℓ + 1) = 1
+  linear_combination -(algebraMap (cyclotomicIntegers ℓ) (presentationGCoord ℓ)
+    (presentationPi ℓ) * presentationG_s ℓ) * hd
 
 /-- Antipode of the coordinate ring of `G`. -/
 public noncomputable def presentationGAntipode (ℓ : ℕ) :
@@ -326,7 +456,25 @@ public theorem presentationHInv_isUnit (ℓ : ℕ) :
       (aeval
         (-presentationH_t ℓ *
           IsLocalization.Away.invSelf (C (presentationPi ℓ ^ ℓ) * X + 1))
-        (C (presentationPi ℓ ^ ℓ) * X + 1)) := sorry
+        (C (presentationPi ℓ ^ ℓ) * X + 1)) := by
+  let d : Polynomial (cyclotomicIntegers ℓ) := C (presentationPi ℓ ^ ℓ) * X + 1
+  have hd := IsLocalization.Away.mul_invSelf (S := presentationHCoord ℓ) d
+  have he : algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationHCoord ℓ) d =
+      algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ) (presentationPi ℓ ^ ℓ) *
+        presentationH_t ℓ + 1 := by
+    simp only [d, map_add, map_mul, map_one, presentationH_t]
+    simp only [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  rw [he] at hd
+  apply isUnit_iff_exists_inv.mpr
+  refine ⟨algebraMap (Polynomial (cyclotomicIntegers ℓ)) (presentationHCoord ℓ) d, ?_⟩
+  rw [he]
+  simp only [map_add, map_mul, map_one, aeval_C, aeval_X]
+  change (algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ) (presentationPi ℓ ^ ℓ) *
+    (-presentationH_t ℓ * IsLocalization.Away.invSelf d) + 1) *
+    (algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ) (presentationPi ℓ ^ ℓ) *
+      presentationH_t ℓ + 1) = 1
+  linear_combination -(algebraMap (cyclotomicIntegers ℓ) (presentationHCoord ℓ)
+    (presentationPi ℓ ^ ℓ) * presentationH_t ℓ) * hd
 
 /-- Antipode of the coordinate ring of `H`. -/
 public noncomputable def presentationHAntipode (ℓ : ℕ) :
@@ -342,7 +490,16 @@ public noncomputable def presentationGInvLeft (ℓ : ℕ) :
 /-- Inversion on `G` lies over `Spec A`. -/
 public theorem presentationGInvLeft_w (ℓ : ℕ) :
     presentationGInvLeft ℓ ≫ (presentationGOver ℓ).hom =
-      (presentationGOver ℓ).hom := sorry
+      (presentationGOver ℓ).hom := by
+  change Spec.map (CommRingCat.ofHom (presentationGAntipode ℓ).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) =
+      Spec.map (CommRingCat.ofHom (algebraMap _ _))
+  rw [← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (presentationGAntipode ℓ).commutes x
 
 /-- Inversion morphism of `G`. -/
 public noncomputable def presentationGInv (ℓ : ℕ) :
@@ -357,7 +514,16 @@ public noncomputable def presentationHInvLeft (ℓ : ℕ) :
 /-- Inversion on `H` lies over `Spec A`. -/
 public theorem presentationHInvLeft_w (ℓ : ℕ) :
     presentationHInvLeft ℓ ≫ (presentationHOver ℓ).hom =
-      (presentationHOver ℓ).hom := sorry
+      (presentationHOver ℓ).hom := by
+  change Spec.map (CommRingCat.ofHom (presentationHAntipode ℓ).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) =
+      Spec.map (CommRingCat.ofHom (algebraMap _ _))
+  rw [← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (presentationHAntipode ℓ).commutes x
 
 /-- Inversion morphism of `H`. -/
 public noncomputable def presentationHInv (ℓ : ℕ) :
@@ -401,12 +567,12 @@ public noncomputable def presentationH (ℓ : ℕ) :
 /-- The underlying scheme of `presentationG` is the spectrum of its coordinate ring. -/
 public theorem presentationG_X (ℓ : ℕ) :
     (presentationG ℓ).X.left =
-      Spec (CommRingCat.of (presentationGCoord ℓ)) := sorry
+      Spec (CommRingCat.of (presentationGCoord ℓ)) := rfl
 
 /-- The underlying scheme of `presentationH` is the spectrum of its coordinate ring. -/
 public theorem presentationH_X (ℓ : ℕ) :
     (presentationH ℓ).X.left =
-      Spec (CommRingCat.of (presentationHCoord ℓ)) := sorry
+      Spec (CommRingCat.of (presentationHCoord ℓ)) := rfl
 
 /-- Underlying scheme map of `G → H` induced by `t ↦ Φ(s)`. -/
 public noncomputable def presentationHomLeft (ℓ : ℕ) :
@@ -419,7 +585,19 @@ public noncomputable def presentationHomLeft (ℓ : ℕ) :
 /-- `presentationHomLeft` lies over `Spec A`. -/
 public theorem presentationHomLeft_w (ℓ : ℕ) :
     presentationHomLeft ℓ ≫ (presentationH ℓ).X.hom =
-      (presentationG ℓ).X.hom := sorry
+      (presentationG ℓ).X.hom := by
+  change Spec.map (CommRingCat.ofHom
+    (Localization.Away.PolynomialPresentation.baseMap (presentationPi ℓ) ℓ
+      (presentationPhi ℓ) (presentationPhi_shape ℓ)).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) =
+      Spec.map (CommRingCat.ofHom (algebraMap _ _))
+  rw [← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (Localization.Away.PolynomialPresentation.baseMap (presentationPi ℓ) ℓ
+    (presentationPhi ℓ) (presentationPhi_shape ℓ)).commutes x
 
 /-- `G → H` as a morphism of schemes over `A`. -/
 public noncomputable def presentationHomOver (ℓ : ℕ) :
@@ -438,7 +616,9 @@ public theorem presentationHomOver_mul (ℓ : ℕ) :
 
 /-- The homomorphism `G → H` is a morphism of monoid objects. -/
 public noncomputable instance instIsMonHomPresentationHomOver (ℓ : ℕ) :
-    IsMonHom (presentationHomOver ℓ) := sorry
+    IsMonHom (presentationHomOver ℓ) where
+  one_hom := presentationHomOver_one ℓ
+  mul_hom := presentationHomOver_mul ℓ
 
 /-- The homomorphism `f : G → H` of group schemes over `A`. -/
 public noncomputable def presentationHom (ℓ : ℕ) :
@@ -451,7 +631,7 @@ public theorem presentationHom_spec (ℓ : ℕ) :
       Spec.map
         (CommRingCat.ofHom
           (Localization.Away.PolynomialPresentation.baseMap (presentationPi ℓ) ℓ (presentationPhi ℓ)
-            (presentationPhi_shape ℓ)).toRingHom) := sorry
+            (presentationPhi_shape ℓ)).toRingHom) := rfl
 
 /-- Coordinate ring of the finite constant group scheme `underline(Z / ℓ Z)_A`,
 as the product ring `A^(ZMod ℓ)`. -/
@@ -492,7 +672,15 @@ public noncomputable def sigmaPointLeft (ℓ : ℕ) (i : ZMod ℓ) :
 public theorem sigmaPointLeft_w (ℓ : ℕ) (i : ZMod ℓ) :
     sigmaPointLeft ℓ i ≫ (presentationG ℓ).X.hom =
       (𝟙_ (Over (Spec (CommRingCat.of (cyclotomicIntegers ℓ))))).hom :=
-  sorry
+  by
+  change Spec.map (CommRingCat.ofHom (sigmaPointAlgHom ℓ i).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) = 𝟙 _
+  rw [← Spec.map_comp, ← Spec.map_id]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  exact (sigmaPointAlgHom ℓ i).commutes x
 
 /-- The `A`-point `σ_i` of `G`. -/
 public noncomputable def sigmaPoint (ℓ : ℕ) (i : ZMod ℓ) :
@@ -521,7 +709,11 @@ public theorem constantZModOne_w (ℓ : ℕ) :
     Spec.map (CommRingCat.ofHom (constantZModCounit ℓ)) ≫
         (constantZModOver ℓ).hom =
       (𝟙_ (Over (Spec (CommRingCat.of (cyclotomicIntegers ℓ))))).hom :=
-  sorry
+  by
+  change Spec.map (CommRingCat.ofHom (constantZModCounit ℓ)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) = 𝟙 _
+  rw [← Spec.map_comp, ← Spec.map_id]
+  rfl
 
 /-- Unit of the constant group scheme, the inclusion of the `0`-component. -/
 public noncomputable def constantZModOne (ℓ : ℕ) :
@@ -541,7 +733,12 @@ public noncomputable def constantZModInvHom (ℓ : ℕ) :
 public theorem constantZModInv_w (ℓ : ℕ) :
     Spec.map (CommRingCat.ofHom (constantZModInvHom ℓ)) ≫
         (constantZModOver ℓ).hom =
-      (constantZModOver ℓ).hom := sorry
+      (constantZModOver ℓ).hom := by
+  change Spec.map (CommRingCat.ofHom (constantZModInvHom ℓ)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) =
+      Spec.map (CommRingCat.ofHom (algebraMap _ _))
+  rw [← Spec.map_comp]
+  rfl
 
 /-- Inversion of the constant group scheme. -/
 public noncomputable def constantZModInv (ℓ : ℕ) :
@@ -560,11 +757,29 @@ public noncomputable def constantZModComul (ℓ : ℕ) [NeZero ℓ] :
       f (p.1 + p.2) •
         (Pi.single p.1 (1 : cyclotomicIntegers ℓ) ⊗ₜ[cyclotomicIntegers ℓ]
           Pi.single p.2 (1 : cyclotomicIntegers ℓ))
-  map_one' := sorry
+  map_one' := by
+    rw [Fintype.sum_prod_type]
+    simp only [Pi.one_apply, one_smul]
+    simp_rw [← TensorProduct.tmul_sum]
+    rw [← TensorProduct.sum_tmul]
+    simp only [Finset.univ_sum_single]
+    rfl
   map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
-  commutes' := sorry
+  map_zero' := by simp
+  map_add' := by
+    intro f g
+    simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+  commutes' := by
+    intro c
+    simp only [Pi.algebraMap_apply, Algebra.algebraMap_self_apply]
+    rw [← Finset.smul_sum]
+    rw [Algebra.algebraMap_eq_smul_one]
+    apply congrArg (fun x => c • x)
+    rw [Fintype.sum_prod_type]
+    simp_rw [← TensorProduct.tmul_sum]
+    rw [← TensorProduct.sum_tmul]
+    simp only [Finset.univ_sum_single]
+    rfl
 
 /-- Underlying scheme map of constant-group multiplication: the fibre product
 of copies of `Spec A` is identified with `Spec` of the tensor product, then
@@ -578,7 +793,20 @@ public noncomputable def constantZModMulLeft (ℓ : ℕ) [NeZero ℓ] :
 /-- Multiplication of the constant group scheme lies over `Spec A`. -/
 public theorem constantZModMul_w (ℓ : ℕ) [NeZero ℓ] :
     constantZModMulLeft ℓ ≫ (constantZModOver ℓ).hom =
-      (constantZModOver ℓ ⊗ constantZModOver ℓ).hom := sorry
+      (constantZModOver ℓ ⊗ constantZModOver ℓ).hom := by
+  have hc : CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ) (constantZModCoord ℓ)) ≫
+      CommRingCat.ofHom (constantZModComul ℓ).toRingHom =
+        CommRingCat.ofHom (algebraMap (cyclotomicIntegers ℓ)
+          (constantZModCoord ℓ ⊗[cyclotomicIntegers ℓ] constantZModCoord ℓ)) := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact (constantZModComul ℓ).commutes x
+  change ((pullbackSpecIso _ _ _).hom ≫ Spec.map
+    (CommRingCat.ofHom (constantZModComul ℓ).toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap _ _)) = _
+  rw [Category.assoc, ← Spec.map_comp, hc, pullbackSpecIso_hom_base]
+  rfl
 
 /-- Multiplication of the constant group scheme. -/
 public noncomputable def constantZModMul (ℓ : ℕ) [NeZero ℓ] :
@@ -613,7 +841,18 @@ public noncomputable def constantInclLeft (ℓ : ℕ) [NeZero ℓ] :
 /-- The constant-group inclusion lies over `Spec A`. -/
 public theorem constantInclLeft_w (ℓ : ℕ) [NeZero ℓ] :
     constantInclLeft ℓ ≫ (presentationG ℓ).X.hom =
-      (constantZModGroupScheme ℓ).X.hom := sorry
+      (constantZModGroupScheme ℓ).X.hom := by
+  change Spec.map (CommRingCat.ofHom
+    (RingHom.pi fun i : ZMod ℓ => (sigmaPointAlgHom ℓ i).toRingHom)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap _ _)) =
+      Spec.map (CommRingCat.ofHom (algebraMap _ _))
+  rw [← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro x
+  funext i
+  exact (sigmaPointAlgHom ℓ i).commutes x
 
 /-- The constant-group inclusion as a morphism over `A`. -/
 public noncomputable def constantInclOver (ℓ : ℕ) [NeZero ℓ] :
@@ -633,7 +872,9 @@ public theorem constantInclOver_mul (ℓ : ℕ) [NeZero ℓ] :
 
 /-- The constant-group inclusion is a morphism of monoid objects. -/
 public noncomputable instance instIsMonHomConstantInclOver (ℓ : ℕ) [NeZero ℓ] :
-    IsMonHom (constantInclOver ℓ) := sorry
+    IsMonHom (constantInclOver ℓ) where
+  one_hom := constantInclOver_one ℓ
+  mul_hom := constantInclOver_mul ℓ
 
 /-- The homomorphism `underline(Z / ℓ Z)_A → G` sending `i` to `σ_i`. -/
 public noncomputable def constantIncl (ℓ : ℕ) [NeZero ℓ] :
@@ -663,6 +904,36 @@ is faithfully flat. -/
 public theorem presentationHom_faithfullyFlat
     (ℓ : ℕ) [NeZero ℓ] (hℓ : Nat.Prime ℓ) :
     (Localization.Away.PolynomialPresentation.baseMap (presentationPi ℓ) ℓ (presentationPhi ℓ)
-        (presentationPhi_shape ℓ)).toRingHom.FaithfullyFlat := sorry
+        (presentationPhi_shape ℓ)).toRingHom.FaithfullyFlat := by
+  let A := cyclotomicIntegers ℓ
+  let B := presentationHCoord ℓ
+  let G := presentationGCoord ℓ
+  let f := (Localization.Away.PolynomialPresentation.baseMap (presentationPi ℓ) ℓ
+    (presentationPhi ℓ) (presentationPhi_shape ℓ)).toRingHom
+  letI : Algebra B G := f.toAlgebra
+  let p : Polynomial B := (presentationPhi ℓ).map (algebraMap A B) -
+    C (presentationH_t ℓ)
+  letI : Nontrivial A :=
+    AdjoinRoot.nontrivial _ (ne_of_gt (degree_cyclotomic_pos ℓ ℤ hℓ.pos))
+  letI : Nontrivial B := ⟨⟨(0 : B), (1 : B), fun h => (zero_ne_one : (0 : A) ≠ 1) (by
+    simpa using congrArg (presentationHCounit ℓ) h)⟩⟩
+  have hp : p.Monic := Localization.Away.PolynomialPresentation.monic
+    (presentationPi ℓ) ℓ hℓ.pos (presentationPhi ℓ)
+    (presentationPhi_monic ℓ hℓ) (presentationPhi_natDegree ℓ hℓ)
+  have hdeg : p.natDegree = ℓ := by
+    rw [show p = (presentationPhi ℓ).map (algebraMap A B) - C (presentationH_t ℓ) from rfl,
+      natDegree_sub_C, (presentationPhi_monic ℓ hℓ).natDegree_map,
+      presentationPhi_natDegree ℓ hℓ]
+  letI : Nonempty (Fin p.natDegree) := ⟨⟨0, by rw [hdeg]; exact hℓ.pos⟩⟩
+  letI : Module.FaithfullyFlat B (AdjoinRoot p) :=
+    Module.FaithfullyFlat.of_linearEquiv B (Fin p.natDegree →₀ B)
+      (AdjoinRoot.powerBasis' hp).basis.repr
+  let e := Localization.Away.PolynomialPresentation.equiv (presentationPi ℓ) ℓ hℓ.pos
+    (presentationPhi ℓ) (presentationPhi_shape ℓ)
+  let eB : G ≃ₐ[B] AdjoinRoot p :=
+    { e.toRingEquiv with
+      commutes' := fun b => Localization.Away.PolynomialPresentation.equiv_baseMap
+        (presentationPi ℓ) ℓ hℓ.pos (presentationPhi ℓ) (presentationPhi_shape ℓ) b }
+  exact Module.FaithfullyFlat.of_linearEquiv B (AdjoinRoot p) eB.toLinearEquiv
 
 end AlgebraicGeometry.GroupScheme

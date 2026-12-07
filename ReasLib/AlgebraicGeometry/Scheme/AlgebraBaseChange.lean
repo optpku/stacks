@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
@@ -26,7 +20,7 @@ variable (A : CommRingCat.{u}) (B : I ⥤ CommRingCat.{u})
 variable (σ : (Functor.const I).obj A ⟶ B)
 
 /-- The structure map from the base ring to the colimit of a directed algebra diagram. -/
-def fromBase [HasColimit B] : A ⟶ colimit B :=
+def fromBase [IsDirected I (· ≤ ·)] [HasColimit B] : A ⟶ colimit B :=
   σ.app (Classical.arbitrary I) ≫ colimit.ι B (Classical.arbitrary I)
 
 omit [IsDirected I (· ≤ ·)] in

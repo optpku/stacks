@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Graded.Module
@@ -217,6 +211,171 @@ def category
   id_comp := sorry
   comp_id := sorry
   assoc := sorry
+
+end GradedBimodule
+/-- A bimodule whose left algebra degrees act through `σ` on the right grading.
+The right module and its full integer grading are retained. -/
+structure GradedBimoduleAlong {κ : Type} [AddMonoid κ]
+    (𝒪 : Sheaf J CommRingCat.{max u v})
+    (A : GradedAlgebraSheaf 𝒪 ι) (B : GradedAlgebraSheaf 𝒪 κ) (σ : ι →+ κ) where
+  toRightModule : GradedModuleSheaf B
+  leftMul : ∀ n m (U : Cᵒᵖ), A.sections U n →ₗ[𝒪.obj.obj U]
+    toRightModule.sections U m →ₗ[𝒪.obj.obj U] toRightModule.sections U (σ n + m)
+  map_leftMul : ∀ {n m} {U V : Cᵒᵖ} (f : U ⟶ V)
+      (a : A.sections U n) (x : toRightModule.sections U m),
+    ((toRightModule.obj (σ n + m)).val.map f).hom (leftMul n m U a x) =
+      leftMul n m V (((A.obj n).val.map f).hom a) (((toRightModule.obj m).val.map f).hom x)
+  left_assoc : ∀ i j k (U : Cᵒᵖ)
+      (a : A.sections U i) (a' : A.sections U j) (x : toRightModule.sections U k),
+    HEq (leftMul (i + j) k U (A.mul U i j a a') x)
+      (leftMul i (σ j + k) U a (leftMul j k U a' x))
+  one_left : ∀ n (U : Cᵒᵖ) (x : toRightModule.sections U n),
+    HEq (leftMul 0 n U (A.one U) x) x
+  middle_assoc : ∀ i j k (U : Cᵒᵖ)
+      (a : A.sections U i) (x : toRightModule.sections U j) (b : B.sections U k),
+    HEq (toRightModule.smul (σ i + j) k U (leftMul i j U a x) b)
+      (leftMul i (j + k) U a (toRightModule.smul j k U x b))
+
+namespace GradedBimoduleAlong
+
+variable {κ : Type} [AddMonoid κ] {A : GradedAlgebraSheaf 𝒪 ι}
+variable {B : GradedAlgebraSheaf 𝒪 κ} {σ : ι →+ κ}
+
+/-- The underlying homogeneous sections. -/
+abbrev sections (M : GradedBimoduleAlong 𝒪 A B σ) (U : Cᵒᵖ) (n : κ) :=
+  (M.toRightModule.obj n).val.obj U
+
+/-- Bimodule maps preserve both actions. -/
+structure Hom (M N : GradedBimoduleAlong 𝒪 A B σ) where
+  toRightHom : GradedModuleSheaf.Hom M.toRightModule N.toRightModule
+  left_comm : ∀ n m (U : Cᵒᵖ) (a : A.sections U n) (x : M.sections U m),
+    ((toRightHom.hom (σ n + m)).val.app U).hom (M.leftMul n m U a x) =
+      N.leftMul n m U a (((toRightHom.hom m).val.app U).hom x)
+
+namespace Hom
+
+/-- The componentwise identity bimodule map. -/
+def id (M : GradedBimoduleAlong 𝒪 A B σ) : Hom M M where
+  toRightHom := GradedModuleSheaf.Hom.id M.toRightModule
+  left_comm _ _ _ _ _ := rfl
+
+/-- Componentwise composition of bimodule maps. -/
+def comp {M N P : GradedBimoduleAlong 𝒪 A B σ} (f : Hom M N) (g : Hom N P) :
+    Hom M P where
+  toRightHom := GradedModuleSheaf.Hom.comp f.toRightHom g.toRightHom
+  left_comm n m U a x := by
+    change ((g.toRightHom.hom (σ n + m)).val.app U).hom
+      (((f.toRightHom.hom (σ n + m)).val.app U).hom (M.leftMul n m U a x)) = _
+    rw [f.left_comm, g.left_comm]
+    rfl
+
+end Hom
+/-- Multiplication respects heterogeneous equality of homogeneous sections. -/
+theorem mul_heq (B : GradedAlgebraSheaf 𝒪 κ) (U : Cᵒᵖ)
+    {i i' j j' : κ} (hi : i = i') (hj : j = j')
+    {a : B.sections U i} {a' : B.sections U i'}
+    {b : B.sections U j} {b' : B.sections U j'} (ha : HEq a a') (hb : HEq b b') :
+    HEq (B.mul U i j a b) (B.mul U i' j' a' b') := by
+  subst i'
+  subst j'
+  cases eq_of_heq ha
+  cases eq_of_heq hb
+  rfl
+
+/-- Transporting the output degree of a bilinear map transports its value. -/
+theorem cast_mul_heq (B : GradedAlgebraSheaf 𝒪 κ) (U : Cᵒᵖ)
+    {n n' : κ} (h : n = n') (i j : κ)
+    (μ : B.sections U i →ₗ[𝒪.obj.obj U] B.sections U j →ₗ[𝒪.obj.obj U] B.sections U n)
+    (a : B.sections U i) (b : B.sections U j) :
+    HEq ((Eq.mp (congrArg (fun k ↦ B.sections U i →ₗ[𝒪.obj.obj U]
+      B.sections U j →ₗ[𝒪.obj.obj U] B.sections U k) h) μ) a b) (μ a b) := by
+  subst n'
+  rfl
+
+/-- The product in the reindexed algebra is the original product with its degree transported. -/
+theorem reindex_mul_heq (B : GradedAlgebraSheaf 𝒪 κ) (σ : ι →+ κ) (U : Cᵒᵖ)
+    (i j : ι) (a : B.sections U (σ i)) (b : B.sections U (σ j)) :
+    HEq ((B.reindex σ).mul U i j a b) (B.mul U (σ i) (σ j) a b) :=
+  cast_mul_heq B U (σ.map_add i j).symm (σ i) (σ j) _ a b
+
+/-- The unit of the reindexed algebra is the original unit with its degree transported. -/
+theorem reindex_one_heq (B : GradedAlgebraSheaf 𝒪 κ) (σ : ι →+ κ) (U : Cᵒᵖ) :
+    HEq ((B.reindex σ).one U) (B.one U) := by
+  change HEq (Eq.mp (congrArg (B.sections U) σ.map_zero.symm) (B.one U)) (B.one U)
+  exact cast_heq _ _
+
+variable (q : GradedAlgebraSheaf.Hom.{u, v} A (B.reindex σ))
+
+/-- Restriction of the left regular action along a graded algebra homomorphism. -/
+def ofHomLeftMul (i : ι) (j : κ) (U : Cᵒᵖ) :
+    A.sections U i →ₗ[𝒪.obj.obj U] B.sections U j →ₗ[𝒪.obj.obj U]
+      B.sections U (σ i + j) :=
+  (B.mul U (σ i) j).comp ((q.hom i).val.app U).hom
+
+/-- The induced action multiplies by the specified homogeneous image. -/
+@[simp]
+theorem ofHomLeftMul_apply (i : ι) (j : κ) (U : Cᵒᵖ)
+    (a : A.sections U i) (x : B.sections U j) :
+    ofHomLeftMul q i j U a x = B.mul U (σ i) j (((q.hom i).val.app U).hom a) x := rfl
+
+/-- This action commutes with restriction of sections. -/
+theorem ofHom_map_leftMul (i : ι) (j : κ) {U V : Cᵒᵖ} (g : U ⟶ V)
+    (a : A.sections U i) (x : B.sections U j) :
+    ((B.obj (σ i + j)).val.map g).hom (ofHomLeftMul q i j U a x) =
+      ofHomLeftMul q i j V (((A.obj i).val.map g).hom a) (((B.obj j).val.map g).hom x) :=
+  (B.map_mul g (σ i) j (((q.hom i).val.app U).hom a) x).trans
+    (congrArg (fun z ↦ B.mul V (σ i) j z (((B.obj j).val.map g).hom x))
+      (PresheafOfModules.naturality_apply (q.hom i).val g a).symm)
+
+/-- The homomorphism's multiplication law supplies associativity of the induced action. -/
+theorem ofHom_left_assoc (i j : ι) (k : κ) (U : Cᵒᵖ)
+    (a : A.sections U i) (a' : A.sections U j) (x : B.sections U k) :
+    HEq (ofHomLeftMul q (i + j) k U (A.mul U i j a a') x)
+      (ofHomLeftMul q i (σ j + k) U a (ofHomLeftMul q j k U a' x)) := by
+  have hp : HEq (((q.hom (i + j)).val.app U).hom (A.mul U i j a a'))
+      (B.mul U (σ i) (σ j) (((q.hom i).val.app U).hom a)
+        (((q.hom j).val.app U).hom a')) :=
+    (heq_of_eq (q.map_mul U i j a a')).trans (reindex_mul_heq B σ U i j _ _)
+  exact (mul_heq B U (σ.map_add i j) rfl hp (HEq.rfl : HEq x x)).trans
+    (B.mul_assoc U (σ i) (σ j) k _ _ x)
+
+/-- The homomorphism's unit law supplies the unit law of the induced action. -/
+theorem ofHom_one_left (n : κ) (U : Cᵒᵖ) (x : B.sections U n) :
+    HEq (ofHomLeftMul q 0 n U (A.one U) x) x := by
+  have hp : HEq (((q.hom 0).val.app U).hom (A.one U)) (B.one U) :=
+    (heq_of_eq (q.map_one U)).trans (reindex_one_heq B σ U)
+  exact (mul_heq B U σ.map_zero rfl hp (HEq.rfl : HEq x x)).trans (B.one_mul U n x)
+
+/-- Left multiplication by the image of `q` commutes with the right regular action. -/
+theorem ofHom_middle_assoc (i : ι) (j k : κ) (U : Cᵒᵖ)
+    (a : A.sections U i) (x : B.sections U j) (b : B.sections U k) :
+    HEq (B.mul U (σ i + j) k (ofHomLeftMul q i j U a x) b)
+      (ofHomLeftMul q i (j + k) U a (B.mul U j k x b)) :=
+  B.mul_assoc U (σ i) j k (((q.hom i).val.app U).hom a) x b
+
+/-- The right regular module of `B` with its left action restricted along the specified `q`.
+All data are the original multiplication and component maps; no action is selected. -/
+def ofHom : GradedBimoduleAlong 𝒪 A B σ where
+  toRightModule := B.toModule
+  leftMul := ofHomLeftMul q
+  map_leftMul := ofHom_map_leftMul q _ _
+  left_assoc := ofHom_left_assoc q
+  one_left := ofHom_one_left q
+  middle_assoc := ofHom_middle_assoc q
+
+end GradedBimoduleAlong
+
+namespace GradedBimodule
+
+/-- The established same-degree bimodule is the identity change-of-grading case. -/
+def toAlong {A B : GradedAlgebraSheaf 𝒪 ι} (M : GradedBimodule 𝒪 A B) :
+    GradedBimoduleAlong 𝒪 A B (AddMonoidHom.id ι) where
+  toRightModule := M.toRightModule
+  leftMul := M.leftMul
+  map_leftMul := M.map_leftMul
+  left_assoc := M.left_assoc
+  one_left := M.one_left
+  middle_assoc := M.middle_assoc
 
 end GradedBimodule
 

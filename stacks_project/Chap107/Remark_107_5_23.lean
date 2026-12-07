@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Classifying.MultiplicativeGroup
@@ -18,7 +12,7 @@ The inequality `dimension Z ≤ dimension T` for scheme-theoretic images need no
 hold without a quasi-DM hypothesis, because fibres of morphisms of algebraic
 stacks may have negative dimension, as for `[Spec k / 𝔾ₘ] ⟶ Spec k`. Quasi-DM
 morphisms have non-negative fibre dimension, and then the image inequality
-holds; Lemma 107.5.24 is the more general result.
+holds when the morphism is quasi-compact; Lemma 107.5.24 is the more general result.
 -/
 
 @[expose] public section
@@ -88,14 +82,14 @@ quasi-DM. -/
   ∀ {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [DM f], QuasiDM f)
 
-/- Remark 107.5.23 (5): in this case the lemma implies `dimension Z ≤ dimension T`;
+/- Remark 107.5.23 (5): assuming also that `f` is quasi-compact, in this case the lemma implies `dimension Z ≤ dimension T`;
 in fact the following more general result. -/
 @[stacks 0DS5] #check (AlgebraicGeometry.AlgebraicStack.dimension_schemeTheoreticImage_le :
   ∀ {S : Scheme.{u}} {T X Z : GroupoidsOver S}
     [AlgebraicStack T] [AlgebraicStack X] [AlgebraicStack Z]
     [IsLocallyNoetherian T] [IsLocallyNoetherian X] [IsLocallyNoetherian Z]
     [IsJacobson T] [IsJacobson X] [IsPseudoCatenary T] [IsPseudoCatenary X]
-    [IsIrreducible T] {f : T ⟶ X} [LocallyOfFiniteType f] [QuasiDM f]
+    [IsIrreducible T] {f : T ⟶ X} [LocallyOfFiniteType f] [QuasiCompact f] [QuasiDM f]
     [IsQuasiSeparated X]
     {toImage : T ⟶ Z} {ι : Z ⟶ X} [IsSchemeTheoreticImage f toImage ι],
     dimension Z ≤ dimension T)

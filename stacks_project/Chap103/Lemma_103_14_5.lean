@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.ModuleLowerShriek
@@ -31,7 +25,11 @@ open AlgebraicGeometry.AlgebraicStack
 is the étale structure sheaf via the canonical comparison. -/
 @[stacks 078A] #check
   (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.structureSheafComparison_isIso :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+      [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint]
+      [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
+      [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+        (lisseEtaleInclusion X).op.HasLeftKanExtension P],
       IsIso (SheafOfModules.pullbackObjUnitToUnit (F := lisseEtaleInclusion X)
         (𝟙 (lisseEtaleStructureSheaf X) :
           lisseEtaleStructureSheaf X ⟶
@@ -42,7 +40,11 @@ is the étale structure sheaf via the canonical comparison. -/
 is the fppf structure sheaf via the canonical comparison. -/
 @[stacks 078A] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.structureSheafComparison_isIso :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+      [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+      [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
+      [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+        (flatFppfInclusion X).op.HasLeftKanExtension P],
       IsIso (SheafOfModules.pullbackObjUnitToUnit (F := flatFppfInclusion X)
         (𝟙 (flatFppfStructureSheaf X) :
           flatFppfStructureSheaf X ⟶

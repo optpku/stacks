@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Core
 public import Mathlib.RingTheory.PicardGroup
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.RingTheory.LocalProperties.Exactness
 public import ReasLib.CategoryTheory.Monoidal.Invertible
 public import ReasLib.RingTheory.Flatness.LocallyFree.Finite
 import Mathlib.Tactic.CrossRefAttribute
@@ -42,33 +38,68 @@ variable {M : Type v} [AddCommGroup M] [Module R M]
 instance direction; the converse remains an explicit constructor to avoid an instance loop. -/
 @[stacks 0B8I "invertible modules are finite locally free of rank one"]
 instance instFiniteLocallyFreeOfRankOne [Module.Invertible R M] :
-    Module.FiniteLocallyFreeOfRank R M 1 := sorry
--- Proof strategy: Mathlib's invertibility instance supplies `Module.Finite R M` and
--- `Module.Projective R M`; use `Module.FiniteLocallyFree.iff_finiteProjective` to obtain a standard
--- open finite-free cover.  Base-change the contraction equivalence to each localization.  On a
--- free localized module, `Module.Invertible.finrank_eq_one` identifies the chosen basis cardinal
--- with `1`; reindex the basis by `Fin 1` and package the same cover as
--- `Module.FiniteLocallyFreeOfRank R M 1`.
+    Module.FiniteLocallyFreeOfRank R M 1 := by
+  obtain ⟨s, hs, hfree⟩ := exists_finset_free_localization R M
+  refine ⟨s, hs, fun f hf ↦ ?_⟩
+  letI := hfree f hf
+  obtain ⟨e⟩ := (free_iff_linearEquiv
+    (R := Localization.Away f) (M := LocalizedModule.Away f M)).mp inferInstance
+  exact ⟨e ≪≫ₗ (LinearEquiv.funUnique (Fin 1) (Localization.Away f)
+    (Localization.Away f)).symm⟩
 
+-- Keep this proof independent of the admitted self-local-freeness instance in ReasLib.
+attribute [-instance] Module.FiniteLocallyFree.instSelf in
 /-- A finite locally free module of rank `1` is invertible. -/
 @[stacks 0B8I "finite locally free modules of rank one are invertible"]
 theorem of_finiteLocallyFreeOfRank_one [Module.FiniteLocallyFreeOfRank R M 1] :
-    Module.Invertible R M := sorry
--- Proof strategy: unfold `Module.Invertible` to the bijectivity of `contractLeft R M`.  Use the
--- standard-open cover from `Module.FiniteLocallyFreeOfRank.exists_standardOpen_cover` and the
--- local criterion for bijectivity of a linear map between finite modules.  After localization,
--- transport along the supplied equivalence with `Fin 1 → Localization.Away f`; contraction is
--- the ordinary evaluation pairing of a free rank-one module and is a linear equivalence.  The
--- cover spans `⊤`, so the localized bijectivity statements glue to the required global one.
+    Module.Invertible R M := by
+  obtain ⟨s, hs, hlocal⟩ :=
+    FiniteLocallyFreeOfRank.exists_standardOpen_cover (R := R) (M := M) (r := 1)
+  letI : Module.FinitePresentation R M := by
+    refine Module.FinitePresentation.of_localizationSpan s hs fun f ↦ ?_
+    obtain ⟨e⟩ := hlocal f.val f.property
+    letI := Module.Free.of_equiv e.symm
+    letI := Module.Finite.equiv e.symm
+    exact Module.finitePresentation_of_projective _ _
+  let A (f : s) := Localization.Away f.val
+  let L (f : s) := LocalizedModule.Away f.val M
+  let loc (f : s) := LocalizedModule.mkLinearMap (Submonoid.powers f.val) M
+  let dualLoc (f : s) := IsLocalizedModule.mapExtendScalars
+    (Submonoid.powers f.val) (loc f) (Algebra.linearMap R (A f)) (A f)
+  let tensLoc (f : s) := TensorProduct.map (dualLoc f) (loc f)
+  refine ⟨bijective_of_isLocalized_span s hs
+    (fun f ↦ TensorProduct R (Module.Dual (A f) (L f)) (L f)) tensLoc
+    A (fun f ↦ Algebra.linearMap R (A f)) (contractLeft R M) fun f ↦ ?_⟩
+  obtain ⟨e⟩ := hlocal f.val f.property
+  let e' := e ≪≫ₗ LinearEquiv.funUnique (Fin 1) (A f) (A f)
+  letI : Module.Invertible (A f) (L f) := Module.Invertible.congr e'.symm
+  let eval : TensorProduct R (Module.Dual (A f) (L f)) (L f) →ₗ[R] A f :=
+    ((contractLeft (A f) (L f)).restrictScalars R) ∘ₗ
+      (TensorProduct.equivOfCompatibleSMul R (A f) (A f)
+        (Module.Dual (A f) (L f)) (L f)).symm.restrictScalars R
+  have heval : IsLocalizedModule.map (Submonoid.powers f.val) (tensLoc f)
+      (Algebra.linearMap R (A f)) (contractLeft R M) = eval := by
+    apply IsLocalizedModule.linearMap_ext (Submonoid.powers f.val) (tensLoc f)
+      (Algebra.linearMap R (A f))
+    ext φ m
+    change IsLocalizedModule.map (Submonoid.powers f.val) (tensLoc f)
+      (Algebra.linearMap R (A f)) (contractLeft R M) ((tensLoc f) (φ ⊗ₜ[R] m)) = _
+    rw [IsLocalizedModule.map_apply]
+    change algebraMap R (A f) (φ m) =
+      (dualLoc f φ) (loc f m)
+    exact (IsLocalizedModule.map_apply (Submonoid.powers f.val) (loc f)
+      (Algebra.linearMap R (A f)) φ m).symm
+  rw [heval]
+  exact (Module.Invertible.bijective (R := A f) (M := L f)).comp
+    (TensorProduct.equivOfCompatibleSMul R (A f) (A f)
+      (Module.Dual (A f) (L f)) (L f)).symm.bijective
 
 /-- Invertibility is equivalent to finite local freeness of rank `1`. -/
 @[stacks 0B8I "invertible iff finite locally free of rank one"]
 theorem iff_finiteLocallyFreeOfRank_one :
-    Module.Invertible R M ↔ Module.FiniteLocallyFreeOfRank R M 1 := sorry
--- Proof strategy: the forward implication is the canonical
--- `instFiniteLocallyFreeOfRankOne`; the reverse implication is
--- `of_finiteLocallyFreeOfRank_one`, installed only locally while constructing the implication to
--- avoid an instance loop.
+    Module.Invertible R M ↔ Module.FiniteLocallyFreeOfRank R M 1 := by
+  exact ⟨fun h ↦ @instFiniteLocallyFreeOfRankOne R _ M _ _ h,
+    fun h ↦ @of_finiteLocallyFreeOfRank_one R _ M _ _ h⟩
 
 end RankOne
 

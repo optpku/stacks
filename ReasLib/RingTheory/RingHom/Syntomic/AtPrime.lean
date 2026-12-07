@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -12,6 +6,9 @@ public import ReasLib.RingTheory.CompleteIntersection.RelativeGlobal.RingHom
 public import ReasLib.RingTheory.RingHom.Fiber.Local.CompleteIntersection
 public import ReasLib.RingTheory.RingHom.Local.AtPrime
 public import ReasLib.RingTheory.RingHom.Syntomic.Basic
+public import ReasLib.RingTheory.CompleteIntersection.OverField.Locality
+public import ReasLib.RingTheory.CompleteIntersection.RelativeGlobal.Syntomic
+public import ReasLib.RingTheory.RingHom.Fiber.Localization.CompleteIntersection
 
 @[expose] public section
 
@@ -44,7 +41,7 @@ to a principal-open neighborhood. -/
 theorem iff_exists_away (f : R →+* S) (q : PrimeSpectrum S) :
     f.SyntomicAtPrime q ↔
       ∃ g : S, g ∉ q.asIdeal ∧
-        ((algebraMap S (Localization.Away g)).comp f).Syntomic := sorry
+        ((algebraMap S (Localization.Away g)).comp f).Syntomic := Iff.rfl
 
 /-- The local finite-presentation, flatness, and complete-intersection-fiber
 criterion for syntomicity at a target prime. -/
@@ -70,7 +67,15 @@ of the canonical local fiber at every target prime. -/
 @[stacks 00SY "complete-intersection fiber at a prime"]
 theorem isCompleteIntersectionAt {f : R →+* S}
     (hf : f.HasLocalCompleteIntersectionFibers) (q : PrimeSpectrum S) :
-    RingHom.Fiber.IsCompleteIntersectionAt f q := sorry
+    RingHom.Fiber.IsCompleteIntersectionAt f q := by
+  letI := f.toAlgebra
+  letI : IsLocalCompleteIntersection (q.asIdeal.under R).ResidueField
+      ((q.asIdeal.under R).Fiber S) := hf (PrimeSpectrum.comap f q)
+  have h := (IsLocalCompleteIntersection.iff_forall_prime
+    (k := (q.asIdeal.under R).ResidueField)).mp inferInstance (fiberPrimeAt R S q)
+  unfold Fiber.IsCompleteIntersectionAt
+  rw [Algebra.Fiber.localRingAtResidueFieldAlgebra_eq]
+  exact h
 
 end HasLocalCompleteIntersectionFibers
 
@@ -91,18 +96,78 @@ theorem iff_localCriterion {f : R →+* S} (q : PrimeSpectrum S) :
 /-- Syntomicity at a target prime supplies finite presentation on a principal-
 open neighbourhood. -/
 theorem finitePresentationAt {f : R →+* S} {q : PrimeSpectrum S}
-    (hf : f.SyntomicAtPrime q) : f.FinitePresentationAt q := sorry
+    (hf : f.SyntomicAtPrime q) : f.FinitePresentationAt q := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  exact ⟨g, hg, hfg.2.1⟩
 
 /-- Syntomicity at a target prime supplies flatness of the induced local ring
 homomorphism. -/
 theorem flatAt {f : R →+* S} {q : PrimeSpectrum S}
-    (hf : f.SyntomicAtPrime q) : f.FlatAt q := sorry
+    (hf : f.SyntomicAtPrime q) : f.FlatAt q := by
+  letI := f.toAlgebra
+  obtain ⟨g, hg, hfg⟩ := hf
+  have hle : Submonoid.powers g ≤ q.asIdeal.primeCompl :=
+    Submonoid.powers_le.mpr hg
+  letI := IsLocalization.localizationAlgebraOfSubmonoidLe
+    (Localization.Away g) (Localization.AtPrime q.asIdeal)
+    (Submonoid.powers g) q.asIdeal.primeCompl hle
+  letI := IsLocalization.localization_isScalarTower_of_submonoid_le
+    (Localization.Away g) (Localization.AtPrime q.asIdeal)
+    (Submonoid.powers g) q.asIdeal.primeCompl hle
+  letI : IsScalarTower R (Localization.Away g) (Localization.AtPrime q.asIdeal) :=
+    IsScalarTower.to₁₃₄ R S (Localization.Away g) (Localization.AtPrime q.asIdeal)
+  letI := IsLocalization.isLocalization_of_submonoid_le
+    (Localization.Away g) (Localization.AtPrime q.asIdeal)
+    (Submonoid.powers g) q.asIdeal.primeCompl hle
+  have hflat := hfg.1
+  have hcomp : (algebraMap S (Localization.Away g)).comp f =
+      algebraMap R (Localization.Away g) := rfl
+  rw [hcomp] at hflat
+  haveI : Module.Flat R (Localization.Away g) := RingHom.flat_algebraMap_iff.mp hflat
+  haveI : Module.Flat (Localization.Away g) (Localization.AtPrime q.asIdeal) :=
+    IsLocalization.flat _ (q.asIdeal.primeCompl.map (algebraMap S (Localization.Away g)))
+  haveI : Module.Flat R (Localization.AtPrime q.asIdeal) :=
+    Module.Flat.trans R (Localization.Away g) (Localization.AtPrime q.asIdeal)
+  letI : Algebra (Localization.AtPrime (Ideal.comap f q.asIdeal))
+      (Localization.AtPrime q.asIdeal) := (f.localRingHomAt q).toAlgebra
+  letI : IsScalarTower R (Localization.AtPrime (Ideal.comap f q.asIdeal))
+      (Localization.AtPrime q.asIdeal) :=
+    .of_algebraMap_eq fun x => (Localization.localRingHom_to_map _ _ _ rfl x).symm
+  change Module.Flat (Localization.AtPrime (Ideal.comap f q.asIdeal))
+    (Localization.AtPrime q.asIdeal)
+  exact (Module.flat_iff_of_isLocalization
+    (Localization.AtPrime (Ideal.comap f q.asIdeal))
+    (Ideal.comap f q.asIdeal).primeCompl (Localization.AtPrime q.asIdeal)).mpr inferInstance
 
 /-- Syntomicity at a target prime supplies a complete-intersection canonical
 local fiber. -/
 @[stacks 00SY "syntomicity gives a complete-intersection fiber at a prime"]
 theorem isCompleteIntersectionAt {f : R →+* S} {q : PrimeSpectrum S}
-    (hf : f.SyntomicAtPrime q) : RingHom.Fiber.IsCompleteIntersectionAt f q := sorry
+    (hf : f.SyntomicAtPrime q) : RingHom.Fiber.IsCompleteIntersectionAt f q := by
+  letI := f.toAlgebra
+  obtain ⟨g, hg, hfg⟩ := hf
+  have hcomp : (algebraMap S (Localization.Away g)).comp f =
+      algebraMap R (Localization.Away g) := rfl
+  rw [hcomp] at hfg
+  have hF : IsLocalCompleteIntersection (q.asIdeal.under R).ResidueField
+      ((q.asIdeal.under R).Fiber (Localization.Away g)) := by
+    have h := hfg.2.2 (PrimeSpectrum.comap f q)
+    unfold RingHom.Fiber.IsLocalCompleteIntersection RingHom.Fiber
+      RingHom.Fiber.residueFieldAlgebra at h
+    rw [toAlgebra_algebraMap] at h
+    exact h
+  have hAway := (Ideal.Fiber.isLocalCompleteIntersection_localizationAway_iff
+    (q.asIdeal.under R) g).mp hF
+  have hgF : (Algebra.TensorProduct.includeRight :
+      S →ₐ[R] (q.asIdeal.under R).Fiber S) g ∉ (fiberPrimeAt R S q).asIdeal := by
+    change g ∉ Ideal.comap (Algebra.TensorProduct.includeRight :
+      S →ₐ[R] (q.asIdeal.under R).Fiber S).toRingHom (fiberPrimeAt R S q).asIdeal
+    simpa only [PrimeSpectrum.fiberPrimeAt_comap_asIdeal] using hg
+  have h := IsLocalCompleteIntersection.atPrime_of_localizationAway
+    (fiberPrimeAt R S q) _ hgF hAway
+  unfold Fiber.IsCompleteIntersectionAt
+  rw [Algebra.Fiber.localRingAtResidueFieldAlgebra_eq]
+  exact h
 
 end SyntomicAtPrime
 
@@ -111,7 +176,11 @@ namespace IsRelativeGlobalCompleteIntersection.AtPrime
 /-- A relative-global-complete-intersection neighbourhood is syntomic at the
 same target prime. -/
 theorem syntomicAt {f : R →+* S} {q : PrimeSpectrum S}
-    (hf : IsRelativeGlobalCompleteIntersection.AtPrime f q) : f.SyntomicAtPrime q := sorry
+    (hf : IsRelativeGlobalCompleteIntersection.AtPrime f q) : f.SyntomicAtPrime q := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  letI := ((algebraMap S (Localization.Away g)).comp f).toAlgebra
+  exact ⟨g, hg, (show Algebra.IsRelativeGlobalCompleteIntersection R (Localization.Away g)
+    from hfg).syntomic⟩
 
 end IsRelativeGlobalCompleteIntersection.AtPrime
 

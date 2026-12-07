@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.FiniteLength.Determinant.ExteriorPower
@@ -26,11 +20,11 @@ namespace Module.FiniteLengthDeterminant
 variable (R : Type u) (M : Type v) [CommRing R] [IsLocalRing R]
 variable [AddCommGroup M] [Module R M]
 
-/-- The determinant space of a finite-length module over a local ring has dimension one over
-the residue field. -/
+/-- Compatibility wrapper for `finrank_eq_one`, with the ring argument explicit. -/
 theorem finrank_eq_one_of_isFiniteLength (hM : IsFiniteLength R M) :
     Module.finrank (IsLocalRing.ResidueField R)
-      (Module.FiniteLengthDeterminant R M hM) = 1 := sorry
+      (Module.FiniteLengthDeterminant R M hM) = 1 :=
+  finrank_eq_one (R := R) M hM
 
 /-- Every admissible symbol whose entries span a finite-length module generates its determinant
 space over the residue field. -/

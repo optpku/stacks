@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Presentation
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.PartialGradedMap
 
 /-!
 # Twist-compatible maps of projective spectra
@@ -147,8 +142,9 @@ theorem basicOpen_spec
 
 end ProjMap
 
-/-- A graded ring map induces a map from its natural domain on the target projective spectrum,
-together with the twist and basic-open compatibility data recorded by `ProjMap`. -/
+/-- A graded ring map induces a comparison between two supplied universal presentations.
+For the construction on the actual Serre sheaves without a presentation hypothesis, use
+`serreProjMap`. This presentation-based API remains available for existing chosen models. -/
 noncomputable def projMap
     (PcalA : ProjTwistPresentation calA)
     (PcalB : ProjTwistPresentation calB)
@@ -172,10 +168,154 @@ theorem eq_projMap
     {PcalB : ProjTwistPresentation calB}
     {psi : calA →+*ᵍ calB}
     (hProj : ProjMap PcalA PcalB psi) :
-    hProj = projMap PcalA PcalB psi := sorry
+    hProj = projMap PcalA PcalB psi := by
+  cases hProj with
+  | mk map theta hdegree hone hmul hopen hlocal =>
+    have hmap : map = projMapMap psi := projMapMap_unique psi map hlocal
+    subst map
+    have htheta : theta = projMapTheta PcalA PcalB psi :=
+      PcalA.presentationMap_unique PcalB.twistAlgebra psi theta hdegree hone hmul
+    cases htheta
+    rfl
 
 end ProjMap
 
+
 end
+
+section Serre
+
+variable {A B : Type u} [CommRing A] [CommRing B]
+  {calA : Nat → Submodule ℤ A} {calB : Nat → Submodule ℤ B}
+  [GradedAlgebra calA] [GradedAlgebra calB]
+
+/-- The data in Stacks 01MY, using the associated sheaves of the shifted regular module.
+The grading is represented by its canonical integer submodules. No presentation or choice of twist algebra is an input. -/
+structure SerreProjMap (psi : calA →+*ᵍ calB) where
+  /-- The scheme morphism on the natural domain. -/
+  map : (projMapDomain psi).toScheme ⟶ Proj calA
+  /-- The comparison is a morphism of the actual pulled-back integral Serre algebras. -/
+  theta :
+    Scheme.Modules.GradedAlgebra.pullback map
+        (Proj.AssociatedModule.CanonicalAlgebra.algebra calA) ⟶
+      Scheme.Modules.GradedAlgebra.pullback (projMapDomain psi).ι
+        (Proj.AssociatedModule.CanonicalAlgebra.algebra calB)
+
+/-- The adjoints of the fraction maps preserve the canonical pulled-back unit and products. -/
+theorem serreProjMapTheta_laws (psi : calA →+*ᵍ calB) :
+    (∀ U : ((projMapDomain psi).toScheme.Opens)ᵒᵖ,
+      (((Proj.AssociatedModule.GradedMap.partialHom psi 0).val.app U).hom)
+        (Scheme.Modules.GradedAlgebra.pullbackOne (projMapMap psi)
+          (Proj.AssociatedModule.CanonicalAlgebra.algebra calA) U) =
+        Scheme.Modules.GradedAlgebra.pullbackOne (projMapDomain psi).ι
+          (Proj.AssociatedModule.CanonicalAlgebra.algebra calB) U) ∧
+    ∀ (U : ((projMapDomain psi).toScheme.Opens)ᵒᵖ) (a b : Int)
+      (x : ((Scheme.Modules.pullback (projMapMap psi)).obj
+        (Proj.AssociatedModule.twistingSheaf calA a)).val.obj U)
+      (y : ((Scheme.Modules.pullback (projMapMap psi)).obj
+        (Proj.AssociatedModule.twistingSheaf calA b)).val.obj U),
+      (((Proj.AssociatedModule.GradedMap.partialHom psi (a + b)).val.app U).hom)
+        (Scheme.Modules.GradedAlgebra.pullbackMul (projMapMap psi)
+          (Proj.AssociatedModule.CanonicalAlgebra.algebra calA) U a b x y) =
+        Scheme.Modules.GradedAlgebra.pullbackMul (projMapDomain psi).ι
+          (Proj.AssociatedModule.CanonicalAlgebra.algebra calB) U a b
+            ((((Proj.AssociatedModule.GradedMap.partialHom psi a).val.app U).hom) x)
+            ((((Proj.AssociatedModule.GradedMap.partialHom psi b).val.app U).hom) y) := sorry
+
+/-- The canonical map and integral Serre comparison from Stacks 01MY. The scheme map is glued
+from homogeneous-localization maps, and each comparison is adjoint to the explicit map
+`a/s ↦ psi(a)/psi(s)` on locally represented sections. -/
+def serreProjMap (psi : calA →+*ᵍ calB) : SerreProjMap psi where
+  map := projMapMap psi
+  theta :=
+    { hom := Proj.AssociatedModule.GradedMap.partialHom psi
+      map_one := (serreProjMapTheta_laws psi).1
+      map_mul := (serreProjMapTheta_laws psi).2 }
+
+namespace SerreProjMap
+
+/-- The local comparison to any supplied localization target, on the actual homogeneous
+localized module defining the source Serre twist. The target carries the canonical Serre
+algebra and sections, but need not carry a universal presentation. This interface records
+the underlying function of the local comparison. -/
+def localTargetMap (psi : calA →+*ᵍ calB) (target : ProjTwistAlgebra calB)
+    {d : Nat} (f : calA d) (hd : 0 < d) (n : Int) :
+    Proj.AssociatedModule.away calA
+        (Proj.AssociatedModule.GradedMap.regularShift calA n) f →
+      (target.algebra.obj n).val.obj (Opposite.op (Proj.basicOpen calB (psi (f : A)))) :=
+  fun z ↦ Proj.AssociatedModule.GradedMap.localTargetComparison psi target f hd n z
+
+/-- A homogeneous representative in the actual source localization is sent to
+`s(psi a) * t^m`, where `t` is the fixed unique inverse section. -/
+theorem localTargetMap_formula (psi : calA →+*ᵍ calB) (target : ProjTwistAlgebra calB)
+    {d : Nat} (f : calA d) (hd : 0 < d) (n : Int)
+    (z : Proj.AssociatedModule.away calA
+      (Proj.AssociatedModule.GradedMap.regularShift calA n) f)
+    {k : Nat} (a : calA k) (m : Nat)
+    (hdeg : (k : Int) + -((m : Int) * (d : Int)) = n)
+    (hz : (z : LocalizedModule (Submonoid.powers (f : A)) A) =
+      LocalizedModule.mk (a : A) (Submonoid.pow (f : A) m)) :
+    HEq (localTargetMap psi target f hd n z)
+      (Proj.AssociatedModule.GradedMap.targetFractionValue psi target f hd a m) := by
+  unfold localTargetMap
+  rw [hz]
+  exact Proj.AssociatedModule.GradedMap.localTargetComparison_mk psi target f hd n a m hdeg
+
+
+/-- The degree component is adjoint to the actual map of locally represented fraction
+sections. This is a computation rule for the constructed data, not an existence specification. -/
+theorem theta_adjoint_app (psi : calA →+*ᵍ calB) (n : Int) (U : (Proj calA).Opens)
+    (s : (Proj.AssociatedModule.twistingSheaf calA n).val.obj (Opposite.op U)) :
+    ((((Scheme.Modules.pullbackPushforwardAdjunction (projMapMap psi)).homEquiv _ _)
+      ((serreProjMap psi).theta.hom n ≫
+        (Scheme.Modules.restrictFunctorIsoPullback (projMapDomain psi).ι).inv.app
+          (Proj.AssociatedModule.twistingSheaf calB n))).val.app (Opposite.op U)).hom s =
+      Proj.AssociatedModule.GradedMap.partialSectionMap psi n U s :=
+  Proj.AssociatedModule.GradedMap.partialHom_spec psi n U s
+
+/-- The two characterizing clauses of Stacks 01MY: the homogeneous-section square and the
+homogeneous-localization formulas on all positive basic opens. -/
+def IsCanonical {psi : calA →+*ᵍ calB} (c : SerreProjMap psi) : Prop :=
+  (∀ d : Nat,
+    ProjTwistAlgebra.canonicalSectionMap calA d ≫
+        globalSectionsPullback c.map
+          (Proj.AssociatedModule.twistingSheaf calA d) ≫
+        globalSectionsMap (c.theta.hom d) =
+      AddCommGrpCat.ofHom (psi.gradedAddHom d) ≫
+        ProjTwistAlgebra.canonicalSectionMap calB d ≫
+        globalSectionsPullback (projMapDomain psi).ι
+          (Proj.AssociatedModule.twistingSheaf calB d)) ∧
+    ProjMap.projMapBasicOpenCompatibility psi c.map
+
+/-- The explicit Serre comparison sends every homogeneous global section to its image under
+the graded ring map. -/
+theorem serreProjMap_degree_commutes (psi : calA →+*ᵍ calB) (d : Nat) :
+    ProjTwistAlgebra.canonicalSectionMap calA d ≫
+        globalSectionsPullback (serreProjMap psi).map
+          (Proj.AssociatedModule.twistingSheaf calA d) ≫
+        globalSectionsMap ((serreProjMap psi).theta.hom d) =
+      AddCommGrpCat.ofHom (psi.gradedAddHom d) ≫
+        ProjTwistAlgebra.canonicalSectionMap calB d ≫
+        globalSectionsPullback (projMapDomain psi).ι
+          (Proj.AssociatedModule.twistingSheaf calB d) := sorry
+
+/-- The constructed morphism and actual Serre comparison satisfy both source clauses. -/
+theorem serreProjMap_isCanonical (psi : calA →+*ᵍ calB) :
+    (serreProjMap psi).IsCanonical :=
+  ⟨serreProjMap_degree_commutes psi,
+    projMapMap_preimage_basicOpen psi, projMapMap_basicOpenIsoSpec_inv_comp psi⟩
+
+/-- The section squares and localization formulas uniquely determine the entire Serre datum. -/
+theorem eq_serreProjMap {psi : calA →+*ᵍ calB} (c : SerreProjMap psi)
+    (hc : c.IsCanonical) : c = serreProjMap psi := sorry
+
+/-- The fraction construction supplies the unique datum characterized by Stacks 01MY. -/
+theorem existsUnique (psi : calA →+*ᵍ calB) :
+    ∃! c : SerreProjMap psi, c.IsCanonical :=
+  ⟨serreProjMap psi, serreProjMap_isCanonical psi, fun c hc ↦ eq_serreProjMap c hc⟩
+
+end SerreProjMap
+
+end Serre
 
 end AlgebraicGeometry

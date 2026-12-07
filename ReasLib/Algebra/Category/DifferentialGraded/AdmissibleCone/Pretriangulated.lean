@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Triangle
@@ -62,7 +56,7 @@ variable [Limits.HasZeroObject (K R A)]
 variable [∀ n : ℤ, (shiftFunctor (K R A) n).Additive]
 
 /-- Contractible triangles belong to the distinguished set. -/
-theorem contractible_mem (C : B.AdmissibleCones) (X : K R A) :
+theorem contractible_mem [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) (X : K R A) :
     contractibleTriangle X ∈ C.distinguishedTrianglesInK := sorry
 
 /-- Every morphism in the homotopy category extends to a triangle in the distinguished set. -/
@@ -71,12 +65,12 @@ theorem exists_cocone (C : B.AdmissibleCones) {X Y : K R A} (f : X ⟶ Y) :
       Triangle.mk f g h ∈ C.distinguishedTrianglesInK := sorry
 
 /-- Membership in the distinguished set is invariant under triangle rotation. -/
-theorem rotate_mem_iff (C : B.AdmissibleCones) (T : Triangle (K R A)) :
+theorem rotate_mem_iff [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) (T : Triangle (K R A)) :
     T ∈ C.distinguishedTrianglesInK ↔ T.rotate ∈ C.distinguishedTrianglesInK := sorry
 
 /-- A commutative square between triangles in the distinguished set extends to their third
 objects. -/
-theorem exists_morphism (C : B.AdmissibleCones)
+theorem exists_morphism [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones)
     (T₁ T₂ : Triangle (K R A))
     (hT₁ : T₁ ∈ C.distinguishedTrianglesInK) (hT₂ : T₂ ∈ C.distinguishedTrianglesInK)
     (a : T₁.obj₁ ⟶ T₂.obj₁) (b : T₁.obj₂ ⟶ T₂.obj₂)
@@ -95,7 +89,7 @@ variable [∀ n : ℤ, (shiftFunctor (K R A) n).Additive]
 /-- Lemma 22.27.14 (09QW): the pretriangulation of `K R A` determined by the explicit
 admissible-cone family `C`. -/
 @[reducible, stacks 09QW]
-noncomputable def pretriangulated (C : B.AdmissibleCones) : Pretriangulated (K R A) where
+noncomputable def pretriangulated [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) : Pretriangulated (K R A) where
   distinguishedTriangles := C.distinguishedTrianglesInK
   isomorphic_distinguished := distinguishedTrianglesInK.isomorphic_mem C
   contractible_distinguished := distinguishedTrianglesInK.contractible_mem C
@@ -118,13 +112,13 @@ def Presents (C : B.AdmissibleCones) (P : Pretriangulated (K R A)) : Prop :=
 
 /-- The cone triangles are distinguished in the pretriangulation constructed from `C`. -/
 @[stacks 09QW "cone triangles in the induced pretriangulation"]
-theorem trianglesDistinguishedInK (C : B.AdmissibleCones) :
+theorem trianglesDistinguishedInK [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) :
     C.TrianglesDistinguished (C.pretriangulated) := sorry
 
 /-- The pretriangulation constructed from an admissible-cone system is presented by that
 system. -/
 @[stacks 09QW "presentation of the induced pretriangulation"]
-theorem presentsPretriangulated (C : B.AdmissibleCones) :
+theorem presentsPretriangulated [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) :
     C.Presents C.pretriangulated := sorry
 
 end CompBoundaryAssignment.AdmissibleCones

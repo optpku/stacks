@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.StrictlyPerfect.InternalHom
@@ -33,16 +27,7 @@ universe u
 namespace AlgebraicGeometry.RingedSpace
 
 variable {X : RingedSpace.{u}}
-variable [RingedSite.Hom.ModuleDerived.KFlat.HomotopyTensorDescends
-  (J := Opens.grothendieckTopology X) X.sheaf]
-variable [RingedSite.Hom.ModuleDerived.KFlat.TensorDescends
-  (J := Opens.grothendieckTopology X) X.sheaf]
-variable [RingedSite.Hom.ModuleDerived.KFlat.IsLocalization
-  (J := Opens.grothendieckTopology X) X.sheaf]
-
--- Use the same canonical K-flat tensor as the reusable ringed-site theorem.
-attribute [local instance] RingedSite.Hom.ModuleDerived.monoidalCategory
-variable [MonoidalClosed (DerivedCategory (Modules X))]
+-- The canonical source specialization supplies the K-flat localization and closed owners.
 
 /- Lemma 20.46.11 (08I5): if `F` is bounded below, `E` is bounded above, and every term of `E`
 is a retract of a finite free module sheaf, then `(ihom E).obj F` represents the derived internal

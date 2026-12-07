@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing
@@ -23,17 +17,19 @@ universe u
 namespace CategoryTheory.DerivedCategory.IsDualizingComplex
 
 /-- An essentially finite type algebra over a Noetherian commutative ring with a dualizing
-complex itself admits a dualizing complex. -/
+complex itself admits a dualizing complex.  Both closed presentations are identified with
+canonical module `RHom` by a two-variable natural comparison and with the regular degree-zero
+unit, so the hypothesis and conclusion use the canonical dualizing-complex property. -/
 theorem exists_of_essFiniteType
     {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     [IsNoetherianRing A] [Algebra.EssFiniteType A B]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} B))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HB : MonoidalClosed (DerivedCategory (ModuleCat.{u} B)))
-    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA) :
+    (CA : CanonicalClosedPresentation (A := A))
+    (CB : CanonicalClosedPresentation (A := B))
+    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA) :
     -- Local instance justification (search instability): `A` is underdetermined by the target.
     letI : IsNoetherianRing B := Algebra.EssFiniteType.isNoetherianRing A B
-    ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsDualizingComplex HB := sorry
+    ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsCanonicalDualizingComplex CB := sorry
 
 end CategoryTheory.DerivedCategory.IsDualizingComplex

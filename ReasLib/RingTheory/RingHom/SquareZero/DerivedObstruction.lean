@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CotangentComplex.NaiveComparison.Self
@@ -50,7 +44,58 @@ private theorem toDerivedClass_well_defined :
   letI := algebraOfSquareZero π
   ∀ f g, (LinearMap.range (LinearMap.lcomp A N
         (Generators.self A' A).toExtension.cotangentComplex)).quotientRel f g →
-    toDerived π B f = toDerived π B g := sorry
+    toDerived π B f = toDerived π B g := by
+  letI := algebraOfSquareZero π
+  intro f g h
+  rw [Submodule.quotientRel_def] at h
+  rcases h with ⟨k, hk⟩
+  let hzero : ∀ i j, (ComplexShape.down ℕ).Rel j i →
+      ((Algebra.naiveCotangent A' A).X i ⟶
+        ((HomologicalComplex.single (ModuleCat A) (ComplexShape.down ℕ) 1).obj
+          (ModuleCat.of A N)).X j) := by
+    intro i j hij
+    rcases i with _ | i
+    · rcases j with _ | j
+      · exact 0
+      · rcases j with _ | j
+        · exact (Algebra.Extension.NaiveCotangent.componentZeroIso
+            (Generators.self A' A).toExtension).hom ≫ ModuleCat.ofHom k
+        · exact 0
+    · exact 0
+  have hzero12 (hrel : (ComplexShape.down ℕ).Rel 2 1) :
+      hzero 1 2 hrel = 0 := by
+    change (0 : ((Algebra.naiveCotangent A' A).X 1 ⟶
+      ((HomologicalComplex.single (ModuleCat A) (ComplexShape.down ℕ) 1).obj
+        (ModuleCat.of A N)).X 2)) = 0
+    rfl
+  have hdegK :
+      (extOne_cotangentHom π f).f 1 - (extOne_cotangentHom π g).f 1 =
+        (Algebra.naiveCotangent A' A).d 1 0 ≫
+          hzero 0 1 (show (ComplexShape.down ℕ).Rel 1 0 from rfl) := by
+    ext x
+    change (f - g)
+        ((Algebra.Extension.NaiveCotangent.liftEquiv _).toLinearMap x) = _
+    rw [← hk]
+    rfl
+  have heq :
+      extOne_cotangentHom π f - extOne_cotangentHom π g =
+        Homotopy.nullHomotopicMap' hzero := by
+    apply HomologicalComplex.to_single_hom_ext
+    rw [Homotopy.nullHomotopicMap'_f
+      (show (ComplexShape.down ℕ).Rel 2 1 from rfl)
+      (show (ComplexShape.down ℕ).Rel 1 0 from rfl)]
+    change (extOne_cotangentHom π f).f 1 -
+      (extOne_cotangentHom π g).f 1 = _
+    rw [hzero12 (show (ComplexShape.down ℕ).Rel 2 1 from rfl)]
+    rw [CategoryTheory.Limits.zero_comp, add_zero]
+    exact hdegK
+  have hhom : Homotopy (extOne_cotangentHom π f) (extOne_cotangentHom π g) := by
+    exact Homotopy.equivSubZero.symm (by
+      rw [heq]
+      exact Homotopy.nullHomotopy' hzero)
+  have hQ := DerivedCategory.Q_map_eq_of_homotopy (ModuleCat A)
+    (hhom.extend ComplexShape.embeddingDownNat)
+  simp only [toDerived, hQ]
 
 -- The public representative formulas unfold this private construction.
 set_option backward.privateInPublic true in
@@ -320,6 +365,17 @@ def existenceObstructionOf
       (DerivedCategory.Q.commShiftIso (1 : ℤ)).hom.app (tensorCochain A' A B))
     (xiPrime π B c) rfl
 
+/-- An explicit cone-comparison certificate gives the canonical obstruction. -/
+theorem existenceObstructionOf_eq
+    (hq :
+      letI := algebraOfSquareZero π
+      letI := algebraCompOfSquareZero π B
+      letI : IsScalarTower A' A B := IsScalarTower.of_algebraMap_eq' rfl
+      QuasiIso (fromMappingConeCochain A' A B))
+    (c : KernelModule π →ₗ[A] N) :
+    existenceObstructionOf π B hq c = existenceObstruction π B c :=
+  rfl
+
 /-- `existenceObstruction` is `ShiftedHom.comp` of `connectingMap A' A B` with `xiPrime`. -/
 theorem existenceObstruction_eq (c : KernelModule π →ₗ[A] N) :
     -- Local instance justification (noncanonical choice): Algebra A' A is determined by the explicit square-zero π; a global instance cannot infer π among competing ring homs.
@@ -344,13 +400,13 @@ variable {c : KernelModule π →ₗ[A] N}
 theorem idFitting_comm_toB (S : Solution (B := B) (N := N) π c) :
   -- Local instance justification (proof-local temporary data): the ring structure on the carrier is stored in S.
   letI := S.commRing
-  S.toB.comp (RingHom.id S.carrier) = (compare S S).g.comp S.toB := sorry
+  S.toB.comp (RingHom.id S.carrier) = (compare S S).g.comp S.toB := by simp [compare]
 
 /-- The identity ring homomorphism commutes with the structure map of a solution. -/
 theorem idFitting_comm_fromA (S : Solution (B := B) (N := N) π c) :
   -- Local instance justification (proof-local temporary data): the ring structure on the carrier is stored in S.
   letI := S.commRing
-  (RingHom.id S.carrier).comp S.fromA' = S.fromA'.comp (compare S S).t' := sorry
+  (RingHom.id S.carrier).comp S.fromA' = S.fromA'.comp (compare S S).t' := by simp [compare]
 
 /-- The identity ring homomorphism induces the identity map on the identified square-zero kernel. -/
 theorem idFitting_induces (S : Solution (B := B) (N := N) π c) :
@@ -360,7 +416,9 @@ theorem idFitting_induces (S : Solution (B := B) (N := N) π c) :
   letI := S.isSquareZero
   ∀ x : KernelModule S.toB,
     S.kernelEquiv (kerMapOfHoms (RingHom.id S.carrier) (compare S S).g
-      (idFitting_comm_toB S) x) = (compare S S).ν (S.kernelEquiv x) := sorry
+      (idFitting_comm_toB S) x) = (compare S S).ν (S.kernelEquiv x) := by
+  intro x
+  rfl
 
 /-- The identity automorphism of a solution, as a fitting map of the identity diagram. -/
 def idFitting (S : Solution (B := B) (N := N) π c) :
@@ -401,7 +459,9 @@ theorem existenceObstructionOf_eq_zero_iff
       letI : IsScalarTower A' A B := IsScalarTower.of_algebraMap_eq' rfl
       QuasiIso (fromMappingConeCochain A' A B)) :
     existenceObstructionOf π B hq c = 0 ↔
-      Nonempty (Solution (B := B) (N := N) π c) := sorry
+      Nonempty (Solution (B := B) (N := N) π c) := by
+  rw [existenceObstructionOf_eq]
+  exact existenceObstruction_eq_zero_iff π B c
 
 /-- Full-cotangent first extensions translate solution classes using the inverse of
 the canonical naive-to-derived comparison certified by explicit bijectivity. -/
@@ -427,20 +487,45 @@ def derivedVsub (p q : IsoClass π B c) : Ext⁽(1 : ℤ)⁾(derived A B, coeffS
 
 /-- Translation by the zero first-extension class fixes every solution class. -/
 theorem derivedVadd_zero (p : IsoClass π B c) :
-    derivedVadd π B c 0 p = p := sorry
+    derivedVadd π B c 0 p = p := by
+  change (extOneNaiveDerivedEquiv A B N).symm 0 +ᵥ p = p
+  rw [(extOneNaiveDerivedEquiv A B N).symm.map_zero]
+  exact AddAction.zero_vadd p
 
 /-- Translation by a sum of first extensions is the composite of their translations. -/
 theorem derivedVadd_add (ξ η : Ext⁽(1 : ℤ)⁾(derived A B, coeffSingle B N)) (p : IsoClass π B c) :
     derivedVadd π B c (ξ + η) p =
-      derivedVadd π B c ξ (derivedVadd π B c η p) := sorry
+      derivedVadd π B c ξ (derivedVadd π B c η p) := by
+  change (extOneNaiveDerivedEquiv A B N).symm (ξ + η) +ᵥ p =
+    (extOneNaiveDerivedEquiv A B N).symm ξ +ᵥ
+      ((extOneNaiveDerivedEquiv A B N).symm η +ᵥ p)
+  rw [(extOneNaiveDerivedEquiv A B N).symm.map_add]
+  exact add_vadd _ _ _
 
 /-- Translating a solution class by its difference from another class recovers it. -/
 theorem derivedVsub_vadd (p q : IsoClass π B c) :
-    derivedVadd π B c (derivedVsub π B c p q) q = p := sorry
+    derivedVadd π B c (derivedVsub π B c p q) q = p := by
+  refine Quotient.inductionOn p ?_
+  intro S₁
+  refine Quotient.inductionOn q ?_
+  intro S₂
+  letI := addTorsor S₂
+  change (extOneNaiveDerivedEquiv A B N).symm
+      ((extOneNaiveDerivedEquiv A B N) (isoClassMk S₁ -ᵥ isoClassMk S₂)) +ᵥ
+        isoClassMk S₂ = isoClassMk S₁
+  rw [(extOneNaiveDerivedEquiv A B N).symm_apply_apply]
+  exact vsub_vadd _ _
 
 /-- The difference of a translated solution class from the original is the translation class. -/
 theorem derivedVadd_vsub (ξ : Ext⁽(1 : ℤ)⁾(derived A B, coeffSingle B N)) (p : IsoClass π B c) :
-    derivedVsub π B c (derivedVadd π B c ξ p) p = ξ := sorry
+    derivedVsub π B c (derivedVadd π B c ξ p) p = ξ := by
+  refine Quotient.inductionOn p ?_
+  intro S
+  letI := addTorsor S
+  change (extOneNaiveDerivedEquiv A B N)
+      (((extOneNaiveDerivedEquiv A B N).symm ξ +ᵥ isoClassMk S) -ᵥ
+        isoClassMk S) = ξ
+  rw [vadd_vsub, (extOneNaiveDerivedEquiv A B N).apply_symm_apply]
 
 /-- A solution makes its isomorphism classes an additive torsor under full-cotangent
 Ext¹, with translation defined using explicit bijectivity of the canonical comparison. -/
@@ -485,8 +570,10 @@ theorem isoClassDerivedEquiv_apply (S0 : Solution (B := B) (N := N) π c)
 
 /-- The zero Ext¹ class is sent to the class of the basepoint. -/
 theorem isoClassDerivedEquiv_zero (S0 : Solution (B := B) (N := N) π c) :
-    isoClassDerivedEquiv π B c S0 0 = isoClassMk S0 :=
-  sorry
+    isoClassDerivedEquiv π B c S0 0 = isoClassMk S0 := by
+  change isoClassEquiv S0 ((extOneNaiveDerivedEquiv A B N).symm 0) = isoClassMk S0
+  rw [(extOneNaiveDerivedEquiv A B N).symm.map_zero]
+  exact isoClassEquiv_zero S0
 
 /-- The inverse chart is the naive torsor subtraction, transported along
 `extOneNaiveDerivedEquiv`. -/
@@ -504,7 +591,17 @@ theorem autEquiv_left_inv (S : Solution (B := B) (N := N) π c)
   extZeroHomEquiv A B N
     (FittingMap.diff (compare S S) (idFitting S)
       (FittingMap.perturb (compare S S) ((extZeroHomEquiv A B N).symm e)
-        (idFitting S))) = e := sorry
+        (idFitting S))) = e := by
+  letI := RelativeDiagram.moduleRestrict (compare S S)
+  apply_fun (extZeroHomEquiv A B N).symm
+  simp only [Equiv.symm_apply_apply]
+  let α := (extZeroHomEquiv A B N).symm e
+  let φ' := FittingMap.perturb (compare S S) α (idFitting S)
+  have hu := fittingMap_principalHomogeneous (compare S S) (idFitting S) φ'
+  have hd := FittingMap.diff_spec (compare S S) (idFitting S) φ'
+  have hα : FittingMap.perturb (compare S S) α (idFitting S) = φ' := by
+    rfl
+  exact hu.unique hd hα
 
 /-- Perturbing the identity by the difference of a fitting automorphism recovers that automorphism. -/
 theorem autEquiv_right_inv (S : Solution (B := B) (N := N) π c) (φ : FittingMap (compare S S)) :
@@ -513,7 +610,10 @@ theorem autEquiv_right_inv (S : Solution (B := B) (N := N) π c) (φ : FittingMa
   FittingMap.perturb (compare S S)
     ((extZeroHomEquiv A B N).symm
       (extZeroHomEquiv A B N (FittingMap.diff (compare S S) (idFitting S) φ)))
-    (idFitting S) = φ := sorry
+    (idFitting S) = φ := by
+  letI := RelativeDiagram.moduleRestrict (compare S S)
+  rw [(extZeroHomEquiv A B N).symm_apply_apply]
+  exact FittingMap.diff_spec (compare S S) (idFitting S) φ
 
 /-- Compatible automorphisms of a solution are canonically its full-cotangent zeroth extensions. -/
 def autEquiv (S : Solution (B := B) (N := N) π c) :

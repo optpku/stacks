@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.CocontinuousPushforward
@@ -84,7 +78,8 @@ instance modulePushforward.inverseImageIsLeftDerived :
     ((ExactFunctor.of (SheafOfModules.pushforward.{z} α)).mapDerivedCategory).IsLeftDerivedFunctor
       (ExactFunctor.of (SheafOfModules.pushforward.{z} α)).obj.mapDerivedCategoryFactorsh.hom
       (ModuleQis.{z} (RingedSite.ofRingSheaf K' S)) :=
-  sorry
+  Functor.isLeftDerivedFunctor_of_inverts _ _
+    (ExactFunctor.of (SheafOfModules.pushforward.{z} α)).obj.mapDerivedCategoryFactorsh
 
 /-- Existence of the total left-derived functor of coefficient module inverse
 image. -/
@@ -106,8 +101,39 @@ instance modulePushforward.derived.hasPair :
       (ModuleQis.{z} (RingedSite.ofRingSheaf K' S))
       (ModuleQis.{z} (RingedSite.ofRingSheaf J' R))
       (L1 := moduleLocalization (RingedSite.ofRingSheaf K' S))
-      (L2 := moduleLocalization (RingedSite.ofRingSheaf J' R)) :=
-  sorry
+      (L2 := moduleLocalization (RingedSite.ofRingSheaf J' R)) := by
+  let G := SheafOfModules.pushforward.{z} α
+  let F := modulePushforward J' K' f R S α
+  let L1 := moduleLocalization.{z} (RingedSite.ofRingSheaf K' S)
+  let L2 := moduleLocalization.{z} (RingedSite.ofRingSheaf J' R)
+  let W1 := ModuleQis.{z} (RingedSite.ofRingSheaf K' S)
+  let W2 := ModuleQis.{z} (RingedSite.ofRingSheaf J' R)
+  let LF := (G.mapHomotopyCategory (up ℤ) ⋙ L2).totalLeftDerived L1 W1
+  let RF := (F.mapHomotopyCategory (up ℤ) ⋙ L1).totalRightDerived L2 W2
+  let ε := (G.mapHomotopyCategory (up ℤ) ⋙ L2).totalLeftDerivedCounit L1 W1
+  let η := (F.mapHomotopyCategory (up ℤ) ⋙ L1).totalRightDerivedUnit L2 W2
+  have hG : W1.IsInvertedBy (G.mapHomotopyCategory (up ℤ) ⋙ L2) := by
+    rw [← MorphismProperty.IsInvertedBy.iff_of_iso W1 G.mapDerivedCategoryFactorsh]
+    intro A B g hg
+    letI := Localization.inverts L1 W1 g hg
+    exact Functor.map_isIso G.mapDerivedCategory (L1.map g)
+  letI : IsIso ε := Functor.isIso_of_isLeftDerivedFunctor_of_inverts LF ε hG
+  letI hRF : RF.IsRightDerivedFunctor η W2 := by
+    dsimp [RF, η]
+    exact Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit
+      (modulePushforward.toDerived J' K' f R S α) L2 W2
+  apply CategoryTheory.Adjunction.TotalDerived.HasPair.mk
+  · exact Functor.isLeftDerivedFunctor_of_inverts W1 (LF ⋙ RF)
+      (asIso (CategoryTheory.Adjunction.Derived.leftRightFactor RF ε))
+  · exact @Functor.KInjectiveModel.Homotopy.postcompose
+      (ModuleCat.{z} (RingedSite.ofRingSheaf J' R)) inferInstance
+      (RingedSite.moduleCatAbelian (RingedSite.ofRingSheaf J' R)) inferInstance
+      (moduleCat_hasDerivedCategory (RingedSite.ofRingSheaf J' R))
+      (ModuleCat.{z} (RingedSite.ofRingSheaf K' S)) inferInstance
+      (RingedSite.moduleCatAbelian (RingedSite.ofRingSheaf K' S))
+      (moduleCat_hasDerivedCategory (RingedSite.ofRingSheaf K' S))
+      F inferInstance _ inferInstance RF η hRF LF
+
 
 /-- Total right-derived module pushforward. -/
 abbrev modulePushforward.derived :

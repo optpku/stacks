@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -30,10 +24,12 @@ theorem of_isPullback {X Y Y' S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
 
 /-- The composite of two étale scheme morphisms is étale. -/
 theorem comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Etale f] [Etale g] :
-    Etale (f ≫ g) := sorry
+    Etale (f ≫ g) := etale_comp f g
 
-/-- The first projection from a pullback of an étale morphism is étale. -/
+/-- The first projection from a pullback of an étale morphism is étale.
+Compatibility wrapper for mathlib's base-change result. -/
 theorem pullback_fst {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [HasPullback f g]
-    [Etale g] : Etale (pullback.fst f g) := sorry
+    [Etale g] : Etale (pullback.fst f g) :=
+  MorphismProperty.pullback_fst f g inferInstance
 
 end AlgebraicGeometry.Etale

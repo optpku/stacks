@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Generator.Basic
@@ -25,6 +19,7 @@ under retracts, distinguished triangles, and arbitrary coproducts.
 
 open CategoryTheory.Limits
 open CategoryTheory.Pretriangulated
+open scoped ZeroObject
 
 universe v u
 
@@ -47,20 +42,56 @@ def localizingClosure (P : ObjectProperty C) : ObjectProperty C :=
 
 /-- Every object of `P` belongs to its localizing closure. -/
 theorem le_localizingClosure (P : ObjectProperty C) :
-    P ≤ P.localizingClosure := sorry
+    P ≤ P.localizingClosure := by
+  intro X hX Q hPQ hQ
+  exact hPQ X hX
 
 /-- The localizing closure of `P` is contained in every localizing property containing `P`. -/
 theorem localizingClosure_le {P Q : ObjectProperty C} (hPQ : P ≤ Q)
     (hQ : Q.IsLocalizing) :
-    P.localizingClosure ≤ Q := sorry
+    P.localizingClosure ≤ Q := by
+  intro X hX
+  exact hX Q hPQ hQ
 
 /-- The localizing closure is itself localizing. -/
 theorem localizingClosure_isLocalizing (P : ObjectProperty C) :
-    P.localizingClosure.IsLocalizing := sorry
+    P.localizingClosure.IsLocalizing := by
+  have hr : P.localizingClosure.IsStableUnderRetracts :=
+    { of_retract := by
+        intro X Y r hY Q hPQ hQ
+        letI := hQ.1
+        exact Q.prop_of_retract r (hY Q hPQ hQ) }
+  letI := hr
+  have ht : P.localizingClosure.IsTriangulated :=
+    { exists_zero := ⟨(0 : C), isZero_zero C, by
+        intro Q hPQ hQ
+        letI := hQ.2.1
+        letI := hQ.1
+        exact Q.prop_zero⟩
+      isStableUnderShiftBy := fun n ↦
+        { le_shift := by
+            intro X hX Q hPQ hQ
+            letI := hQ.2.1
+            exact Q.le_shift n X (hX Q hPQ hQ) }
+      ext₂' := by
+        intro T hT h₁ h₃
+        apply P.localizingClosure.le_isoClosure
+        intro Q hPQ hQ
+        letI := hQ.1
+        letI := hQ.2.1
+        exact Q.ext_of_isTriangulatedClosed₂ T hT (h₁ Q hPQ hQ) (h₃ Q hPQ hQ) }
+  refine ⟨hr, ht, fun I ↦ ?_⟩
+  constructor
+  rintro X ⟨pres⟩ Q hPQ hQ
+  letI := hQ.2.2 I
+  exact Q.prop_of_isColimit pres.isColimit (fun i ↦ pres.prop_diag_obj i Q hPQ hQ)
 
 /-- A localizing object property is unchanged by taking its localizing closure. -/
 theorem localizingClosure_eq_self (P : ObjectProperty C) (hP : P.IsLocalizing) :
-    P.localizingClosure = P := sorry
+    P.localizingClosure = P := by
+  apply le_antisymm
+  · exact localizingClosure_le le_rfl hP
+  · exact le_localizingClosure P
 
 /-- An object property is a localizing generator when its localizing closure is the whole
 category. -/
@@ -74,12 +105,19 @@ variable {P Q : ObjectProperty C}
 /-- A localizing generator proves every localizing property which contains the generators. -/
 theorem holds (hP : P.IsLocalizingGenerator) (hPQ : P ≤ Q)
     (hQ : Q.IsLocalizing) (X : C) :
-    Q X := sorry
+    Q X := by
+  have hmem : P.localizingClosure X := by
+    rw [hP]
+    trivial
+  exact hmem Q hPQ hQ
 
 /-- A localizing property which contains a localizing generator is the property of all objects. -/
 theorem eq_top (hP : P.IsLocalizingGenerator) (hPQ : P ≤ Q)
     (hQ : Q.IsLocalizing) :
-    Q = ⊤ := sorry
+    Q = ⊤ := by
+  apply top_unique
+  intro X _
+  exact hP.holds hPQ hQ X
 
 end IsLocalizingGenerator
 
@@ -99,7 +137,7 @@ theorem isIso_app_of_mem_localizingClosure
     (P : ObjectProperty C) (X : C) (hX : P.localizingClosure X)
     (h_generator : P ≤ isomorphismLocus α)
     (h_localizing : (isomorphismLocus α).IsLocalizing) :
-    IsIso (α.app X) := sorry
+    IsIso (α.app X) := hX (isomorphismLocus α) h_generator h_localizing
 
 /-- A localizing generating family contained in the isomorphism locus of a natural
 transformation upgrades componentwise invertibility to invertibility of the whole natural
@@ -109,6 +147,9 @@ theorem isIso_of_localizingGenerator
     (P : ObjectProperty C) (h_generate : P.IsLocalizingGenerator)
     (h_generator : P ≤ isomorphismLocus α)
     (h_localizing : (isomorphismLocus α).IsLocalizing) :
-    IsIso α := sorry
+    IsIso α := by
+  letI : ∀ X, IsIso (α.app X) := fun X ↦
+    h_generate.holds h_generator h_localizing X
+  exact NatIso.isIso_of_isIso_app α
 
 end CategoryTheory.NatTrans

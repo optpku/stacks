@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -49,7 +43,21 @@ def relativeSpectrumGluingData (A : S.QcAlgebraUnder) : BasisSchemeGluing S wher
 /-- A morphism realizes the relative spectrum of `A` when its restrictions to all affine opens
 are compatibly identified with the spectra of the corresponding section rings. -/
 def realizesRelativeSpectrum (A : S.QcAlgebraUnder) {X : Scheme.{u}} (π : X ⟶ S) : Prop :=
-  (relativeSpectrumGluingData A).Realizes π
+  ∃ iScheme : ∀ U : S.affineOpens,
+      (π ⁻¹ᵁ (U : S.Opens)).toScheme ≅ Spec (qcAlgebraSectionRing A U),
+    (∀ U : S.affineOpens,
+      (iScheme U).hom ≫ Spec.map (qcAlgebraStructureMap A U) ≫ U.2.isoSpec.inv =
+        π ∣_ (U : S.Opens)) ∧
+      ∀ ⦃U V : S.affineOpens⦄ (h : (U : S.Opens) ≤ (V : S.Opens)),
+        (iScheme U).inv ≫ X.homOfLE (π.preimage_mono h) ≫ (iScheme V).hom =
+          Spec.map (qcAlgebraSectionRestrict A h)
+
+/-- This predicate is definitionally the existing gluing realization property.
+Expanding its data projections keeps the unused gluing proof fields out of the predicate's
+axiom dependencies. -/
+theorem realizesRelativeSpectrum_eq_realizes (A : S.QcAlgebraUnder)
+    {X : Scheme.{u}} (π : X ⟶ S) :
+    realizesRelativeSpectrum A π = (relativeSpectrumGluingData A).Realizes π := rfl
 
 /-- An equipped relative-spectrum realization consists of a scheme over the base together with
 compatible affine-local identifications with spectra of section rings. -/
@@ -100,6 +108,17 @@ theorem exists_scheme_over_realizingRelativeSpectrum
 theorem isAffineHom_of_realizesRelativeSpectrum
     (A : S.QcAlgebraUnder) {X : Scheme.{u}} {π : X ⟶ S}
     (hπ : realizesRelativeSpectrum A π) :
-    IsAffineHom π := sorry
+    IsAffineHom π := by
+  obtain ⟨iScheme, hover, htransition⟩ := hπ
+  apply isAffineHom_of_forall_exists_isAffineOpen
+  intro x
+  obtain ⟨U, hU, hx, _⟩ :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
+      (TopologicalSpace.Opens.mem_top x)
+  refine ⟨U, hx, hU, ?_⟩
+  letI : IsAffine ((relativeSpectrumGluingData A).X ⟨U, hU⟩) := by
+    change IsAffine (Spec (qcAlgebraSectionRing A U))
+    infer_instance
+  exact IsAffine.of_isIso (iScheme ⟨U, hU⟩).hom
 
 end AlgebraicGeometry.Scheme

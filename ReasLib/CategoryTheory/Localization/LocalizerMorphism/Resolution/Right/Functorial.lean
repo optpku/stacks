@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Localization.LocalizerMorphism.Resolution.Right.Map
@@ -53,18 +47,19 @@ def resolution (R : FunctorialAlong Φ F) (X : D) : Φ.RightResolution (F.obj X)
 /-- The selected resolution has the model supplied by the model functor. -/
 @[simp]
 theorem resolution_model (R : FunctorialAlong Φ F) (X : D) :
-    (R.resolution X).model = R.model.obj X := sorry
+    (R.resolution X).model = R.model.obj X := rfl
 
 /-- The selected resolution has the corresponding component of the comparison. -/
 @[simp]
 theorem resolution_comparison (R : FunctorialAlong Φ F) (X : D) :
-    (R.resolution X).comparison = R.comparison.app X := sorry
+    (R.resolution X).comparison = R.comparison.app X := rfl
 
 /-- Naturality of the comparison gives the comparison square for a morphism of selected right
 resolutions. -/
 theorem map_naturality (R : FunctorialAlong Φ F) {X Y : D} (f : X ⟶ Y) :
     (R.resolution X).comparison ≫ Φ.functor.map (R.model.map f) =
-      F.map f ≫ (R.resolution Y).comparison := sorry
+      F.map f ≫ (R.resolution Y).comparison := by
+  exact (R.comparison.naturality f).symm
 
 /-- A morphism in the indexing category induces a map of the selected right resolutions. -/
 @[stacks 0GSL "map of functorially selected right resolutions"]
@@ -76,19 +71,20 @@ def map (R : FunctorialAlong Φ F) {X Y : D} (f : X ⟶ Y) :
 /-- The induced resolution map uses the map supplied by the model functor. -/
 @[simp]
 theorem map_modelHom (R : FunctorialAlong Φ F) {X Y : D} (f : X ⟶ Y) :
-    (R.map f).modelHom = R.model.map f := sorry
+    (R.map f).modelHom = R.model.map f := rfl
 
 /-- The target-model morphism of the induced resolution map is the image of the model-functor
 map. -/
 @[simp]
 theorem map_hom (R : FunctorialAlong Φ F) {X Y : D} (f : X ⟶ Y) :
-    (R.map f).hom = Φ.functor.map (R.model.map f) := sorry
+    (R.map f).hom = Φ.functor.map (R.model.map f) := rfl
 
 /-- The whiskered comparison of a precomposed functorial right resolution remains in the target
 localization system. -/
 theorem precomp_comparison_mem (R : FunctorialAlong Φ F)
     {E : Type u₄} [Category.{v₄} E] (G : E ⥤ D) (X : E) :
-    W₂ ((Functor.whiskerLeft G R.comparison).app X) := sorry
+    W₂ ((Functor.whiskerLeft G R.comparison).app X) := by
+  exact R.comparison_mem (G.obj X)
 
 /-- Precompose functorial right-resolution data with a functor of indexing categories. -/
 @[stacks 0GSL "precomposition of functorial right resolutions"]
@@ -103,20 +99,20 @@ def precomp (R : FunctorialAlong Φ F)
 @[simp]
 theorem precomp_model (R : FunctorialAlong Φ F)
     {E : Type u₄} [Category.{v₄} E] (G : E ⥤ D) :
-    (R.precomp G).model = G ⋙ R.model := sorry
+    (R.precomp G).model = G ⋙ R.model := rfl
 
 /-- Precomposition uses the left-whiskered comparison. -/
 @[simp]
 theorem precomp_comparison (R : FunctorialAlong Φ F)
     {E : Type u₄} [Category.{v₄} E] (G : E ⥤ D) :
-    (R.precomp G).comparison = Functor.whiskerLeft G R.comparison := sorry
+    (R.precomp G).comparison = Functor.whiskerLeft G R.comparison := rfl
 
 /-- The resolution selected after precomposition is the resolution selected at the image
 object. -/
 @[simp]
 theorem precomp_resolution (R : FunctorialAlong Φ F)
     {E : Type u₄} [Category.{v₄} E] (G : E ⥤ D) (X : E) :
-    (R.precomp G).resolution X = R.resolution (G.obj X) := sorry
+    (R.precomp G).resolution X = R.resolution (G.obj X) := rfl
 
 /-- The resolution map selected after precomposition is the map selected on the image
 morphism. -/
@@ -124,19 +120,23 @@ morphism. -/
 theorem precomp_map (R : FunctorialAlong Φ F)
     {E : Type u₄} [Category.{v₄} E] (G : E ⥤ D)
     {X Y : E} (f : X ⟶ Y) :
-    (R.precomp G).map f = R.map (G.map f) := sorry
+    (R.precomp G).map f = R.map (G.map f) := rfl
 
 /-- The selected map of an identity agrees with the identity resolution map after reindexing. -/
 @[simp]
 theorem map_id (R : FunctorialAlong Φ F) (X : D) :
-    Map.reindex (F.map_id X) (R.map (𝟙 X)) = Map.id (R.resolution X) := sorry
+    Map.reindex (F.map_id X) (R.map (𝟙 X)) = Map.id (R.resolution X) := by
+  apply Map.ext
+  exact R.model.map_id X
 
 /-- The selected map of a composite agrees with the composite of the selected maps after
 reindexing. -/
 @[simp]
 theorem map_comp (R : FunctorialAlong Φ F) {X Y Z : D} (f : X ⟶ Y) (g : Y ⟶ Z) :
     R.map (f ≫ g) =
-      Map.reindex (F.map_comp f g).symm (Map.comp (R.map f) (R.map g)) := sorry
+      Map.reindex (F.map_comp f g).symm (Map.comp (R.map f) (R.map g)) := by
+  apply Map.ext
+  exact R.model.map_comp f g
 
 end FunctorialAlong
 

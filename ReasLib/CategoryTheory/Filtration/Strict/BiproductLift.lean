@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Biproduct
@@ -24,11 +18,11 @@ open CategoryTheory Limits
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasImages C] [HasPullbacks C]
   [HasBinaryBiproducts C]
-variable {A B D : FilteredObject C}
+variable {A B D : DecreasingFilteredObject C}
 
 /-- A biproduct lift is monic on underlying objects when its first component is monic. -/
 instance mono_biprodLift_hom_of_mono_left (f : A ⟶ B) (g : A ⟶ D) [Mono f.hom] :
@@ -40,4 +34,4 @@ morphism `A ⟶ B ⊞ D` is strict. -/
 theorem strict_biprodLift (f : A ⟶ B) (g : A ⟶ D) [Mono f.hom] (hf : Strict f) :
     Strict (biprod.lift f g) := sorry
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

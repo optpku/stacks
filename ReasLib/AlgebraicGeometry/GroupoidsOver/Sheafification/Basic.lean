@@ -1,16 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.Grp.Ulift
+public import Mathlib.Algebra.Category.Ring.Limits
+public import Mathlib.RingTheory.FreeRing
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
 public import Mathlib.Algebra.Group.Shrink
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.Sites.CoverLifting
@@ -18,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
 public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.InducedTopology
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
@@ -25,6 +25,8 @@ public import Mathlib.CategoryTheory.Sites.Sheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import ReasLib.CategoryTheory.Fibered.InGroupoids.Basic
 public import ReasLib.CategoryTheory.Fibered.InheritedTopology
+public import ReasLib.CategoryTheory.Fibered.InGroupoids.SliceEquivalence
+public import ReasLib.CategoryTheory.Sites.Descent.SmallModel
 
 /-!
 # Sheafification in a prescribed universe
@@ -127,50 +129,74 @@ namespace AlgebraicGeometry.GroupoidsOver.Sheafification
 variable {C : Type u} {E : Type v} [Category C] [Category E]
   (p : E ⥤ C) [Functor.IsFibered.InGroupoids p] (x : E)
 
-/-- The slice projection's inverse on morphisms is the actual Cartesian lift
-factorization provided by the given groupoid fibration. -/
-def fiberSliceFullyFaithful : (Over.post p : Over x ⥤ Over (p.obj x)).FullyFaithful where
-  preimage {A B} f := by
-    have hf : p.map A.hom = f.left ≫ p.map B.hom := (Over.w f).symm
-    exact Over.homMk
-      (Functor.IsStronglyCartesian.map p (p.map B.hom) B.hom hf A.hom)
-      (Functor.IsStronglyCartesian.fac p (p.map B.hom) B.hom hf A.hom)
-  map_preimage {A B} f := by
-    ext
-    have hf : p.map A.hom = f.left ≫ p.map B.hom := (Over.w f).symm
-    exact (IsHomLift.eq_of_isHomLift p f.left
-      (Functor.IsStronglyCartesian.map p (p.map B.hom) B.hom
-        hf A.hom)).symm
-  preimage_map {A B} f := by
-    ext
-    have hf : p.map A.hom = p.map f.left ≫ p.map B.hom := (Over.w ((Over.post p).map f)).symm
-    exact (Functor.IsStronglyCartesian.map_uniq p (p.map B.hom) B.hom
-      hf A.hom f.left (Over.w f)).symm
+/-- The slice projection's explicit fully-faithful data is packaged from the
+canonical Cartesian-lift equivalence. -/
+noncomputable def fiberSliceFullyFaithful :
+    (Over.post p : Over x ⥤ Over (p.obj x)).FullyFaithful := by
+  letI := CategoryTheory.FiberedSliceEquivalence.post_faithful p x
+  exact
+    { preimage := CategoryTheory.FiberedSliceEquivalence.lift p x
+      map_preimage := CategoryTheory.FiberedSliceEquivalence.lift_map p x
+      preimage_map := by
+        intro A B f
+        apply (CategoryTheory.FiberedSliceEquivalence.post_faithful p x).map_injective
+        exact CategoryTheory.FiberedSliceEquivalence.lift_map p x _ }
 
 /-- Every base slice arrow is represented by the Cartesian pullback already
 supplied by fibredness, rather than an admitted essential-surjectivity witness. -/
-theorem fiberSliceEssSurj : (Over.post p : Over x ⥤ Over (p.obj x)).EssSurj where
-  mem_essImage Y := by
-    have hex : ∃ (b : E) (f : b ⟶ x), p.IsCartesian Y.hom f :=
-      Functor.IsPreFibered.exists_isCartesian' Y.hom
-    obtain ⟨b, f, hf⟩ := hex
-    have hb : p.obj b = Y.left :=
-      @IsHomLift.domain_eq _ _ _ _ p _ _ _ _ Y.hom f hf.toIsHomLift
-    refine ⟨Over.mk f, ⟨Over.isoMk (eqToIso hb) ?_⟩⟩
-    exact (show p.map f = eqToHom hb ≫ Y.hom from by
-      simpa only [eqToHom_refl, Category.comp_id] using
-        (@IsHomLift.fac' _ _ _ _ p _ _ _ _ Y.hom f hf.toIsHomLift)).symm
+theorem fiberSliceEssSurj : (Over.post p : Over x ⥤ Over (p.obj x)).EssSurj :=
+  CategoryTheory.FiberedSliceEquivalence.post_essSurj p x
 
-/-- The actual equivalence of slices follows from the two proved components. -/
+/-- Compatibility alias for the canonical equivalence of slices. -/
 theorem fiberSliceIsEquivalence :
-    (Over.post p : Over x ⥤ Over (p.obj x)).IsEquivalence := by
-  -- Local instance justification (instance diamond): use the proved Cartesian slice preimages for fullness, not a selected legacy equivalence.
-  letI := (fiberSliceFullyFaithful p x).full
-  -- Local instance justification (instance diamond): use the proved Cartesian slice preimages for faithfulness, not a selected legacy equivalence.
-  letI := (fiberSliceFullyFaithful p x).faithful
-  -- Local instance justification (instance diamond): the slice preimage used below comes from the given fibredness field and the proved essential-surjectivity certificate.
-  letI := fiberSliceEssSurj p x
-  exact { }
+    (Over.post p : Over x ⥤ Over (p.obj x)).IsEquivalence :=
+  CategoryTheory.FiberedSliceEquivalence.post_isEquivalence p x
+
+include p in
+/-- Pullbacks in a groupoid fibration are binary products in its slices.
+The slice equivalence here is certified by the actual Cartesian factorizations. -/
+theorem fiberProjection_hasPullback [Limits.HasPullbacks C]
+    {a b c : E} (f : a ⟶ c) (g : b ⟶ c) : Limits.HasPullback f g := by
+  letI := fiberSliceIsEquivalence p c
+  letI : Limits.HasBinaryProducts (Over (p.obj c)) :=
+    Over.ConstructProducts.over_binaryProduct_of_pullback
+  letI : Limits.HasBinaryProducts (Over c) :=
+    Adjunction.hasLimitsOfShape_of_equivalence (Over.post p)
+  exact (Over.isPullback_of_binaryFan_isLimit
+    (Limits.BinaryFan.mk
+      (Limits.prod.fst : Over.mk f ⨯ Over.mk g ⟶ Over.mk f) Limits.prod.snd)
+    (Limits.prodIsProd (Over.mk f) (Over.mk g))).hasPullback
+
+/-- A groupoid projection maps every actual pullback square to a pullback
+square, by preservation of the corresponding binary product in the slice. -/
+theorem fiberProjection_map_isPullback
+    {a b c d : E} {f : a ⟶ c} {g : b ⟶ c} {l : d ⟶ a} {r : d ⟶ b}
+    (h : IsPullback l r f g) :
+    IsPullback (p.map l) (p.map r) (p.map f) (p.map g) := by
+  letI := fiberSliceIsEquivalence p c
+  let cone : Limits.BinaryFan (Over.mk f) (Over.mk g) :=
+    Limits.BinaryFan.mk (Over.homMk (U := Over.mk (l ≫ f)) l rfl)
+      (Over.homMk r h.w.symm)
+  have hc : Limits.IsLimit cone := h.isLimit.pullbackConeEquivBinaryFanFunctor
+  exact Over.isPullback_of_binaryFan_isLimit _
+    (Limits.mapIsLimitOfPreservesOfIsLimit (Over.post p) _ _ hc)
+
+include p in
+/-- All pullbacks exist in the total category when they exist in the base. -/
+theorem fiberProjection_hasPullbacks [Limits.HasPullbacks C] : Limits.HasPullbacks E := by
+  letI {a b c : E} {f : a ⟶ c} {g : b ⟶ c} : Limits.HasPullback f g :=
+    fiberProjection_hasPullback p f g
+  exact Limits.hasPullbacks_of_hasLimit_cospan E
+
+/-- The projection preserves pullbacks, with no admitted invertibility
+certificate used to construct a comparison inverse. -/
+theorem fiberProjection_preservesPullbacks :
+    Limits.PreservesLimitsOfShape Limits.WalkingCospan p := by
+  apply Limits.preservesLimitsOfShape_walkingCospan_of_forall_isPullback
+  intro a b c f g _
+  exact ⟨_, Limits.pullback.fst f g, Limits.pullback.snd f g,
+    IsPullback.of_hasPullback f g,
+    fiberProjection_map_isPullback p (IsPullback.of_hasPullback f g)⟩
 
 end AlgebraicGeometry.GroupoidsOver.Sheafification
 
@@ -306,6 +332,17 @@ variable {D : Type u} [Category.{u} D] {C : Type (u + 1)} [Category.{u} C]
   (G : D ⥤ C) (J : GrothendieckTopology D) (K : GrothendieckTopology C)
   [G.IsContinuous J K] [G.IsCocontinuous J K]
 
+/-- A coefficient universe containing the site admits the proved Mathlib
+sheafification. Keep this generic certificate independent of geometric
+instances for particular sites. -/
+theorem coefficientUpperHasWeakSheafify : HasWeakSheafify K AddCommGrpCat.{u + 1} := by
+  infer_instance
+
+/-- The proved strong upper-universe certificate, independent of instances
+attached to particular geometric sites. -/
+theorem coefficientUpperHasSheafify : HasSheafify K AddCommGrpCat.{u + 1} := by
+  infer_instance
+
 include J in
 /-- Restriction to a genuine small local site certifies the size of a section
 of the upper-universe sheafification, at any object in that site's image. -/
@@ -340,6 +377,109 @@ theorem sectionSmall (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) (d : D) :
     inferInstanceAs (Small.{u} (ULift.{u + 1} ((sheafify J (G.op ⋙ P)).obj (op d))))
   exact small_of_injective (ConcreteCategory.bijective_of_isIso (e.hom.app (op d))).1
 
+include J in
+/-- The same local site bounds sections on the actual slice. The arrow `f`
+is retained by `Over.post` and `Over.map`; no slice object is selected. -/
+theorem sectionSmallOver {x : C} (P : (Over x)ᵒᵖ ⥤ AddCommGrpCat.{u})
+    (d : D) [(Over.post (X := d) G).IsContinuous (J.over d) (K.over (G.obj d))]
+    (f : G.obj d ⟶ x) :
+    Small.{u} ((sheafify (K.over x)
+      (P ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})).obj (op (Over.mk f))) := by
+  let L : Over d ⥤ Over x := Over.post G ⋙ Over.map f
+  letI : L.IsContinuous (J.over d) (K.over x) :=
+    Functor.isContinuous_comp _ _ _ (K.over (G.obj d)) _
+  letI : L.IsCocontinuous (J.over d) (K.over x) :=
+    isCocontinuous_comp _ _ _ (K.over (G.obj d))
+  have h := sectionSmall L (J.over d) (K.over x) P (Over.mk (𝟙 d))
+  have he : L.obj (Over.mk (𝟙 d)) = Over.mk f := by
+    change Over.mk (G.map (𝟙 d) ≫ f) = Over.mk f
+    rw [G.map_id, Category.id_comp]
+  rw [he] at h
+  exact h
+
+
+include J in
+/-- Set-valued sections are bounded by the same continuous and cocontinuous
+small local site, using the specified sheafification comparisons. -/
+theorem typeSectionSmall (P : Cᵒᵖ ⥤ Type u) (d : D) :
+    Small.{u} ((sheafify K (P ⋙ uliftFunctor.{u + 1, u})).obj
+      (op (G.obj d))) := by
+  letI : J.PreservesSheafification uliftFunctor.{u + 1, u} :=
+    GrothendieckTopology.instPreservesSheafification J uliftFunctor.{u + 1, u}
+  let e₁ := ((G.pushforwardContinuousSheafificationCompatibility
+    (Type (u + 1)) J K).app (P ⋙ uliftFunctor.{u + 1, u}))
+  let e₂ := sheafifyComposeIso J uliftFunctor.{u + 1, u} (G.op ⋙ P)
+  let e := ((sheafToPresheaf J (Type (u + 1))).mapIso e₁).symm ≪≫ e₂
+  letI : Small.{u} ((sheafify J (G.op ⋙ P) ⋙ uliftFunctor.{u + 1, u}).obj (op d)) :=
+    inferInstanceAs (Small.{u} (ULift.{u + 1} ((sheafify J (G.op ⋙ P)).obj (op d))))
+  exact small_of_injective (ConcreteCategory.bijective_of_isIso (e.hom.app (op d))).1
+
+include J in
+/-- The same local site bounds sections on the actual slice. The arrow `f`
+is retained by `Over.post` and `Over.map`; no slice object is selected. -/
+theorem typeSectionSmallOver {x : C} (P : (Over x)ᵒᵖ ⥤ (Type u))
+    (d : D) [(Over.post (X := d) G).IsContinuous (J.over d) (K.over (G.obj d))]
+    (f : G.obj d ⟶ x) :
+    Small.{u} ((sheafify (K.over x)
+      (P ⋙ uliftFunctor.{u + 1, u})).obj (op (Over.mk f))) := by
+  let L : Over d ⥤ Over x := Over.post G ⋙ Over.map f
+  letI : L.IsContinuous (J.over d) (K.over x) :=
+    Functor.isContinuous_comp _ _ _ (K.over (G.obj d)) _
+  letI : L.IsCocontinuous (J.over d) (K.over x) :=
+    isCocontinuous_comp _ _ _ (K.over (G.obj d))
+  have h := typeSectionSmall L (J.over d) (K.over x) P (Over.mk (𝟙 d))
+  have he : L.obj (Over.mk (𝟙 d)) = Over.mk f := by
+    change Over.mk (G.map (𝟙 d) ≫ f) = Over.mk f
+    rw [G.map_id, Category.id_comp]
+  rw [he] at h
+  exact h
+
+end AlgebraicGeometry.GroupoidsOver.Sheafification
+
+end
+
+/-! ## LocalSiteFamilies -/
+
+@[expose] public noncomputable section
+open CategoryTheory Opposite
+universe u
+
+namespace AlgebraicGeometry.GroupoidsOver.Sheafification
+
+variable {C : Type (u + 1)} [Category.{u} C] (K : GrothendieckTopology C)
+  (D : C → Type u) [∀ x, Category.{u} (D x)]
+  (G : ∀ x, D x ⥤ C) (J : ∀ x, GrothendieckTopology (D x))
+  [∀ x, (G x).IsContinuous (J x) K] [∀ x, (G x).IsCocontinuous (J x) K]
+  (d : ∀ x, D x) (hd : ∀ x, (G x).obj (d x) = x)
+
+include J hd in
+/-- A supplied family of genuine small local sites bounds every section.
+The distinguished objects represent the actual ambient objects by the
+specified equalities, rather than by selected comparison isomorphisms. -/
+theorem upperSectionsSmall_of_localSites (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) (V : Cᵒᵖ) :
+    Small.{u} ((sheafify K (P ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})).obj V) := by
+  have h := sectionSmall (G V.unop) (J V.unop) K P (d V.unop)
+  simpa only [hd V.unop, op_unop] using h
+
+include J hd in
+/-- Local-site families also bound arbitrary slice presheaves. Only the
+specified equality of the distinguished object is used to transport the
+given slice arrow. -/
+theorem upperSectionsSmallOver_of_localSites (x : C)
+    (hSlice : ∀ y, (Over.post (X := d y) (G y)).IsContinuous
+      ((J y).over (d y)) (K.over ((G y).obj (d y))))
+    (P : (Over x)ᵒᵖ ⥤ AddCommGrpCat.{u}) (V : (Over x)ᵒᵖ) :
+    Small.{u} ((sheafify (K.over x)
+      (P ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})).obj V) := by
+  let f := eqToHom (hd V.unop.left) ≫ V.unop.hom
+  letI := hSlice V.unop.left
+  letI := sectionSmallOver (G V.unop.left) (J V.unop.left) K P (d V.unop.left) f
+  let e : Over.mk f ≅ V.unop :=
+    Over.isoMk (eqToIso (hd V.unop.left)) (by rfl)
+  let i := (sheafify (K.over x)
+    (P ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})).mapIso e.op
+  exact small_of_injective (ConcreteCategory.bijective_of_isIso i.hom).1
+
 end AlgebraicGeometry.GroupoidsOver.Sheafification
 
 end
@@ -353,15 +493,13 @@ universe u v w
 namespace AlgebraicGeometry.GroupoidsOver.Sheafification
 variable {C : Type v} [Category.{w} C]
 
-/-- Shrink only a presheaf whose section sizes have been proved; restrictions
-are conjugated through the actual additive equivalences. -/
-def shrinkAdd (F : C ⥤ AddCommGrpCat.{u + 1}) [∀ V, Small.{u} (F.obj V)] :
-    C ⥤ AddCommGrpCat.{u} where
-  obj V := AddCommGrpCat.of (Shrink.{u} (F.obj V))
-  map f := AddCommGrpCat.ofHom
-    (Shrink.addEquiv.symm.toAddMonoidHom.comp ((F.map f).hom.comp Shrink.addEquiv.toAddMonoidHom))
-  map_id V := by ext x; simp
-  map_comp f g := by ext x; simp
+/-- Compatibility wrapper for the common additive-presheaf shrinking construction.
+The double opposite lets it apply to an arbitrary source category. -/
+abbrev shrinkAdd (F : C ⥤ AddCommGrpCat.{u + 1}) [∀ V, Small.{u} (F.obj V)] :
+    C ⥤ AddCommGrpCat.{u} := by
+  letI : ∀ V : Cᵒᵖᵒᵖ, Small.{u} ((unopUnop C ⋙ F).obj V) :=
+    fun V => inferInstanceAs (Small.{u} (F.obj V.unop.unop))
+  exact opOp C ⋙ Sheaf.shrinkAddCommGrpPresheaf (unopUnop C ⋙ F)
 
 /-- The small carrier recovers the original group, with both directions
 explicitly supplied by the proved-small equivalence. -/
@@ -376,13 +514,11 @@ def shrinkAddIso (F : C ⥤ AddCommGrpCat.{u + 1}) [∀ V, Small.{u} (F.obj V)] 
             ((F.map f) (Shrink.addEquiv x.down))) = (F.map f) (Shrink.addEquiv x.down)
         exact AddEquiv.apply_symm_apply _ _)
 
-/-- Sheafness is reflected by the fully faithful universe lift, so shrinking
-a proved-small sheaf preserves its actual sheaf condition. -/
+/-- Compatibility wrapper for sheafness of the common additive small model. -/
 theorem shrinkAdd_isSheaf (J : GrothendieckTopology C)
     (F : Cᵒᵖ ⥤ AddCommGrpCat.{u + 1}) [∀ V, Small.{u} (F.obj V)]
     (hF : Presheaf.IsSheaf J F) : Presheaf.IsSheaf J (shrinkAdd F) := by
-  apply Presheaf.isSheaf_of_isSheaf_comp J _ AddCommGrpCat.uliftFunctor.{u + 1, u}
-  exact (Presheaf.isSheaf_of_iso_iff (shrinkAddIso F)).mpr hF
+  exact Sheaf.shrinkAddCommGrpPresheaf_isSheaf (⟨F, hF⟩ : Sheaf J AddCommGrpCat.{u + 1})
 
 end AlgebraicGeometry.GroupoidsOver.Sheafification
 
@@ -452,12 +588,608 @@ theorem lowerHomEquiv_comp (P : Cᵒᵖ ⥤ AddCommGrpCat.{u})
   simp only [Category.comp_id, Functor.map_comp, ← Category.assoc]
   exact (sheafificationAdjunction J AddCommGrpCat.{u + 1}).homEquiv_naturality_right _ _
 
+/-- Functorial lowering, constructed from the explicit Hom equivalences. -/
+def lowerSheafification : (Cᵒᵖ ⥤ AddCommGrpCat.{u}) ⥤ Sheaf J AddCommGrpCat.{u} :=
+  Adjunction.leftAdjointOfEquiv (G := sheafToPresheaf J AddCommGrpCat.{u})
+    (lowerHomEquiv J hs) (lowerHomEquiv_comp J hs)
+
+/-- The explicit lowered adjunction. -/
+def lowerSheafificationAdjunction :
+    lowerSheafification J hs ⊣ sheafToPresheaf J AddCommGrpCat.{u} :=
+  Adjunction.adjunctionOfEquivLeft (G := sheafToPresheaf J AddCommGrpCat.{u})
+    (lowerHomEquiv J hs) (lowerHomEquiv_comp J hs)
+
+/-- The canonical unit into the certified-small sheafification. -/
+def lowerSheafificationUnit (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    P ⟶ (lowerSheafificationObj J hs P).obj :=
+  lowerHomEquiv J hs P _ (𝟙 _)
+
+@[simp]
+theorem lowerSheafification_obj (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    (lowerSheafification J hs).obj P = lowerSheafificationObj J hs P := rfl
+
+@[simp]
+theorem lowerSheafification_map {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q) :
+    (lowerSheafification J hs).map f =
+      (lowerHomEquiv J hs P _).symm (f ≫ lowerSheafificationUnit J hs Q) := rfl
+
+@[simp]
+theorem lowerSheafificationAdjunction_unit_app (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    (lowerSheafificationAdjunction J hs).unit.app P = lowerSheafificationUnit J hs P := rfl
+
+@[reassoc]
+theorem lowerSheafificationUnit_naturality {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q) :
+    f ≫ lowerSheafificationUnit J hs Q = lowerSheafificationUnit J hs P ≫
+      ((lowerSheafification J hs).map f).hom :=
+  (lowerSheafificationAdjunction J hs).unit.naturality f
+
+/-- The Hom equivalence is composition with the specified unit. -/
+theorem lowerHomEquiv_eq_unit_comp (P : Cᵒᵖ ⥤ AddCommGrpCat.{u})
+    (Q : Sheaf J AddCommGrpCat.{u}) (f : lowerSheafificationObj J hs P ⟶ Q) :
+    lowerHomEquiv J hs P Q f = lowerSheafificationUnit J hs P ≫ f.hom := by
+  simpa only [Category.id_comp, lowerSheafificationUnit] using
+    (lowerHomEquiv_comp J hs P (lowerSheafificationObj J hs P) Q f (𝟙 _))
+
+set_option backward.isDefEq.respectTransparency false in
+@[simp]
+theorem lowerSheafificationAdjunction_homEquiv (P : Cᵒᵖ ⥤ AddCommGrpCat.{u})
+    (Q : Sheaf J AddCommGrpCat.{u}) :
+    (lowerSheafificationAdjunction J hs).homEquiv P Q = lowerHomEquiv J hs P Q := by
+  apply Equiv.ext
+  intro f
+  rw [Adjunction.homEquiv_unit, lowerSheafificationAdjunction_unit_app]
+  exact (lowerHomEquiv_eq_unit_comp J hs P Q f).symm
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Computing the unit after lifting gives the original upper unit. -/
+@[reassoc]
+theorem lowerSheafificationUnit_lift (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    Functor.whiskerRight (lowerSheafificationUnit J hs P)
+      AddCommGrpCat.uliftFunctor.{u + 1, u} ≫ (lowerLiftIso J hs P).hom.hom =
+        toSheafify J (P ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
+  have he : Functor.whiskerRight (lowerSheafificationUnit J hs P)
+      AddCommGrpCat.uliftFunctor.{u + 1, u} =
+      (sheafificationAdjunction J AddCommGrpCat.{u + 1}).homEquiv _ _
+        ((lowerLiftIso J hs P).inv) := by
+    dsimp [lowerSheafificationUnit, lowerHomEquiv]
+    simp only [Functor.FullyFaithful.homEquiv_apply, Iso.homCongr_apply,
+      Iso.refl_hom, Category.comp_id]
+    change ((Functor.FullyFaithful.ofFullyFaithful
+      AddCommGrpCat.uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv
+      (((Functor.FullyFaithful.ofFullyFaithful
+        AddCommGrpCat.uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv.symm _) = _
+    exact Equiv.apply_symm_apply _ _
+  rw [he, Adjunction.homEquiv_unit]
+  change (_ ≫ (lowerLiftIso J hs P).inv.hom) ≫ (lowerLiftIso J hs P).hom.hom = _
+  simp
+
 include hs in
 /-- A proved pointwise size bound lowers the sheafification adjunction itself;
 the certificate is constructed from the explicit objects and hom equivalences. -/
 theorem lowerHasWeakSheafify : HasWeakSheafify J AddCommGrpCat.{u} :=
-  (Adjunction.adjunctionOfEquivLeft (lowerHomEquiv J hs) (lowerHomEquiv_comp J hs)).isRightAdjoint
+  (lowerSheafificationAdjunction J hs).isRightAdjoint
+
+/-- Comparison with any standard selected sheafification uses uniqueness of
+left adjoints, rather than an arbitrary comparison isomorphism. -/
+def lowerSheafificationIso [HasWeakSheafify J AddCommGrpCat.{u}] :
+    lowerSheafification J hs ≅ presheafToSheaf J AddCommGrpCat.{u} :=
+  (lowerSheafificationAdjunction J hs).leftAdjointUniq
+    (sheafificationAdjunction J AddCommGrpCat.{u})
+
+/-- The comparison identifies the two specified units. -/
+@[reassoc]
+theorem lowerSheafificationUnit_compare [HasWeakSheafify J AddCommGrpCat.{u}]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    lowerSheafificationUnit J hs P ≫ ((lowerSheafificationIso J hs).hom.app P).hom =
+      toSheafify J P :=
+  (lowerSheafificationAdjunction J hs).unit_leftAdjointUniq_hom_app
+    (sheafificationAdjunction J AddCommGrpCat.{u}) P
+
+omit [HasWeakSheafify J AddCommGrpCat.{u + 1}] in
+/-- Universe lifting reflects local injectivity, with no size assumption on the site. -/
+theorem isLocallyInjective_of_ulift {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q)
+    [Presheaf.IsLocallyInjective J (Functor.whiskerRight f
+      AddCommGrpCat.uliftFunctor.{u + 1, u})] : Presheaf.IsLocallyInjective J f where
+  equalizerSieve_mem x y h := by
+    have hh := Presheaf.equalizerSieve_mem J
+      (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{u + 1, u})
+      (ULift.up x) (ULift.up y) (congrArg ULift.up h)
+    exact J.superset_covering (fun _ _ hg => ULift.up_injective hg) hh
+
+omit [HasWeakSheafify J AddCommGrpCat.{u + 1}] in
+/-- Universe lifting reflects local surjectivity, with explicit lowering of preimages. -/
+theorem isLocallySurjective_of_ulift {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q)
+    [Presheaf.IsLocallySurjective J (Functor.whiskerRight f
+      AddCommGrpCat.uliftFunctor.{u + 1, u})] : Presheaf.IsLocallySurjective J f where
+  imageSieve_mem s := by
+    have hh := Presheaf.imageSieve_mem J
+      (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{u + 1, u}) (ULift.up s)
+    apply J.superset_covering _ hh
+    rintro V g ⟨t, ht⟩
+    exact ⟨t.down, congrArg ULift.down ht⟩
+
+/-- The explicit lowered unit is locally injective whenever the upper unit is. -/
+theorem lowerSheafificationUnit_isLocallyInjective
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    Presheaf.IsLocallyInjective J (lowerSheafificationUnit J hs P) := by
+  haveI := Presheaf.isLocallyInjective_of_isLocallyInjective_fac J
+    (lowerSheafificationUnit_lift J hs P)
+  exact isLocallyInjective_of_ulift J _
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit lowered unit is locally surjective whenever the upper unit is. -/
+theorem lowerSheafificationUnit_isLocallySurjective
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) :
+    Presheaf.IsLocallySurjective J (lowerSheafificationUnit J hs P) := by
+  letI : IsIso (lowerLiftIso J hs P).hom.hom :=
+    inferInstanceAs (IsIso ((sheafToPresheaf J AddCommGrpCat.{u + 1}).map
+      (lowerLiftIso J hs P).hom))
+  haveI : Presheaf.IsLocallySurjective J
+      (Functor.whiskerRight (lowerSheafificationUnit J hs P)
+        AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
+    apply (Presheaf.isLocallySurjective_comp_iff J
+      (Functor.whiskerRight (lowerSheafificationUnit J hs P)
+        AddCommGrpCat.uliftFunctor.{u + 1, u}) (lowerLiftIso J hs P).hom.hom).mp
+    rw [lowerSheafificationUnit_lift]
+    infer_instance
+  exact isLocallySurjective_of_ulift J _
+
+set_option backward.isDefEq.respectTransparency false in
+include hs in
+/-- Local injectivity for the standard chosen unit, via the proved unit comparison. -/
+theorem lowerToSheafify_isLocallyInjective [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) : Presheaf.IsLocallyInjective J (toSheafify J P) := by
+  letI : IsIso ((lowerSheafificationIso J hs).hom.app P).hom :=
+    inferInstanceAs (IsIso ((sheafToPresheaf J AddCommGrpCat.{u}).map
+      ((lowerSheafificationIso J hs).hom.app P)))
+  rw [← lowerSheafificationUnit_compare J hs P]
+  haveI := lowerSheafificationUnit_isLocallyInjective J hs P
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+include hs in
+/-- Local surjectivity for the standard chosen unit, via the proved unit comparison. -/
+theorem lowerToSheafify_isLocallySurjective [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{u}) : Presheaf.IsLocallySurjective J (toSheafify J P) := by
+  letI : IsIso ((lowerSheafificationIso J hs).hom.app P).hom :=
+    inferInstanceAs (IsIso ((sheafToPresheaf J AddCommGrpCat.{u}).map
+      ((lowerSheafificationIso J hs).hom.app P)))
+  rw [← lowerSheafificationUnit_compare J hs P]
+  haveI := lowerSheafificationUnit_isLocallySurjective J hs P
+  infer_instance
+
+include hs in
+/-- Local bijectivity is supplied for any chosen lower sheafification. -/
+theorem lowerWEqualsLocallyBijective
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u + 1}] :
+    J.WEqualsLocallyBijective AddCommGrpCat.{u} := by
+  letI := lowerHasWeakSheafify J hs
+  letI := lowerToSheafify_isLocallyInjective J hs
+  letI := lowerToSheafify_isLocallySurjective J hs
+  exact GrothendieckTopology.WEqualsLocallyBijective.mk' J AddCommGrpCat.{u}
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The objectwise lift comparison is natural for the explicit functor action. -/
+def lowerSheafificationLiftIso :
+    lowerSheafification J hs ⋙ sheafCompose J AddCommGrpCat.uliftFunctor.{u + 1, u} ≅
+      (Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.uliftFunctor.{u + 1, u} ⋙
+        presheafToSheaf J AddCommGrpCat.{u + 1} :=
+  NatIso.ofComponents (lowerLiftIso J hs) (by
+    intro P Q f
+    apply (sheafToPresheaf J AddCommGrpCat.{u + 1}).map_injective
+    apply (cancel_epi (lowerLiftIso J hs P).inv.hom).mp
+    apply sheafify_hom_ext J _ _ ((presheafToSheaf J AddCommGrpCat.{u + 1}).obj
+      (Q ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})).property
+    change toSheafify J _ ≫ ((lowerLiftIso J hs P).inv.hom ≫
+      Functor.whiskerRight ((lowerSheafification J hs).map f).hom
+        AddCommGrpCat.uliftFunctor.{u + 1, u} ≫ (lowerLiftIso J hs Q).hom.hom) =
+      toSheafify J _ ≫ ((lowerLiftIso J hs P).inv.hom ≫
+        (lowerLiftIso J hs P).hom.hom ≫ sheafifyMap J
+          (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{u + 1, u}))
+    rw [← lowerSheafificationUnit_lift J hs P]
+    simp only [Category.assoc, ObjectProperty.isoHom_inv_id_hom_assoc]
+    rw [← Category.assoc, ← Functor.whiskerRight_comp,
+      ← lowerSheafificationUnit_naturality, Functor.whiskerRight_comp, Category.assoc,
+      lowerSheafificationUnit_lift, ← Category.assoc, lowerSheafificationUnit_lift]
+    exact toSheafify_naturality J (Functor.whiskerRight f
+      AddCommGrpCat.uliftFunctor.{u + 1, u}))
+
+open CategoryTheory.Limits in
+/-- Finite limits descend through the fully faithful lift of sheaves. -/
+theorem lowerSheafification_preservesFiniteLimits [HasSheafify J AddCommGrpCat.{u + 1}] :
+    PreservesFiniteLimits (lowerSheafification J hs) := by
+  haveI := comp_preservesFiniteLimits
+    ((Functor.whiskeringRight Cᵒᵖ _ _).obj AddCommGrpCat.uliftFunctor.{u + 1, u})
+    (presheafToSheaf J AddCommGrpCat.{u + 1})
+  haveI : PreservesFiniteLimits (lowerSheafification J hs ⋙
+      sheafCompose J AddCommGrpCat.uliftFunctor.{u + 1, u}) :=
+    preservesFiniteLimits_of_natIso (lowerSheafificationLiftIso J hs).symm
+  exact preservesFiniteLimits_of_reflects_of_preserves (lowerSheafification J hs)
+    (sheafCompose J AddCommGrpCat.uliftFunctor.{u + 1, u})
+
+include hs in
+/-- Strong sheafification in the prescribed universe, under the pointwise size bound. -/
+theorem lowerHasSheafify [HasSheafify J AddCommGrpCat.{u + 1}] :
+    HasSheafify J AddCommGrpCat.{u} := by
+  letI := lowerSheafification_preservesFiniteLimits J hs
+  exact HasSheafify.mk' J AddCommGrpCat.{u} (lowerSheafificationAdjunction J hs)
 
 end AlgebraicGeometry.GroupoidsOver.Sheafification
 
+end
+
+/-! ## CompatibleSections -/
+
+@[expose] public noncomputable section
+open CategoryTheory CategoryTheory.Limits Opposite
+universe u v w
+
+namespace AlgebraicGeometry.GroupoidsOver.Sheafification
+
+/-- Evaluation at the generator of the free ring on one point explicitly
+corepresents the underlying set of a ring. -/
+def ringForgetCorepresentation :
+    (forget RingCat.{u}).CorepresentableBy (RingCat.of (FreeRing PUnit.{u + 1})) where
+  homEquiv :=
+    { toFun := fun f => f (FreeRing.of PUnit.unit)
+      invFun := fun r => RingCat.ofHom (FreeRing.lift (fun _ => r))
+      left_inv := by
+        intro f
+        apply RingCat.hom_ext
+        apply FreeRing.hom_ext
+        intro a
+        cases a
+        simp
+      right_inv := by intro r; simp }
+  homEquiv_comp _ _ := rfl
+
+/-- Forgetting multiplication preserves the sheaf condition on any site,
+without a bound on its object universe. -/
+theorem ringToAbelianHasSheafCompose {C : Type v} [Category.{w} C]
+    (J : GrothendieckTopology C) :
+    J.HasSheafCompose (forget₂ RingCat.{u} AddCommGrpCat.{u}) where
+  isSheaf P hP := by
+    apply Presheaf.isSheaf_of_isSheaf_comp J _ (forget AddCommGrpCat.{u})
+    have h := Presheaf.isSheaf_comp_of_isSheaf J P
+      (coyoneda.obj (op (RingCat.of (FreeRing PUnit.{u + 1})))) hP
+    exact (Presheaf.isSheaf_of_iso_iff
+      (Functor.isoWhiskerLeft P ringForgetCorepresentation.toIso)).mp h
+
+variable {D : Type u} [Category.{u} D] {C : Type v} [Category.{u} C]
+  {E : Type w} [Category.{u} E]
+
+/-- Compatible sections for the actual right Kan extension are determined
+by their values on all arrows from a supplied small testing category.
+Only objects admitting an arrow to `x` need to be covered, and only
+separatedness of the presheaf is needed. -/
+theorem structuredArrowSectionsSmall (F : C ⥤ E) (G : D ⥤ C)
+    (J : GrothendieckTopology C) (x : E) (P : Cᵒᵖ ⥤ Type u)
+    (hP : Presheaf.IsSeparated J P)
+    (hcover : ∀ (Y : C) (_ : F.obj Y ⟶ x), Sieve.coverByImage G Y ∈ J Y) :
+    Small.{u} (Functor.sections (StructuredArrow.proj (op x) F.op ⋙ P)) := by
+  let r : (StructuredArrow.proj (op x) F.op ⋙ P).sections →
+      ∀ j : StructuredArrow (op x) (G ⋙ F).op, P.obj (G.op.obj j.right) :=
+    fun t j => t.val (StructuredArrow.mk j.hom)
+  apply small_of_injective (f := r)
+  intro s t h
+  apply Subtype.ext
+  funext j
+  apply hP j.right.unop (Sieve.coverByImage G j.right.unop)
+    (hcover _ j.hom.unop) (s.val j) (t.val j)
+  rintro Z f ⟨⟨d, a, b, hab⟩⟩
+  have hb : P.map b.op (s.val j) = P.map b.op (t.val j) := by
+    let k : StructuredArrow (op x) F.op := StructuredArrow.mk (F.map b ≫ j.hom.unop).op
+    let φ : j ⟶ k := StructuredArrow.homMk b.op
+    have hs := s.property φ
+    have ht := t.property φ
+    exact hs.trans ((congrFun h (StructuredArrow.mk (F.map b ≫ j.hom.unop).op)).trans ht.symm)
+  rw [← hab, op_comp, P.map_comp]
+  exact congrArg (P.map a.op) hb
+
+/-- The same size bound for abelian sheaves, applied to their actual
+underlying compatible sections. -/
+theorem abelianStructuredArrowSectionsSmall (F : C ⥤ E) (G : D ⥤ C)
+    (J : GrothendieckTopology C) (x : E) (H : Sheaf J AddCommGrpCat.{u})
+    (hcover : ∀ (Y : C) (_ : F.obj Y ⟶ x), Sieve.coverByImage G Y ∈ J Y) :
+    Small.{u} (Functor.sections
+      (StructuredArrow.proj (op x) F.op ⋙ H.obj ⋙ forget AddCommGrpCat.{u})) :=
+  structuredArrowSectionsSmall F G J x (H.obj ⋙ forget AddCommGrpCat.{u})
+    ((sheafCompose J (forget AddCommGrpCat.{u})).obj H).property.isSeparated hcover
+
+/-- Small compatible sections supply the limit defining the pointwise
+right extension of an abelian sheaf, even when its full index is large. -/
+theorem abelianHasPointwiseRightKanExtensionAt (F : C ⥤ E) (G : D ⥤ C)
+    (J : GrothendieckTopology C) (x : E) (H : Sheaf J AddCommGrpCat.{u})
+    (hcover : ∀ (Y : C) (_ : F.obj Y ⟶ x), Sieve.coverByImage G Y ∈ J Y) :
+    F.op.HasPointwiseRightKanExtensionAt H.obj (op x) := by
+  exact (AddCommGrpCat.hasLimit_iff_small_sections _).mpr
+    (abelianStructuredArrowSectionsSmall F G J x H hcover)
+
+/-- Right extension of an actual abelian sheaf, using the proved size of
+its compatible sections. The supplied local testing categories can depend
+on the target object; no representatives of chart objects are selected. -/
+def abelianSheafRightExtensionObj (F : C ⥤ E) (J : GrothendieckTopology C)
+    (K : GrothendieckTopology E) [F.IsCocontinuous J K]
+    (D : E → Type u) [∀ x, Category.{u} (D x)] (G : ∀ x, D x ⥤ C)
+    (hcover : ∀ (x : E) (Y : C) (_ : F.obj Y ⟶ x),
+      Sieve.coverByImage (G x) Y ∈ J Y) (H : Sheaf J AddCommGrpCat.{u}) :
+    Sheaf K AddCommGrpCat.{u} := by
+  letI : F.op.HasPointwiseRightKanExtension H.obj := fun x =>
+    abelianHasPointwiseRightKanExtensionAt F (G x.unop) J x.unop H (hcover x.unop)
+  refine ⟨F.op.pointwiseRightKanExtension H.obj, ?_⟩
+  rw [Presheaf.isSheaf_iff_multifork]
+  intro x R
+  exact ⟨RanIsSheafOfIsCocontinuous.isLimitMultifork H.property
+    (F.op.pointwiseRightKanExtensionIsPointwiseRightKanExtension H.obj) R⟩
+
+section RightExtensionSpecification
+
+variable (F : C ⥤ E) (J : GrothendieckTopology C) (K : GrothendieckTopology E)
+  [F.IsCocontinuous J K] (D : E → Type u) [∀ x, Category.{u} (D x)]
+  (G : ∀ x, D x ⥤ C)
+  (hcover : ∀ (x : E) (Y : C) (_ : F.obj Y ⟶ x),
+    Sieve.coverByImage (G x) Y ∈ J Y) (H : Sheaf J AddCommGrpCat.{u})
+
+/-- Evaluation at the identity arrow is the counit of the constructed
+right extension. -/
+def abelianSheafRightExtensionCounit :
+    F.op ⋙ (abelianSheafRightExtensionObj F J K D G hcover H).obj ⟶ H.obj := by
+  letI : F.op.HasPointwiseRightKanExtension H.obj := fun x =>
+    abelianHasPointwiseRightKanExtensionAt F (G x.unop) J x.unop H (hcover x.unop)
+  exact F.op.pointwiseRightKanExtensionCounit H.obj
+
+/-- The constructed object and its specified counit have the pointwise
+right Kan extension universal property. -/
+def abelianSheafRightExtensionIsPointwiseRightKanExtension :
+    (Functor.RightExtension.mk _
+      (abelianSheafRightExtensionCounit F J K D G hcover H)).IsPointwiseRightKanExtension := by
+  letI : F.op.HasPointwiseRightKanExtension H.obj := fun x =>
+    abelianHasPointwiseRightKanExtensionAt F (G x.unop) J x.unop H (hcover x.unop)
+  exact F.op.pointwiseRightKanExtensionIsPointwiseRightKanExtension H.obj
+
+end RightExtensionSpecification
+
+end AlgebraicGeometry.GroupoidsOver.Sheafification
+
+end
+
+/-! ## Set-valued lowering
+
+This is the set-valued counterpart of the additive lowering above. It requires
+proved section bounds; no small carrier is selected from an admitted bound.
+-/
+@[expose] public noncomputable section
+open CategoryTheory Opposite
+universe u v w
+namespace AlgebraicGeometry.GroupoidsOver.Sheafification.Types
+variable {C : Type v} [Category.{w} C]
+
+/-- Transport restrictions along the equivalences of proved-small sets. -/
+def shrink (F : C ⥤ Type (u + 1)) [∀ V, Small.{u} (F.obj V)] : C ⥤ Type u where
+  obj V := Shrink.{u} (F.obj V)
+  map {V W} f := ↾fun x => (equivShrink (F.obj W))
+    (F.map f ((equivShrink (F.obj V)).symm x))
+  map_id V := by ext x; simp
+  map_comp f g := by ext x; simp
+
+/-- Lifting recovers the original presheaf by the specified equivalences. -/
+def shrinkIso (F : C ⥤ Type (u + 1)) [∀ V, Small.{u} (F.obj V)] :
+    shrink F ⋙ uliftFunctor.{u + 1, u} ≅ F :=
+  NatIso.ofComponents (fun V =>
+    (show ULift.{u + 1} (Shrink.{u} (F.obj V)) ≃ F.obj V from
+      Equiv.ulift.trans (equivShrink (F.obj V)).symm).toIso) (by
+      intro V W f
+      ext x
+      exact Equiv.symm_apply_apply _ _)
+
+theorem shrink_isSheaf (J : GrothendieckTopology C)
+    (F : Cᵒᵖ ⥤ Type (u + 1)) [∀ V, Small.{u} (F.obj V)]
+    (hF : Presheaf.IsSheaf J F) : Presheaf.IsSheaf J (shrink F) := by
+  apply Presheaf.isSheaf_of_isSheaf_comp J _ uliftFunctor.{u + 1, u}
+  exact (Presheaf.isSheaf_of_iso_iff (shrinkIso F)).mpr hF
+
+variable (J : GrothendieckTopology C) [HasWeakSheafify J (Type (u + 1))]
+  (hs : ∀ (P : Cᵒᵖ ⥤ Type u) (V : Cᵒᵖ),
+    Small.{u} ((sheafify J (P ⋙ uliftFunctor.{u + 1, u})).obj V))
+
+/-- The unlifted sheafification object is the certified-small upper object;
+its carrier, operations and restrictions are transported by explicit equivalences. -/
+def lowerSheafificationObj (P : Cᵒᵖ ⥤ (Type u)) : Sheaf J (Type u) := by
+  -- Local instance justification (proof-local temporary data): shrink this specific presheaf only with the section-size certificates supplied by the proved bound hs.
+  letI := hs P
+  exact ⟨shrink (sheafify J (P ⋙ uliftFunctor.{u + 1, u})),
+    shrink_isSheaf J _ ((presheafToSheaf J (Type (u + 1))).obj
+      (P ⋙ uliftFunctor.{u + 1, u})).property⟩
+
+/-- Lifting the explicit small object recovers the given upper-universe sheafification. -/
+def lowerLiftIso (P : Cᵒᵖ ⥤ (Type u)) :
+    (sheafCompose J uliftFunctor.{u + 1, u}).obj (lowerSheafificationObj J hs P) ≅
+      (presheafToSheaf J (Type (u + 1))).obj (P ⋙ uliftFunctor.{u + 1, u}) := by
+  -- Local instance justification (proof-local temporary data): shrink this specific presheaf only with the section-size certificates supplied by the proved bound hs.
+  letI := hs P
+  exact (fullyFaithfulSheafToPresheaf J (Type (u + 1))).preimageIso (shrinkIso _)
+
+/-- The actual adjunction hom equivalence is transported along the two fully
+faithful universe lifts and the proved-small object comparison. -/
+def lowerHomEquiv (P : Cᵒᵖ ⥤ (Type u)) (Q : Sheaf J (Type u)) :
+    (lowerSheafificationObj J hs P ⟶ Q) ≃ (P ⟶ Q.obj) :=
+  ((fullyFaithfulSheafCompose J (Functor.FullyFaithful.ofFullyFaithful
+      uliftFunctor.{u + 1, u})).homEquiv.trans
+    ((lowerLiftIso J hs P).homCongr (Iso.refl _))).trans
+    (((sheafificationAdjunction J (Type (u + 1))).homEquiv _ _).trans
+      ((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv.symm)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem lowerHomEquiv_comp (P : Cᵒᵖ ⥤ (Type u))
+    (Q Q' : Sheaf J (Type u)) (g : Q ⟶ Q') (f : lowerSheafificationObj J hs P ⟶ Q) :
+    lowerHomEquiv J hs P Q' (f ≫ g) = lowerHomEquiv J hs P Q f ≫ g.hom := by
+  apply ((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).map_injective
+  change
+    ((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv
+      (((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv.symm _) =
+      ((Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{u + 1, u}).map
+        (lowerHomEquiv J hs P Q f ≫ g.hom)
+  rw [Equiv.apply_symm_apply, Functor.map_comp]
+  change _ =
+    ((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv
+      (((Functor.FullyFaithful.ofFullyFaithful uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv.symm _) ≫ _
+  rw [Equiv.apply_symm_apply]
+  change
+    (sheafificationAdjunction J (Type (u + 1))).homEquiv _ _
+      ((lowerLiftIso J hs P).inv ≫
+        (sheafCompose J uliftFunctor.{u + 1, u}).map (f ≫ g) ≫ 𝟙 _) =
+    (sheafificationAdjunction J (Type (u + 1))).homEquiv _ _
+      ((lowerLiftIso J hs P).inv ≫
+        (sheafCompose J uliftFunctor.{u + 1, u}).map f ≫ 𝟙 _) ≫ _
+  simp only [Category.comp_id, Functor.map_comp, ← Category.assoc]
+  exact (sheafificationAdjunction J (Type (u + 1))).homEquiv_naturality_right _ _
+
+/-- Functorial lowering, constructed from the explicit Hom equivalences. -/
+def lowerSheafification : (Cᵒᵖ ⥤ (Type u)) ⥤ Sheaf J (Type u) :=
+  Adjunction.leftAdjointOfEquiv (G := sheafToPresheaf J (Type u))
+    (lowerHomEquiv J hs) (lowerHomEquiv_comp J hs)
+
+/-- The explicit lowered adjunction. -/
+def lowerSheafificationAdjunction :
+    lowerSheafification J hs ⊣ sheafToPresheaf J (Type u) :=
+  Adjunction.adjunctionOfEquivLeft (G := sheafToPresheaf J (Type u))
+    (lowerHomEquiv J hs) (lowerHomEquiv_comp J hs)
+
+/-- The canonical unit into the certified-small sheafification. -/
+def lowerSheafificationUnit (P : Cᵒᵖ ⥤ (Type u)) :
+    P ⟶ (lowerSheafificationObj J hs P).obj :=
+  lowerHomEquiv J hs P _ (𝟙 _)
+
+@[simp]
+theorem lowerSheafification_obj (P : Cᵒᵖ ⥤ (Type u)) :
+    (lowerSheafification J hs).obj P = lowerSheafificationObj J hs P := rfl
+
+@[simp]
+theorem lowerSheafification_map {P Q : Cᵒᵖ ⥤ (Type u)} (f : P ⟶ Q) :
+    (lowerSheafification J hs).map f =
+      (lowerHomEquiv J hs P _).symm (f ≫ lowerSheafificationUnit J hs Q) := rfl
+
+@[simp]
+theorem lowerSheafificationAdjunction_unit_app (P : Cᵒᵖ ⥤ (Type u)) :
+    (lowerSheafificationAdjunction J hs).unit.app P = lowerSheafificationUnit J hs P := rfl
+
+@[reassoc]
+theorem lowerSheafificationUnit_naturality {P Q : Cᵒᵖ ⥤ (Type u)} (f : P ⟶ Q) :
+    f ≫ lowerSheafificationUnit J hs Q = lowerSheafificationUnit J hs P ≫
+      ((lowerSheafification J hs).map f).hom :=
+  (lowerSheafificationAdjunction J hs).unit.naturality f
+
+/-- The Hom equivalence is composition with the specified unit. -/
+theorem lowerHomEquiv_eq_unit_comp (P : Cᵒᵖ ⥤ (Type u))
+    (Q : Sheaf J (Type u)) (f : lowerSheafificationObj J hs P ⟶ Q) :
+    lowerHomEquiv J hs P Q f = lowerSheafificationUnit J hs P ≫ f.hom := by
+  simpa only [Category.id_comp, lowerSheafificationUnit] using
+    (lowerHomEquiv_comp J hs P (lowerSheafificationObj J hs P) Q f (𝟙 _))
+
+set_option backward.isDefEq.respectTransparency false in
+@[simp]
+theorem lowerSheafificationAdjunction_homEquiv (P : Cᵒᵖ ⥤ (Type u))
+    (Q : Sheaf J (Type u)) :
+    (lowerSheafificationAdjunction J hs).homEquiv P Q = lowerHomEquiv J hs P Q := by
+  apply Equiv.ext
+  intro f
+  rw [Adjunction.homEquiv_unit, lowerSheafificationAdjunction_unit_app]
+  exact (lowerHomEquiv_eq_unit_comp J hs P Q f).symm
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Computing the unit after lifting gives the original upper unit. -/
+@[reassoc]
+theorem lowerSheafificationUnit_lift (P : Cᵒᵖ ⥤ (Type u)) :
+    Functor.whiskerRight (lowerSheafificationUnit J hs P)
+      uliftFunctor.{u + 1, u} ≫ (lowerLiftIso J hs P).hom.hom =
+        toSheafify J (P ⋙ uliftFunctor.{u + 1, u}) := by
+  have he : Functor.whiskerRight (lowerSheafificationUnit J hs P)
+      uliftFunctor.{u + 1, u} =
+      (sheafificationAdjunction J (Type (u + 1))).homEquiv _ _
+        ((lowerLiftIso J hs P).inv) := by
+    dsimp [lowerSheafificationUnit, lowerHomEquiv]
+    simp only [Functor.FullyFaithful.homEquiv_apply, Iso.homCongr_apply,
+      Iso.refl_hom, Category.comp_id]
+    change ((Functor.FullyFaithful.ofFullyFaithful
+      uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv
+      (((Functor.FullyFaithful.ofFullyFaithful
+        uliftFunctor.{u + 1, u}).whiskeringRight Cᵒᵖ).homEquiv.symm _) = _
+    exact Equiv.apply_symm_apply _ _
+  rw [he, Adjunction.homEquiv_unit]
+  change (_ ≫ (lowerLiftIso J hs P).inv.hom) ≫ (lowerLiftIso J hs P).hom.hom = _
+  simp
+
+include hs in
+/-- A proved pointwise size bound lowers the sheafification adjunction itself;
+the certificate is constructed from the explicit objects and hom equivalences. -/
+theorem lowerHasWeakSheafify : HasWeakSheafify J (Type u) :=
+  (lowerSheafificationAdjunction J hs).isRightAdjoint
+
+/-- Comparison with any standard selected sheafification uses uniqueness of
+left adjoints, rather than an arbitrary comparison isomorphism. -/
+def lowerSheafificationIso [HasWeakSheafify J (Type u)] :
+    lowerSheafification J hs ≅ presheafToSheaf J (Type u) :=
+  (lowerSheafificationAdjunction J hs).leftAdjointUniq
+    (sheafificationAdjunction J (Type u))
+
+/-- The comparison identifies the two specified units. -/
+@[reassoc]
+theorem lowerSheafificationUnit_compare [HasWeakSheafify J (Type u)]
+    (P : Cᵒᵖ ⥤ (Type u)) :
+    lowerSheafificationUnit J hs P ≫ ((lowerSheafificationIso J hs).hom.app P).hom =
+      toSheafify J P :=
+  (lowerSheafificationAdjunction J hs).unit_leftAdjointUniq_hom_app
+    (sheafificationAdjunction J (Type u)) P
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The objectwise lift comparison is natural for the explicit functor action. -/
+def lowerSheafificationLiftIso :
+    lowerSheafification J hs ⋙ sheafCompose J uliftFunctor.{u + 1, u} ≅
+      (Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{u + 1, u} ⋙
+        presheafToSheaf J (Type (u + 1)) :=
+  NatIso.ofComponents (lowerLiftIso J hs) (by
+    intro P Q f
+    apply (sheafToPresheaf J (Type (u + 1))).map_injective
+    apply (cancel_epi (lowerLiftIso J hs P).inv.hom).mp
+    apply sheafify_hom_ext J _ _ ((presheafToSheaf J (Type (u + 1))).obj
+      (Q ⋙ uliftFunctor.{u + 1, u})).property
+    change toSheafify J _ ≫ ((lowerLiftIso J hs P).inv.hom ≫
+      Functor.whiskerRight ((lowerSheafification J hs).map f).hom
+        uliftFunctor.{u + 1, u} ≫ (lowerLiftIso J hs Q).hom.hom) =
+      toSheafify J _ ≫ ((lowerLiftIso J hs P).inv.hom ≫
+        (lowerLiftIso J hs P).hom.hom ≫ sheafifyMap J
+          (Functor.whiskerRight f uliftFunctor.{u + 1, u}))
+    rw [← lowerSheafificationUnit_lift J hs P]
+    simp only [Category.assoc, ObjectProperty.isoHom_inv_id_hom_assoc]
+    rw [← Category.assoc, ← Functor.whiskerRight_comp,
+      ← lowerSheafificationUnit_naturality, Functor.whiskerRight_comp, Category.assoc,
+      lowerSheafificationUnit_lift, ← Category.assoc, lowerSheafificationUnit_lift]
+    exact toSheafify_naturality J (Functor.whiskerRight f
+      uliftFunctor.{u + 1, u}))
+
+open CategoryTheory.Limits in
+/-- Finite limits descend through the fully faithful lift of sheaves. -/
+theorem lowerSheafification_preservesFiniteLimits [HasSheafify J (Type (u + 1))] :
+    PreservesFiniteLimits (lowerSheafification J hs) := by
+  haveI := comp_preservesFiniteLimits
+    ((Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{u + 1, u})
+    (presheafToSheaf J (Type (u + 1)))
+  haveI : PreservesFiniteLimits (lowerSheafification J hs ⋙
+      sheafCompose J uliftFunctor.{u + 1, u}) :=
+    preservesFiniteLimits_of_natIso (lowerSheafificationLiftIso J hs).symm
+  exact preservesFiniteLimits_of_reflects_of_preserves (lowerSheafification J hs)
+    (sheafCompose J uliftFunctor.{u + 1, u})
+
+include hs in
+/-- Strong sheafification in the prescribed universe, under the pointwise size bound. -/
+theorem lowerHasSheafify [HasSheafify J (Type (u + 1))] :
+    HasSheafify J (Type u) := by
+  letI := lowerSheafification_preservesFiniteLimits J hs
+  exact HasSheafify.mk' J (Type u) (lowerSheafificationAdjunction J hs)
+
+end AlgebraicGeometry.GroupoidsOver.Sheafification.Types
 end

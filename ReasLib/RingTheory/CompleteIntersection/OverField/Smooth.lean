@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
@@ -35,13 +29,20 @@ variable {S : Type v} [CommRing S] [Algebra k S]
 complete intersection. -/
 @[stacks 00T5 "smooth algebra over a field is local complete intersection"]
 theorem isLocalCompleteIntersection (hS : Smooth k S) :
-    IsLocalCompleteIntersection k S := sorry
+    IsLocalCompleteIntersection k S := by
+  letI := hS
+  obtain ⟨s, hs, hstd⟩ := Smooth.exists_span_eq_top_isStandardSmooth k S
+  obtain ⟨t, hts, ht⟩ := (Ideal.span_eq_top_iff_finite s).mp hs
+  refine IsLocalCompleteIntersection.of_basicOpen_cover ⟨t, ht, ?_⟩
+  intro g hg
+  exact (hstd g (hts hg)).isRelativeGlobalCompleteIntersection.isGlobalCompleteIntersection
 
 /-- Smoothness over a field supplies the canonical local complete-intersection
 instance. -/
 @[stacks 00T5 "smooth algebra over a field is local complete intersection"]
 instance instIsLocalCompleteIntersection [Smooth k S] :
-    IsLocalCompleteIntersection k S := sorry
+    IsLocalCompleteIntersection k S :=
+  isLocalCompleteIntersection inferInstance
 
 end Smooth
 

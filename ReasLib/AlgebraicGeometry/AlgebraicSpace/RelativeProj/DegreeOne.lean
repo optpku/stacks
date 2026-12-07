@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.Twist
@@ -33,6 +27,20 @@ theorem exists_natIso_of_generatedByDegreeOne
     ∃ e : P.space.functorOfPoints ≅ F₁.toFunctor,
       e.hom ≫ F₁.baseMap = P.π :=
   sorry
+
+/-- Stacks 085D applies directly to the relative Proj object constructed in 084C.
+No independent twist presentation or comparison is an extra hypothesis. -/
+theorem toAlgebraicSpace_exists_natIso_of_generatedByDegreeOne
+    {S : Scheme.{u}} (X : AlgebraicSpace S)
+    (𝒜 : GradedAlgebraSheaf.{u + 1, u} (commStructureSheafLift X))
+    (hgenerated : GeneratedByDegreeOne 𝒜) (deg : DegreePieces 𝒜)
+    (F : ProjFunctor X 𝒜) (hF : F.IsAssociatedToQuadruples deg)
+    (F₁ : DegreeOneFunctor X 𝒜) (hF₁ : F₁.IsAssociatedToTriples deg) :
+    ∃ e : (toAlgebraicSpace F hF).functorOfPoints ≅ F₁.toFunctor,
+      e.hom ≫ F₁.baseMap = toAlgebraicSpace_hom F hF := by
+  letI := F.algebra_isCommutative
+  exact exists_natIso_of_generatedByDegreeOne X 𝒜 F.algebra_isQuasicoherent hgenerated
+    deg F₁ hF₁ (Twist.ofFunctor F hF)
 
 /-- The canonical degree-one map on relative Proj is an epimorphism when the algebra is generated in degree one. -/
 theorem canonicalMap_epi_of_generatedByDegreeOne

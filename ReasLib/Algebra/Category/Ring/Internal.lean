@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Ring
@@ -54,21 +48,157 @@ noncomputable abbrev mapRingMul (R : RingObjCat C) :
 
 /-- The image additive law remains commutative. -/
 theorem mapRing_isCommAddMonObj (R : RingObjCat C) :
-    @IsCommAddMonObj D _ _ _ (F.obj R.X) (mapRingAddGrpObj F R).toAddMonObj := sorry
+    @IsCommAddMonObj D _ _ _ (F.obj R.X) (mapRingAddGrpObj F R).toAddMonObj := by
+  constructor
+  change (β_ (F.obj R.X) (F.obj R.X)).hom ≫
+      (LaxMonoidal.μ F R.X R.X ≫ F.map σ) = LaxMonoidal.μ F R.X R.X ≫ F.map σ
+  rw [← Functor.LaxBraided.braided_assoc, ← Functor.map_comp,
+    IsCommAddMonObj.add_comm]
 
 /-- A braided monoidal functor preserves the left distributivity law of an internal ring. -/
 theorem mapRing_mul_add (R : RingObjCat C) :
     F.obj R.X ◁ mapRingAdd F R ≫ mapRingMul F R =
       lift ((F.obj R.X ◁ fst _ _) ≫ mapRingMul F R)
           ((F.obj R.X ◁ snd _ _) ≫ mapRingMul F R) ≫
-        mapRingAdd F R := sorry
+        mapRingAdd F R := by
+  change F.obj R.X ◁ (LaxMonoidal.μ F R.X R.X ≫ F.map σ) ≫
+      (LaxMonoidal.μ F R.X R.X ≫ F.map μ) =
+    lift ((F.obj R.X ◁ fst _ _) ≫ (LaxMonoidal.μ F R.X R.X ≫ F.map μ))
+      ((F.obj R.X ◁ snd _ _) ≫ (LaxMonoidal.μ F R.X R.X ≫ F.map μ)) ≫
+        (LaxMonoidal.μ F R.X R.X ≫ F.map σ)
+  let q := OplaxMonoidal.δ F R.X (R.X ⊗ R.X) ≫
+    (F.obj R.X ◁ OplaxMonoidal.δ F R.X R.X)
+  haveI : IsIso q := by
+    dsimp [q]
+    infer_instance
+  apply (cancel_epi q).1
+  have hsplit := MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+    (LaxMonoidal.μ F R.X R.X) (F.map σ)
+  rw [hsplit]
+  dsimp [q]
+  simp only [Category.assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  have hf :
+      OplaxMonoidal.δ F R.X (R.X ⊗ R.X) ≫
+          (F.obj R.X ◁ OplaxMonoidal.δ F R.X R.X) ≫
+            (F.obj R.X ◁ fst (F.obj R.X) (F.obj R.X)) ≫
+              LaxMonoidal.μ F R.X R.X ≫ F.map μ =
+        F.map ((R.X ◁ fst R.X R.X) ≫ μ) := by
+    have hw := (MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+      (OplaxMonoidal.δ F R.X R.X) (fst (F.obj R.X) (F.obj R.X))).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X R.X ≫ F.map μ) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F R.X (R.X ⊗ R.X) ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_fst]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerLeft]
+    simp only [Category.assoc]
+  have hs :
+      OplaxMonoidal.δ F R.X (R.X ⊗ R.X) ≫
+          (F.obj R.X ◁ OplaxMonoidal.δ F R.X R.X) ≫
+            (F.obj R.X ◁ snd (F.obj R.X) (F.obj R.X)) ≫
+              LaxMonoidal.μ F R.X R.X ≫ F.map μ =
+        F.map ((R.X ◁ snd R.X R.X) ≫ μ) := by
+    have hw := (MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+      (OplaxMonoidal.δ F R.X R.X) (snd (F.obj R.X) (F.obj R.X))).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X R.X ≫ F.map μ) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F R.X (R.X ⊗ R.X) ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_snd]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerLeft]
+    simp only [Category.assoc]
+  rw [hf, hs]
+  rw [Functor.Monoidal.lift_μ_assoc]
+  simp only [Category.assoc, Functor.Monoidal.whiskerLeft_δ_μ_assoc]
+  have hleft := congrArg (fun t => t ≫ F.map μ)
+    (Functor.Monoidal.map_whiskerLeft F R.X σ).symm
+  simp only [Category.assoc] at hleft
+  rw [hleft]
+  have h := congrArg F.map R.ringObj.mul_add
+  simpa only [q, Category.assoc, MonoidalCategory.whiskerLeft_comp,
+    MonoidalCategory.whiskerLeft_comp_assoc, Functor.map_comp,
+    ← Functor.Monoidal.map_whiskerLeft, Functor.Monoidal.lift_μ,
+    Functor.Monoidal.whiskerLeft_δ_μ, Functor.Monoidal.whiskerLeft_δ_μ_assoc,
+    CartesianMonoidalCategory.comp_lift, Functor.OplaxMonoidal.δ_fst,
+    Functor.OplaxMonoidal.δ_snd] using h
 
 /-- A braided monoidal functor preserves the right distributivity law of an internal ring. -/
 theorem mapRing_add_mul (R : RingObjCat C) :
     mapRingAdd F R ▷ F.obj R.X ≫ mapRingMul F R =
       lift (fst _ _ ▷ F.obj R.X ≫ mapRingMul F R)
           (snd _ _ ▷ F.obj R.X ≫ mapRingMul F R) ≫
-        mapRingAdd F R := sorry
+        mapRingAdd F R := by
+  change (LaxMonoidal.μ F R.X R.X ≫ F.map σ) ▷ F.obj R.X ≫
+      (LaxMonoidal.μ F R.X R.X ≫ F.map μ) =
+    lift (fst (F.obj R.X) (F.obj R.X) ▷ F.obj R.X ≫
+        (LaxMonoidal.μ F R.X R.X ≫ F.map μ))
+      (snd (F.obj R.X) (F.obj R.X) ▷ F.obj R.X ≫
+        (LaxMonoidal.μ F R.X R.X ≫ F.map μ)) ≫
+      (LaxMonoidal.μ F R.X R.X ≫ F.map σ)
+  let q := OplaxMonoidal.δ F (R.X ⊗ R.X) R.X ≫
+    (OplaxMonoidal.δ F R.X R.X ▷ F.obj R.X)
+  haveI : IsIso q := by
+    dsimp [q]
+    infer_instance
+  apply (cancel_epi q).1
+  have hsplit := MonoidalCategory.comp_whiskerRight
+    (LaxMonoidal.μ F R.X R.X) (F.map σ) (F.obj R.X)
+  rw [hsplit]
+  dsimp [q]
+  simp only [Category.assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  have hf :
+      OplaxMonoidal.δ F (R.X ⊗ R.X) R.X ≫
+          (OplaxMonoidal.δ F R.X R.X ▷ F.obj R.X) ≫
+            (fst (F.obj R.X) (F.obj R.X) ▷ F.obj R.X) ≫
+              LaxMonoidal.μ F R.X R.X ≫ F.map μ =
+        F.map ((fst R.X R.X ▷ R.X) ≫ μ) := by
+    have hw := (MonoidalCategory.comp_whiskerRight
+      (OplaxMonoidal.δ F R.X R.X) (fst (F.obj R.X) (F.obj R.X))
+      (F.obj R.X)).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X R.X ≫ F.map μ) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F (R.X ⊗ R.X) R.X ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_fst]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerRight]
+    simp only [Category.assoc]
+  have hs :
+      OplaxMonoidal.δ F (R.X ⊗ R.X) R.X ≫
+          (OplaxMonoidal.δ F R.X R.X ▷ F.obj R.X) ≫
+            (snd (F.obj R.X) (F.obj R.X) ▷ F.obj R.X) ≫
+              LaxMonoidal.μ F R.X R.X ≫ F.map μ =
+        F.map ((snd R.X R.X ▷ R.X) ≫ μ) := by
+    have hw := (MonoidalCategory.comp_whiskerRight
+      (OplaxMonoidal.δ F R.X R.X) (snd (F.obj R.X) (F.obj R.X))
+      (F.obj R.X)).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X R.X ≫ F.map μ) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F (R.X ⊗ R.X) R.X ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_snd]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerRight]
+    simp only [Category.assoc]
+  rw [hf, hs]
+  rw [Functor.Monoidal.lift_μ_assoc]
+  simp only [Category.assoc, Functor.Monoidal.whiskerRight_δ_μ_assoc]
+  have hright := congrArg (fun t => t ≫ F.map μ)
+    (Functor.Monoidal.map_whiskerRight F σ R.X).symm
+  simp only [Category.assoc] at hright
+  rw [hright]
+  have h := congrArg F.map R.ringObj.add_mul
+  simpa only [q, Category.assoc, MonoidalCategory.comp_whiskerRight,
+    MonoidalCategory.comp_whiskerRight_assoc, Functor.map_comp,
+    Functor.Monoidal.lift_μ, Functor.Monoidal.whiskerRight_δ_μ,
+    Functor.Monoidal.whiskerRight_δ_μ_assoc, CartesianMonoidalCategory.comp_lift,
+    Functor.OplaxMonoidal.δ_fst, Functor.OplaxMonoidal.δ_snd] using h
 
 /-- The internal ring structure carried by the image of an internal ring under a braided
 monoidal functor. -/
@@ -85,7 +215,12 @@ rings. -/
 theorem mapRing_isRingHom {R S : RingObjCat C} (f : R ⟶ S) :
     @IsRingHom D _ _ (F.obj R.X) (F.obj S.X)
       (mapRingAddGrpObj F R).toAddMonObj (mapRingAddGrpObj F S).toAddMonObj
-      (mapRingMonObj F R) (mapRingMonObj F S) (F.map f.hom) := sorry
+      (mapRingMonObj F R) (mapRingMonObj F S) (F.map f.hom) := by
+  exact {
+    zero_hom := IsAddMonHom.zero_hom (F.map f.hom)
+    add_hom := IsAddMonHom.add_hom (F.map f.hom)
+    one_hom := IsMonHom.one_hom (F.map f.hom)
+    mul_hom := IsMonHom.mul_hom (F.map f.hom) }
 
 /-- The internal ring object obtained by applying a braided monoidal functor. -/
 noncomputable def mapRingObject (R : RingObjCat C) : RingObjCat D where
@@ -100,11 +235,17 @@ noncomputable def mapRingMap {R S : RingObjCat C} (f : R ⟶ S) :
 
 /-- Mapping internal rings preserves identity morphisms. -/
 theorem mapRing_map_id (R : RingObjCat C) :
-    mapRingMap F (𝟙 R) = 𝟙 (mapRingObject F R) := sorry
+    mapRingMap F (𝟙 R) = 𝟙 (mapRingObject F R) := by
+  ext
+  change F.map (𝟙 R.X) = 𝟙 (F.obj R.X)
+  simp
 
 /-- Mapping internal rings preserves composition of morphisms. -/
 theorem mapRing_map_comp {R S T : RingObjCat C} (f : R ⟶ S) (g : S ⟶ T) :
-    mapRingMap F (f ≫ g) = mapRingMap F f ≫ mapRingMap F g := sorry
+    mapRingMap F (f ≫ g) = mapRingMap F f ≫ mapRingMap F g := by
+  ext
+  change F.map (f.hom ≫ g.hom) = F.map f.hom ≫ F.map g.hom
+  simp
 
 /-- The functor on internal rings induced by a braided monoidal functor. -/
 noncomputable def mapRing : RingObjCat C ⥤ RingObjCat D where
@@ -128,7 +269,20 @@ internal-ring operations. -/
 theorem natAppIsRingHom (α : F ⟶ G) (R : RingObjCat C) :
     @IsRingHom D _ _ (F.obj R.X) (G.obj R.X)
       (mapRingAddGrpObj F R).toAddMonObj (mapRingAddGrpObj G R).toAddMonObj
-      (mapRingMonObj F R) (mapRingMonObj G R) (α.app R.X) := sorry
+      (mapRingMonObj F R) (mapRingMonObj G R) (α.app R.X) := by
+  letI := NatTrans.IsMonoidal.of_cartesianMonoidalCategory F G α
+  let hA := (Functor.mapAddGrpNatTrans α).app (AddGrp.mk R.X)
+  let hM := (Functor.mapMonNatTrans α).app (Mon.mk R.X)
+  have ha : @IsAddMonHom D _ _ (F.obj R.X) (G.obj R.X)
+      (mapRingAddGrpObj F R).toAddMonObj (mapRingAddGrpObj G R).toAddMonObj
+      (α.app R.X) := by
+    change IsAddMonHom hA.hom.hom
+    exact hA.hom.isAddMonHom_hom
+  have hm : @IsMonHom D _ _ (F.obj R.X) (G.obj R.X)
+      (mapRingMonObj F R) (mapRingMonObj G R) (α.app R.X) := by
+    change IsMonHom hM.hom
+    exact hM.isMonHom_hom
+  exact { toIsAddMonHom := ha, toIsMonHom := hm }
 
 /-- The component on an internal ring of the lift of a monoidal natural transformation. -/
 noncomputable def natApp (α : F ⟶ G) (R : RingObjCat C) :
@@ -138,7 +292,10 @@ noncomputable def natApp (α : F ⟶ G) (R : RingObjCat C) :
 
 /-- The lifted components of a natural transformation are natural on internal rings. -/
 theorem natNaturality (α : F ⟶ G) {R S : RingObjCat C} (f : R ⟶ S) :
-    (mapRing F).map f ≫ natApp α S = natApp α R ≫ (mapRing G).map f := sorry
+    (mapRing F).map f ≫ natApp α S = natApp α R ≫ (mapRing G).map f := by
+  ext
+  change F.map f.hom ≫ α.app S.X = α.app R.X ≫ G.map f.hom
+  exact α.naturality f.hom
 
 end MapRing
 
@@ -155,12 +312,18 @@ variable {F G : C ⥤ D} [F.Braided] [G.Braided]
 /-- The lifted natural transformations associated to the two directions of a natural
 isomorphism compose to the identity on its source. -/
 theorem natIsoHomInvId (e : F ≅ G) :
-    mapRingNatTrans e.hom ≫ mapRingNatTrans e.inv = 𝟙 (mapRing F) := sorry
+    mapRingNatTrans e.hom ≫ mapRingNatTrans e.inv = 𝟙 (mapRing F) := by
+  ext R
+  change e.hom.app R.X ≫ e.inv.app R.X = 𝟙 (F.obj R.X)
+  exact e.hom_inv_id_app R.X
 
 /-- The lifted natural transformations associated to the two directions of a natural
 isomorphism compose to the identity on its target. -/
 theorem natIsoInvHomId (e : F ≅ G) :
-    mapRingNatTrans e.inv ≫ mapRingNatTrans e.hom = 𝟙 (mapRing G) := sorry
+    mapRingNatTrans e.inv ≫ mapRingNatTrans e.hom = 𝟙 (mapRing G) := by
+  ext R
+  change e.inv.app R.X ≫ e.hom.app R.X = 𝟙 (G.obj R.X)
+  exact e.inv_hom_id_app R.X
 
 end MapRing
 
@@ -183,7 +346,93 @@ theorem homIsRingHom {R : RingObjCat C} {S : RingObjCat D}
     @IsRingHom C _ _ R.X (G.obj S.X)
       R.ringObj.toAddGrpObj.toAddMonObj (mapRingAddGrpObj G S).toAddMonObj
       R.ringObj.toMonObj (mapRingMonObj G S)
-      (adj.homEquiv R.X S.X h.hom) := sorry
+      (adj.homEquiv R.X S.X h.hom) := by
+  let idInv' : R ⟶ mapRingObject (𝟭 C) R := {
+    hom := 𝟙 R.X
+    isRingHom := (show @IsRingHom C _ _ R.X ((𝟭 C).obj R.X)
+        R.ringObj.toAddGrpObj.toAddMonObj (mapRingAddGrpObj (𝟭 C) R).toAddMonObj
+        R.ringObj.toMonObj (mapRingMonObj (𝟭 C) R) (𝟙 R.X) from by
+      exact {
+        zero_hom := by
+          have hz :
+              @AddMonObj.zero C _ _ ((𝟭 C).obj R.X)
+                  (mapRingAddGrpObj (𝟭 C) R).toAddMonObj =
+                𝟙 (𝟙_ C) ≫
+                  @AddMonObj.zero C _ _ R.X R.ringObj.toAddGrpObj.toAddMonObj := by
+            exact Functor.mapAddGrp_id_zero (⟨R.X⟩ : AddGrp C)
+          conv_rhs => rw [hz]
+          simp
+        add_hom := by
+          have ha :
+              @AddMonObj.add C _ _ ((𝟭 C).obj R.X)
+                  (mapRingAddGrpObj (𝟭 C) R).toAddMonObj =
+                𝟙 (R.X ⊗ R.X) ≫
+                  @AddMonObj.add C _ _ R.X R.ringObj.toAddGrpObj.toAddMonObj := by
+            exact Functor.mapAddGrp_id_add (⟨R.X⟩ : AddGrp C)
+          conv_rhs => rw [ha]
+          simp
+        one_hom := by
+          have ho :
+              @MonObj.one C _ _ ((𝟭 C).obj R.X)
+                  (mapRingMonObj (𝟭 C) R) =
+                𝟙 (𝟙_ C) ≫ @MonObj.one C _ _ R.X R.ringObj.toMonObj := by
+            exact Functor.id_mapMon_one (⟨R.X⟩ : Mon C)
+          conv_rhs => rw [ho]
+          simp
+        mul_hom := by
+          have hm :
+              @MonObj.mul C _ _ ((𝟭 C).obj R.X)
+                  (mapRingMonObj (𝟭 C) R) =
+                𝟙 (R.X ⊗ R.X) ≫
+                  @MonObj.mul C _ _ R.X R.ringObj.toMonObj := by
+            exact Functor.id_mapMon_mul (⟨R.X⟩ : Mon C)
+          conv_rhs => rw [hm]
+          simp }) }
+  let unit' : mapRingObject (𝟭 C) R ⟶ mapRingObject (F ⋙ G) R := {
+    hom := adj.unit.app R.X
+    isRingHom := MapRing.natAppIsRingHom adj.unit R }
+  let comp' : mapRingObject (F ⋙ G) R ⟶ mapRingObject G (mapRingObject F R) := {
+    hom := 𝟙 (G.obj (F.obj R.X))
+    isRingHom := by
+      exact {
+        zero_hom := by
+          change (Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+            Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        add_hom := by
+          change (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+            (𝟙 _ ⊗ₘ 𝟙 _) ≫
+              (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _))
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+            MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        one_hom := by
+          change (Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+            Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        mul_hom := by
+          change (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+            (𝟙 _ ⊗ₘ 𝟙 _) ≫
+              (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _))
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+            MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl } }
+  let H : R ⟶ mapRingObject G S := idInv' ≫ unit' ≫ comp' ≫ mapRingMap G h
+  have hh := H.isRingHom
+  have heq : H.hom = adj.homEquiv R.X S.X h.hom := by
+    change 𝟙 ((𝟭 C).obj R.X) ≫ adj.unit.app R.X ≫
+      𝟙 ((F ⋙ G).obj R.X) ≫ G.map h.hom = _
+    rw [← Category.assoc, Category.id_comp, ← Category.assoc, Category.comp_id]
+    simp only [Adjunction.homEquiv_unit]
+    rfl
+  rw [← heq]
+  exact hh
 
 /-- Apply the underlying adjunction to an internal-ring morphism. -/
 noncomputable def hom {R : RingObjCat C} {S : RingObjCat D}
@@ -197,7 +446,75 @@ theorem invIsRingHom {R : RingObjCat C} {S : RingObjCat D}
     @IsRingHom D _ _ (F.obj R.X) S.X
       (mapRingAddGrpObj F R).toAddMonObj S.ringObj.toAddGrpObj.toAddMonObj
       (mapRingMonObj F R) S.ringObj.toMonObj
-      ((adj.homEquiv R.X S.X).symm h.hom) := sorry
+      ((adj.homEquiv R.X S.X).symm h.hom) := by
+  let mapF' : mapRingObject F R ⟶ mapRingObject F (mapRingObject G S) := {
+    hom := F.map h.hom
+    isRingHom := mapRing_isRingHom F h }
+  let compInv' : mapRingObject F (mapRingObject G S) ⟶ mapRingObject (G ⋙ F) S := {
+    hom := 𝟙 (F.obj (G.obj S.X))
+    isRingHom := by
+      exact {
+        zero_hom := by
+          change (Functor.LaxMonoidal.ε F ≫ F.map (Functor.LaxMonoidal.ε G ≫ G.map _)) ≫ 𝟙 _ =
+            Functor.LaxMonoidal.ε (G ⋙ F) ≫ (G ⋙ F).map _
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        add_hom := by
+          change (Functor.LaxMonoidal.μ F _ _ ≫ F.map (Functor.LaxMonoidal.μ G _ _ ≫ G.map _)) ≫ 𝟙 _ =
+            (𝟙 _ ⊗ₘ 𝟙 _) ≫
+              (Functor.LaxMonoidal.μ (G ⋙ F) _ _ ≫ (G ⋙ F).map _)
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+            MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        one_hom := by
+          change (Functor.LaxMonoidal.ε F ≫ F.map (Functor.LaxMonoidal.ε G ≫ G.map _)) ≫ 𝟙 _ =
+            Functor.LaxMonoidal.ε (G ⋙ F) ≫ (G ⋙ F).map _
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl
+        mul_hom := by
+          change (Functor.LaxMonoidal.μ F _ _ ≫ F.map (Functor.LaxMonoidal.μ G _ _ ≫ G.map _)) ≫ 𝟙 _ =
+            (𝟙 _ ⊗ₘ 𝟙 _) ≫
+              (Functor.LaxMonoidal.μ (G ⋙ F) _ _ ≫ (G ⋙ F).map _)
+          rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+            MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+          simp only [Functor.map_comp, Category.assoc]
+          rfl } }
+  let counit' : mapRingObject (G ⋙ F) S ⟶ mapRingObject (𝟭 D) S := {
+    hom := adj.counit.app S.X
+    isRingHom := MapRing.natAppIsRingHom adj.counit S }
+  let idHom' : mapRingObject (𝟭 D) S ⟶ S := {
+    hom := 𝟙 S.X
+    isRingHom := by
+      exact {
+        zero_hom := by
+          change (𝟙 (𝟙_ D) ≫ ζ[S.X]) ≫ 𝟙 S.X = ζ[S.X]
+          simp
+        add_hom := by
+          change (𝟙 (S.X ⊗ S.X) ≫ σ[S.X]) ≫ 𝟙 S.X =
+            (𝟙 S.X ⊗ₘ 𝟙 S.X) ≫ σ[S.X]
+          simp
+        one_hom := by
+          change (𝟙 (𝟙_ D) ≫ η[S.X]) ≫ 𝟙 S.X = η[S.X]
+          simp
+        mul_hom := by
+          change (𝟙 (S.X ⊗ S.X) ≫ μ[S.X]) ≫ 𝟙 S.X =
+            (𝟙 S.X ⊗ₘ 𝟙 S.X) ≫ μ[S.X]
+          simp } }
+  let H : mapRingObject F R ⟶ S := mapF' ≫ compInv' ≫ counit' ≫ idHom'
+  have hh := H.isRingHom
+  have heq : H.hom = (adj.homEquiv R.X S.X).symm h.hom := by
+    change F.map h.hom ≫ 𝟙 (F.obj (mapRingObject G S).X) ≫
+      adj.counit.app S.X ≫ 𝟙 ((𝟭 D).obj S.X) = _
+    rw [← Category.assoc]
+    rw [Category.comp_id]
+    rw [Category.comp_id]
+    simp only [Adjunction.homEquiv_counit]
+    rfl
+  rw [← heq]
+  exact hh
 
 /-- Apply the inverse underlying adjunction to an internal-ring morphism. -/
 noncomputable def inv {R : RingObjCat C} {S : RingObjCat D}
@@ -207,12 +524,18 @@ noncomputable def inv {R : RingObjCat C} {S : RingObjCat D}
 
 /-- Taking an adjunct and then its inverse recovers the original internal-ring morphism. -/
 theorem leftInv {R : RingObjCat C} {S : RingObjCat D}
-    (h : mapRingObject F R ⟶ S) : inv adj (hom adj h) = h := sorry
+    (h : mapRingObject F R ⟶ S) : inv adj (hom adj h) = h := by
+  apply RingObjCat.hom_ext
+  change (adj.homEquiv R.X S.X).symm ((adj.homEquiv R.X S.X) h.hom) = h.hom
+  exact (adj.homEquiv R.X S.X).symm_apply_apply h.hom
 
 /-- Taking an inverse adjunct and then its adjunct recovers the original internal-ring
 morphism. -/
 theorem rightInv {R : RingObjCat C} {S : RingObjCat D}
-    (h : R ⟶ mapRingObject G S) : hom adj (inv adj h) = h := sorry
+    (h : R ⟶ mapRingObject G S) : hom adj (inv adj h) = h := by
+  apply RingObjCat.hom_ext
+  change (adj.homEquiv R.X S.X) ((adj.homEquiv R.X S.X).symm h.hom) = h.hom
+  exact (adj.homEquiv R.X S.X).apply_symm_apply h.hom
 
 /-- The hom-set equivalence on internal rings induced by an adjunction of braided functors. -/
 noncomputable def homEquiv (R : RingObjCat C) (S : RingObjCat D) :
@@ -225,12 +548,20 @@ noncomputable def homEquiv (R : RingObjCat C) (S : RingObjCat D) :
 /-- The internal-ring hom-set equivalence is natural in its source. -/
 theorem naturalityLeftSymm {R' R : RingObjCat C} {S : RingObjCat D}
     (f : R' ⟶ R) (g : R ⟶ mapRingObject G S) :
-    inv adj (f ≫ g) = mapRingMap F f ≫ inv adj g := sorry
+    inv adj (f ≫ g) = mapRingMap F f ≫ inv adj g := by
+  apply RingObjCat.hom_ext
+  change (adj.homEquiv R'.X S.X).symm (f.hom ≫ g.hom) =
+    F.map f.hom ≫ (adj.homEquiv R.X S.X).symm g.hom
+  exact adj.homEquiv_naturality_left_symm f.hom g.hom
 
 /-- The internal-ring hom-set equivalence is natural in its target. -/
 theorem naturalityRight {R : RingObjCat C} {S S' : RingObjCat D}
     (f : mapRingObject F R ⟶ S) (g : S ⟶ S') :
-    hom adj (f ≫ g) = hom adj f ≫ mapRingMap G g := sorry
+    hom adj (f ≫ g) = hom adj f ≫ mapRingMap G g := by
+  apply RingObjCat.hom_ext
+  change (adj.homEquiv R.X S'.X) (f.hom ≫ g.hom) =
+    (adj.homEquiv R.X S.X) f.hom ≫ G.map g.hom
+  exact adj.homEquiv_naturality_right f.hom g.hom
 
 end MapRingAdjunction
 
@@ -249,7 +580,22 @@ identity functor. -/
 theorem idHomIsRingHom (R : RingObjCat C) :
     @IsRingHom C _ _ ((𝟭 C).obj R.X) R.X
       (mapRingAddGrpObj (𝟭 C) R).toAddMonObj R.ringObj.toAddGrpObj.toAddMonObj
-      (mapRingMonObj (𝟭 C) R) R.ringObj.toMonObj (𝟙 R.X) := sorry
+      (mapRingMonObj (𝟭 C) R) R.ringObj.toMonObj (𝟙 R.X) := by
+  exact {
+    zero_hom := by
+      change (𝟙 (𝟙_ C) ≫ ζ[R.X]) ≫ 𝟙 R.X = ζ[R.X]
+      simp
+    add_hom := by
+      change (𝟙 (R.X ⊗ R.X) ≫ σ[R.X]) ≫ 𝟙 R.X =
+        (𝟙 R.X ⊗ₘ 𝟙 R.X) ≫ σ[R.X]
+      simp
+    one_hom := by
+      change (𝟙 (𝟙_ C) ≫ η[R.X]) ≫ 𝟙 R.X = η[R.X]
+      simp
+    mul_hom := by
+      change (𝟙 (R.X ⊗ R.X) ≫ μ[R.X]) ≫ 𝟙 R.X =
+        (𝟙 R.X ⊗ₘ 𝟙 R.X) ≫ μ[R.X]
+      simp }
 
 /-- The forward component of the identity comparison for mapped internal rings. -/
 noncomputable def idHom (R : RingObjCat C) : mapRingObject (𝟭 C) R ⟶ R where
@@ -261,7 +607,43 @@ identity functor. -/
 theorem idInvIsRingHom (R : RingObjCat C) :
     @IsRingHom C _ _ R.X ((𝟭 C).obj R.X)
       R.ringObj.toAddGrpObj.toAddMonObj (mapRingAddGrpObj (𝟭 C) R).toAddMonObj
-      R.ringObj.toMonObj (mapRingMonObj (𝟭 C) R) (𝟙 R.X) := sorry
+      R.ringObj.toMonObj (mapRingMonObj (𝟭 C) R) (𝟙 R.X) := by
+  exact {
+    zero_hom := by
+      have hz :
+          @AddMonObj.zero C _ _ ((𝟭 C).obj R.X)
+              (mapRingAddGrpObj (𝟭 C) R).toAddMonObj =
+            𝟙 (𝟙_ C) ≫
+              @AddMonObj.zero C _ _ R.X R.ringObj.toAddGrpObj.toAddMonObj := by
+        exact Functor.mapAddGrp_id_zero (⟨R.X⟩ : AddGrp C)
+      conv_rhs => rw [hz]
+      simp
+    add_hom := by
+      have ha :
+          @AddMonObj.add C _ _ ((𝟭 C).obj R.X)
+              (mapRingAddGrpObj (𝟭 C) R).toAddMonObj =
+            𝟙 (R.X ⊗ R.X) ≫
+              @AddMonObj.add C _ _ R.X R.ringObj.toAddGrpObj.toAddMonObj := by
+        exact Functor.mapAddGrp_id_add (⟨R.X⟩ : AddGrp C)
+      conv_rhs => rw [ha]
+      simp
+    one_hom := by
+      have ho :
+          @MonObj.one C _ _ ((𝟭 C).obj R.X)
+              (mapRingMonObj (𝟭 C) R) =
+            𝟙 (𝟙_ C) ≫ @MonObj.one C _ _ R.X R.ringObj.toMonObj := by
+        exact Functor.id_mapMon_one (⟨R.X⟩ : Mon C)
+      conv_rhs => rw [ho]
+      simp
+    mul_hom := by
+      have hm :
+          @MonObj.mul C _ _ ((𝟭 C).obj R.X)
+              (mapRingMonObj (𝟭 C) R) =
+            𝟙 (R.X ⊗ R.X) ≫
+              @MonObj.mul C _ _ R.X R.ringObj.toMonObj := by
+        exact Functor.id_mapMon_mul (⟨R.X⟩ : Mon C)
+      conv_rhs => rw [hm]
+      simp }
 
 /-- The inverse component of the identity comparison for mapped internal rings. -/
 noncomputable def idInv (R : RingObjCat C) : R ⟶ mapRingObject (𝟭 C) R where
@@ -270,10 +652,16 @@ noncomputable def idInv (R : RingObjCat C) : R ⟶ mapRingObject (𝟭 C) R wher
 
 /-- The two component maps of the identity comparison compose to the source identity. -/
 theorem idHomInvId (R : RingObjCat C) :
-    idHom R ≫ idInv R = 𝟙 (mapRingObject (𝟭 C) R) := sorry
+    idHom R ≫ idInv R = 𝟙 (mapRingObject (𝟭 C) R) := by
+  ext
+  change 𝟙 R.X ≫ 𝟙 R.X = 𝟙 ((𝟭 C).obj R.X)
+  simp only [Functor.id_obj, Category.comp_id]
 
 /-- The two component maps of the identity comparison compose to the target identity. -/
-theorem idInvHomId (R : RingObjCat C) : idInv R ≫ idHom R = 𝟙 R := sorry
+theorem idInvHomId (R : RingObjCat C) : idInv R ≫ idHom R = 𝟙 R := by
+  ext
+  change 𝟙 R.X ≫ 𝟙 R.X = 𝟙 R.X
+  simp
 
 /-- The component of the identity comparison for the functor on internal rings. -/
 noncomputable def idAppIso (R : RingObjCat C) : mapRingObject (𝟭 C) R ≅ R where
@@ -285,7 +673,12 @@ noncomputable def idAppIso (R : RingObjCat C) : mapRingObject (𝟭 C) R ≅ R w
 /-- The components of the identity comparison are natural in the internal ring. -/
 theorem idNaturality {R S : RingObjCat C} (f : R ⟶ S) :
     (mapRing (𝟭 C)).map f ≫ (idAppIso S).hom =
-      (idAppIso R).hom ≫ (𝟭 (RingObjCat C)).map f := sorry
+      (idAppIso R).hom ≫ (𝟭 (RingObjCat C)).map f := by
+  ext
+  change (𝟭 C).map f.hom ≫ 𝟙 S.X = 𝟙 R.X ≫ f.hom
+  rw [Functor.id_map]
+  rw [Category.id_comp]
+  exact Category.comp_id f.hom
 
 end MapRing
 
@@ -305,7 +698,36 @@ theorem compHomIsRingHom (R : RingObjCat C) :
       (mapRingAddGrpObj (F ⋙ G) R).toAddMonObj
       (mapRingAddGrpObj G (mapRingObject F R)).toAddMonObj
       (mapRingMonObj (F ⋙ G) R) (mapRingMonObj G (mapRingObject F R))
-      (𝟙 (G.obj (F.obj R.X))) := sorry
+      (𝟙 (G.obj (F.obj R.X))) := by
+  exact {
+    zero_hom := by
+      change (Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+        Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    add_hom := by
+      change (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+        (𝟙 _ ⊗ₘ 𝟙 _) ≫
+          (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _))
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+        MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    one_hom := by
+      change (Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+        Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    mul_hom := by
+      change (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _) ≫ 𝟙 _ =
+        (𝟙 _ ⊗ₘ 𝟙 _) ≫
+          (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _))
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+        MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl }
 
 /-- The forward component of the composition comparison for mapped internal rings. -/
 noncomputable def compHom (R : RingObjCat C) :
@@ -320,7 +742,36 @@ theorem compInvIsRingHom (R : RingObjCat C) :
       (mapRingAddGrpObj G (mapRingObject F R)).toAddMonObj
       (mapRingAddGrpObj (F ⋙ G) R).toAddMonObj
       (mapRingMonObj G (mapRingObject F R)) (mapRingMonObj (F ⋙ G) R)
-      (𝟙 (G.obj (F.obj R.X))) := sorry
+      (𝟙 (G.obj (F.obj R.X))) := by
+  exact {
+    zero_hom := by
+      change (Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)) ≫ 𝟙 _ =
+        Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    add_hom := by
+      change (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _)) ≫ 𝟙 _ =
+        (𝟙 _ ⊗ₘ 𝟙 _) ≫
+          (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _)
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+        MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    one_hom := by
+      change (Functor.LaxMonoidal.ε G ≫ G.map (Functor.LaxMonoidal.ε F ≫ F.map _)) ≫ 𝟙 _ =
+        Functor.LaxMonoidal.ε (F ⋙ G) ≫ (F ⋙ G).map _
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_ε, Functor.comp_map]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl
+    mul_hom := by
+      change (Functor.LaxMonoidal.μ G _ _ ≫ G.map (Functor.LaxMonoidal.μ F _ _ ≫ F.map _)) ≫ 𝟙 _ =
+        (𝟙 _ ⊗ₘ 𝟙 _) ≫
+          (Functor.LaxMonoidal.μ (F ⋙ G) _ _ ≫ (F ⋙ G).map _)
+      rw [Category.comp_id, Functor.LaxMonoidal.comp_μ, Functor.comp_map,
+        MonoidalCategory.id_tensorHom_id, Category.id_comp, Functor.map_comp]
+      simp only [Functor.map_comp, Category.assoc]
+      rfl }
 
 /-- The inverse component of the composition comparison for mapped internal rings. -/
 noncomputable def compInv (R : RingObjCat C) :
@@ -330,11 +781,19 @@ noncomputable def compInv (R : RingObjCat C) :
 
 /-- The two component maps of the composition comparison compose to the source identity. -/
 theorem compHomInvId (R : RingObjCat C) :
-    compHom F G R ≫ compInv F G R = 𝟙 (mapRingObject (F ⋙ G) R) := sorry
+    compHom F G R ≫ compInv F G R = 𝟙 (mapRingObject (F ⋙ G) R) := by
+  ext
+  change 𝟙 (G.obj (F.obj R.X)) ≫ 𝟙 (G.obj (F.obj R.X)) =
+    𝟙 (G.obj (F.obj R.X))
+  simp
 
 /-- The two component maps of the composition comparison compose to the target identity. -/
 theorem compInvHomId (R : RingObjCat C) :
-    compInv F G R ≫ compHom F G R = 𝟙 (mapRingObject G (mapRingObject F R)) := sorry
+    compInv F G R ≫ compHom F G R = 𝟙 (mapRingObject G (mapRingObject F R)) := by
+  ext
+  change 𝟙 (G.obj (F.obj R.X)) ≫ 𝟙 (G.obj (F.obj R.X)) =
+    𝟙 (G.obj (F.obj R.X))
+  simp
 
 /-- The component of the comparison between mapping along a composite and mapping successively. -/
 noncomputable def compAppIso (R : RingObjCat C) :
@@ -347,7 +806,13 @@ noncomputable def compAppIso (R : RingObjCat C) :
 /-- The components of the composition comparison are natural in the internal ring. -/
 theorem compNaturality {R S : RingObjCat C} (f : R ⟶ S) :
     (mapRing (F ⋙ G)).map f ≫ (compAppIso F G S).hom =
-      (compAppIso F G R).hom ≫ (mapRing F ⋙ mapRing G).map f := sorry
+      (compAppIso F G R).hom ≫ (mapRing F ⋙ mapRing G).map f := by
+  ext
+  change (F ⋙ G).map f.hom ≫ 𝟙 (G.obj (F.obj S.X)) =
+    𝟙 (G.obj (F.obj R.X)) ≫ G.map (F.map f.hom)
+  rw [Functor.comp_map, Category.id_comp]
+  change G.map (F.map f.hom) ≫ 𝟙 (G.obj (F.obj S.X)) = G.map (F.map f.hom)
+  exact Category.comp_id _
 
 end MapRing
 

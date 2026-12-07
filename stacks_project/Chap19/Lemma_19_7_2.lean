@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.TransfiniteInjective
@@ -25,11 +19,12 @@ variable {I : Type wI} [Small.{w} I]
 into the top stage factors through a stage strictly below it in the same bounded tower. -/
 @[stacks 01DN] #check
   fun (G : I → Sheaf K AddCommGrpCat.{max u v}) ↦
+    letI : Small.{max u v} I := Small.trans_univLE.{w, max u v} I
     (existsBound K G :
-      ∃ β : Ordinal.{w},
+      ∃ β : Ordinal.{max u v},
         ∀ (F : Sheaf K AddCommGrpCat.{max u v}) (i : I)
-          (φ : G i ⟶ J K β F),
-          Nonempty (Factorization K φ))
+          (φ : G i ⟶ J.{max u v} K β F),
+          Nonempty (Factorization.{max u v} K φ))
 
 /- Applying the uniform bound returns a factorization object with an explicit earlier stage,
 map, and factorization equation. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BerthelotOgus.Eta.Int
@@ -11,6 +5,7 @@ public import ReasLib.Algebra.Homology.HomologicalComplex.CanonicalRows
 public import ReasLib.Algebra.Homology.HomologicalComplex.ModIdeal
 public import ReasLib.RingTheory.Ideal.Principal
 public import Mathlib.Algebra.Category.ModuleCat.Images
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # Reduction of the integer-indexed Berthelot-Ogus eta complex
@@ -73,14 +68,38 @@ def map (f : A) {K L : CochainComplex (ModuleCat.{v} A) ℤ} (φ : K ⟶ L)
 @[simp]
 theorem map_id (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ)
     (hK : IsTermwiseTorsionFree f K) :
-    map f (𝟙 K) hK hK = 𝟙 (complex f K hK) := sorry
+    map f (𝟙 K) hK hK = 𝟙 (complex f K hK) := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (HomologicalComplex.ModIdeal.map (principalIdeal f) (Int.map f (𝟙 K) hK hK)).f i
+    (Submodule.Quotient.mk x) = Submodule.Quotient.mk x
+  rw [HomologicalComplex.ModIdeal.map_mk]
+  rfl
 
 /-- Integer-indexed eta reduction preserves composition. -/
 @[simp]
 theorem map_comp (f : A) {K L M : CochainComplex (ModuleCat.{v} A) ℤ}
     (φ : K ⟶ L) (ψ : L ⟶ M) (hK : IsTermwiseTorsionFree f K)
     (hL : IsTermwiseTorsionFree f L) (hM : IsTermwiseTorsionFree f M) :
-    map f (φ ≫ ψ) hK hM = map f φ hK hL ≫ map f ψ hL hM := sorry
+    map f (φ ≫ ψ) hK hM = map f φ hK hL ≫ map f ψ hL hM := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (HomologicalComplex.ModIdeal.map (principalIdeal f) (Int.map f (φ ≫ ψ) hK hM)).f i
+    (Submodule.Quotient.mk x) =
+    (HomologicalComplex.ModIdeal.map (principalIdeal f) (Int.map f ψ hL hM)).f i
+      ((HomologicalComplex.ModIdeal.map (principalIdeal f) (Int.map f φ hK hL)).f i
+        (Submodule.Quotient.mk x))
+  rw [HomologicalComplex.ModIdeal.map_mk, HomologicalComplex.ModIdeal.map_mk,
+    HomologicalComplex.ModIdeal.map_mk]
+  rfl
 
 /-- The functorial reduction of the divided-differential eta construction on its canonical
 torsion-free domain. -/
@@ -114,7 +133,8 @@ theorem quotientLinear_mk
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) (x : term f K i) :
     quotientLinear f K i hK (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((inclusionLinear f K i) x) := sorry
+      Submodule.Quotient.mk ((inclusionLinear f K i) x) := by
+  exact LinearMap.IdealQuotient.map_mk _ _ x
 
 /-- The reduced inclusion regarded as a morphism of quotient-ring modules. -/
 @[stacks 0F7S "bundled reduced eta-term inclusion"]
@@ -129,17 +149,37 @@ theorem quotientHom_naturality
     (f : A) {K L : CochainComplex (ModuleCat.{v} A) ℤ} (φ : K ⟶ L) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) (hL : IsTermwiseTorsionFree f L) :
     (map f φ hK hL).f i ≫ quotientHom f L i hL =
-      quotientHom f K i hK ≫ (ambientMap f φ).f i := sorry
+      quotientHom f K i hK ≫ (ambientMap f φ).f i := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Int.term f K i at x
+  change Submodule.Quotient.mk (φ.f i (x : K.X i)) =
+    Submodule.Quotient.mk (φ.f i (x : K.X i))
+  rfl
 
 /-- The reduced inclusion has zero composite with the next ambient differential because the
 differential of every divided eta term is a multiple of `f`. -/
 theorem quotientHom_comp_d
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
-    quotientHom f K i hK ≫ (ambientComplex f K).d i (i + 1) = 0 := sorry
+    quotientHom f K i hK ≫ (ambientComplex f K).d i (i + 1) = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Int.term f K i at x
+  change Submodule.Quotient.mk (K.d i (i + 1) (x : K.X i)) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  change K.d i (i + 1) (x : K.X i) ∈ principalIdeal f • (⊤ : Submodule A (K.X (i + 1)))
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+  exact x.property
 
 /-- Consecutive integer degrees satisfy the cochain-complex relation. -/
-theorem rel_succ (i : ℤ) : (ComplexShape.up ℤ).Rel i (i + 1) := sorry
+theorem rel_succ (i : ℤ) : (ComplexShape.up ℤ).Rel i (i + 1) := by
+  rfl
 
 /-- Remark 15.96.5, tag `0F7S` (1): reduction of the canonical inclusion induces
 `(complex f K hK).X i ⟶ (ambientComplex f K).cycles i` in every integer degree. -/
@@ -165,20 +205,29 @@ theorem toCycles_naturality
     (f : A) {K L : CochainComplex (ModuleCat.{v} A) ℤ} (φ : K ⟶ L) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) (hL : IsTermwiseTorsionFree f L) :
     (map f φ hK hL).f i ≫ toCycles f L i hL =
-      toCycles f K i hK ≫ HomologicalComplex.cyclesMap (ambientMap f φ) i := sorry
+      toCycles f K i hK ≫ HomologicalComplex.cyclesMap (ambientMap f φ) i := by
+  apply (cancel_mono ((ambientComplex f L).iCycles i)).mp
+  simpa only [Category.assoc, HomologicalComplex.cyclesMap_i, toCycles,
+    HomologicalComplex.liftCycles_i, HomologicalComplex.liftCycles_i_assoc] using
+    quotientHom_naturality f φ i hK hL
 
 /-- The comparison with ambient homology is natural in the torsion-free complex. -/
 theorem toHomology_naturality
     (f : A) {K L : CochainComplex (ModuleCat.{v} A) ℤ} (φ : K ⟶ L) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) (hL : IsTermwiseTorsionFree f L) :
     (map f φ hK hL).f i ≫ toHomology f L i hL =
-      toHomology f K i hK ≫ HomologicalComplex.homologyMap (ambientMap f φ) i := sorry
+      toHomology f K i hK ≫ HomologicalComplex.homologyMap (ambientMap f φ) i := by
+  unfold toHomology
+  rw [Category.assoc, HomologicalComplex.homologyπ_naturality,
+    ← Category.assoc, toCycles_naturality, Category.assoc]
 
 /-- Multiplication by `f` sends every ambient degree-`i` term into the corresponding eta
 term. -/
 theorem mul_mem_term
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ) (x : K.X i) :
-    f • x ∈ term f K i := sorry
+    f • x ∈ term f K i := by
+  change K.d i (i + 1) (f • x) ∈ LinearMap.range (LinearMap.lsmul A (K.X (i + 1)) f)
+  exact ⟨K.d i (i + 1) x, (_root_.map_smul _ _ _).symm⟩
 
 /-- Multiplication by `f`, with codomain restricted to the degree-`i` eta term. -/
 @[stacks 0F7S "multiplication into an eta term"]
@@ -201,7 +250,8 @@ theorem boundaryAuxLinear_mk
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) (x : K.X i) :
     boundaryAuxLinear f K i hK (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((mulIntoTermLinear f K i) x) := sorry
+      Submodule.Quotient.mk ((mulIntoTermLinear f K i) x) := by
+  exact LinearMap.IdealQuotient.map_mk _ _ x
 
 /-- The quotient map defining `s` vanishes on the kernel of the outgoing reduced
 differential. -/
@@ -209,7 +259,22 @@ theorem outgoing_ker_le_boundaryAux_ker
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
     ((ambientComplex f K).d i (i + 1)).hom.ker ≤
-      (boundaryAuxLinear f K i hK).ker := sorry
+      (boundaryAuxLinear f K i hK).ker := by
+  intro x
+  refine Submodule.Quotient.induction_on _ x ?_
+  intro x hx
+  change Submodule.Quotient.mk (K.d i (i + 1) x) = 0 at hx
+  have hxmem := (Submodule.Quotient.mk_eq_zero _).mp hx
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and] at hxmem
+  have hxt : x ∈ term f K i := hxmem
+  change boundaryAuxLinear f K i hK (Submodule.Quotient.mk x) = 0
+  rw [boundaryAuxLinear_mk]
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  change mulIntoTermLinear f K i x ∈ principalIdeal f • (⊤ : Submodule A (Int.term f K i))
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+  exact ⟨⟨x, hxt⟩, Subtype.ext rfl⟩
 
 /-- The linear map from the range of the outgoing reduced differential induced by
 `boundaryAuxLinear`. -/
@@ -240,13 +305,36 @@ theorem factorThruImage_comp_boundary
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
     factorThruImage ((ambientComplex f K).d i (i + 1)) ≫ boundary f K i hK =
-      ModuleCat.ofHom (boundaryAuxLinear f K i hK) := sorry
+      ModuleCat.ofHom (boundaryAuxLinear f K i hK) := by
+  let d := (ambientComplex f K).d i (i + 1)
+  have h : factorThruImage d ≫ (ModuleCat.imageIsoRange d).hom =
+      ModuleCat.ofHom d.hom.rangeRestrict := by
+    apply (cancel_mono (ModuleCat.ofHom d.hom.range.subtype)).mp
+    simp only [Category.assoc, ModuleCat.imageIsoRange_hom_subtype,
+      image.fac]
+    rfl
+  change factorThruImage d ≫ ((ModuleCat.imageIsoRange d).hom ≫
+    ModuleCat.ofHom (boundaryRangeLinear f K i hK)) = _
+  rw [← Category.assoc, h]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change d.hom.ker.liftQ (boundaryAuxLinear f K i hK) (outgoing_ker_le_boundaryAux_ker f K i hK)
+    (d.hom.quotKerEquivRange.symm ⟨d.hom x, ⟨x, rfl⟩⟩) = _
+  rw [LinearMap.quotKerEquivRange_symm_apply_image]
+  rfl
 
 /-- The incoming differential in degree `i` has image in the degree-`i` eta term. -/
 theorem previousD_mem_term
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (z : K.X ((ComplexShape.up ℤ).prev i)) :
-    (K.d ((ComplexShape.up ℤ).prev i) i) z ∈ term f K i := sorry
+    (K.d ((ComplexShape.up ℤ).prev i) i) z ∈ term f K i := by
+  change K.d i (i + 1) (K.d _ i z) ∈ LinearMap.range (LinearMap.lsmul A (K.X (i + 1)) f)
+  have hz := congrArg (fun g : K.X ((ComplexShape.up ℤ).prev i) ⟶ K.X (i + 1) => g z)
+    (K.d_comp_d ((ComplexShape.up ℤ).prev i) i (i + 1))
+  change K.d i (i + 1) (K.d _ i z) = 0 at hz
+  rw [hz]
+  exact Submodule.zero_mem _
 
 /-- The incoming differential with codomain restricted to the degree-`i` eta term. -/
 @[stacks 0F7S "incoming differential into an eta term"]
@@ -273,7 +361,8 @@ theorem previousBoundaryAuxLinear_mk
     (hK : IsTermwiseTorsionFree f K)
     (z : K.X ((ComplexShape.up ℤ).prev i)) :
     previousBoundaryAuxLinear f K i hK (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ((previousDIntoTermLinear f K i) z) := sorry
+      Submodule.Quotient.mk ((previousDIntoTermLinear f K i) z) := by
+  exact LinearMap.IdealQuotient.map_mk _ _ z
 
 /-- The quotient map defining `s'` vanishes on the kernel of the incoming reduced
 differential. -/
@@ -281,7 +370,32 @@ theorem incoming_ker_le_previousBoundaryAux_ker
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
     ((ambientComplex f K).d ((ComplexShape.up ℤ).prev i) i).hom.ker ≤
-      (previousBoundaryAuxLinear f K i hK).ker := sorry
+      (previousBoundaryAuxLinear f K i hK).ker := by
+  intro z
+  refine Submodule.Quotient.induction_on _ z ?_
+  intro z hz
+  change Submodule.Quotient.mk (K.d ((ComplexShape.up ℤ).prev i) i z) = 0 at hz
+  have hzmem := (Submodule.Quotient.mk_eq_zero _).mp hz
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and] at hzmem
+  obtain ⟨w, hw⟩ := hzmem
+  have hdw : K.d i (i + 1) w = 0 := by
+    apply hK.degree (i + 1)
+    change f • K.d i (i + 1) w = f • (0 : K.X (i + 1))
+    rw [← _root_.map_smul, hw, smul_zero]
+    exact congrArg (fun g : K.X ((ComplexShape.up ℤ).prev i) ⟶ K.X (i + 1) => g z)
+      (K.d_comp_d _ _ _)
+  have hwt : w ∈ term f K i := by
+    change K.d i (i + 1) w ∈ LinearMap.range (LinearMap.lsmul A (K.X (i + 1)) f)
+    rw [hdw]
+    exact Submodule.zero_mem _
+  change previousBoundaryAuxLinear f K i hK (Submodule.Quotient.mk z) = 0
+  rw [previousBoundaryAuxLinear_mk]
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  change previousDIntoTermLinear f K i z ∈ principalIdeal f • (⊤ : Submodule A (Int.term f K i))
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+  exact ⟨⟨w, hwt⟩, Subtype.ext hw⟩
 
 /-- The linear map from the range of the incoming reduced differential induced by
 `previousBoundaryAuxLinear`. -/
@@ -315,7 +429,24 @@ theorem factorThruImage_comp_previousBoundary
     (hK : IsTermwiseTorsionFree f K) :
     factorThruImage ((ambientComplex f K).d ((ComplexShape.up ℤ).prev i) i) ≫
         previousBoundary f K i hK =
-      ModuleCat.ofHom (previousBoundaryAuxLinear f K i hK) := sorry
+      ModuleCat.ofHom (previousBoundaryAuxLinear f K i hK) := by
+  let d := (ambientComplex f K).d ((ComplexShape.up ℤ).prev i) i
+  have h : factorThruImage d ≫ (ModuleCat.imageIsoRange d).hom =
+      ModuleCat.ofHom d.hom.rangeRestrict := by
+    apply (cancel_mono (ModuleCat.ofHom d.hom.range.subtype)).mp
+    simp only [Category.assoc, ModuleCat.imageIsoRange_hom_subtype,
+      image.fac]
+    rfl
+  change factorThruImage d ≫ ((ModuleCat.imageIsoRange d).hom ≫
+    ModuleCat.ofHom (previousBoundaryRangeLinear f K i hK)) = _
+  rw [← Category.assoc, h]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change d.hom.ker.liftQ (previousBoundaryAuxLinear f K i hK) (incoming_ker_le_previousBoundaryAux_ker f K i hK)
+    (d.hom.quotKerEquivRange.symm ⟨d.hom x, ⟨x, rfl⟩⟩) = _
+  rw [LinearMap.quotKerEquivRange_symm_apply_image]
+  rfl
 
 /-- The middle vertical map `(s, s')` in the boundary diagram. -/
 @[stacks 0F7S "middle map in the eta boundary diagram"]
@@ -347,7 +478,20 @@ noncomputable def splitBoundaryShortComplex
 theorem boundary_comp_toCycles
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
-    boundary f K i hK ≫ toCycles f K i hK = 0 := sorry
+    boundary f K i hK ≫ toCycles f K i hK = 0 := by
+  apply (cancel_epi (factorThruImage ((ambientComplex f K).d i (i + 1)))).mp
+  rw [← Category.assoc, factorThruImage_comp_boundary, comp_zero]
+  apply (cancel_mono ((ambientComplex f K).iCycles i)).mp
+  simp only [Category.assoc, toCycles, HomologicalComplex.liftCycles_i, zero_comp]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk (f • x) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+  exact ⟨x, rfl⟩
 
 /-- The lower row of the boundary diagram. -/
 @[stacks 0F7S "boundary row of the reduced eta diagram"]
@@ -363,7 +507,8 @@ theorem boundaryDiagram_comm_left
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hK : IsTermwiseTorsionFree f K) :
     𝟙 (image ((ambientComplex f K).d i (i + 1))) ≫ boundary f K i hK =
-      (splitBoundaryShortComplex f K i).f ≫ boundaryPair f K i hK := sorry
+      (splitBoundaryShortComplex f K i).f ≫ boundaryPair f K i hK := by
+  simp [splitBoundaryShortComplex, boundaryPair]
 
 /-- The right square of the boundary diagram commutes. -/
 theorem boundaryDiagram_comm_right
@@ -371,7 +516,23 @@ theorem boundaryDiagram_comm_right
     (hK : IsTermwiseTorsionFree f K) :
     boundaryPair f K i hK ≫ toCycles f K i hK =
       (splitBoundaryShortComplex f K i).g ≫
-        (ambientComplex f K).imageToCycles ((ComplexShape.up ℤ).prev i) i := sorry
+        (ambientComplex f K).imageToCycles ((ComplexShape.up ℤ).prev i) i := by
+  have hp : previousBoundary f K i hK ≫ toCycles f K i hK =
+      (ambientComplex f K).imageToCycles ((ComplexShape.up ℤ).prev i) i := by
+    apply (cancel_mono ((ambientComplex f K).iCycles i)).mp
+    simp only [Category.assoc, toCycles, HomologicalComplex.liftCycles_i,
+      HomologicalComplex.imageToCycles_iCycles]
+    apply (cancel_epi (factorThruImage
+      ((ambientComplex f K).d ((ComplexShape.up ℤ).prev i) i))).mp
+    rw [← Category.assoc, factorThruImage_comp_previousBoundary, image.fac]
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro z
+    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    rfl
+  apply biprod.hom_ext'
+  · simp [boundaryPair, splitBoundaryShortComplex, boundary_comp_toCycles]
+  · simpa [boundaryPair, splitBoundaryShortComplex] using hp
 
 /-- The commutative boundary diagram whose middle vertical map is `(s, s')`. -/
 @[stacks 0F7S "commutative boundary diagram for eta reduction"]
@@ -392,6 +553,93 @@ theorem boundaryDiagram_hasExactRows
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ)
     (hf : f ∈ nonZeroDivisors A) (hK : IsTermwiseTorsionFree f K) :
     (splitBoundaryShortComplex f K i).ShortExact ∧
-      (boundaryShortComplex f K i hK).ShortExact := sorry
+      (boundaryShortComplex f K i hK).ShortExact := by
+  constructor
+  · exact (ShortComplex.Splitting.ofHasBinaryBiproduct _ _).shortExact
+  · let D := ambientComplex f K
+    have ht : toCycles f K i hK ≫ D.iCycles i = quotientHom f K i hK := by
+      exact (ambientComplex f K).liftCycles_i (quotientHom f K i hK) (i + 1)
+        ((ComplexShape.up ℤ).next_eq' (rel_succ i)) (quotientHom_comp_d f K i hK)
+    have hs (x : D.X i) :
+        boundary f K i hK (factorThruImage (D.d i (i + 1)) x) =
+          boundaryAuxLinear f K i hK x :=
+      congrArg (fun g : D.X i ⟶ (complex f K hK).X i => g x)
+        (factorThruImage_comp_boundary f K i hK)
+    have hzero : ∀ y, boundary f K i hK y = 0 → y = 0 := by
+      intro y hy
+      obtain ⟨x, rfl⟩ := (ModuleCat.epi_iff_surjective
+        (factorThruImage (D.d i (i + 1)))).mp inferInstance y
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      rw [hs, boundaryAuxLinear_mk] at hy
+      have hxmem := (Submodule.Quotient.mk_eq_zero _).mp hy
+      change mulIntoTermLinear f K i x ∈
+        principalIdeal f • (⊤ : Submodule A (Int.term f K i)) at hxmem
+      simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+        Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and] at hxmem
+      obtain ⟨z, hz⟩ := hxmem
+      have hzx : (z : K.X i) = x := by
+        apply hK.degree i
+        exact congrArg Subtype.val hz
+      have hxt : x ∈ Int.term f K i := hzx ▸ z.property
+      have hd : D.d i (i + 1) (Submodule.Quotient.mk x) = 0 := by
+        change Submodule.Quotient.mk (K.d i (i + 1) x) = 0
+        apply (Submodule.Quotient.mk_eq_zero _).mpr
+        simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+          Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+        exact hxt
+      apply (ModuleCat.mono_iff_injective (image.ι (D.d i (i + 1)))).mp inferInstance
+      calc
+        image.ι (D.d i (i + 1))
+            (factorThruImage (D.d i (i + 1)) (Submodule.Quotient.mk x)) =
+            D.d i (i + 1) (Submodule.Quotient.mk x) :=
+          congrArg (fun g : D.X i ⟶ D.X (i + 1) => g (Submodule.Quotient.mk x))
+            (image.fac (D.d i (i + 1)))
+        _ = image.ι (D.d i (i + 1)) 0 := by rw [hd, map_zero]
+    refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
+    · apply (ShortComplex.moduleCat_exact_iff _).mpr
+      intro x hx
+      change toCycles f K i hK x = 0 at hx
+      have hxq : quotientHom f K i hK x = 0 := by
+        rw [← ht]
+        change D.iCycles i (toCycles f K i hK x) = 0
+        rw [hx, map_zero]
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      change Int.term f K i at x
+      change Submodule.Quotient.mk (x : K.X i) = 0 at hxq
+      have hxmem := (Submodule.Quotient.mk_eq_zero _).mp hxq
+      simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+        Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and] at hxmem
+      obtain ⟨z, hz⟩ := hxmem
+      refine ⟨factorThruImage (D.d i (i + 1)) (Submodule.Quotient.mk z), ?_⟩
+      change boundary f K i hK _ = _
+      rw [hs, boundaryAuxLinear_mk]
+      exact congrArg (Submodule.Quotient.mk (p :=
+        principalIdeal f • (⊤ : Submodule A (Int.term f K i)))) (Subtype.ext hz)
+    · apply (ModuleCat.mono_iff_injective _).mpr
+      change Function.Injective (boundary f K i hK)
+      intro x y hxy
+      apply sub_eq_zero.mp
+      apply hzero
+      change (boundary f K i hK).hom x = (boundary f K i hK).hom y at hxy
+      change (boundary f K i hK).hom (x - y) = 0
+      rw [map_sub, hxy, sub_self]
+    · apply (ModuleCat.epi_iff_surjective _).mpr
+      intro y
+      obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (D.iCycles i y)
+      have hd : D.d i (i + 1) (Submodule.Quotient.mk x) = 0 := by
+        rw [hx]
+        exact congrArg (fun g : D.cycles i ⟶ D.X (i + 1) => g y)
+          (D.iCycles_d i (i + 1))
+      change Submodule.Quotient.mk (K.d i (i + 1) x) = 0 at hd
+      have hxmem := (Submodule.Quotient.mk_eq_zero _).mp hd
+      simp only [principalIdeal, Submodule.ideal_span_singleton_smul,
+        Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and] at hxmem
+      have hxt : x ∈ Int.term f K i := hxmem
+      refine ⟨Submodule.Quotient.mk (⟨x, hxt⟩ : Int.term f K i), ?_⟩
+      apply (ModuleCat.mono_iff_injective (D.iCycles i)).mp inferInstance
+      change (toCycles f K i hK ≫ D.iCycles i)
+        (Submodule.Quotient.mk (⟨x, hxt⟩ : Int.term f K i)) = D.iCycles i y
+      rw [ht]
+      exact hx
 
 end CochainComplex.BerthelotOgus.Int.Reduction

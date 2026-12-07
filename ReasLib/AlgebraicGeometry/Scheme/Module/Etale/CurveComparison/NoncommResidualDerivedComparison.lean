@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommResidualSectionsComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ExactRightComposition
@@ -89,7 +83,7 @@ variable (M : (finiteTypeDiscreteModule R (Γ X η)).FullSubcategory)
 
 /-- Concrete ambient arithmetic injective model for relative continuous invariants. -/
 def groupComplex := ((invariants R X η).mapHomologicalComplex (ComplexShape.up ℕ)).obj
-  (injectiveResolution M.obj).cocomplex
+  (NoncommDualResolution.functorialInjectiveResolution R (Γ X η) M.obj).cocomplex
 
 /-- Resolve the PUBLISHED finite associated sheaf, then apply actual geometric
 sections and residual naming. No sheaf equivalence is replaced. -/
@@ -105,8 +99,8 @@ def finiteComplexIso :
     DerivedCategory.Plus.Q.obj ((CochainComplex.Plus.extendNat (DiscreteModuleCat R (Q X η))).obj
       (geometricComplex R X η M)) :=
   @asIso _ _ _ _
-    (ActualResolutionComparison.resolutionToDerived (invariants R X η) (injectiveResolution M.obj))
-    (ActualResolutionComparison.resolutionToDerived_isIso (invariants R X η) (injectiveResolution M.obj)) ≪≫
+    (ActualResolutionComparison.resolutionToDerived (invariants R X η) (NoncommDualResolution.functorialInjectiveResolution R (Γ X η) M.obj))
+    (ActualResolutionComparison.resolutionToDerived_isIso (invariants R X η) (NoncommDualResolution.functorialInjectiveResolution R (Γ X η) M.obj)) ≪≫
   (iso R X η hne hR).app (ActualResolutionComparison.singleModel M.obj) ≪≫
   (Functor.RightDerived.Bounded.functor (sheafSections R X η)).mapIso
     ((ActualResolutionComparison.exactUnitIso
@@ -172,7 +166,7 @@ def derivedOrdinaryIso : DerivedCategory.Q.obj (completedGroupComplex R X η M) 
 exact realization of the ambient injectives, then the published finite comparison. -/
 def realizationResolutionMap :=
   ActualMappedResolution.map (functor (Λ := R) (xbar := arithmeticPoint X η))
-    (injectiveResolution M.obj)
+    (NoncommDualResolution.functorialInjectiveResolution R (Γ X η) M.obj)
     (injectiveResolution ((functor (Λ := R) (xbar := arithmeticPoint X η)).obj M.obj)) ≫
   InjectiveResolution.desc (finiteComparison M)
     (injectiveResolution ((associatedSheafFunctor R (arithmeticPoint X η)).obj M))
@@ -181,7 +175,7 @@ def realizationResolutionMap :=
 /-- Actual cochain representative of the group-to-geometric comparison,
 using the inverse of the specified degree-zero germ map in every resolution degree. -/
 def nonnegativeComparison : groupComplex R X η M ⟶ geometricComplex R X η M where
-  f i := (NoncommResidualSectionsComparison.iso R X η).inv.app ((injectiveResolution M.obj).cocomplex.X i) ≫
+  f i := (NoncommResidualSectionsComparison.iso R X η).inv.app ((NoncommDualResolution.functorialInjectiveResolution R (Γ X η) M.obj).cocomplex.X i) ≫
     (sheafSections R X η).map ((realizationResolutionMap R X η M).f i)
   comm' := by sorry
 

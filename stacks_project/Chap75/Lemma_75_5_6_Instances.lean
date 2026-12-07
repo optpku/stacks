@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Tensor
@@ -39,9 +33,9 @@ small étale ringed site through the specified restriction-of-scalars equivalenc
 noncomputable abbrev modulesMonoidalCategory : MonoidalCategory X.Modules :=
   Modules.instMonoidalCategory X
 
-/-- The tensor product of `𝒪_X`-modules is additive in each variable. -/
-abbrev modulesMonoidalPreadditive : MonoidalPreadditive X.Modules :=
-  AlgebraicSpace.modulesMonoidalPreadditive X
+-- The tensor product of `𝒪_X`-modules is additive in each variable.
+#check (AlgebraicGeometry.AlgebraicSpace.modulesMonoidalPreadditive :
+  ∀ {S : Scheme.{u}} (X : AlgebraicSpace S), MonoidalPreadditive X.Modules)
 
 /-- Totalized tensor products of unbounded complexes of `𝒪_X`-modules exist. -/
 abbrev modulesHasMapBifunctor (K L : CochainComplex X.Modules ℤ) :

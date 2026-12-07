@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Endomorphism
-public import ReasLib.CategoryTheory.Monoidal.Invertible
+public import ReasLib.CategoryTheory.Monoidal.Invertible.Automorphisms
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.StructureModule
 
 /-! # Automorphisms of invertible modules -/
@@ -28,23 +22,24 @@ variable {S : Scheme.{u}}
 /-- Automorphisms of an invertible module induce automorphisms of the monoidal unit. -/
 def autToAutUnit {Y : AlgebraicSpace S} (L : Y.Modules)
     (hL : isInvertibleObject L) (α : Aut L) : Aut (𝟙_ Y.Modules) :=
-  (@isInvertibleObject.tensorInverseIso Y.Modules _ _ L hL).conjAut
-    ((tensorRight (@isInvertibleObject.inverse Y.Modules _ _ L hL)).mapIso α)
+  @isInvertibleObject.autMulEquivUnit Y.Modules _ _ L hL α
 
 /-- Automorphisms of the monoidal unit induce automorphisms of an invertible module. -/
 def autUnitToAut {Y : AlgebraicSpace S} (L : Y.Modules) (β : Aut (𝟙_ Y.Modules)) :
     Aut L :=
-  (λ_ L).conjAut ((tensorRight L).mapIso β)
+  MonoidalCategory.autUnitToAut L β
 
 /-- The left inverse law of `autToAutUnit`. -/
 theorem autToAutUnit_left {Y : AlgebraicSpace S} (L : Y.Modules)
     (hL : isInvertibleObject L) (α : Aut L) :
-    autUnitToAut L (autToAutUnit L hL α) = α := sorry
+    autUnitToAut L (autToAutUnit L hL α) = α :=
+  @isInvertibleObject.autUnitToAut_autMulEquivUnit Y.Modules _ _ L hL α
 
 /-- The right inverse law of `autToAutUnit`. -/
 theorem autToAutUnit_right {Y : AlgebraicSpace S} (L : Y.Modules)
     (hL : isInvertibleObject L) (β : Aut (𝟙_ Y.Modules)) :
-    autToAutUnit L hL (autUnitToAut L β) = β := sorry
+    autToAutUnit L hL (autUnitToAut L β) = β :=
+  @isInvertibleObject.autMulEquivUnit_autUnitToAut Y.Modules _ _ L hL β
 
 /-- Automorphisms of an invertible module determine automorphisms of the structure module. -/
 def autToUnitAut {Y : AlgebraicSpace S} (L : Y.Modules)

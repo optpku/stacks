@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
@@ -98,7 +92,8 @@ noncomputable def lift {F : ringedSiteModuleCategory J O}
 theorem lift_fac {F : ringedSiteModuleCategory J O}
     {G : ringedSiteModuleCategory J S.localizationSheaf}
     (f : F ⟶ (restrictionAlong S.toLocalizationSheaf).obj G) :
-    unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map (lift S f) = f := sorry
+    unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map (lift S f) = f := by
+  exact (homEquiv S F G).apply_symm_apply f
 
 /-- A map from the localized module with the prescribed restriction is the adjoint
 transpose. -/
@@ -107,7 +102,9 @@ theorem lift_unique {F : ringedSiteModuleCategory J O}
     (f : F ⟶ (restrictionAlong S.toLocalizationSheaf).obj G)
     (g : obj S F ⟶ G)
     (hg : unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map g = f) :
-    g = lift S f := sorry
+    g = lift S f := by
+  apply (homEquiv S F G).injective
+  exact hg.trans ((homEquiv S F G).apply_symm_apply f).symm
 
 /-- Morphisms from a localized module sheaf agree when their restrictions agree after the
 localization unit. -/
@@ -118,7 +115,8 @@ theorem hom_ext {F : ringedSiteModuleCategory J O}
     {f g : obj S F ⟶ G}
     (h : unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map f =
       unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map g) :
-    f = g := sorry
+    f = g := by
+  exact (homEquiv S F G).injective h
 
 /-- Lemma 18.44.2 (0EMD) (1): maps from a module sheaf to a module over the localized
 coefficient sheaf factor uniquely through its localized module. -/
@@ -127,7 +125,8 @@ theorem existsUnique_lift {F : ringedSiteModuleCategory J O}
     {G : ringedSiteModuleCategory J S.localizationSheaf}
     (f : F ⟶ (restrictionAlong S.toLocalizationSheaf).obj G) :
     ∃! g : obj S F ⟶ G,
-      unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map g = f := sorry
+      unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map g = f := by
+  exact ⟨lift S f, lift_fac S f, fun g hg => lift_unique S f g hg⟩
 
 /-- Lemma 17.27.2 (01D1) (2) and Lemma 18.44.2 (0EMD) (2): localization of
 module sheaves is canonically extension of scalars along the localized coefficient sheaf,
@@ -160,32 +159,38 @@ noncomputable def extensionInv (F : ringedSiteModuleCategory J O) :
 /-- The forward component of `extensionIso` is the named pointwise comparison. -/
 @[simp]
 theorem extensionIso_hom_app (F : ringedSiteModuleCategory J O) :
-    (extensionIso S).hom.app F = extensionHom S F := sorry
+    (extensionIso S).hom.app F = extensionHom S F := rfl
 
 /-- The inverse component of `extensionIso` is the named inverse pointwise comparison. -/
 @[simp]
 theorem extensionIso_inv_app (F : ringedSiteModuleCategory J O) :
-    (extensionIso S).inv.app F = extensionInv S F := sorry
+    (extensionIso S).inv.app F = extensionInv S F := rfl
 
 /-- The forward extension comparison followed by its inverse is the identity. -/
 @[simp]
 theorem extensionHom_comp_extensionInv (F : ringedSiteModuleCategory J O) :
-    extensionHom S F ≫ extensionInv S F = 𝟙 (obj S F) := sorry
+    extensionHom S F ≫ extensionInv S F = 𝟙 (obj S F) := by
+  exact (extensionIso S).hom_inv_id_app F
 
 /-- The inverse extension comparison followed by the forward comparison is the identity. -/
 @[simp]
 theorem extensionInv_comp_extensionHom (F : ringedSiteModuleCategory J O) :
     extensionInv S F ≫ extensionHom S F =
       𝟙 ((SheafOfModules.ChangeOfRings.extendScalars
-        (ringSheafMap S.toLocalizationSheaf)).obj F) := sorry
+        (ringSheafMap S.toLocalizationSheaf)).obj F) := by
+  exact (extensionIso S).inv_hom_id_app F
 
 /-- The forward extension comparison is an isomorphism. -/
 instance extensionHom_isIso (F : ringedSiteModuleCategory J O) :
-    IsIso (extensionHom S F) := sorry
+    IsIso (extensionHom S F) := by
+  change IsIso ((extensionIso S).hom.app F)
+  infer_instance
 
 /-- The inverse extension comparison is an isomorphism. -/
 instance extensionInv_isIso (F : ringedSiteModuleCategory J O) :
-    IsIso (extensionInv S F) := sorry
+    IsIso (extensionInv S F) := by
+  change IsIso ((extensionIso S).inv.app F)
+  infer_instance
 
 /-- The forward extension comparison is natural in the module sheaf. -/
 @[reassoc]
@@ -193,14 +198,16 @@ theorem extensionHom_naturality {F G : ringedSiteModuleCategory J O} (f : F ⟶ 
     (functor S).map f ≫ extensionHom S G =
       extensionHom S F ≫
         (SheafOfModules.ChangeOfRings.extendScalars
-          (ringSheafMap S.toLocalizationSheaf)).map f := sorry
+          (ringSheafMap S.toLocalizationSheaf)).map f := by
+  exact (extensionIso S).hom.naturality f
 
 /-- The inverse extension comparison is natural in the module sheaf. -/
 @[reassoc]
 theorem extensionInv_naturality {F G : ringedSiteModuleCategory J O} (f : F ⟶ G) :
     (SheafOfModules.ChangeOfRings.extendScalars
         (ringSheafMap S.toLocalizationSheaf)).map f ≫ extensionInv S G =
-      extensionInv S F ≫ (functor S).map f := sorry
+      extensionInv S F ≫ (functor S).map f := by
+  exact (extensionIso S).inv.naturality f
 
 /-- The forward extension comparison identifies the localization unit with the canonical
 extension-restriction unit. -/
@@ -209,7 +216,9 @@ extension-restriction unit. -/
 theorem unit_extensionHom (F : ringedSiteModuleCategory J O) :
     unit S F ≫ (restrictionAlong S.toLocalizationSheaf).map (extensionHom S F) =
       (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap S.toLocalizationSheaf)).unit.app F := sorry
+        (ringSheafMap S.toLocalizationSheaf)).unit.app F := by
+  exact SheafOfModules.ChangeOfRings.extendScalarsIso_unit_hom_app
+    (ringSheafMap S.toLocalizationSheaf) (adjunction S) F
 
 /-- The inverse extension comparison identifies the canonical extension-restriction unit with
 the localization unit. -/
@@ -219,7 +228,9 @@ theorem extendUnit_extensionInv (F : ringedSiteModuleCategory J O) :
     (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
         (ringSheafMap S.toLocalizationSheaf)).unit.app F ≫
       (restrictionAlong S.toLocalizationSheaf).map (extensionInv S F) =
-        unit S F := sorry
+        unit S F := by
+  exact SheafOfModules.ChangeOfRings.extendScalarsIso_unit_inv_app
+    (ringSheafMap S.toLocalizationSheaf) (adjunction S) F
 
 -- These constructions use only the canonical localization map, the selected adjoint supplied by
 -- `IsRightAdjoint`, and the existing change-of-rings comparison. Any inherited `sorryAx` is in

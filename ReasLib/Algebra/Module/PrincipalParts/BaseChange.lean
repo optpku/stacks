@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.PrincipalParts.Basic
@@ -50,16 +44,23 @@ instance, because the square can carry more than one scalar-action path. -/
 theorem isScalarTowerToTarget
     {X : Type u} [AddCommMonoid X] [Module B' X] [Module A' X] [Module A X]
     [IsScalarTower A A' X] [IsScalarTower A' B' X] :
-    IsScalarTower A B' X :=
-  sorry
+    IsScalarTower A B' X := by
+  apply IsScalarTower.of_algebraMap_smul
+  intro r x
+  rw [IsScalarTower.algebraMap_eq A A' B', RingHom.comp_apply,
+    IsScalarTower.algebraMap_smul, IsScalarTower.algebraMap_smul]
 
 /-- The scalar tower on a target module induced by the lower side `A → B → B'` of a
 base-change square.  It is internal infrastructure, so typeclass search is not globally altered. -/
 theorem isScalarTowerToIntermediateTarget
     {X : Type u} [AddCommMonoid X] [Module B' X] [Module B X] [Module A X]
     [IsScalarTower B B' X] [IsScalarTower A B' X] :
-    IsScalarTower A B X :=
-  sorry
+    IsScalarTower A B X := by
+  apply IsScalarTower.of_algebraMap_smul
+  intro r x
+  rw [← IsScalarTower.algebraMap_smul (R := B) (A := B') (algebraMap A B r) x,
+    ← RingHom.comp_apply, ← IsScalarTower.algebraMap_eq A B B',
+    IsScalarTower.algebraMap_smul]
 
 /-- The source module map, regarded as `A`-linear through the lower scalar path of the square. -/
 def sourceMap [IsScalarTower A B M']
@@ -129,7 +130,8 @@ theorem mapFun_add (k : ℕ) (f : M →ₗ[B] M')
       mapFun (A := A) (B := B) (A' := A') (B' := B')
           (M := M) (M' := M') k f x +
         mapFun (A := A) (B := B) (A' := A') (B' := B')
-          (M := M) (M' := M') k f y := sorry
+          (M := M) (M' := M') k f y := by
+  exact (map (A := A) (B := B) (A' := A') (B' := B') k f).map_add x y
 
 /-- The underlying base-change function is linear for the restricted `B`-action. -/
 theorem mapFun_smul (k : ℕ) (f : M →ₗ[B] M') (b : B)
@@ -137,7 +139,11 @@ theorem mapFun_smul (k : ℕ) (f : M →ₗ[B] M') (b : B)
     mapFun (A := A) (B := B) (A' := A') (B' := B')
         (M := M) (M' := M') k f (b • x) =
       algebraMap B B' b • mapFun (A := A) (B := B) (A' := A') (B' := B')
-        (M := M) (M' := M') k f x := sorry
+        (M := M) (M' := M') k f x := by
+  change map (A := A) (B := B) (A' := A') (B' := B') k f (b • x) =
+    algebraMap B B' b • map (A := A) (B := B) (A' := A') (B' := B') k f x
+  rw [IsScalarTower.algebraMap_smul]
+  exact (map (A := A) (B := B) (A' := A') (B' := B') k f).map_smul b x
 
 end Internal
 
@@ -165,7 +171,7 @@ lemma moduleMap_apply (k : ℕ) (f : M →ₗ[B] M')
     (moduleMap (A := A) (B := B) (A' := A') (B' := B')
       (M := M) (M' := M') k f).hom x =
         map (A := A) (B := B) (A' := A') (B' := B')
-          (M := M) (M' := M') k f x := sorry
+          (M := M) (M' := M') k f x := rfl
 
 /-- The base-change map sends the universal class of `m` to the universal class of `f m`. -/
 @[stacks 09CP, simp]
@@ -173,7 +179,10 @@ lemma map_apply_universalDifferential (k : ℕ) (f : M →ₗ[B] M') (m : M) :
     map (A := A) (B := B) (A' := A') (B' := B') (M := M) (M' := M') k f
         (PrincipalParts.universalDifferential (R := A) (S := B) (M := M) k m) =
       PrincipalParts.universalDifferential (R := A') (S := B') (M := M') k (f m) :=
-  sorry
+  by
+    unfold map
+    rw [PrincipalParts.representingEquiv_symm_apply_universalDifferential]
+    rfl
 
 end Map
 
@@ -186,7 +195,10 @@ variable {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M]
 theorem map_id (k : ℕ) :
     map (A := R) (B := R) (A' := R) (B' := R) (M := M) (M' := M) k
         (LinearMap.id : M →ₗ[R] M) = LinearMap.id :=
-  sorry
+  by
+    apply PrincipalParts.linearMap_ext k
+    intro m
+    simp
 
 end Identity
 

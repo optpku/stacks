@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.Principal.Pushforward
@@ -37,4 +31,6 @@ principal cycle of the induced function-field norm. -/
         (X.hom.relativeDimensionFunction δ) (Y.hom.relativeDimensionFunction δ)
         (AlgebraicGeometry.AlgebraicCycle.principal X.left f) =
       AlgebraicGeometry.AlgebraicCycle.principal Y.left
-        (p.left.inducedFunctionFieldNorm f))
+        (p.left.inducedFunctionFieldNorm
+          (Scheme.Hom.finiteFunctionFieldExtension_of_relativeDimension_eq δ X Y p
+            (hX.trans hY.symm)) f))

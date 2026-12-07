@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiberCycleFamily
@@ -41,7 +35,7 @@ noncomputable def fiberBaseChangeOfPoint {X S S' : Scheme.{u}}
     (@instIsLocallyNoetherianPullbackSchemeOfLocallyOfFiniteType _ _ _
       (pullback.snd f g) (S'.fromSpecResidueField s')
       (isLocallyNoetherian_Spec.mpr
-        (@UniversallyCatenaryRing.toIsNoetherian.{u, u} _ _ inferInstance)) inferInstance)
+        (@UniversallyCatenaryRing.toIsNoetherian _ _ inferInstance)) inferInstance)
     ((Scheme.PointClosure.reducedStructure x).ideal.comap
       (Scheme.Hom.baseChangeFiberMap f g (pullback.fst f g) (pullback.snd f g)
         (IsPullback.of_hasPullback f g) s'))
@@ -169,7 +163,7 @@ theorem fiberBaseChangeCoeff_of_isIso {X S S' : Scheme.{u}}
     @instIsLocallyNoetherianPullbackSchemeOfLocallyOfFiniteType _ _ _
       (pullback.snd f g) (S'.fromSpecResidueField s')
       (isLocallyNoetherian_Spec.mpr
-        (@UniversallyCatenaryRing.toIsNoetherian.{u, u} _ _ inferInstance)) inferInstance
+        (@UniversallyCatenaryRing.toIsNoetherian _ _ inferInstance)) inferInstance
   have hpoint (x : f.fiber (g s')) :
       (fiberBaseChangeOfPoint f g r s' x).1 x' =
         if x = j x' ∧ (pullback.snd f g).fiberRelativeDimensionFunction s' x' = r

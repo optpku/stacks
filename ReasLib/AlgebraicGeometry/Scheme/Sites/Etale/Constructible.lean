@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.LocallyClosedReduction
@@ -154,38 +148,54 @@ theorem isConstructibleEtale_iff_exists_openCover
           IsConstructibleEtale (fun {Y} f ↦ restrict f) locallyConstant
             (restrict (𝒰.f i) F) := sorry
 
-/-- A set-valued étale sheaf is constructible when its strata are finite locally constant. -/
+/-- A set-valued étale sheaf is constructible when every affine open admits a finite
+constructible locally closed partition on which its canonical inverse images are finite locally
+constant. -/
 abbrev IsConstructibleEtaleSet
-    (restrict : ∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
-      Sheaf X.smallEtaleTopology (Type (u + 1)) →
-        Sheaf Y.smallEtaleTopology (Type (u + 1)))
-    (finiteLocallyConstant : ∀ {Y : Scheme.{u}},
-      Sheaf Y.smallEtaleTopology (Type (u + 1)) → Prop)
     (F : Sheaf X.smallEtaleTopology (Type (u + 1))) : Prop :=
-  IsConstructibleEtale restrict finiteLocallyConstant F
+  IsConstructibleEtale
+    (fun {Y} f ↦
+      ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
+        X.smallEtaleTopology Y.smallEtaleTopology).obj)
+    (fun {Y} G ↦ IsFiniteLocallyConstant G) F
 
-/-- An abelian-group-valued étale sheaf is constructible when its strata are finite locally
+/-- An abelian-group-valued étale sheaf is constructible when every affine open admits a finite
+constructible locally closed partition on which its canonical inverse images are finite locally
 constant. -/
 abbrev IsConstructibleEtaleAddCommGrp
-    (restrict : ∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
-      Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1} →
-        Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1})
-    (finiteLocallyConstant : ∀ {Y : Scheme.{u}},
-      Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1} → Prop)
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) : Prop :=
-  IsConstructibleEtale restrict finiteLocallyConstant F
+    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{v}]
+    [∀ (Y : Scheme.{u}) (U : Y.Etale),
+      HasWeakSheafify (Y.smallEtaleTopology.over U) AddCommGrpCat.{v}]
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
+      (P : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{v}),
+      (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{v}) : Prop :=
+  IsConstructibleEtale
+    (fun {Y} f ↦
+      (Functor.sheafPullbackConstruction.sheafPullback
+        (Scheme.smallEtalePullback f) AddCommGrpCat.{v}
+        X.smallEtaleTopology Y.smallEtaleTopology).obj)
+    (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F
 
-/-- For a Noetherian ring `Λ`, a module-valued étale sheaf is constructible when its strata are
-locally constant of finite type. -/
+/-- For a Noetherian ring `Λ`, a module-valued étale sheaf is constructible when every affine
+open admits a finite constructible locally closed partition on which its canonical inverse images
+are locally constant of finite type. -/
 abbrev IsConstructibleEtaleModule
     {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ]
-    (restrict : ∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
-      Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ) →
-        Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ))
-    (finiteTypeLocallyConstant : ∀ {Y : Scheme.{u}},
-      Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ) → Prop)
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) : Prop :=
-  IsConstructibleEtale restrict finiteTypeLocallyConstant F
+    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{v} Λ)]
+    [∀ (Y : Scheme.{u}) (U : Y.Etale),
+      HasWeakSheafify (Y.smallEtaleTopology.over U) (ModuleCat.{v} Λ)]
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
+      (P : X.Etaleᵒᵖ ⥤ ModuleCat.{v} Λ),
+      (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
+    (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) : Prop :=
+  IsConstructibleEtale
+    (fun {Y} f ↦
+      ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{v} Λ)
+        X.smallEtaleTopology Y.smallEtaleTopology).obj)
+    (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
+      IsLocallyConstantWith (J := Y.smallEtaleTopology)
+        (fun M : ModuleCat.{v} Λ ↦ Module.Finite Λ M) G) F
 
 /-- For a quasi-compact and quasi-separated scheme, a set-valued étale sheaf is constructible if
 and only if it is constructible on an open cover and has finite locally constant restrictions on a
@@ -194,18 +204,10 @@ theorem isConstructibleEtaleSet_tfae
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     (F : Sheaf X.smallEtaleTopology (Type (u + 1))) :
     List.TFAE [
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstant G) F,
+      IsConstructibleEtaleSet F,
       ∃ (𝒰 : X.OpenCover),
         ∀ i : 𝒰.I₀,
           IsConstructibleEtaleSet
-            (fun {Y} f ↦
-              ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-                (𝒰.X i).smallEtaleTopology Y.smallEtaleTopology).obj)
-            (fun {Y} G ↦ IsFiniteLocallyConstant G)
             (((Scheme.smallEtalePullback (𝒰.f i)).sheafPullback (Type (u + 1))
               X.smallEtaleTopology (𝒰.X i).smallEtaleTopology).obj F),
       ∃ (Q : LocallyClosedPartition X), Q.toSet.Finite ∧
@@ -223,21 +225,20 @@ constructible if and only if it is constructible on an open cover and has finite
 restrictions on a finite constructible locally closed stratification. -/
 theorem isConstructibleEtaleAddCommGrp_tfae
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) :
+    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{v}]
+    [∀ (Y : Scheme.{u}) (U : Y.Etale),
+      HasWeakSheafify (Y.smallEtaleTopology.over U) AddCommGrpCat.{v}]
+    [∀ (Y Z : Scheme.{u}) (f : Y ⟶ Z)
+      (P : Z.Etaleᵒᵖ ⥤ AddCommGrpCat.{v}),
+      (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{v}) :
     List.TFAE [
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F,
+      IsConstructibleEtaleAddCommGrp F,
       ∃ (𝒰 : X.OpenCover),
         ∀ i : 𝒰.I₀,
           IsConstructibleEtaleAddCommGrp
-            (fun {Y} f ↦
-              ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-                (𝒰.X i).smallEtaleTopology Y.smallEtaleTopology).obj)
-            (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G)
-            (((Scheme.smallEtalePullback (𝒰.f i)).sheafPullback (AddCommGrpCat.{u + 1})
+            ((Functor.sheafPullbackConstruction.sheafPullback
+              (Scheme.smallEtalePullback (𝒰.f i)) AddCommGrpCat.{v}
               X.smallEtaleTopology (𝒰.X i).smallEtaleTopology).obj F),
       ∃ (Q : LocallyClosedPartition X), Q.toSet.Finite ∧
         ∀ (s : Q.toSet),
@@ -245,8 +246,9 @@ theorem isConstructibleEtaleAddCommGrp_tfae
             let T : LocallyCloseds X :=
               ⟨(s : Set X), Q.locallyClosed_of_mem s.property⟩
             IsFiniteLocallyConstantAddCommGrp
-              (((Scheme.smallEtalePullback (Scheme.LocallyClosedReduction.ι T)).sheafPullback
-                (AddCommGrpCat.{u + 1}) X.smallEtaleTopology
+              ((Functor.sheafPullbackConstruction.sheafPullback
+                (Scheme.smallEtalePullback (Scheme.LocallyClosedReduction.ι T)) AddCommGrpCat.{v}
+                X.smallEtaleTopology
                   (Scheme.LocallyClosedReduction.scheme T).smallEtaleTopology).obj F)] := sorry
 
 /-- For a quasi-compact and quasi-separated scheme and a Noetherian ring `Λ`, a module-valued
@@ -255,38 +257,29 @@ constant finite-type restrictions on a finite constructible locally closed strat
 theorem isConstructibleEtaleModule_tfae
     {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ]
-    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{w} Λ)]
+    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{v} Λ)]
     [∀ (Y : Scheme.{u}) (U : Y.Etale),
-      HasWeakSheafify (Y.smallEtaleTopology.over U) (ModuleCat.{w} Λ)]
+      HasWeakSheafify (Y.smallEtaleTopology.over U) (ModuleCat.{v} Λ)]
     [∀ (Y Z : Scheme.{u}) (f : Y ⟶ Z)
-      (P : Z.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
+      (P : Z.Etaleᵒᵖ ⥤ ModuleCat.{v} Λ),
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
-    (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) :
+    (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :
     List.TFAE [
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule G) F,
+      IsConstructibleEtaleModule F,
       ∃ (𝒰 : X.OpenCover),
         ∀ i : 𝒰.I₀,
           IsConstructibleEtaleModule
-            (fun {Y} f ↦
-              ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-                (𝒰.X i).smallEtaleTopology Y.smallEtaleTopology).obj)
-            (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-              IsFiniteTypeLocallyConstantModule G)
-            (((Scheme.smallEtalePullback (𝒰.f i)).sheafPullback (ModuleCat.{w} Λ)
+            (((Scheme.smallEtalePullback (𝒰.f i)).sheafPullback (ModuleCat.{v} Λ)
               X.smallEtaleTopology (𝒰.X i).smallEtaleTopology).obj F),
       ∃ (Q : LocallyClosedPartition X), Q.toSet.Finite ∧
         ∀ (s : Q.toSet),
           Topology.IsConstructible (s : Set X) ∧
             let T : LocallyCloseds X :=
               ⟨(s : Set X), Q.locallyClosed_of_mem s.property⟩
-            IsFiniteTypeLocallyConstantModule
+            IsLocallyConstantWith (J := (Scheme.LocallyClosedReduction.scheme T).smallEtaleTopology)
+              (fun M : ModuleCat.{v} Λ ↦ Module.Finite Λ M)
               (((Scheme.smallEtalePullback (Scheme.LocallyClosedReduction.ι T)).sheafPullback
-                (ModuleCat.{w} Λ) X.smallEtaleTopology
+                (ModuleCat.{v} Λ) X.smallEtaleTopology
                   (Scheme.LocallyClosedReduction.scheme T).smallEtaleTopology).obj F)] := sorry
 
 end CategoryTheory.Sheaf

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Normal
@@ -21,7 +15,8 @@ normal at the distinguished point `f.asFiber x`. -/
   {X Y : Scheme.{u}} → (X ⟶ Y) → X → Prop)
 
 #check (AlgebraicGeometry.Scheme.Hom.normalAt_iff :
-  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X),
+  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+    (_h_fibers : AlgebraicGeometry.LocallyNoetherianFibers f),
     f.NormalAt x ↔
       f.flatAt x ∧
         SchemeOverField.geometricallyNormalAt
@@ -33,5 +28,6 @@ exactly when it is normal at every point of its source. -/
   {X Y : Scheme.{u}} → (X ⟶ Y) → Prop)
 
 #check (AlgebraicGeometry.normal_iff_forall_normalAt :
-  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y),
+  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (_h_fibers : AlgebraicGeometry.LocallyNoetherianFibers f),
     AlgebraicGeometry.Normal f ↔ ∀ x : X, f.NormalAt x)

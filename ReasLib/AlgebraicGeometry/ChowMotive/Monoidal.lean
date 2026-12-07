@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowMotive
@@ -34,6 +28,35 @@ theorem tensorUnit_eq
       gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0) :
     𝟙_ (ChowMotive k GradedCorrespondence) =
       (gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0 :
-        Karoubi (GradedCorrespondence k)) := sorry
+        Karoubi (GradedCorrespondence k)) := by
+  change (toKaroubi (GradedCorrespondence k)).obj (𝟙_ (GradedCorrespondence k)) =
+    (toKaroubi (GradedCorrespondence k)).obj _
+  exact congrArg (toKaroubi (GradedCorrespondence k)).obj h_unit
+
+/-!  The equality above is the specified identification of the geometric point
+with the formal tensor unit.  Expose its transport as an `Iso`, so consumers
+can use the actual inverse rather than treating a forward equality as an
+isomorphism. -/
+
+noncomputable def tensorUnitPointIso
+    (h_unit : 𝟙_ (GradedCorrespondence k) =
+      gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0) :
+    𝟙_ (ChowMotive k GradedCorrespondence) ≅
+      (gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0 :
+        Karoubi (GradedCorrespondence k)) :=
+  eqToIso (tensorUnit_eq k GradedCorrespondence gradedObject h_unit)
+
+@[simp] theorem tensorUnitPointIso_hom
+    (h_unit : 𝟙_ (GradedCorrespondence k) =
+      gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0) :
+    (tensorUnitPointIso k GradedCorrespondence gradedObject h_unit).hom =
+      eqToHom (tensorUnit_eq k GradedCorrespondence gradedObject h_unit) := rfl
+
+@[simp] theorem tensorUnitPointIso_inv_hom_id
+    (h_unit : 𝟙_ (GradedCorrespondence k) =
+      gradedObject (AlgebraicGeometry.SchemeOverField.point k) 0) :
+    (tensorUnitPointIso k GradedCorrespondence gradedObject h_unit).inv ≫
+        (tensorUnitPointIso k GradedCorrespondence gradedObject h_unit).hom =
+      𝟙 _ := (tensorUnitPointIso k GradedCorrespondence gradedObject h_unit).inv_hom_id
 
 end ChowMotive

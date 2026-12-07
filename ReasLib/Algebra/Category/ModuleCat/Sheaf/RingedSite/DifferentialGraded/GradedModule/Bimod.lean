@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Algebra.GradedMonoid
@@ -76,12 +70,13 @@ noncomputable def toBimod {A : DGA(𝒪)} (M : GradedModule A) :
       CategoryTheory.GradedObject.Monoidal.ι_tensorObjDesc]
     have hOne : gradedOneHom A 0 =
         CategoryTheory.GradedObject.Monoidal.tensorUnit₀.hom ≫ A.one := by
-      simp [gradedOneHom, CategoryTheory.GradedObject.Monoidal.oneHom,
-        CategoryTheory.GradedObject.Monoidal.tensorUnit₀]
+      exact CategoryTheory.GradedObject.Monoidal.oneHom_zero _ _
     rw [hOne, id_tensorHom, ← whiskerLeft_comp_assoc]
     simp only [Iso.inv_hom_id_assoc]
     rw [← M.one_smul n]
-    simp
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id,
+      Category.comp_id, Category.id_comp, eqToHom_refl,
+      CategoryTheory.GradedObject.categoryOfGradedObjects_id]
   right_assoc := by
     change CategoryTheory.GradedObject.Monoidal.tensorHom
         (𝟙 M.toGradedObject) (gradedMulHom A) ≫ actionHom M =
@@ -111,7 +106,7 @@ noncomputable def toBimod {A : DGA(𝒪)} (M : GradedModule A) :
     rw [← cancel_epi (α_ (M.obj i) (A.toComplex.X j) (A.toComplex.X k)).hom]
     simp only [Iso.hom_inv_id_assoc]
     rw [reassoc_of% (M.smul_assoc i j k)]
-    simp
+    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   middle_assoc := by
     change (λ_ M.toGradedObject).hom ▷ A.toGradedObject ≫ actionHom M =
       (α_ (𝟙_ GrdO) M.toGradedObject A.toGradedObject).hom ≫

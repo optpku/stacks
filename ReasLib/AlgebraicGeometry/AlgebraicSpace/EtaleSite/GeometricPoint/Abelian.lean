@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.GeometricPointSections
@@ -33,6 +27,9 @@ universe u
 namespace AlgebraicGeometry.AlgebraicSpace
 
 open GeometricPoint
+
+-- Re-register the existing canonical proof under the exact site-morphism owner.
+attribute [local instance] GeometricPoint.etaleBaseChange_hom_isMorphismOfSites
 
 -- Local instance justification (defeq pin): the Abelian-induced preadditive and zero-morphism structures must agree with those used by right-derived global sections.
 attribute [local instance 2000] Abelian.toPreadditive Preadditive.preadditiveHasZeroMorphisms

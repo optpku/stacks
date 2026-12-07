@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ProEtale.Derived.ConstructibleReduction
@@ -40,11 +34,11 @@ constructibility modulo every natural power of the ideal. -/
     [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{w} (Λ ⧸ I))]
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{w} (Λ ⧸ I))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
       (ProEt.baseChange f).op.HasLeftKanExtension P]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk I) X).Additive]
+    [(proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     (K : DerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)))
@@ -56,9 +50,9 @@ constructibility modulo every natural power of the ideal. -/
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -66,7 +60,7 @@ constructibility modulo every natural power of the ideal. -/
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P],
     IsBoundedAbove (proEtReduction I n K) ∧
@@ -83,11 +77,11 @@ constructibility modulo every natural power of the ideal. -/
     [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{w} (Λ ⧸ I))]
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{w} (Λ ⧸ I))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
       (ProEt.baseChange f).op.HasLeftKanExtension P]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk I) X).Additive]
+    [(proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     (K : DerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)))
@@ -99,9 +93,9 @@ constructibility modulo every natural power of the ideal. -/
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -109,7 +103,7 @@ constructibility modulo every natural power of the ideal. -/
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P],
     IsBoundedAbove (proEtReduction I n K))
@@ -124,11 +118,11 @@ constructibility modulo every natural power of the ideal. -/
     [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{w} (Λ ⧸ I))]
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{w} (Λ ⧸ I))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
       (ProEt.baseChange f).op.HasLeftKanExtension P]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk I) X).Additive]
+    [(proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     (K : DerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)))
@@ -140,9 +134,9 @@ constructibility modulo every natural power of the ideal. -/
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -150,7 +144,7 @@ constructibility modulo every natural power of the ideal. -/
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P],
     cohomologyIn (constructibleProEtaleModule X (Λ ⧸ I ^ n))

@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Pullback.Universe
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Underlying
 public import ReasLib.AlgebraicGeometry.RingedSite.Fibered.Inherited.Morphism
@@ -113,18 +109,27 @@ section Module
 variable {D : RingedSite.{u, v}}
 variable {C C' : FiberedCategoryOver.{u, v, u, v} D.carrier}
 
-/-- The module-sheaf inverse-image functor attached to a fibered-category morphism. -/
+/-- The module-sheaf inverse-image functor attached to a fibered-category morphism.
+
+The structure-sheaf map is the canonical comparison induced by the equality
+`toFunctor u ⋙ C.p = C'.p`; it only uses continuity of `toFunctor u`, so representable
+flatness is not part of this module construction.
+-/
 @[stacks 08PC "module inverse image for a fibered-category morphism"]
 def moduleInverseImage (u : C' ⟶ C)
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)] :
+      (C.p.inheritedTopology D.siteTopology)] :
     SheafOfModules C.p.inheritedRingedSite.structureSheaf ⥤
       SheafOfModules C'.p.inheritedRingedSite.structureSheaf :=
-  RingedSite.Hom.modulePushforward
-    (Functor.inheritedRingedSiteHom (p := C.p) (p' := C'.p)
-      (toFunctor u) (comm u))
+  let e := Functor.sheafPushforwardContinuousComp'
+    (eqToIso (comm u))
+    RingCat.{max u v}
+    (C'.p.inheritedTopology D.siteTopology)
+    (C.p.inheritedTopology D.siteTopology)
+    D.siteTopology
+  SheafOfModules.pushforward (F := toFunctor u) (e.symm.app D.structureSheaf).hom
 
 namespace moduleInverseImage
 
@@ -134,25 +139,48 @@ fit in the module section universe. -/
 @[stacks 08PC "(1) module lower-shriek existence", instance]
 theorem isRightAdjoint (u : C' ⟶ C)
     [UnivLE.{max u v, z}]
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)]
+      (C.p.inheritedTopology D.siteTopology)]
     [Functor.IsCocontinuous
       (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
       (C.p.inheritedTopology D.siteTopology)] :
-    Functor.IsRightAdjoint (moduleInverseImage.{u, v, z} u) := sorry
+    Functor.IsRightAdjoint (moduleInverseImage.{u, v, z} u) := by
+  letI : Limits.PreservesFilteredColimitsOfSize.{max u v, max u v}
+      (forget AddCommGrpCat.{z}) :=
+    Limits.preservesFilteredColimitsOfSize_of_univLE (forget AddCommGrpCat.{z})
+  letI : UnivLE.{u, z} :=
+    @UnivLE.trans.{u, max u v, z} (univLE_max.{u, v}) inferInstance
+  let J := C.p.inheritedTopology D.siteTopology
+  letI : HasSheafify J AddCommGrpCat.{z} := inferInstance
+  letI : Small.{z} C.total :=
+    @Small.trans_univLE.{max u v, z, u} C.total (small_max.{v} C.total) inferInstance
+  letI : LocallySmall.{z} C.total :=
+    ⟨fun U V ↦ @Small.trans_univLE.{max u v, z, v} (U ⟶ V)
+      (small_max.{u} (U ⟶ V)) inferInstance⟩
+  letI : EssentiallySmall.{z} C.total := inferInstance
+  letI : ∀ V : C.totalᵒᵖ,
+      Small.{z} (StructuredArrow V (equivSmallModel C.total).inverse.op) :=
+    fun _ ↦ inferInstance
+  letI : ∀ V : C.totalᵒᵖ,
+      Limits.HasLimitsOfShape (StructuredArrow V (equivSmallModel C.total).inverse.op)
+        AddCommGrpCat.{z} := fun _ ↦ inferInstance
+  letI : J.WEqualsLocallyBijective AddCommGrpCat.{z} :=
+    GrothendieckTopology.WEqualsLocallyBijective.ofEssentiallySmall J
+  dsimp only [moduleInverseImage]
+  infer_instance
 
 end moduleInverseImage
 
 /-- Forgetting module structure after `moduleInverseImage u` agrees with `abelianInverseImage u`. -/
 @[stacks 08PC "(2) underlying abelian inverse-image comparison"]
 theorem moduleInverseImage_comp_underlyingAbelianSheafFunctor (u : C' ⟶ C)
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)] :
+      (C.p.inheritedTopology D.siteTopology)] :
     moduleInverseImage u ⋙
         underlyingAbelianSheafFunctor C'.p.inheritedRingedSite =
       underlyingAbelianSheafFunctor C.p.inheritedRingedSite ⋙
@@ -161,10 +189,10 @@ theorem moduleInverseImage_comp_underlyingAbelianSheafFunctor (u : C' ⟶ C)
 /-- The canonical isomorphism form of the underived forgetful comparison. -/
 @[stacks 08PC "underlying abelian inverse-image comparison isomorphism"]
 noncomputable def moduleInverseImageUnderlyingIso (u : C' ⟶ C)
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)] :
+      (C.p.inheritedTopology D.siteTopology)] :
     moduleInverseImage u ⋙
         underlyingAbelianSheafFunctor C'.p.inheritedRingedSite ≅
       underlyingAbelianSheafFunctor C.p.inheritedRingedSite ⋙
@@ -175,10 +203,10 @@ noncomputable def moduleInverseImageUnderlyingIso (u : C' ⟶ C)
 @[stacks 08PC "(1) module lower shriek for a fibered-category morphism"]
 def moduleLowerShriek (u : C' ⟶ C)
     [UnivLE.{max u v, z}]
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)]
+      (C.p.inheritedTopology D.siteTopology)]
     [Functor.IsCocontinuous
       (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
@@ -193,10 +221,10 @@ structure. -/
 noncomputable def lowerShriekForgetComparison (u : C' ⟶ C)
     [UnivLE.{max u v, z}]
     [EssentiallySmall.{z} C.total] [EssentiallySmall.{z} C'.total]
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)]
+      (C.p.inheritedTopology D.siteTopology)]
     [Functor.IsCocontinuous
       (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
@@ -227,10 +255,10 @@ noncomputable def lowerShriekForgetComparison (u : C' ⟶ C)
 instance lowerShriekForgetComparison_isIso (u : C' ⟶ C)
     [UnivLE.{max u v, z}]
     [EssentiallySmall.{z} C.total] [EssentiallySmall.{z} C'.total]
-    [IsMorphismOfSites
+    [Functor.IsContinuous
+      (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)
-      (C.p.inheritedTopology D.siteTopology)
-      (toFunctor u)]
+      (C.p.inheritedTopology D.siteTopology)]
     [Functor.IsCocontinuous
       (toFunctor u)
       (C'.p.inheritedTopology D.siteTopology)

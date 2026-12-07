@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
@@ -157,7 +151,7 @@ noncomputable def transitionIso (D : Chosen Xᵢ f sq sq₃) (i j : I) :=
 
 /-- The forward map of `transitionIso` is the chosen descent comparison morphism. -/
 theorem transitionIso_hom (D : Chosen Xᵢ f sq sq₃) (i j : I) :
-    (transitionIso Xᵢ f sq sq₃ D i j).hom = D.obj.hom i j := sorry
+    (transitionIso Xᵢ f sq sq₃ D i j).hom = D.obj.hom i j := rfl
 
 /-- Invertible pairwise comparisons satisfying the triple-overlap cocycle induce the identity
 comparison along the diagonal. -/

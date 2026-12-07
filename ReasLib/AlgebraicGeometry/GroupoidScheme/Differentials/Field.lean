@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme.Differentials
@@ -113,12 +107,6 @@ theorem targetDifferentials_isFreeOfSpecField {S : Scheme.{u}} (G : GroupoidSche
   -- only for transport across the groupoid conormal comparison.
   let _ : SheafOfModules.IsFree
       ((Scheme.Modules.pullback G.s.left).obj (Scheme.Hom.conormalSheaf G.e.left)) := hPullback
-  let hIso : IsIso (Differentials.conormalComparison G) :=
-    Differentials.conormalComparison_isIso G
-  let eComparison :
-      (Scheme.Modules.pullback G.s.left).obj (Scheme.Hom.conormalSheaf G.e.left) ≅
-        Ω[G.t.left.toShHom] :=
-    @asIso _ _ _ _ (Differentials.conormalComparison G) hIso
-  exact SheafOfModules.IsFree.of_iso eComparison
+  exact SheafOfModules.IsFree.of_iso (Differentials.conormalComparisonIso G)
 
 end AlgebraicGeometry.GroupoidScheme

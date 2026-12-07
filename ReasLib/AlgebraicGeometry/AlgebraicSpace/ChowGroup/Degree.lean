@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Equiv.Defs
@@ -25,8 +19,9 @@ namespace AlgebraicGeometry.AlgebraicSpace
 
 /-- The structure morphism of `Spec k` as an algebraic space over itself is proper. -/
 instance instProper_toBase_ofOver_specField (k : Type u) [Field k] :
-    Proper (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))) :=
-  sorry
+    Proper (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))) := by
+  rw [← SchemeRealization.eq_toBase (𝟙 _)]
+  infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace
 
@@ -38,8 +33,29 @@ theorem specFieldFundamentalCycle_mem (k : Type u) [Field k] :
     @Function.locallyFinsuppWithin.single (Points (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))) _ ℤ
         (Classical.decEq _) _ (Points.specFieldPoint k) 1 ∈
       cycleGroup (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
-      (fun _ ↦ (0 : ℤ)) 0 :=
-  sorry
+      (fun _ ↦ (0 : ℤ)) 0 := by
+  rw [mem_cycleGroup]
+  intro x _
+  let T := Over.mk (𝟙 (Spec (CommRingCat.of k)))
+  have hx : x = ofOver.pointsEquiv T (default : Spec (CommRingCat.of k)) :=
+    Subsingleton.elim _ _
+  have hf : SchemeRealization.toBase (ofOver T) = ofOverMap (𝟙 T) :=
+    (SchemeRealization.eq_toBase _).symm
+  have htr : residueFieldTranscendenceDegreeAt (SchemeRealization.toBase (ofOver T))
+      (ofOver.pointsEquiv T (default : Spec (CommRingCat.of k))) = 0 := by
+    rw [hf, residueFieldTranscendenceDegreeAt_ofOverMap]
+    let f : T.left ⟶ T.left := 𝟙 _
+    letI := Scheme.Hom.residueFieldAlgebra f (default : Spec (CommRingCat.of k))
+    letI := (f.quasiFiniteAt (default : Spec (CommRingCat.of k))).moduleFinite_residueField
+    have hzero := trdeg_eq_zero
+      (R := T.left.residueField (f (default : Spec (CommRingCat.of k))))
+      (A := T.left.residueField (default : Spec (CommRingCat.of k)))
+    calc
+      _ = Cardinal.toENat (0 : Cardinal.{u}) := congrArg Cardinal.toENat hzero
+      _ = 0 := by simp
+  change (0 : ℤ) + (residueFieldTrdegAt (SchemeRealization.toBase (ofOver T)) x : ℤ) = 0
+  rw [hx]
+  simp [residueFieldTrdegAt, htr]
 
 /-- The fundamental `0`-cycle `[Spec k]` on `Spec k`. -/
 def specFieldFundamentalCycle (k : Type u) [Field k] :
@@ -55,8 +71,9 @@ theorem specFieldFundamentalCycle_apply (k : Type u) [Field k]
     (x : Points (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))) :
     (specFieldFundamentalCycle k :
         Function.locallyFinsupp (Points (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))) ℤ) x =
-      if x = Points.specFieldPoint k then (1 : ℤ) else 0 :=
-  sorry
+      if x = Points.specFieldPoint k then (1 : ℤ) else 0 := by
+  classical
+  simp [specFieldFundamentalCycle]
 
 /-- The fundamental class `[Spec k]` in `CH_0(Spec k)`. -/
 def specFieldFundamentalClass (k : Type u) [Field k] :
@@ -98,8 +115,26 @@ theorem specFieldBoundaries_le_ker_cycleEval (k : Type u) [Field k] :
     RationalEquivalence.boundaries
         (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
         (fun _ ↦ (0 : ℤ)) 0 ≤
-      (specFieldCycleEval k).ker :=
-  sorry
+      (specFieldCycleEval k).ker := by
+  intro α hα
+  change RationalEquivalence.IsRationallyTrivial _ _ _ α at hα
+  obtain ⟨J, W, hWint, hWdim, φ, hlocal, rfl⟩ := hα
+  have hempty : IsEmpty J := ⟨fun j ↦ by
+    let x := genericPoint_of_good
+      (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
+      (@ClosedSubspace.irreducibleClosed _ _ (W j) (hWint j))
+    have hx : x = Points.specFieldPoint k := Subsingleton.elim _ _
+    have hzero := (specFieldFundamentalCycle k).property x
+      (by rw [specFieldFundamentalCycle_apply, hx]; simp)
+    have hdim := hWdim j
+    change relativeDimensionFunction
+      (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
+      (fun _ ↦ (0 : ℤ)) x = 1 at hdim
+    exact zero_ne_one (hzero.symm.trans hdim)⟩
+  letI := hempty
+  change (specFieldCycleEval k) (RationalEquivalence.boundary _ _ _ W hWint hWdim φ hlocal) = 0
+  change (∑ᶠ j : J, _) = (0 : ℤ)
+  exact finsum_of_isEmpty _
 
 /-- Evaluation `CH_0(Spec k) →+ ℤ` induced by the coefficient of `[Spec k]`. -/
 def specFieldChowEval (k : Type u) [Field k] :
@@ -118,16 +153,15 @@ theorem specFieldChowEval_chowMk (k : Type u) [Field k]
     specFieldChowEval k
         (chowMk (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
           (fun _ ↦ (0 : ℤ)) 0 α) =
-      specFieldCycleEval k α :=
-  sorry
+      specFieldCycleEval k α := rfl
 
 /-- The inverse `ℤ →+ CH_0(Spec k)` sending `n` to `n • [Spec k]`. -/
 def specFieldChowOfInt (k : Type u) [Field k] :
     ℤ →+ chowGroup (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
       (fun _ ↦ (0 : ℤ)) 0 where
   toFun n := n • specFieldFundamentalClass k
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := zero_zsmul _
+  map_add' := fun m n ↦ add_zsmul _ m n
 
 /-- The inverse homomorphism is scalar multiplication of the fundamental
 class. -/
@@ -140,9 +174,24 @@ def specFieldChowEquiv (k : Type u) [Field k] :
       (fun _ ↦ (0 : ℤ)) 0 ≃+ ℤ where
   toFun := specFieldChowEval k
   invFun := specFieldChowOfInt k
-  left_inv := sorry
-  right_inv := sorry
-  map_add' := sorry
+  left_inv := by
+    intro α
+    refine Quotient.inductionOn α fun β ↦ ?_
+    change (specFieldCycleEval k β) • specFieldFundamentalClass k = chowMk _ _ _ β
+    rw [specFieldFundamentalClass, ← map_zsmul]
+    congr 1
+    apply Subtype.ext
+    apply Function.locallyFinsuppWithin.ext
+    intro x
+    have hx : x = Points.specFieldPoint k := Subsingleton.elim _ _
+    subst x
+    simp [specFieldCycleEval, specFieldFundamentalCycle]
+  right_inv := by
+    intro n
+    change specFieldChowEval k (n • specFieldFundamentalClass k) = n
+    rw [map_zsmul, specFieldFundamentalClass, specFieldChowEval_chowMk]
+    simp [specFieldCycleEval, specFieldFundamentalCycle]
+  map_add' := (specFieldChowEval k).map_add
 
 /-- The additive equivalence evaluates as `specFieldChowEval`. -/
 theorem specFieldChowEquiv_apply (k : Type u) [Field k]
@@ -152,8 +201,10 @@ theorem specFieldChowEquiv_apply (k : Type u) [Field k]
 
 /-- The natural isomorphism sends `[Spec k]` to `1`. -/
 theorem specFieldChowEquiv_fundamentalClass (k : Type u) [Field k] :
-    specFieldChowEquiv k (specFieldFundamentalClass k) = 1 :=
-  sorry
+    specFieldChowEquiv k (specFieldFundamentalClass k) = 1 := by
+  change specFieldChowEval k (chowMk _ _ _ (specFieldFundamentalCycle k)) = 1
+  rw [specFieldChowEval_chowMk]
+  simp [specFieldCycleEval, specFieldFundamentalCycle]
 
 /-- Proper pushforward of zero-cycle classes along the structure morphism
 `X ⟶ Spec k`. -/
@@ -180,8 +231,7 @@ theorem chowPushforwardToSpec_chowMk {k : Type u} [Field k]
           (SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))
           (fun _ ↦ (0 : ℤ)) (SchemeRealization.toBase X)
           (SchemeRealization.eq_toBase (SchemeRealization.toBase X ≫
-            SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))) 0 α) :=
-  sorry
+            SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k))))))) 0 α) := rfl
 
 /-- The degree of a zero-cycle class on a proper algebraic space over a field. -/
 def chowDegree {k : Type u} [Field k]
@@ -205,8 +255,7 @@ class. -/
 theorem chowDegree_apply {k : Type u} [Field k]
     {X : AlgebraicSpace (Spec (CommRingCat.of k))} [Proper (SchemeRealization.toBase X)]
     (α : chowGroup (SchemeRealization.toBase X) (fun _ ↦ (0 : ℤ)) 0) :
-    chowDegree α = specFieldChowEquiv k (chowPushforwardToSpec α) :=
-  sorry
+    chowDegree α = specFieldChowEquiv k (chowPushforwardToSpec α) := rfl
 
 /-- On cycle classes, Chow-level degree is the coefficient of the unique point
 of `Spec k` after proper pushforward. -/
@@ -219,7 +268,9 @@ theorem chowDegree_chowMk {k : Type u} [Field k]
         (fun _ ↦ (0 : ℤ)) (SchemeRealization.toBase X)
         (SchemeRealization.eq_toBase (SchemeRealization.toBase X ≫
             SchemeRealization.toBase (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of k)))))))
-        (α : Function.locallyFinsupp (Points X) ℤ) (Points.specFieldPoint k) :=
-  sorry
+        (α : Function.locallyFinsupp (Points X) ℤ) (Points.specFieldPoint k) := by
+  change specFieldChowEval k (chowPushforwardToSpec (chowMk _ _ _ α)) = _
+  rw [chowPushforwardToSpec_chowMk, specFieldChowEval_chowMk]
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Hom

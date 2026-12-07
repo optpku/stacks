@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Map.Definition
@@ -24,7 +18,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -36,7 +30,7 @@ namespace Realization.Map
 /-- Reindexing preserves compatibility with the chosen associations. -/
 @[stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindexAssociationCompatible {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     FilteredComplex.Association.IsCompatible S.association R.association
       (modelMap T (Resolution.Map.reindex h m.resolutionMap)) m.sequenceMap := sorry
@@ -44,7 +38,7 @@ theorem reindexAssociationCompatible {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Reindexing an association map preserves its spectral-sequence morphism. -/
 @[stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 noncomputable def reindexAssociationMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     FilteredComplex.Association.Hom S.association R.association
       (modelMap T (Resolution.Map.reindex h m.resolutionMap)) where
@@ -54,7 +48,7 @@ noncomputable def reindexAssociationMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Reindexing preserves first-page naturality. -/
 @[stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindexPageOne {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     ∀ p q : ℤ,
       CommSq ((m.sequenceMap.hom 1).f (p, q))
@@ -64,7 +58,7 @@ theorem reindexPageOne {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Reindexing preserves abutment naturality. -/
 @[stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindexTarget {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     ∀ n : ℤ,
       CommSq (HomologicalComplex.homologyMap
@@ -77,7 +71,7 @@ theorem reindexTarget {T : A ⥤ₗ B} [EnoughInjectives A]
 component. -/
 @[stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 noncomputable def reindex {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     Map g S R where
   resolutionMap := Resolution.Map.reindex h m.resolutionMap
@@ -88,21 +82,21 @@ noncomputable def reindex {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- Reindexing preserves the resolution component. -/
 @[simp, stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindex_resolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     (reindex h m).resolutionMap = Resolution.Map.reindex h m.resolutionMap := sorry
 
 /-- Reindexing preserves the filtered-model component. -/
 @[simp, stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindex_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     (reindex h m).filteredMap = m.filteredMap := sorry
 
 /-- Reindexing preserves the spectral-sequence component. -/
 @[simp, stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindex_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     (reindex h m).sequenceMap = m.sequenceMap := sorry
 
@@ -110,17 +104,17 @@ theorem reindex_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
 association morphism. -/
 @[simp, stacks 015W "reindexed association component of finite filtered right-derived maps"]
 theorem reindex_associationMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g) (m : Map f S R) :
     (reindex h m).associationMap = reindexAssociationMap h m := sorry
 
 /-- Reindexing along reflexivity leaves a realization map unchanged. -/
 @[simp, stacks 015W "reindexing finite filtered right-derived spectral-sequence maps"]
 theorem reindex_rfl {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     reindex rfl m = m := sorry
 
 end Realization.Map
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

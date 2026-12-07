@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -26,11 +20,12 @@ universe u
 
 namespace IsPairHenselization
 
-/-- A henselization of a pair over a `P`-ring is again a `P`-ring when `P` has the locality,
-regular-ascent, faithfully-flat-descent, and separable-extension laws. -/
+/-- A henselization of a pair over a `P`-ring is again a `P`-ring when `P` has the
+locality, isomorphism-invariance, regular-ascent, faithfully-flat-descent, and
+separable-extension laws. -/
 @[stacks 0BKA "pair henselizations of P-rings"]
 theorem isPRing
-    (P : FieldAlgebraProperty.{u, u}) [P.IsLocal] [P.RegularFiberAscent]
+    (P : FieldAlgebraProperty.{u, u}) [P.RespectsIso] [P.IsLocal] [P.RegularFiberAscent]
     [P.FaithfullyFlatDescent] [P.SeparableExtension]
     {B A : Type u} [CommRing B] [CommRing A] {J : Ideal B}
     [Algebra B A] {I : Ideal A} [IsPairHenselization B J A I]

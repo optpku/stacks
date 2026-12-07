@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Descent
@@ -34,9 +28,11 @@ instance ofDescendsAlong
     AffineDescendsAlong P Q := sorry
 
 /-- Apply affine descent to the first projection of a pullback. -/
-lemma of_pullback_fst {S' X S : Scheme.{u}} [IsAffine S'] [IsAffine S]
+lemma of_pullback_fst [AffineDescendsAlong P Q]
+    {S' X S : Scheme.{u}} [IsAffine S'] [IsAffine S]
     (p : S' ⟶ S) (f : X ⟶ S) [HasPullback p f]
-    (hp : Surjective p) (hQ : Q p) (hfst : P (pullback.fst p f)) : P f := sorry
+    (hp : Surjective p) (hQ : Q p) (hfst : P (pullback.fst p f)) : P f :=
+  AffineDescendsAlong.of_isPullback (Q := Q) (IsPullback.of_hasPullback p f) hp hQ hfst
 
 end AffineDescendsAlong
 

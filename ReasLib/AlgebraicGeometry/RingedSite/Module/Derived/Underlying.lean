@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InverseImage
@@ -122,11 +116,15 @@ end moduleInverseImage.derived
 
 namespace moduleLowerShriek.derived
 
+variable [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
+
 variable [Functor.HasLeftDerivedFunctor
-  (moduleLowerShriek.toDerived (J := J) (K := K) f R)
+  (moduleLowerShriek.toDerived (J := J) (K := K) (h := h) f R)
   (RingedSite.Hom.ModuleQis.{z}
     (moduleInverseImage.source (J := J) (K := K) f R))]
-variable [HasPair (J := J) (K := K) f R]
+variable [HasPair (J := J) (K := K) (h := h) f R]
 
 /-- The derived mate of the inverse-image/underlying square.  This is the canonical comparison
 from abelian lower shriek followed by forgetting to module lower shriek followed by forgetting. -/
@@ -138,12 +136,12 @@ noncomputable def underlyingComparison
         (moduleInverseImage.source (J := J) (K := K) f R) ⋙
         Functor.leftAdjoint
           (siteAbelianInverseImageDerived (C := C) (D := D) J K f) ⟶
-      moduleLowerShriek.derived (J := J) (K := K) f R ⋙
+      moduleLowerShriek.derived (J := J) (K := K) (h := h) f R ⋙
         RingedSite.Hom.underlyingAbelianSheafDerived
           (moduleInverseImage.target (K := K) R) :=
   CategoryTheory.DerivedBaseChange.mapOfRight
     (RingedSite.Cocontinuous.moduleLowerShriek.derived.adjunction
-      (J := J) (K := K) f R)
+      (J := J) (K := K) (h := h) f R)
     (Adjunction.ofIsRightAdjoint
       (siteAbelianInverseImageDerived (C := C) (D := D) J K f))
     (moduleInverseImage.derived.underlyingIso f R).hom

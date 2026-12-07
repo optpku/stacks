@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -68,7 +62,8 @@ refinement classes and coefficient sheaves. -/
 @[stacks 09VX "refinement-natural comparison datum"]
 abbrev RefinementComparison
     (G : Cᵒᵖ ⥤ Type (max w v)) (i : ℕ) :=
-  refinementDiagram G i ⟶ refinementComparisonTarget (J := J) G i
+  refinementDiagram.{w, v, u} (J := J) G i ⟶
+    refinementComparisonTarget.{w, v, u} (J := J) G i
 
 section Derived
 

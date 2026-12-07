@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Bounded.Local
@@ -13,6 +7,9 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.FlatMorphism
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TorDimension.Morphism
 public import ReasLib.CategoryTheory.Monoidal.Closed.LaxMonoidal.Dualizable
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Dualizable
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Monoidal
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -69,5 +66,43 @@ theorem isIso_of_finiteTorDimension [RingedSpace.Hom.HasFiniteTorDimension f]
     {K M : ModuleDerived Y} (hK : ModuleDerived.IsPseudoCoherent K)
     (hM : ModuleDerived.IsLocallyBoundedBelow M) :
     IsIso (comparison f K M) := sorry
+
+end AlgebraicGeometry.RingedSpace.modulePullbackDerived.InternalHom
+
+namespace AlgebraicGeometry.RingedSpace.modulePullbackDerived.InternalHom
+
+variable {X Y : RingedSpace.{u}}
+variable [ModuleDerived.KFlat.HomotopyTensorDescends X]
+variable [ModuleDerived.KFlat.HomotopyTensorDescends Y]
+variable [ModuleDerived.KFlat.TensorDescends X] [ModuleDerived.KFlat.TensorDescends Y]
+variable [ModuleDerived.KFlat.IsLocalization X] [ModuleDerived.KFlat.IsLocalization Y]
+
+/-- The existing comparison for the canonical K-flat tensor, actual K-injective closed
+structures, and opens-site strong monoidal pullback is invertible on right-dualizable sources.
+All three structures are fixed here rather than supplied as unrelated instances. -/
+theorem isIso_of_isRightDualizable_canonical (f : X ⟶ Y) {K M : ModuleDerived Y}
+    (hK : IsRightDualizable K) :
+    letI := ModuleDerived.InternalHom.monoidalClosed X
+    letI := ModuleDerived.InternalHom.monoidalClosed Y
+    letI := opensSiteMonoidal f
+    IsIso (comparison f K M) := by
+  letI := ModuleDerived.InternalHom.monoidalClosed X
+  letI := ModuleDerived.InternalHom.monoidalClosed Y
+  letI := opensSiteMonoidal f
+  exact Functor.LaxMonoidal.InternalHom.isIso_of_isRightDualizable_of_braided
+    (modulePullbackDerived f) hK M
+
+/-- The perfect-source specialization for the exact tensor, closed structures, and pullback
+used by `Perfect.Extension`. The remaining geometric input is the named theorem
+`ModuleDerived.IsPerfect.isRightDualizable`; the arbitrary-monoidal legacy interface above
+is not used. -/
+@[stacks 0GM7 "(1), canonical K-flat tensor and actual RHom"]
+theorem isIso_of_isPerfect_canonical (f : X ⟶ Y) {K M : ModuleDerived Y}
+    (hK : ModuleDerived.IsPerfect K) :
+    letI := ModuleDerived.InternalHom.monoidalClosed X
+    letI := ModuleDerived.InternalHom.monoidalClosed Y
+    letI := opensSiteMonoidal f
+    IsIso (comparison f K M) :=
+  isIso_of_isRightDualizable_canonical f hK.isRightDualizable
 
 end AlgebraicGeometry.RingedSpace.modulePullbackDerived.InternalHom

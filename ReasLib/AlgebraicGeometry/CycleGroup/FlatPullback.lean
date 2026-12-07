@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.CycleGroup
@@ -100,5 +94,36 @@ theorem flatPullback_apply
               AlgebraicCycle.dimensionSubgroup
                 (X.hom.relativeDimensionFunction δ) (k + (r : ℤ))) :
             AlgebraicCycle X.left ℤ) x := sorry
+
+/-- Flat pullback of a point generator is the associated cycle of its actual
+scheme-theoretic inverse image, multiplied by the generator coefficient. -/
+theorem flatPullback_single
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    (X Y : Over S) [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    (f : X ⟶ Y) (r : ℕ) [Flat f.left] [Scheme.Hom.RelativeDimension f.left r]
+    (k : ℤ) (y : Y.left) (hy : Y.hom.relativeDimensionFunction δ y = k) (n : ℤ) :
+    flatPullback δ X Y f r k (single (Y.hom.relativeDimensionFunction δ) k y hy n) =
+      n • @Scheme.IdealSheafData.associatedCycle X.left
+        (LocallyOfFiniteType.isLocallyNoetherian X.hom)
+        ((Scheme.PointClosure.reducedStructure y).ideal.comap f.left)
+        (X.hom.relativeDimensionFunction δ) (k + (r : ℤ)) := by
+  classical
+  apply Subtype.ext
+  apply Function.locallyFinsuppWithin.ext
+  intro x
+  change toAlgebraicCycle (X.hom.relativeDimensionFunction δ) (k + (r : ℤ))
+      (flatPullback δ X Y f r k
+        (single (Y.hom.relativeDimensionFunction δ) k y hy n)) x =
+    n • toAlgebraicCycle (X.hom.relativeDimensionFunction δ) (k + (r : ℤ))
+      (@Scheme.IdealSheafData.associatedCycle X.left
+        (LocallyOfFiniteType.isLocallyNoetherian X.hom)
+        ((Scheme.PointClosure.reducedStructure y).ideal.comap f.left)
+        (X.hom.relativeDimensionFunction δ) (k + (r : ℤ))) x
+  rw [flatPullback_apply]
+  rw [finsum_eq_single _ y]
+  · rw [single_apply, if_pos rfl, zsmul_eq_mul]
+    simp only [toAlgebraicCycle_apply, Int.cast_id]
+  · intro z hz
+    simp only [single_apply, if_neg hz, zero_mul]
 
 end AlgebraicGeometry.CycleGroup

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.Colocalization
@@ -21,6 +15,7 @@ canonical distinguished triangle `E' ⟶ E ⟶ P ⟶ E'⟦1⟧` in
 
 @[expose] public section
 
+open ComplexShape
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicStack CategoryTheory
 open AlgebraicGeometry.GroupoidsOver CategoryTheory.Pretriangulated
 
@@ -32,29 +27,47 @@ and such completions are canonical up to unique isomorphism fixing E. -/
 @[stacks 07BA]
 #check (AlgebraicGeometry.AlgebraicStack.DerivedLQCohFbc.exists_colocalizationTriangle :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ)))
       (E : DerivedLQCohFbc X),
       ∃ (P : DerivedLQCohFbc X) (f : E ⟶ P)
-        (δ : P ⟶ ((DerivedLQCohFbc.colocalize X).obj E)⟦(1 : ℤ)⟧),
-        Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X).app E) f δ ∈
+        (δ : P ⟶ ((DerivedLQCohFbc.colocalize X hL).obj E)⟦(1 : ℤ)⟧),
+        Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X hL).app E) f δ ∈
             distTriang (DerivedLQCohFbc X) ∧
           derivedParasitic X P)
 
 #check (AlgebraicGeometry.AlgebraicStack.DerivedLQCohFbc.colocalize_hom_eq_zero :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ)))
       (E : DerivedLQCohFbc X),
       (DerivedCategory.cohomologyIn (FppfModules.parasiticLQCohFbc X)).leftOrthogonal
-        ((DerivedLQCohFbc.inclusion X).obj ((DerivedLQCohFbc.colocalize X).obj E)))
+        ((DerivedLQCohFbc.inclusion X).obj ((DerivedLQCohFbc.colocalize X hL).obj E)))
 
 #check (AlgebraicGeometry.AlgebraicStack.DerivedLQCohFbc.colocalizationTriangle_unique :
     ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ)))
       {E P P' : DerivedLQCohFbc X}
-      {f : E ⟶ P} {δ : P ⟶ ((DerivedLQCohFbc.colocalize X).obj E)⟦(1 : ℤ)⟧}
-      {f' : E ⟶ P'} {δ' : P' ⟶ ((DerivedLQCohFbc.colocalize X).obj E)⟦(1 : ℤ)⟧},
-      Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X).app E) f δ ∈
+      {f : E ⟶ P} {δ : P ⟶ ((DerivedLQCohFbc.colocalize X hL).obj E)⟦(1 : ℤ)⟧}
+      {f' : E ⟶ P'} {δ' : P' ⟶ ((DerivedLQCohFbc.colocalize X hL).obj E)⟦(1 : ℤ)⟧},
+      Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X hL).app E) f δ ∈
           distTriang (DerivedLQCohFbc X) →
-      Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X).app E) f' δ' ∈
+      Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X hL).app E) f' δ' ∈
           distTriang (DerivedLQCohFbc X) →
       derivedParasitic X P → derivedParasitic X P' →
-      ∃! e : Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X).app E) f δ ≅
-          Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X).app E) f' δ',
+      ∃! e : Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X hL).app E) f δ ≅
+          Triangle.mk ((DerivedLQCohFbc.colocalizeCounit X hL).app E) f' δ',
         e.hom.hom₂ = 𝟙 E)

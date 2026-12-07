@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
@@ -45,7 +39,9 @@ scheme-module tensor product. -/
 theorem effectiveCartierIdealInvertible
     (D : X.IdealSheafData) (hD : AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι) :
     Scheme.Modules.Invertible
-      (Subobject.underlying.obj D.toSubobject) := sorry
+      (Subobject.underlying.obj D.toSubobject) := by
+  exact MonoidalCategory.isInvertibleObject.of_iso D.toModuleIso.symm
+    hD.invertibleIdealSheaf
 
 /-- The ideal module of an effective Cartier divisor is canonically invertible. -/
 instance instInvertibleToSubobject
@@ -60,7 +56,9 @@ theorem effectiveCartierIdealFact
     Fact
       (Functor.IsEquivalence
         (tensorRight
-          (Subobject.underlying.obj D.toSubobject))) := sorry
+          (Subobject.underlying.obj D.toSubobject))) := by
+  exact ⟨Scheme.Modules.Invertible.tensorRight_isEquivalence
+    (effectiveCartierIdealInvertible D hD)⟩
 
 /-- The sheaf associated to an effective Cartier divisor is the internal-Hom dual of its
 ideal sheaf. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.FieldTheory.Separable.Generated.OnePthRoot
@@ -39,9 +33,10 @@ the `Algebra.IsSeparableOver` namespace.
 @[stacks 030W]
 #check @Algebra.IsSeparableOver.OnePthRoot.iff_isReduced
 
-/- Lemma 10.44.2 (Tag 030W), geometric-reducedness criterion.  The source
-   assumptions are retained by the `CharP`-scoped owner; the unrestricted
-   theorem is checked separately as a stronger shared companion. -/
+/- Lemma 10.44.2 (Tag 030W), geometric-reducedness criterion.  Both shared
+   equivalences apply to arbitrary field extensions: the `CharP` namespace name
+   adds no characteristic hypothesis to the actual declaration type.  The
+   positive-characteristic case of 030W is a specialization. -/
 @[stacks 030W]
 #check @Algebra.IsSeparableOver.CharP.iff_isGeometricallyReduced
 #check @Algebra.IsSeparableOver.iff_isGeometricallyReduced

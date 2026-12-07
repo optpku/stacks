@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Birational.Birational
+public import Mathlib.AlgebraicGeometry.Birational.Composition
 
 /-!
 # Birationality via Open Subschemes
@@ -38,17 +33,42 @@ def HasIsomorphicNonemptyOpenSubschemesOver
 
 namespace Scheme
 
+/-- Birationality in the category of irreducible schemes and dominant rational maps
+(Stacks 0A20 (1)). Here `f.comp g` means first `f`, then `g`.
+
+The partial-isomorphism notion `Scheme.Birational` is characterized by the same nonempty-open
+criterion, but the equivalence with this categorical notion is the content of Stacks 0BAA. -/
+def IsBirationalByDominantMaps (X Y : Scheme) [IrreducibleSpace X]
+    [IrreducibleSpace Y] : Prop :=
+  ∃ (f : X ⤏ Y) (g : Y ⤏ X) (hf : f.IsDominant) (hg : g.IsDominant),
+    letI : f.IsDominant := hf
+    letI : g.IsDominant := hg
+    f.comp g = RationalMap.id X ∧ g.comp f = RationalMap.id Y
+
+/-- Birationality in the category of irreducible `S`-schemes and dominant `S`-rational maps
+(Stacks 0A20 (2)). The structure maps are explicit, so the predicate also applies to two
+different `S`-structures on the same underlying scheme. -/
+def IsBirationalOverByDominantMaps {S X Y : Scheme} (sX : X ⟶ S) (sY : Y ⟶ S)
+    [IrreducibleSpace X] [IrreducibleSpace Y] : Prop :=
+  letI : X.Over S := ⟨sX⟩
+  letI : Y.Over S := ⟨sY⟩
+  ∃ (f : X ⤏ Y) (g : Y ⤏ X) (hf : f.IsDominant) (hg : g.IsDominant),
+    letI : f.IsDominant := hf
+    letI : g.IsDominant := hg
+    f.IsOver S ∧ g.IsOver S ∧
+      f.comp g = RationalMap.id X ∧ g.comp f = RationalMap.id Y
+
 /-- Two irreducible schemes are birational if and only if they have isomorphic nonempty open
 subschemes. -/
 theorem birational_iff_hasIsomorphicNonemptyOpenSubschemes
     (X Y : Scheme) [IrreducibleSpace X] [IrreducibleSpace Y] :
-    Scheme.Birational X Y ↔ HasIsomorphicNonemptyOpenSubschemes X Y := sorry
+    IsBirationalByDominantMaps X Y ↔ HasIsomorphicNonemptyOpenSubschemes X Y := sorry
 
 /-- Two irreducible schemes over `S` are birational over `S` if and only if they have nonempty open
 subschemes that are isomorphic over `S`. -/
 theorem birationalOver_iff_hasIsomorphicNonemptyOpenSubschemesOver
     (S X Y : Scheme) [X.Over S] [Y.Over S] [IrreducibleSpace X] [IrreducibleSpace Y] :
-    Scheme.BirationalOver (X ↘ S) (Y ↘ S) ↔
+    IsBirationalOverByDominantMaps (X ↘ S) (Y ↘ S) ↔
       HasIsomorphicNonemptyOpenSubschemesOver S X Y := sorry
 
 end Scheme

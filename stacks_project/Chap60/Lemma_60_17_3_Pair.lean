@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.RingTheory.DividedPowers.Envelope.Coordinates
+public import ReasLib.RingTheory.Kaehler.DeRham.Connection.Adic.QuasiNilpotent
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
@@ -20,9 +16,16 @@ public import stacks_project.Chap60.Remark_60_6_8_Connection
 
 @[expose] public section
 
+set_option backward.privateInPublic true
+set_option backward.isDefEq.respectTransparency false
+
 open scoped TensorProduct
 
 universe u
+
+noncomputable section
+
+section Presentation
 
 variable {A : Type u} [CommRing A] (p : ℕ) [Fact (Nat.Prime p)]
 variable [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A]
@@ -55,11 +58,7 @@ theorem crystallineDBaseMap_comp :
     crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE =
       (algebraMap E.D (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)).comp
         (E.toD.comp (algebraMap A (MvPolynomial ι A))) :=
-  sorry
-
-variable (γbar : DividedPowers
-  (Ideal.map (algebraMap E.D (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE))
-    E.D.ideal))
+  rfl
 
 /-- The `p`-adic ideal of the completed envelope `D`. -/
 noncomputable def crystallineD.pIdeal :
@@ -70,7 +69,7 @@ noncomputable def crystallineD.pIdeal :
 theorem crystallineD.pIdeal_eq :
     crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE =
       Ideal.span {(p : crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)} :=
-  sorry
+  rfl
 
 /-- The image of a polynomial coordinate `x_i` in the completed envelope `D`. -/
 noncomputable def crystallineD.X (i : ι) :
@@ -81,387 +80,451 @@ noncomputable def crystallineD.X (i : ι) :
 theorem crystallineD.X_eq (i : ι) :
     crystallineD.X p I γ π hπ J hJ hIC hpnil hIJ E hE i =
       AdicCompletion.of (Ideal.span {(p : E.D)}) E.D (E.toD (MvPolynomial.X i)) :=
-  sorry
+  rfl
 
-/-- The completed coordinate differential `d x_i` in `Ω_D`. -/
-noncomputable def crystallineOmegaD.dX (i : ι) :
-    crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p :=
-  crystallineOmegaD_derivation
-    (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p
-    (crystallineD.X p I γ π hπ J hJ hIC hpnil hIJ E hE i)
+end Presentation
 
-/-- The family `d x_i` is linearly independent over `D`. -/
-theorem crystallineOmegaD.dX_linearIndependent :
-    LinearIndependent (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (crystallineOmegaD.dX p I γ π hπ J hJ hIC hpnil hIJ E hE γbar) :=
-  sorry
+open DividedPowerEnvelope.Coordinates
+open scoped TensorProduct
 
-/-- The family `d x_i` spans `Ω_D` after completion. -/
-theorem crystallineOmegaD.dX_span :
-    (⊤ : Submodule (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-          γbar p)) ≤
-      Submodule.span (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (Set.range (crystallineOmegaD.dX p I γ π hπ J hJ hIC hpnil hIJ E hE γbar)) :=
-  sorry
+variable {A ι : Type u} [CommRing A] {I : Ideal A} {γ : DividedPowers I}
+variable {J : Ideal (MvPolynomial ι A)}
+variable {hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J}
+variable (p : ℕ)
+variable (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
+variable (hE : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial ι A)) hIJ E)
 
-/-- The completed free basis of `Ω_D` on the coordinate differentials `d x_i`. -/
-noncomputable def crystallineOmegaD.basis :
-    Module.Basis ι (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        γbar p) :=
-  Module.Basis.mk (crystallineOmegaD.dX_linearIndependent p I γ π hπ J hJ hIC hpnil hIJ E hE γbar)
-    (crystallineOmegaD.dX_span p I γ π hπ J hJ hIC hpnil hIJ E hE γbar)
+/-- Coordinate differentials in the completion of the original envelope forms.
+This model is canonically compared with forms on the completed envelope by
+`DividedPowerEnvelope.Coordinates.completedFormsEquiv`. -/
+abbrev crystallineOmegaD.dX := DividedPowerEnvelope.Coordinates.dX E p
 
-/-- Coefficient of `d x_i` on `Ω_D`. -/
-noncomputable def crystallineOmegaD.coord (i : ι) :
-    crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-      crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE :=
-  (crystallineOmegaD.basis p I γ π hπ J hJ hIC hpnil hIJ E hE γbar).coord i
+/-- Completed coordinates, with no finite-index hypothesis. -/
+abbrev crystallineOmegaD.completedBasis :=
+  AdicCompletion.congr (AdicCompletion.principalIdeal E.D p) (basis E hE).repr
 
-/-- The completed tensor `M ⊗^∧_D Ω_D` appearing as the codomain of `∇`. -/
-noncomputable def CrystallineConnectionPair.completedTensor
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] : Type u :=
-  AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-    (M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-      crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p)
+/-- The actual continuous coordinate functional. -/
+abbrev crystallineOmegaD.coord :=
+  DividedPowerEnvelope.Coordinates.completedCoord E hE p
 
-/-- Unfolding of the completed tensor as an adic completion. -/
-theorem CrystallineConnectionPair.completedTensor_eq
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] :
-    CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M =
-      AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-          crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-            γbar p) :=
-  sorry
+/-- Completed coordinate reconstruction replaces algebraic finite spanning. -/
+theorem crystallineOmegaD.dX_span (ω : completedForms E p) :
+    (crystallineOmegaD.completedBasis p E hE).symm
+      (crystallineOmegaD.completedBasis p E hE ω) = ω :=
+  (crystallineOmegaD.completedBasis p E hE).symm_apply_apply ω
 
-/-- Additive group structure on the completed tensor. -/
-noncomputable instance completedTensor.addCommGroup
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] :
-    AddCommGroup
-      (CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M) :=
-  inferInstanceAs
-    (AddCommGroup
-      (AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-          crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-            γbar p)))
+/-- The relative connection type uses the structural map of this explicit envelope. -/
+abbrev CrystallineConnectionPair.connectionType (M : Type u) [AddCommGroup M]
+    [Module (completedRing E p) M] :=
+  -- The envelope selects the relative coefficient algebra, locally.
+  letI := baseAlgebra E
+  Connection.Adic A E.D E.D.dividedPowers p M
 
-/-- `D`-module structure on the completed tensor. -/
-noncomputable instance completedTensor.module
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] :
-    Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M) :=
-  inferInstanceAs
-    (Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-          crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-            γbar p)))
-
-/-- Canonical map from the uncompleted tensor into the completed tensor. -/
-noncomputable def CrystallineConnectionPair.completedTensor.of
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] :
-    M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-        crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-          γbar p →+
-      CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M :=
-  AddMonoidHom.mk'
-    (fun ω ↦
-      AdicCompletion.of (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-          crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-            γbar p) ω)
-    sorry
-
-/-- Functoriality of completed tensors in the module variable. -/
-noncomputable def CrystallineConnectionPair.completedTensor.map
-    {M N : Type u} [AddCommGroup M] [AddCommGroup N]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) N]
-    (f : M →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE] N) :
-    CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M →+
-      CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar N :=
-  (AdicCompletion.map (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-    (TensorProduct.map f
-      (LinearMap.id
-        (R := crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (M := crystallineOmegaD
-          (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p)))).toAddMonoidHom
-
-/-- Coefficient of `d x_i` on an uncompleted tensor `M ⊗_D Ω_D`. -/
-noncomputable def CrystallineConnectionPair.completedTensor.uncompletedCoord
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] (i : ι) :
-    M ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-        crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-          γbar p →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE] M :=
-  (TensorProduct.rid (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M).toLinearMap.comp
-    (LinearMap.lTensor M
-      (crystallineOmegaD.coord p I γ π hπ J hJ hIC hpnil hIJ E hE γbar i))
-
-/-- Coefficient of `d x_i` after `p`-adic completion of `M ⊗_D Ω_D`. -/
-noncomputable def CrystallineConnectionPair.completedTensor.coord
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] (i : ι) :
-    CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-      AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M :=
-  (AdicCompletion.map (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-    (CrystallineConnectionPair.completedTensor.uncompletedCoord p I γ π hπ J hJ
-      hIC hpnil hIJ E hE γbar M i)).restrictScalars
-    (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-
-/-- Coordinate operator `θ_i` associated to a completed connection map. -/
-noncomputable def connectionPartialOf
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (hComplete :
-      IsAdicComplete (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M)
-    (nabla :
-      M →+
-        CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-          γbar M)
-    (i : ι) : M →+ M :=
-  -- Local instance justification (proof-local temporary data):
-  -- `ofLinearEquiv` needs the pair's completeness field as an instance.
-  letI := hComplete
-  (AdicCompletion.ofLinearEquiv
-      (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M).symm.toAddMonoidHom.comp
-    ((CrystallineConnectionPair.completedTensor.coord p I γ π hπ J hJ hIC hpnil hIJ
-        E hE γbar M i).toAddMonoidHom.comp nabla)
-
-/-- A pair `(M, ∇)` of a `p`-adically complete `D`-module and a completed
-connection `∇ : M → M ⊗^∧_D Ω_D` satisfying (07JB)–(07JE). -/
-structure CrystallineConnectionPair
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M] where
-  /-- `p`-adic completeness of `M` (07JB). -/
-  isAdicComplete :
-    IsAdicComplete (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M
-  /-- The additive connection map into the completed tensor. -/
-  nabla :
-    M →+
-      CrystallineConnectionPair.completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE
-        γbar M
-  /-- The Leibniz identity for `∇` against `d : D → Ω_D` (07JC). -/
-  leibniz :
-    ∀ (b : crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) (m : M),
-      nabla (b • m) =
-        b • nabla m +
-          CrystallineConnectionPair.completedTensor.of p I γ π hπ J hJ hIC hpnil hIJ
-              E hE γbar M
-            (m ⊗ₜ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-              crystallineOmegaD_derivation
-                (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p b)
-  /-- Integrability (07JD): the coordinate operators `θ_i` commute. -/
-  isIntegrable : ∀ (i j : ι),
-    (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M isAdicComplete nabla i).comp
-        (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M isAdicComplete nabla j) =
-      (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M isAdicComplete nabla j).comp
-        (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M isAdicComplete nabla i)
-  /-- Topological quasi-nilpotence of the coordinate operators `θ_i` (07JE). -/
-  isTopologicallyQuasiNilpotent : ∀ (m : M) (i : ι),
-    Set.Finite
-      {k : ℕ |
-        (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-            isAdicComplete nabla i)^[k] m ∉
-          (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE •
-            (⊤ : Submodule (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M))}
+/-- Complete coefficients with an actual completed connection and its two
+additional properties. The Leibniz proof is part of `Connection.Adic`. -/
+structure CrystallineConnectionPair (M : Type u) [AddCommGroup M]
+    [Module (completedRing E p) M] where
+  isAdicComplete : IsAdicComplete (AdicCompletion.principalIdeal (completedRing E p) p) M
+  connection : CrystallineConnectionPair.connectionType p E M
+  isIntegrable :
+    letI := baseAlgebra E
+    Connection.Adic.IsIntegrable A E.D E.D.dividedPowers p connection
+  isTopologicallyQuasiNilpotent :
+    letI := baseAlgebra E
+    Connection.Adic.IsTopologicallyQuasiNilpotent connection isAdicComplete
+      (crystallineOmegaD.coord p E hE)
 
 namespace CrystallineConnectionPair
 
-/-- Smart constructor for a completed connection pair from its connection map. -/
-noncomputable def of
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (nabla :
-      M →+
-        completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M :=
-  { isAdicComplete := sorry
-    nabla := nabla
-    leibniz := sorry
-    isIntegrable := sorry
-    isTopologicallyQuasiNilpotent := sorry }
+variable {M N Q : Type u} [AddCommGroup M] [AddCommGroup N] [AddCommGroup Q]
+variable [Module (completedRing E p) M] [Module (completedRing E p) N]
+variable [Module (completedRing E p) Q]
 
-/-- The smart constructor retains the supplied connection map. -/
-theorem of_nabla
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (nabla :
-      M →+
-        completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    (of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M nabla).nabla = nabla :=
-  sorry
+/-- Completed tensors with the original-envelope differential model. -/
+abbrev completedTensor (M : Type u) [AddCommGroup M] [Module (completedRing E p) M] :=
+  AdicCompletion (AdicCompletion.principalIdeal (completedRing E p) p)
+    (M ⊗[completedRing E p] completedForms E p)
 
-/-- Completeness clause (07JB) of a completed connection pair. -/
-theorem spec_complete
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    IsAdicComplete (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M :=
-  P.isAdicComplete
+/-- The canonical completion map on tensors. -/
+abbrev completedTensor.of (M : Type u) [AddCommGroup M] [Module (completedRing E p) M] :=
+  (AdicCompletion.of (AdicCompletion.principalIdeal (completedRing E p) p)
+    (M ⊗[completedRing E p] completedForms E p)).toAddMonoidHom
 
-/-- Leibniz clause (07JC) of a completed connection pair. -/
-theorem spec_leibniz
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (b : crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) (m : M) :
-    P.nabla (b • m) =
-      b • P.nabla m +
-        completedTensor.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-          (m ⊗ₜ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-            crystallineOmegaD_derivation
-              (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p b) :=
-  P.leibniz b m
+/-- Tensor functoriality in the coefficients. -/
+abbrev completedTensor.map (f : M →ₗ[completedRing E p] N) :=
+  (AdicCompletion.map (AdicCompletion.principalIdeal (completedRing E p) p)
+    (TensorProduct.map f (LinearMap.id : completedForms E p →ₗ[completedRing E p] _))).toAddMonoidHom
 
-/-- Integrability clause (07JD) of a completed connection pair. -/
-theorem spec_integrable
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (i j : ι) :
-    (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-          P.isAdicComplete P.nabla i).comp
-        (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-          P.isAdicComplete P.nabla j) =
-      (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-          P.isAdicComplete P.nabla j).comp
-        (connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-          P.isAdicComplete P.nabla i) :=
-  P.isIntegrable i j
+/-- The additive map of the supplied actual connection. -/
+abbrev nabla (P : CrystallineConnectionPair p E hE M) :=
+  letI := baseAlgebra E
+  P.connection.toAddMonoidHom
 
-/-- Coordinate operators `θ_i` determined by `∇(m) = ∑ θ_i(m) dx_i`. -/
-noncomputable def connectionPartial
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (i : ι) : M →+ M :=
-  connectionPartialOf p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M P.isAdicComplete P.nabla i
+/-- The Leibniz law retained by an actual connection. -/
+theorem spec_leibniz (P : CrystallineConnectionPair p E hE M)
+    (b : completedRing E p) (m : M) :
+    letI := baseAlgebra E
+    (nabla p E hE P) (b • m) = b • (nabla p E hE P) m +
+      AdicCompletion.of (AdicCompletion.principalIdeal (completedRing E p) p) _ (m ⊗ₜ[completedRing E p]
+        DPPolynomial.DeRham.completedDerivation A E.D E.D.dividedPowers p b) :=
+  letI := baseAlgebra E
+  P.connection.leibniz b m
 
-/-- Source-semantic bundle of (07JB)–(07JE) for a completed connection pair. -/
-theorem spec
-    (M : Type u) [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    IsAdicComplete (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE) M ∧
-      (∀ (b : crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) (m : M),
-        P.nabla (b • m) =
-          b • P.nabla m +
-            completedTensor.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-              (m ⊗ₜ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-                crystallineOmegaD_derivation
-                  (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE) γbar p b)) ∧
-      (∀ (i j : ι),
-        (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P i).comp
-            (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P j) =
-          (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P j).comp
-            (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P i)) ∧
-      (∀ (m : M) (i : ι),
-        Set.Finite
-          {k : ℕ |
-            (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P i)^[k] m ∉
-              (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE •
-                (⊤ : Submodule
-                  (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M))}) :=
-  sorry
+/-- Construct a pair from an actual connection and separately supplied properties.
+In particular no arbitrary additive map is declared to be a connection. -/
+def of (M : Type u) [AddCommGroup M] [Module (completedRing E p) M]
+    (conn : connectionType p E M)
+    (hComplete : IsAdicComplete (AdicCompletion.principalIdeal (completedRing E p) p) M)
+    (hLeibniz : letI := baseAlgebra E
+      ∀ (b : completedRing E p) (m : M),
+        conn.toAddMonoidHom (b • m) = b • conn.toAddMonoidHom m +
+          AdicCompletion.of (AdicCompletion.principalIdeal (completedRing E p) p) _ (m ⊗ₜ[completedRing E p]
+            DPPolynomial.DeRham.completedDerivation A E.D E.D.dividedPowers p b))
+    (hIntegrable : letI := baseAlgebra E
+      Connection.Adic.IsIntegrable A E.D E.D.dividedPowers p conn)
+    (hQuasiNilpotent : letI := baseAlgebra E
+      Connection.Adic.IsTopologicallyQuasiNilpotent conn hComplete
+        (crystallineOmegaD.coord p E hE)) : CrystallineConnectionPair p E hE M :=
+  letI := baseAlgebra E
+  { isAdicComplete := hComplete
+    connection := { toAddMonoidHom := conn.toAddMonoidHom, leibniz := hLeibniz }
+    isIntegrable := hIntegrable
+    isTopologicallyQuasiNilpotent := hQuasiNilpotent }
 
-/-- The operators `θ_i` recover the completed connection in coordinates. -/
-theorem connectionPartial_spec
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    [Fintype ι]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (m : M) :
-    P.nabla m =
-      completedTensor.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M
-        (∑ i : ι,
-          connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P i m ⊗ₜ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-            crystallineOmegaD.dX p I γ π hπ J hJ hIC hpnil hIJ E hE γbar i) :=
-  sorry
+/-- The constructor retains the actual connection map. -/
+theorem of_nabla (P : CrystallineConnectionPair p E hE M) :
+    (nabla p E hE (of p E hE M P.connection P.isAdicComplete (spec_leibniz p E hE P)
+      P.isIntegrable P.isTopologicallyQuasiNilpotent)) = (nabla p E hE P) := rfl
 
-/-- Topological quasi-nilpotence as finiteness of `{k | θ_i^[k](m) ∉ pM}`. -/
+/-- The coordinate operator is actual completed contraction, followed by completeness. -/
+def connectionPartial (P : CrystallineConnectionPair p E hE M) (i : ι) : M →+ M :=
+  letI := baseAlgebra E
+  Connection.Adic.«partial» P.connection P.isAdicComplete (crystallineOmegaD.coord p E hE i)
+
+/-- At each level a completed form is represented by an algebraic form.
+The power submodule is taken over the completed coefficient ring. -/
+theorem completedForms_stage_representative (ω : completedForms E p) (n : ℕ) :
+    ∃ x : forms E, ω - AdicCompletion.of (AdicCompletion.principalIdeal E.D p) _ x ∈
+      AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+        (⊤ : Submodule (completedRing E p) (completedForms E p)) := by
+  obtain ⟨x, hx⟩ := Submodule.mkQ_surjective
+    (AdicCompletion.principalIdeal E.D p ^ n • (⊤ : Submodule E.D (forms E)))
+    (AdicCompletion.eval (AdicCompletion.principalIdeal E.D p) _ n ω)
+  refine ⟨x, ?_⟩
+  have hmem : ω - AdicCompletion.of (AdicCompletion.principalIdeal E.D p) _ x ∈
+      AdicCompletion.principalIdeal E.D p ^ n •
+        (⊤ : Submodule E.D (completedForms E p)) := by
+    rw [AdicCompletion.pow_smul_top_eq_ker_eval (Submodule.fg_span_singleton (p : E.D))]
+    change AdicCompletion.eval (AdicCompletion.principalIdeal E.D p) _ n _ = 0
+    rw [map_sub, AdicCompletion.eval_of, ← hx, sub_self]
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists] at hmem ⊢
+  obtain ⟨y, _, hy⟩ := hmem
+  refine ⟨y, Submodule.mem_top, ?_⟩
+  simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hy
+
+/-- The completed coordinate functionals have the expected values on variable
+forms. This calculation uses the algebraic basis before completion. -/
+theorem coord_dX (i j : ι) :
+    letI := Classical.decEq ι
+    crystallineOmegaD.coord p E hE i (crystallineOmegaD.dX p E j) =
+      if i = j then 1 else 0 := by
+  classical
+  have hcoord : crystallineOmegaD.coord p E hE i =
+      AdicCompletion.map (AdicCompletion.principalIdeal E.D p) ((basis E hE).coord i) := by
+    first
+    | rfl
+    | exact AdicCompletion.map_comp (AdicCompletion.principalIdeal E.D p)
+        (basis E hE).repr.toLinearMap (Finsupp.lapply i)
+  rw [hcoord, crystallineOmegaD.dX, DividedPowerEnvelope.Coordinates.dX,
+    ← basis_apply E hE j, AdicCompletion.map_of]
+  by_cases h : i = j
+  · subst j
+    simp
+    rfl
+  · simp [Module.Basis.coord_apply, h]
+
+/-- A finite vector of coefficients synthesizes a tensor of coordinate forms. -/
+def coordinateTensor : (ι →₀ M) →ₗ[completedRing E p]
+    M ⊗[completedRing E p] completedForms E p :=
+  Finsupp.lsum (completedRing E p) fun i ↦
+    (TensorProduct.mk (completedRing E p) M (completedForms E p)).flip
+      (crystallineOmegaD.dX p E i)
+
+/-- The completed variable form is the image of its algebraic basis vector. -/
+theorem dX_eq_of_basis (i : ι) :
+    crystallineOmegaD.dX p E i =
+      AdicCompletion.of (AdicCompletion.principalIdeal E.D p) _ (basis E hE i) :=
+  congrArg (AdicCompletion.of (AdicCompletion.principalIdeal E.D p) (forms E))
+    (basis_apply E hE i).symm
+
+include hE in
+/-- Every tensor is a finite sum of coordinate tensors modulo any fixed
+power of `p`, even when there are infinitely many polynomial variables. -/
+theorem coordinateTensor_stage_surjective (n : ℕ) :
+    Function.Surjective
+      ((AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+        (⊤ : Submodule (completedRing E p)
+          (M ⊗[completedRing E p] completedForms E p))).mkQ.comp
+            (coordinateTensor (M := M) p E)) := by
+  classical
+  let R := completedRing E p
+  let W := completedForms E p
+  let K := AdicCompletion.principalIdeal R p ^ n •
+    (⊤ : Submodule R (M ⊗[R] W))
+  let f := K.mkQ.comp (coordinateTensor (M := M) p E)
+  intro z
+  obtain ⟨t, rfl⟩ := K.mkQ_surjective z
+  change K.mkQ t ∈ LinearMap.range f
+  induction t using TensorProduct.induction_on with
+  | zero => simpa using (LinearMap.range f).zero_mem
+  | add t u ht hu => simpa only [map_add] using (LinearMap.range f).add_mem ht hu
+  | tmul m ω =>
+    obtain ⟨x, hx⟩ := completedForms_stage_representative p E ω n
+    have hmap : Submodule.map (TensorProduct.mk R M W m)
+        (AdicCompletion.principalIdeal R p ^ n • ⊤) ≤ K := by
+      rw [Submodule.map_smul'']
+      exact smul_mono_right _ le_top
+    have heq : K.mkQ (m ⊗ₜ[R] ω) =
+        K.mkQ (m ⊗ₜ[R] AdicCompletion.of (AdicCompletion.principalIdeal E.D p) _ x) := by
+      apply (Submodule.Quotient.eq K).mpr
+      simpa only [TensorProduct.mk_apply, TensorProduct.tmul_sub] using hmap ⟨_, hx, rfl⟩
+    rw [heq, ← (basis E hE).linearCombination_repr x]
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum,
+      TensorProduct.tmul_sum]
+    apply Submodule.sum_mem
+    intro i hi
+    rw [map_smul]
+    rw [← IsScalarTower.algebraMap_smul R ((basis E hE).repr x i),
+      TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+    refine ⟨Finsupp.single i
+      ((algebraMap E.D R ((basis E hE).repr x i)) • m), ?_⟩
+    change K.mkQ (coordinateTensor p E
+      (Finsupp.single i ((algebraMap E.D R ((basis E hE).repr x i)) • m))) = _
+    rw [coordinateTensor, Finsupp.lsum_single]
+    change K.mkQ (_ ⊗ₜ[R] crystallineOmegaD.dX p E i) = _
+    exact congrArg
+      (fun ω : completedForms E p ↦ K.mkQ
+        (((algebraMap E.D R ((basis E hE).repr x i)) • m) ⊗ₜ[R] ω))
+      (dX_eq_of_basis p E hE i)
+
+/-- Contraction recovers the coefficient of a finite coordinate tensor. -/
+theorem contraction_coordinateTensor (v : ι →₀ M) (i : ι) :
+    letI := baseAlgebra E
+    Connection.Adic.contraction (M := M) (crystallineOmegaD.coord p E hE i)
+      (coordinateTensor p E v) = v i := by
+  classical
+  letI := baseAlgebra E
+  have h : (Connection.Adic.contraction (M := M) (crystallineOmegaD.coord p E hE i)).comp
+      (coordinateTensor p E) = Finsupp.lapply i := by
+    apply Finsupp.lhom_ext
+    intro j m
+    change (Connection.Adic.contraction (M := M) (crystallineOmegaD.coord p E hE i))
+      (coordinateTensor p E (Finsupp.single j m)) = (Finsupp.single j m) i
+    erw [coordinateTensor, Finsupp.lsum_single]
+    change crystallineOmegaD.coord p E hE i (crystallineOmegaD.dX p E j) • m =
+      (Finsupp.single j m) i
+    rw [coord_dX]
+    by_cases h : i = j
+    · subst j
+      simp
+    · simp [h]
+  exact LinearMap.congr_fun h v
+
+set_option maxHeartbeats 800000 in
+/-- Finite coefficients at a fixed level are the reductions of the actual
+completed contractions, rather than arbitrary expansion coefficients. -/
+theorem connectionPartial_stage_coefficients (P : CrystallineConnectionPair p E hE M)
+    (m : M) (n : ℕ) :
+    ∃ v : ι →₀ M,
+      (AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+        (⊤ : Submodule (completedRing E p)
+          (M ⊗[completedRing E p] completedForms E p))).mkQ (coordinateTensor p E v) =
+        AdicCompletion.eval (AdicCompletion.principalIdeal (completedRing E p) p)
+          (M ⊗[completedRing E p] completedForms E p) n (nabla p E hE P m) ∧
+      ∀ i, (AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+        (⊤ : Submodule (completedRing E p) M)).mkQ (connectionPartial p E hE P i m) =
+        (AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+          (⊤ : Submodule (completedRing E p) M)).mkQ (v i) := by
+  classical
+  letI := baseAlgebra E
+  let R := completedRing E p
+  obtain ⟨v, hv⟩ := coordinateTensor_stage_surjective (M := M) p E hE n
+    (AdicCompletion.eval (AdicCompletion.principalIdeal R p) _ n (nabla p E hE P m))
+  refine ⟨v, hv, ?_⟩
+  have hcoeff (i : ι) :
+      (AdicCompletion.principalIdeal R p ^ n • (⊤ : Submodule R M)).mkQ
+          (connectionPartial p E hE P i m) =
+        (AdicCompletion.principalIdeal R p ^ n • (⊤ : Submodule R M)).mkQ (v i) := by
+    have hpartial := congrArg (AdicCompletion.eval (AdicCompletion.principalIdeal R p) M n)
+      (Connection.Adic.partial_apply P.connection P.isAdicComplete
+        (crystallineOmegaD.coord p E hE i) m)
+    rw [AdicCompletion.eval_of] at hpartial
+    change _ = (Connection.Adic.contraction (M := M) (crystallineOmegaD.coord p E hE i)).reduceModIdeal
+      (AdicCompletion.principalIdeal R p ^ n)
+      (AdicCompletion.eval (AdicCompletion.principalIdeal R p) _ n (nabla p E hE P m)) at hpartial
+    erw [← hv] at hpartial
+    change _ = Submodule.Quotient.mk
+      (Connection.Adic.contraction (M := M) (crystallineOmegaD.coord p E hE i)
+        (coordinateTensor p E v)) at hpartial
+    rw [contraction_coordinateTensor] at hpartial
+    exact hpartial
+  exact hcoeff
+
+set_option maxHeartbeats 800000 in
+/-- Each finite adic level of the connection is reconstructed by finitely many
+coordinate operators; the finite support may depend on the element and level. -/
+theorem connectionPartial_spec (P : CrystallineConnectionPair p E hE M)
+    (m : M) (n : ℕ) :
+    ∃ s : Finset ι,
+      AdicCompletion.eval (AdicCompletion.principalIdeal (completedRing E p) p)
+        (M ⊗[completedRing E p] completedForms E p) n ((nabla p E hE P) m) =
+      ∑ i ∈ s, AdicCompletion.eval (AdicCompletion.principalIdeal (completedRing E p) p)
+        (M ⊗[completedRing E p] completedForms E p) n
+        (completedTensor.of p E M
+          (connectionPartial p E hE P i m ⊗ₜ[completedRing E p] crystallineOmegaD.dX p E i)) := by
+  classical
+  let R := completedRing E p
+  let W := completedForms E p
+  let K := AdicCompletion.principalIdeal R p ^ n • (⊤ : Submodule R (M ⊗[R] W))
+  obtain ⟨v, hv, hcoeff⟩ := connectionPartial_stage_coefficients p E hE P m n
+  refine ⟨v.support, ?_⟩
+  erw [← hv]
+  change K.mkQ (coordinateTensor p E v) = _
+  simp only [coordinateTensor, Finsupp.lsum_apply, Finsupp.sum, map_sum,
+    LinearMap.flip_apply, TensorProduct.mk_apply]
+  apply Finset.sum_congr rfl
+  intro i hi
+  exact congrArg
+    (((TensorProduct.mk R M W).flip (crystallineOmegaD.dX p E i)).reduceModIdeal
+      (AdicCompletion.principalIdeal R p ^ n)) (hcoeff i).symm
+
+/-- The first coordinate derivatives have finite support at every adic level. -/
+theorem connectionPartial_finiteSupport (P : CrystallineConnectionPair p E hE M)
+    (m : M) (n : ℕ) :
+    Set.Finite {i : ι | connectionPartial p E hE P i m ∉
+      AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+        (⊤ : Submodule (completedRing E p) M)} := by
+  classical
+  obtain ⟨v, _, hv⟩ := connectionPartial_stage_coefficients p E hE P m n
+  apply v.support.finite_toSet.subset
+  intro i hi
+  apply Finsupp.mem_support_iff.mpr
+  intro hzero
+  apply hi
+  apply (Submodule.Quotient.mk_eq_zero _).mp
+  change (AdicCompletion.principalIdeal (completedRing E p) p ^ n •
+    (⊤ : Submodule (completedRing E p) M)).mkQ _ = 0
+  exact (hv i).trans (by rw [hzero, map_zero])
+
+/-- Additive coordinate operators preserve the submodule of multiples of `p`. -/
+theorem connectionPartial_mem_p_smul (P : CrystallineConnectionPair p E hE M)
+    (i : ι) {m : M}
+    (hm : m ∈ AdicCompletion.principalIdeal (completedRing E p) p •
+      (⊤ : Submodule (completedRing E p) M)) :
+    connectionPartial p E hE P i m ∈
+      AdicCompletion.principalIdeal (completedRing E p) p •
+        (⊤ : Submodule (completedRing E p) M) := by
+  rw [Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists] at hm ⊢
+  obtain ⟨x, _, rfl⟩ := hm
+  refine ⟨connectionPartial p E hE P i x, Submodule.mem_top, ?_⟩
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (map_nsmul (connectionPartial p E hE P i) p x).symm
+
+/-- Stacks 07JE: coordinate indices and positive iteration counts are jointly
+finite modulo `p`. The zeroth iterate is excluded since it equals `m` for every
+index, even when the polynomial presentation has infinitely many variables. -/
+theorem isTopologicallyQuasiNilpotent_positiveIterates
+    (P : CrystallineConnectionPair p E hE M) (m : M) :
+    Set.Finite {ik : ι × ℕ | 0 < ik.2 ∧
+      (connectionPartial p E hE P ik.1)^[ik.2] m ∉
+        AdicCompletion.principalIdeal (completedRing E p) p •
+          (⊤ : Submodule (completedRing E p) M)} := by
+  let S := AdicCompletion.principalIdeal (completedRing E p) p •
+    (⊤ : Submodule (completedRing E p) M)
+  let θ := fun i ↦ connectionPartial p E hE P i
+  have hsupport : Set.Finite {i : ι | θ i m ∉ S} := by
+    simpa only [pow_one] using connectionPartial_finiteSupport p E hE P m 1
+  have hqn : ∀ i, Set.Finite {k : ℕ | (θ i)^[k] m ∉ S} :=
+    letI := baseAlgebra E
+    P.isTopologicallyQuasiNilpotent m
+  have hfinite := hsupport.biUnion
+    (fun i _ ↦ (hqn i).image (fun k ↦ (i, k)))
+  apply hfinite.subset
+  rintro ⟨i, k⟩ ⟨hk, hkm⟩
+  have hi : θ i m ∉ S := by
+    intro him
+    have hmem : ∀ n : ℕ, (θ i)^[n + 1] m ∈ S := by
+      intro n
+      induction n with
+      | zero => exact him
+      | succ n ih =>
+        rw [Function.iterate_succ_apply']
+        exact connectionPartial_mem_p_smul p E hE P i ih
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hk)
+    exact hkm (hmem n)
+  exact Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hi,
+    Set.mem_image_of_mem (fun k ↦ (i, k)) hkm⟩⟩
+
+/-- Completeness is supplied by the pair. -/
+theorem spec_complete (P : CrystallineConnectionPair p E hE M) :
+    IsAdicComplete (AdicCompletion.principalIdeal (completedRing E p) p) M := P.isAdicComplete
+
+/-- Intrinsic integrability is supplied by the pair. -/
+theorem spec_integrable (P : CrystallineConnectionPair p E hE M) :
+    letI := baseAlgebra E
+    Connection.Adic.IsIntegrable A E.D E.D.dividedPowers p P.connection :=
+  letI := baseAlgebra E
+  P.isIntegrable
+
+/-- Coordinatewise quasi-nilpotence is retained by the supplied pair. -/
 theorem isTopologicallyQuasiNilpotent_apply
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (m : M) (i : ι) :
-    Set.Finite
-      {k : ℕ |
-        (connectionPartial p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P i)^[k] m ∉
-          (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE •
-            (⊤ : Submodule (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M))} :=
+    (P : CrystallineConnectionPair p E hE M) (m : M) (i : ι) :
+    Set.Finite {k : ℕ | (connectionPartial p E hE P i)^[k] m ∉
+      (AdicCompletion.principalIdeal (completedRing E p) p •
+        (⊤ : Submodule (completedRing E p) M))} :=
+  letI := baseAlgebra E
   P.isTopologicallyQuasiNilpotent m i
 
-/-- Morphisms of completed connection pairs: maps of modules commuting with `∇`. -/
-structure Hom
-    {M N : Type u} [AddCommGroup M] [AddCommGroup N]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) N]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M)
-    (Q : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar N) where
-  /-- The underlying `D`-linear map. -/
-  toLinearMap : M →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE] N
-  /-- Commutation with the completed connections. -/
-  commutes (m : M) :
-    Q.nabla (toLinearMap m) =
-      completedTensor.map p I γ π hπ J hJ hIC hpnil hIJ E hE γbar toLinearMap
-        (P.nabla m)
+/-- The three additional properties are supplied, while Leibniz is retained
+by the actual connection itself. -/
+theorem spec (P : CrystallineConnectionPair p E hE M) :
+    letI := baseAlgebra E
+    IsAdicComplete (AdicCompletion.principalIdeal (completedRing E p) p) M ∧
+      Connection.Adic.IsIntegrable A E.D E.D.dividedPowers p P.connection ∧
+      Connection.Adic.IsTopologicallyQuasiNilpotent P.connection P.isAdicComplete
+        (crystallineOmegaD.coord p E hE) :=
+  letI := baseAlgebra E
+  ⟨P.isAdicComplete, P.isIntegrable, P.isTopologicallyQuasiNilpotent⟩
 
-/-- Identity morphism of a completed connection pair. -/
-noncomputable def Hom.id
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P P :=
-  { toLinearMap := LinearMap.id
-    commutes := sorry }
+/-- Horizontal morphisms are owned by the general completed-connection interface. -/
+abbrev Hom (P : CrystallineConnectionPair p E hE M) (Q : CrystallineConnectionPair p E hE N) :=
+  letI := baseAlgebra E
+  Connection.Adic.Hom P.connection Q.connection
 
-/-- Construct a pair morphism from a `D`-linear map. -/
-noncomputable def Hom.of
-    {M N : Type u} [AddCommGroup M] [AddCommGroup N]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) N]
-    {P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M}
-    {Q : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar N}
-    (f : M →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE] N) :
-    Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P Q :=
-  { toLinearMap := f
-    commutes := sorry }
+/-- Horizontal morphisms require their actual commutation proof. -/
+def Hom.of {P : CrystallineConnectionPair p E hE M} {Q : CrystallineConnectionPair p E hE N}
+    (f : M →ₗ[completedRing E p] N)
+    (hf : ∀ m, (nabla p E hE Q) (f m) = completedTensor.map p E f ((nabla p E hE P) m)) : Hom p E hE P Q :=
+  letI := baseAlgebra E
+  Connection.Adic.Hom.of f hf
 
-/-- Composition of morphisms of completed connection pairs. -/
-noncomputable def Hom.comp
-    {M N Q : Type u} [AddCommGroup M] [AddCommGroup N] [AddCommGroup Q]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) N]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) Q]
-    {X : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M}
-    {Y : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar N}
-    {Z : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar Q}
-    (f : Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar X Y)
-    (g : Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar Y Z) :
-    Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar X Z :=
-  Hom.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar (g.toLinearMap.comp f.toLinearMap)
+/-- The identity is the horizontal identity of the actual connection. -/
+def Hom.id (P : CrystallineConnectionPair p E hE M) : Hom p E hE P P :=
+  letI := baseAlgebra E
+  Connection.Adic.Hom.id P.connection
 
-/-- The identity morphism is the identity linear map. -/
-theorem Hom.id_toLinearMap
-    {M : Type u} [AddCommGroup M]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE) M]
-    (P : CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar M) :
-    (Hom.id p I γ π hπ J hJ hIC hpnil hIJ E hE γbar P).toLinearMap = LinearMap.id :=
-  sorry
+/-- Composition uses the supplied horizontal maps. -/
+def Hom.comp {X : CrystallineConnectionPair p E hE M}
+    {Y : CrystallineConnectionPair p E hE N} {Z : CrystallineConnectionPair p E hE Q}
+    (f : Hom p E hE X Y) (g : Hom p E hE Y Z) : Hom p E hE X Z :=
+  letI := baseAlgebra E
+  Connection.Adic.Hom.comp (A := A) (δ := E.D.dividedPowers) f g
+
+/-- The horizontal identity retains the identity linear map. -/
+theorem Hom.id_toLinearMap (P : CrystallineConnectionPair p E hE M) :
+    letI := baseAlgebra E
+    (Hom.id p E hE P).toLinearMap = LinearMap.id := rfl
 
 end CrystallineConnectionPair

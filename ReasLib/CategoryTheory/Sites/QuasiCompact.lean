@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Coverage
@@ -109,7 +103,7 @@ theorem QuasiCompactObject.finite_image_refinement_of_family
     {J : GrothendieckTopology C} {U : C} (hU : QuasiCompactObject J U)
     (𝒰 : SemiRepresentableFamily.Over.{w} U) (h𝒰 : 𝒰.toSieve ∈ J U) :
     ∃ (𝒱 : SemiRepresentableFamily.Over.{w} U) (_ : 𝒱.toSieve ∈ J U) (φ : 𝒱 ⟶ 𝒰),
-      Set.Finite (Set.range φ.α) := sorry
+      Set.Finite (Set.range φ.f) := sorry
 
 /-- The indexed-arrow formulation of sieve-saturated quasi-compactness. -/
 theorem quasiCompactObject_finite_image_refinement_ofArrows
@@ -118,8 +112,19 @@ theorem quasiCompactObject_finite_image_refinement_ofArrows
     (hcover : Sieve.ofArrows Uᵢ π ∈ J U) :
     ∃ (𝒱 : SemiRepresentableFamily.Over.{w} U) (_ : 𝒱.toSieve ∈ J U)
       (φ : 𝒱 ⟶ SemiRepresentableFamily.Over.ofArrows Uᵢ π),
-      Set.Finite (Set.range φ.α) := sorry
+      Set.Finite (Set.range φ.f) := sorry
 
 end GrothendieckTopology
+
+namespace Precoverage
+
+/-- Under the site axioms, the chosen-cover and generated-topology notions of
+quasi-compactness agree. -/
+theorem quasiCompactObject_iff_toGrothendieck
+    (K : Precoverage C) [K.HasIsos] [K.IsStableUnderComposition]
+    [K.IsStableUnderBaseChange] [K.HasPullbacks] (U : C) :
+    K.QuasiCompactObject U ↔ K.toGrothendieck.QuasiCompactObject U := sorry
+
+end Precoverage
 
 end CategoryTheory

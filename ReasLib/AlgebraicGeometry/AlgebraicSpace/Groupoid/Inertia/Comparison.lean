@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Basic
@@ -54,7 +48,12 @@ private theorem preInertiaAutArrow_over {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B)
     (ξ : RelativeInertia (preQuotient G).p) :
     ξ.aut.hom.fiber.arrow ≫ G.R.hom = ξ.obj.fiber ≫ G.U.hom :=
-  sorry
+  by
+   calc
+    ξ.aut.hom.fiber.arrow ≫ G.R.hom =
+        (ξ.aut.hom.fiber.arrow ≫ G.s.left) ≫ G.U.hom := by
+      simp only [Category.assoc, G.s.w]
+    _ = ξ.obj.fiber ≫ G.U.hom := by rw [ξ.aut.hom.fiber.source]
 
 /-- The automorphism of an inertia point of `[U/_p R]`, as an arrow of `R` over `B`. -/
 def preInertiaAutArrow {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -74,7 +73,28 @@ private theorem preInertiaStabilizer_condition {S : Scheme.{u}} {B : AlgebraicSp
     (ξ : RelativeInertia (preQuotient G).p) :
     preInertiaAutArrow G ξ ≫ G.toPreRelation.hom =
       preInertiaObjMap G ξ ≫ diag G.U :=
-  sorry
+  by
+    have hb : ξ.aut.hom.base = 𝟙 ξ.obj.base := ξ.mapAut_hom
+    apply prod.hom_ext
+    · simp only [Category.assoc, toPreRelation, AlgebraicSpace.PreRelation.ofHom,
+        Over.mk_hom, prod.lift_fst, Limits.diag, Category.comp_id]
+      apply Over.OverMorphism.ext
+      change ξ.aut.hom.fiber.arrow ≫ G.t.left = ξ.obj.fiber
+      have ht := ξ.aut.hom.fiber.target
+      change ξ.aut.hom.fiber.arrow ≫ G.t.left =
+        CategoryTheory.yoneda.map ξ.aut.hom.base ≫ ξ.obj.fiber at ht
+      apply ht.trans
+      rw [hb]
+      apply NatTrans.ext
+      funext T
+      apply ConcreteCategory.hom_ext
+      intro x
+      change ξ.obj.fiber.app T (x ≫ 𝟙 ξ.obj.base) = ξ.obj.fiber.app T x
+      rw [Category.comp_id]
+    · simp only [Category.assoc, toPreRelation, AlgebraicSpace.PreRelation.ofHom,
+        Over.mk_hom, prod.lift_snd, Limits.diag, Category.comp_id]
+      apply Over.OverMorphism.ext
+      exact ξ.aut.hom.fiber.source
 
 /-- The `T`-point of the stabilizer associated to an object of `I_{[U/_p R]}`. -/
 def preInertiaStabilizer {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -89,7 +109,12 @@ private theorem preInertiaHomArrow_over {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B)
     {ξ η : RelativeInertia (preQuotient G).p} (f : ξ ⟶ η) :
     (RelativeInertia.hom f).fiber.arrow ≫ G.R.hom = ξ.obj.fiber ≫ G.U.hom :=
-  sorry
+  by
+   calc
+    (RelativeInertia.hom f).fiber.arrow ≫ G.R.hom =
+        ((RelativeInertia.hom f).fiber.arrow ≫ G.s.left) ≫ G.U.hom := by
+      simp only [Category.assoc, G.s.w]
+    _ = ξ.obj.fiber ≫ G.U.hom := by rw [(RelativeInertia.hom f).fiber.source]
 
 /-- An intertwiner in `I_{[U/_p R]}` as an arrow of `R` over `B`. -/
 def preInertiaHomArrow {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -104,7 +129,12 @@ private theorem preInertiaHomLift_condition {S : Scheme.{u}} {B : AlgebraicSpace
     {ξ η : RelativeInertia (preQuotient G).p} (f : ξ ⟶ η) :
     (preInertiaHomArrow G f ≫ G.s) =
       preInertiaStabilizer G ξ ≫ G.toPreRelation.stabilizer.hom :=
-  sorry
+  by
+    change preInertiaHomArrow G f ≫ G.s =
+      pullback.lift _ _ _ ≫ pullback.snd _ _
+    rw [pullback.lift_snd]
+    apply Over.OverMorphism.ext
+    exact (RelativeInertia.hom f).fiber.source
 
 /-- The `T`-point of `R'` associated to a morphism of `I_{[U/_p R]}`. -/
 def preInertiaHomLift {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -130,7 +160,10 @@ def preInertiaComparisonMap {S : Scheme.{u}} {B : AlgebraicSpace S}
   base := (RelativeInertia.hom f).base
   fiber :=
     { arrow := (preInertiaHomLift G f).left
-      source := sorry
+      source := by
+        exact congrArg Over.Hom.left
+          (pullback.lift_snd (preInertiaHomArrow G f) (preInertiaStabilizer G ξ)
+            (preInertiaHomLift_condition G f))
       target := sorry }
 
 /-- The total functor `I_{[U/_p R]} ⟶ [G/_p R']` sending an automorphism of a point of
@@ -142,15 +175,17 @@ def preInertiaComparisonFunctor {S : Scheme.{u}} {B : AlgebraicSpace S}
       (preQuotient (inertiaPresentation G)).total where
   obj := preInertiaComparisonObj G
   map := preInertiaComparisonMap G
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    sorry
+  map_comp := by
+    sorry
 
 /-- `preInertiaComparisonFunctor` commutes with projection to `(Sch/S)_fppf`. -/
 theorem preInertiaComparison_comm {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     preInertiaComparisonFunctor G ⋙ (preQuotient (inertiaPresentation G)).p =
       (FiberedCategoryOver.Groupoids.inertia (preQuotient G)).p :=
-  sorry
+  rfl
 
 /-- The cartesian `1`-morphism `I_{[U/_p R]} ⟶ [G/_p R']`. -/
 def preInertiaComparison {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -165,7 +200,7 @@ def preInertiaComparison {S : Scheme.{u}} {B : AlgebraicSpace S}
 theorem preInertiaComparison_toFunctor {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     (preInertiaComparison G).toFunctor = preInertiaComparisonFunctor G :=
-  sorry
+  rfl
 
 /-- The cartesian functor `I_{[U/_p R]} ⟶ [G/R']` obtained by stackifying the target of
 `preInertiaComparison`. -/

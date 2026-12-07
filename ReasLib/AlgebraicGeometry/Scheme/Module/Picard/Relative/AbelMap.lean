@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
@@ -12,6 +6,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import ReasLib.AlgebraicGeometry.Hilbert.UniversalDivisor
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.Pullback
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard.Relative.Group
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard.Relative.Pointed.Represented
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Birational.GenericPoints
 
 /-!
@@ -127,6 +122,33 @@ theorem abelMap_homEquiv
     [Smooth X.hom] [Projective X.hom] (d : ℕ) :
     (componentRepresentation X (d : ℤ)).homEquiv (abelMap X d) =
       abelComponentSection X d := sorry
+
+/-- The universal Abel section normalized by the chosen rational section.  The
+normalization is performed in the fppf Picard group, so it is independent of a
+choice of representative line bundle. -/
+noncomputable def pointedAbelSection
+    {k : Type u} [Field k] [IsSepClosed k] (X : SchemeOverField k)
+    [Curve X] [Smooth X.hom] [Projective X.hom]
+    (P : Pointed X) (d : ℕ) :
+    (functor X).obj.obj (op (Hilbert.functor X d).reprX) :=
+  Pointed.normalize P (abelSection X d)
+
+/-- The Abel map after pointed normalization, obtained from the explicit Picard
+representation by the Yoneda equivalence. -/
+noncomputable def pointedAbelMap
+    {k : Type u} [Field k] [IsSepClosed k] (X : SchemeOverField k)
+    [Curve X] [Smooth X.hom] [Projective X.hom]
+    (P : Pointed X) (d : ℕ) :
+    (Hilbert.functor X d).reprX ⟶ scheme X :=
+  (schemeRepresentation X).homEquiv.symm (pointedAbelSection X P d)
+
+theorem pointedAbelMap_homEquiv
+    {k : Type u} [Field k] [IsSepClosed k] (X : SchemeOverField k)
+    [Curve X] [Smooth X.hom] [Projective X.hom]
+    (P : Pointed X) (d : ℕ) :
+    (schemeRepresentation X).homEquiv (pointedAbelMap X P d) =
+      pointedAbelSection X P d := by
+  exact (schemeRepresentation X).homEquiv.apply_symm_apply _
 
 /-- The Abel morphism is surjective when its degree is at least the genus. -/
 instance abelMap_surjective

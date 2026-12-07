@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -48,7 +42,9 @@ theorem FiniteType.QuasiFiniteAt.fiberTFAE [LocallyOfFiniteType f] (x : X) :
 /-- A scheme-theoretic fiber is finite whenever its underlying point-set preimage is finite. -/
 theorem finite_fiber_of_finite_preimage_singleton (s : S)
     (hs : Set.Finite (f ⁻¹' ({s} : Set S))) :
-    Finite (f.fiber s) := sorry
+    Finite (f.fiber s) := by
+  letI : Finite (f ⁻¹' ({s} : Set S)) := hs
+  exact Finite.of_equiv _ (f.fiberHomeo s).symm.toEquiv
 
 /-- A finite fiber of a locally finite type morphism has the discrete topology. -/
 theorem discreteTopology_fiber_of_finite_preimage_singleton [LocallyOfFiniteType f] (s : S)
@@ -82,7 +78,26 @@ theorem quasiFinite_iff_locallyOfFiniteType_and_quasiCompact_and_finiteFibers :
 /-- For a finite type morphism, the points in a fixed point-set fiber at which the morphism is
 quasi-finite form a finite set. -/
 theorem FiniteType.finiteQuasiFiniteAtPointsOver [FiniteType f] (s : S) :
-    ({x : X | f x = s ∧ f.QuasiFiniteAt x} : Set X).Finite := sorry
+    ({x : X | f x = s ∧ f.QuasiFiniteAt x} : Set X).Finite := by
+  letI : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
+    MorphismProperty.pullback_snd _ _ inferInstance
+  letI : QuasiCompact (f.fiberToSpecResidueField s) :=
+    MorphismProperty.pullback_snd _ _ inferInstance
+  letI : IsNoetherian (f.fiber s) := FiniteType.isNoetherian (f.fiberToSpecResidueField s)
+  let A : Set (f.fiber s) := {t | IsOpen ({t} : Set (f.fiber s))}
+  letI : DiscreteTopology A := discreteTopology_iff_isOpen_singleton.mpr fun t ↦ by
+    have heq : (Subtype.val : A → f.fiber s) ⁻¹' {t.val} = {t} := by
+      ext z
+      exact Subtype.val_inj
+    rw [← heq]
+    exact t.property.preimage continuous_subtype_val
+  letI : Finite A := TopologicalSpace.NoetherianSpace.finite
+  have hA : A.Finite := Set.toFinite A
+  apply (hA.image (f.fiberι s)).subset
+  rintro x ⟨hx, hq⟩
+  subst s
+  exact ⟨f.asFiber x,
+    Scheme.Hom.quasiFiniteAt_iff_isOpen_singleton_asFiber.mp hq, by simp⟩
 
 end Scheme.Hom
 end AlgebraicGeometry

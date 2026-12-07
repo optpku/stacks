@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
@@ -70,7 +64,7 @@ omit [HasSeparator C] in
 /-- A (noncanonical) test family indexed by the noninjective objects. Classically choose one
 failed monomorphism extension for each such object. This construction works in any category;
 it does not identify this family with the separator-subobject family. -/
-theorem exists_family [HasSeparator C] :
+theorem exists_family :
     ∃ (T : Type u) (N N' : T → C) (ι : ∀ t, N t ⟶ N' t),
       (∀ t, Mono (ι t)) ∧
         ∀ I : C, Injective I ↔

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Catenary
@@ -38,14 +32,14 @@ theorem universallyCatenary_iff_exists_openCover :
 universally catenary section ring. -/
 theorem UniversallyCatenary.iff_forall_affineOpen :
     UniversallyCatenary S ↔
-      ∀ U : S.affineOpens, UniversallyCatenaryRing.{u, u} (Γ(S, U)) := sorry
+      ∀ U : S.affineOpens, UniversallyCatenaryRing (Γ(S, U)) := sorry
 
 /-- A locally Noetherian scheme is universally catenary exactly when it admits an affine open
 cover whose section rings are universally catenary. -/
 theorem UniversallyCatenary.iff_exists_affineOpenCover :
     UniversallyCatenary S ↔
       ∃ 𝒰 : S.AffineOpenCover,
-        ∀ i : 𝒰.I₀, UniversallyCatenaryRing.{u, u} (Γ(S, (𝒰.f i).opensRange)) := sorry
+        ∀ i : 𝒰.I₀, UniversallyCatenaryRing (Γ(S, (𝒰.f i).opensRange)) := sorry
 
 /-- Universal catenarity, universal catenarity on an open cover, universal catenarity of every
 affine-open section ring, and universal catenarity of the section rings on one affine open cover
@@ -55,9 +49,9 @@ theorem universallyCatenary_tfae :
     List.TFAE
       [ UniversallyCatenary S,
         ∃ 𝒰 : S.OpenCover, ∀ i : 𝒰.I₀, UniversallyCatenary (𝒰.X i),
-        ∀ U : S.affineOpens, UniversallyCatenaryRing.{u, u} (Γ(S, U)),
+        ∀ U : S.affineOpens, UniversallyCatenaryRing (Γ(S, U)),
         ∃ 𝒰 : S.AffineOpenCover,
           ∀ i : 𝒰.I₀,
-            UniversallyCatenaryRing.{u, u} (Γ(S, (𝒰.f i).opensRange)) ] := sorry
+            UniversallyCatenaryRing (Γ(S, (𝒰.f i).opensRange)) ] := sorry
 
 end AlgebraicGeometry

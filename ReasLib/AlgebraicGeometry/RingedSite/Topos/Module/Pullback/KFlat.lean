@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pullback.KFlat
@@ -70,7 +64,8 @@ theorem isKFlat_and_isTermwiseFlat
       (ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ)
     (hKFlat : K.IsKFlat) (hK : HomologicalComplex.IsTermwiseFlat K) :
     (f.modulePullbackComplex.obj K).IsKFlat ∧
-      HomologicalComplex.IsTermwiseFlat (f.modulePullbackComplex.obj K) := sorry
+      HomologicalComplex.IsTermwiseFlat (f.modulePullbackComplex.obj K) :=
+  ⟨isKFlat_of_isTermwiseFlat f K hKFlat hK, isTermwiseFlat f K hK⟩
 
 /-- Pullback along an arbitrary morphism of ringed topoi preserves the canonical object
 property of K-flat cochain complexes with flat terms. -/
@@ -80,7 +75,8 @@ theorem termwiseFlat
       (ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ)
     (hK : HomologicalComplex.KFlat.termwiseFlat (up ℤ) K) :
     HomologicalComplex.KFlat.termwiseFlat (up ℤ)
-      (f.modulePullbackComplex.obj K) := sorry
+      (f.modulePullbackComplex.obj K) :=
+  isKFlat_and_isTermwiseFlat f K hK.1 hK.2
 
 end Preservation
 
@@ -126,7 +122,7 @@ theorem UniversallyTermwiseFlat.termwiseFlat
     {K : CochainComplex
       (ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ}
     (hK : UniversallyTermwiseFlat.{uX, vX} K) :
-    HomologicalComplex.KFlat.termwiseFlat (up ℤ) K := sorry
+    HomologicalComplex.KFlat.termwiseFlat (up ℤ) K := hK.1
 
 /-- The universal property supplies K-flatness with flat terms after any arbitrary
 ringed-topos pullback between commutative presentations. -/
@@ -144,7 +140,7 @@ theorem UniversallyTermwiseFlat.pullback
       (RingedSite.ofCommRingSheaf JY OY))
     [(SheafOfModules.restrictScalars.{w} f.structureMap).IsRightAdjoint] :
     HomologicalComplex.KFlat.termwiseFlat (up ℤ)
-      (f.modulePullbackComplex.obj K) := sorry
+      (f.modulePullbackComplex.obj K) := hK.2 f
 
 /-- The K-flat termwise-flat property promotes to its universal form because arbitrary
 ringed-topos pullback preserves it. -/
@@ -152,7 +148,8 @@ theorem UniversallyTermwiseFlat.of_termwiseFlat
     (K : CochainComplex
       (ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ)
     (hK : HomologicalComplex.KFlat.termwiseFlat (up ℤ) K) :
-    UniversallyTermwiseFlat.{uX, vX} K := sorry
+    UniversallyTermwiseFlat.{uX, vX} K :=
+  ⟨hK, fun f ↦ _root_.RingedSite.ToposHom.modulePullbackComplex.termwiseFlat f K hK⟩
 
 /-- Universal K-flat termwise-flatness is equivalent to the underlying property, since the
 latter is preserved by every arbitrary ringed-topos pullback. -/
@@ -160,7 +157,8 @@ theorem universallyTermwiseFlat_iff
     (K : CochainComplex
       (ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ) :
     UniversallyTermwiseFlat.{uX, vX} K ↔
-      HomologicalComplex.KFlat.termwiseFlat (up ℤ) K := sorry
+      HomologicalComplex.KFlat.termwiseFlat (up ℤ) K :=
+  ⟨UniversallyTermwiseFlat.termwiseFlat, UniversallyTermwiseFlat.of_termwiseFlat K⟩
 
 end Universal
 

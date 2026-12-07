@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Compactification.UpperShriek.Coherent
@@ -74,7 +68,7 @@ theorem compactSupportHom_obj
     (K : Dᵇ[SheafOfModules.isCoherent (Over.left X.obj).ringCatSheaf])
     (L : D⁺[SheafOfModules.isCoherent (Over.left Y.obj).ringCatSheaf]) :
     (compactSupportHom Rf).obj (op K, L) =
-      (Rf.obj K ⟶ Pro.yoneda.obj L) := sorry
+      (Rf.obj K ⟶ Pro.yoneda.obj L) := rfl
 
 /-- The Hom bifunctor into the coherent bounded-below upper-shriek model attached to
 a compactification and a compatible right-adjoint model. -/
@@ -108,7 +102,7 @@ theorem upperShriekHom_obj
         (Plus.CohomologyIn.ambient
           (SheafOfModules.isCoherent (Over.left X.obj).ringCatSheaf)).obj
           ((upperShriekCoherentPlus f P A.right A.adjunction A.plus
-            A.compatibility).obj L)) := sorry
+            A.compatibility).obj L)) := rfl
 
 /-- Compatibility view of `upperShriekHom` unpacking the right-adjoint model into its
 component functors. -/
@@ -163,7 +157,7 @@ theorem shriekHom_obj
         (Plus.CohomologyIn.ambient
           (SheafOfModules.isCoherent (Over.left X.obj).ringCatSheaf)).obj
           ((upperShriekCoherentPlus f P a aAdjunction aPlus
-            aPlusCompatibility).obj L)) := sorry
+            aPlusCompatibility).obj L)) := rfl
 
 /-- Bounded coherent derived objects remain coherent after being viewed as bounded-below. -/
 theorem coherentBoundedToPlus_obj_mem
@@ -182,7 +176,8 @@ theorem coherentBoundedToPlus_obj_mem
               (@DerivedCategory.TStructure.t X.Modules _ _
                 (schemeModulesHasDerivedCategory X)).bounded ≤
                 (@DerivedCategory.TStructure.t X.Modules _ _
-                  (schemeModulesHasDerivedCategory X)).plus)).obj K) := sorry
+                  (schemeModulesHasDerivedCategory X)).plus)).obj K) :=
+  K.property
 
 /-- The canonical embedding of bounded coherent derived objects into bounded-below
 coherent derived objects. -/

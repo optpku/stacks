@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
@@ -21,7 +15,8 @@ universe u
 namespace CategoryTheory.DerivedCategory.IsDualizingComplex
 
 /-- A normalization-degree function of a dualizing complex is a dimension function on the
-prime spectrum. -/
+prime spectrum. Here normalization is tested over each local ring `Aₚ`, after localizing
+the complex, as in Stacks, Lemma 47.17.3 (0A7Z). -/
 theorem isDimensionFunction
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]

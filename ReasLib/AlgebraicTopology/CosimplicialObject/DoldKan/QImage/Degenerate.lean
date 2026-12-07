@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.DoldKan.Opposite
@@ -50,13 +44,13 @@ abbrev obj (U : CosimplicialObject A) : CochainComplex A ℕ :=
 image object. -/
 @[simp, stacks 019I "canonical degenerate cochain image object formula"]
 theorem obj_X (U : CosimplicialObject A) (n : ℕ) :
-    (obj U).X n = Opposite.unop ((QInfty.image U.op).X n) := sorry
+    (obj U).X n = Opposite.unop ((QInfty.image U.op).X n) := by rfl
 
 /-- The cochain differential of the canonical image is the unopposite of the chain differential.
 -/
 @[simp, stacks 019I "canonical degenerate cochain image differential formula"]
 theorem obj_d (U : CosimplicialObject A) (n : ℕ) :
-    (obj U).d n (n + 1) = ((QInfty.image U.op).d (n + 1) n).unop := sorry
+    (obj U).d n (n + 1) = ((QInfty.image U.op).d (n + 1) n).unop := by rfl
 
 section Functorial
 
@@ -74,7 +68,7 @@ abbrev functor : CosimplicialObject A ⥤ CochainComplex A ℕ :=
 /-- The functorial image object agrees with the assumption-minimal object owner. -/
 @[simp, stacks 019I "canonical degenerate cochain image functor object formula"]
 theorem functor_obj (U : CosimplicialObject A) :
-    (functor (A := A)).obj U = obj U := sorry
+    (functor (A := A)).obj U = obj U := by rfl
 
 end Functorial
 
@@ -112,14 +106,14 @@ noncomputable def ρ (U : CosimplicialObject A) :
 @[simp, stacks 019I "canonical degenerate cochain inclusion component"]
 theorem ι.f (U : CosimplicialObject A) (n : ℕ) :
     (ι U).f n =
-      (degenerate.opposite.ι U).f n ≫ (alternatingCoface.opposite.appIso U).inv.f n := sorry
+      (degenerate.opposite.ι U).f n ≫ (alternatingCoface.opposite.appIso U).inv.f n := by rfl
 
 /-- The degreewise component of the canonical degenerate cochain projection. -/
 @[simp, stacks 019I "canonical degenerate cochain projection component"]
 theorem ρ.f (U : CosimplicialObject A) (n : ℕ) :
     (ρ U).f n =
       (alternatingCoface.opposite.appIso U).hom.f n ≫
-        (degenerate.opposite.ρ U).f n := sorry
+        (degenerate.opposite.ρ U).f n := by rfl
 
 section Functorial
 
@@ -132,7 +126,15 @@ namespace ι
 /-- The canonical degenerate cochain inclusions are natural in the cosimplicial object. -/
 @[reassoc, stacks 019I "canonical degenerate cochain inclusion naturality"]
 theorem naturality {U V : CosimplicialObject A} (f : U ⟶ V) :
-    degenerate.functor.map f ≫ ι V = ι U ≫ (alternatingCofaceMapComplex A).map f := sorry
+    degenerate.functor.map f ≫ ι V = ι U ≫ (alternatingCofaceMapComplex A).map f := by
+  have h := ((Functor.whiskerRight
+      (NatTrans.rightOp
+        (Functor.whiskerLeft
+          (CategoryTheory.cosimplicialSimplicialEquiv A).functor
+          (QInfty.toImage.natTrans (C := Aᵒᵖ))))
+      (HomologicalComplex.unopFunctor A (ComplexShape.down ℕ))) ≫
+    (alternatingCoface.opposite.iso (A := A)).inv).naturality f
+  convert h using 1 <;> simp [functor, ι, opposite.ι] <;> rfl
 
 /-- The canonical degenerate cochain inclusions form a natural transformation. -/
 @[stacks 019I "canonical degenerate cochain inclusion natural transformation"]
@@ -149,7 +151,7 @@ noncomputable def natTrans :
 /-- The component of the canonical inclusion natural transformation. -/
 @[simp, stacks 019I "canonical degenerate cochain inclusion natural transformation component"]
 theorem natTrans.app (U : CosimplicialObject A) :
-    (natTrans (A := A)).app U = ι U := sorry
+    (natTrans (A := A)).app U = ι U := by rfl
 
 end ι
 
@@ -158,7 +160,15 @@ namespace ρ
 /-- The canonical degenerate cochain projections are natural in the cosimplicial object. -/
 @[reassoc, stacks 019I "canonical degenerate cochain projection naturality"]
 theorem naturality {U V : CosimplicialObject A} (f : U ⟶ V) :
-    (alternatingCofaceMapComplex A).map f ≫ ρ V = ρ U ≫ degenerate.functor.map f := sorry
+    (alternatingCofaceMapComplex A).map f ≫ ρ V = ρ U ≫ degenerate.functor.map f := by
+  have h := ((alternatingCoface.opposite.iso (A := A)).hom ≫
+    Functor.whiskerRight
+      (NatTrans.rightOp
+        (Functor.whiskerLeft
+          (CategoryTheory.cosimplicialSimplicialEquiv A).functor
+          (QInfty.fromImage.natTrans (C := Aᵒᵖ))))
+      (HomologicalComplex.unopFunctor A (ComplexShape.down ℕ))).naturality f
+  convert h using 1 <;> simp [functor, ρ, opposite.ρ] <;> rfl
 
 /-- The canonical degenerate cochain projections form a natural transformation. -/
 @[stacks 019I "canonical degenerate cochain projection natural transformation"]
@@ -175,7 +185,7 @@ noncomputable def natTrans :
 /-- The component of the canonical projection natural transformation. -/
 @[simp, stacks 019I "canonical degenerate cochain projection natural transformation component"]
 theorem natTrans.app (U : CosimplicialObject A) :
-    (natTrans (A := A)).app U = ρ U := sorry
+    (natTrans (A := A)).app U = ρ U := by rfl
 
 end ρ
 
@@ -190,7 +200,7 @@ noncomputable def projector (U : CosimplicialObject A) :
 /-- The transported projector is the composite of the canonical projection and inclusion. -/
 @[simp, stacks 019I "canonical degenerate projector composite formula"]
 theorem ρ_comp_ι (U : CosimplicialObject A) :
-    ρ U ≫ ι U = projector U := sorry
+    ρ U ≫ ι U = projector U := by rfl
 
 section Functorial
 
@@ -208,12 +218,12 @@ noncomputable def projector.natTrans :
 and inclusion natural transformations. -/
 @[simp, stacks 019I "canonical degenerate natural projector composite formula"]
 theorem ρ.natTrans_comp_ι :
-    ρ.natTrans (A := A) ≫ ι.natTrans (A := A) = projector.natTrans (A := A) := sorry
+    ρ.natTrans (A := A) ≫ ι.natTrans (A := A) = projector.natTrans (A := A) := by rfl
 
 /-- The component of the transported complementary projector natural transformation. -/
 @[simp, stacks 019I "canonical degenerate projector natural transformation component"]
 theorem projector.natTrans.app (U : CosimplicialObject A) :
-    (projector.natTrans (A := A)).app U = projector U := sorry
+    (projector.natTrans (A := A)).app U = projector U := by rfl
 
 end Functorial
 

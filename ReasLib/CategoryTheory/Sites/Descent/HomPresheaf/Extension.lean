@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Localization
@@ -68,16 +62,25 @@ noncomputable def Homwise.IsLocalEquivalence.extension
 the original map of Hom-presheaves. -/
 theorem Homwise.IsLocalEquivalence.Extension.fac
     {η : P ⟶ Q} (hη : Homwise.IsLocalEquivalence η J)
-    (θ : P ⟶ R) [R.IsPrestack J]
+    (θ : P ⟶ R) [hR : R.IsPrestack J]
     {U : C} (x y : P.obj (.mk (op U))) :
     η.presheafHomMap x y ≫ hη.extension θ x y =
-      θ.presheafHomMap x y := sorry
+      θ.presheafHomMap x y := by
+  let hs := hR.isSheaf
+      ((θ.app (.mk (op U))).toFunctor.obj x)
+      ((θ.app (.mk (op U))).toFunctor.obj y)
+  exact (ObjectProperty.isLocal.homEquiv
+    (hη x y)
+    (R.presheafHom
+      ((θ.app (.mk (op U))).toFunctor.obj x)
+      ((θ.app (.mk (op U))).toFunctor.obj y))
+    hs).apply_symm_apply _
 
 /-- A map of Hom-presheaves with the defining precomposition property is the canonical
 extension. -/
 theorem Homwise.IsLocalEquivalence.Extension.ext
     {η : P ⟶ Q} (hη : Homwise.IsLocalEquivalence η J)
-    (θ : P ⟶ R) [R.IsPrestack J]
+    (θ : P ⟶ R) [hR : R.IsPrestack J]
     {U : C} (x y : P.obj (.mk (op U)))
     (e :
       Q.presheafHom
@@ -87,7 +90,17 @@ theorem Homwise.IsLocalEquivalence.Extension.ext
           ((θ.app (.mk (op U))).toFunctor.obj x)
           ((θ.app (.mk (op U))).toFunctor.obj y))
     (he : η.presheafHomMap x y ≫ e = θ.presheafHomMap x y) :
-    e = hη.extension θ x y := sorry
+    e = hη.extension θ x y := by
+  let hs := hR.isSheaf
+      ((θ.app (.mk (op U))).toFunctor.obj x)
+      ((θ.app (.mk (op U))).toFunctor.obj y)
+  apply (ObjectProperty.isLocal.homEquiv
+    (hη x y)
+    (R.presheafHom
+      ((θ.app (.mk (op U))).toFunctor.obj x)
+      ((θ.app (.mk (op U))).toFunctor.obj y))
+    hs).injective
+  exact he.trans (Homwise.IsLocalEquivalence.Extension.fac hη θ x y).symm
 
 /-- The canonical extension is the unique Hom-presheaf map whose precomposition is the
 original strong-transformation map. -/
@@ -102,7 +115,11 @@ theorem Homwise.IsLocalEquivalence.Extension.existsUnique
         R.presheafHom
           ((θ.app (.mk (op U))).toFunctor.obj x)
           ((θ.app (.mk (op U))).toFunctor.obj y),
-      η.presheafHomMap x y ≫ e = θ.presheafHomMap x y := sorry
+      η.presheafHomMap x y ≫ e = θ.presheafHomMap x y := by
+  refine ⟨hη.extension θ x y,
+    Homwise.IsLocalEquivalence.Extension.fac hη θ x y, ?_⟩
+  intro e he
+  exact Homwise.IsLocalEquivalence.Extension.ext hη θ x y e he
 
 /-- Evaluation of the canonical Hom-presheaf extension on the identity slice, transported
 back to a morphism in the target fiber. -/
@@ -129,7 +146,34 @@ theorem Homwise.IsLocalEquivalence.Extension.appMap
     (hη.extension θ x y).app (op (Over.mk f))
         ((Q.map f.op.toLoc).toFunctor.map g) =
       (R.map f.op.toLoc).toFunctor.map
-        (Homwise.IsLocalEquivalence.Extension.map hη θ g) := sorry
+        (Homwise.IsLocalEquivalence.Extension.map hη θ g) := by
+  have h := (hη.extension θ x y).naturality
+    (Over.homMk f (Category.comp_id f) : Over.mk f ⟶ Over.mk (𝟙 U)).op
+  have h' := congrArg (fun k => k (Q.presheafHomObjHomEquiv g)) h
+  change (hη.extension θ x y).app (op (Over.mk f))
+      ((Q.presheafHom ((η.app (.mk (op U))).toFunctor.obj x)
+        ((η.app (.mk (op U))).toFunctor.obj y)).map
+        (Over.homMk f (Category.comp_id f)).op
+        (Q.presheafHomObjHomEquiv g)) =
+    (R.presheafHom ((θ.app (.mk (op U))).toFunctor.obj x)
+      ((θ.app (.mk (op U))).toFunctor.obj y)).map
+        (Over.homMk f (Category.comp_id f)).op
+        ((hη.extension θ x y).app (op (Over.mk (𝟙 U)))
+          (Q.presheafHomObjHomEquiv g)) at h'
+  have hm :
+      (hη.extension θ x y).app (op (Over.mk (𝟙 U)))
+          (Q.presheafHomObjHomEquiv g) =
+        R.presheafHomObjHomEquiv
+          (Homwise.IsLocalEquivalence.Extension.map hη θ g) := by
+    simp [Homwise.IsLocalEquivalence.Extension.map]
+  rw [hm] at h'
+  have hQ := Pseudofunctor.PresheafHom.Map.IdentitySlice.overMk Q f
+    ((η.app (.mk (op U))).toFunctor.obj x)
+    ((η.app (.mk (op U))).toFunctor.obj y) g
+  exact hQ ▸ h'.trans (Pseudofunctor.PresheafHom.Map.IdentitySlice.overMk R f
+    ((θ.app (.mk (op U))).toFunctor.obj x)
+    ((θ.app (.mk (op U))).toFunctor.obj y)
+    (Homwise.IsLocalEquivalence.Extension.map hη θ g))
 
 /-- On a morphism in the image of the source category, the extended map agrees with the
 given strong transformation. -/
@@ -148,21 +192,8 @@ theorem Homwise.IsLocalEquivalence.Extension.Map.id
     {U : C} (x : P.obj (.mk (op U))) :
     Homwise.IsLocalEquivalence.Extension.map hη θ
         (𝟙 ((η.app (.mk (op U))).toFunctor.obj x)) =
-      𝟙 ((θ.app (.mk (op U))).toFunctor.obj x) := sorry
-
-/-- The extended map preserves composition of arbitrary morphisms between literal image
-objects. -/
-theorem Homwise.IsLocalEquivalence.Extension.Map.comp
-    {η : P ⟶ Q} (hη : Homwise.IsLocalEquivalence η J)
-    (θ : P ⟶ R) [R.IsPrestack J]
-    {U : C} {x y z : P.obj (.mk (op U))}
-    (f : (η.app (.mk (op U))).toFunctor.obj x ⟶
-      (η.app (.mk (op U))).toFunctor.obj y)
-    (g : (η.app (.mk (op U))).toFunctor.obj y ⟶
-      (η.app (.mk (op U))).toFunctor.obj z) :
-    Homwise.IsLocalEquivalence.Extension.map hη θ (f ≫ g) =
-      Homwise.IsLocalEquivalence.Extension.map hη θ f ≫
-        Homwise.IsLocalEquivalence.Extension.map hη θ g := sorry
+      𝟙 ((θ.app (.mk (op U))).toFunctor.obj x) := by
+  simpa using Homwise.IsLocalEquivalence.Extension.Map.onImage hη θ (𝟙 x)
 
 /-- The canonical Hom extension is natural under postcomposition at its target endpoint. -/
 theorem Homwise.IsLocalEquivalence.Extension.postcomp
@@ -176,6 +207,47 @@ theorem Homwise.IsLocalEquivalence.Extension.postcomp
           (Homwise.IsLocalEquivalence.Extension.map hη θ f) =
       Pseudofunctor.PresheafHom.Postcomp.map Q f ≫
         hη.extension θ x z := sorry
+
+/-- The extended map preserves composition of arbitrary morphisms between literal image
+objects. -/
+theorem Homwise.IsLocalEquivalence.Extension.Map.comp
+    {η : P ⟶ Q} (hη : Homwise.IsLocalEquivalence η J)
+    (θ : P ⟶ R) [R.IsPrestack J]
+    {U : C} {x y z : P.obj (.mk (op U))}
+    (f : (η.app (.mk (op U))).toFunctor.obj x ⟶
+      (η.app (.mk (op U))).toFunctor.obj y)
+    (g : (η.app (.mk (op U))).toFunctor.obj y ⟶
+      (η.app (.mk (op U))).toFunctor.obj z) :
+    Homwise.IsLocalEquivalence.Extension.map hη θ (f ≫ g) =
+      Homwise.IsLocalEquivalence.Extension.map hη θ f ≫
+        Homwise.IsLocalEquivalence.Extension.map hη θ g := by
+  have h := Homwise.IsLocalEquivalence.Extension.postcomp hη θ
+    (x := x) (y := y) (z := z) g
+  have h' := congrArg (fun k => k.app (op (Over.mk (𝟙 U)))
+      (Q.presheafHomObjHomEquiv
+        (M := (η.app (.mk (op U))).toFunctor.obj x)
+        (N := (η.app (.mk (op U))).toFunctor.obj y) f)) h
+  simp only [NatTrans.comp_app] at h'
+  change (Pseudofunctor.PresheafHom.Postcomp.map R
+      (Homwise.IsLocalEquivalence.Extension.map hη θ g)).app
+        (op (Over.mk (𝟙 U)))
+      ((hη.extension θ x y).app (op (Over.mk (𝟙 U)))
+        (Q.presheafHomObjHomEquiv f)) =
+    (hη.extension θ x z).app (op (Over.mk (𝟙 U)))
+      ((Pseudofunctor.PresheafHom.Postcomp.map Q g).app
+        (op (Over.mk (𝟙 U))) (Q.presheafHomObjHomEquiv f)) at h'
+  have hm :
+      (hη.extension θ x y).app (op (Over.mk (𝟙 U)))
+          (Q.presheafHomObjHomEquiv f) =
+        R.presheafHomObjHomEquiv
+          (Homwise.IsLocalEquivalence.Extension.map hη θ f) := by
+    simp [Homwise.IsLocalEquivalence.Extension.map]
+  rw [hm] at h'
+  rw [Pseudofunctor.PresheafHom.Postcomp.identitySlice] at h'
+  rw [Pseudofunctor.PresheafHom.Postcomp.identitySlice] at h'
+  rw [Homwise.IsLocalEquivalence.Extension.map]
+  apply R.presheafHomObjHomEquiv.injective
+  simpa only [Equiv.apply_symm_apply] using h'.symm
 
 /-- The canonical Hom extension is natural under precomposition at its source endpoint. -/
 theorem Homwise.IsLocalEquivalence.Extension.precomp
@@ -208,7 +280,16 @@ theorem Homwise.IsLocalEquivalence.Extension.Map.square
     Homwise.IsLocalEquivalence.Extension.map hη θ f₁ ≫
         Homwise.IsLocalEquivalence.Extension.map hη θ gᵧ =
       Homwise.IsLocalEquivalence.Extension.map hη θ gₓ ≫
-        Homwise.IsLocalEquivalence.Extension.map hη θ f₂ := sorry
+        Homwise.IsLocalEquivalence.Extension.map hη θ f₂ := by
+  calc
+    Homwise.IsLocalEquivalence.Extension.map hη θ f₁ ≫
+        Homwise.IsLocalEquivalence.Extension.map hη θ gᵧ =
+      Homwise.IsLocalEquivalence.Extension.map hη θ (f₁ ≫ gᵧ) :=
+        (Homwise.IsLocalEquivalence.Extension.Map.comp hη θ f₁ gᵧ).symm
+    _ = Homwise.IsLocalEquivalence.Extension.map hη θ (gₓ ≫ f₂) := by rw [h]
+    _ = Homwise.IsLocalEquivalence.Extension.map hη θ gₓ ≫
+        Homwise.IsLocalEquivalence.Extension.map hη θ f₂ :=
+      Homwise.IsLocalEquivalence.Extension.Map.comp hη θ gₓ f₂
 
 /-- Changing source models by isomorphisms conjugates the identity-slice extension by the
 images of those isomorphisms under the target transformation. -/
@@ -224,7 +305,13 @@ theorem Homwise.IsLocalEquivalence.Extension.Map.transport
           (η.app (.mk (op U))).toFunctor.map eᵧ.inv) =
       (θ.app (.mk (op U))).toFunctor.map eₓ.hom ≫
         Homwise.IsLocalEquivalence.Extension.map hη θ f ≫
-          (θ.app (.mk (op U))).toFunctor.map eᵧ.inv := sorry
+          (θ.app (.mk (op U))).toFunctor.map eᵧ.inv := by
+  rw [← Category.assoc]
+  rw [Homwise.IsLocalEquivalence.Extension.Map.comp hη θ]
+  rw [Homwise.IsLocalEquivalence.Extension.Map.comp hη θ]
+  rw [Homwise.IsLocalEquivalence.Extension.Map.onImage hη θ]
+  rw [Homwise.IsLocalEquivalence.Extension.Map.onImage hη θ]
+  simp only [Category.assoc]
 
 /-- The canonical functor on the category whose objects come from the source and whose
 morphisms are computed between their images in the intermediate category. -/
@@ -249,7 +336,7 @@ theorem Homwise.IsLocalEquivalence.Extension.Functor.map
       (Q.obj (.mk (op U))) (η.app (.mk (op U))).toFunctor.obj}
     (f : x ⟶ y) :
     (Homwise.IsLocalEquivalence.Extension.functor hη θ U).map f =
-      Homwise.IsLocalEquivalence.Extension.map hη θ f.hom := sorry
+      Homwise.IsLocalEquivalence.Extension.map hη θ f.hom := rfl
 
 /-- Restricting the extension functor along the canonical functor into the induced category
 recovers the original strong-transformation component. -/
@@ -258,7 +345,15 @@ theorem Homwise.IsLocalEquivalence.Extension.Functor.toInducedComp
     (θ : P ⟶ R) [R.IsPrestack J] (U : C) :
     (η.app (.mk (op U))).toFunctor.toInduced ⋙
         Homwise.IsLocalEquivalence.Extension.functor hη θ U =
-      (θ.app (.mk (op U))).toFunctor := sorry
+      (θ.app (.mk (op U))).toFunctor := by
+  apply Functor.hext
+  · intro X
+    rfl
+  · intro X Y f
+    change Homwise.IsLocalEquivalence.Extension.map hη θ
+        ((η.app (.mk (op U))).toFunctor.map f) ≍
+      (θ.app (.mk (op U))).toFunctor.map f
+    exact heq_of_eq (Homwise.IsLocalEquivalence.Extension.Map.onImage hη θ f)
 
 end Pseudofunctor.StrongTrans
 

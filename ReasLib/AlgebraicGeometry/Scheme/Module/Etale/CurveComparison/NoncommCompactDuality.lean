@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommCompactCharacters
@@ -63,15 +57,30 @@ def discreteEvaluation (M : ModuleCat.{u} R) :
   map_add' := by sorry
   map_smul' := by sorry
 
+/-- The specified discrete evaluation, bundled in the module category. -/
+def discreteEvaluationHom (M : ModuleCat.{u} R) :
+    M ⟶ inverseDiscrete R (NoncommCompactCharacters.dual R M) :=
+  ModuleCat.ofHom (X := M)
+    (Y := inverseDiscrete R (NoncommCompactCharacters.dual R M)) (discreteEvaluation R M)
+
+/-- Finite-exponent Pontryagin duality for this specified evaluation.
+D1 proof debt: only its unique inverse is extracted from this named certificate. -/
+theorem discreteEvaluation_isIso (M : ModuleCat.{u} R) :
+    IsIso (discreteEvaluationHom R M) := by sorry
+
+/-- The unit inverts precisely the specified evaluation. -/
+def discreteEvaluationIso (M : ModuleCat.{u} R) :
+    M ≅ inverseDiscrete R (NoncommCompactCharacters.dual R M) := by
+  letI := discreteEvaluation_isIso R M
+  exact asIso (discreteEvaluationHom R M)
+
+@[simp] theorem discreteEvaluationIso_hom (M : ModuleCat.{u} R) :
+    (discreteEvaluationIso R M).hom = discreteEvaluationHom R M := rfl
+
 /-- Discrete/compact finite-exponent Pontryagin duality for the specified evaluation. -/
 theorem discreteEvaluation_bijective (M : ModuleCat.{u} R) :
-    Function.Bijective (discreteEvaluation R M) := by sorry
-
-/-- The unit is constructed from evaluation, not an arbitrary isomorphism. -/
-def discreteEvaluationIso (M : ModuleCat.{u} R) :
-    M ≅ inverseDiscrete R (NoncommCompactCharacters.dual R M) :=
-  (LinearEquiv.ofBijective (discreteEvaluation R M)
-    (discreteEvaluation_bijective R M)).toModuleIso
+    Function.Bijective (discreteEvaluation R M) :=
+  (discreteEvaluationIso R M).toLinearEquiv.bijective
 
 /-- Compact evaluation tests only continuous characters. -/
 def compactEvaluation (M : NoncommCompactModule Rᵐᵒᵖ) :
@@ -87,27 +96,40 @@ def compactEvaluation (M : NoncommCompactModule Rᵐᵒᵖ) :
 theorem compactEvaluation_continuous (M : NoncommCompactModule Rᵐᵒᵖ) :
     Continuous (compactEvaluation R M) := by sorry
 
-/-- This is continuous biduality, not the false unrestricted algebraic bidual statement. -/
-theorem compactEvaluation_bijective (M : NoncommCompactModule Rᵐᵒᵖ) :
-    Function.Bijective (compactEvaluation R M) := by sorry
+/-- The specified compact evaluation, bundled as a continuous linear morphism. -/
+def compactEvaluationHom (M : NoncommCompactModule Rᵐᵒᵖ) :
+    M ⟶ NoncommCompactCharacters.dual R (inverseDiscrete R M) :=
+  { toLinearMap := compactEvaluation R M
+    cont := compactEvaluation_continuous R M }
 
-/-- The specified evaluation determines the inverse function. -/
-def compactEvaluationEquiv (M : NoncommCompactModule Rᵐᵒᵖ) :=
-  LinearEquiv.ofBijective (compactEvaluation R M) (compactEvaluation_bijective R M)
-
-/-- Compact-to-Hausdorff bijectivity makes the actual evaluation inverse continuous. -/
-theorem compactEvaluation_inverse_continuous (M : NoncommCompactModule Rᵐᵒᵖ) :
-    Continuous (compactEvaluationEquiv R M).symm := by sorry
+/-- Continuous biduality for the specified compact evaluation.
+D1 proof debt: this certificate supplies the unique inverse, not a new object. -/
+theorem compactEvaluation_isIso (M : NoncommCompactModule Rᵐᵒᵖ) :
+    IsIso (compactEvaluationHom R M) := by sorry
 
 /-- Actual compact evaluation and its continuous inverse, retaining opposite scalars. -/
 def compactEvaluationIso (M : NoncommCompactModule Rᵐᵒᵖ) :
-    M ≅ NoncommCompactCharacters.dual R (inverseDiscrete R M) where
-  hom := { toLinearMap := compactEvaluation R M
-           cont := compactEvaluation_continuous R M }
-  inv := { toLinearMap := (compactEvaluationEquiv R M).symm.toLinearMap
-           cont := compactEvaluation_inverse_continuous R M }
-  hom_inv_id := by sorry
-  inv_hom_id := by sorry
+    M ≅ NoncommCompactCharacters.dual R (inverseDiscrete R M) := by
+  letI := compactEvaluation_isIso R M
+  exact asIso (compactEvaluationHom R M)
+
+@[simp] theorem compactEvaluationIso_hom (M : NoncommCompactModule Rᵐᵒᵖ) :
+    (compactEvaluationIso R M).hom = compactEvaluationHom R M := rfl
+
+/-- Forgetting topology retains the same specified evaluation and inverse. -/
+def compactEvaluationEquiv (M : NoncommCompactModule Rᵐᵒᵖ) :
+    M.toModule ≃ₗ[Rᵐᵒᵖ] (NoncommCompactCharacters.dual R (inverseDiscrete R M)).toModule :=
+  ((NoncommCompactModule.forget Rᵐᵒᵖ).mapIso (compactEvaluationIso R M)).toLinearEquiv
+
+/-- This is continuous biduality, not unrestricted algebraic biduality. -/
+theorem compactEvaluation_bijective (M : NoncommCompactModule Rᵐᵒᵖ) :
+    Function.Bijective (compactEvaluation R M) :=
+  (compactEvaluationEquiv R M).bijective
+
+/-- The inverse is the continuous inverse of the specified compact morphism. -/
+theorem compactEvaluation_inverse_continuous (M : NoncommCompactModule Rᵐᵒᵖ) :
+    Continuous (compactEvaluationEquiv R M).symm :=
+  (show _ →L[Rᵐᵒᵖ] _ from (compactEvaluationIso R M).inv).continuous
 
 /-- Noncommutative compact/discrete anti-equivalence with the specified evaluation
 unit and counit. Left R-modules correspond to compact RIGHT R-modules. -/

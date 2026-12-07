@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CommSq
@@ -36,7 +30,11 @@ variable [Category.{vX} DX] [Category.{vX'} DX']
 variable [Category.{vY} DY] [Category.{vY'} DY']
 
 /-- Lemma 21.33.5: the relative cup product is compatible with canonical derived base-change maps
-when the square isomorphism is compatible with the four pullback-tensor comparisons. -/
+when the square isomorphism is compatible with the four bifunctorial pullback-tensor
+comparisons.  These are natural isomorphisms of curried bifunctors, as in
+`Adjunction.TensorModel.comparisonNatIso`; no associators or unit constraints are needed.
+For derived pullbacks these are the canonical bifunctorial isomorphisms of Stacks, Lemma 07A4.
+Pointwise isomorphisms alone do not suffice. -/
 @[stacks 0H9A]
 theorem relativeDerivedCupProduct_baseChange_commSq
     {Lf : DY ⥤ DX} {Lf' : DY' ⥤ DX'} {Lg : DY ⥤ DY'} {Lg' : DX ⥤ DX'}
@@ -46,29 +44,25 @@ theorem relativeDerivedCupProduct_baseChange_commSq
     (adj_f : Lf ⊣ Rf) (adj_f' : Lf' ⊣ Rf')
     (squareIso : Lg ⋙ Lf' ≅ Lf ⋙ Lg')
     (pullbackTensorIso_f :
-      ∀ A B : DY,
-        Lf.obj ((tensorY.obj B).obj A) ≅
-          ((tensorX.obj (Lf.obj B)).obj (Lf.obj A)))
+      tensorY ⋙ (Functor.whiskeringRight DY DY DX).obj Lf ≅
+        Lf ⋙ tensorX ⋙ (Functor.whiskeringLeft DY DX DX).obj Lf)
     (pullbackTensorIso_f' :
-      ∀ A B : DY',
-        Lf'.obj ((tensorY'.obj B).obj A) ≅
-          ((tensorX'.obj (Lf'.obj B)).obj (Lf'.obj A)))
+      tensorY' ⋙ (Functor.whiskeringRight DY' DY' DX').obj Lf' ≅
+        Lf' ⋙ tensorX' ⋙ (Functor.whiskeringLeft DY' DX' DX').obj Lf')
     (pullbackTensorIso_g :
-      ∀ A B : DY,
-        Lg.obj ((tensorY.obj B).obj A) ≅
-          ((tensorY'.obj (Lg.obj B)).obj (Lg.obj A)))
+      tensorY ⋙ (Functor.whiskeringRight DY DY DY').obj Lg ≅
+        Lg ⋙ tensorY' ⋙ (Functor.whiskeringLeft DY DY' DY').obj Lg)
     (pullbackTensorIso_g' :
-      ∀ A B : DX,
-        Lg'.obj ((tensorX.obj B).obj A) ≅
-          ((tensorX'.obj (Lg'.obj B)).obj (Lg'.obj A)))
+      tensorX ⋙ (Functor.whiskeringRight DX DX DX').obj Lg' ≅
+        Lg' ⋙ tensorX' ⋙ (Functor.whiskeringLeft DX DX' DX').obj Lg')
     (squareIsoTensorCommSq :
       ∀ A B : DY,
         CommSq
-          (Lf'.map (pullbackTensorIso_g A B).hom)
+          (Lf'.map ((pullbackTensorIso_g.hom.app B).app A))
           (squareIso.hom.app ((tensorY.obj B).obj A))
-          (pullbackTensorIso_f' (Lg.obj A) (Lg.obj B)).hom
-          (Lg'.map (pullbackTensorIso_f A B).hom ≫
-            (pullbackTensorIso_g' (Lf.obj A) (Lf.obj B)).hom ≫
+          ((pullbackTensorIso_f'.hom.app (Lg.obj B)).app (Lg.obj A))
+          (Lg'.map ((pullbackTensorIso_f.hom.app B).app A) ≫
+            ((pullbackTensorIso_g'.hom.app (Lf.obj B)).app (Lf.obj A)) ≫
             (tensorX'.map (squareIso.inv.app B)).app (Lg'.obj (Lf.obj A)) ≫
             (tensorX'.obj (Lf'.obj (Lg.obj B))).map (squareIso.inv.app A)))
     (K L : DX) :
@@ -78,13 +72,13 @@ theorem relativeDerivedCupProduct_baseChange_commSq
     CommSq
       (Lg.map
         (adj_f.relativeDerivedCupProduct tensorY tensorX
-          (fun A B ↦ (pullbackTensorIso_f B A).hom) L K))
-      ((pullbackTensorIso_g (Rf.obj K) (Rf.obj L)).hom ≫
+          (fun A B ↦ (pullbackTensorIso_f.hom.app A).app B) L K))
+      ((pullbackTensorIso_g.hom.app (Rf.obj L)).app (Rf.obj K) ≫
         (tensorY'.map ηL).app (Lg.obj (Rf.obj K)) ≫
         (tensorY'.obj (Rf'.obj (Lg'.obj L))).map ηK)
-      (ηKL ≫ Rf'.map (pullbackTensorIso_g' K L).hom)
+      (ηKL ≫ Rf'.map ((pullbackTensorIso_g'.hom.app L).app K))
       (adj_f'.relativeDerivedCupProduct tensorY' tensorX'
-        (fun A B ↦ (pullbackTensorIso_f' B A).hom) (Lg'.obj L) (Lg'.obj K)) := sorry
+        (fun A B ↦ (pullbackTensorIso_f'.hom.app A).app B) (Lg'.obj L) (Lg'.obj K)) := sorry
 
 end
 

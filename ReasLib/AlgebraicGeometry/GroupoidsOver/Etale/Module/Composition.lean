@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
@@ -50,9 +44,9 @@ def etaleSiteHom_structureSheafMap_compData {X Y Z : GroupoidsOver S}
     (etaleRingedSite X).structureSheaf ⟶
       ((toFunctor h ⋙ toFunctor k).sheafPushforwardContinuous RingCat.{u}
         X.etaleTopology Z.etaleTopology).obj (etaleRingedSite Z).structureSheaf :=
-  (etaleSiteHom h).structureSheafMap ≫
+  (etaleSiteHom_structureSheafMap h) ≫
     ((toFunctor h).sheafPushforwardContinuous RingCat.{u}
-        X.etaleTopology Y.etaleTopology).map (etaleSiteHom k).structureSheafMap
+        X.etaleTopology Y.etaleTopology).map (etaleSiteHom_structureSheafMap k)
 
 /-- Module inverse image along a composite, before transporting the total functor. -/
 def etaleModuleInverseImage_comp₀ {X Y Z : GroupoidsOver S} (h : X ⟶ Y) (k : Y ⟶ Z) :
@@ -60,8 +54,8 @@ def etaleModuleInverseImage_comp₀ {X Y Z : GroupoidsOver S} (h : X ⟶ Y) (k :
       SheafOfModules.pushforward (etaleSiteHom_structureSheafMap_compData h k) :=
   SheafOfModules.pushforwardComp (F := toFunctor h) (G := toFunctor k)
     (J := X.etaleTopology) (K := Y.etaleTopology) (K' := Z.etaleTopology)
-    (etaleSiteHom h).structureSheafMap
-    (etaleSiteHom k).structureSheafMap
+    (etaleSiteHom_structureSheafMap h)
+    (etaleSiteHom_structureSheafMap k)
 
 /-- Transport of composite inverse image along the real total-functor composition
 isomorphism. -/
@@ -85,7 +79,7 @@ theorem etaleSiteHom_structureSheafMap_comp {X Y Z : GroupoidsOver S}
             (ObjectProperty.FullSubbicategory.toFunctor.compIso h k).hom
             RingCat.{u} X.etaleTopology Z.etaleTopology).app
           (etaleRingedSite Z).structureSheaf =
-      (etaleSiteHom (h ≫ k)).structureSheafMap :=
+      (etaleSiteHom_structureSheafMap (h ≫ k)) :=
   sorry
 
 /-- Align the transported composite inverse image with inverse image along the
@@ -113,29 +107,29 @@ def etaleModuleInverseImage_comp {X Y Z : GroupoidsOver S} (h : X ⟶ Y) (k : Y 
 the structure-sheaf map of `h₁`. -/
 theorem etaleSiteHom_structureSheafMap_iso {X Y : GroupoidsOver S} {h₁ h₂ : X ⟶ Y}
     (e : h₁ ≅ h₂) :
-    (etaleSiteHom h₂).structureSheafMap ≫
+    (etaleSiteHom_structureSheafMap h₂) ≫
         (sheafPushforwardContinuousNatTrans (toFunctorIso e).hom RingCat.{u}
             X.etaleTopology Y.etaleTopology).app
           (etaleRingedSite Y).structureSheaf =
-      (etaleSiteHom h₁).structureSheafMap :=
+      (etaleSiteHom_structureSheafMap h₁) :=
   sorry
 
 /-- Transport of inverse image along the real total-functor isomorphism. -/
 def etaleModuleInverseImage_iso₀ {X Y : GroupoidsOver S} {h₁ h₂ : X ⟶ Y} (e : h₁ ≅ h₂) :
     etaleModuleInverseImage h₂ ≅
       SheafOfModules.pushforward
-        ((etaleSiteHom h₂).structureSheafMap ≫
+        ((etaleSiteHom_structureSheafMap h₂) ≫
           (sheafPushforwardContinuousNatTrans (toFunctorIso e).hom RingCat.{u}
               X.etaleTopology Y.etaleTopology).app
             (etaleRingedSite Y).structureSheaf) :=
   SheafOfModules.pushforwardNatIso (G := toFunctor h₂)
     (J := X.etaleTopology) (K := Y.etaleTopology)
-    (etaleSiteHom h₂).structureSheafMap (toFunctorIso e)
+    (etaleSiteHom_structureSheafMap h₂) (toFunctorIso e)
 
 /-- Align the transported inverse image with inverse image along `h₁`. -/
 def etaleModuleInverseImage_iso₁ {X Y : GroupoidsOver S} {h₁ h₂ : X ⟶ Y} (e : h₁ ≅ h₂) :
     SheafOfModules.pushforward
-        ((etaleSiteHom h₂).structureSheafMap ≫
+        ((etaleSiteHom_structureSheafMap h₂) ≫
           (sheafPushforwardContinuousNatTrans (toFunctorIso e).hom RingCat.{u}
               X.etaleTopology Y.etaleTopology).app
             (etaleRingedSite Y).structureSheaf) ≅

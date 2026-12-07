@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
@@ -15,7 +9,7 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace.ExtensionByZero
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pushforward
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Sections
-public import stacks_project.Chap20.«20_11_0_1»
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Cech
 
 @[expose] public section
 

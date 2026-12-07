@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Preadditive.CompactObject
@@ -15,8 +9,8 @@ public import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Compact Generation
 
-Compact generation is an existential wrapper around the generic compact-object
-and weak-generation owners.  The companion equivalences expose both an
+Compact generation requires arbitrary coproducts in the generating index universe
+and a family of compact generators. The companion equivalences expose both an
 unbundled compact generating family and a family in the compact full
 subcategory.
 -/
@@ -41,35 +35,51 @@ end
 
 section
 
-/-- A category is compactly generated when it has a family of compact generators indexed
-in its morphism universe. This predicate does not require a choice of coproducts.
-When small coproducts exist, `isWeakGenerator_coproduct_iff_isGeneratingFamily` recovers
-the coproduct formulation. -/
+/-- A category is compactly generated when it has arbitrary coproducts and a family of
+compact generators, both indexed in its object universe. This extends Stacks 09SQ from
+triangulated categories to preadditive categories with an integer shift. The equivalence
+`isWeakGenerator_coproduct_iff_isGeneratingFamily` recovers the coproduct formulation. -/
 @[stacks 09SQ]
 def IsCompactlyGenerated (D : Type u) [Category.{v} D] [Preadditive D]
     [HasShift D ℤ] : Prop :=
-  ∃ (I : Type v) (E : I → D),
+  HasCoproducts.{u} D ∧ ∃ (I : Type u) (E : I → D),
+    (∀ i, IsCompactObject (E i)) ∧ IsGeneratingFamily E
+
+/-- Compact generation with a specified universe for coproducts and the generating family.
+The index universe `w` is independent of the object and morphism universes.
+As in Stacks 09SQ, existence of arbitrary coproducts in that universe is required. -/
+def IsCompactlyGeneratedIn (D : Type u) [Category.{v} D] [Preadditive D]
+    [HasShift D ℤ] : Prop :=
+  HasCoproducts.{w} D ∧ ∃ (I : Type w) (E : I → D),
     (∀ i, IsCompactObject (E i)) ∧ IsGeneratingFamily E
 
 variable (D : Type u) [Category.{v} D] [Preadditive D] [HasShift D ℤ]
 
-/-- Compact generation is equivalent to the existence of a compact generating family. -/
-theorem isCompactlyGenerated_iff_exists_compact_generatingFamily :
-    IsCompactlyGenerated D ↔
-      ∃ (I : Type v) (E : I → D),
+/-- Universe-specific compact generation exposes both coproduct existence and the compact
+generating family. -/
+theorem isCompactlyGeneratedIn_iff_exists_compact_generatingFamily :
+    IsCompactlyGeneratedIn.{w} D ↔
+      HasCoproducts.{w} D ∧ ∃ (I : Type w) (E : I → D),
         (∀ i, IsCompactObject (E i)) ∧ IsGeneratingFamily E := Iff.rfl
 
-/-- Compact generation is equivalent to a generating family valued in the compact full
-subcategory. -/
+/-- Compact generation is equivalent to arbitrary coproducts together with a compact
+generating family. -/
+theorem isCompactlyGenerated_iff_exists_compact_generatingFamily :
+    IsCompactlyGenerated D ↔
+      HasCoproducts.{u} D ∧ ∃ (I : Type u) (E : I → D),
+        (∀ i, IsCompactObject (E i)) ∧ IsGeneratingFamily E := Iff.rfl
+
+/-- Compact generation is equivalent to arbitrary coproducts together with a generating
+family valued in the compact full subcategory. -/
 theorem isCompactlyGenerated_iff_exists_compactSubcategory_generatingFamily :
     IsCompactlyGenerated D ↔
-      ∃ (I : Type v) (E : I → compactObjectSubcategory D),
+      HasCoproducts.{u} D ∧ ∃ (I : Type u) (E : I → compactObjectSubcategory D),
         IsGeneratingFamily (fun i ↦ (E i).obj) := by
   constructor
-  · rintro ⟨I, E, hcompact, hgen⟩
-    exact ⟨I, fun i ↦ ⟨E i, hcompact i⟩, hgen⟩
-  · rintro ⟨I, E, hgen⟩
-    exact ⟨I, fun i ↦ (E i).obj, fun i ↦ (E i).property, hgen⟩
+  · rintro ⟨hsums, I, E, hcompact, hgen⟩
+    exact ⟨hsums, I, fun i ↦ ⟨E i, hcompact i⟩, hgen⟩
+  · rintro ⟨hsums, I, E, hgen⟩
+    exact ⟨hsums, I, fun i ↦ (E i).obj, fun i ↦ (E i).property, hgen⟩
 
 end
 

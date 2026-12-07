@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
+public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import ReasLib.AlgebraicGeometry.Scheme.Module.PullbackSections
+public import ReasLib.AlgebraicGeometry.Scheme.Module.PullbackSections.Sheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.StructureSheaf
 
 /-!
@@ -48,6 +44,16 @@ noncomputable abbrev pullbackSectionsObj
   (RingedSpace.moduleGlobalSectionsFunctor
     (p.obj U.unop).left.toRingedSpace).obj ((pullback (p.obj U.unop).hom).obj F)
 
+/-- On an affine chart over an affine base, the actual associated-module value is
+canonically extension of scalars of the base sections. No global-ring formula is asserted
+for a non-affine base. -/
+def pullbackSectionsAffineIso
+    (p : C ⥤ CategoryTheory.Over B) (F : B.Modules) (U : Cᵒᵖ)
+    [IsAffine B] [IsAffine (p.obj U.unop).left] [F.IsQuasicoherent] :
+    (ModuleCat.extendScalars (p.obj U.unop).hom.appTop.hom).obj
+      (PullbackSections.sectionModule F) ≅ pullbackSectionsObj p F U :=
+  PullbackSections.affineTensorIso (p.obj U.unop).hom F
+
 /-- Pullback of module sections is semilinear for pullback of global functions. -/
 theorem pullbackSectionsMap_smul
     (p : C ⥤ CategoryTheory.Over B) (F : B.Modules) {U V : Cᵒᵖ} (f : U ⟶ V)
@@ -57,7 +63,8 @@ theorem pullbackSectionsMap_smul
         (pullbackSectionsObj p F V)
         (ModuleCat.isModule (pullbackSectionsObj p F V)).toSMul
         ((Scheme.Over.structurePresheaf p).map f r)
-        ((PullbackSections.map F (p.map f.unop)).hom s) := sorry
+        ((PullbackSections.map F (p.map f.unop)).hom s) :=
+  PullbackSections.moduleMap_smul p F f r s
 
 /-- The semilinear restriction map on global sections of pullbacks. -/
 noncomputable def pullbackSectionsMap
@@ -84,7 +91,8 @@ theorem pullbackSectionsMap_id
     pullbackSectionsMap p F (𝟙 U) =
       (ModuleCat.restrictScalarsId'
         ((Scheme.Over.structurePresheaf p).map (𝟙 U)).hom
-        (congrArg RingCat.Hom.hom ((Scheme.Over.structurePresheaf p).map_id U))).inv.app _ := sorry
+        (congrArg RingCat.Hom.hom ((Scheme.Over.structurePresheaf p).map_id U))).inv.app _ :=
+  PullbackSections.moduleMap_id p F U
 
 /-- Restriction maps on pullback sections respect composition. -/
 theorem pullbackSectionsMap_comp
@@ -99,7 +107,8 @@ theorem pullbackSectionsMap_comp
           ((Scheme.Over.structurePresheaf p).map g).hom
           ((Scheme.Over.structurePresheaf p).map (f ≫ g)).hom
           (congrArg RingCat.Hom.hom
-            ((Scheme.Over.structurePresheaf p).map_comp f g))).inv.app _ := sorry
+            ((Scheme.Over.structurePresheaf p).map_comp f g))).inv.app _ :=
+  PullbackSections.moduleMap_comp p F f g
 
 /-- The module presheaf sending `f : T ⟶ B` to the global sections of `f^*F`. -/
 noncomputable def pullbackSectionsPresheaf
@@ -114,13 +123,13 @@ noncomputable def pullbackSectionsPresheaf
 corresponding pullback of `F`. -/
 theorem pullbackSectionsPresheaf_obj
     (p : C ⥤ CategoryTheory.Over B) (F : B.Modules) (U : Cᵒᵖ) :
-    (pullbackSectionsPresheaf p F).obj U = pullbackSectionsObj p F U := sorry
+    (pullbackSectionsPresheaf p F).obj U = pullbackSectionsObj p F U := rfl
 
 /-- The restriction morphism of the pullback-sections presheaf is the canonical
 semilinear pullback map. -/
 theorem pullbackSectionsPresheaf_map
     (p : C ⥤ CategoryTheory.Over B) (F : B.Modules) {U V : Cᵒᵖ} (f : U ⟶ V) :
-    (pullbackSectionsPresheaf p F).map f = pullbackSectionsMap p F f := sorry
+    (pullbackSectionsPresheaf p F).map f = pullbackSectionsMap p F f := rfl
 
 end AlgebraicGeometry.Scheme.Modules
 
@@ -131,7 +140,8 @@ namespace AlgebraicGeometry.StandardTopology.Big
 theorem pullbackSectionsPresheaf_isSheaf
     (τ : StandardTopology) (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] :
     Presheaf.IsSheaf (τ.overTopology S)
-      (Scheme.Modules.pullbackSectionsPresheaf (𝟭 (Over S)) F).presheaf := sorry
+      (Scheme.Modules.pullbackSectionsPresheaf (𝟭 (Over S)) F).presheaf := by
+  exact Scheme.Modules.PullbackSections.isSheaf_standard τ S F
 
 /-- The sheaf of modules on the big standard `τ`-site associated to a quasi-coherent
 module on `S`. -/
@@ -146,14 +156,14 @@ theorem associatedModule_obj
     (τ : StandardTopology) (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent]
     (U : Over S) :
     (associatedModule τ S F).val.obj (op U) =
-      Scheme.Modules.pullbackSectionsObj (𝟭 (Over S)) F (op U) := sorry
+      Scheme.Modules.pullbackSectionsObj (𝟭 (Over S)) F (op U) := rfl
 
 /-- Restriction in the associated big-site module is the canonical pullback-sections map. -/
 theorem associatedModule_map
     (τ : StandardTopology) (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent]
     {U V : Over S} (f : U ⟶ V) :
     (associatedModule τ S F).val.map f.op =
-      Scheme.Modules.pullbackSectionsMap (𝟭 (Over S)) F f.op := sorry
+      Scheme.Modules.pullbackSectionsMap (𝟭 (Over S)) F f.op := rfl
 
 end AlgebraicGeometry.StandardTopology.Big
 
@@ -163,7 +173,16 @@ namespace AlgebraicGeometry.Scheme.Zariski.Small
 theorem pullbackSectionsPresheaf_isSheaf
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] :
     Presheaf.IsSheaf S.smallZariskiTopology
-      (Scheme.Modules.pullbackSectionsPresheaf S.smallZariskiForget F).presheaf := sorry
+      (Scheme.Modules.pullbackSectionsPresheaf S.smallZariskiForget F).presheaf := by
+  letI : RepresentablyFlat S.smallZariskiForget := flat_of_preservesFiniteLimits _
+  letI : S.smallZariskiForget.IsContinuous S.smallZariskiTopology
+      (StandardTopology.zariski.overTopology S) :=
+    Functor.isContinuous_of_coverPreserving (compatiblePreservingOfFlat _ _)
+      (S.smallZariskiForget.coverPreserving_restrictedTopology _)
+  exact S.smallZariskiForget.op_comp_isSheaf_of_isSheaf
+    S.smallZariskiTopology (StandardTopology.zariski.overTopology S)
+    (Scheme.Modules.PullbackSections.over S F)
+    (Scheme.Modules.PullbackSections.isSheaf_standard .zariski S F)
 
 /-- The sheaf of modules on the small Zariski site associated to a quasi-coherent module
 on `S`. -/
@@ -177,7 +196,7 @@ noncomputable def associatedModule
 theorem associatedModule_obj
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] (U : S.smallZariskiSite) :
     (associatedModule S F).val.obj (op U) =
-      Scheme.Modules.pullbackSectionsObj S.smallZariskiForget F (op U) := sorry
+      Scheme.Modules.pullbackSectionsObj S.smallZariskiForget F (op U) := rfl
 
 /-- Restriction in the associated small-Zariski module is the canonical
 pullback-sections map. -/
@@ -185,7 +204,7 @@ theorem associatedModule_map
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent]
     {U V : S.smallZariskiSite} (f : U ⟶ V) :
     (associatedModule S F).val.map f.op =
-      Scheme.Modules.pullbackSectionsMap S.smallZariskiForget F f.op := sorry
+      Scheme.Modules.pullbackSectionsMap S.smallZariskiForget F f.op := rfl
 
 end AlgebraicGeometry.Scheme.Zariski.Small
 
@@ -195,7 +214,16 @@ namespace AlgebraicGeometry.Scheme.Etale.Small
 theorem pullbackSectionsPresheaf_isSheaf
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] :
     Presheaf.IsSheaf S.smallEtaleTopology
-      (Scheme.Modules.pullbackSectionsPresheaf (Scheme.Etale.forget S) F).presheaf := sorry
+      (Scheme.Modules.pullbackSectionsPresheaf (Scheme.Etale.forget S) F).presheaf := by
+  letI : RepresentablyFlat (Scheme.Etale.forget S) := flat_of_preservesFiniteLimits _
+  letI : (Scheme.Etale.forget S).IsContinuous S.smallEtaleTopology
+      (StandardTopology.etale.overTopology S) :=
+    Functor.isContinuous_of_coverPreserving (compatiblePreservingOfFlat _ _)
+      ((MorphismProperty.Over.forget (@AlgebraicGeometry.Etale) ⊤ S).coverPreserving_restrictedTopology _)
+  exact (Scheme.Etale.forget S).op_comp_isSheaf_of_isSheaf
+    S.smallEtaleTopology (StandardTopology.etale.overTopology S)
+    (Scheme.Modules.PullbackSections.over S F)
+    (Scheme.Modules.PullbackSections.isSheaf_standard .etale S F)
 
 /-- The sheaf of modules on the small étale site associated to a quasi-coherent module
 on `S`. -/
@@ -209,7 +237,7 @@ noncomputable def associatedModule
 theorem associatedModule_obj
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] (U : S.Etale) :
     (associatedModule S F).val.obj (op U) =
-      Scheme.Modules.pullbackSectionsObj (Scheme.Etale.forget S) F (op U) := sorry
+      Scheme.Modules.pullbackSectionsObj (Scheme.Etale.forget S) F (op U) := rfl
 
 /-- Restriction in the associated small-étale module is the canonical
 pullback-sections map. -/
@@ -217,6 +245,6 @@ theorem associatedModule_map
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent]
     {U V : S.Etale} (f : U ⟶ V) :
     (associatedModule S F).val.map f.op =
-      Scheme.Modules.pullbackSectionsMap (Scheme.Etale.forget S) F f.op := sorry
+      Scheme.Modules.pullbackSectionsMap (Scheme.Etale.forget S) F f.op := rfl
 
 end AlgebraicGeometry.Scheme.Etale.Small

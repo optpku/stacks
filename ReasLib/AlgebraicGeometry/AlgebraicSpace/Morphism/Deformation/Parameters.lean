@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.UniverseLift.LocalHom
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Differentials.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.Functorial
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Deformation.Sections
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Deformation.Sheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.PresentationInclusion
 public import Mathlib.Algebra.Category.ModuleCat.Differentials.Presheaf
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
@@ -76,7 +71,12 @@ theorem parameterLocalHom_apply (T : smallEtaleSite U)
 theorem parameterLocalHom_add (T : smallEtaleSite U)
     (θ η : (parameterModule iU p Δ).val.obj (op T)) :
     parameterLocalHom iU p Δ T (θ + η) =
-      parameterLocalHom iU p Δ T θ + parameterLocalHom iU p Δ T η := sorry
+      parameterLocalHom iU p Δ T θ + parameterLocalHom iU p Δ T η := by
+  apply SheafOfModules.hom_ext
+  apply PresheafOfModules.hom_ext
+  intro V
+  ext s
+  rfl
 
 /-- The internal-Hom scalar acts by multiplication on the output section, after restricting
 the scalar from the chart `T` to the tested slice object. -/
@@ -96,11 +96,16 @@ theorem parameterLocalHom_smul_apply (T : smallEtaleSite U)
       (structureSheaf U).obj.map V.unop.hom.op r.down
     (((parameterLocalHom iU p Δ T) (r • θ)).val.app V).hom s =
       lowerScalar •
-        (((parameterLocalHom iU p Δ T) θ).val.app V).hom s := sorry
+        (((parameterLocalHom iU p Δ T) θ).val.app V).hom s := by
+    rfl
 
 /-- The forgotten Type sheaf of `parameterModule` on the small étale site of `U`. -/
 noncomputable def parameterTypeSheaf : Sheaf (smallEtaleTopology U) (Type (u + 1)) :=
-  ⟨(parameterModule iU p Δ).val.presheaf ⋙ CategoryTheory.forget AddCommGrpCat.{u + 1}, sorry⟩
+  ⟨(parameterModule iU p Δ).val.presheaf ⋙ CategoryTheory.forget AddCommGrpCat.{u + 1},
+    Presheaf.isSheaf_comp_of_isSheaf (smallEtaleTopology U)
+      (parameterModule iU p Δ).val.presheaf
+      (CategoryTheory.forget AddCommGrpCat.{u + 1})
+      (parameterModule iU p Δ).isSheaf⟩
 
 /-- `parameterTypeSheaf` is the Type-valued sheaf underlying `parameterModule`. -/
 theorem parameterTypeSheaf_obj :
@@ -143,7 +148,9 @@ theorem parameterSheafEtale_eq :
 def parameterModuleZeroSection :
     (parameterModule iU p Δ).val.sections :=
   PresheafOfModules.sectionsMk
-    (fun T ↦ (0 : (parameterModule iU p Δ).val.obj T)) sorry
+    (fun T ↦ (0 : (parameterModule iU p Δ).val.obj T)) (by
+      intro X Y f
+      exact map_zero _)
 
 /-- Objectwise, `parameterModuleZeroSection` is the zero element of `parameterModule`. -/
 theorem parameterModuleZeroSection_eval (T : (smallEtaleSite U)ᵒᵖ) :
@@ -162,7 +169,12 @@ noncomputable def parameterSheafEtaleZeroCone :
   π :=
     { app := fun a ↦
         TypeCat.ofHom fun _ ↦ (parameterModuleZeroSection iU p Δ).eval a.right
-      naturality := sorry }
+      naturality := by
+        intro a b f
+        ext x
+        change (0 : (parameterModule iU p Δ).val.obj b.right) =
+          ((parameterModule iU p Δ).val.map f.right).hom 0
+        exact (map_zero _).symm }
 
 /-- The cone point of `parameterSheafEtaleZeroCone` is `PUnit`. -/
 theorem parameterSheafEtaleZeroCone_pt :
@@ -213,7 +225,12 @@ private theorem autPresheaf_laws :
       restrictHom (𝟙 V') a' = a') ∧
     (∀ {V' W' Z' : spacesEtaleSite U'} (f : V' ⟶ W') (g : W' ⟶ Z')
       (a' : Z'.left ⟶ I'),
-      restrictHom f (restrictHom g a') = restrictHom (f ≫ g) a') := sorry
+      restrictHom f (restrictHom g a') = restrictHom (f ≫ g) a') := by
+  constructor
+  · intro V' a'
+    exact restrictHom_id V' a'
+  · intro V' W' Z' f g a'
+    exact restrictHom_comp f g a'
 
 /-- The Type-valued presheaf of automorphism sections on `U'_spaces,étale`. -/
 noncomputable def autPresheaf (hΔ : IsPullback Δ iU iI Δ') :
@@ -240,7 +257,9 @@ theorem autPresheaf_obj (hΔ : IsPullback Δ iU iI Δ') (V' : (spacesEtaleSite U
 /-- The sheaf of sets `Aut(ξ)` on `U'_spaces,étale`. -/
 noncomputable def autSheaf (hΔ : IsPullback Δ iU iI Δ') :
     Sheaf (spacesEtaleTopology U') (Type (u + 1)) :=
-  ⟨autPresheaf iU iI p' Δ' Δ hΔ, sorry⟩
+  ⟨autPresheaf iU iI p' Δ' Δ hΔ, by
+    exact sectionsPresheaf_isSheaf (𝟙 U') p' iU iI Δ
+      (Hom.Conormal.map hΔ.toCommSq)⟩
 
 /-- The underlying presheaf of `autSheaf` is `autPresheaf`. -/
 theorem autSheaf_obj (hΔ : IsPullback Δ iU iI Δ') :

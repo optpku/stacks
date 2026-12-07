@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -37,7 +31,9 @@ the cutoff. -/
 @[stacks 0E1U "derived good-lower-truncation comparison"]
 theorem isIso_map_πTruncGE
     (K : CochainComplex C ℤ) (a : ℤ) (hK : K.IsGE a) :
-    IsIso (DerivedCategory.Q.map (K.πTruncGE a)) := sorry
+    IsIso (DerivedCategory.Q.map (K.πTruncGE a)) := by
+  letI := hK
+  infer_instance
 
 /-- Stacks `0E1U`: the canonical derived isomorphism from a complex to its good lower truncation. -/
 @[stacks 0E1U "derived good-lower-truncation isomorphism"]
@@ -52,7 +48,7 @@ truncation projection. -/
 @[simp, stacks 0E1U "forward map of the derived good-lower-truncation isomorphism"]
 theorem truncGEIso_hom
     (K : CochainComplex C ℤ) (a : ℤ) (hK : K.IsGE a) :
-    (truncGEIso K a hK).hom = DerivedCategory.Q.map (K.πTruncGE a) := sorry
+    (truncGEIso K a hK).hom = DerivedCategory.Q.map (K.πTruncGE a) := rfl
 
 end CategoryTheory.DerivedCategory.Q
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FinitePart.Opens
@@ -79,7 +73,42 @@ private theorem Point.restrict_contains_unit {f : X ⟶ Y} {σ : Y ⟶ X} {hσ :
     {T T' : Over S} (p : Point f σ hσ T) (h : T' ⟶ T) :
     Set.range
         (Points.map (unitSection (ofOverMap h ≫ p.a) f σ hσ)) ⊆
-      Opens.comap (fiberPointsMap h f p.a) p.Z := sorry
+      Opens.comap (fiberPointsMap h f p.a) p.Z := by
+  let γ : ofOver T' ⟶ pullback (ofOverMap h ≫ p.a) f :=
+    unitSection (ofOverMap h ≫ p.a) f σ hσ
+  have hγ : γ ≫ baseChange h f p.a =
+      ofOverMap h ≫ unitSection p.a f σ hσ := by
+    apply pullback.hom_ext
+    · calc
+        γ ≫ baseChange h f p.a ≫ pullback.fst p.a f =
+            γ ≫ (baseChange h f p.a ≫ pullback.fst p.a f) := by
+              rfl
+        _ = γ ≫ (pullback.fst (ofOverMap h ≫ p.a) f ≫ ofOverMap h) := by
+              rw [baseChange_fst]
+        _ = (γ ≫ pullback.fst (ofOverMap h ≫ p.a) f) ≫ ofOverMap h := by
+              rw [← Category.assoc]
+        _ = ofOverMap h := by rw [unitSection_fst, Category.id_comp]
+        _ = ofOverMap h ≫ (unitSection p.a f σ hσ ≫ pullback.fst p.a f) := by
+              rw [unitSection_fst, Category.comp_id]
+        _ = ofOverMap h ≫ unitSection p.a f σ hσ ≫ pullback.fst p.a f := by
+              rfl
+    · calc
+        γ ≫ baseChange h f p.a ≫ pullback.snd p.a f =
+            γ ≫ (baseChange h f p.a ≫ pullback.snd p.a f) := by
+              rfl
+        _ = γ ≫ pullback.snd (ofOverMap h ≫ p.a) f := by
+              rw [baseChange_snd]
+        _ = ofOverMap h ≫ p.a ≫ σ := by
+              rw [unitSection_snd, Category.assoc]
+        _ = ofOverMap h ≫ (unitSection p.a f σ hσ ≫ pullback.snd p.a f) := by
+              rw [unitSection_snd]
+        _ = ofOverMap h ≫ unitSection p.a f σ hσ ≫ pullback.snd p.a f := by
+              rfl
+  rintro _ ⟨x, rfl⟩
+  change Points.map (baseChange h f p.a)
+      (Points.map γ x) ∈ p.Z
+  rw [← Points.map_comp, hγ, Points.map_comp]
+  exact p.contains_unit ⟨Points.map (ofOverMap h) x, rfl⟩
 
 /-- Base change of a with-section pair along `h : T' ⟶ T`. -/
 def Point.restrict {f : X ⟶ Y} {σ : Y ⟶ X} {hσ : σ ≫ f = 𝟙 Y} {T T' : Over S}
@@ -106,24 +135,23 @@ private theorem Point.restrict_comp {f : X ⟶ Y} {σ : Y ⟶ X}
     (p.restrict h).restrict k = p.restrict (k ≫ h) :=
   Point.ext_toPoint (FinitePart.Point.restrict_comp p.toPoint h k)
 
-private theorem pointSmall (f : X ⟶ Y) (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y)
-    (T : Over S) : Small.{u} (Point f σ hσ T) := by
-  apply small_of_injective
-    (f := fun p : Point f σ hσ T ↦ (pointsFunctor_obj_equiv f T).symm p.toPoint)
-  intro p q h
-  have h' : p.toPoint = q.toPoint := (pointsFunctor_obj_equiv f T).symm.injective h
-  cases p
-  cases q
-  cases h'
-  rfl
-
+/-- The with-section model is the subtype of the existing finite-part carrier,
+with no further universe-shrinking choice. -/
 private def pointModel (f : X ⟶ Y) (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y)
     (T : Over S) : Type u :=
-  @Shrink.{u, u + 1} (Point f σ hσ T) (pointSmall f σ hσ T)
+  { q : (pointsFunctor f).obj (op T) //
+    Set.range (Points.map (unitSection ((pointsFunctor_obj_equiv f T) q).a f σ hσ)) ⊆
+      ((pointsFunctor_obj_equiv f T) q).Z }
 
 private def pointModelEquiv (f : X ⟶ Y) (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y)
-    (T : Over S) : Point f σ hσ T ≃ pointModel f σ hσ T :=
-  @equivShrink.{u, u + 1} (Point f σ hσ T) (pointSmall f σ hσ T)
+    (T : Over S) : Point f σ hσ T ≃ pointModel f σ hσ T where
+  toFun p := ⟨(pointsFunctor_obj_equiv f T).symm p.toPoint, by
+    exact Eq.mpr (congrArg
+      (fun r : FinitePart.Point f T ↦ Set.range (Points.map (unitSection r.a f σ hσ)) ⊆ r.Z)
+      (Equiv.apply_symm_apply (pointsFunctor_obj_equiv f T) p.toPoint)) p.contains_unit⟩
+  invFun q := Point.of ((pointsFunctor_obj_equiv f T) q.val) q.property
+  left_inv p := Point.ext_toPoint (Equiv.apply_symm_apply _ _)
+  right_inv q := Subtype.ext (Equiv.symm_apply_apply _ _)
 
 end WithSection
 
@@ -135,12 +163,27 @@ private def withSectionMap (f : X ⟶ Y) (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y
 
 private theorem withSectionFunctor_map_id (f : X ⟶ Y) (σ : Y ⟶ X)
     (hσ : σ ≫ f = 𝟙 Y) (T : (Over S)ᵒᵖ) :
-    withSectionMap f σ hσ (𝟙 T) = 𝟙 (WithSection.pointModel f σ hσ T.unop) := sorry
+    withSectionMap f σ hσ (𝟙 T) = 𝟙 (WithSection.pointModel f σ hσ T.unop) := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  change WithSection.pointModelEquiv f σ hσ T.unop
+      (((WithSection.pointModelEquiv f σ hσ T.unop).symm p).restrict (𝟙 T.unop)) = p
+  rw [WithSection.Point.restrict_id, Equiv.apply_symm_apply]
 
 private theorem withSectionFunctor_map_comp (f : X ⟶ Y) (σ : Y ⟶ X)
     (hσ : σ ≫ f = 𝟙 Y) {T T' T'' : (Over S)ᵒᵖ} (h : T ⟶ T') (k : T' ⟶ T'') :
     withSectionMap f σ hσ (h ≫ k) =
-      withSectionMap f σ hσ h ≫ withSectionMap f σ hσ k := sorry
+      withSectionMap f σ hσ h ≫ withSectionMap f σ hσ k := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  change WithSection.pointModelEquiv f σ hσ T''.unop
+      (((WithSection.pointModelEquiv f σ hσ T.unop).symm p).restrict
+        (k.unop ≫ h.unop)) =
+    WithSection.pointModelEquiv f σ hσ T''.unop
+      (((WithSection.pointModelEquiv f σ hσ T'.unop).symm
+        (WithSection.pointModelEquiv f σ hσ T'.unop
+          (((WithSection.pointModelEquiv f σ hσ T.unop).symm p).restrict h.unop))).restrict k.unop)
+  rw [Equiv.symm_apply_apply, WithSection.Point.restrict_comp]
 
 /-- The finite-part-with-section presheaf assigns finite open families containing the section. -/
 @[no_expose]
@@ -192,7 +235,26 @@ private def withSectionToYApp (f : X ⟶ Y) (σ : Y ⟶ X) (hσ : σ ≫ f = �
 private theorem withSectionToY_naturality (f : X ⟶ Y) (σ : Y ⟶ X)
     (hσ : σ ≫ f = 𝟙 Y) {T T' : (Over S)ᵒᵖ} (h : T ⟶ T') :
     (withSectionFunctor f σ hσ).map h ≫ withSectionToYApp f σ hσ T' =
-      withSectionToYApp f σ hσ T ≫ Y.functorOfPoints.map h := sorry
+      withSectionToYApp f σ hσ T ≫ Y.functorOfPoints.map h := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  change Point.a_elem
+      (((withSectionFunctor_obj_equiv f σ hσ T'.unop)
+        ((withSectionFunctor f σ hσ).map h p)).toPoint) =
+    Y.functorOfPoints.map h
+      (Point.a_elem ((withSectionFunctor_obj_equiv f σ hσ T.unop p).toPoint))
+  change Point.a_elem
+      (((withSectionFunctor_obj_equiv f σ hσ T'.unop)
+        ((withSectionFunctor_obj_equiv f σ hσ T'.unop).symm
+          (((withSectionFunctor_obj_equiv f σ hσ T.unop p).restrict h.unop)))).toPoint) = _
+  rw [Equiv.apply_symm_apply]
+  change Point.a_elem
+      ((withSectionFunctor_obj_equiv f σ hσ T.unop p).restrict h.unop).toPoint = _
+  change yonedaEquiv
+      (ofOverMap h.unop ≫
+        (withSectionFunctor_obj_equiv f σ hσ T.unop p).toPoint.a) = _
+  exact (yonedaEquiv_naturality
+    (withSectionFunctor_obj_equiv f σ hσ T.unop p).toPoint.a h.unop).symm
 
 /-- The structure morphism sends a finite family to its morphism into the base. -/
 @[no_expose]
@@ -200,6 +262,15 @@ def withSectionToY (f : X ⟶ Y) [Separated f] [LocallyOfFiniteType f] (σ : Y �
     (hσ : σ ≫ f = 𝟙 Y) : withSectionSpace f σ hσ ⟶ Y where
   app := withSectionToYApp f σ hσ
   naturality {_ _} h := withSectionToY_naturality f σ hσ h
+
+/-- The structure map evaluates a family by retaining its base morphism. -/
+theorem withSectionToY_app (f : X ⟶ Y) [Separated f] [LocallyOfFiniteType f]
+    (σ : Y ⟶ X) (hσ : σ ≫ f = 𝟙 Y) (T : (Over S)ᵒᵖ)
+    (p : (withSectionFunctor f σ hσ).obj T) :
+    (withSectionToY f σ hσ).app T p =
+      Point.a_elem ((withSectionFunctor_obj_equiv f σ hσ T.unop p).toPoint) := by
+  exact congrArg (fun q ↦ Point.a_elem ((withSectionFunctor_obj_equiv f σ hσ T.unop q).toPoint))
+    (rfl : p = p)
 
 /-- The morphism `(X / Y, σ)_fin ⟶ Y` is étale. -/
 instance etale_withSectionToY (f : X ⟶ Y) [Separated f] [LocallyOfFiniteType f]

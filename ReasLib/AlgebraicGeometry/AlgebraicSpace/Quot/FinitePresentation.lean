@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.Functor
@@ -95,7 +89,7 @@ def pullback {T T' : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules} {h : T ⟶ 
 theorem pullback_module {T T' : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules}
     {h : T ⟶ B} (Q : FpSpacePoint f F h) (a : T' ⟶ T) :
     (Q.pullback a).point.module =
-      (Modules.pullback (spaceFiberMap f h a)).obj Q.point.module := sorry
+      (Modules.pullback (spaceFiberMap f h a)).obj Q.point.module := rfl
 
 end FpSpacePoint
 
@@ -164,7 +158,7 @@ def pullback {f : X ⟶ B} {F : X.Modules} {σ τ : SchemeOver B}
 theorem pullback_module {f : X ⟶ B} {F : X.Modules} {σ τ : SchemeOver B}
     (Q : FpPoint f F σ) (h : τ ⟶ σ) :
     (Q.pullback h).point.module =
-      (Modules.pullback (fiberMap f h)).obj Q.point.module := sorry
+      (Modules.pullback (fiberMap f h)).obj Q.point.module := rfl
 
 end FpPoint
 

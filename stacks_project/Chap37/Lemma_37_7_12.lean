@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.Transitivity.FormallyUnramified
@@ -72,13 +66,15 @@ variable [(Opens.grothendieckTopology Y).WEqualsLocallyBijective AddCommGrpCat.{
 variable [HasBinaryCoproducts
   (CategoryTheory.Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u})]
 
-variable (i : Z ⟶ Y) (j : Y ⟶ X) [FormallyUnramified i] [FormallyUnramified j]
+variable {X : Scheme.{u}} (T U : Thickening.Over X)
+  [Thickening.IsUniversalFirstOrder T] [Thickening.IsUniversalFirstOrder U]
+  (i : T.left.left ⟶ U.left.left) (hi : i ≫ U.left.hom = T.left.hom)
+  [FormallyUnramified T.left.hom] [FormallyUnramified U.left.hom] [FormallyUnramified i]
 
-/- Lemma 37.7.12 (2): for formally unramified `Z ⟶ Y ⟶ X`, the canonical sequence
-`i^* C_{Y/X} ⟶ C_{Z/X} ⟶ C_{Z/Y} ⟶ 0` is exact. -/
+/- Lemma 37.7.12 (2): the canonical universal conormal sequence is exact. -/
 @[stacks 06AE] #check
-  (AlgebraicGeometry.Scheme.Hom.Conormal.Transitivity.exact_and_epi_of_formallyUnramified i j :
-    (AlgebraicGeometry.Scheme.Hom.Conormal.Transitivity.complex i j).Exact ∧
-      Epi (AlgebraicGeometry.Scheme.Hom.Conormal.Transitivity.projection i j))
+  (exact_and_epi_of_formallyUnramified T U i hi :
+    (UniversalConormal.complex T U i hi).Exact ∧
+      Epi (UniversalConormal.projection T U i hi))
 
 end AlgebraicGeometry.Scheme.Hom.Conormal.Transitivity

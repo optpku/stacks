@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleSite
@@ -11,6 +5,9 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SpacesTopos
 public import ReasLib.CategoryTheory.Sites.Simplicial.SheafSystem
 public import ReasLib.CategoryTheory.Sites.Topos.TwoMorphism
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import Mathlib.CategoryTheory.Sites.Sheafification
 
 /-! # Total augmentations of simplicial étale sites -/
 
@@ -198,6 +195,7 @@ def fromEtaleSheafSystem :
   map_id := by intro F; ext Y x; rfl
   map_comp := by intro F G H α β; ext Y x; rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction followed by assembly has identity section maps in both directions. -/
 private theorem etaleSheafSystem_unit_naturality
     (F : Sheaf (spacesEtaleTotalTopology U) (Type (u + 1)))
@@ -206,7 +204,28 @@ private theorem etaleSheafSystem_unit_naturality
       ((toEtaleSheafSystem U ⋙ fromEtaleSheafSystem U).obj F).obj.map f) ∧
     (((toEtaleSheafSystem U ⋙ fromEtaleSheafSystem U).obj F).obj.map f ≫ 𝟙 _ =
       𝟙 _ ≫ F.obj.map f) :=
-  sorry
+  by
+    have hext {Y Z : SpacesEtale.Obj U} (f g : SpacesEtale.Hom Y Z)
+        (hs : f.simplex = g.simplex) (hh : f.hom = g.hom) : f = g := by
+      cases f
+      cases g
+      cases hs
+      cases hh
+      rfl
+    have h : ((toEtaleSheafSystem U ⋙ fromEtaleSheafSystem U).obj F).obj.map f =
+        F.obj.map f := by
+      change F.obj.map _ ≫ F.obj.map _ = F.obj.map f
+      rw [← F.obj.map_comp]
+      congr 1
+      apply Quiver.Hom.unop_inj
+      change SpacesEtale.Hom.comp _ _ = f.unop
+      apply hext
+      · change f.unop.simplex ≫ 𝟙 Z.unop.index.unop = f.unop.simplex
+        exact Category.comp_id _
+      · change pullback.lift f.unop.hom Z.unop.obj.hom f.unop.w ≫
+          (𝟙 _ ≫ pullback.fst Y.unop.obj.hom (U.map f.unop.simplex.op)) = f.unop.hom
+        simp only [Category.id_comp, pullback.lift_fst]
+    simp [h]
 
 /-- The identity section comparison from a total sheaf to its restriction and assembly. -/
 private def etaleSheafSystemUnit :
@@ -223,6 +242,7 @@ private def etaleSheafSystemUnit :
       inv_hom_id := by ext Y x; rfl })
     (by intro F G α; ext Y x; rfl)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Assembly followed by restriction has identity section maps on each stage. -/
 private theorem etaleSheafSystem_counit_naturality (F : EtaleSystem U) (n : SimplexCategory)
     {V W : (spacesEtaleSite (U.obj (op n)))ᵒᵖ} (f : V ⟶ W) :
@@ -230,7 +250,46 @@ private theorem etaleSheafSystem_counit_naturality (F : EtaleSystem U) (n : Simp
       𝟙 _ ≫ (F.obj n).obj.map f) ∧
     ((F.obj n).obj.map f ≫ 𝟙 _ =
       𝟙 _ ≫ (((fromEtaleSheafSystem U ⋙ toEtaleSheafSystem U).obj F).obj n).obj.map f) :=
-  sorry
+  by
+    have hid (V : spacesEtaleSite (U.obj (op n))) :
+        ((etaleStageId U n).hom.app V).left =
+          pullback.fst V.hom (U.map (𝟙 n).op) := by
+      let e : MorphismProperty.Over.map (P := @Etale S) ⊤
+          (f := 𝟙 (U.obj (op n))) inferInstance ≅ 𝟭 (spacesEtaleSite (U.obj (op n))) :=
+        NatIso.ofComponents
+          (fun V ↦ MorphismProperty.Over.isoMk (Iso.refl _)
+            (by change 𝟙 V.left ≫ V.hom = V.hom ≫ 𝟙 _; simp))
+          (by intro V W f; ext; change f.left ≫ 𝟙 W.left = 𝟙 V.left ≫ f.left; simp)
+      have h := congrArg (fun k ↦ k.left)
+        (Adjunction.rightAdjointUniq_hom_app_counit
+          ((MorphismProperty.Over.mapPullbackAdj (@Etale S) ⊤ (𝟙 (U.obj (op n)))
+            inferInstance trivial).ofNatIsoLeft e) Adjunction.id V)
+      change ((((MorphismProperty.Over.mapPullbackAdj (@Etale S) ⊤ (𝟙 (U.obj (op n)))
+          inferInstance trivial).ofNatIsoLeft e).rightAdjointUniq Adjunction.id).hom.app V).left ≫
+            𝟙 _ = 𝟙 _ ≫ pullback.fst V.hom (𝟙 _) at h
+      simp only [Category.comp_id, Category.id_comp] at h
+      change ((MorphismProperty.Over.pullbackCongr
+          (by simpa using U.map_id (op n))).hom.app V).left ≫ _ = _
+      rw [h]
+      exact MorphismProperty.Over.pullbackCongr_hom_app_left_fst _ V
+    have hmap : (F.map (𝟙 n)).hom.app V =
+        (F.obj n).obj.map ((etaleStageId U n).hom.app V.unop).op := by
+      rw [F.map_id]
+      rfl
+    have hs : SpacesEtale.homEquivToPullback (SpacesEtale.homOfStage f.unop) ≫
+        (etaleStageId U n).hom.app V.unop = f.unop := by
+      ext
+      change (SpacesEtale.homEquivToPullback (SpacesEtale.homOfStage f.unop)).left ≫
+        ((etaleStageId U n).hom.app V.unop).left = f.unop.left
+      rw [hid]
+      exact pullback.lift_fst _ _ _
+    have h : (((fromEtaleSheafSystem U ⋙ toEtaleSheafSystem U).obj F).obj n).obj.map f =
+        (F.obj n).obj.map f := by
+      change (F.map (𝟙 n)).hom.app V ≫
+        (F.obj n).obj.map (SpacesEtale.homEquivToPullback (SpacesEtale.homOfStage f.unop)).op = _
+      rw [hmap, ← (F.obj n).obj.map_comp, ← op_comp, hs]
+      rfl
+    simp [h]
 
 /-- The identity stage comparison from restriction of assembly to the original system. -/
 private def etaleCounitApp (F : EtaleSystem U) (n : SimplexCategory) :
@@ -246,6 +305,7 @@ private def etaleCounitInvApp (F : EtaleSystem U) (n : SimplexCategory) :
     { app := fun _ ↦ 𝟙 _
       naturality := fun _ _ f ↦ (etaleSheafSystem_counit_naturality U F n f).2 }
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity stage comparisons commute with all system transitions. -/
 private theorem etaleSheafSystem_equivalence_laws (F : EtaleSystem U)
     {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -255,7 +315,33 @@ private theorem etaleSheafSystem_equivalence_laws (F : EtaleSystem U)
     (F.map φ ≫ (etaleStageMap U φ).pushforward.map (etaleCounitInvApp U F n) =
       etaleCounitInvApp U F m ≫
         ((fromEtaleSheafSystem U ⋙ toEtaleSheafSystem U).obj F).map φ) :=
-  sorry
+  by
+    have h (V : spacesEtaleSite (U.obj (op m))) :
+        SpacesEtale.homEquivToPullback
+          (SpacesEtale.homEquivFromPullback
+            (Y := (SpacesEtale.ofStage (op n)
+              ((spacesEtalePullback (U.map φ.op)).obj V) : SpacesEtale U))
+            (Z := (SpacesEtale.ofStage (op m) V : SpacesEtale U)) φ (𝟙 _)) = 𝟙 _ := by
+      ext
+      change pullback.lift (𝟙 _ ≫ pullback.fst V.hom (U.map φ.op))
+        (pullback.snd V.hom (U.map φ.op)) _ = 𝟙 _
+      apply pullback.hom_ext <;> simp
+    have hmap (V : spacesEtaleSite (U.obj (op m))) :
+        (F.obj n).obj.map
+          (SpacesEtale.homEquivToPullback
+            (SpacesEtale.homEquivFromPullback
+              (Y := (SpacesEtale.ofStage (op n)
+                ((spacesEtalePullback (U.map φ.op)).obj V) : SpacesEtale U))
+              (Z := (SpacesEtale.ofStage (op m) V : SpacesEtale U)) φ (𝟙 _))).op = 𝟙 _ := by
+      exact (congrArg (fun k ↦ (F.obj n).obj.map k.op) (h V)).trans
+        ((F.obj n).obj.map_id _)
+    constructor
+    · ext V x
+      change (F.obj n).obj.map _ ((F.map φ).hom.app V x) = (F.map φ).hom.app V x
+      exact ConcreteCategory.congr_hom (hmap V.unop) ((F.map φ).hom.app V x)
+    · ext V x
+      change (F.map φ).hom.app V x = (F.obj n).obj.map _ ((F.map φ).hom.app V x)
+      exact (ConcreteCategory.congr_hom (hmap V.unop) ((F.map φ).hom.app V x)).symm
 
 /-- The canonical stagewise identity counit of restriction and assembly. -/
 private def etaleSheafSystemCounit :
@@ -357,6 +443,26 @@ def spacesEtaleAugmentationParallel
   (etaleAugmentationStagePushforward U a (SimplexCategory.δ i : ⦋0⦌ ⟶ ⦋1⦌)).hom.app
     (((toEtaleSheafSystem U).obj F).obj ⦋1⦌)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The two coface maps are natural in the total sheaf. -/
+theorem spacesEtaleAugmentationParallel_naturality
+    {F G : Sheaf (spacesEtaleTotalTopology U) (Type (u + 1))} (α : F ⟶ G) (i : Fin 2) :
+    (spacesEtaleMorphismOfTopoi (a.app (op ⦋0⦌))).pushforward.map
+        (((toEtaleSheafSystem U).map α).app ⦋0⦌) ≫ spacesEtaleAugmentationParallel U a G i =
+      spacesEtaleAugmentationParallel U a F i ≫
+        (spacesEtaleMorphismOfTopoi (a.app (op ⦋1⦌))).pushforward.map
+          (((toEtaleSheafSystem U).map α).app ⦋1⦌) := by
+  unfold spacesEtaleAugmentationParallel
+  rw [← Category.assoc, ← Functor.map_comp,
+    ← ((toEtaleSheafSystem U).map α).naturality, Functor.map_comp, Category.assoc]
+  have h := (etaleAugmentationStagePushforward U a
+    (SimplexCategory.δ i : ⦋0⦌ ⟶ ⦋1⦌)).hom.naturality
+      (((toEtaleSheafSystem U).map α).app ⦋1⦌)
+  simpa only [Functor.comp_map, Category.assoc] using
+    congrArg (fun k ↦
+      (spacesEtaleMorphismOfTopoi (a.app (op ⦋0⦌))).pushforward.map
+        (((toEtaleSheafSystem U).obj F).map (SimplexCategory.δ i : ⦋0⦌ ⟶ ⦋1⦌)) ≫ k) h
+
 /-- Maps of total sheaves induce maps between the coface equalizers. -/
 private theorem spacesEtaleAugmentation_pushforward_laws
     {F G : Sheaf (spacesEtaleTotalTopology U) (Type (u + 1))} (α : F ⟶ G) :
@@ -366,7 +472,11 @@ private theorem spacesEtaleAugmentation_pushforward_laws
     (equalizer.ι (spacesEtaleAugmentationParallel U a F 0) (spacesEtaleAugmentationParallel U a F 1) ≫
       (spacesEtaleMorphismOfTopoi (a.app (op ⦋0⦌))).pushforward.map
         (((toEtaleSheafSystem U).map α).app ⦋0⦌)) ≫ spacesEtaleAugmentationParallel U a G 1 :=
-  sorry
+  by
+    rw [Category.assoc, Category.assoc,
+      spacesEtaleAugmentationParallel_naturality U a α 0,
+      spacesEtaleAugmentationParallel_naturality U a α 1,
+      ← Category.assoc, ← Category.assoc, equalizer.condition]
 
 /-- Direct image is the equalizer of the two coface maps on stage direct images. -/
 private def etaleAugmentationPushforward :
@@ -481,6 +591,7 @@ private def etaleAugmentationHomEquiv
   left_inv := ((spacesEtaleAugmentation_homEquiv_laws U a).2.2 _ _ G F).1
   right_inv := ((spacesEtaleAugmentation_homEquiv_laws U a).2.2 _ _ G F).2
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The total augmentation Hom equivalence is natural in both sheaf arguments. -/
 private theorem spacesEtaleAugmentation_adjunction_laws :
     (∀ {G' G : Sheaf (spacesEtaleTopology X) (Type (u + 1))}
@@ -493,12 +604,61 @@ private theorem spacesEtaleAugmentation_adjunction_laws :
       (f : (etaleAugmentationInverseImage U a).obj G ⟶ F) (g : F ⟶ F'),
       (etaleAugmentationHomEquiv U a G F') (f ≫ g) =
         (etaleAugmentationHomEquiv U a G F) f ≫ (etaleAugmentationPushforward U a).map g) :=
-  sorry
+  by
+    have hleft {G' G : Sheaf (spacesEtaleTopology X) (Type (u + 1))}
+        {F : Sheaf (spacesEtaleTotalTopology U) (Type (u + 1))}
+        (f : G' ⟶ G) (α : (etaleAugmentationInverseImage U a).obj G ⟶ F) :
+        (etaleAugmentationHomEquiv U a G' F)
+            ((etaleAugmentationInverseImage U a).map f ≫ α) =
+          f ≫ (etaleAugmentationHomEquiv U a G F) α := by
+      apply equalizer.hom_ext
+      change etaleAugmentationHomTo U a _ G' F _ ≫ _ =
+        (f ≫ etaleAugmentationHomTo U a _ G F α) ≫ _
+      simp only [Category.assoc, etaleAugmentationHomTo, equalizer.lift_ι]
+      have h :
+          (etaleSheafSystemCounit U).inv.app ((etaleAugmentationInverseSystem U a).obj G') ≫
+              (toEtaleSheafSystem U).map ((etaleAugmentationInverseImage U a).map f ≫ α) =
+            (etaleAugmentationInverseSystem U a).map f ≫
+              ((etaleSheafSystemCounit U).inv.app ((etaleAugmentationInverseSystem U a).obj G) ≫
+                (toEtaleSheafSystem U).map α) := by
+        rw [(toEtaleSheafSystem U).map_comp, ← Category.assoc, ← Category.assoc]
+        exact congrArg (fun k ↦ k ≫ (toEtaleSheafSystem U).map α)
+          ((etaleSheafSystemCounit U).inv.naturality
+            ((etaleAugmentationInverseSystem U a).map f)).symm
+      unfold etaleAugmentationHomToZero
+      rw [h]
+      exact (spacesEtaleMorphismOfTopoi (a.app (op ⦋0⦌))).adjunction.homEquiv_naturality_left f _
+    constructor
+    · intro G' G F f g
+      apply (etaleAugmentationHomEquiv U a G' F).injective
+      rw [Equiv.apply_symm_apply, hleft, Equiv.apply_symm_apply]
+    · intro G F F' f g
+      apply equalizer.hom_ext
+      change etaleAugmentationHomTo U a _ G F' (f ≫ g) ≫ _ =
+        (etaleAugmentationHomTo U a _ G F f ≫ (etaleAugmentationPushforward U a).map g) ≫ _
+      simp only [Category.assoc, etaleAugmentationPushforward, equalizer.lift_ι,
+        etaleAugmentationHomTo]
+      rw [← Category.assoc, equalizer.lift_ι]
+      unfold etaleAugmentationHomToZero
+      rw [(toEtaleSheafSystem U).map_comp, ← Category.assoc]
+      exact (spacesEtaleMorphismOfTopoi (a.app (op ⦋0⦌))).adjunction.homEquiv_naturality_right _ _
 
 /-- The assembled augmentation inverse image preserves finite limits. -/
 private instance spacesEtaleAugmentation_inverseImage_preservesFiniteLimits :
     PreservesFiniteLimits (etaleAugmentationInverseImage U a) :=
-  sorry
+  by
+    letI : PreservesFiniteLimits
+        (etaleAugmentationInverseImage U a ⋙
+          sheafToPresheaf (spacesEtaleTotalTopology U) (Type (u + 1))) :=
+      preservesFiniteLimits_of_evaluation _ (fun Y ↦ by
+        change PreservesFiniteLimits
+          ((spacesEtaleMorphismOfTopoi (a.app Y.unop.index))⁻¹ ⋙
+            sheafToPresheaf (spacesEtaleTopology (U.obj Y.unop.index)) (Type (u + 1)) ⋙
+            (evaluation _ (Type (u + 1))).obj (op Y.unop.obj))
+        infer_instance)
+    exact preservesFiniteLimits_of_reflects_of_preserves
+      (etaleAugmentationInverseImage U a)
+      (sheafToPresheaf (spacesEtaleTotalTopology U) (Type (u + 1)))
 
 /-- The total étale augmentation has stagewise inverse image and equalizer direct image. -/
 def spacesEtaleAugmentation :
@@ -535,7 +695,8 @@ private theorem spacesEtaleAugmentation_restrict_naturality
       𝟙 _ ≫ ((spacesEtaleMorphismOfTopoi (a.app (op n)))⁻¹.obj G).obj.map f) ∧
     (((spacesEtaleMorphismOfTopoi (a.app (op n)))⁻¹.obj G).obj.map f ≫ 𝟙 _ =
       𝟙 _ ≫ (((spacesEtaleAugmentation U a)⁻¹ ⋙ spacesEtaleRestrict U n).obj G).obj.map f) :=
-  sorry
+  etaleSheafSystem_counit_naturality U
+    ((etaleAugmentationInverseSystem U a).obj G) n f
 
 /-- In every simplicial degree, total augmentation inverse image restricts to the actual stage inverse image. -/
 def spacesEtaleAugmentation_restrict (n : SimplexCategory) :
@@ -551,6 +712,207 @@ def spacesEtaleAugmentation_restrict (n : SimplexCategory) :
       hom_inv_id := by ext V x; rfl
       inv_hom_id := by ext V x; rfl })
     (by intro G H α; ext V x; rfl)
+
+
+section CartesianCoefficients
+
+open Functor
+
+variable [∀ n : SimplexCategoryᵒᵖ,
+  (SpacesEtale.includeStage (U := U) n).IsContinuous
+    (spacesEtaleTopology (U.obj n)) (spacesEtaleTotalTopology U)]
+
+/-- The composite of pullback along `U.map φ.op` with inclusion at degree `n` is continuous. -/
+instance includeStage_comp_isContinuous {m n : SimplexCategory} (φ : m ⟶ n) :
+    (spacesEtalePullback (U.map φ.op) ⋙ SpacesEtale.includeStage (op n)).IsContinuous
+      (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTotalTopology U) :=
+  isContinuous_comp (spacesEtalePullback (U.map φ.op)) (SpacesEtale.includeStage (op n))
+    (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))
+    (spacesEtaleTotalTopology U)
+
+/-- Opposite of `spacesEtalePullback f` admits left Kan extensions of coefficient-`A`
+presheaves. -/
+instance spacesEtalePullback_op_hasLeftKanExtension {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    (A : Type (u + 2)) [Category.{u + 1} A] [HasColimitsOfSize.{u + 1, u + 1} A]
+    (P : (spacesEtaleSite Y)ᵒᵖ ⥤ A) :
+    (spacesEtalePullback f).op.HasLeftKanExtension P :=
+  inferInstance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The natural transformation `u_φ ⋙ ι_n ⟶ ι_m` whose component at `V` is the commutative
+square with simplex operator `φ`. -/
+theorem includeStageNatTrans_naturality {m n : SimplexCategory} (φ : m ⟶ n) :
+    ∀ {V W : spacesEtaleSite (U.obj (op m))} (f : V ⟶ W),
+      (spacesEtalePullback (U.map φ.op) ⋙ SpacesEtale.includeStage (op n)).map f ≫
+          SpacesEtale.homEquivFromPullback φ (𝟙 _) =
+        SpacesEtale.homEquivFromPullback φ (𝟙 _) ≫
+          (SpacesEtale.includeStage (op m)).map f := by
+  intro V W f
+  have hext {Y Z : SpacesEtale.Obj U} (f g : SpacesEtale.Hom Y Z)
+      (hs : f.simplex = g.simplex) (hh : f.hom = g.hom) : f = g := by
+    cases f
+    cases g
+    cases hs
+    cases hh
+    rfl
+  apply hext
+  · change φ ≫ 𝟙 n = 𝟙 m ≫ φ
+    exact (Category.comp_id φ).trans (Category.id_comp φ).symm
+  · change ((spacesEtalePullback (U.map φ.op)).map f).left ≫
+        (𝟙 _ ≫ pullback.fst W.hom (U.map φ.op)) =
+      (𝟙 _ ≫ pullback.fst V.hom (U.map φ.op)) ≫ f.left
+    simp only [Category.id_comp, spacesEtalePullback,
+      MorphismProperty.Over.pullback_map_left, pullback.lift_fst]
+
+def includeStageNatTrans {m n : SimplexCategory} (φ : m ⟶ n) :
+    spacesEtalePullback (U.map φ.op) ⋙ SpacesEtale.includeStage (op n) ⟶
+      SpacesEtale.includeStage (op m) where
+  app V := SpacesEtale.homEquivFromPullback φ (𝟙 _)
+  naturality := fun _ _ f ↦ includeStageNatTrans_naturality U φ f
+
+variable (A : Type (u + 2)) [Category.{u + 1} A]
+variable [∀ {m n : SimplexCategory} (φ : m ⟶ n)
+  (P : (spacesEtaleSite (U.obj (op m)))ᵒᵖ ⥤ A),
+  (spacesEtalePullback (U.map φ.op)).op.HasLeftKanExtension P]
+variable [∀ n : SimplexCategoryᵒᵖ, HasWeakSheafify (spacesEtaleTopology (U.obj n)) A]
+variable [HasWeakSheafify (spacesEtaleTotalTopology U) A]
+
+/-- Restriction of a sheaf on `U_étale` to the degree-`n` spaces-étale site. -/
+def component (n : SimplexCategory) :
+    Sheaf (spacesEtaleTotalTopology U) A ⥤ Sheaf (spacesEtaleTopology (U.obj (op n))) A :=
+  (SpacesEtale.includeStage (op n)).sheafPushforwardContinuous A
+    (spacesEtaleTopology (U.obj (op n))) (spacesEtaleTotalTopology U)
+
+/-- `component U A n` is continuous sheaf pushforward along `includeStage (op n)`. -/
+theorem component_eq (n : SimplexCategory) :
+    component U A n =
+      (SpacesEtale.includeStage (op n)).sheafPushforwardContinuous A
+        (spacesEtaleTopology (U.obj (op n))) (spacesEtaleTotalTopology U) :=
+  rfl
+
+/-- Inverse image `f_φ⁻¹` of sheaves with coefficients in `A` along a simplex operator. -/
+def sheafInverseImage {m n : SimplexCategory} (φ : m ⟶ n) :
+    Sheaf (spacesEtaleTopology (U.obj (op m))) A ⥤
+      Sheaf (spacesEtaleTopology (U.obj (op n))) A :=
+  (spacesEtalePullback (U.map φ.op)).sheafPullback A
+    (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))
+
+/-- `sheafInverseImage` is sheaf pullback along `spacesEtalePullback (U.map φ.op)`. -/
+theorem sheafInverseImage_eq {m n : SimplexCategory} (φ : m ⟶ n) :
+    sheafInverseImage U A φ =
+      (spacesEtalePullback (U.map φ.op)).sheafPullback A
+        (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n))) :=
+  rfl
+
+/-- Direct-image form of `F(φ)`: restriction along `includeStageNatTrans` yields
+`F_m ⟶ (f_φ)_* F_n`. -/
+def transitionDirect {m n : SimplexCategory} (φ : m ⟶ n)
+    (G : Sheaf (spacesEtaleTotalTopology U) A) :
+    (component U A m).obj G ⟶
+      ((spacesEtalePullback (U.map φ.op)).sheafPushforwardContinuous A
+        (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))).obj
+        ((component U A n).obj G) :=
+  (sheafPushforwardContinuousNatTrans (includeStageNatTrans U φ) A
+      (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTotalTopology U)).app G ≫
+    (sheafPushforwardContinuousComp (spacesEtalePullback (U.map φ.op))
+        (SpacesEtale.includeStage (op n)) A
+        (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))
+        (spacesEtaleTotalTopology U)).inv.app G
+
+/-- The comparison `F(φ) : f_φ⁻¹ F_m ⟶ F_n`, the mate of `transitionDirect`. -/
+def sheafTransition {m n : SimplexCategory} (φ : m ⟶ n)
+    (G : Sheaf (spacesEtaleTotalTopology U) A) :
+    (sheafInverseImage U A φ).obj ((component U A m).obj G) ⟶ (component U A n).obj G :=
+  (((spacesEtalePullback (U.map φ.op)).sheafAdjunctionContinuous A
+      (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))).homEquiv
+    ((component U A m).obj G) ((component U A n).obj G)).symm
+    (transitionDirect U A φ G)
+
+/-- The adjunction mate of `sheafTransition` is `transitionDirect`. -/
+theorem sheafTransition_homEquiv {m n : SimplexCategory} (φ : m ⟶ n)
+    (G : Sheaf (spacesEtaleTotalTopology U) A) :
+    (((spacesEtalePullback (U.map φ.op)).sheafAdjunctionContinuous A
+        (spacesEtaleTopology (U.obj (op m))) (spacesEtaleTopology (U.obj (op n)))).homEquiv
+      ((component U A m).obj G) ((component U A n).obj G))
+      (sheafTransition U A φ G) =
+    transitionDirect U A φ G := by
+  exact Equiv.apply_symm_apply _ _
+
+/-- A sheaf on `U_étale` is cartesian when `F(φ) : f_φ⁻¹ F_m ⟶ F_n` is an isomorphism for
+every simplex operator `φ`. -/
+class IsCartesian (G : Sheaf (spacesEtaleTotalTopology U) A) : Prop where
+  /-- Every simplex-operator comparison `F(φ)` is an isomorphism. -/
+  isIso_transition : ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (sheafTransition U A φ G)
+
+/-- Cartesianness is equivalent to every `F(φ)` being an isomorphism. -/
+theorem isCartesian_iff (G : Sheaf (spacesEtaleTotalTopology U) A) :
+    IsCartesian U A G ↔
+      ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (sheafTransition U A φ G) :=
+  ⟨fun h ↦ h.isIso_transition, fun h ↦ ⟨h⟩⟩
+
+/-- A sheaf whose every simplex-operator comparison is an isomorphism is cartesian. -/
+instance instIsCartesian_of_isIso (G : Sheaf (spacesEtaleTotalTopology U) A)
+    [h : ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (sheafTransition U A φ G)] :
+    IsCartesian U A G where
+  isIso_transition := h
+
+/-- Every simplex-operator comparison of a cartesian sheaf is an isomorphism. -/
+instance instIsIso_sheafTransition (G : Sheaf (spacesEtaleTotalTopology U) A)
+    [IsCartesian U A G] {m n : SimplexCategory} (φ : m ⟶ n) :
+    IsIso (sheafTransition U A φ G) :=
+  IsCartesian.isIso_transition φ
+
+/-- The isomorphism `F(φ) : f_φ⁻¹ F_m ≅ F_n` attached to a cartesian sheaf. -/
+def transitionIso (G : Sheaf (spacesEtaleTotalTopology U) A) [IsCartesian U A G]
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (sheafInverseImage U A φ).obj ((component U A m).obj G) ≅ (component U A n).obj G :=
+  asIso (sheafTransition U A φ G)
+
+/-- The forward map of `transitionIso` is `sheafTransition`. -/
+theorem transitionIso_hom (G : Sheaf (spacesEtaleTotalTopology U) A) [IsCartesian U A G]
+    {m n : SimplexCategory} (φ : m ⟶ n) :
+    (transitionIso U A G φ).hom = sheafTransition U A φ G :=
+  rfl
+
+/-- The object property of being a cartesian sheaf on `U_étale`. -/
+abbrev cartesianProperty : ObjectProperty (Sheaf (spacesEtaleTotalTopology U) A) :=
+  fun G ↦ IsCartesian U A G
+
+/-- The category of cartesian sheaves on `U_étale`. -/
+abbrev Cartesian := (cartesianProperty U A).FullSubcategory
+
+/-- The underlying sheaf of an object of `Cartesian` is cartesian. -/
+theorem cartesian_isCartesian (G : Cartesian U A) : IsCartesian U A G.obj :=
+  G.property
+
+end CartesianCoefficients
+
+namespace DegreeZero
+
+variable (A : Type (u + 2)) [Category.{u + 1} A]
+variable [HasWeakSheafify (spacesEtaleTotalTopology U) A]
+variable [∀ P : (spacesEtaleSite X)ᵒᵖ ⥤ A,
+  (augmentationFunctor U a).op.HasLeftKanExtension P]
+
+/-- Left adjoint of degree-zero restriction; this is the degree-zero inclusion
+adjunction, whose left functor is not the total augmentation inverse image. -/
+def inverseImage : Sheaf (spacesEtaleTopology X) A ⥤
+    Sheaf (spacesEtaleTotalTopology U) A :=
+  (augmentationFunctor U a).sheafPullback A
+    (spacesEtaleTopology X) (spacesEtaleTotalTopology U)
+
+/-- Degree-zero restriction after pullback along `a₀`. -/
+def directImage : Sheaf (spacesEtaleTotalTopology U) A ⥤
+    Sheaf (spacesEtaleTopology X) A :=
+  (augmentationFunctor U a).sheafPushforwardContinuous A
+    (spacesEtaleTopology X) (spacesEtaleTotalTopology U)
+
+/-- The continuous degree-zero adjunction, with its canonical unit and counit. -/
+def adjunction : inverseImage U a A ⊣ directImage U a A :=
+  (augmentationFunctor U a).sheafAdjunctionContinuous A
+    (spacesEtaleTopology X) (spacesEtaleTotalTopology U)
+
+end DegreeZero
 
 end AlgebraicGeometry.AlgebraicSpace.Simplicial
 

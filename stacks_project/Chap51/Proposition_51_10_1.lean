@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.Annihilator
@@ -26,8 +20,8 @@ depth-plus-dimension inequality holds along every chain `p ⊆ q` with `p ∉ T'
   (@CategoryTheory.ModuleCat.SupportedOn.exists_annihilator_localCohomology_iff_depth_add_quotientDim :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+      (C : DerivedCategory.CanonicalClosedPresentation (A := A))
+      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex C)
       (T T' : Set (PrimeSpectrum A))
       (hT : StableUnderSpecialization T) (hT' : StableUnderSpecialization T')
       (hTT' : T ⊆ T') (s : ℕ)

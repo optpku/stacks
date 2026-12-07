@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.CategoryTheory.Filtration.ZeroMorphisms
+public import ReasLib.CategoryTheory.Filtration.Category
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 
 /-!
@@ -51,28 +45,28 @@ noncomputable def biprod (FX : DecreasingFiltration X) (FY : DecreasingFiltratio
 
 end DecreasingFiltration
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
-variable {X Y : FilteredObject C}
+variable {X Y : DecreasingFilteredObject C}
 
 /-- The direct sum of two filtered objects, with the biproduct of their stage inclusions as
 its filtration. -/
-noncomputable def binaryBiproduct (X Y : FilteredObject C) : FilteredObject C where
+noncomputable def binaryBiproduct (X Y : DecreasingFilteredObject C) : DecreasingFilteredObject C where
   obj := X.obj ⊞ Y.obj
   filtration := DecreasingFiltration.biprod X.filtration Y.filtration
 
 /-- The underlying object of the filtered direct sum is the ambient binary biproduct. -/
 @[simp]
-theorem binaryBiproduct_obj (X Y : FilteredObject C) :
+theorem binaryBiproduct_obj (X Y : DecreasingFilteredObject C) :
     (binaryBiproduct X Y).obj = (X.obj ⊞ Y.obj) := rfl
 
 /-- The filtration of the filtered direct sum is the stagewise biproduct filtration. -/
 @[simp]
-theorem binaryBiproduct_filtration (X Y : FilteredObject C) :
+theorem binaryBiproduct_filtration (X Y : DecreasingFilteredObject C) :
     (binaryBiproduct X Y).filtration =
       DecreasingFiltration.biprod X.filtration Y.filtration := rfl
 
-private theorem biprodFst_preserves (X Y : FilteredObject C) (p : ℤ) :
+private theorem biprodFst_preserves (X Y : DecreasingFilteredObject C) (p : ℤ) :
     (X.filtration.stage p).Factors
       (((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).arrow ≫
         biprod.fst) := by
@@ -96,7 +90,7 @@ private theorem biprodFst_preserves (X Y : FilteredObject C) (p : ℤ) :
           biprod.fst := by
       simpa only [← Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk]
 
-private theorem biprodSnd_preserves (X Y : FilteredObject C) (p : ℤ) :
+private theorem biprodSnd_preserves (X Y : DecreasingFilteredObject C) (p : ℤ) :
     (Y.filtration.stage p).Factors
       (((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).arrow ≫
         biprod.snd) := by
@@ -120,7 +114,7 @@ private theorem biprodSnd_preserves (X Y : FilteredObject C) (p : ℤ) :
           biprod.snd := by
       simpa only [← Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk]
 
-private theorem biprodInl_preserves (X Y : FilteredObject C) (p : ℤ) :
+private theorem biprodInl_preserves (X Y : DecreasingFilteredObject C) (p : ℤ) :
     ((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).Factors
       ((X.filtration.stage p).arrow ≫ biprod.inl) := by
   change (Subobject.mk (DecreasingFiltration.biprodMap X.filtration Y.filtration p)).Factors
@@ -128,7 +122,7 @@ private theorem biprodInl_preserves (X Y : FilteredObject C) (p : ℤ) :
   rw [Subobject.mk_factors_iff]
   exact ⟨biprod.inl, by simp [DecreasingFiltration.biprodMap]⟩
 
-private theorem biprodInr_preserves (X Y : FilteredObject C) (p : ℤ) :
+private theorem biprodInr_preserves (X Y : DecreasingFilteredObject C) (p : ℤ) :
     ((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).Factors
       ((Y.filtration.stage p).arrow ≫ biprod.inr) := by
   change (Subobject.mk (DecreasingFiltration.biprodMap X.filtration Y.filtration p)).Factors
@@ -136,7 +130,7 @@ private theorem biprodInr_preserves (X Y : FilteredObject C) (p : ℤ) :
   rw [Subobject.mk_factors_iff]
   exact ⟨biprod.inr, by simp [DecreasingFiltration.biprodMap]⟩
 
-private theorem biprodLift_preserves {W : FilteredObject C} (f : W ⟶ X) (g : W ⟶ Y) (p : ℤ) :
+private theorem biprodLift_preserves {W : DecreasingFilteredObject C} (f : W ⟶ X) (g : W ⟶ Y) (p : ℤ) :
     ((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).Factors
       ((W.filtration.stage p).arrow ≫ biprod.lift f.hom g.hom) := by
   change (Subobject.mk (DecreasingFiltration.biprodMap X.filtration Y.filtration p)).Factors
@@ -145,7 +139,7 @@ private theorem biprodLift_preserves {W : FilteredObject C} (f : W ⟶ X) (g : W
   exact ⟨biprod.lift (Hom.stageMap f p) (Hom.stageMap g p),
     by apply biprod.hom_ext <;> simp [DecreasingFiltration.biprodMap, Category.assoc]⟩
 
-private theorem biprodDesc_preserves {Z : FilteredObject C} (f : X ⟶ Z) (g : Y ⟶ Z) (p : ℤ) :
+private theorem biprodDesc_preserves {Z : DecreasingFilteredObject C} (f : X ⟶ Z) (g : Y ⟶ Z) (p : ℤ) :
     (Z.filtration.stage p).Factors
       (((DecreasingFiltration.biprod X.filtration Y.filtration).stage p).arrow ≫
         biprod.desc f.hom g.hom) := by
@@ -172,26 +166,26 @@ private theorem biprodDesc_preserves {Z : FilteredObject C} (f : X ⟶ Z) (g : Y
     _ = (Subobject.mk (DecreasingFiltration.biprodMap X.filtration Y.filtration p)).arrow ≫
           biprod.desc f.hom g.hom := by simp
 
-private noncomputable def binaryBicone (X Y : FilteredObject C) : BinaryBicone X Y where
+private noncomputable def binaryBicone (X Y : DecreasingFilteredObject C) : BinaryBicone X Y where
   pt := binaryBiproduct X Y
   fst := { hom := biprod.fst, preserves := biprodFst_preserves X Y }
   snd := { hom := biprod.snd, preserves := biprodSnd_preserves X Y }
   inl := { hom := biprod.inl, preserves := biprodInl_preserves X Y }
   inr := { hom := biprod.inr, preserves := biprodInr_preserves X Y }
   inl_fst := by
-    apply FilteredObject.forget.map_injective; change biprod.inl ≫ biprod.fst = 𝟙 X.obj
+    apply DecreasingFilteredObject.forget.map_injective; change biprod.inl ≫ biprod.fst = 𝟙 X.obj
     exact biprod.inl_fst
   inl_snd := by
-    apply FilteredObject.forget.map_injective; change biprod.inl ≫ biprod.snd = 0
+    apply DecreasingFilteredObject.forget.map_injective; change biprod.inl ≫ biprod.snd = 0
     exact biprod.inl_snd
   inr_fst := by
-    apply FilteredObject.forget.map_injective; change biprod.inr ≫ biprod.fst = 0
+    apply DecreasingFilteredObject.forget.map_injective; change biprod.inr ≫ biprod.fst = 0
     exact biprod.inr_fst
   inr_snd := by
-    apply FilteredObject.forget.map_injective; change biprod.inr ≫ biprod.snd = 𝟙 Y.obj
+    apply DecreasingFilteredObject.forget.map_injective; change biprod.inr ≫ biprod.snd = 𝟙 Y.obj
     exact biprod.inr_snd
 
-private noncomputable def binaryBiconeIsBilimit (X Y : FilteredObject C) :
+private noncomputable def binaryBiconeIsBilimit (X Y : DecreasingFilteredObject C) :
     (binaryBicone X Y).IsBilimit where
   isLimit :=
     { lift := fun s ↦
@@ -199,12 +193,12 @@ private noncomputable def binaryBiconeIsBilimit (X Y : FilteredObject C) :
           preserves := biprodLift_preserves (BinaryFan.fst s) (BinaryFan.snd s) }
       fac := by
         intro s j; rcases j with ⟨⟨⟩⟩
-        · apply FilteredObject.forget.map_injective
+        · apply DecreasingFilteredObject.forget.map_injective
           exact biprod.lift_fst (BinaryFan.fst s).hom (BinaryFan.snd s).hom
-        · apply FilteredObject.forget.map_injective
+        · apply DecreasingFilteredObject.forget.map_injective
           exact biprod.lift_snd (BinaryFan.fst s).hom (BinaryFan.snd s).hom
       uniq := by
-        intro s m h; apply FilteredObject.forget.map_injective
+        intro s m h; apply DecreasingFilteredObject.forget.map_injective
         apply biprod.hom_ext
         · change m.hom ≫ biprod.fst = biprod.lift _ _ ≫ biprod.fst
           rw [biprod.lift_fst]
@@ -222,12 +216,12 @@ private noncomputable def binaryBiconeIsBilimit (X Y : FilteredObject C) :
           preserves := biprodDesc_preserves (BinaryCofan.inl s) (BinaryCofan.inr s) }
       fac := by
         intro s j; rcases j with ⟨⟨⟩⟩
-        · apply FilteredObject.forget.map_injective
+        · apply DecreasingFilteredObject.forget.map_injective
           exact biprod.inl_desc (BinaryCofan.inl s).hom (BinaryCofan.inr s).hom
-        · apply FilteredObject.forget.map_injective
+        · apply DecreasingFilteredObject.forget.map_injective
           exact biprod.inr_desc (BinaryCofan.inl s).hom (BinaryCofan.inr s).hom
       uniq := by
-        intro s m h; apply FilteredObject.forget.map_injective
+        intro s m h; apply DecreasingFilteredObject.forget.map_injective
         apply biprod.hom_ext'
         · change biprod.inl ≫ m.hom = biprod.inl ≫ biprod.desc _ _
           rw [biprod.inl_desc]
@@ -241,7 +235,7 @@ private noncomputable def binaryBiconeIsBilimit (X Y : FilteredObject C) :
           exact condition }
 
 /-- The stagewise direct sum is a binary biproduct of the two filtered objects. -/
-noncomputable instance instHasBinaryBiproduct (X Y : FilteredObject C) :
+noncomputable instance instHasBinaryBiproduct (X Y : DecreasingFilteredObject C) :
     HasBinaryBiproduct X Y :=
   HasBinaryBiproduct.mk
     { bicone := binaryBicone X Y
@@ -249,13 +243,13 @@ noncomputable instance instHasBinaryBiproduct (X Y : FilteredObject C) :
 
 /-- The binary biproduct structure on filtered objects is given by the stagewise biproduct
 filtration. -/
-@[reducible] noncomputable def hasBinaryBiproduct (X Y : FilteredObject C) : HasBinaryBiproduct X Y :=
+@[reducible] noncomputable def hasBinaryBiproduct (X Y : DecreasingFilteredObject C) : HasBinaryBiproduct X Y :=
   instHasBinaryBiproduct X Y
 
 /-- Filtered objects inherit all binary biproducts from the stagewise construction. -/
-noncomputable instance instHasBinaryBiproducts : HasBinaryBiproducts (FilteredObject C) where
+noncomputable instance instHasBinaryBiproducts : HasBinaryBiproducts (DecreasingFilteredObject C) where
   has_binary_biproduct X Y := hasBinaryBiproduct X Y
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

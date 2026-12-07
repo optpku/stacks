@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Kunneth
+import ReasLib.AlgebraicGeometry.Scheme.Etale.Kunneth
 import StacksCheckRecall
 
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits
@@ -82,3 +77,6 @@ arbitrary unbounded `ZMod n` complexes on finite-type schemes when `n` is positi
               ((sheafSections Y.left.smallEtaleTopology
                   (ModuleCat.{u} (ZMod n))).obj
                 (op (globalEtale Y.left)))).obj K)))
+
+/- Canonical sheaf-valued forms; comparison with the RΓ presentations above remains separate. -/
+#check @AlgebraicGeometry.Scheme.Etale.Kunneth.map_isIso_zmod_of_finiteType

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -56,7 +50,7 @@ def apex (F : X ⟶ S) (G : Y ⟶ S) :
 pseudo-pullback. -/
 @[simp]
 theorem apex.obj (F : X ⟶ S) (G : Y ⟶ S) :
-    (apex F G).1 = BasedCategory.PseudoPullback F.obj G.obj := sorry
+    (apex F G).1 = BasedCategory.PseudoPullback F.obj G.obj := rfl
 
 /- Data audit: `#print axioms CategoryTheory.LocallyInduced.TwoFibreProduct.apex` reports
 `propext`, `Classical.choice`, `Quot.sound`, and `sorryAx`. Inspection of the constructor above
@@ -117,7 +111,7 @@ def fst (F : X ⟶ S) (G : Y ⟶ S) : apex F G ⟶ X :=
 projection. -/
 @[simp]
 theorem fst.obj (F : X ⟶ S) (G : Y ⟶ S) :
-    (fst F G).obj = BasedCategory.PseudoPullback.fst F.obj G.obj := sorry
+    (fst F G).obj = BasedCategory.PseudoPullback.fst F.obj G.obj := rfl
 
 /-- The second projection from the explicit locally induced two-fibre product. -/
 @[stacks 02XQ "right projection of the locally induced two-fibre product"]
@@ -130,17 +124,19 @@ def snd (F : X ⟶ S) (G : Y ⟶ S) : apex F G ⟶ Y :=
 projection. -/
 @[simp]
 theorem snd.obj (F : X ⟶ S) (G : Y ⟶ S) :
-    (snd F G).obj = BasedCategory.PseudoPullback.snd F.obj G.obj := sorry
+    (snd F G).obj = BasedCategory.PseudoPullback.snd F.obj G.obj := rfl
 
 namespace Projections
 
 /-- The first selected projection is available as a hom-property witness in its bundled form. -/
 lemma fst_mem (F : X ⟶ S) (G : Y ⟶ S) :
-    Q (apex F G) X (fst F G).obj := sorry
+    Q (apex F G) X (fst F G).obj := by
+  exact (fst F G).property
 
 /-- The second selected projection is available as a hom-property witness in its bundled form. -/
 lemma snd_mem (F : X ⟶ S) (G : Y ⟶ S) :
-    Q (apex F G) Y (snd F G).obj := sorry
+    Q (apex F G) Y (snd F G).obj := by
+  exact (snd F G).property
 
 variable [Projections.IsDetected (P := P) (Q := Q)]
 
@@ -152,7 +148,8 @@ lemma mem_of_comp_fst_snd
     (F : X ⟶ S) (G : Y ⟶ S) (K : T.1 ⟶ (apex F G).1)
     (hfst : Q T X (K ≫ (fst F G).obj))
     (hsnd : Q T Y (K ≫ (snd F G).obj)) :
-    Q T (apex F G) K := sorry
+    Q T (apex F G) K := by
+  exact IsDetected.mem F G K hfst hsnd
 
 /-- Membership in the selected hom category of a two-fibre product is equivalent to membership
 of both composites with its selected projections. -/
@@ -162,7 +159,12 @@ lemma mem_iff
       (fun X : P.FullSubbicategory ↦ X.1) Q}
     (F : X ⟶ S) (G : Y ⟶ S) (K : T.1 ⟶ (apex F G).1) :
     Q T (apex F G) K ↔
-      Q T X (K ≫ (fst F G).obj) ∧ Q T Y (K ≫ (snd F G).obj) := sorry
+      Q T X (K ≫ (fst F G).obj) ∧ Q T Y (K ≫ (snd F G).obj) := by
+  constructor
+  · intro hK
+    exact ⟨Q.comp_mem hK (fst_mem F G), Q.comp_mem hK (snd_mem F G)⟩
+  · rintro ⟨hfst, hsnd⟩
+    exact mem_of_comp_fst_snd F G K hfst hsnd
 
 end Projections
 
@@ -177,14 +179,14 @@ pseudo-pullback comparison. -/
 @[simp]
 theorem comparisonIso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (comparisonIso F G).hom.hom =
-      (BasedCategory.PseudoPullback.comparisonIso F.obj G.obj).hom := sorry
+      (BasedCategory.PseudoPullback.comparisonIso F.obj G.obj).hom := rfl
 
 /-- Forgetting the inverse selected comparison cell recovers the inverse explicit based
 pseudo-pullback comparison. -/
 @[simp]
 theorem comparisonIso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (comparisonIso F G).inv.hom =
-      (BasedCategory.PseudoPullback.comparisonIso F.obj G.obj).inv := sorry
+      (BasedCategory.PseudoPullback.comparisonIso F.obj G.obj).inv := rfl
 
 /-- The canonical pseudo-pullback cone in the locally induced bicategory. -/
 @[stacks 02XQ "locally induced two-fibre-product cone"]
@@ -199,25 +201,25 @@ noncomputable def cone (F : X ⟶ S) (G : Y ⟶ S) :
 two-fibre-product owner. -/
 @[simp]
 theorem cone.pt (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).pt = apex F G := sorry
+    (cone F G).pt = apex F G := rfl
 
 /-- The first leg of the canonical locally induced pseudo-pullback cone is its first
 projection. -/
 @[simp]
 theorem cone.fst (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).fst = fst F G := sorry
+    (cone F G).fst = fst F G := rfl
 
 /-- The second leg of the canonical locally induced pseudo-pullback cone is its second
 projection. -/
 @[simp]
 theorem cone.snd (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).snd = snd F G := sorry
+    (cone F G).snd = snd F G := rfl
 
 /-- The structural cell of the canonical locally induced pseudo-pullback cone is the explicit
 comparison isomorphism. -/
 @[simp]
 theorem cone.iso (F : X ⟶ S) (G : Y ⟶ S) :
-    (cone F G).iso = comparisonIso F G := sorry
+    (cone F G).iso = comparisonIso F G := rfl
 
 /-- The canonical locally induced cone after forgetting the selected-object and selected-morphism
 witnesses. This is the reusable ordinary bicategorical cone underlying `cone F G`. -/
@@ -231,28 +233,34 @@ pseudo-pullback. -/
 @[simp]
 theorem cone.forget.pt (F : X ⟶ S) (G : Y ⟶ S) :
     (cone.forget F G).pt =
-      BasedCategory.PseudoPullback F.obj G.obj := sorry
+      BasedCategory.PseudoPullback F.obj G.obj := rfl
 
 /-- The first leg of the forgotten canonical locally induced cone is the explicit based
 pseudo-pullback first projection. -/
 @[simp]
 theorem cone.forget.fst (F : X ⟶ S) (G : Y ⟶ S) :
     (cone.forget F G).fst =
-      BasedCategory.PseudoPullback.fst F.obj G.obj := sorry
+      BasedCategory.PseudoPullback.fst F.obj G.obj := rfl
 
 /-- The second leg of the forgotten canonical locally induced cone is the explicit based
 pseudo-pullback second projection. -/
 @[simp]
 theorem cone.forget.snd (F : X ⟶ S) (G : Y ⟶ S) :
     (cone.forget F G).snd =
-      BasedCategory.PseudoPullback.snd F.obj G.obj := sorry
+      BasedCategory.PseudoPullback.snd F.obj G.obj := rfl
 
 /-- The comparison of the forgotten canonical locally induced cone is the explicit based
 pseudo-pullback comparison. -/
 @[simp]
 theorem cone.forget.iso (F : X ⟶ S) (G : Y ⟶ S) :
     (cone.forget F G).iso =
-      BasedCategory.PseudoPullback.comparisonIso F.obj G.obj := sorry
+      BasedCategory.PseudoPullback.comparisonIso F.obj G.obj := by
+  dsimp only [cone.forget, Bicategory.PseudoPullbackCone.forgetLocallyInduced,
+    Pseudofunctor.mapPseudoPullbackCone]
+  rw [StrictPseudofunctor.mapComp_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso]
+  apply Iso.ext
+  change (𝟙 _ ≫ (BasedCategory.PseudoPullback.comparisonIso F.obj G.obj).hom ≫ 𝟙 _) = _
+  simp only [Category.id_comp, Category.comp_id]
 
 end TwoFibreProduct
 end LocallyInduced

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Adjunction
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Pullback.Universe
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Localization.Underlying
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.LowerShriek.Basic
 public import ReasLib.CategoryTheory.Sites.Over.Pushforward
@@ -113,10 +108,46 @@ ring sheaf admits a left adjoint. -/
 @[stacks 0797, instance]
 theorem isRightAdjoint
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
-    (R : Sheaf K RingCat.{w}) :
+    (R : Sheaf K RingCat.{w})
+    [UnivLE.{max u₁ v₁ u₂ v₂ w, z}] :
     (moduleInverseImage (J := J) (K := K) f R :
       SheafOfModules.{z} R ⥤
-        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint := sorry
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint := by
+  letI : UnivLE.{u₁, z} :=
+    @UnivLE.trans.{u₁, max u₁ v₁ u₂ v₂ w, z}
+      (univLE_max.{u₁, max v₁ u₂ v₂ w}) inferInstance
+  letI : UnivLE.{max v₁ w, z} :=
+    @UnivLE.trans.{max v₁ w, max u₁ v₁ u₂ v₂ w, z}
+      (univLE_max.{max v₁ w, max u₁ u₂ v₂}) inferInstance
+  letI : UnivLE.{max v₂ w, z} :=
+    @UnivLE.trans.{max v₂ w, max u₁ v₁ u₂ v₂ w, z}
+      (univLE_max.{max v₂ w, max u₁ v₁ u₂}) inferInstance
+  letI : UnivLE.{max u₂ v₂, z} :=
+    @UnivLE.trans.{max u₂ v₂, max u₁ v₁ u₂ v₂ w, z}
+      (univLE_max.{max u₂ v₂, max u₁ v₁ w}) inferInstance
+  letI : Limits.PreservesFilteredColimitsOfSize.{max u₂ v₂, max u₂ v₂}
+      (forget AddCommGrpCat.{z}) :=
+    Limits.preservesFilteredColimitsOfSize_of_univLE (forget AddCommGrpCat.{z})
+  letI : HasSheafify K AddCommGrpCat.{z} := inferInstance
+  letI : Small.{z} D :=
+    @Small.trans_univLE.{max u₂ v₂, z, u₂} D (small_max.{v₂} D) inferInstance
+  letI : LocallySmall.{z} D :=
+    ⟨fun X Y ↦ @Small.trans_univLE.{max u₂ v₂, z, v₂} (X ⟶ Y)
+      (small_max.{u₂} (X ⟶ Y)) inferInstance⟩
+  letI : EssentiallySmall.{z} D := inferInstance
+  letI : ∀ V : Dᵒᵖ, Small.{z} (StructuredArrow V (equivSmallModel D).inverse.op) :=
+    fun _ ↦ inferInstance
+  letI : ∀ V : Dᵒᵖ,
+      Limits.HasLimitsOfShape (StructuredArrow V (equivSmallModel D).inverse.op)
+        AddCommGrpCat.{z} := fun _ ↦ inferInstance
+  letI : K.WEqualsLocallyBijective AddCommGrpCat.{z} :=
+    GrothendieckTopology.WEqualsLocallyBijective.ofEssentiallySmall K
+  letI : (PresheafOfModules.pushforward.{z} (F := f)
+      (𝟙 (f.op ⋙ R.obj))).IsRightAdjoint :=
+    PresheafOfModules.UniversePullback.isRightAdjoint
+      (C := C) (D := D) (F := f) (𝟙 (f.op ⋙ R.obj))
+  exact (SheafOfModules.PullbackConstruction.adjunction.{z}
+    (F := f) (J := J) (K := K) (𝟙 (inverseImageRingSheaf f R))).isRightAdjoint
 
 end moduleInverseImage
 
@@ -124,12 +155,16 @@ end moduleInverseImage
 @[stacks 0797]
 noncomputable abbrev moduleLowerShriek
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
-    (R : Sheaf K RingCat.{w}) :
+    (R : Sheaf K RingCat.{w})
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
     SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R) ⥤
       SheafOfModules.{z} R :=
-  (moduleInverseImage (J := J) (K := K) f R :
-    SheafOfModules.{z} R ⥤
-      SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).leftAdjoint
+  @Functor.leftAdjoint _ _ _ _
+    (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)) h
 
 namespace moduleLowerShriek
 
@@ -138,37 +173,46 @@ cocontinuous site functor. -/
 @[stacks 0797 "adjunction"]
 noncomputable def adjunction
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
-    (R : Sheaf K RingCat.{w}) :
-    (moduleLowerShriek (J := J) (K := K) f R :
+    (R : Sheaf K RingCat.{w})
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
+    (moduleLowerShriek (J := J) (K := K) (h := h) f R :
       SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R) ⥤
         SheafOfModules.{z} R) ⊣
       (moduleInverseImage (J := J) (K := K) f R :
         SheafOfModules.{z} R ⥤
           SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)) :=
-  Adjunction.ofIsRightAdjoint
+  @Adjunction.ofIsRightAdjoint _ _ _ _
     (moduleInverseImage (J := J) (K := K) f R :
       SheafOfModules.{z} R ⥤
-        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R))
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)) h
 
 /-- The Hom equivalence characterizing lower shriek for a continuous and cocontinuous site
 functor. -/
 noncomputable def homEquiv
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     (F : SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R))
     (G : SheafOfModules.{z} R) :
-    ((moduleLowerShriek (J := J) (K := K) f R).obj F ⟶ G) ≃
+    ((moduleLowerShriek (J := J) (K := K) (h := h) f R).obj F ⟶ G) ≃
       (F ⟶ (moduleInverseImage (J := J) (K := K) f R).obj G) :=
   (adjunction
-    (J := J) (K := K) f R).homEquiv F G
+    (J := J) (K := K) (h := h) f R).homEquiv F G
 
 /-- The lower-shriek functor for a continuous and cocontinuous site functor is additive, as the
 left adjoint of the additive module inverse-image functor. -/
 @[stacks 0797 "additive"]
 theorem additive
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
-    (R : Sheaf K RingCat.{w}) :
-    (moduleLowerShriek (J := J) (K := K) f R).Additive := sorry
+    (R : Sheaf K RingCat.{w})
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
+    (moduleLowerShriek (J := J) (K := K) (h := h) f R).Additive := sorry
 
 end moduleLowerShriek
 
@@ -239,6 +283,10 @@ variable (R : Sheaf K RingCat.{w})
 
 section Comparison
 
+variable [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
+
 variable [HasWeakSheafify K AddCommGrpCat.{z}]
 variable [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{z}, f.op.HasLeftKanExtension P]
 
@@ -249,10 +297,10 @@ noncomputable def underlyingComparison :
     SheafOfModules.toSheaf
         (inverseImageRingSheaf (J := J) (K := K) f R) ⋙
         f.sheafPullback AddCommGrpCat.{z} J K ⟶
-      moduleLowerShriek (J := J) (K := K) f R ⋙
+      moduleLowerShriek (J := J) (K := K) (h := h) f R ⋙
         SheafOfModules.toSheaf R :=
   ((mateEquiv
-      (adjunction (J := J) (K := K) f R)
+      (adjunction (J := J) (K := K) (h := h) f R)
       (f.sheafAdjunctionContinuous AddCommGrpCat.{z} J K)).symm
     (moduleInverseImage.underlyingIso (J := J) (K := K) f R).hom).natTrans
 
@@ -265,10 +313,13 @@ variable [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{w}, f.op.HasLeftKanExtension P]
 are invertible. -/
 @[stacks 0798 "localization criterion"]
 theorem underlyingComparison_isIso_iff
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{w} R ⥤
+        SheafOfModules.{w} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [∀ U : C, HasWeakSheafify (K.over (f.obj U)) AddCommGrpCat.{w}]
     [∀ U : C, ∀ P : (Over U)ᵒᵖ ⥤ AddCommGrpCat.{w},
       (Over.post f).op.HasLeftKanExtension P] :
-    IsIso (underlyingComparison (J := J) (K := K) f R) ↔
+    IsIso (underlyingComparison (J := J) (K := K) (h := h) f R) ↔
       ∀ U : C,
         IsIso (Localization.structureSheafComparison (J := J) (K := K) f R U) := sorry
 
@@ -279,7 +330,8 @@ namespace moduleLowerShriek
 /-- The forgetful comparison for module lower shriek is not uniformly invertible for all continuous
 and cocontinuous site functors and ring sheaves. -/
 @[stacks 0798 "nonautomatic"]
-theorem not_all_underlyingComparison_isIso :
+theorem not_all_underlyingComparison_isIso
+    [UnivLE.{max u₁ v₁ u₂ v₂ w, z}] :
     ¬ ∀ {C : Type u₁} [Category.{v₁} C]
         {D : Type u₂} [Category.{v₂} D]
         {J : GrothendieckTopology C} {K : GrothendieckTopology D}
@@ -292,9 +344,8 @@ theorem not_all_underlyingComparison_isIso :
 
 end moduleLowerShriek
 
--- `moduleLowerShriek` is the chosen witness owned by the Prop-valued right-adjoint theorem; its
--- adjunction and Hom equivalence are the public specification. Any `sorryAx` reported for that
--- choice comes from the deferred existence/coherence proof, not from a data placeholder here.
+-- The caller supplies the ordinary adjunction certificate; the bounded construction above
+-- remains an instance that can produce it. All lower-shriek data use the supplied witness.
 
 end RingedSite.Cocontinuous
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
@@ -60,26 +54,37 @@ def map (f : A →ₐ[R] B) (π : R) (n : ℕ) :
 /-- The principal-power quotient map sends a residue class to the class of its image. -/
 @[simp]
 theorem map_mk (f : A →ₐ[R] B) (π : R) (n : ℕ) (a : A) :
-    map f π n (mk (A := A) π n a) = mk (A := B) π n (f a) := sorry
+    map f π n (mk (A := A) π n a) = mk (A := B) π n (f a) := by
+  rfl
 
 /-- Principal-power quotient maps preserve composition. -/
 @[simp]
 theorem map_comp {C : Type x} [CommRing C] [Algebra R C]
     (g : B →ₐ[R] C) (f : A →ₐ[R] B) (π : R) (n : ℕ) :
-    (map g π n).comp (map f π n) = map (g.comp f) π n := sorry
+    (map g π n).comp (map f π n) = map (g.comp f) π n := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro a
+  rfl
 
 /-- The principal-power quotient map induced by the identity is the identity. -/
 @[simp]
 theorem map_id (π : R) (n : ℕ) :
     map (AlgHom.id R A) π n =
       AlgHom.id (R ⧸ principalPowerIdeal π n)
-        (Algebra.PrincipalQuotient R A π n) := sorry
+        (Algebra.PrincipalQuotient R A π n) := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro a
+  rfl
 
 namespace Square
 
 /-- The square of a principal ideal lies in its first power. -/
 theorem le_first (π : R) :
-    principalPowerIdeal π 2 ≤ principalPowerIdeal π 1 := sorry
+    principalPowerIdeal π 2 ≤ principalPowerIdeal π 1 := by
+  simpa [principalPowerIdeal] using
+    (Ideal.pow_le_self (I := principalIdeal π) (by decide : (2 : ℕ) ≠ 0))
 
 /-- The quotient `A / πA` is canonically an algebra over `R / π²R`. -/
 @[stacks 07CP "first quotient over the square quotient"]
@@ -91,7 +96,8 @@ instance instAlgebraFirst (π : R) :
 /-- The canonical scalar structures on `A / πA` form a tower over `R / π²R`. -/
 instance instIsScalarTowerFirst (π : R) :
     IsScalarTower R (R ⧸ principalPowerIdeal π 2)
-      (Algebra.PrincipalQuotient R A π 1) := sorry
+      (Algebra.PrincipalQuotient R A π 1) := by
+  exact IsScalarTower.of_algebraMap_eq fun r => rfl
 
 /-- The map on first principal quotients respects scalars from the square quotient of the base. -/
 theorem mapFirst_commutes
@@ -100,7 +106,12 @@ theorem mapFirst_commutes
         (algebraMap (R ⧸ principalPowerIdeal π 2)
           (Algebra.PrincipalQuotient R A π 1) r) =
       algebraMap (R ⧸ principalPowerIdeal π 2)
-        (Algebra.PrincipalQuotient R B π 1) r := sorry
+        (Algebra.PrincipalQuotient R B π 1) r := by
+  refine Quotient.inductionOn' r ?_
+  intro r
+  change Ideal.Quotient.mk _ (f (algebraMap R A r)) =
+    Ideal.Quotient.mk _ (algebraMap R B r)
+  rw [f.commutes]
 
 /-- The first principal-quotient map, regarded over the square quotient of the base. -/
 @[stacks 07CP "first principal-quotient map over the square quotient"]
@@ -117,7 +128,8 @@ theorem mapFirst_mk (f : A →ₐ[R] B) (π : R) (a : A) :
         (Ideal.Quotient.mk
           (Ideal.map (algebraMap R A) (principalPowerIdeal π 1)) a) =
       Ideal.Quotient.mk
-        (Ideal.map (algebraMap R B) (principalPowerIdeal π 1)) (f a) := sorry
+        (Ideal.map (algebraMap R B) (principalPowerIdeal π 1)) (f a) := by
+  rfl
 
 /-- The underlying quotient map from `A / π²A` to `A / πA`. -/
 def reductionRingHom (π : R) :
@@ -131,7 +143,10 @@ theorem reductionRingHom_commutes
         (algebraMap (R ⧸ principalPowerIdeal π 2)
           (Algebra.PrincipalQuotient R A π 2) r) =
       algebraMap (R ⧸ principalPowerIdeal π 2)
-        (Algebra.PrincipalQuotient R A π 1) r := sorry
+        (Algebra.PrincipalQuotient R A π 1) r := by
+  refine Quotient.inductionOn' r ?_
+  intro r
+  rfl
 
 /-- The canonical reduction map `A / π²A → A / πA`. -/
 @[stacks 07CP "square-to-first principal quotient reduction"]
@@ -148,13 +163,18 @@ theorem reduction_mk (π : R) (a : A) :
         (Ideal.Quotient.mk
           (Ideal.map (algebraMap R A) (principalPowerIdeal π 2)) a) =
       Ideal.Quotient.mk
-        (Ideal.map (algebraMap R A) (principalPowerIdeal π 1)) a := sorry
+        (Ideal.map (algebraMap R A) (principalPowerIdeal π 1)) a := by
+  rfl
 
 /-- Square-to-first reduction is natural in the ambient algebra. -/
 @[simp]
 theorem reduction_naturality (f : A →ₐ[R] B) (π : R) :
     (reduction (A := B) π).comp (map f π 2) =
-      (mapFirst f π).comp (reduction (A := A) π) := sorry
+      (mapFirst f π).comp (reduction (A := A) π) := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro a
+  rfl
 
 end Square
 
@@ -172,7 +192,16 @@ abbrev ideal : Ideal C :=
 /-- A map from `C` to an algebra killed by `π` kills the first-order ideal of `C`. -/
 theorem ideal_le_ker
     (f : C →ₐ[R ⧸ principalPowerIdeal π 2] Algebra.PrincipalQuotient R A π 1) :
-    ideal (C := C) π ≤ RingHom.ker f.toRingHom := sorry
+    ideal (C := C) π ≤ RingHom.ker f.toRingHom := by
+  rw [ideal, principalIdeal, Ideal.map_le_iff_le_comap,
+    Ideal.span_singleton_le_iff_mem]
+  change f (algebraMap (R ⧸ principalPowerIdeal π 2) _
+    (Ideal.Quotient.mk (principalPowerIdeal π 2) π)) = 0
+  rw [f.commutes]
+  change Ideal.Quotient.mk _ (algebraMap R A π) = 0
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  apply Ideal.mem_map_of_mem
+  simpa [principalPowerIdeal] using Ideal.mem_span_singleton_self π
 
 /-- The canonical descended map from the first-order quotient of `C` to `A / πA`. -/
 @[stacks 07CP "descent from the first-order quotient"]
@@ -187,7 +216,8 @@ def descend
 theorem descend_mk
     (f : C →ₐ[R ⧸ principalPowerIdeal π 2] Algebra.PrincipalQuotient R A π 1)
     (c : C) :
-    descend π f (Ideal.Quotient.mk (ideal (C := C) π) c) = f c := sorry
+    descend π f (Ideal.Quotient.mk (ideal (C := C) π) c) = f c := by
+  rfl
 
 /-- First-order descent composed with the quotient map is the original map. -/
 @[simp]
@@ -195,7 +225,8 @@ theorem descend_comp_mk
     (f : C →ₐ[R ⧸ principalPowerIdeal π 2] Algebra.PrincipalQuotient R A π 1) :
     (descend π f).comp
         (Ideal.Quotient.mkₐ (R ⧸ principalPowerIdeal π 2) (ideal (C := C) π)) =
-      f := sorry
+      f := by
+  rfl
 
 end FirstOrder
 

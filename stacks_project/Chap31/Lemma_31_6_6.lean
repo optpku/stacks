@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Pushforward.Depth
@@ -30,7 +24,10 @@ is not weakly associated to the pushforward of a quasicoherent module. -/
 /- Lemma 31.6.6 (2): a point outside the image is not associated to the pushforward when its
 target stalk is Noetherian. -/
 @[stacks 0EY0] #check
-  (AlgebraicGeometry.Scheme.Modules.Pushforward.not_mem_associatedPoints_of_not_mem_range :
+  (by
+    intro X S f _ _ ℱ _ s _ hs
+    exact AlgebraicGeometry.Scheme.Modules.Pushforward.not_mem_associatedPoints_of_not_mem_range
+      f ℱ s hs :
     ∀ {X S : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ S)
       [AlgebraicGeometry.QuasiCompact f] [AlgebraicGeometry.QuasiSeparated f]
       (ℱ : X.Modules) [ℱ.IsQuasicoherent] (s : S)

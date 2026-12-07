@@ -1,16 +1,14 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Properties
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent
+public import ReasLib.AlgebraicGeometry.Scheme.Module.ClosedImmersion
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Finite
 public import ReasLib.AlgebraicGeometry.Scheme.Module.IdealPower.Product
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Support
+import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Coherent.Closure
+import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Subquotient
 import ReasLib.AlgebraicGeometry.Scheme.Module.Support.Decomposition
 import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Reduced
 
@@ -101,7 +99,59 @@ theorem coherent_property_of_shortExact_and_pushforward_ideal
           P ((Scheme.Modules.pushforward Z.subschemeι).obj
             (Subobject.underlying.obj I : Z.subscheme.Modules)))
     (ℱ : X.Modules) [ℱ.IsCoherent] :
-    P ℱ := sorry
+    P ℱ := by
+  obtain ⟨m, F, Z, I, e, hBot, hTop, hFiltrationCoherent, hIntegral,
+    hIdealCoherent, hNonzero⟩ :=
+    exists_coherentSubobject_filtration_quotient_iso_pushforward_ideal ℱ
+  let eBot : ((F 0 : Subobject ℱ) : X.Modules) ≅ 0 :=
+    Subobject.isoOfEq _ _ hBot ≪≫ Subobject.botCoeIsoZero
+  haveI : ((F 0 : Subobject ℱ) : X.Modules).IsCoherent :=
+    hFiltrationCoherent 0 (Nat.zero_le m)
+  haveI : (0 : X.Modules).IsCoherent :=
+    SheafOfModules.IsCoherent.of_iso eBot
+  have hFilP : ∀ n : ℕ, n ≤ m → P ((F n : Subobject ℱ) : X.Modules) := by
+    intro n
+    induction n with
+    | zero =>
+        intro hn
+        exact h_iso inferInstance (hFiltrationCoherent 0 hn) eBot.symm h_zero
+    | succ n ih =>
+        intro hn
+        have hn' : n ≤ m := (Nat.le_succ n).trans hn
+        haveI : ((F n : Subobject ℱ) : X.Modules).IsCoherent :=
+          hFiltrationCoherent n hn'
+        haveI : ((F (n + 1) : Subobject ℱ) : X.Modules).IsCoherent :=
+          hFiltrationCoherent (n + 1) hn
+        let f := Subobject.ofLE (F n) (F (n + 1))
+          (F.monotone (Nat.le_succ n))
+        let j : Fin m := ⟨n, Nat.lt_of_succ_le hn⟩
+        haveI : (cokernel f).IsCoherent :=
+          SheafOfModules.IsCoherent.of_iso (e j).symm
+        haveI : ((Subobject.underlying.obj (I j) : (Z j).subscheme.Modules)).IsCoherent :=
+          hIdealCoherent j
+        haveI : ((Scheme.Modules.pushforward (Z j).subschemeι).obj
+            (Subobject.underlying.obj (I j) : (Z j).subscheme.Modules)).IsCoherent :=
+          Scheme.Modules.pushforward_obj_isCoherent_of_isFinite (Z j).subschemeι
+            (Subobject.underlying.obj (I j) : (Z j).subscheme.Modules)
+        have hQ : P (cokernel f) :=
+          h_iso inferInstance inferInstance (e j).symm
+            (h_pushforward_ideal (Z j) (hIntegral j) (I j) (by infer_instance))
+        have hC : (ShortComplex.cokernelSequence f).ShortExact :=
+          { exact := ShortComplex.cokernelSequence_exact f
+            mono_f := by
+              dsimp [ShortComplex.cokernelSequence, f]
+              infer_instance
+            epi_g := by
+              dsimp [ShortComplex.cokernelSequence]
+              infer_instance }
+        exact h_shortExact hC
+          (by dsimp [ShortComplex.cokernelSequence]; infer_instance)
+          (by dsimp [ShortComplex.cokernelSequence]; infer_instance)
+          (by dsimp [ShortComplex.cokernelSequence]; infer_instance)
+          (ih hn') hQ
+  exact h_iso (hFiltrationCoherent m le_rfl) inferInstance
+    (Subobject.isoOfEq _ _ hTop ≪≫ Subobject.underlyingIso (𝟙 ℱ))
+    (hFilP m le_rfl)
 
 /-- A property of module sheaves is preserved by short exact extensions of coherent modules. -/
 def DevissageShortExactClosed {X : Scheme.{u}} (P : X.Modules → Prop) : Prop :=
@@ -192,16 +242,17 @@ theorem devissageGenericModel_iff
                 ξ ∉ moduleSupport (cokernel 𝒢'.arrow) ∧
                 P (𝒢' : X.Modules) := Iff.rfl
 
-/-- On a Noetherian scheme, an extension-closed property which descends from nonempty finite
-self-coproducts, holds for ideal pushforwards from proper integral closed subsets, and has a
-generic model holds for every coherent module supported on the fixed irreducible closed
-subset. -/
+/-- On a Noetherian scheme, a property containing zero, closed under extensions, descending from
+nonempty finite self-coproducts, holding for ideal pushforwards from proper integral closed
+subsets, and having a generic model holds for every coherent module supported on the fixed
+irreducible closed subset. -/
 @[stacks 01YL]
 theorem devissage_property_of_support_subset_irreducibleClosed
     {X : Scheme.{u}} [IsNoetherian X]
     (Z₀ : TopologicalSpace.IrreducibleCloseds X)
     (ξ : X) (hξ : IsGenericPoint ξ (Z₀ : Set X))
     (P : X.Modules → Prop)
+    (h_zero : P (0 : X.Modules))
     (h_shortExact : DevissageShortExactClosed P)
     (h_coproduct : DevissageDescendsFromFiniteCoproducts P)
     (h_proper_closed : DevissageHoldsOnProperIntegralIdealPushforwards Z₀ P)
@@ -210,20 +261,122 @@ theorem devissage_property_of_support_subset_irreducibleClosed
     (hSupp : moduleSupport ℱ ⊆ (Z₀ : Set X)) :
     P ℱ := sorry
 
-/-- On a nonempty Noetherian scheme, an extension-closed property which descends from
-nonempty finite self-coproducts and admits a generic model on every irreducible closed
-subset holds for every coherent module sheaf. -/
+/-- Pushforward from a closed subscheme is supported on that subscheme. -/
+private theorem devissage_support_pushforward_subscheme_subset (X : Scheme.{u}) (Z : X.IdealSheafData)
+    (M : Z.subscheme.Modules) :
+    moduleSupport ((pushforward Z.subschemeι).obj M) ⊆
+      (Z.support : Set X) := by
+  let N := (pushforward Z.subschemeι).obj M
+  intro x hx
+  by_contra hxZ
+  change x ∈ SheafOfModules.support N at hx
+  rw [SheafOfModules.support_eq_iUnion_localSectionSupport N] at hx
+  obtain ⟨U, hx⟩ := Set.mem_iUnion.mp hx
+  obtain ⟨s, y, hy, rfl⟩ := Set.mem_iUnion.mp hx
+  let V : X.Opens := U ⊓ ⟨(Z.support : Set X)ᶜ, Z.support.isClosed.isOpen_compl⟩
+  have hyV : y.1 ∈ V := ⟨y.2, hxZ⟩
+  have hpre : Z.subschemeι ⁻¹ᵁ V = ⊥ := by
+    ext z
+    change (z.1 ∈ (U : Set X) ∧ z.1 ∉ (Z.support : Set X)) ↔ False
+    exact ⟨fun hz ↦ hz.2 z.2, False.elim⟩
+  have hz : IsZero (((SheafOfModules.toSheaf Z.subscheme.ringCatSheaf).obj M).obj.obj
+      (Opposite.op (Z.subschemeι ⁻¹ᵁ V))) :=
+    (TopCat.Sheaf.isTerminalOfEqEmpty _ hpre).isZero
+  have hs : N.val.presheaf.map (homOfLE (show V ≤ U from inf_le_left)).op s = 0 := by
+    exact (AddCommGrpCat.isZero_iff_subsingleton.mp hz).elim _ _
+  apply (SheafOfModules.mem_localSectionSupport_iff s y).mp hy
+  rw [← TopCat.Presheaf.germ_res_apply N.val.presheaf (homOfLE (show V ≤ U from inf_le_left))
+    y.1 hyV s, hs, map_zero]
+
+/-- Extension closure and the zero case imply invariance under coherent isomorphisms. -/
+private theorem devissage_property_iso {X : Scheme.{u}} (P : X.Modules → Prop)
+    (hzero : P 0) (hext : DevissageShortExactClosed P)
+    {F G : X.Modules} (hF : F.IsCoherent) (hG : G.IsCoherent)
+    (e : F ≅ G) (hP : P F) : P G := by
+  have h0 : (0 : X.Modules).IsCoherent :=
+    (SheafOfModules.isCoherent X.ringCatSheaf).prop_zero
+  let S := ShortComplex.mk (0 : (0 : X.Modules) ⟶ G) e.inv (by simp)
+  have hS : S.ShortExact :=
+    { exact := (S.exact_iff_mono rfl).2 inferInstance
+      mono_f := (isZero_zero X.Modules).mono _ }
+  exact hext hS h0 hG hF hzero hP
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Noetherian induction reduces a global property to its integral closed supports. -/
+private theorem devissage_induction_integral_support {X : Scheme.{u}} [IsNoetherian X]
+    (P : X.Modules → Prop) (hzero : P 0)
+    (hext : DevissageShortExactClosed P)
+    (step : ∀ (Z : X.IdealSheafData) [IsIntegral Z.subscheme],
+      (∀ (Z' : X.IdealSheafData) [IsIntegral Z'.subscheme],
+        (Z'.support : Set X) ⊂ (Z.support : Set X) →
+        ∀ I : Subobject (SheafOfModules.unit Z'.subscheme.ringCatSheaf : Z'.subscheme.Modules),
+        (Subobject.underlying.obj I : Z'.subscheme.Modules).IsQuasicoherent →
+          P ((pushforward Z'.subschemeι).obj
+            (Subobject.underlying.obj I : Z'.subscheme.Modules))) →
+      ∀ (F : X.Modules) [F.IsCoherent],
+        moduleSupport F ⊆ (Z.support : Set X) → P F)
+    (F : X.Modules) [F.IsCoherent] : P F := by
+  let Q : TopologicalSpace.Closeds X → Prop := fun T ↦ ∀ (Z : X.IdealSheafData) [IsIntegral Z.subscheme],
+      Z.support = T →
+      ∀ I : Subobject (SheafOfModules.unit Z.subscheme.ringCatSheaf : Z.subscheme.Modules),
+        (Subobject.underlying.obj I : Z.subscheme.Modules).IsQuasicoherent →
+          P ((pushforward Z.subschemeι).obj
+            (Subobject.underlying.obj I : Z.subscheme.Modules))
+  have hI : ∀ T, Q T := by
+    intro T
+    refine (wellFounded_lt (α := TopologicalSpace.Closeds X)).induction (C := Q) T ?_
+    intro T ih Z hZ hT I hIq
+    haveI : SheafOfModules.IsQuasicoherent
+        (Subobject.underlying.obj I : Z.subscheme.Modules) := hIq
+    haveI : IsLocallyNoetherian Z.subscheme :=
+      LocallyOfFiniteType.isLocallyNoetherian Z.subschemeι
+    haveI : (SheafOfModules.unit Z.subscheme.ringCatSheaf : Z.subscheme.Modules).IsCoherent :=
+      structureSheaf_isCoherent Z.subscheme
+    haveI : (Subobject.underlying.obj I : Z.subscheme.Modules).IsCoherent :=
+      @isCoherent_subobject_of_isQuasicoherent Z.subscheme inferInstance
+        (SheafOfModules.unit Z.subscheme.ringCatSheaf) inferInstance I hIq
+    apply step Z
+    · intro Z' hZ' hsub I' hI'
+      exact ih Z'.support (by simpa [← hT] using hsub) Z' rfl I' hI'
+    · exact devissage_support_pushforward_subscheme_subset X Z _
+  exact coherent_property_of_shortExact_and_pushforward_ideal P hzero
+    (devissage_property_iso P hzero hext) hext
+    (by
+      intro Z hZ I hIq
+      letI := hZ
+      exact hI Z.support Z rfl I hIq) F
+
+/-- On a nonempty Noetherian scheme, a property containing zero, closed under extensions,
+descending from nonempty finite self-coproducts, and admitting a generic model on every
+irreducible closed subset holds for every coherent module sheaf. -/
 @[stacks 01YM]
 theorem devissagePropertyHoldsOfIntegralClosedGenericModels
     {X : Scheme.{u}} [Nonempty X] [IsNoetherian X]
     (P : X.Modules → Prop)
+    (h_zero : P (0 : X.Modules))
     (h_shortExact : DevissageShortExactClosed P)
     (h_coproduct : DevissageDescendsFromFiniteCoproducts P)
     (h_generic :
       ∀ (Z₀ : TopologicalSpace.IrreducibleCloseds X) (ξ : X),
         IsGenericPoint ξ (Z₀ : Set X) → DevissageGenericModel Z₀ ξ P)
     (ℱ : X.Modules) [ℱ.IsCoherent] :
-    P ℱ := sorry
+    P ℱ := by
+  apply devissage_induction_integral_support P h_zero h_shortExact _ ℱ
+  intro Z hZ ih G hG hSupp
+  have hirr : IsIrreducible (Z.support : Set X) := by
+    rw [← Scheme.IdealSheafData.range_subschemeι, ← Set.image_univ]
+    exact (IrreducibleSpace.isIrreducible_univ Z.subscheme).image _
+      Z.subschemeι.continuous.continuousOn
+  let T : TopologicalSpace.IrreducibleCloseds X := ⟨(Z.support : Set X), hirr, Z.support.isClosed⟩
+  let x := hirr.genericPoint
+  have hx : IsGenericPoint x (T : Set X) :=
+    hirr.isGenericPoint_genericPoint Z.support.isClosed
+  exact devissage_property_of_support_subset_irreducibleClosed
+    T x hx P h_zero h_shortExact h_coproduct (by
+      intro Z' hZ' hs I hI
+      letI := hZ'
+      exact ih Z' hs I hI)
+    (h_generic T x hx) G hSupp
 
 /-- A property of coherent module sheaves satisfies two-out-of-three for short exact sequences. -/
 structure DevissageTwoOutOfThree
@@ -371,6 +524,37 @@ theorem devissagePropertyHoldsOfGenericRankOneSheaves
         (ξ : X), IsGenericPoint ξ (Z.support : Set X) →
           ∃ 𝒢 : X.Modules, DevissageGenericRankOneSheaf Z ξ P 𝒢)
     (ℱ : X.Modules) [ℱ.IsCoherent] :
-    P ℱ := sorry
+    P ℱ := by
+  classical
+  let x : X := Classical.choice inferInstance
+  let T : TopologicalSpace.Closeds X := ⟨closure ({x} : Set X), isClosed_closure⟩
+  let Z := Scheme.IdealSheafData.vanishingIdeal T
+  have hZsupp : Z.support = T := Scheme.IdealSheafData.support_vanishingIdeal T
+  have hirr : IsIrreducible (Z.support : Set X) := by
+    rw [hZsupp]
+    exact isIrreducible_singleton.closure
+  haveI : IrreducibleSpace Z.subscheme := isIrreducible_iff_irreducibleSpace.mp hirr
+  haveI : IsIntegral Z.subscheme := isIntegral_of_irreducibleSpace_of_isReduced _
+  have hx : IsGenericPoint x (Z.support : Set X) := by
+    rw [hZsupp]
+    exact isGenericPoint_closure
+  obtain ⟨G, hG⟩ := h_generic Z inferInstance x hx
+  have h0 : (0 : X.Modules).IsCoherent :=
+    (SheafOfModules.isCoherent X.ringCatSheaf).prop_zero
+  have hzero : P (0 : X.Modules) := by
+    let S := ShortComplex.mk (𝟙 G) (0 : G ⟶ (0 : X.Modules)) (by simp)
+    have hS : S.ShortExact :=
+      { exact := (S.exact_iff_epi rfl).2 inferInstance }
+    exact h_shortExact.right_of_left_middle hS hG.coherent hG.coherent h0 hG.property hG.property
+  apply devissage_induction_integral_support P hzero h_shortExact.middle_of_left_right _ ℱ
+  intro Z' hZ' ih G' hG' hSupp
+  have hi : IsIrreducible (Z'.support : Set X) := by
+    rw [← Scheme.IdealSheafData.range_subschemeι, ← Set.image_univ]
+    exact (IrreducibleSpace.isIrreducible_univ Z'.subscheme).image _
+      Z'.subschemeι.continuous.continuousOn
+  let y := hi.genericPoint
+  have hy := hi.isGenericPoint_genericPoint Z'.support.isClosed
+  exact devissagePropertyHoldsOfIdealPushforwardsAndGenericRankOne
+    Z' y hy P (h_shortExact.onSupport Z') ih (h_generic Z' inferInstance y hy) G' hSupp
 
 end AlgebraicGeometry.Scheme.Modules

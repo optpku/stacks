@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth
@@ -35,7 +29,7 @@ theorem regularSequenceLengths_eq (e : M ≃ₗ[R] N) (I : Ideal R) :
 /-- A linear equivalence preserves ideal depth for arbitrary modules. -/
 @[stacks 00LI "ideal depth under a linear equivalence"]
 theorem idealDepth_eq (e : M ≃ₗ[R] N) (I : Ideal R) :
-    Ideal.depth I M = Ideal.depth I N := sorry
+    Ideal.regularSequenceDepth I M = Ideal.regularSequenceDepth I N := sorry
 
 section Local
 

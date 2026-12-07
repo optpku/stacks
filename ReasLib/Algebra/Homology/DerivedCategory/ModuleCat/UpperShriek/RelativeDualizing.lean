@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.UpperShriek.Preservation
@@ -51,18 +45,18 @@ theorem relativeDualizing_hasFiniteTorDimension_of_isPerfect
     (p : Presentation (algebraMap R A)) :
     (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))).HasFiniteTorDimensionOver R := sorry
 
-/-- For a perfect finite-type map, the canonical homothety of the
-presentation-relative dualizing object is an isomorphism. -/
+/-- For a perfect finite-type map, the homothety from the regular degree-zero module to
+canonical `RHom` of the presentation-relative dualizing object is an isomorphism. The explicit
+closed presentation identifies its unit and internal Hom with these canonical objects. -/
 theorem relativeDualizing_homothety_isIso_of_isPerfect
     {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
     [IsNoetherianRing R] [IsNoetherianRing A] [Algebra.FiniteType R A]
     [(algebraMap R A).IsPerfectRingMap]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u, u} A))]
     (p : Presentation (algebraMap R A))
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u, u} A))) :
+    (CA : DerivedCategory.CanonicalClosedPresentation (A := A)) :
     let ω := p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))
-    IsIso (@MonoidalClosed.curry'
-      (DerivedCategory (ModuleCat.{u, u} A)) _ _ ω ω (HA.closed ω) (𝟙 ω)) := sorry
+    IsIso (DerivedCategory.canonicalHomothety CA ω) := sorry
 
 /-- A flat finite-type map has a presentation-relative dualizing object with bounded finite
 cohomology over the target ring. -/
@@ -82,17 +76,17 @@ theorem relativeDualizing_hasFiniteTorDimension_of_flat
     (p : Presentation (algebraMap R A)) :
     (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))).HasFiniteTorDimensionOver R := sorry
 
-/-- For a flat finite-type map, the canonical homothety of the presentation-relative dualizing
-object is an isomorphism. -/
+/-- For a flat finite-type map, the homothety from the regular degree-zero module to canonical
+`RHom` of the presentation-relative dualizing object is an isomorphism, relative to an explicit
+canonical closed presentation. -/
 theorem relativeDualizing_homothety_isIso_of_flat
     {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
     [IsNoetherianRing R] [IsNoetherianRing A] [Algebra.FiniteType R A] [Module.Flat R A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u, u} A))]
     (p : Presentation (algebraMap R A))
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u, u} A))) :
+    (CA : DerivedCategory.CanonicalClosedPresentation (A := A)) :
     let ω := p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))
-    IsIso (@MonoidalClosed.curry'
-      (DerivedCategory (ModuleCat.{u, u} A)) _ _ ω ω (HA.closed ω) (𝟙 ω)) := sorry
+    IsIso (DerivedCategory.canonicalHomothety CA ω) := sorry
 
 /-- For a flat finite-type map, the presentation-relative dualizing object is perfect over the
 base ring. -/
@@ -100,6 +94,8 @@ theorem relativeDualizing_isPerfectOver_of_flat
     {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
     [IsNoetherianRing R] [IsNoetherianRing A] [Algebra.FiniteType R A] [Module.Flat R A]
     (p : Presentation (algebraMap R A)) :
+    letI : Algebra.FinitePresentation R A :=
+      Algebra.FinitePresentation.of_finiteType.mp inferInstance
     (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))).IsPerfectOver R := sorry
 
 /-- For a flat finite-type map between Noetherian rings, the presentation-relative
@@ -114,20 +110,22 @@ theorem relativeDualizing_isRelativeDualizingComplex_of_flat
       (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R))) := sorry
 
 /-- After base change to any field over the base, the derived scalar extension of the
-flat presentation-relative dualizing object is dualizing. -/
+flat presentation-relative dualizing object is dualizing in an explicit canonical closed
+presentation, which identifies the internal Hom with canonical `RHom` and the unit with the
+regular degree-zero module. -/
 theorem relativeDualizing_baseChange_isDualizing_of_flat
     {R A k : Type u} [CommRing R] [CommRing A] [Field k]
     [Algebra R A] [Algebra R k] [IsNoetherianRing R] [IsNoetherianRing A]
     [Algebra.FiniteType R A] [Module.Flat R A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u, u} (A ⊗[R] k)))]
     (p : Presentation (algebraMap R A))
-    (Hk : MonoidalClosed (DerivedCategory (ModuleCat.{u, u} (A ⊗[R] k)))) :
+    (Ck : DerivedCategory.CanonicalClosedPresentation (A := A ⊗[R] k)) :
     let hNoetherian : IsNoetherianRing (A ⊗[R] k) :=
       Algebra.FiniteType.isNoetherianRing_tensor_left
     @CategoryTheory.DerivedCategory.IsDualizingComplex (A ⊗[R] k) _ hNoetherian _
       ((ModuleCat.derivedExtensionOfScalars
         (algebraMap A (A ⊗[R] k))).obj
-          (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R)))) Hk := sorry
+          (p.functor.obj (ModuleCat.single0 (ModuleCat.of R R)))) Ck.comparison.closed := sorry
 
 /-- The relative dualizing object is invertible exactly when all residue-field fibers are Gorenstein. -/
 theorem fibersGorenstein_iff_relativeDualizingIsInvertible

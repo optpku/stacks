@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.ClosedImmersion
@@ -43,12 +37,42 @@ theorem cap_fundamental_eq_fiberFundamental
       (pW.relativeDimensionFunction δ η.1 : EInt)) ≤ (n - (r : ℤ) : EInt))
     (hCM : ∀ ξ : W, pW.relativeDimensionFunction δ ξ = n - (r : ℤ) →
       CohenMacaulayRing (Y.presheaf.stalk (i' ξ))) :
-    (globalClassOfRank δ pZ pX i hi V D r).cap
+    (globalClassOfRankWithDeformation δ pZ pX i hi V D r).cap
       (Over.homMk j hj : Over.mk pW ⟶ Over.mk pZ)
       (Over.homMk i' hi' : Over.mk pW ⟶ Over.mk pY)
       (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX)
       square n
       (RelativeChow.fundamentalClass δ (Over.mk pY) n) =
       RelativeChow.fundamentalClass δ (Over.mk pW) (n - (r : ℤ)) := sorry
+
+/-- Cohen--Macaulay fibre formula for the canonical Rees deformation. -/
+theorem cap_fundamental_eq_fiberFundamental_canonical
+    {S X Y Z W : Scheme.{u}} [UniversallyCatenary S]
+    (δ : S → ℤ) [IsDimensionFunction δ]
+    (pX : X ⟶ S) (pY : Y ⟶ S) (pZ : Z ⟶ S) (pW : W ⟶ S)
+    [LocallyOfFiniteType pX] [LocallyOfFiniteType pY]
+    [LocallyOfFiniteType pZ] [LocallyOfFiniteType pW]
+    (i : Z ⟶ X) (hi : i ≫ pX = pZ) [IsClosedImmersion i]
+    (f : Y ⟶ X) (hf : f ≫ pX = pY) [LocallyOfFiniteType f]
+    (j : W ⟶ Z) (hj : j ≫ pZ = pW)
+    (i' : W ⟶ Y) (hi' : i' ≫ pY = pW)
+    (square : IsPullback j i' i f)
+    (V : VirtualNormalBundle i)
+    (r : ℕ) [Scheme.Modules.IsFiniteLocallyFreeOfRank r V.module] (n : ℤ)
+    (hY : ∀ η : genericPoints Y, pY.relativeDimensionFunction δ η.1 = n)
+    (hdimW : (⨆ η : genericPoints W,
+      (pW.relativeDimensionFunction δ η.1 : EInt)) ≤ (n - (r : ℤ) : EInt))
+    (hCM : ∀ ξ : W, pW.relativeDimensionFunction δ ξ = n - (r : ℤ) →
+      CohenMacaulayRing (Y.presheaf.stalk (i' ξ))) :
+    (globalClassOfRank δ pZ pX i hi V r).cap
+      (Over.homMk j hj : Over.mk pW ⟶ Over.mk pZ)
+      (Over.homMk i' hi' : Over.mk pW ⟶ Over.mk pY)
+      (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX)
+      square n
+      (RelativeChow.fundamentalClass δ (Over.mk pY) n) =
+      RelativeChow.fundamentalClass δ (Over.mk pW) (n - (r : ℤ)) := by
+  simpa only [globalClassOfRank] using
+    (cap_fundamental_eq_fiberFundamental δ pX pY pZ pW i hi f hf j hj i' hi'
+      square V (ClosedDeformation.canonicalClosedDeformation pZ pX i hi V) r n hY hdimW hCM)
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.CechNerve
@@ -122,7 +116,7 @@ theorem facePreRelation_hom :
 
 /-- A cartesian morphism of simplicial schemes to the Čech nerve of a scheme morphism
 makes the ordered pair of degree-one faces an equivalence relation over the base. -/
-instance instIsEquivalenceRelation_facePreRelation [SimplicialObject.IsCartesian π] :
+theorem instIsEquivalenceRelation_facePreRelation (hπ : SimplicialObject.IsCartesian π) :
     IsEquivalenceRelation (facePreRelation f π).t (facePreRelation f π).s :=
   sorry
 

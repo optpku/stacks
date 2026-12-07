@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.Forget.Triangulated
@@ -22,51 +16,51 @@ inputs to data-bearing lifts, while the chapter entry is only the `05S3` recall 
 
 /- Associated graded before and after finite filtered localization. -/
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.homotopy
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.homotopy
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Inverts
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Inverts
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.lift
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.lift
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.facIso
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.facIso
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Lift.isTriangulated
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Lift.isTriangulated
 
 /- Direct graded pieces and the graded-object-valued companion view. -/
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.homotopy
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.homotopy
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.compIso
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.compIso
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.lift
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.lift
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.facIso
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.facIso
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.Lift.isTriangulated
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.Lift.isTriangulated
 @[stacks 05S3] #check
   CategoryTheory.GradedObject.Derived.Evaluation.functor
 @[stacks 05S3] #check
   CategoryTheory.GradedObject.Derived.Evaluation.compEval
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Graded.functor
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Graded.functor
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Graded.evalIso
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Graded.evalIso
 
 /- Forgetting a finite filtration, including its acyclicity bridge and localization lift. -/
-@[stacks 05S3] #check CategoryTheory.FilteredObject.Finite.Forget.homotopy
+@[stacks 05S3] #check CategoryTheory.DecreasingFilteredObject.Finite.Forget.homotopy
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.Finite.Acyclic.forget_of_associatedGraded
+  CategoryTheory.DecreasingFilteredObject.Finite.Acyclic.forget_of_associatedGraded
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Forget.homotopy
-@[stacks 05S3] #check CategoryTheory.FilteredObject.FiniteDerived.Forget.Inverts
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.homotopy
+@[stacks 05S3] #check CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.Inverts
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Forget.inverts
-@[stacks 05S3] #check CategoryTheory.FilteredObject.FiniteDerived.Forget.lift
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.inverts
+@[stacks 05S3] #check CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.lift
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Forget.facIso
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.facIso
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Forget.Lift.commShift
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.Lift.commShift
 @[stacks 05S3] #check
-  CategoryTheory.FilteredObject.FiniteDerived.Forget.Lift.isTriangulated
+  CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.Lift.isTriangulated

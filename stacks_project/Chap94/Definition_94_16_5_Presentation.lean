@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap94.Definition_94_12_1_AlgebraicStack
@@ -37,21 +31,21 @@ namespace Presentation
 #check (AlgebraicGeometry.AlgebraicStack.Presentation.of :
   ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (G : GroupoidAlgebraicSpace (ofOver (Over.mk (𝟙 S))))
-    [GroupoidAlgebraicSpace.Smooth G] (f : G.quotientStack ⟶ X)
+    [GroupoidAlgebraicSpace.Smooth G] (f : GroupoidAlgebraicSpace.SmallQuotient.quotientStack G ⟶ X)
     (hf : (FiberedCategoryOver.Groupoids.toBasedFunctor f).IsEquivalence),
     Presentation X)
 
 #check (AlgebraicGeometry.AlgebraicStack.Presentation.of_groupoid :
   ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (G : GroupoidAlgebraicSpace (ofOver (Over.mk (𝟙 S))))
-    [GroupoidAlgebraicSpace.Smooth G] (f : G.quotientStack ⟶ X)
+    [GroupoidAlgebraicSpace.Smooth G] (f : GroupoidAlgebraicSpace.SmallQuotient.quotientStack G ⟶ X)
     (hf : (FiberedCategoryOver.Groupoids.toBasedFunctor f).IsEquivalence),
     (of G f hf).groupoid = G)
 
 #check (AlgebraicGeometry.AlgebraicStack.Presentation.of_hom :
   ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (G : GroupoidAlgebraicSpace (ofOver (Over.mk (𝟙 S))))
-    [GroupoidAlgebraicSpace.Smooth G] (f : G.quotientStack ⟶ X)
+    [GroupoidAlgebraicSpace.Smooth G] (f : GroupoidAlgebraicSpace.SmallQuotient.quotientStack G ⟶ X)
     (hf : (FiberedCategoryOver.Groupoids.toBasedFunctor f).IsEquivalence),
     (of G f hf).hom = f)
 

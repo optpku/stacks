@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.CatCommSqOver
@@ -104,7 +98,9 @@ private theorem iteratedIsoNaturality
           Functor.prod' (π₁ G₁ G₂) (π₂ G₁ G₂)).map f ≫
         𝟙 (((sourceSquare G₁ G₂).fst ⋙ Functor.diag C).obj Y) =
       𝟙 (((sourceSquare G₁ G₂).fst ⋙ Functor.diag C).obj X) ≫
-        ((sourceSquare G₁ G₂).fst ⋙ Functor.diag C).map f := sorry
+        ((sourceSquare G₁ G₂).fst ⋙ Functor.diag C).map f := by
+  change (f.fst ×ₘ f.fst) ≫ 𝟙 _ = 𝟙 _ ≫ (f.fst ×ₘ f.fst)
+  simp
 
 /-- The natural isomorphism making the diagonal model a square over the cospan that defines the
 iterated model. -/
@@ -137,13 +133,13 @@ namespace CategoricalPullback.DiagonalModel.comparison
 `C`-object. -/
 @[simp] theorem obj.fstFst
     (X : CategoricalPullback.DiagonalModel.direct G₁ G₂) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).fst.fst = X.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).fst.fst = X.fst := by rfl
 
 /-- The inner right object of the canonical diagonal-model comparison is also the original
 `C`-object. -/
 @[simp] theorem obj.fstSnd
     (X : CategoricalPullback.DiagonalModel.direct G₁ G₂) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).fst.snd = X.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).fst.snd = X.fst := by rfl
 
 /-- The inner structural isomorphism of the canonical diagonal-model comparison is obtained by
 comparing the two components of the original diagonal-model isomorphism. -/
@@ -151,33 +147,48 @@ comparing the two components of the original diagonal-model isomorphism. -/
     (X : CategoricalPullback.DiagonalModel.direct G₁ G₂) :
     ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).fst.iso =
       (CategoryTheory.Prod.fst S S).mapIso X.iso ≪≫
-        ((CategoryTheory.Prod.snd S S).mapIso X.iso).symm := sorry
+        ((CategoryTheory.Prod.snd S S).mapIso X.iso).symm := by
+  apply Iso.ext
+  simp [CategoricalPullback.DiagonalModel.comparison,
+    CategoricalPullback.DiagonalModel.iteratedSquare,
+    CategoricalPullback.DiagonalModel.Implementation.firstComparison,
+    CategoricalPullback.DiagonalModel.Implementation.firstSquare,
+    CategoricalPullback.DiagonalModel.Implementation.sourceSquare,
+    CatCommSqOver.comparison, CatCommSqOver.toFunctorToCategoricalPullback,
+    toCatCommSqOver]
+  change (𝟙 (G₁.obj X.fst) ≫ 𝟙 _ ≫ 𝟙 _ ≫ X.iso.hom.1 ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫
+    X.iso.inv.2 ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 (G₂.obj X.fst)) =
+    X.iso.hom.1 ≫ X.iso.inv.2
+  simp
+  exact congrArg (fun k : X.snd ⟶ G₂.obj X.fst => X.iso.hom.1 ≫ k)
+    (Category.comp_id X.iso.inv.2)
 
 /-- The outer object of the canonical diagonal-model comparison is the original `C`-object. -/
 @[simp] theorem obj.snd
     (X : CategoricalPullback.DiagonalModel.direct G₁ G₂) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).snd = X.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).snd = X.fst := by rfl
 
 /-- The outer structural isomorphism of the canonical diagonal-model comparison is the identity. -/
 @[simp] theorem obj.iso
     (X : CategoricalPullback.DiagonalModel.direct G₁ G₂) :
     ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).obj X).iso =
-      Iso.refl ((Functor.diag C).obj X.fst) := sorry
+      Iso.refl ((Functor.diag C).obj X.fst) := by rfl
 
 /-- The inner left map of the canonical diagonal-model comparison is the original first map. -/
 @[simp] theorem map.fstFst
     {X Y : CategoricalPullback.DiagonalModel.direct G₁ G₂} (f : X ⟶ Y) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).fst.fst = f.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).fst.fst = f.fst := by rfl
 
 /-- The inner right map of the canonical diagonal-model comparison is the original first map. -/
 @[simp] theorem map.fstSnd
     {X Y : CategoricalPullback.DiagonalModel.direct G₁ G₂} (f : X ⟶ Y) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).fst.snd = f.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).fst.snd = f.fst := by rfl
 
 /-- The outer map of the canonical diagonal-model comparison is the original first map. -/
 @[simp] theorem map.snd
     {X Y : CategoricalPullback.DiagonalModel.direct G₁ G₂} (f : X ⟶ Y) :
-    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).snd = f.fst := sorry
+    ((CategoricalPullback.DiagonalModel.comparison G₁ G₂).map f).snd = f.fst := by rfl
 
 end CategoricalPullback.DiagonalModel.comparison
 

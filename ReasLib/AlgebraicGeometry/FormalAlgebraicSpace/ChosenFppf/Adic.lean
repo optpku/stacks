@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CommSq
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChosenFppf.FunctorOfPoints
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Representable
+public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.RelativeComparison
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.AdicTypes
 public import ReasLib.RingTheory.Topology.Adic.Hom
 public import ReasLib.Topology.Algebra.Ring.Taut
@@ -149,6 +146,19 @@ class Adic {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
   /-- An adic morphism is representable by algebraic spaces. -/
   representable : representableByAlgebraicSpaces f
 
+/-- On the full fppf site, the chosen-site representability predicate on
+universe-lifted sheaves compares with the canonical presheaf predicate used
+by the shared formal-algebraic-space API.  The comparison is stated at the
+predicate level so that no representing object or other data is selected. -/
+theorem representableByAlgebraicSpaces_fullUlift_iff
+    {S : Scheme.{u}} {F G : Sheaf (Scheme.fppfTopology.over S) (Type u)}
+    (f : F ⟶ G) :
+    AlgebraicGeometry.ChosenBigFppfSite.representableByAlgebraicSpaces
+        ((ChosenBigFppfSite.fullUliftSheafFunctor S).map f) ↔
+      AlgebraicGeometry.AlgebraicSpace.representableByAlgebraicSpaces
+        ((sheafToPresheaf (Scheme.fppfTopology.over S) (Type u)).map f) :=
+  formal_fullUlift_representableByAlgebraicSpaces_iff f
+
 namespace Adic
 
 /-- The identity morphism of a locally adic* formal algebraic space is adic. -/
@@ -193,6 +203,20 @@ theorem iff {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     [IsLocallyAdicStar X] [IsLocallyAdicStar Y] (f : X ⟶ Y) :
     Adic f ↔ representableByAlgebraicSpaces f :=
   ⟨fun h ↦ h.representable, fun hf ↦ ⟨hf⟩⟩
+
+/-- At the full site, the adic predicate is equivalent to the canonical
+presheaf representability predicate after the universe-lift comparison. -/
+theorem fullUlift_iff
+    {S : Scheme.{u}} {F G : Sheaf (Scheme.fppfTopology.over S) (Type u)}
+    [AlgebraicGeometry.IsLocallyAdicStar (𝒮 := ChosenBigFppfSite.full) (S := S)
+      ((ChosenBigFppfSite.fullUliftSheafFunctor S).obj F)]
+    [AlgebraicGeometry.IsLocallyAdicStar (𝒮 := ChosenBigFppfSite.full) (S := S)
+      ((ChosenBigFppfSite.fullUliftSheafFunctor S).obj G)] (f : F ⟶ G) :
+    Adic ((ChosenBigFppfSite.fullUliftSheafFunctor S).map f) ↔
+      AlgebraicGeometry.AlgebraicSpace.representableByAlgebraicSpaces
+        ((sheafToPresheaf (Scheme.fppfTopology.over S) (Type u)).map f) :=
+  (iff ((ChosenBigFppfSite.fullUliftSheafFunctor S).map f)).trans
+    (representableByAlgebraicSpaces_fullUlift_iff f)
 
 /-- An adic morphism has algebraic-space base change along every sheafified
 representable. -/

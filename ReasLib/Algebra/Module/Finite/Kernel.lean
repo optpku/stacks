@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Noetherian.Basic
@@ -30,9 +24,11 @@ variable [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
 /-- The kernel of a linear map with finite domain is finite over a Noetherian ring.
 
 No surjectivity or finiteness condition on the codomain is needed: the kernel is a submodule of
-the finite domain. -/
-@[stacks 00LX "finite kernel of a linear map with finite domain"]
-instance ker_finite_of_finite [IsNoetherianRing R] [Module.Finite R P] (f : P →ₗ[R] Q) :
-    Module.Finite R (ker f) := sorry
+the finite domain. This is a non-instance documentation bridge; typeclass inference uses
+mathlib's Noetherian submodule instances. -/
+@[stacks 00IK "finite kernel of a linear map with finite domain"]
+theorem ker_finite_of_finite [Module.Finite R P] (f : P →ₗ[R] Q) :
+    Module.Finite R (ker f) := by
+  infer_instance
 
 end LinearMap

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.DividedPowers.Affine
@@ -41,12 +35,24 @@ def adicStageMap {B D : Type u} [CommRing B] [CommRing D]
       (D ⧸ Ideal.span ({(p : D)} : Set D) ^ m) :=
   Ideal.quotientMap _ f (adicStage_le_comap p f hmn)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A nil divided-power ideal defines a genuine affine divided-power thickening. -/
 theorem affineDividedPowerThickening {B : Type u} [CommRing B] {J : Ideal B}
     (δ : DividedPowers J) (hJ : ∀ x ∈ J, IsNilpotent x) :
     IsDividedPowerThickening (Spec (.of B)) (DividedPowers.affineIdeal (I := J))
-      (DividedPowers.affine δ) (DividedPowers.affine_compatible δ) := sorry
+      (DividedPowers.affine δ) (DividedPowers.affine_compatible δ) := by
+  change IsThickening (DividedPowers.affineIdeal (I := J)).subschemeι
+  refine { toIsClosedImmersion := inferInstance, toSurjective := ⟨?_⟩ }
+  rw [← Set.range_eq_univ, Scheme.IdealSheafData.range_subschemeι,
+    DividedPowers.affineIdeal, Scheme.IdealSheafData.coe_support_ofIdealTop,
+    Spec_zeroLocus, PrimeSpectrum.zeroLocus_eq_univ_iff]
+  intro x hx
+  apply mem_nilradical.mpr
+  apply hJ x
+  change (Scheme.ΓSpecIso (.of B)).hom ((Scheme.ΓSpecIso (.of B)).inv x) ∈ J at hx
+  exact (CommRingCat.hom_inv_apply (Scheme.ΓSpecIso (.of B)) x) ▸ hx
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The geometric object of an affine PD thickening retains the whole ring
 `B` as its thickening and `B/J` only as its closed fibre. The square is explicit
 compatibility data for this low-level constructor. -/
@@ -70,11 +76,31 @@ noncomputable def affineCrystallineObject
   ideal := DividedPowers.affineIdeal (I := J)
   gamma := DividedPowers.affine δ
   thickening_compatible := DividedPowers.affine_compatible δ
-  isThickening := affineDividedPowerThickening δ hJ
-  inclusion_isThickening := sorry
-  ideal_eq_ker := sorry
+  inclusion_isThickening := by
+    have hclosed : IsClosedImmersion (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J))) :=
+      IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
+    refine { toIsClosedImmersion := hclosed, toSurjective := ⟨?_⟩ }
+    change Function.Surjective (PrimeSpectrum.comap (Ideal.Quotient.mk J))
+    rw [← Set.range_eq_univ,
+      range_comap_of_surjective (S := B ⧸ J) (f := Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective,
+      Ideal.mk_ker, PrimeSpectrum.zeroLocus_eq_univ_iff]
+    exact fun x hx ↦ mem_nilradical.mpr (hJ x hx)
+  ideal_eq_ker := by
+    rw [DividedPowers.affineIdeal, Scheme.ker_of_isAffine]
+    congr 1
+    ext x
+    have h := congrArg (fun f ↦ f x)
+      (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom (Ideal.Quotient.mk J)))
+    change (Scheme.ΓSpecIso (.of (B ⧸ J))).hom
+        ((Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J))).appTop.hom x) =
+      Ideal.Quotient.mk J ((Scheme.ΓSpecIso (.of B)).hom x) at h
+    change (Scheme.ΓSpecIso (.of B)).hom x ∈ J ↔ _ = 0
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← h]
+    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+      (Scheme.ΓSpecIso (.of (B ⧸ J))).hom).1
   source_comm := comm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Reindexed geometric stage maps induce a map on inverse-limit sections.
 The index function may move to a deeper source stage for differing offsets. -/
 noncomputable def sectionsMapOfStageMaps
@@ -89,7 +115,20 @@ noncomputable def sectionsMapOfStageMaps
       π :=
         { app := fun e ↦ Limits.limit.π (σ.op ⋙ F) (Opposite.op (k e.unop)) ≫
             F.map (t e.unop).op
-          naturality := sorry } }
+          naturality := by
+            intro i j f
+            change Limits.limit.π (σ.op ⋙ F) (Opposite.op (k j.unop)) ≫
+                F.map (t j.unop).op =
+              (Limits.limit.π (σ.op ⋙ F) (Opposite.op (k i.unop)) ≫
+                F.map (t i.unop).op) ≫ F.map (τ.map f.unop).op
+            have h : τ.map f.unop ≫ t i.unop =
+                t j.unop ≫ σ.map (homOfLE (k.monotone (leOfHom f.unop))) :=
+              ht j.unop i.unop (leOfHom f.unop)
+            rw [Category.assoc, ← F.map_comp, ← op_comp, h,
+              op_comp, F.map_comp, ← Category.assoc]
+            exact (congrArg (fun g ↦ g ≫ F.map (t j.unop).op)
+              (Limits.limit.w (σ.op ⋙ F)
+                (homOfLE (k.monotone (leOfHom f.unop))).op)).symm } }
 
 section AffineStage
 
@@ -113,7 +152,11 @@ theorem affineThickening_square
     (T : DividedPowerThickening.{u, u, u} p A IA γA C (algebraMap A C) hIC hpnil) :
     Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.B.ideal)) ≫
         Spec.map (CommRingCat.ofHom T.base.toRingHom) =
-      (Spec.map (CommRingCat.ofHom T.quotient) ≫ eX) ≫ x₀ ≫ I.subschemeι := sorry
+      (Spec.map (CommRingCat.ofHom T.quotient) ≫ eX) ≫ x₀ ≫ I.subschemeι := by
+  simp only [Category.assoc]
+  rw [heX]
+  simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+    congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) T.commutative
 
 /-- Interpret an affine crystalline ring as a genuine geometric thickening.
 This constructs an object of the large site; openness is checked separately
@@ -145,11 +188,52 @@ noncomputable def affineThickeningMap
       (affineThickeningObject γA hIC hpnil I γS hc x₀ eX heX U)
       (affineThickeningObject γA hIC hpnil I γS hc x₀ eX heX T) where
   source := Over.homMk (Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f.map)))
-    sorry
+    (by
+      change Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f.map)) ≫
+          (Spec.map (CommRingCat.ofHom T.quotient) ≫ eX) =
+        Spec.map (CommRingCat.ofHom U.quotient) ≫ eX
+      rw [← Category.assoc]
+      congr 1
+      simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+        congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) f.quotient_comm)
   thickening := Spec.map (CommRingCat.ofHom f.map.toRingHom)
-  source_comm := sorry
-  base_comm := sorry
-  ideal_compatible := sorry
+  source_comm := by
+    change Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f.map)) ≫
+        Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.B.ideal)) =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.B.ideal)) ≫
+        Spec.map (CommRingCat.ofHom f.map.toRingHom)
+    have h : (DividedPowerRing.quotientMap f.map).comp (Ideal.Quotient.mk T.B.ideal) =
+        (Ideal.Quotient.mk U.B.ideal).comp f.map.toRingHom := by
+      ext
+      rfl
+    simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+      congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) h
+  base_comm := by
+    change Spec.map (CommRingCat.ofHom f.map.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom T.base.toRingHom) =
+      Spec.map (CommRingCat.ofHom U.base.toRingHom)
+    simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+      congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) f.base_comm
+  ideal_compatible := by
+    apply Scheme.IdealSheafData.le_map_iff_comap_le.mp
+    rw [(affineThickeningObject γA hIC hpnil I γS hc x₀ eX heX T).ideal_eq_ker,
+      (affineThickeningObject γA hIC hpnil I γS hc x₀ eX heX U).ideal_eq_ker,
+      ← Scheme.Hom.ker_comp]
+    have h : Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f.map)) ≫
+        Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.B.ideal)) =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.B.ideal)) ≫
+        Spec.map (CommRingCat.ofHom f.map.toRingHom) := by
+      have hh : (DividedPowerRing.quotientMap f.map).comp (Ideal.Quotient.mk T.B.ideal) =
+          (Ideal.Quotient.mk U.B.ideal).comp f.map.toRingHom := by
+        ext
+        rfl
+      simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+        congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) hh
+    change (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.B.ideal))).ker ≤
+      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.B.ideal)) ≫
+        Spec.map (CommRingCat.ofHom f.map.toRingHom)).ker
+    rw [← h]
+    exact Scheme.Hom.le_ker_comp _ _
   dividedPowers_compatible := sorry
 
 /-- The thickening retained at a completed stage is the whole `p`-adic quotient
@@ -174,7 +258,25 @@ remains an open source after passing to the stage's geometric object. -/
 theorem completedStageObject_open (ho : IsOpenImmersion eX)
     (Z : CompletedCrisObject p A IA γA C (algebraMap A C) hIC hpnil) (e : ℕ) :
     IsOpenImmersion
-      (completedStageObject γA hIC hpnil I γS hc x₀ eX heX Z e).source.hom := sorry
+      (completedStageObject γA hIC hpnil I γS hc x₀ eX heX Z e).source.hom := by
+  change IsOpenImmersion
+    (Spec.map (CommRingCat.ofHom
+      (pAdicQuotientThickening γA (algebraMap A C) hIC hpnil Z e).quotient) ≫ eX)
+  let K := pAdicQuotientToC γA (algebraMap A C) hIC hpnil Z e
+  let hK := pAdicQuotientToC_ker γA (algebraMap A C) hIC hpnil Z e
+  let hKs := pAdicQuotientToC_surjective γA (algebraMap A C) hIC hpnil Z e
+  let q₁ := Ideal.quotEquivOfEq hK
+  let q₂ := K.quotientKerEquivOfSurjective hKs
+  letI : IsIso (CommRingCat.ofHom q₁.toRingHom) := q₁.toCommRingCatIso.isIso_hom
+  letI : IsIso (CommRingCat.ofHom q₂.symm.toRingHom) :=
+    q₂.symm.toCommRingCatIso.isIso_hom
+  letI : IsIso (CommRingCat.ofHom
+      (pAdicQuotientThickening γA (algebraMap A C) hIC hpnil Z e).quotient) := by
+    change IsIso (CommRingCat.ofHom (q₁.toRingHom.comp q₂.symm.toRingHom))
+    rw [CommRingCat.ofHom_comp]
+    infer_instance
+  letI : IsOpenImmersion eX := ho
+  infer_instance
 
 /-- A genuine completed-envelope stage in the small crystalline site. Unlike
 an arbitrary affine crystalline ring, it has closed fibre equal to the chart. -/
@@ -234,8 +336,24 @@ noncomputable def completedModuleSystem
       { __ := ((Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F).map
           ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op.map f)).hom
         map_smul' := sorry }
-    map_id := sorry
-    map_comp := sorry }
+    map_id := by
+      intro i
+      ext x
+      change ((Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F).map
+        ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op.map
+          (𝟙 i))).hom x = x
+      exact congrArg (fun f ↦ f.hom x)
+        (((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
+          Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F).map_id i)
+    map_comp := by
+      intro i j k f g
+      ext x
+      change ((Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F).map
+        ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op.map
+          (f ≫ g))).hom x = _
+      exact congrArg (fun f ↦ f.hom x)
+        (((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
+          Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F).map_comp f g) }
 
 /-- The coefficient module on a completed thickening is the limit of its stage modules. -/
 noncomputable def completedCoefficientModule
@@ -279,7 +397,34 @@ theorem completedSections_smul_π
         ((Limits.limit.π
           ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
             Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F)
-          (Opposite.op e)).hom m) := sorry
+          (Opposite.op e)).hom m) := by
+  let M := completedModuleSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z F
+  let q := completedModuleSectionsIso γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z F
+  have hπ (x : completedCoefficientModule γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z F) :
+      (Limits.limit.π
+        ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
+          Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F)
+        (Opposite.op e)).hom (q.hom.hom x) =
+      (Limits.limit.π M (Opposite.op e)).hom x :=
+    congrArg (fun f ↦ f.hom x)
+      (preservesLimitIso_hom_π (forget₂ (ModuleCat.{u} Z.B) AddCommGrpCat) M
+        (Opposite.op e))
+  have hπinv : (Limits.limit.π M (Opposite.op e)).hom (q.inv.hom m) =
+      (Limits.limit.π
+        ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
+          Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F)
+        (Opposite.op e)).hom m :=
+    congrArg (fun f ↦ f.hom m)
+      (preservesLimitIso_inv_π (forget₂ (ModuleCat.{u} Z.B) AddCommGrpCat) M
+        (Opposite.op e))
+  change (Limits.limit.π
+    ((completedSmallSystem γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z).op ⋙
+      Scheme.Crystalline.toAbelianPresheaf (Spec (.of A)) I γS hc X x₀ F)
+    (Opposite.op e)).hom (q.hom.hom ((completedCoefficientModule γA hIC hpnil I γS hc x₀ eX heX hI hγ ho Z F).isModule.smul
+      r (q.inv.hom m))) = _
+  rw [hπ]
+  exact ((Limits.limit.π M (Opposite.op e)).hom.map_smul r (q.inv.hom m)).trans
+    (congrArg (fun x ↦ (M.obj (Opposite.op e)).isModule.smul r x) hπinv)
 
 variable {C' : Type u} [CommRing C'] [Algebra A C']
 variable (hIC' : Ideal.map (algebraMap A C') IA = ⊥) (hpnil' : IsNilpotent (p : C'))
@@ -307,7 +452,22 @@ theorem crossStageRingHom_isDPMorphism (e : ℕ) :
       (pAdicQuotientRing γA (algebraMap A C) hIC hpnil Z
         (crossStageIndex γA hIC' hpnil' W e)).dividedPowers
       (pAdicQuotientRing γA (algebraMap A C') hIC' hpnil' W e).dividedPowers
-      (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e) := sorry
+      (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e) := by
+  apply DividedPowers.IsDPMorphism.of_comp Z.B.dividedPowers
+    (pAdicQuotientRing γA (algebraMap A C) hIC hpnil Z
+      (crossStageIndex γA hIC' hpnil' W e)).dividedPowers
+    (pAdicQuotientRing γA (algebraMap A C') hIC' hpnil' W e).dividedPowers
+    (Ideal.Quotient.mk _) _ rfl
+    (DividedPowers.Quotient.isDPMorphism Z.B.dividedPowers
+      ((pAdicOffset_spec γA (algebraMap A C) hIC hpnil Z).2
+        (crossStageIndex γA hIC' hpnil' W e)))
+  have h := DividedPowers.IsDPMorphism.comp
+    (pAdicQuotientRing γA (algebraMap A C') hIC' hpnil' W e).dividedPowers
+    (DividedPowers.Quotient.isDPMorphism W.B.dividedPowers
+      ((pAdicOffset_spec γA (algebraMap A C') hIC' hpnil' W).2 e)) φ.isDPMorphism
+  convert h using 1
+  ext x
+  rfl
 
 /-- The shifted comparison bundled as a genuine PD morphism. -/
 noncomputable def crossStageDPHom (e : ℕ) :
@@ -322,6 +482,7 @@ variable (eX' : Spec (.of C') ⟶ X)
 variable (heX' : eX' ≫ x₀ ≫ I.subschemeι = Spec.map (CommRingCat.ofHom (algebraMap A C')))
 variable (ho' : IsOpenImmersion eX')
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A comparison between completed envelopes over two open charts induces a
 geometric map after shifting the source stage. Base and closed-fibre squares
 are required explicitly; an arbitrary ring map cannot supply this morphism. -/
@@ -339,9 +500,63 @@ noncomputable def crossSmallStageMap
           (crossStageDPHom γA hIC hpnil Z hIC' hpnil' W φ e)))) sorry
       thickening := Spec.map
         (CommRingCat.ofHom (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e))
-      source_comm := sorry
-      base_comm := sorry
-      ideal_compatible := sorry
+      source_comm := by
+        let T := pAdicQuotientRing γA (algebraMap A C) hIC hpnil Z
+          (crossStageIndex γA hIC' hpnil' W e)
+        let U := pAdicQuotientRing γA (algebraMap A C') hIC' hpnil' W e
+        let f := crossStageDPHom γA hIC hpnil Z hIC' hpnil' W φ e
+        change Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f)) ≫
+            Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.ideal)) =
+          Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.ideal)) ≫
+            Spec.map (CommRingCat.ofHom f.toRingHom)
+        have h : (DividedPowerRing.quotientMap f).comp (Ideal.Quotient.mk T.ideal) =
+            (Ideal.Quotient.mk U.ideal).comp f.toRingHom := by
+          ext
+          rfl
+        simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+          congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) h
+      base_comm := by
+        change Spec.map (CommRingCat.ofHom
+            (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e)) ≫
+            Spec.map (CommRingCat.ofHom ((Ideal.Quotient.mk _).comp Z.base.toRingHom)) =
+          Spec.map (CommRingCat.ofHom ((Ideal.Quotient.mk _).comp W.base.toRingHom))
+        have h : (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e).comp
+            ((Ideal.Quotient.mk _).comp Z.base.toRingHom) =
+            (Ideal.Quotient.mk _).comp W.base.toRingHom := by
+          ext x
+          exact congrArg (Ideal.Quotient.mk _) (RingHom.congr_fun hbase x)
+        simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+          congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) h
+      ideal_compatible := by
+        apply Scheme.IdealSheafData.le_map_iff_comap_le.mp
+        change (completedStageObject γA hIC hpnil I γS hc x₀ eX heX Z
+            (crossStageIndex γA hIC' hpnil' W e)).ideal ≤
+          (completedStageObject γA hIC' hpnil' I γS hc x₀ eX' heX' W e).ideal.map
+            (Spec.map (CommRingCat.ofHom
+              (crossStageRingHom γA hIC hpnil Z hIC' hpnil' W φ e)))
+        rw [(completedStageObject γA hIC hpnil I γS hc x₀ eX heX Z
+            (crossStageIndex γA hIC' hpnil' W e)).ideal_eq_ker,
+          (completedStageObject γA hIC' hpnil' I γS hc x₀ eX' heX' W e).ideal_eq_ker,
+          ← Scheme.Hom.ker_comp]
+        let T := pAdicQuotientRing γA (algebraMap A C) hIC hpnil Z
+          (crossStageIndex γA hIC' hpnil' W e)
+        let U := pAdicQuotientRing γA (algebraMap A C') hIC' hpnil' W e
+        let f := crossStageDPHom γA hIC hpnil Z hIC' hpnil' W φ e
+        change (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.ideal))).ker ≤
+          (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.ideal)) ≫
+            Spec.map (CommRingCat.ofHom f.toRingHom)).ker
+        have h : Spec.map (CommRingCat.ofHom (DividedPowerRing.quotientMap f)) ≫
+            Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk T.ideal)) =
+          Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk U.ideal)) ≫
+            Spec.map (CommRingCat.ofHom f.toRingHom) := by
+          have hh : (DividedPowerRing.quotientMap f).comp (Ideal.Quotient.mk T.ideal) =
+              (Ideal.Quotient.mk U.ideal).comp f.toRingHom := by
+            ext
+            rfl
+          simpa only [CommRingCat.ofHom_comp, Spec.map_comp] using
+            congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) hh
+        rw [← h]
+        exact Scheme.Hom.le_ker_comp _ _
       dividedPowers_compatible := sorry }
 
 variable (g : C →+* C')

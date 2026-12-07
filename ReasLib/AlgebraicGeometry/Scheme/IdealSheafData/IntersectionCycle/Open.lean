@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.IntersectionCycle
@@ -23,7 +17,8 @@ variable {X Y : Scheme.{u}}
 /-- The support of the restricted ambient intersection cycle lies in its open domain. -/
 theorem intersectionCycleOnOpen_supportWithinDomain [IsLocallyNoetherian Y]
     (C : Y.IdealSheafData) (i : X ⟶ Y) [h_i : IsClosedImmersion i]
-    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support) :
+    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support)
+    [Scheme.Regular Y] :
     (fun x : U.toScheme ↦
       C.intersectionCycle i.ker hproper ((U.ι ≫ i) x)).support ⊆ Set.univ := sorry
 
@@ -31,7 +26,8 @@ theorem intersectionCycleOnOpen_supportWithinDomain [IsLocallyNoetherian Y]
 domain. -/
 theorem intersectionCycleOnOpen_supportLocallyFiniteWithinDomain [IsLocallyNoetherian Y]
     (C : Y.IdealSheafData) (i : X ⟶ Y) [h_i : IsClosedImmersion i]
-    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support) :
+    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support)
+    [Scheme.Regular Y] :
     ∀ x ∈ (Set.univ : Set U.toScheme), ∃ t ∈ 𝓝 x,
       Set.Finite (t ∩ (fun y : U.toScheme ↦
         C.intersectionCycle i.ker hproper ((U.ι ≫ i) y)).support) := sorry
@@ -39,7 +35,8 @@ theorem intersectionCycleOnOpen_supportLocallyFiniteWithinDomain [IsLocallyNoeth
 /-- The restriction to an open of a closed subscheme of the ambient intersection cycle. -/
 noncomputable def intersectionCycleOnOpen [IsLocallyNoetherian Y]
     (C : Y.IdealSheafData) (i : X ⟶ Y) [h_i : IsClosedImmersion i]
-    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support) :
+    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support)
+    [Scheme.Regular Y] :
     AlgebraicCycle U.toScheme ℤ where
   toFun := fun x ↦ C.intersectionCycle i.ker hproper ((U.ι ≫ i) x)
   supportWithinDomain' := intersectionCycleOnOpen_supportWithinDomain C i U hproper
@@ -50,7 +47,8 @@ noncomputable def intersectionCycleOnOpen [IsLocallyNoetherian Y]
 image point. -/
 theorem intersectionCycleOnOpen_apply [IsLocallyNoetherian Y]
     (C : Y.IdealSheafData) (i : X ⟶ Y) [h_i : IsClosedImmersion i]
-    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support) (x : U.toScheme) :
+    (U : X.Opens) (hproper : TopologicalSpace.Closeds.IntersectProperly C.support i.ker.support) (x : U.toScheme)
+    [Scheme.Regular Y] :
     C.intersectionCycleOnOpen i U hproper x =
       C.intersectionCycle i.ker hproper ((U.ι ≫ i) x) := sorry
 

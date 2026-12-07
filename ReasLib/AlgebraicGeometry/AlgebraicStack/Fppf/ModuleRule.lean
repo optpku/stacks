@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Fppf.SmallSections
@@ -63,6 +57,7 @@ structure FppfModuleRule (S : Scheme.{u}) where
   and target are representable by affine schemes. -/
   mapsHigherDirectImage_of_affine {X Y : GroupoidsOver S}
       [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+      [HasInjectiveResolutions (fppfModules X)]
       (hX : IsRepresentableByAffine X) (hY : IsRepresentableByAffine Y)
       (i : ℕ) {F : fppfModules X} (hF : predicate X F) :
     predicate Y ((fppfHigherDirectImageFunctor f i).obj F)
@@ -94,6 +89,7 @@ theorem mapsInverseImage_obj {X Y : GroupoidsOver S}
 the rule, when source and target are representable by affine schemes. -/
 theorem mapsHigherDirectImage_of_affine_obj {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (fppfModules X)]
     (hX : IsRepresentableByAffine X) (hY : IsRepresentableByAffine Y)
     (i : ℕ) {F : fppfModules X} (hF : M.predicate X F) :
     M.predicate Y ((fppfHigherDirectImageFunctor f i).obj F) :=
@@ -105,7 +101,8 @@ smooth point-covering families, and preserved by affine higher direct images. -/
 @[stacks 0770]
 theorem mapsHigherDirectImage {S : Scheme.{u}} (M : FppfModuleRule S)
     {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
-    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f] (i : ℕ) :
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    [HasInjectiveResolutions (fppfModules X)] (i : ℕ) :
     M.predicate X ≤ (M.predicate Y).inverseImage (fppfHigherDirectImageFunctor f i) :=
   sorry
 
@@ -113,7 +110,8 @@ theorem mapsHigherDirectImage {S : Scheme.{u}} (M : FppfModuleRule S)
 quasi-compact quasi-separated morphism of algebraic stacks. -/
 theorem mem_higherDirectImage {S : Scheme.{u}} (M : FppfModuleRule S)
     {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
-    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f] (i : ℕ)
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    [HasInjectiveResolutions (fppfModules X)] (i : ℕ)
     {F : fppfModules X} (hF : M.predicate X F) :
     M.predicate Y ((fppfHigherDirectImageFunctor f i).obj F) :=
   mapsHigherDirectImage M f i F hF

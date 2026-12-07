@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -56,7 +50,7 @@ theorem coe_nonvanishingOpen {L : X.Modules}
     (hL.nonvanishingOpen s : Set X) =
       RingedSpace.sectionNonvanishingLocus X.toRingedSpace
         (RingedSpace.TensorPower.sheaf L n)
-        (RingedSpace.sectionFromTop (RingedSpace.TensorPower.sheaf L n) s) := sorry
+        (RingedSpace.sectionFromTop (RingedSpace.TensorPower.sheaf L n) s) := rfl
 
 /-- On a tensor-power nonvanishing open, the defining section trivializes the corresponding
 tensor power. -/
@@ -65,7 +59,11 @@ theorem isIso_sectionOverHom_nonvanishingOpen {L : X.Modules} [hL : Invertible L
     IsIso
       (RingedSpace.sectionOverHom X.toRingedSpace (RingedSpace.TensorPower.sheaf L n)
         (RingedSpace.sectionFromTop (RingedSpace.TensorPower.sheaf L n) s)
-        (hL.nonvanishingOpen s)) := sorry
+        (hL.nonvanishingOpen s)) := by
+  exact @RingedSpace.isIso_restrictedSection_sectionNonvanishingOpen X.toRingedSpace _
+    (RingedSpace.TensorPower.sheaf L n)
+    (ringedSpaceIsInvertible (tensorPower_isInvertible hL n))
+    (RingedSpace.sectionFromTop (RingedSpace.TensorPower.sheaf L n) s)
 
 /-- The nonvanishing open of a global section of an invertible module. -/
 @[stacks 01PS "degree-one nonvanishing open"]
@@ -83,14 +81,16 @@ theorem coe_sectionNonvanishingOpen {L : X.Modules}
     (s : Γ(L, ⊤)) :
     (hL.sectionNonvanishingOpen s : Set X) =
       RingedSpace.sectionNonvanishingLocus X.toRingedSpace L
-        (RingedSpace.sectionFromTop L s) := sorry
+        (RingedSpace.sectionFromTop L s) := rfl
 
 /-- On a degree-one nonvanishing open, the defining section trivializes the invertible module. -/
 instance isIso_sectionOverHom_sectionNonvanishingOpen {L : X.Modules} [hL : Invertible L]
     (s : Γ(L, ⊤)) :
     IsIso
       (RingedSpace.sectionOverHom X.toRingedSpace L
-        (RingedSpace.sectionFromTop L s) (hL.sectionNonvanishingOpen s)) := sorry
+        (RingedSpace.sectionFromTop L s) (hL.sectionNonvanishingOpen s)) := by
+  exact @RingedSpace.isIso_restrictedSection_sectionNonvanishingOpen X.toRingedSpace _
+    L (ringedSpaceIsInvertible hL) (RingedSpace.sectionFromTop L s)
 
 end Invertible
 

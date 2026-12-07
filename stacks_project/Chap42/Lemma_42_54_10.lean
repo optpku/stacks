@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.Composition
@@ -21,7 +15,7 @@ universe u
 /- Lemma 42.54.10: Compatible virtual normal bundles for nested closed immersions
 satisfy the completed Gysin composition identity in every nonnegative degree. -/
 @[stacks 0FEC] #check
-  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClass_comp :
+  (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClassWithDeformation_comp :
     ∀ {S Z Y X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (j : Y ⟶ X) [IsClosedImmersion j] [LocallyOfFiniteType (j ≫ p)]
@@ -43,5 +37,5 @@ satisfy the completed Gysin composition identity in every nonnegative degree. -/
     (h_right :
       CommSq proj V.map V'.map (projection i j))
     (n : ℕ),
-    globalClassOfRank delta (i ≫ j ≫ p) p (i ≫ j) rfl V D n =
+    globalClassOfRankWithDeformation delta (i ≫ j ≫ p) p (i ≫ j) rfl V D n =
       globalClassConvolution delta p j i V' D' V'' D'' n)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Equivalence
@@ -16,6 +10,7 @@ public import ReasLib.RingTheory.Etale.Category
 public import ReasLib.RingTheory.Topology.WeakIdealCompletion.Map
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.AffineEtaleOver
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.Morphism
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.Sheafification
 
 /-!
 # Étale completions and formal spectra
@@ -113,8 +108,7 @@ theorem specHom_weakIdealCompletion_map [TopologicalRing.IsWeaklyAdmissibleRing 
 
 /-- Formal spectrum sends the identity ring map to the identity. -/
 theorem spfMap_id {S : Scheme.{u}} (A : Type u) [CommRing A] [TopologicalSpace A]
-    [IsWeaklyAdmissibleRing A] (hA : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    [IsWeaklyAdmissibleRing A] (hA : Spec (.of A) ⟶ S) :
     spfMap (RingHom.id A) continuous_id (by simp) = 𝟙 (spf A hA) := by
   apply colimit.hom_ext
   intro I
@@ -141,7 +135,6 @@ theorem spfMap_comp {S : Scheme.{u}} {A B C : Type u}
     [CommRing B] [TopologicalSpace B] [IsWeaklyAdmissibleRing B]
     [CommRing C] [TopologicalSpace C] [IsWeaklyAdmissibleRing C]
     {hA : Spec (.of A) ⟶ S} {hB : Spec (.of B) ⟶ S} {hC : Spec (.of C) ⟶ S}
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)]
     (φ : A →+* B) (ψ : B →+* C) (hφ : Continuous φ) (hψ : Continuous ψ)
     (hφS : Spec.map (CommRingCat.ofHom φ) ≫ hA = hB)
     (hψS : Spec.map (CommRingCat.ofHom ψ) ≫ hB = hC) :
@@ -199,7 +192,6 @@ namespace AlgebraicGeometry.AffineFormalAlgebraicSpace
 
 variable {S : Scheme.{u}} {B : Type u} [CommRing B] [TopologicalSpace B]
   [TopologicalRing.IsWeaklyAdmissibleRing B] (hB : Spec (.of B) ⟶ S)
-  [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)]
 
 /-- `Spf` of a weakly admissible ring over `S` is a directed affine thickening
 colimit. -/
@@ -396,8 +388,7 @@ open AlgebraicGeometry.AffineFormalAlgebraicSpace
 algebraic space. -/
 instance instIsFormalAlgebraicSpace_spf {S : Scheme.{u}} {B : Type u}
     [CommRing B] [TopologicalSpace B] [TopologicalRing.IsWeaklyAdmissibleRing B]
-    (hB : Spec (.of B) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    (hB : Spec (.of B) ⟶ S) :
     IsFormalAlgebraicSpace (spf B hB).obj := by
   refine ⟨(spf B hB).property, ?_, ?_⟩
   · refine ⟨PUnit, fun _ => (spf B hB).obj, fun _ => 𝟙 _, ?_, ?_, ?_, ?_⟩

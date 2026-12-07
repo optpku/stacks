@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.DifferentialGraded.Module.Adjunction
@@ -48,20 +42,25 @@ def restrictSheaf (F : C ⥤ D)
 @[simp]
 theorem restrictSheaf_obj (F : C ⥤ D)
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w}) (U : Cᵒᵖ) :
-    (restrictSheaf F O).obj.obj U = O.obj.obj (F.op.obj U) := sorry
+    (restrictSheaf F O).obj.obj U = O.obj.obj (F.op.obj U) := by
+  rfl
 
 /-- Restriction of a sheaf maps a morphism by precomposition with the opposite functor. -/
 @[simp]
 theorem restrictSheaf_map (F : C ⥤ D)
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w})
     {U V : Cᵒᵖ} (f : U ⟶ V) :
-    (restrictSheaf F O).obj.map f = O.obj.map (F.op.map f) := sorry
+    (restrictSheaf F O).obj.map f = O.obj.map (F.op.map f) := by
+  rfl
 
 /-- A representably flat functor is a morphism between the corresponding chaotic sites. -/
 @[stacks 0GZE "morphism of chaotic sites"]
 instance isMorphismOfSites (F : C ⥤ D) [RepresentablyFlat F] :
     IsMorphismOfSites (⊥ : GrothendieckTopology C)
-      (⊥ : GrothendieckTopology D) F := sorry
+      (⊥ : GrothendieckTopology D) F := by
+  letI : F.IsContinuous (⊥ : GrothendieckTopology C)
+      (⊥ : GrothendieckTopology D) := ⟨fun _ ↦ Presieve.isSheaf_bot⟩
+  exact IsMorphismOfSites.mk' _ _ F
 
 /-- The ringed-site morphism whose direct image is restriction along `F`.  Its structure map is
 the canonical identity from the restricted structure sheaf to itself, viewed after forgetting
@@ -84,7 +83,8 @@ def restrictionHom (F : C ⥤ D) [RepresentablyFlat F]
 @[simp]
 theorem restrictionHom_base (F : C ⥤ D) [RepresentablyFlat F]
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w}) :
-    (restrictionHom F O).base = F := sorry
+    (restrictionHom F O).base = F := by
+  rfl
 
 /-- The structure map of chaotic ringed-site restriction is induced by the identity map of the
 restricted commutative structure sheaf. -/
@@ -95,20 +95,32 @@ theorem restrictionHom_structureSheafMap (F : C ⥤ D) [RepresentablyFlat F]
       SheafOfModules.RingedSite.moduleStructureMap
         (JX := (⊥ : GrothendieckTopology C))
         (JY := (⊥ : GrothendieckTopology D))
-        (OX := restrictSheaf F O) (OY := O) F (𝟙 (restrictSheaf F O)) := sorry
+        (OX := restrictSheaf F O) (OY := O) F (𝟙 (restrictSheaf F O)) := by
+  rfl
 
 /- The presheaf-level module restriction underlying `restrictionHom` has a left adjoint under
 the standard universe bounds.  Registering this canonical instance keeps all later DGA and DG
 module constructions free of local instance pins. -/
 namespace restrictionHom
 
+set_option backward.isDefEq.respectTransparency false in
 @[stacks 0GZE "module restriction admits extension"]
 noncomputable instance pushforwardIsRightAdjoint
     (F : C ⥤ D) [RepresentablyFlat F]
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w})
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}] :
     (PresheafOfModules.pushforward.{w}
-      (restrictionHom F O).structureSheafMap.hom).IsRightAdjoint := sorry
+      (restrictionHom F O).structureSheafMap.hom).IsRightAdjoint := by
+  let φ := (restrictionHom F O).structureSheafMap
+  let E := PresheafOfModules.bottomSheafEquivalence
+    (SheafOfModules.RingedSite.ringSheaf ⊥ (restrictSheaf F O)).obj
+  let E' := PresheafOfModules.bottomSheafEquivalence
+    (SheafOfModules.RingedSite.ringSheaf ⊥ O).obj
+  letI : (SheafOfModules.pushforward.{w} φ).IsRightAdjoint :=
+    SheafOfModules.pushforward_isRightAdjoint_of_univLE φ
+  let comparison : E'.functor ⋙ SheafOfModules.pushforward.{w} φ ⋙ E.inverse ≅
+      PresheafOfModules.pushforward.{w} φ.hom := Iso.refl _
+  exact Functor.isRightAdjoint_of_iso comparison
 
 end restrictionHom
 
@@ -145,7 +157,8 @@ theorem restrictDGA_obj_toComplex (F : C ⥤ D) [RepresentablyFlat F]
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w})
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}] (A : DGA(O)) :
     (restrictedDGA F O A).toComplex =
-      (restrictionHom F O).modulePushforwardComplex.{w}.obj A.toComplex := sorry
+      (restrictionHom F O).modulePushforwardComplex.{w}.obj A.toComplex := by
+  rfl
 
 /-- The DGA pullback functor underlying the coefficient comparison for chaotic restriction. -/
 @[stacks 0GZE "pullback of the restricted coefficient DGA"]
@@ -176,14 +189,16 @@ theorem dgaCounit_source_eq (F : C ⥤ D) [RepresentablyFlat F]
           (JD := (⊥ : GrothendieckTopology C))
           (OC := O) (OD := restrictSheaf F O)
           (restrictionHom (C := C) (D := D) F O).modulePushforwardComplex.{w}) ⋙
-        restrictedPullbackDGA F O).obj A := sorry
+        restrictedPullbackDGA F O).obj A := by
+  rfl
 
 /-- The target of the chaotic-restriction DGA counit is the original coefficient DGA. -/
 @[stacks 0GZE "target of the restricted coefficient counit"]
 theorem dgaCounit_target_eq (F : C ⥤ D) [RepresentablyFlat F]
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w})
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}] (A : DGA(O)) :
-    (𝟭 DGA(O)).obj A = A := sorry
+    (𝟭 DGA(O)).obj A = A := by
+  rfl
 
 /-- The canonical map from the pullback of a restricted DGA to the original DGA. -/
 @[stacks 0GZE "restriction-pullback coefficient comparison"]
@@ -271,15 +286,25 @@ theorem restrictDGModule_obj_toComplex (F : C ⥤ D) [RepresentablyFlat F]
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
     (A : DGA(O)) (M : Mod(A, d)) :
     ((restrictDGModule F O A).obj M).toComplex =
-      (restrictionHom F O).modulePushforwardComplex.{w}.obj M.toComplex := sorry
+      (restrictionHom F O).modulePushforwardComplex.{w}.obj M.toComplex := by
+  rfl
 
-/-- DG module extension applies degreewise module pullback to the underlying complex. -/
+/-- The underlying complex of DG module extension includes balanced extension of scalars along
+the coefficient DGA counit after module pullback. -/
 @[simp]
 theorem extendDGModule_obj_toComplex (F : C ⥤ D) [RepresentablyFlat F]
     (O : Sheaf (⊥ : GrothendieckTopology D) CommRingCat.{w})
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
     (A : DGA(O)) (M : RestrictedDGModule F O A) :
     ((extendDGModule F O A).obj M).toComplex =
-      (restrictionHom F O).modulePullbackComplex.{w}.obj M.toComplex := sorry
+      (((restrictionHom F O).modulePullbackComplex.{w}.baseChangeRight
+        (restrictedDGA F O A).toMon
+        (SheafOfModules.RingedSite.DifferentialGradedAlgebra.mapHomToMon
+          (restrictionHom F O).modulePullbackComplex.{w} (dgaCounit F O A))).obj
+        (SheafOfModules.RingedSite.DifferentialGradedModule.toBimod
+          (𝒪 := restrictSheaf F O) M)).X := by
+  exact SheafOfModules.RingedSite.DifferentialGradedModule.baseChange_obj_toComplex
+    (C := C) (D := D) (OC := restrictSheaf F O) (OD := O)
+    (restrictionHom F O).modulePullbackComplex.{w} (dgaCounit F O A) M
 
 end RingedSite.Chaotic

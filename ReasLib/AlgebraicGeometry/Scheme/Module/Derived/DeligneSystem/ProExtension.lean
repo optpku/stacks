@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.Comparison
@@ -63,7 +57,7 @@ theorem restrictsTo_iff (S T : DeligneSystem j)
             ((Pro.homColimit.homEquiv S.tower T.tower f).app (T.tower.obj n)
               ((colimit.ι (T.tower.op ⋙ coyoneda) (op n)).app
                 (T.tower.obj n) (𝟙 (T.tower.obj n)))) ≫
-          (Iso.hom T.restrictionIso).app n = α := sorry
+          (Iso.hom T.restrictionIso).app n = α := Iff.rfl
 
 /-- Every morphism between the constant restricted values of two Deligne systems extends
 uniquely to a morphism between their pro-objects. -/

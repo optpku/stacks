@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialSet.OpenHypercovering.CohomologicalDescent
@@ -33,9 +27,10 @@ come from the inclusions among the indexed opens. -/
 #check @CategoryTheory.SimplicialObject.Augmented.degreeCohomology
 #check @CategoryTheory.SimplicialObject.Augmented.IsPageOne
 
-/- Cohomological descent for a specified total-cohomology construction is a reusable property,
-separate from the open-hypercovering existence theorem. -/
-#check @CategoryTheory.SimplicialObject.Augmented.IsCohomologicalDescent
+/- Abutments can be transported along degreewise target isomorphisms.  Defining cohomological
+descent requires total cohomology of the pulled-back sheaf and the augmentation-induced
+comparison map. -/
+#check @CategoryTheory.CohomologicalSpectralSequenceNat.AbutsTo.congr_target
 #check @CategoryTheory.CohomologicalSpectralSequenceNat.AbutsTo
 #check @CategoryTheory.SimplicialObject.Augmented.IsDescentSpectralSequence
 #check @CategoryTheory.SimplicialObject.Augmented.IsDescentSpectralSequence.pageOne

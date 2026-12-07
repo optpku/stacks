@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Flat
@@ -88,19 +82,24 @@ theorem isFlatOverAt_iff_relativeModule_isFlatAt
 /-- Compatibility form of `isFlatOverAt_iff_relativeModule_isFlatAt`. -/
 theorem flatOverAt_iff_relativeModule_isFlatAt
     (ℱ : X.Modules) (f : X ⟶ Y) (x : X) :
-    flatOverAt ℱ f x ↔ (relativeModule ℱ f).IsFlatAt x := sorry
+    flatOverAt ℱ f x ↔ (relativeModule ℱ f).IsFlatAt x :=
+  isFlatOverAt_iff_relativeModule_isFlatAt ℱ f x
 
 /-- Relative flatness is equivalent to flatness at every source point over the corresponding
 target local ring. -/
 @[stacks 08KT "stalkwise comparison"]
 theorem isFlatOver_iff_forall_isFlatOverAt
     (ℱ : X.Modules) (f : X ⟶ Y) :
-    IsFlatOver ℱ f ↔ ∀ x : X, IsFlatOverAt ℱ f x := sorry
+    IsFlatOver ℱ f ↔ ∀ x : X, IsFlatOverAt ℱ f x := by
+  change (relativeModule ℱ f).IsFlat ↔ ∀ x : X, IsFlatOverAt ℱ f x
+  rw [IsFlat.iff_forall_isFlatAt]
+  exact forall_congr' (fun x => (isFlatOverAt_iff_relativeModule_isFlatAt ℱ f x).symm)
 
 /-- Compatibility form of `isFlatOver_iff_forall_isFlatOverAt`. -/
 theorem flatOver_iff_forall_flatOverAt
     (ℱ : X.Modules) (f : X ⟶ Y) :
-    flatOver ℱ f ↔ ∀ x : X, flatOverAt ℱ f x := sorry
+    flatOver ℱ f ↔ ∀ x : X, flatOverAt ℱ f x :=
+  isFlatOver_iff_forall_isFlatOverAt ℱ f
 
 /-- The ringed-space relative-flatness predicate agrees with the generic opens-ringed-site
 predicate. -/
@@ -118,13 +117,15 @@ namespace IsFlatOver
 search. -/
 @[stacks 08KT "pointwise instance"]
 instance atPoint {ℱ : X.Modules} {f : X ⟶ Y} [IsFlatOver ℱ f]
-    (x : X) : IsFlatOverAt ℱ f x := sorry
+    (x : X) : IsFlatOverAt ℱ f x :=
+  (isFlatOver_iff_forall_isFlatOverAt ℱ f).mp inferInstance x
 
 /-- Pointwise relative flatness at every source point constructs global relative flatness. -/
 @[stacks 08KT "stalkwise constructor"]
 theorem of_forall_isFlatOverAt
     (ℱ : X.Modules) (f : X ⟶ Y)
-    (hℱ : ∀ x : X, IsFlatOverAt ℱ f x) : IsFlatOver ℱ f := sorry
+    (hℱ : ∀ x : X, IsFlatOverAt ℱ f x) : IsFlatOver ℱ f :=
+  (isFlatOver_iff_forall_isFlatOverAt ℱ f).mpr hℱ
 
 /-- Relative flatness on a ringed space implies relative flatness on its opens ringed site. -/
 @[stacks 08KT "opens-ringed-site instance"]
@@ -132,7 +133,8 @@ theorem ringedSite
     (ℱ : X.Modules) (f : X ⟶ Y) [IsFlatOver ℱ f] :
     RingedSite.IsFlatOver.{u, u, u, u, u} ℱ
       (RingedSpace.opensRingedSiteHom (X := X) (Y := Y) f)
-      (h_adj := RingedSpace.opensRingedSiteHom.commRingPushforward_isRightAdjoint f) := sorry
+      (h_adj := RingedSpace.opensRingedSiteHom.commRingPushforward_isRightAdjoint f) :=
+  (isFlatOver_iff_ringedSite ℱ f).mp inferInstance
 
 end IsFlatOver
 
@@ -157,13 +159,15 @@ theorem pullbackTensorExact
 @[stacks 0GMU "ringed-space finite-limit instance"]
 noncomputable instance pullbackTensorPreservesFiniteLimits
     (f : X ⟶ Y) (ℱ : X.Modules) [IsFlatOver ℱ f] :
-    CategoryTheory.Limits.PreservesFiniteLimits (pullbackTensor f ℱ) := sorry
+    CategoryTheory.Limits.PreservesFiniteLimits (pullbackTensor f ℱ) :=
+  (pullbackTensorExact f ℱ).1
 
 /-- A relatively flat pullback-tensor functor preserves finite colimits. -/
 @[stacks 0GMU "ringed-space finite-colimit instance"]
 noncomputable instance pullbackTensorPreservesFiniteColimits
     (f : X ⟶ Y) (ℱ : X.Modules) [IsFlatOver ℱ f] :
-    CategoryTheory.Limits.PreservesFiniteColimits (pullbackTensor f ℱ) := sorry
+    CategoryTheory.Limits.PreservesFiniteColimits (pullbackTensor f ℱ) :=
+  (pullbackTensorExact f ℱ).2
 
 /-- Pullback followed by tensoring with a relatively flat module, bundled as an exact
 functor. -/
@@ -181,7 +185,9 @@ an exact functor. -/
 theorem pullback_tensor_exact_of_flatOver
     (f : X ⟶ Y) (ℱ : X.Modules) (hℱ : flatOver ℱ f) :
     CategoryTheory.exactFunctor Y.Modules X.Modules
-      (pullbackTensor f ℱ) := sorry
+      (pullbackTensor f ℱ) := by
+  letI : IsFlatOver ℱ f := hℱ
+  exact IsFlatOver.pullbackTensorExact f ℱ
 
 
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.ProjectionFormula.KFlatModel
@@ -55,7 +49,7 @@ theorem postcomposeRightTensor_toFunctor {A : Type (u + 1)} [Category.{u} A] [Ab
     (X : Scheme.{u}) (K : RingedSpace.ModuleDerived X.toRingedSpace)
     (D : DeltaFunctor A (RingedSpace.ModuleDerived X.toRingedSpace)) :
     (postcomposeRightTensor X K D).toFunctor =
-      D.toFunctor ⋙ DerivedTensor.Right.functor K := sorry
+      D.toFunctor ⋙ DerivedTensor.Right.functor K := rfl
 
 /-- The complex `K = Rfₙ(E ⊗ᴸ Q(G))` occurring in the projection formula. -/
 noncomputable def kernel {X S : Scheme.{u}} (f : X ⟶ S)
@@ -71,7 +65,7 @@ theorem kernel_def {X S : Scheme.{u}} (f : X ⟶ S)
     (G : CochainComplex X.Modules ℤ) :
     kernel f E G =
       (RingedSpace.moduleDerivedPushforward f.toShHom).obj
-        (DerivedTensor.Right.obj E (DerivedCategory.Q.obj G)) := sorry
+        (DerivedTensor.Right.obj E (DerivedCategory.Q.obj G)) := rfl
 
 /-- The ordinary complex `G• ⊗ f^*F`, functorial in the coefficient module `F`. -/
 noncomputable def coefficientComplexFunctor {X S : Scheme.{u}} (f : X ⟶ S)
@@ -91,7 +85,7 @@ noncomputable def coefficientComplex {X S : Scheme.{u}} (f : X ⟶ S)
 /-- Evaluation of the coefficient-complex functor gives `coefficientComplex`. -/
 theorem coefficientComplexFunctor_obj {X S : Scheme.{u}} (f : X ⟶ S)
     (G : CochainComplex X.Modules ℤ) (F : S.Modules) :
-    (coefficientComplexFunctor f G).obj F = coefficientComplex f G F := sorry
+    (coefficientComplexFunctor f G).obj F = coefficientComplex f G F := rfl
 
 /-- Relative flatness of the terms of `G` makes the coefficient-complex functor exact. -/
 theorem coefficientComplexFunctor_exact {X S : Scheme.{u}} (f : X ⟶ S)
@@ -112,7 +106,7 @@ coefficient-complex functor. -/
 theorem coefficientComplexExactFunctor_obj {X S : Scheme.{u}} (f : X ⟶ S)
     (G : CochainComplex X.Modules ℤ)
     [∀ n : ℤ, SheafOfModules.IsFlatOver (G.X n) f.toShHom] :
-    (coefficientComplexExactFunctor f G).obj = coefficientComplexFunctor f G := sorry
+    (coefficientComplexExactFunctor f G).obj = coefficientComplexFunctor f G := rfl
 
 /-- The canonical comparison from derived pullback of a degree-zero coefficient module to the
 localized ordinary pullback complex. -/
@@ -176,7 +170,7 @@ theorem coefficientComparison_eq_withBifunctor {X S : Scheme.{u}} (f : X ⟶ S)
     (G : CochainComplex X.Modules ℤ) (F : S.Modules)
     [h : DerivedTensor.Bifunctor.Has
       (C := RingedSpace.Modules X.toRingedSpace)] :
-    coefficientComparison f G F = coefficientComparisonWithBifunctor f G F := sorry
+    coefficientComparison f G F = coefficientComparisonWithBifunctor f G F := rfl
 
 /-- Additive global sections on the opens ringed sites commute canonically with direct image. -/
 noncomputable def ringedSiteGlobalSectionsPushforwardIso {X S : Scheme.{u}} (f : X ⟶ S) :
@@ -188,22 +182,18 @@ noncomputable def ringedSiteGlobalSectionsPushforwardIso {X S : Scheme.{u}} (f :
   hom := RingedSite.Hom.ModuleSections.pushforwardNat
     (RingedSpace.opensRingedSiteHom f.toShHom)
   inv :=
-    { app := fun M ↦
-        let hS := congrArg
-          (fun H ↦ H.obj ((RingedSite.Hom.modulePushforward
-            (RingedSpace.opensRingedSiteHom f.toShHom)).obj M))
-          (RingedSite.Hom.moduleGlobalSectionsForget_eq
-            (RingedSpace.opensRingedSite S.toRingedSpace))
-        let hX := congrArg (fun H ↦ H.obj M)
-          (RingedSite.Hom.moduleGlobalSectionsForget_eq
-            (RingedSpace.opensRingedSite X.toRingedSpace))
-        eqToHom hS.symm ≫
-          (forget₂ (ModuleCat (RingedSite.Hom.globalSectionsRing
-            (RingedSpace.opensRingedSite S.toRingedSpace))) AddCommGrpCat.{u}).map
-            ((RingedSite.Hom.ModuleSections.moduleGlobalSectionsPushforwardNatIso
-              (RingedSpace.opensRingedSiteHom f.toShHom)).inv.app M) ≫
-          eqToHom hX
-      naturality := sorry }
+    Functor.whiskerLeft
+        (RingedSite.Hom.modulePushforward
+          (RingedSpace.opensRingedSiteHom f.toShHom))
+        (RingedSite.Hom.ModuleSections.globalSectionsForgetIso
+          (RingedSpace.opensRingedSite S.toRingedSpace)).inv ≫
+      Functor.whiskerRight
+        (RingedSite.Hom.ModuleSections.moduleGlobalSectionsPushforwardNatIso
+          (RingedSpace.opensRingedSiteHom f.toShHom)).inv
+        (forget₂ (ModuleCat (RingedSite.Hom.globalSectionsRing
+          (RingedSpace.opensRingedSite S.toRingedSpace))) AddCommGrpCat.{u}) ≫
+      (RingedSite.Hom.ModuleSections.globalSectionsForgetIso
+        (RingedSpace.opensRingedSite X.toRingedSpace)).hom
   hom_inv_id := sorry
   inv_hom_id := sorry
 
@@ -424,7 +414,7 @@ theorem pushforwardToAbelianComparison_eq_withDerived
           CochainComplex X.Modules ℤ ⥤ RingedSpace.ModuleDerived X.toRingedSpace).IsLocalization
             (HomologicalComplex.quasiIso X.Modules (up ℤ))))] :
     pushforwardToAbelianComparison f =
-      pushforwardToAbelianComparisonWithDerived f := sorry
+      pushforwardToAbelianComparisonWithDerived f := rfl
 
 /-- The source delta functor, using the symmetric presentation
 `F ↦ RΓ(S, F[0] ⊗ᴸ K)` of `F ↦ RΓ(S, K ⊗ᴸ F[0])`. -/
@@ -449,7 +439,7 @@ theorem source_obj {X S : Scheme.{u}}
     (source f E G).obj F =
       (RingedSpace.Module.Derived.GlobalSections.toAbelian S.toRingedSpace).obj
         (DerivedTensor.Right.obj
-          ((DerivedCategory.singleFunctor S.Modules 0).obj F) (kernel f E G)) := sorry
+          ((DerivedCategory.singleFunctor S.Modules 0).obj F) (kernel f E G)) := rfl
 
 /-- The target delta functor, using the symmetric presentation
 `F ↦ RΓ(X, Q(G• ⊗ f^*F) ⊗ᴸ E)` of
@@ -479,7 +469,7 @@ theorem target_obj {X S : Scheme.{u}}
     (target f E G).obj F =
       (RingedSpace.Module.Derived.GlobalSections.toAbelian X.toRingedSpace).obj
         (DerivedTensor.Right.obj
-          (DerivedCategory.Q.obj (coefficientComplex f G F)) E) := sorry
+          (DerivedCategory.Q.obj (coefficientComplex f G F)) E) := rfl
 
 /-- The component at `F` of the projection-formula comparison computed using selected
 functorial K-flat resolutions. The two fixed-right derived tensors are transported to the
@@ -670,7 +660,7 @@ theorem comparisonWithResolutions_app {X S : Scheme.{u}} (f : X ⟶ S)
       (RingedSpace.Modules S.toRingedSpace))
     (F : S.Modules) :
     (comparisonWithResolutions f E G P_X P_S).app.app F =
-      comparisonAppWithResolutions f E G P_X P_S F := sorry
+      comparisonAppWithResolutions f E G P_X P_S F := rfl
 
 /-- The canonical boundary-compatible comparison from the source delta functor to the target
 delta functor, computed using the explicit ambient K-flat tensor models. -/
@@ -843,7 +833,7 @@ theorem comparison_app {X S : Scheme.{u}} (f : X ⟶ S)
       (RingedSpace.opensRingedSiteHom f.toShHom)]
     [Functor.Monoidal (RingedSpace.modulePullbackDerived f.toShHom)]
     (F : S.Modules) :
-    (comparison f E G).app.app F = comparisonApp f E G F := sorry
+    (comparison f E G).app.app F = comparisonApp f E G F := rfl
 
 /-- The canonical comparison components are natural in the coefficient module. -/
 theorem comparisonApp_naturality {X S : Scheme.{u}} (f : X ⟶ S)
@@ -871,7 +861,8 @@ theorem comparisonApp_naturality {X S : Scheme.{u}} (f : X ⟶ S)
     [Functor.Monoidal (RingedSpace.modulePullbackDerived f.toShHom)]
     {F F' : S.Modules} (φ : F ⟶ F') :
     (source f E G).map φ ≫ comparisonApp f E G F' =
-      comparisonApp f E G F ≫ (target f E G).map φ := sorry
+      comparisonApp f E G F ≫ (target f E G).map φ := by
+  exact (comparison f E G).app.naturality φ
 
 /-- The canonical comparison components commute with connecting morphisms. -/
 theorem comparisonApp_boundary {X S : Scheme.{u}} (f : X ⟶ S)
@@ -900,7 +891,8 @@ theorem comparisonApp_boundary {X S : Scheme.{u}} (f : X ⟶ S)
     {T : ShortComplex S.Modules} (hT : T.ShortExact) :
     CommSq (comparisonApp f E G T.X₃)
       ((source f E G).δ hT) ((target f E G).δ hT)
-      ((comparisonApp f E G T.X₁)⟦(1 : ℤ)⟧') := sorry
+      ((comparisonApp f E G T.X₁)⟦(1 : ℤ)⟧') := by
+  exact (comparison f E G).comm hT
 
 /-- The degree-`i` map induced by a boundary-compatible comparison of the source and target
 delta functors. -/
@@ -918,7 +910,7 @@ theorem cohomologyMap_def {S : Scheme.{u}}
     {D₁ D₂ : DeltaFunctor S.Modules (DerivedCategory AddCommGrpCat.{u})}
     (c : D₁ ⟶ D₂) (F : S.Modules) (i : ℤ) :
     cohomologyMap c F i =
-      (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (c.app.app F) := sorry
+      (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (c.app.app F) := rfl
 
 /-- The cohomology comparison is natural in the coefficient module. -/
 theorem cohomologyMap_naturality {S : Scheme.{u}}
@@ -930,7 +922,15 @@ theorem cohomologyMap_naturality {S : Scheme.{u}}
         (D₁.map φ))
       (cohomologyMap c F i) (cohomologyMap c F' i)
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map
-        (D₂.map φ)) := sorry
+        (D₂.map φ)) := by
+  refine CommSq.mk ?_
+  change (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (D₁.map φ) ≫
+      (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (c.app.app F') =
+    (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (c.app.app F) ≫
+      (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (D₂.map φ)
+  rw [← (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map_comp,
+    ← (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map_comp,
+    c.app.naturality φ]
 
 /-- The boundary morphism from degree `i` on the third object to degree `i + 1` on the first. -/
 noncomputable def boundaryMap {S : Scheme.{u}} (D : DeltaFunctor S.Modules
@@ -949,7 +949,7 @@ theorem boundaryMap_def {S : Scheme.{u}} (D : DeltaFunctor S.Modules
     boundaryMap D hT i =
       (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map (D.δ hT) ≫
         ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} 0).shiftIso
-          (1 : ℤ) i (i + 1) (add_comm 1 i)).hom.app (D.obj T.X₁) := sorry
+          (1 : ℤ) i (i + 1) (add_comm 1 i)).hom.app (D.obj T.X₁) := rfl
 
 /-- A comparison of the source and target delta functors commutes with the connecting maps
 from degree `i` to degree `i + 1`. -/
@@ -961,7 +961,33 @@ theorem cohomologyMap_boundary
     CommSq (cohomologyMap c T.X₃ i)
       (boundaryMap D₁ hT i)
       (boundaryMap D₂ hT i)
-      (cohomologyMap c T.X₁ (i + 1)) := sorry
+      (cohomologyMap c T.X₁ (i + 1)) := by
+  refine CommSq.mk ?_
+  let H := DerivedCategory.homologyFunctor AddCommGrpCat.{u} i
+  let H' := DerivedCategory.homologyFunctor AddCommGrpCat.{u} (i + 1)
+  let e₁ :=
+    ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} 0).shiftIso
+      (1 : ℤ) i (i + 1) (add_comm 1 i)).hom.app (D₁.obj T.X₁)
+  let e₂ :=
+    ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} 0).shiftIso
+      (1 : ℤ) i (i + 1) (add_comm 1 i)).hom.app (D₂.obj T.X₁)
+  have hshift :
+      H.map ((c.app.app T.X₁)⟦(1 : ℤ)⟧') ≫ e₂ = e₁ ≫ H'.map (c.app.app T.X₁) := by
+    simpa only [H, H', e₁, e₂, DerivedCategory.shift_homologyFunctor] using
+      (Functor.shiftIso_hom_naturality
+        (F := DerivedCategory.homologyFunctor AddCommGrpCat.{u} 0)
+        1 i (i + 1) (add_comm 1 i) (c.app.app T.X₁))
+  change H.map (c.app.app T.X₃) ≫ (H.map (D₂.δ hT) ≫ e₂) =
+    (H.map (D₁.δ hT) ≫ e₁) ≫ H'.map (c.app.app T.X₁)
+  calc
+    H.map (c.app.app T.X₃) ≫ (H.map (D₂.δ hT) ≫ e₂) =
+        H.map (c.app.app T.X₃ ≫ D₂.δ hT) ≫ e₂ := by simp
+    _ = H.map (D₁.δ hT ≫ (c.app.app T.X₁)⟦(1 : ℤ)⟧') ≫ e₂ := by
+      rw [(c.comm hT).w]
+    _ = H.map (D₁.δ hT) ≫ (H.map ((c.app.app T.X₁)⟦(1 : ℤ)⟧') ≫ e₂) := by simp
+    _ = H.map (D₁.δ hT) ≫ (e₁ ≫ H'.map (c.app.app T.X₁)) := by
+      exact congrArg (fun q => H.map (D₁.δ hT) ≫ q) hshift
+    _ = (H.map (D₁.δ hT) ≫ e₁) ≫ H'.map (c.app.app T.X₁) := by simp
 
 /-- Under the standard finiteness, perfectness, flatness, and proper-support hypotheses, the
 canonical boundary-compatible projection-formula comparison induces an isomorphism on every

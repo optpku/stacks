@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
@@ -82,7 +76,7 @@ structure CanonicalRelativeProjComparison
         (sectionRestrict h).gradedAddHom d x
   /-- The equipped relative projective spectrum obtained from the affine models. -/
   realization : Scheme.RelativeProjRealization algebra algebraQuasicoherent
-    sectionRing homogeneousCarrier sectionGrading model model_spec twistPresentation
+    sectionRing homogeneousCarrier sectionGrading model model_spec
     sectionRestrict sectionRestrict_spec
   /-- The compatible global presentation of the relative twists. -/
   presentation : Scheme.RelativeProjTwist.Presentation algebra sectionRing homogeneousCarrier
@@ -167,7 +161,7 @@ def ofSectionMap
               ((model U' d).symm x)) =
           (sectionRestrict h).gradedAddHom d x)
     (realization : Scheme.RelativeProjRealization algebra algebraQuasicoherent
-      sectionRing homogeneousCarrier sectionGrading model model_spec twistPresentation
+      sectionRing homogeneousCarrier sectionGrading model model_spec
       sectionRestrict sectionRestrict_spec)
     (presentation : Scheme.RelativeProjTwist.Presentation algebra sectionRing
       homogeneousCarrier sectionGrading twistPresentation
@@ -271,7 +265,7 @@ def comparison (P : CanonicalRelativeProjComparison f L) :
       P.sectionRing P.homogeneousCarrier P.sectionRingComm
       P.homogeneousCarrierSetLike P.homogeneousCarrierAddSubgroup
       P.sectionGrading P.sectionGradingRing P.model P.model_spec
-      P.twistPresentation P.sectionRestrict P.sectionRestrict_spec P.realization :=
+      P.sectionRestrict P.sectionRestrict_spec P.realization :=
   P.comparisonMap
 
 /-- The canonical comparison commutes with the structural morphisms to the base. -/
@@ -281,7 +275,7 @@ theorem overBase (P : CanonicalRelativeProjComparison f L) :
         P.sectionRing P.homogeneousCarrier P.sectionRingComm
         P.homogeneousCarrierSetLike P.homogeneousCarrierAddSubgroup
         P.sectionGrading P.sectionGradingRing P.model P.model_spec
-        P.twistPresentation P.sectionRestrict P.sectionRestrict_spec P.realization = f := sorry
+        P.sectionRestrict P.sectionRestrict_spec P.realization = f := sorry
 
 /-- The canonical relative projective comparison has dense image. -/
 theorem isDominant (P : CanonicalRelativeProjComparison f L) :

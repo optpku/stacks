@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Point.ClosureIntegral
@@ -14,6 +8,10 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Transfer
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChowGroup.Quotient
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CycleGroup.ClosedPushforward
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CycleGroup.WeilDivisor
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ResidueField.Morphism.Monomorphism
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ResidueField.Degree
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite.Immersion
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # First Chern intersection from point-closure divisors
@@ -54,6 +52,26 @@ variable {S : Scheme.{u}} {B X : AlgebraicSpace S}
 variable (f : X ⟶ B) [QuasiSeparated f] [LocallyOfFiniteType f]
 variable (δ : Points B → ℤ) [IsDimensionFunction δ]
 variable (L : X.Modules.{u}) [isInvertibleObject L]
+
+/-- A monomorphism of decent algebraic spaces has residue degree one. -/
+theorem residueDegree_eq_one_of_mono {Y Z : AlgebraicSpace S}
+    [IsDecent Y] [IsDecent Z] (i : Y ⟶ Z) [Mono i] (y : Points Y) :
+    residueDegree i y = 1 := by
+  letI := (residueFieldMap i y).hom.toAlgebra
+  exact Module.finrank_of_bijective_algebraMap
+    (ConcreteCategory.bijective_of_isIso (residueFieldMap i y))
+
+omit [UniversallyCatenary B] [IsQuasiSeparated B] [IsDimensionFunction δ] in
+/-- A closed immersion preserves the relative dimension of every point. -/
+theorem closedImmersion_relativeDimensionFunction {Y Z : AlgebraicSpace S}
+    (pY : Y ⟶ B) [LocallyOfFiniteType pY]
+    (pZ : Z ⟶ B) [LocallyOfFiniteType pZ]
+    (i : Y ⟶ Z) [IsClosedImmersion i] (hi : i ≫ pZ = pY)
+    (y : Points Y) :
+    relativeDimensionFunction pY δ y = relativeDimensionFunction pZ δ (Points.map i y) := by
+  subst pY
+  change δ (Points.map (i ≫ pZ) y) + (residueFieldTrdegAt (i ≫ pZ) y : ℤ) = _
+  rw [Points.map_comp, residueFieldTrdegAt.comp_eq_of_locallyQuasiFinite]
 
 /-- A closed subspace of the source of a good morphism is quasi-separated. -/
 private theorem closure_quasiSeparatedSpace (f : X ⟶ B) [QuasiSeparated f]

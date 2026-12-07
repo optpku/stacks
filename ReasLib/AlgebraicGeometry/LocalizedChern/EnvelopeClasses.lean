@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.LocalizedChern.DerivedEnvelopeCaps
+public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Derived.EnvelopeDescent
 public import ReasLib.AlgebraicGeometry.LocalizedChern.BaseChange
 public import ReasLib.AlgebraicGeometry.LocalizedChern.Mixed
 public import ReasLib.AlgebraicGeometry.BivariantClass.Cutoff.Completion
@@ -55,7 +49,7 @@ variable (square : IsPullback a.left j.left i g.left)
 include rankBound square in
 /-- The pullback of an envelope model satisfies the original strict rank bound
 away from the inverse-image closed center. -/
-theorem model_rankBound (m : EnvelopeCaps.Model E V g) :
+theorem model_rankBound (m : ChernClass.Derived.EnvelopeCaps.Model E V g) :
     Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
       (restrictAway (pullback.snd j.left m.map.left)
         ((RingedSpace.modulePullbackDerived (m.map ≫ g).left.toShHom).obj E)) 0 p :=
@@ -64,7 +58,7 @@ theorem model_rankBound (m : EnvelopeCaps.Model E V g) :
 /-- The additive sum of localized model cap operations followed by proper
 pushforward from their inverse-image centers. -/
 def beforeDescent (k : ℤ) :
-    (⨁ m : EnvelopeCaps.Model E V g, EnvelopeCaps.ModelChow δ E g k m) →+
+    (⨁ m : ChernClass.Derived.EnvelopeCaps.Model E V g, ChernClass.Derived.EnvelopeCaps.ModelChow δ E g k m) →+
       RelativeChow δ W (k - (p : ℤ)) := by
   classical
   exact DirectSum.toAddMonoid fun m => by
@@ -97,15 +91,15 @@ include defined in
 /-- The sum of model cap operations annihilates the kernel of the sum of envelope
 pushforwards. -/
 theorem beforeDescent_kills_kernel (k : ℤ) :
-    (EnvelopeCaps.coverMap δ E g k).ker ≤
+    (ChernClass.Derived.EnvelopeCaps.coverMap δ E g k).ker ≤
       (beforeDescent i classes E perfect p rankBound g j a square k).ker := sorry
 
 /-- The localized cap operation descended through the envelope pushforward map
 using its explicit cycle-lifting right inverse. -/
 def capAt (k : ℤ) : RelativeChow δ V k →+ RelativeChow δ W (k - (p : ℤ)) :=
-  (EnvelopeCaps.coverMap δ E g k).liftOfRightInverse
-    (EnvelopeCaps.coverPreimage δ E g defined k)
-    (EnvelopeCaps.coverPreimage_rightInverse δ E g defined k)
+  (ChernClass.Derived.EnvelopeCaps.coverMap δ E g k).liftOfRightInverse
+    (ChernClass.Derived.EnvelopeCaps.coverPreimage δ E g defined k)
+    (ChernClass.Derived.EnvelopeCaps.coverPreimage_rightInverse δ E g defined k)
     ⟨beforeDescent i classes E perfect p rankBound g j a square k,
       beforeDescent_kills_kernel i classes E perfect defined p rankBound g j a square k⟩
 
@@ -149,9 +143,9 @@ theorem chernClass_spec
     (j : W ⟶ V) [IsClosedImmersion j.left]
     (a : W ⟶ Over.mk (i ≫ X.hom))
     (square : IsPullback a.left j.left i g.left) (k : ℤ)
-    (z : ⨁ m : EnvelopeCaps.Model E V g, EnvelopeCaps.ModelChow δ E g k m) :
+    (z : ⨁ m : ChernClass.Derived.EnvelopeCaps.Model E V g, ChernClass.Derived.EnvelopeCaps.ModelChow δ E g k m) :
     (chernClass i classes E perfect defined p rankBound).cap a j g square k
-        (EnvelopeCaps.coverMap δ E g k z) =
+        (ChernClass.Derived.EnvelopeCaps.coverMap δ E g k z) =
       beforeDescent i classes E perfect p rankBound g j a square k z :=
   AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _
 

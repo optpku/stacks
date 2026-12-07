@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CompactSupport.CanonicalSource
@@ -16,6 +10,8 @@ open scoped DerivedCategory.CohomologyIn
 
 universe u
 
+attribute [local instance] RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+
 /- Lemma 48.33.1: canonical compact-support duality over a field, normalized
 by the structure sheaf under upper shriek. The actual horizontal isomorphism
 is functorial in the bounded coherent complex and preserves the weak dual
@@ -27,10 +23,8 @@ and compact-support inverse-limit topologies. -/
   [HomotopyTensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [TensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [IsLocalization (dualityCompactification U).obj.right.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [HomotopyTensorDescends U.obj.left.toRingedSpace] →
   [TensorDescends U.obj.left.toRingedSpace] → [IsLocalization U.obj.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived U.obj.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has
     (C := RingedSpace.Modules (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has (C := (dualityCompactification U).obj.right.left.Modules)] →
@@ -50,10 +44,8 @@ and compact-support inverse-limit topologies. -/
   [HomotopyTensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [TensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [IsLocalization (dualityCompactification U).obj.right.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [HomotopyTensorDescends U.obj.left.toRingedSpace] →
   [TensorDescends U.obj.left.toRingedSpace] → [IsLocalization U.obj.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived U.obj.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has
     (C := RingedSpace.Modules (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has (C := (dualityCompactification U).obj.right.left.Modules)] →
@@ -75,10 +67,8 @@ and compact-support inverse-limit topologies. -/
   [HomotopyTensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [TensorDescends (dualityCompactification U).obj.right.left.toRingedSpace] →
   [IsLocalization (dualityCompactification U).obj.right.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [HomotopyTensorDescends U.obj.left.toRingedSpace] →
   [TensorDescends U.obj.left.toRingedSpace] → [IsLocalization U.obj.left.toRingedSpace] →
-  [MonoidalClosed (RingedSpace.ModuleDerived U.obj.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has
     (C := RingedSpace.Modules (dualityCompactification U).obj.right.left.toRingedSpace)] →
   [DerivedCategory.DerivedTensor.Bifunctor.Has (C := (dualityCompactification U).obj.right.left.Modules)] →

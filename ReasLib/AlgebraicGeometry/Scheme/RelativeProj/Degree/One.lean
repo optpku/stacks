@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.DegreeOpen
@@ -46,7 +40,6 @@ theorem exists_isRepresentedBy_of_generatedByDegreeOne
     (hModel : ∀ U : S.affineOpens,
       AffineOpenSectionProj.IsAffineOpenSectionModel
         (sectionGrading U) 𝒜 U (model U))
-    (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
     (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
       (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
     (sectionRestrict_spec :
@@ -56,7 +49,7 @@ theorem exists_isRepresentedBy_of_generatedByDegreeOne
             ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom)
               ((model U' d).symm x)) =
           (sectionRestrict h).gradedAddHom d x)
-    (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+    (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
       sectionRestrict sectionRestrict_spec)
     (F₁ : Scheme.RelativeProjDegreeFunctor S 𝒜 1)
     (hF₁ : F₁.IsAssociatedToQuadruples)

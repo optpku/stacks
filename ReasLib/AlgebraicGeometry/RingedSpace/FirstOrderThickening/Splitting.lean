@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening
@@ -78,16 +72,70 @@ def kernelPushforwardHom {X X' : RingedSpace.{u}} {i : X ⟶ X'} [IsFirstOrderTh
       eqToHom (congrArg (fun f : X ⟶ X ↦ (f _*).obj (idealModule i)) hπ) ≫
         idPushforwardHom (idealModule i)
 
-/-- The comparison `π_* Ker(i^♯) ⟶ ℐ` is an isomorphism. -/
-instance instIsIso_kernelPushforwardHom {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+/-- The retraction supplies the inverse on underlying spaces, without choosing one. -/
+def splittingBaseIso {X X' : RingedSpace.{u}} {i : X ⟶ X'}
     [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
-    IsIso (kernelPushforwardHom π hπ) := sorry
+    X.carrier ≅ X'.carrier where
+  hom := i.hom.base
+  inv := π.hom.base
+  hom_inv_id := congrArg (fun f : X ⟶ X => f.hom.base) hπ
+  inv_hom_id := by
+    apply (cancel_epi i.hom.base).1
+    have h : i.hom.base ≫ π.hom.base = 𝟙 _ :=
+      congrArg (fun f : X ⟶ X => f.hom.base) hπ
+    rw [← Category.assoc, h, Category.id_comp, Category.comp_id]
+
+/-- Transport a kernel section along the identity `π ≫ i` on underlying spaces. -/
+def kernelRetractionAdditive {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
+    (kernelIdealSheaf i).val.presheaf ⟶
+      ((i _*).obj ((π _*).obj (kernelIdealSheaf i))).val.presheaf :=
+  (TopCat.Presheaf.pushforwardEq (splittingBaseIso π hπ).inv_hom_id
+    (kernelIdealSheaf i).val.presheaf).inv
+
+/-- The two scalar actions agree on the kernel: their difference belongs to the
+square-zero ideal. -/
+theorem kernelRetractionAdditive_smul {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X)
+    (U : (Opens X')ᵒᵖ) (r : X'.ringCatSheaf.obj.obj U)
+    (m : (kernelIdealSheaf i).val.obj U) :
+    (kernelRetractionAdditive π hπ).app U (r • m) =
+      r • ((kernelRetractionAdditive π hπ).app U m :
+        ((i _*).obj ((π _*).obj (kernelIdealSheaf i))).val.obj U) := sorry
+
+/-- The inverse kernel comparison, transposed from the identity on kernel sections.
+Only the linearity proof uses square-zero; no invertibility assertion supplies data. -/
+def kernelPushforwardInv {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
+    idealModule i ⟶ (π _*).obj (kernelIdealSheaf i) :=
+  ((pullbackPushforwardAdjunction i).homEquiv _ _).symm
+    ⟨PresheafOfModules.homMk (kernelRetractionAdditive π hπ)
+      (kernelRetractionAdditive_smul π hπ)⟩
+
+/-- The explicit kernel comparisons compose to the identity. -/
+theorem kernelPushforwardHom_inv_id {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
+    kernelPushforwardHom π hπ ≫ kernelPushforwardInv π hπ = 𝟙 _ := sorry
+
+/-- The explicit inverse kernel comparison is a left inverse. -/
+theorem kernelPushforwardInv_hom_id {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
+    kernelPushforwardInv π hπ ≫ kernelPushforwardHom π hπ = 𝟙 _ := sorry
 
 /-- Canonical isomorphism `π_* Ker(i^♯) ≅ ℐ`. -/
 def kernelPushforwardIso {X X' : RingedSpace.{u}} {i : X ⟶ X'} [IsFirstOrderThickening i]
     (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
-    (π _*).obj (kernelIdealSheaf i) ≅ idealModule i :=
-  asIso (kernelPushforwardHom π hπ)
+    (π _*).obj (kernelIdealSheaf i) ≅ idealModule i where
+  hom := kernelPushforwardHom π hπ
+  inv := kernelPushforwardInv π hπ
+  hom_inv_id := kernelPushforwardHom_inv_id π hπ
+  inv_hom_id := kernelPushforwardInv_hom_id π hπ
+
+/-- The comparison is invertible by the explicit inverse above. -/
+instance instIsIso_kernelPushforwardHom {X X' : RingedSpace.{u}} {i : X ⟶ X'}
+    [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) :
+    IsIso (kernelPushforwardHom π hπ) :=
+  (kernelPushforwardIso π hπ).isIso_hom
 
 /-- The difference `s - π^♯(i^♯ s)` lies in the sectionwise kernel of `i^♯`. -/
 theorem splittingHomSnd_mem {X X' : RingedSpace.{u}} {i : X ⟶ X'}
@@ -179,12 +227,62 @@ def splittingInvApply {X X' : RingedSpace.{u}} {i : X ⟶ X'} [IsFirstOrderThick
 /-- The inverse splitting map preserves zero. -/
 theorem splittingInvApply_zero {X X' : RingedSpace.{u}} {i : X ⟶ X'}
     [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) (U : (Opens X)ᵒᵖ) :
-    splittingInvApply π hπ U 0 = 0 := sorry
+    splittingInvApply π hπ U 0 = 0 := by
+  dsimp [splittingInvApply]
+  change (commRingSheafPushforwardMap π).hom.app U 0 +
+      pushforwardSheafApp π U
+        (KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+          ((kernelPushforwardIso π hπ).inv.val.app U 0)) = 0
+  have hf : (commRingSheafPushforwardMap π).hom.app U 0 = 0 :=
+    (commRingSheafPushforwardMap π).hom.app U |>.hom.map_zero
+  rw [hf]
+  change 0 + pushforwardSheafApp π U
+      (KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+        ((kernelPushforwardIso π hπ).inv.val.app U 0)) = 0
+  have hg : ((kernelPushforwardIso π hπ).inv.val.app U) 0 = 0 :=
+    ((kernelPushforwardIso π hπ).inv.val.app U).hom.map_zero
+  dsimp [pushforwardSheafApp]
+  have hι : KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+      (0 : (kernelIdealSheaf i).val.obj (preimageOp π U)) = 0 := by
+    change ((KernelIdeal.ι (commRingSheafPushforwardMap i)).val.app (preimageOp π U)).hom 0 = 0
+    exact ((KernelIdeal.ι (commRingSheafPushforwardMap i)).val.app (preimageOp π U)).hom.map_zero
+  calc
+    0 + KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+          (((kernelPushforwardIso π hπ).inv.val.app U) 0) =
+        0 + KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U) 0 :=
+      congrArg (fun z ↦ 0 + KernelIdeal.ιApp (commRingSheafPushforwardMap i)
+        (preimageOp π U) z) hg
+    _ = 0 := by rw [hι]; simp
 
 /-- The inverse splitting map preserves one. -/
 theorem splittingInvApply_one {X X' : RingedSpace.{u}} {i : X ⟶ X'}
     [IsFirstOrderThickening i] (π : X' ⟶ X) (hπ : i ≫ π = 𝟙 X) (U : (Opens X)ᵒᵖ) :
-    splittingInvApply π hπ U 1 = 1 := sorry
+    splittingInvApply π hπ U 1 = 1 := by
+  dsimp [splittingInvApply]
+  change (commRingSheafPushforwardMap π).hom.app U 1 +
+      pushforwardSheafApp π U
+        (KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+          ((kernelPushforwardIso π hπ).inv.val.app U 0)) = 1
+  have hf : (commRingSheafPushforwardMap π).hom.app U 1 = 1 :=
+    (commRingSheafPushforwardMap π).hom.app U |>.hom.map_one
+  rw [hf]
+  change 1 + pushforwardSheafApp π U
+      (KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+        ((kernelPushforwardIso π hπ).inv.val.app U 0)) = 1
+  have hg : ((kernelPushforwardIso π hπ).inv.val.app U) 0 = 0 :=
+    ((kernelPushforwardIso π hπ).inv.val.app U).hom.map_zero
+  dsimp [pushforwardSheafApp]
+  have hι : KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+      (0 : (kernelIdealSheaf i).val.obj (preimageOp π U)) = 0 := by
+    change ((KernelIdeal.ι (commRingSheafPushforwardMap i)).val.app (preimageOp π U)).hom 0 = 0
+    exact ((KernelIdeal.ι (commRingSheafPushforwardMap i)).val.app (preimageOp π U)).hom.map_zero
+  calc
+    1 + KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U)
+          (((kernelPushforwardIso π hπ).inv.val.app U) 0) =
+        1 + KernelIdeal.ιApp (commRingSheafPushforwardMap i) (preimageOp π U) 0 :=
+      congrArg (fun z ↦ 1 + KernelIdeal.ιApp (commRingSheafPushforwardMap i)
+        (preimageOp π U) z) hg
+    _ = 1 := by rw [hι]; simp
 
 /-- The inverse splitting map preserves addition. -/
 theorem splittingInvApply_add {X X' : RingedSpace.{u}} {i : X ⟶ X'}

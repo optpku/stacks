@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
@@ -33,32 +27,32 @@ variable (S : Scheme.{u}) (τ : StandardTopology)
 /-- The zero module sheaf is adequate. -/
 theorem instContainsZero :
     ObjectProperty.ContainsZero
-      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- Adequate module sheaves are closed under kernels in the ambient module category. -/
 theorem instIsClosedUnderKernels :
     ObjectProperty.IsClosedUnderKernels
-      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- Adequate module sheaves are closed under cokernels in the ambient module category. -/
 theorem instIsClosedUnderCokernels :
     ObjectProperty.IsClosedUnderCokernels
-      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- Adequate module sheaves are closed under finite products in the ambient module category. -/
 theorem instIsClosedUnderFiniteProducts :
     ObjectProperty.IsClosedUnderFiniteProducts
-      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- Adequate module sheaves on a big site form an abelian category. -/
 noncomputable def instAbelian :
     Abelian
-      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) where
+      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) where
   toPreadditive := inferInstance
   toIsNormalMonoCategory := sorry
   toIsNormalEpiCategory := sorry
@@ -69,30 +63,30 @@ noncomputable def instAbelian :
 /-- The inclusion of adequate module sheaves into all module sheaves is exact. -/
 theorem inclusionExact :
     exactFunctor
-      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ))
+      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled))
       (RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S))
       (ObjectProperty.ι
-        (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-          (@affineEvaluationUnderlying S τ))) := sorry
+        (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+          (SheafOfModules.affineEvaluationBundled))) := sorry
 
 /-- Adequacy is closed under short exact extensions. -/
 theorem instIsClosedUnderExtensions :
     ObjectProperty.IsClosedUnderExtensions
-      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- The category of adequate module sheaves has all small colimits. -/
 theorem instHasColimits :
     HasColimits
-      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ)) := sorry
+      (@SheafOfModules.Adeq S τ ModuleValuedFunctor.tensorExtensionFunctor
+        (SheafOfModules.affineEvaluationBundled)) := sorry
 
 /-- The inclusion of adequate module sheaves preserves all small colimits. -/
 theorem inclusionPreservesColimits :
     PreservesColimits
       (ObjectProperty.ι
-        (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-          (@affineEvaluationUnderlying S τ))) := sorry
+        (@SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+          (SheafOfModules.affineEvaluationBundled))) := sorry
 
 end SheafOfModules.Adeq

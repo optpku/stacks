@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Derived.ClosedImmersion
@@ -45,7 +39,9 @@ restricted inverse image, naturally identified below with derived sections with 
     closedModel.functor ≅ etaleDerivedDirectImage i)
 
 #check (AlgebraicGeometry.AlgebraicSpace.closedImmersion_etaleSupported_quasiInverse i :
-  (etaleDerivedDirectImage.toSupported i).inv ≅ etaleDerivedSupported.inverseImage i)
+  (closedImmersion_etaleSupportedEquivalence i).inverse ≅ etaleDerivedSupported.inverseImage i)
+
+#check closedImmersion_etaleSupportedEquivalence i
 
 #check (AlgebraicGeometry.AlgebraicSpace.closedImmersion_etaleSupported_quasiInverse_sections i :
   etaleDerivedSupported.inverseImage i ≅

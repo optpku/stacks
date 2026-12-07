@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Lax
@@ -72,7 +66,8 @@ def liftMap₂ (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
 theorem liftMap₂_id (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax))
     {d e : D} (f : d ⟶ e) :
-    liftMap₂ P Q α (𝟙 f) = 𝟙 (liftMap P Q α f) := sorry
+    liftMap₂ P Q α (𝟙 f) = 𝟙 (liftMap P Q α f) := by
+  exact Hom₂.ext (P.map₂_id f) (Q.map₂_id f)
 /- Proof strategy: apply comma `2`-morphism extensionality and use `P.map₂_id` and `Q.map₂_id`
 on the endpoint components. -/
 
@@ -81,7 +76,8 @@ theorem liftMap₂_comp (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax))
     {d e : D} {f g h : d ⟶ e} (η : f ⟶ g) (θ : g ⟶ h) :
     liftMap₂ P Q α (η ≫ θ) =
-      liftMap₂ P Q α η ≫ liftMap₂ P Q α θ := sorry
+      liftMap₂ P Q α η ≫ liftMap₂ P Q α θ := by
+  exact Hom₂.ext (P.map₂_comp η θ) (Q.map₂_comp η θ)
 /- Proof strategy: apply comma `2`-morphism extensionality; the two endpoint equations are
 `P.map₂_comp` and `Q.map₂_comp`. -/
 
@@ -101,6 +97,7 @@ private def liftPrelax (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
   map₂_id := liftMap₂_id P Q α
   map₂_comp := liftMap₂_comp P Q α
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility needed to lift the two identity comparisons into the comma
 hom-category. -/
 private theorem liftMapId_w (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
@@ -108,7 +105,21 @@ private theorem liftMapId_w (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (F.map₂ (P.mapId d).hom ▷ α.app d) ≫
         ((𝟙 (liftObj P Q α d)) : liftObj P Q α d ⟶ liftObj P Q α d).cell =
       α.naturality (𝟙 d) ≫
-        (α.app d ◁ G.map₂ (Q.mapId d).hom) := sorry
+        (α.app d ◁ G.map₂ (Q.mapId d).hom) := by
+  apply (cancel_epi (((P.comp F).mapId d).inv ▷ α.app d)).1
+  apply (cancel_mono (α.app d ◁ (G.map₂Iso (Q.mapId d)).inv)).1
+  have h := α.naturality_id d
+  dsimp [Pseudofunctor.toLax] at h
+  simp only [← Category.assoc]
+  rw [h]
+  simp only [id_cell, Pseudofunctor.comp, liftObj, liftMap,
+    comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  dsimp only [PrelaxFunctor.comp, PrelaxFunctorStruct.comp, Prefunctor.comp,
+    ColaxComma.left, ColaxComma.right, ColaxComma.hom, Hom.left, Hom.right, Hom.cell]
+  simp [-comp_whiskerRight, -whiskerLeft_comp,
+    ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc]
+  simp only [F.map₂_inv_hom_assoc, Iso.inv_hom_id, Category.id_comp,
+    id_whiskerRight]
 /- Proof strategy: normalize the canonical comma identity cell and rewrite with `α.naturality_id`; cancel the
 remaining factors using the identity coherences of `P`, `Q`, `F`, and `G`. -/
 
@@ -118,6 +129,7 @@ private def liftMapId (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (liftPrelax P Q α).map (𝟙 d) ≅ 𝟙 (liftObj P Q α d) :=
   isoMk (P.mapId d) (Q.mapId d) (liftMapId_w P Q α d)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility needed to lift the two composition comparisons into the
 comma hom-category. -/
 private theorem liftMapComp_w (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
@@ -126,7 +138,21 @@ private theorem liftMapComp_w (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (F.map₂ (P.mapComp f g).hom ▷ α.app k) ≫
         ((liftMap P Q α f) ≫ liftMap P Q α g).cell =
       α.naturality (f ≫ g) ≫
-        (α.app d ◁ G.map₂ (Q.mapComp f g).hom) := sorry
+        (α.app d ◁ G.map₂ (Q.mapComp f g).hom) := by
+  apply (cancel_epi (((P.comp F).mapComp f g).inv ▷ α.app k)).1
+  apply (cancel_mono (α.app d ◁ (G.map₂Iso (Q.mapComp f g)).inv)).1
+  have h := α.naturality_comp f g
+  dsimp [Pseudofunctor.toLax] at h
+  simp only [← Category.assoc]
+  rw [h]
+  simp only [comp_cell, Pseudofunctor.comp, liftObj, liftMap,
+    comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  dsimp only [PrelaxFunctor.comp, PrelaxFunctorStruct.comp, Prefunctor.comp,
+    ColaxComma.left, ColaxComma.right, ColaxComma.hom, Hom.left, Hom.right, Hom.cell]
+  simp [-comp_whiskerRight, -whiskerLeft_comp,
+    ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc]
+  simp only [F.map₂_inv_hom_assoc, Iso.inv_hom_id, Category.id_comp,
+    id_whiskerRight]
 /- Proof strategy: normalize the canonical comma composite cell, use `α.naturality_comp` for the central pasting, and rewrite
 the boundary with the composition coherences of `P`, `Q`, `F`, and `G`. -/
 
@@ -145,7 +171,9 @@ private theorem liftMap₂_whiskerLeft (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (liftPrelax P Q α).map₂ (f ◁ η) =
       (liftMapComp P Q α f g).hom ≫
         (liftPrelax P Q α).map f ◁ (liftPrelax P Q α).map₂ η ≫
-          (liftMapComp P Q α f h).inv := sorry
+          (liftMapComp P Q α f h).inv := by
+  exact Hom₂.ext (P.map₂_whisker_left f η)
+    (Q.map₂_whisker_left f η)
 /- Proof strategy: apply comma `2`-morphism extensionality; the endpoint equations are the
 left-whiskering coherence axioms of `P` and `Q`. -/
 
@@ -156,7 +184,9 @@ private theorem liftMap₂_whiskerRight (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (liftPrelax P Q α).map₂ (η ▷ h) =
       (liftMapComp P Q α f h).hom ≫
         (liftPrelax P Q α).map₂ η ▷ (liftPrelax P Q α).map h ≫
-          (liftMapComp P Q α g h).inv := sorry
+          (liftMapComp P Q α g h).inv := by
+  exact Hom₂.ext (P.map₂_whisker_right η h)
+    (Q.map₂_whisker_right η h)
 /- Proof strategy: apply comma `2`-morphism extensionality; use the right-whiskering coherence
 axioms of `P` and `Q` on the endpoint components. -/
 
@@ -170,7 +200,9 @@ private theorem liftMap₂_associator (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
           (α_ ((liftPrelax P Q α).map f) ((liftPrelax P Q α).map g)
             ((liftPrelax P Q α).map h)).hom ≫
             (liftPrelax P Q α).map f ◁ (liftMapComp P Q α g h).inv ≫
-              (liftMapComp P Q α f (g ≫ h)).inv := sorry
+              (liftMapComp P Q α f (g ≫ h)).inv := by
+  exact Hom₂.ext (P.map₂_associator f g h)
+    (Q.map₂_associator f g h)
 /- Proof strategy: apply comma `2`-morphism extensionality; the two endpoint equations are
 precisely the associator coherence axioms of `P` and `Q`. -/
 
@@ -181,7 +213,9 @@ private theorem liftMap₂_leftUnitor (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (liftPrelax P Q α).map₂ (λ_ f).hom =
       (liftMapComp P Q α (𝟙 d) f).hom ≫
         (liftMapId P Q α d).hom ▷ (liftPrelax P Q α).map f ≫
-          (λ_ ((liftPrelax P Q α).map f)).hom := sorry
+          (λ_ ((liftPrelax P Q α).map f)).hom := by
+  exact Hom₂.ext (P.map₂_left_unitor f)
+    (Q.map₂_left_unitor f)
 /- Proof strategy: apply comma `2`-morphism extensionality; reduce the endpoints to the left-unitor
 coherence axioms of `P` and `Q`. -/
 
@@ -192,7 +226,9 @@ private theorem liftMap₂_rightUnitor (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (liftPrelax P Q α).map₂ (ρ_ f).hom =
       (liftMapComp P Q α f (𝟙 e)).hom ≫
         (liftPrelax P Q α).map f ◁ (liftMapId P Q α e).hom ≫
-          (ρ_ ((liftPrelax P Q α).map f)).hom := sorry
+          (ρ_ ((liftPrelax P Q α).map f)).hom := by
+  exact Hom₂.ext (P.map₂_right_unitor f)
+    (Q.map₂_right_unitor f)
 /- Proof strategy: apply comma `2`-morphism extensionality; reduce the endpoints to the
 right-unitor coherence axioms of `P` and `Q`. -/
 
@@ -216,7 +252,7 @@ def lift (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
 @[simp]
 theorem lift_obj (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax)) (d : D) :
-    (lift P Q α).obj d = liftObj P Q α d := sorry
+    (lift P Q α).obj d = liftObj P Q α d := rfl
 /- Proof strategy: unfold lift and project the object field of its private prelax core. -/
 
 /-- The canonical comma lift maps a 1-morphism by the explicit lifted comma morphism. -/
@@ -224,7 +260,7 @@ theorem lift_obj (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
 theorem lift_map (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax))
     {d e : D} (f : d ⟶ e) :
-    (lift P Q α).map f = liftMap P Q α f := sorry
+    (lift P Q α).map f = liftMap P Q α f := rfl
 /- Proof strategy: unfold lift and project the map field of its private prelax core. -/
 
 /-- The canonical comma lift maps a 2-morphism by the explicit lifted comma 2-morphism. -/
@@ -232,20 +268,26 @@ theorem lift_map (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
 theorem lift_map₂ (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax))
     {d e : D} {f g : d ⟶ e} (η : f ⟶ g) :
-    (lift P Q α).map₂ η = liftMap₂ P Q α η := sorry
+    (lift P Q α).map₂ η = liftMap₂ P Q α η := rfl
 /- Proof strategy: unfold lift and project the 2-morphism map of its private prelax core. -/
 
 /-- The left projection of the canonical comma factorization recovers `P`. -/
 theorem lift_fst (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax)) :
-    (lift P Q α).comp (fst F G) = P := sorry
+    (lift P Q α).comp (fst F G) = P := by
+  cases P
+  dsimp only [lift, Pseudofunctor.comp, fst]
+  congr 1 <;> (funext; apply Iso.ext; exact Category.comp_id _)
 /- Proof strategy: use pseudofunctor extensionality; object, map, and `2`-map projections of `lift`
 are definitionally the corresponding fields of `P`. -/
 
 /-- The right projection of the canonical comma factorization recovers `Q`. -/
 theorem lift_snd (P : D ⥤ᵖ A) (Q : D ⥤ᵖ B)
     (α : Lax.OplaxTrans ((P.comp F).toLax) ((Q.comp G).toLax)) :
-    (lift P Q α).comp (snd F G) = Q := sorry
+    (lift P Q α).comp (snd F G) = Q := by
+  cases Q
+  dsimp only [lift, Pseudofunctor.comp, snd]
+  congr 1 <;> (funext; apply Iso.ext; exact Category.comp_id _)
 /- Proof strategy: use pseudofunctor extensionality; the right endpoint projections of `lift` are
 definitionally the object, map, and `2`-map data of `Q`. -/
 

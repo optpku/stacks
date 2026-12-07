@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Cartesian.Pseudofunctor.Computations.Action
@@ -35,7 +29,8 @@ the total transformation of the explicit action. -/
 theorem pseudofunctor.map₂.toNatTrans {F G : X ⟶ Y} (tau : F ⟶ G) :
     FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau) =
       FiberedCategoryOver.toNatTrans
-        (FiberedCategoryOver.Inertia.map₂ tau) := sorry
+        (FiberedCategoryOver.Inertia.map₂ tau) := by
+  rfl
 
 /-- A component of packaged fibred inertia is the explicit neutral inertia
 component. -/
@@ -44,7 +39,8 @@ theorem pseudofunctor.map₂.app {F G : X ⟶ Y} (tau : F ⟶ G)
     (A : (FiberedCategoryOver.inertia X).total) :
     (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A =
       BasedCategory.Inertia.map₂.component
-        (FiberedCategoryOver.toBasedNatTrans tau) A := sorry
+        (FiberedCategoryOver.toBasedNatTrans tau) A := by
+  rfl
 
 /-- Every packaged fibred-inertia component is vertical over the identity on
 the base object. -/
@@ -52,7 +48,9 @@ theorem pseudofunctor.map₂.app.isHomLift {F G : X ⟶ Y} (tau : F ⟶ G)
     (A : (FiberedCategoryOver.inertia X).total) :
     (FiberedCategoryOver.inertia Y).p.IsHomLift
       (𝟙 ((FiberedCategoryOver.inertia X).p.obj A))
-      ((FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A) := sorry
+      ((FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A) := by
+  exact BasedCategory.Inertia.map₂.component.isHomLift
+    (FiberedCategoryOver.toBasedNatTrans tau) A
 
 /-- The arrow underlying a packaged fibred-inertia component is the original
 total-category component. -/
@@ -61,7 +59,8 @@ theorem pseudofunctor.map₂.app.underlying {F G : X ⟶ Y} (tau : F ⟶ G)
     (A : (FiberedCategoryOver.inertia X).total) :
     RelativeInertia.hom
         ((FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A) =
-      (FiberedCategoryOver.toNatTrans tau).app A.obj := sorry
+      (FiberedCategoryOver.toNatTrans tau).app A.obj := by
+  rfl
 
 /-- Packaged fibred-inertia components are natural in total-category arrows. -/
 @[reassoc]
@@ -70,7 +69,8 @@ theorem pseudofunctor.map₂.naturality {F G : X ⟶ Y} (tau : F ⟶ G)
     (FiberedCategoryOver.toFunctor ((pseudofunctor C).map F)).map phi ≫
         (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app B =
       (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A ≫
-        (FiberedCategoryOver.toFunctor ((pseudofunctor C).map G)).map phi := sorry
+        (FiberedCategoryOver.toFunctor ((pseudofunctor C).map G)).map phi := by
+  exact (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).naturality phi
 
 /-- Two packaged fibred-inertia `2`-cells agree when all total-category
 components agree. -/
@@ -78,7 +78,10 @@ theorem pseudofunctor.map₂.ext {F G : X ⟶ Y} {tau sigma : F ⟶ G}
     (h : ∀ A : (FiberedCategoryOver.inertia X).total,
       (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ tau)).app A =
         (FiberedCategoryOver.toNatTrans ((pseudofunctor C).map₂ sigma)).app A) :
-    (pseudofunctor C).map₂ tau = (pseudofunctor C).map₂ sigma := sorry
+    (pseudofunctor C).map₂ tau = (pseudofunctor C).map₂ sigma := by
+  apply ObjectProperty.hom_ext
+  apply BasedNatTrans.ext
+  exact NatTrans.ext (funext h)
 
 /-- The packaged local hom action has the same total natural transformation
 as the explicit inertia action. -/
@@ -86,7 +89,8 @@ as the explicit inertia action. -/
 theorem pseudofunctor.mapFunctor.map.toNatTrans {F G : X ⟶ Y} (tau : F ⟶ G) :
     FiberedCategoryOver.toNatTrans
         ((pseudofunctor C).mapFunctor X Y |>.map tau) =
-      FiberedCategoryOver.toNatTrans (FiberedCategoryOver.Inertia.map₂ tau) := sorry
+      FiberedCategoryOver.toNatTrans (FiberedCategoryOver.Inertia.map₂ tau) := by
+  rfl
 
 /-- Evaluating the packaged local hom action gives the explicit neutral
 inertia component. -/
@@ -96,7 +100,8 @@ theorem pseudofunctor.mapFunctor.map.app {F G : X ⟶ Y} (tau : F ⟶ G)
     (FiberedCategoryOver.toNatTrans
       ((pseudofunctor C).mapFunctor X Y |>.map tau)).app A =
         BasedCategory.Inertia.map₂.component
-          (FiberedCategoryOver.toBasedNatTrans tau) A := sorry
+          (FiberedCategoryOver.toBasedNatTrans tau) A := by
+  rfl
 
 /-- Every ordinary local-hom component is vertical over the identity on its base object. -/
 theorem pseudofunctor.mapFunctor.map.app.isHomLift
@@ -105,7 +110,8 @@ theorem pseudofunctor.mapFunctor.map.app.isHomLift
     (FiberedCategoryOver.inertia Y).p.IsHomLift
       (𝟙 ((FiberedCategoryOver.inertia X).p.obj A))
       ((FiberedCategoryOver.toNatTrans
-        ((pseudofunctor C).mapFunctor X Y |>.map tau)).app A) := sorry
+        ((pseudofunctor C).mapFunctor X Y |>.map tau)).app A) := by
+  exact pseudofunctor.map₂.app.isHomLift tau A
 
 /-- The arrow underlying an ordinary local-hom component is the original component. -/
 @[simp]
@@ -115,7 +121,8 @@ theorem pseudofunctor.mapFunctor.map.app.underlying
     RelativeInertia.hom
         ((FiberedCategoryOver.toNatTrans
           ((pseudofunctor C).mapFunctor X Y |>.map tau)).app A) =
-      (FiberedCategoryOver.toNatTrans tau).app A.obj := sorry
+      (FiberedCategoryOver.toNatTrans tau).app A.obj := by
+  rfl
 
 /-- Ordinary local-hom components are natural in total-category arrows. -/
 @[reassoc]
@@ -129,7 +136,9 @@ theorem pseudofunctor.mapFunctor.map.naturality
       (FiberedCategoryOver.toNatTrans
         ((pseudofunctor C).mapFunctor X Y |>.map tau)).app A ≫
         (FiberedCategoryOver.toFunctor
-          ((pseudofunctor C).mapFunctor X Y |>.obj G)).map phi := sorry
+          ((pseudofunctor C).mapFunctor X Y |>.obj G)).map phi := by
+  exact (FiberedCategoryOver.toNatTrans
+    ((pseudofunctor C).mapFunctor X Y |>.map tau)).naturality phi
 
 /-- Ordinary local-hom `2`-cells agree when all total-category components agree. -/
 theorem pseudofunctor.mapFunctor.map.ext
@@ -140,7 +149,8 @@ theorem pseudofunctor.mapFunctor.map.ext
         (FiberedCategoryOver.toNatTrans
           ((pseudofunctor C).mapFunctor X Y |>.map sigma)).app A) :
     ((pseudofunctor C).mapFunctor X Y).map tau =
-      ((pseudofunctor C).mapFunctor X Y).map sigma := sorry
+      ((pseudofunctor C).mapFunctor X Y).map sigma := by
+  exact pseudofunctor.map₂.ext h
 
 end FiberedCategoryOver.Inertia
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.ULift
@@ -38,7 +32,7 @@ scheme. -/
 theorem commStructurePresheaf_obj {S : Scheme.{u}} {X : AlgebraicSpace S}
     (U : smallEtaleSite X) :
     (commStructurePresheaf X).obj (op U) = CommRingCat.of Γ(U.left.left, ⊤) :=
-  sorry
+  rfl
 
 /-- Forgetting commutativity of `commStructurePresheaf X` recovers `structurePresheaf X`. -/
 theorem structurePresheaf_eq_forget_comm {S : Scheme.{u}} (X : AlgebraicSpace S) :
@@ -48,8 +42,9 @@ theorem structurePresheaf_eq_forget_comm {S : Scheme.{u}} (X : AlgebraicSpace S)
 /-- The commutative global-sections presheaf on the small étale site of an algebraic space is a
 sheaf. -/
 theorem commStructurePresheaf_isSheaf {S : Scheme.{u}} (X : AlgebraicSpace S) :
-    Presheaf.IsSheaf (smallEtaleTopology X) (commStructurePresheaf X) :=
-  sorry
+    Presheaf.IsSheaf (smallEtaleTopology X) (commStructurePresheaf X) := by
+  exact Presheaf.isSheaf_of_isSheaf_comp (smallEtaleTopology X)
+    (commStructurePresheaf X) (forget₂ CommRingCat RingCat) (structurePresheaf_isSheaf X)
 
 /-- The structure sheaf `𝒪_X` as a sheaf of commutative rings on the small étale site. -/
 def commStructureSheaf {S : Scheme.{u}} (X : AlgebraicSpace S) :
@@ -96,20 +91,20 @@ instance smallEtaleTopology_hasSheafCompose_addCommGrp_succ {S : Scheme.{u}}
     (X : AlgebraicSpace S) :
     (smallEtaleTopology X).HasSheafCompose
       (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) :=
-  sorry
+  by infer_instance
 
 /-- Abelian-group-valued weak sheafification exists in universe `u + 1` on the small étale
 topology of an algebraic space. -/
 instance smallEtaleTopology_hasWeakSheafify_addCommGrp_succ {S : Scheme.{u}}
     (X : AlgebraicSpace S) :
     HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1} :=
-  sorry
+  by infer_instance
 
 /-- On the small étale topology of an algebraic space, sheafification equivalences in universe
 `u + 1` are the locally bijective morphisms. -/
 instance smallEtaleTopology_wEqualsLocallyBijective_succ {S : Scheme.{u}}
     (X : AlgebraicSpace S) :
     (smallEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u + 1} :=
-  sorry
+  by infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.Displayed
@@ -27,7 +21,7 @@ keeps boundedness and finiteness in the source type and leaves only enough injec
 source-side existence hypothesis.
 -/
 
-open CategoryTheory CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+open CategoryTheory CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 /- Lemma 13.26.14 (`015W`): the filtered right-derived spectral sequence. -/
 @[stacks 015W] #check @existsSpectralSequence
@@ -109,7 +103,6 @@ open CategoryTheory CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSe
 #check @Realization.Map.ofResolution_associationMap
 #check @Realization.Map.ofResolution_filteredMap
 #check @Realization.Map.ofResolution_sequenceMap
-#check @Realization.Map.nonemptyOfResolution
 #check @Realization.Map.ext
 #check @Realization.Map.pageOne_hom
 #check @Realization.Map.target_hom
@@ -196,7 +189,9 @@ open CategoryTheory CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSe
 #check @underlyingMap_id
 #check @underlyingMap_comp
 
-/- Independence of choices from the first page onward. -/
-#check @Realization.existsIsoFromOne
+/- Independence of choices from the first page onward: lift a resolution map between
+canonical-resolution realizations, then apply the comparison theorem over the identity. -/
+#check @Realization.Map.nonemptyOfResolution
+#check @Realization.Map.isIsoFromOne
 #check @CategoryTheory.FilteredComplex.Association.Hom.isIsoFrom
 #check @CategoryTheory.FilteredComplex.Association.Hom.existsIso

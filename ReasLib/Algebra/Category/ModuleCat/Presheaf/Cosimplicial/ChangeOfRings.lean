@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.ChangeOfRings
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.SameSiteTensorExtension
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Cosimplicial
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Homotopy.Equiv
 public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction
@@ -54,61 +50,62 @@ noncomputable def extensionStructureMap (f : A ⟶ B) (M : Module A)
     (ModuleCat.extendScalars ((underlyingMap f).app X).hom).obj (M.obj X) ⟶
       (ModuleCat.restrictScalars ((commRingPresheaf B).map g).hom).obj
         ((ModuleCat.extendScalars ((underlyingMap f).app Y).hom).obj (M.obj Y)) :=
-  let extendedTarget :=
-    (ModuleCat.extendScalars ((underlyingMap f).app Y).hom).obj (M.obj Y)
-  let target :=
-    (ModuleCat.restrictScalars ((commRingPresheaf B).map g).hom).obj extendedTarget
-  let generator : M.obj X ⟶
-      (ModuleCat.restrictScalars ((underlyingMap f).app X).hom).obj target :=
-    M.map g ≫
-      (ModuleCat.restrictScalars ((commRingPresheaf A).map g).hom).map
-        ((ModuleCat.extendRestrictScalarsAdj
-          ((underlyingMap f).app Y).hom).unit.app (M.obj Y)) ≫
-      (ModuleCat.restrictScalarsComp'App
-        ((commRingPresheaf A).map g).hom ((underlyingMap f).app Y).hom
-        (((underlyingMap f).app Y).hom.comp ((commRingPresheaf A).map g).hom)
-        rfl extendedTarget).inv ≫
-      (eqToIso (congrArg
-        (fun h : (commRingPresheaf A).obj X →+* (commRingPresheaf B).obj Y ↦
-          (ModuleCat.restrictScalars h).obj extendedTarget)
-        (underlyingMap_naturality f g))).hom ≫
-      (ModuleCat.restrictScalarsComp'App
-        ((underlyingMap f).app X).hom ((commRingPresheaf B).map g).hom
-        (((commRingPresheaf B).map g).hom.comp ((underlyingMap f).app X).hom)
-        rfl extendedTarget).hom
-  ((ModuleCat.extendRestrictScalarsAdj ((underlyingMap f).app X).hom).homEquiv _ _).symm
-    generator
+  PresheafOfModules.SameSiteTensorExtension.restriction (underlyingMap f) M g
 
 /-- Degreewise scalar extension of one module over a cosimplicial algebra. -/
-noncomputable def extensionObj (f : A ⟶ B) (M : Module A) : Module B where
-  obj X := (ModuleCat.extendScalars ((underlyingMap f).app X).hom).obj (M.obj X)
-  map g := extensionStructureMap f M g
-  map_id := sorry
-  map_comp := sorry
+noncomputable def extensionObj (f : A ⟶ B) (M : Module A) : Module B :=
+  PresheafOfModules.SameSiteTensorExtension.obj (underlyingMap f) M
 
 /-- Evaluation of `extensionObj` is ordinary scalar extension in the chosen degree. -/
 theorem extensionObj_obj (f : A ⟶ B) (M : Module A) (X : (SimplexCategoryᵒᵖ)ᵒᵖ) :
     (extensionObj f M).obj X =
-      (ModuleCat.extendScalars ((underlyingMap f).app X).hom).obj (M.obj X) := sorry
+      (ModuleCat.extendScalars ((underlyingMap f).app X).hom).obj (M.obj X) :=
+  rfl
 
 /-- Degreewise scalar extension of a morphism of modules over a cosimplicial algebra. -/
 noncomputable def extensionHom (f : A ⟶ B) {M N : Module A} (α : M ⟶ N) :
-    extensionObj f M ⟶ extensionObj f N where
-  app X := (ModuleCat.extendScalars ((underlyingMap f).app X).hom).map (α.app X)
-  naturality := sorry
+    extensionObj f M ⟶ extensionObj f N :=
+  PresheafOfModules.SameSiteTensorExtension.map (underlyingMap f) α
 
 /-- The component of `extensionHom` is ordinary scalar extension. -/
 theorem extensionHom_app (f : A ⟶ B) {M N : Module A} (α : M ⟶ N)
     (X : (SimplexCategoryᵒᵖ)ᵒᵖ) :
     PresheafOfModules.Hom.app (extensionHom f α) X =
-      (ModuleCat.extendScalars ((underlyingMap f).app X).hom).map (α.app X) := sorry
+      (ModuleCat.extendScalars ((underlyingMap f).app X).hom).map (α.app X) :=
+  rfl
 
 /-- Degreewise extension of scalars along a morphism of cosimplicial commutative algebras. -/
-noncomputable def extension (f : A ⟶ B) : Module A ⥤ Module B where
-  obj := extensionObj f
-  map := extensionHom f
-  map_id := sorry
-  map_comp := sorry
+noncomputable def extension (f : A ⟶ B) : Module A ⥤ Module B :=
+  PresheafOfModules.SameSiteTensorExtension.functor (underlyingMap f)
+
+/-- The public functor retains the degreewise object interface. -/
+theorem extension_obj (f : A ⟶ B) (M : Module A) :
+    (extension f).obj M = extensionObj f M :=
+  rfl
+
+/-- The public functor retains the degreewise morphism interface. -/
+theorem extension_map (f : A ⟶ B) {M N : Module A} (α : M ⟶ N) :
+    (extension f).map α = extensionHom f α :=
+  rfl
+
+/-- The coefficient morphism on the underlying ring presheaves. -/
+abbrev coefficients (f : A ⟶ B) :
+    ringPresheaf (commRingPresheaf A) ⟶ ringPresheaf (commRingPresheaf B) :=
+  PresheafOfModules.SameSiteTensorExtension.ringMap (underlyingMap f)
+
+/-- The degreewise tensor/restriction adjunction, specialized from the same-site owner. -/
+noncomputable def extensionRestrictionAdjunction (f : A ⟶ B) :
+    extension f ⊣ PresheafOfModules.restrictScalars (coefficients f) :=
+  PresheafOfModules.SameSiteTensorExtension.adjunction (underlyingMap f)
+
+/-- Degreewise tensor extension and abstract pullback extension are canonically isomorphic.
+The right-adjoint instance is needed only to name the abstract extension functor. -/
+noncomputable def sharedComparison (f : A ⟶ B)
+    [(PresheafOfModules.pushforward.{u}
+      (PresheafOfModules.ChangeOfRings.homOverId (coefficients f))).IsRightAdjoint] :
+    extension f ≅ PresheafOfModules.ChangeOfRings.extension (coefficients f) :=
+  (extensionRestrictionAdjunction f).leftAdjointUniq
+    (PresheafOfModules.ChangeOfRings.extensionRestrictionAdjunction (coefficients f))
 
 /-- The comparison after scalar extension, via composition of scalar extensions and
 the original module's base-change map. -/

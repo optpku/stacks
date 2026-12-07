@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -39,7 +33,7 @@ theorem exactInPositiveDegrees_iff_rankMinorIdeal_depth
     C.ExactInPositiveDegrees ↔
       ∀ i : Fin e,
         (LinearMap.exteriorRank (C.diffAt i) : ℤ) = C.alternatingRank i ∧
-          (i.1 + 1 : WithTop ℕ) ≤ (I(C.diffAt i)).depth R := sorry
+          (i.1 + 1 : WithTop ℕ) ≤ (I(C.diffAt i)).regularSequenceDepth R := sorry
 
 /-- Proposition 10.102.9: the source regular-sequence form of the Buchsbaum--Eisenbud criterion.
 The depth formulation is `exactInPositiveDegrees_iff_rankMinorIdeal_depth`. -/

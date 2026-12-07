@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Binomial
@@ -37,14 +31,17 @@ noncomputable def virtualRank {X : Scheme.{u}}
 theorem virtualRank_apply {X : Scheme.{u}}
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hPerfect : RingedSpace.ModuleDerived.IsPerfect E) (x : X) :
-    virtualRank E hPerfect x = Scheme.ModuleDerived.fiberEulerChar E x := sorry
+    virtualRank E hPerfect x = Scheme.ModuleDerived.fiberEulerChar E x := rfl
 
 /-- Isomorphic perfect derived modules have the same locally constant virtual rank. -/
 theorem virtualRank_eq_of_iso {X : Scheme.{u}}
     {E F : RingedSpace.ModuleDerived X.toRingedSpace} (e : E ≅ F)
     (hEPerfect : RingedSpace.ModuleDerived.IsPerfect E)
     (hFPerfect : RingedSpace.ModuleDerived.IsPerfect F) :
-    virtualRank E hEPerfect = virtualRank F hFPerfect := sorry
+    virtualRank E hEPerfect = virtualRank F hFPerfect := by
+  apply LocallyConstant.ext
+  intro x
+  exact congrFun (Scheme.ModuleDerived.fiberEulerChar_eq_of_iso e) x
 
 /-- The clopen locus on which a perfect derived module has virtual rank `z`. -/
 noncomputable def rankClopen {X : Scheme.{u}}
@@ -57,20 +54,27 @@ noncomputable def rankClopen {X : Scheme.{u}}
 theorem mem_rankClopen {X : Scheme.{u}}
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hPerfect : RingedSpace.ModuleDerived.IsPerfect E) (z : ℤ) (x : X) :
-    x ∈ rankClopen E hPerfect z ↔ virtualRank E hPerfect x = z := sorry
+    x ∈ rankClopen E hPerfect z ↔ virtualRank E hPerfect x = z := Iff.rfl
 
 /-- The virtual-rank loci cover the underlying scheme. -/
 theorem rankClopen_iSup {X : Scheme.{u}}
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hPerfect : RingedSpace.ModuleDerived.IsPerfect E) :
-    iSup (fun z : ℤ ↦ (rankClopen E hPerfect z).toOpens) = ⊤ := sorry
+    iSup (fun z : ℤ ↦ (rankClopen E hPerfect z).toOpens) = ⊤ := by
+  apply le_antisymm le_top
+  intro x _
+  exact Opens.mem_iSup.mpr ⟨virtualRank E hPerfect x, rfl⟩
 
 /-- Distinct virtual-rank loci are disjoint. -/
 theorem rankClopen_pairwiseDisjoint {X : Scheme.{u}}
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hPerfect : RingedSpace.ModuleDerived.IsPerfect E) :
     Pairwise (fun z w : ℤ ↦
-      Disjoint (rankClopen E hPerfect z : Set X) (rankClopen E hPerfect w : Set X)) := sorry
+      Disjoint (rankClopen E hPerfect z : Set X) (rankClopen E hPerfect w : Set X)) := by
+  intro z w hzw
+  apply Set.disjoint_left.mpr
+  intro x hxz hxw
+  exact hzw (hxz.symm.trans hxw)
 
 /-- Each virtual-rank open is preserved by the identity morphism of `Over.mk π`. -/
 theorem rankClopen_le_identity_preimage
@@ -79,7 +83,9 @@ theorem rankClopen_le_identity_preimage
     (hPerfect : RingedSpace.ModuleDerived.IsPerfect E) (z : ℤ) :
     (rankClopen E hPerfect z).toOpens ≤
       (𝟙 (Over.mk π) : Over.mk π ⟶ Over.mk π).left ⁻¹ᵁ
-        (rankClopen E hPerfect z).toOpens := sorry
+        (rankClopen E hPerfect z).toOpens := by
+  intro x hx
+  exact hx
 
 /-- Restricting the identity of `Over.mk π` to a virtual-rank locus gives the identity
 of that open component. -/
@@ -91,7 +97,10 @@ theorem rankClopen_identity_restriction
         (rankClopen E hPerfect z).toOpens (rankClopen E hPerfect z).toOpens
         (rankClopen_le_identity_preimage π E hPerfect z) =
       𝟙 (BivariantClass.ComponentRestriction.over (Over.mk π)
-        (rankClopen E hPerfect z).toOpens) := sorry
+        (rankClopen E hPerfect z).toOpens) := by
+  apply Over.OverMorphism.ext
+  change Scheme.Hom.resLE (𝟙 X) _ _ _ = 𝟙 _
+  simp
 
 /-- Glue an integer-valued function of virtual rank into a degree-zero Chow class. -/
 noncomputable def rankValueClass
@@ -129,6 +138,19 @@ noncomputable def rankValueClass
           (fun z ↦ (rankClopen E hPerfect z).isClopen)
           (rankClopen_le_identity_preimage π E hPerfect)))).1 0
 
+private theorem completion_cast_coeff
+    {S : Scheme.{u}} [UniversallyCatenary S]
+    (δ : S → ℤ) [IsDimensionFunction δ]
+    (A : ℤ → Over S) [∀ z, LocallyOfFiniteType (A z).hom]
+    (a : ∀ z, A z ⟶ A z) (ha : ∀ z, a z = 𝟙 (A z))
+    (e : (∀ z, BivariantClass.Nonnegative δ (𝟙 (A z))) =
+      (∀ z, BivariantClass.Nonnegative δ (a z)))
+    (c : ∀ z, BivariantClass.Nonnegative δ (𝟙 (A z))) (z : ℤ) :
+    (Eq.mp e c) z 0 = (ha z).symm ▸ c z 0 := by
+  have h : a = fun z ↦ 𝟙 (A z) := funext ha
+  subst a
+  rfl
+
 /-- On the virtual-rank-`z` component, `rankValueClass` is the degree-zero integer
 cast of `g z`. -/
 theorem rankValueClass_component
@@ -149,7 +171,35 @@ theorem rankValueClass_component
       (rankClopen_identity_restriction π E hPerfect z).symm ▸
         ChowCohomology.Nonnegative.intCast δ
           (BivariantClass.ComponentRestriction.over (Over.mk π)
-            (rankClopen E hPerfect z).toOpens).hom (g z) := sorry
+            (rankClopen E hPerfect z).toOpens).hom (g z) := by
+  let U : ℤ → X.Opens := fun w ↦ (rankClopen E hPerfect w).toOpens
+  let ec := BivariantClass.OpenRestriction.Completion.componentsEquiv δ
+    (𝟙 (Over.mk π)) 0 U U id (rankClopen_iSup E hPerfect)
+    (rankClopen_iSup E hPerfect) (rankClopen_pairwiseDisjoint E hPerfect)
+    (rankClopen_pairwiseDisjoint E hPerfect)
+    (fun w ↦ (rankClopen E hPerfect w).isClopen)
+    (fun w ↦ (rankClopen E hPerfect w).isClopen)
+    (rankClopen_le_identity_preimage π E hPerfect)
+  let c := Eq.mp (ChowCohomology.completedRing_eq_completion δ (Over.mk π) U
+    (rankClopen_iSup E hPerfect) (rankClopen_pairwiseDisjoint E hPerfect)
+    (fun w ↦ (rankClopen E hPerfect w).isClopen)
+    (rankClopen_le_identity_preimage π E hPerfect))
+    (fun w ↦ DirectSum.of
+      (ChowCohomology.Nonnegative.degree δ
+        (BivariantClass.ComponentRestriction.over (Over.mk π) (U w)).hom) 0
+      (ChowCohomology.Nonnegative.intCast δ
+        (BivariantClass.ComponentRestriction.over (Over.mk π) (U w)).hom (g w)))
+  change ec (ec.symm (fun w ↦ c w 0)) z = _
+  rw [ec.apply_symm_apply]
+  dsimp only [c]
+  erw [completion_cast_coeff δ
+    (fun w ↦ BivariantClass.ComponentRestriction.over (Over.mk π)
+      (rankClopen E hPerfect w).toOpens)
+    (fun w ↦ BivariantClass.ComponentRestriction.hom (𝟙 (Over.mk π))
+      (rankClopen E hPerfect w).toOpens (rankClopen E hPerfect w).toOpens
+      (rankClopen_le_identity_preimage π E hPerfect w))
+    (rankClopen_identity_restriction π E hPerfect)]
+  congr 1
 
 /-- The degree-zero Chow class represented by the virtual rank. -/
 noncomputable def rankClass
@@ -179,7 +229,8 @@ theorem rankClass_component
       (rankClopen_identity_restriction π E hPerfect z).symm ▸
         ChowCohomology.Nonnegative.intCast δ
           (BivariantClass.ComponentRestriction.over (Over.mk π)
-            (rankClopen E hPerfect z).toOpens).hom z := sorry
+            (rankClopen E hPerfect z).toOpens).hom z := by
+  exact rankValueClass_component δ π E hPerfect id z
 
 /-- The degree-zero Chow class represented by the generalized binomial coefficient of
 the virtual rank. -/
@@ -211,7 +262,53 @@ theorem rankChoose_component
       (rankClopen_identity_restriction π E hPerfect z).symm ▸
         ChowCohomology.Nonnegative.intCast δ
           (BivariantClass.ComponentRestriction.over (Over.mk π)
-            (rankClopen E hPerfect z).toOpens).hom (Ring.choose z n) := sorry
+            (rankClopen E hPerfect z).toOpens).hom (Ring.choose z n) := by
+  exact rankValueClass_component δ π E hPerfect (fun w : ℤ ↦ Ring.choose w n) z
+
+private theorem rankClopen_eq_of_iso {X : Scheme.{u}}
+    {E F : RingedSpace.ModuleDerived X.toRingedSpace} (e : E ≅ F)
+    (hEPerfect : RingedSpace.ModuleDerived.IsPerfect E)
+    (hFPerfect : RingedSpace.ModuleDerived.IsPerfect F) :
+    rankClopen E hEPerfect = rankClopen F hFPerfect := by
+  funext z
+  apply SetLike.coe_injective
+  change {x : X | virtualRank E hEPerfect x = z} =
+    {x : X | virtualRank F hFPerfect x = z}
+  rw [virtualRank_eq_of_iso e hEPerfect hFPerfect]
+
+private theorem rankValueClass_eq_of_iso
+    {S X : Scheme.{u}} [UniversallyCatenary S]
+    (δ : S → ℤ) [IsDimensionFunction δ] (π : X ⟶ S) [LocallyOfFiniteType π]
+    {E F : RingedSpace.ModuleDerived X.toRingedSpace} (e : E ≅ F)
+    (hEPerfect : RingedSpace.ModuleDerived.IsPerfect E)
+    (hFPerfect : RingedSpace.ModuleDerived.IsPerfect F) (g : ℤ → ℤ) :
+    rankValueClass δ π E hEPerfect g = rankValueClass δ π F hFPerfect g := by
+  -- Bundle the cover conditions so that equality transports all dependent proofs.
+  let Cover := {U : ℤ → Clopens X //
+    iSup (fun z ↦ (U z).toOpens) = ⊤ ∧
+      Pairwise (fun z w ↦ Disjoint (U z : Set X) (U w : Set X))}
+  let value (U : Cover) : ChowCohomology.Nonnegative.degree δ π 0 :=
+    ((BivariantClass.OpenRestriction.Completion.globalEquiv δ (𝟙 (Over.mk π))
+      (fun z ↦ (U.1 z).toOpens) (fun z ↦ (U.1 z).toOpens) id
+      U.2.1 U.2.1 U.2.2 U.2.2
+      (fun z ↦ (U.1 z).isClopen) (fun z ↦ (U.1 z).isClopen)
+      (fun _ _ hx ↦ hx))
+      (Eq.mp (ChowCohomology.completedRing_eq_completion δ (Over.mk π)
+        (fun z ↦ (U.1 z).toOpens) U.2.1 U.2.2 (fun z ↦ (U.1 z).isClopen)
+        (fun _ _ hx ↦ hx))
+        (fun z ↦ DirectSum.of
+          (ChowCohomology.Nonnegative.degree δ
+            (BivariantClass.ComponentRestriction.over (Over.mk π) (U.1 z).toOpens).hom)
+          0 (ChowCohomology.Nonnegative.intCast δ
+            (BivariantClass.ComponentRestriction.over (Over.mk π) (U.1 z).toOpens).hom
+            (g z))))).1 0
+  have h : (⟨rankClopen E hEPerfect,
+      rankClopen_iSup E hEPerfect, rankClopen_pairwiseDisjoint E hEPerfect⟩ : Cover) =
+      ⟨rankClopen F hFPerfect,
+        rankClopen_iSup F hFPerfect, rankClopen_pairwiseDisjoint F hFPerfect⟩ := by
+    apply Subtype.ext
+    exact rankClopen_eq_of_iso e hEPerfect hFPerfect
+  simpa only [rankValueClass, value] using congrArg value h
 
 /-- Virtual-rank Chow classes are invariant under isomorphism of perfect derived modules. -/
 theorem rankClass_eq_of_iso
@@ -220,7 +317,8 @@ theorem rankClass_eq_of_iso
     {E F : RingedSpace.ModuleDerived X.toRingedSpace} (e : E ≅ F)
     (hEPerfect : RingedSpace.ModuleDerived.IsPerfect E)
     (hFPerfect : RingedSpace.ModuleDerived.IsPerfect F) :
-    rankClass δ π E hEPerfect = rankClass δ π F hFPerfect := sorry
+    rankClass δ π E hEPerfect = rankClass δ π F hFPerfect := by
+  exact rankValueClass_eq_of_iso δ π e hEPerfect hFPerfect id
 
 /-- Generalized binomial virtual-rank classes are invariant under isomorphism. -/
 theorem rankChoose_eq_of_iso
@@ -229,7 +327,8 @@ theorem rankChoose_eq_of_iso
     {E F : RingedSpace.ModuleDerived X.toRingedSpace} (e : E ≅ F)
     (hEPerfect : RingedSpace.ModuleDerived.IsPerfect E)
     (hFPerfect : RingedSpace.ModuleDerived.IsPerfect F) (n : ℕ) :
-    rankChoose δ π E hEPerfect n = rankChoose δ π F hFPerfect n := sorry
+    rankChoose δ π E hEPerfect n = rankChoose δ π F hFPerfect n := by
+  exact rankValueClass_eq_of_iso δ π e hEPerfect hFPerfect (fun z : ℤ ↦ Ring.choose z n)
 
 /-- The virtual-rank class is the degree-zero Newton class. -/
 theorem rankClass_eq_newtonClass_zero

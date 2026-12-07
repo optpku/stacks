@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
@@ -66,21 +60,64 @@ theorem localInverseSection_restrict (U : Cᵒᵖ) (s : G.obj.obj U)
     (Presheaf.imageSieve_mem J φ.hom s)).valid_glue
       (localPreimage_compatible φ U s) g hg
 
+/-- Descent maps the glued local preimages back to the original section. -/
+@[simp]
+theorem localInverseSection_image (U : Cᵒᵖ) (s : G.obj.obj U) :
+    φ.hom.app U (localInverseSection φ U s) = s := by
+  apply (((isSheaf_iff_isSheaf_of_type J G.obj).mp G.property).isSeparated _
+    (Presheaf.imageSieve_mem J φ.hom s)).ext
+  intro V g hg
+  rw [← NatTrans.naturality_apply, localInverseSection_restrict φ U s g hg]
+  exact Presheaf.app_localPreimage φ.hom s g hg
+
+/-- The glued section is the unique global preimage, independently of representatives. -/
+theorem localInverseSection_eq (U : Cᵒᵖ) (s : G.obj.obj U) (t : F.obj.obj U)
+    (ht : φ.hom.app U t = s) : localInverseSection φ U s = t := by
+  apply ((isLocallyInjective_iff_injective φ).mp inferInstance) U
+  exact (localInverseSection_image φ U s).trans ht.symm
+
+/-- Every local representative with the specified image is the restriction of descent.
+In particular, changing preimage choices on any covering sieve has no effect. -/
+theorem localInverseSection_restrict_eq (U : Cᵒᵖ) (s : G.obj.obj U)
+    {V : C} (g : V ⟶ U.unop) (t : F.obj.obj (op V))
+    (ht : φ.hom.app (op V) t = G.obj.map g.op s) :
+    F.obj.map g.op (localInverseSection φ U s) = t := by
+  apply ((isLocallyInjective_iff_injective φ).mp inferInstance) (op V)
+  rw [NatTrans.naturality_apply, localInverseSection_image]
+  exact ht.symm
+
+/-- The local inverse commutes with every restriction map. -/
+theorem localInverseSection_naturality {U V : Cᵒᵖ} (g : U ⟶ V)
+    (s : G.obj.obj U) :
+    F.obj.map g (localInverseSection φ U s) =
+      localInverseSection φ V (G.obj.map g s) := by
+  apply ((isLocallyInjective_iff_injective φ).mp inferInstance) V
+  rw [NatTrans.naturality_apply, localInverseSection_image, localInverseSection_image]
+
 /-- The reverse map has the explicit local-preimage-and-gluing section functions. -/
 def localInverse : G ⟶ F where
   hom :=
     { app := fun U ↦ TypeCat.ofHom (localInverseSection φ U)
-      naturality := sorry }
+      naturality := by
+        intro U V g
+        ext s
+        exact (localInverseSection_naturality φ g s).symm }
 
 @[simp]
 theorem localInverse_app (U : Cᵒᵖ) (s : G.obj.obj U) :
     (localInverse φ).hom.app U s = localInverseSection φ U s := rfl
 
 /-- Local uniqueness makes descent independent of the local representative choices. -/
-theorem hom_localInverse : φ ≫ localInverse φ = 𝟙 F := sorry
+theorem hom_localInverse : φ ≫ localInverse φ = 𝟙 F := by
+  apply Sheaf.hom_ext
+  ext U s
+  exact localInverseSection_eq φ U (φ.hom.app U s) s rfl
 
 /-- The local image-sieve specification recovers the given section after descent. -/
-theorem localInverse_hom : localInverse φ ≫ φ = 𝟙 G := sorry
+theorem localInverse_hom : localInverse φ ≫ φ = 𝟙 G := by
+  apply Sheaf.hom_ext
+  ext U s
+  exact localInverseSection_image φ U s
 
 /-- A locally bijective map with its explicitly constructed reverse by descent. -/
 def isoOfLocallyBijective : F ≅ G where

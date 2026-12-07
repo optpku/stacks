@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SpacesAtlasCharts
@@ -65,6 +59,12 @@ private abbrev Charts := ShrinkHoms (RawCharts U)
 /-- Inclusion of small charts retains the actual total-site morphisms. -/
 private def chartInclusion : Charts U ⥤ SpacesEtale U :=
   (ShrinkHoms.equivalence (RawCharts U)).inverse ⋙ inducedFunctor (chartObject U)
+
+/-- The inverse on chart Hom sets is the specified shrinking equivalence followed by
+the actual inverse of the induced-category inclusion. -/
+private def chartFullyFaithful : (chartInclusion U).FullyFaithful :=
+  (ShrinkHoms.equivalence (RawCharts U)).fullyFaithfulInverse.comp
+    (fullyFaithfulInducedFunctor (chartObject U))
 
 /-- The chart inclusion is full. -/
 private instance chartInclusionFull : (chartInclusion U).Full := by
@@ -144,8 +144,9 @@ private def chartAdjunction : chartRestrict U ⊣ chartExtend U :=
 coefficient universe, computed on the small chart subsite. -/
 instance hasSheafifyTotal :
     HasSheafify (etaleTotalRingedSite U).siteTopology AddCommGrpCat.{u} :=
-  Functor.IsDenseSubsite.hasSheafify_of_isEquivalence
-    (chartTopology U) (spacesEtaleTotalTopology U) (chartInclusion U)
+  Functor.IsDenseSubsite.RightKanSheafification.hasSheafify
+    (chartTopology U) (spacesEtaleTotalTopology U) (chartInclusion U) AddCommGrpCat.{u}
+    (chartFullyFaithful U)
 
 /-- Sheafification equivalences on the total étale site are locally bijective maps. -/
 instance locallyBijectiveTotal :

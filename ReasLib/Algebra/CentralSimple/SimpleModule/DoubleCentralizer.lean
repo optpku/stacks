@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.CentralSimple.SimpleModule.Endomorphism
@@ -28,43 +22,12 @@ variable {k : Type u} {A : Type v} {M : Type w}
 variable [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A] [IsSimpleRing A]
 variable [AddCommGroup M] [Module A M] [IsSimpleModule A M]
 
-theorem moduleFinite_over_end
-    (A : Type v) (M : Type w)
-    [Ring A] [IsSimpleRing A] [IsArtinianRing A]
-    [AddCommGroup M] [Module A M] [IsSimpleModule A M] :
-    Module.Finite (Module.End A M) M := by
-  let hA : IsIsotypic A A := IsSimpleRing.isIsotypic A A
-  obtain ⟨n, _, S, _hS, ⟨e⟩⟩ := hA.linearEquiv_fun
-  have hSM : Nonempty (S ≃ₗ[A] M) := IsSimpleModule.nonempty_linearEquiv
-  let eSM : S ≃ₗ[A] M := hSM.some
-  let e' : A ≃ₗ[A] Fin n → M := e.trans <| .piCongrRight fun _ ↦ eSM
-  let v : Fin n → M := e' (1 : A)
-  have hspan : Submodule.span (Module.End A M) (Set.range v) = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    let p : A →ₗ[A] M :=
-      { toFun := fun a ↦ a • x
-        map_add' := fun _ _ ↦ by simp [add_smul]
-        map_smul' := fun a b ↦ by simp [mul_smul] }
-    let g : (Fin n → M) →ₗ[A] M := p.comp e'.symm.toLinearMap
-    refine (Submodule.mem_span_range_iff_exists_fun (Module.End A M)).2 ?_
-    refine ⟨fun i ↦ g.comp (LinearMap.single A (fun _ : Fin n ↦ M) i), ?_⟩
-    calc
-      ∑ i, (g.comp (LinearMap.single A (fun _ : Fin n ↦ M) i) : Module.End A M) • v i
-          = ∑ i, g (Pi.single i (v i)) := by
-              simp [LinearMap.comp_apply]
-      _ = g (∑ i, Pi.single i (v i)) := by rw [map_sum]
-      _ = g (e' (1 : A)) := by
-            congr
-            ext i
-            simp [v]
-      _ = x := by simp [g, p]
-  let _ : Module.Finite (Module.End A M) (Fin n → Module.End A M) :=
-    Module.Finite.of_basis (Pi.basisFun (Module.End A M) (Fin n))
-  exact Module.Finite.of_surjective
-    (Fintype.linearCombination (Module.End A M) v)
-    ((span_range_eq_top_iff_surjective_fintypeLinearCombination (Module.End A M) v).1
-      hspan)
+/-- Deprecated compatibility alias for `simple_module_moduleFinite_over_end'`.
+
+The finite-generation result is defined in `Endomorphism.lean`; this name is
+kept for clients of the double-centralizer API. -/
+@[deprecated simple_module_moduleFinite_over_end' (since := "2026-11-14")]
+alias moduleFinite_over_end := _root_.simple_module_moduleFinite_over_end'
 
 noncomputable def doubleCentralizerRingEquiv
     (A : Type v) (M : Type w) [Ring A] [IsSimpleRing A] [AddCommGroup M] [Module A M]
@@ -81,7 +44,7 @@ noncomputable def doubleCentralizerAlgEquiv [Module k M] [IsScalarTower k A M] :
   let _ : IsArtinianRing A := IsArtinianRing.of_finite k A
   let _ : Nontrivial M := IsSimpleModule.nontrivial A M
   let _ : IsSemisimpleRing A := IsSimpleRing.isSemisimpleRing_iff_isArtinianRing.mpr inferInstance
-  let _ : Module.Finite (Module.End A M) M := moduleFinite_over_end A M
+  let _ : Module.Finite (Module.End A M) M := simple_module_moduleFinite_over_end' A M
   let e : A ≃+* Module.End (Module.End A M) M := doubleCentralizerRingEquiv A M
   { __ := e
     commutes' c := by

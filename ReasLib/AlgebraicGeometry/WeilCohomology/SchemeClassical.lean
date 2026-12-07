@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DirectSum.Module
@@ -123,6 +117,329 @@ abbrev twistSliceTensorMap := @Tate.tensorMap
 
 end SchemeClassicalTheory
 
+/-- A functional vanishing off degree `q` factors through the canonical projection.
+This uses the specified internal direct sum, without choosing representatives. -/
+theorem integral_gradeProjection
+    {F M : Type*} [Field F] [AddCommGroup M] [Module F M]
+    (G : ℤ → Submodule F M) (hG : DirectSum.IsInternal G)
+    (q : ℤ) (ell : M →ₗ[F] F)
+    (hv : ∀ p, p ≠ q → ∀ a : G p, ell a = 0) (a : M) :
+    ell (gradeProjection G hG q a) = ell a := by
+  obtain ⟨s, rfl⟩ := hG.surjective a
+  induction s using DirectSum.induction_on with
+  | zero => simp
+  | of p a =>
+    rw [DirectSum.coeAddMonoidHom_of]
+    by_cases hp : p = q
+    · subst p
+      change ell ((LinearEquiv.ofBijective (DirectSum.coeLinearMap G) hG).symm a q : M) = ell a
+      rw [hG.ofBijective_coeLinearMap_same a]
+    · change ell ((LinearEquiv.ofBijective (DirectSum.coeLinearMap G) hG).symm a q : M) = ell a
+      rw [hG.ofBijective_coeLinearMap_of_ne hp a, ZeroMemClass.coe_zero, map_zero, hv p hp a]
+  | add a b ha hb => simpa only [map_add, AddMemClass.coe_add] using congrArg₂ (· + ·) ha hb
+
+/-- Zero extension of a compatible top trace agrees with the total trace in
+Tate coordinates. Only vanishing away from top degree is needed. -/
+theorem extendTopTrace_eq_coordinate
+    {F L M : Type*} [Field F] [AddCommGroup L] [Module F L]
+    [AddCommGroup M] [Module F M]
+    (hL : Module.finrank F L = 1)
+    (G : ℤ → Submodule F M) (hG : DirectSum.IsInternal G) (d : ℕ)
+    (integral : M →ₗ[F] F)
+    (hv : ∀ p, p ≠ 2 * (d : ℤ) → ∀ a : G p, integral a = 0)
+    (ell : Tate.Twist F L (G (2 * (d : ℤ))) d →ₗ[F] F)
+    (hell : ell = (integral.comp (Tate.trivialization hL M d).toLinearMap).comp
+      (twistedInclusion G (2 * (d : ℤ)) d)) :
+    extendTopTrace G hG d ell =
+      integral.comp (Tate.trivialization hL M d).toLinearMap := by
+  subst ell
+  apply TensorProduct.ext'
+  intro a t
+  change integral (Tate.trivialization hL M d
+    ((gradeProjection G hG (2 * (d : ℤ)) a : M) ⊗ₜ[F] t)) =
+      integral (Tate.trivialization hL M d (a ⊗ₜ[F] t))
+  rw [Tate.trivialization_tmul, Tate.trivialization_tmul, map_smul, map_smul,
+    integral_gradeProjection G hG (2 * (d : ℤ)) integral hv]
+
+/-- Coordinates commute with reindexing an external Tate power. -/
+theorem trivialization_powerCongr
+    {F L M : Type*} [Field F] [AddCommGroup L] [Module F L]
+    [AddCommGroup M] [Module F M] (hL : Module.finrank F L = 1)
+    {r s : ℤ} (h : r = s) (a : Tate.Twist F L M r) :
+    Tate.trivialization hL M s
+      (TensorProduct.map LinearMap.id (Tate.powerCongr h).toLinearMap a) =
+        Tate.trivialization hL M r a := by
+  subst s
+  simp [Tate.powerCongr]
+
+/-- The ordered external cup followed by a compatible top trace has exactly
+its ordered coordinate formula. No interchange of the two factors occurs. -/
+theorem externalCupTrace_apply
+    {F L M : Type*} [Field F] [AddCommGroup L] [Module F L]
+    [Ring M] [Algebra F M] (hL : Module.finrank F L = 1)
+    (G : ℤ → Submodule F M) (hG : DirectSum.IsInternal G) (d : ℕ)
+    (integral : M →ₗ[F] F)
+    (hv : ∀ p, p ≠ 2 * (d : ℤ) → ∀ a : G p, integral a = 0)
+    (ell : Tate.Twist F L (G (2 * (d : ℤ))) d →ₗ[F] F)
+    (hell : ell = (integral.comp (Tate.trivialization hL M d).toLinearMap).comp
+      (twistedInclusion G (2 * (d : ℤ)) d))
+    (n : ℤ) (a : Tate.Twist F L M n) (b : Tate.Twist F L M ((d : ℤ) - n)) :
+    extendTopTrace G hG d ell
+      (TensorProduct.map LinearMap.id
+        (Tate.powerCongr (show n + ((d : ℤ) - n) = (d : ℤ) by omega)).toLinearMap
+        (Tate.tensorMap hL (TensorProduct.lift (LinearMap.mul F M)) n ((d : ℤ) - n)
+          (a ⊗ₜ[F] b))) =
+      integral (Tate.trivialization hL M n a *
+        Tate.trivialization hL M ((d : ℤ) - n) b) := by
+  rw [extendTopTrace_eq_coordinate hL G hG d integral hv ell hell]
+  change integral (Tate.trivialization hL M d _) = _
+  rw [trivialization_powerCongr, Tate.tensorMap_eq_trivialization]
+  change integral (Tate.trivialization hL M (n + ((d : ℤ) - n))
+    ((Tate.trivialization hL M (n + ((d : ℤ) - n))).symm _)) = _
+  rw [LinearEquiv.apply_symm_apply]
+  rfl
+
+/-- The complementary-degree map forced by a perfect Poincaré pairing. -/
+noncomputable def poincarePushforwardHomogeneousCore
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    {X Y : V} {d e : ℕ}
+    (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i q : ℤ) :
+    Hgrade X i →ₗ[F] Hgrade Y (2 * (e : ℤ) - q) := by
+  classical
+  let functional : Hgrade X i →ₗ[F] (Hgrade Y q →ₗ[F] F) :=
+    (((LinearMap.mul F (H X)).flip).compl₁₂
+      (Hgrade X i).subtype
+      ((pullback f).toLinearMap.comp (Hgrade Y q).subtype)).compr₂
+        (integral hX)
+  let pairingEquiv : Hgrade Y (2 * (e : ℤ) - q) ≃ₗ[F]
+      (Hgrade Y q →ₗ[F] F) :=
+    LinearEquiv.ofBijective (poincarePairing hY q)
+      (poincarePairing_bijective hY q)
+  exact pairingEquiv.symm.comp functional
+
+/-- The complementary-degree pairing of the canonical homogeneous
+pushforward is the defining pullback-integral functional. -/
+theorem poincarePushforwardHomogeneousCore_spec
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    {X Y : V} {d e : ℕ} (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i q : ℤ)
+    (a : Hgrade X i) (b : Hgrade Y q) :
+    poincarePairing hY q
+        (poincarePushforwardHomogeneousCore Hgrade IsNonemptyEquidimensional
+          pullback integral poincarePairing poincarePairing_bijective
+          hX hY f i q a) b =
+      integral hX (pullback f b * a) := by
+  classical
+  let functional : Hgrade X i →ₗ[F] (Hgrade Y q →ₗ[F] F) :=
+    (((LinearMap.mul F (H X)).flip).compl₁₂
+      (Hgrade X i).subtype
+      ((pullback f).toLinearMap.comp (Hgrade Y q).subtype)).compr₂
+        (integral hX)
+  let pairingEquiv : Hgrade Y (2 * (e : ℤ) - q) ≃ₗ[F]
+      (Hgrade Y q →ₗ[F] F) :=
+    LinearEquiv.ofBijective (poincarePairing hY q)
+      (poincarePairing_bijective hY q)
+  have h := pairingEquiv.apply_symm_apply (functional a)
+  simpa [poincarePushforwardHomogeneousCore, functional, pairingEquiv] using
+    congrArg (fun g => g b) h
+
+/-- The homogeneous pushforward forced by a perfect Poincaré pairing.  The
+construction uses the inverse of the displayed pairing in the complementary
+degree; it is therefore canonical and carries no independently supplied
+pushforward map. -/
+noncomputable def poincarePushforwardHomogeneous
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    {X Y : V} {d e : ℕ}
+    (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i : ℤ) :
+    Hgrade X i →ₗ[F] Hgrade Y (i + 2 * ((e : ℤ) - d)) := by
+  classical
+  let q : ℤ := 2 * (e : ℤ) - (i + 2 * ((e : ℤ) - d))
+  have hdegree : 2 * (e : ℤ) - q = i + 2 * ((e : ℤ) - d) := by
+    dsimp [q]
+    ring
+  exact hdegree ▸ poincarePushforwardHomogeneousCore Hgrade
+    IsNonemptyEquidimensional pullback integral poincarePairing
+    poincarePairing_bijective hX hY f i q
+
+/-- The total pushforward obtained by assembling the canonical homogeneous
+pieces through the internal direct-sum decomposition. -/
+noncomputable def poincarePushforward
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (Hgrade_isInternal : ∀ X, DirectSum.IsInternal (Hgrade X))
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    {X Y : V} {d e : ℕ}
+    (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) : H X →ₗ[F] H Y := by
+  classical
+  let shift : ℤ := 2 * ((e : ℤ) - d)
+  let pieces : ∀ i : ℤ, Hgrade X i →ₗ[F] H Y := fun i ↦
+    let q : ℤ := 2 * (e : ℤ) - (i + shift)
+    (Hgrade Y (2 * (e : ℤ) - q)).subtype.comp
+      (poincarePushforwardHomogeneousCore Hgrade IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f i q)
+  exact (DirectSum.toModule F ℤ (H Y) pieces).comp
+    (DirectSum.decomposeLinearEquiv (Hgrade X)).toLinearMap
+
+/-- On a homogeneous source class, the total canonical map is the
+corresponding homogeneous inverse-pairing map. -/
+theorem poincarePushforward_apply_homogeneous
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (Hgrade_isInternal : ∀ X, DirectSum.IsInternal (Hgrade X))
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    {X Y : V} {d e : ℕ} (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i : ℤ)
+    (a : Hgrade X i) :
+    poincarePushforward Hgrade Hgrade_isInternal IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f
+        (a : H X) =
+      (poincarePushforwardHomogeneousCore Hgrade IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f i
+        (2 * (e : ℤ) - (i + 2 * ((e : ℤ) - d))) a : H Y) := by
+  classical
+  simp [poincarePushforward, DirectSum.decomposeLinearEquiv_apply_coe]
+
+/-- A map satisfying the prescribed degree condition and Poincaré adjunction
+is the canonical pushforward. -/
+theorem poincarePushforward_eq_of_adjoint
+    {F : Type v} [Field F] [CharZero F]
+    {V : Type w} [Category.{z} V] {H : V → Type x}
+    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    (Hgrade : ∀ X, ℤ → Submodule F (H X))
+    [∀ X, GradedAlgebra (Hgrade X)]
+    (Hgrade_isInternal : ∀ X, DirectSum.IsInternal (Hgrade X))
+    (IsNonemptyEquidimensional : V → ℕ → Prop)
+    (pullback : ∀ {X Y : V}, (X ⟶ Y) → Hgrade Y →ₐᵍ[F] Hgrade X)
+    (integral : ∀ {X d}, IsNonemptyEquidimensional X d → H X →ₗ[F] F)
+    (poincarePairing : ∀ {X d}, IsNonemptyEquidimensional X d → (i : ℤ) →
+      Hgrade X (2 * (d : ℤ) - i) →ₗ[F] (Hgrade X i →ₗ[F] F))
+    (poincarePairing_apply : ∀ {X d} (hX : IsNonemptyEquidimensional X d)
+      (i : ℤ) (u : Hgrade X (2 * (d : ℤ) - i)) (v : Hgrade X i),
+      poincarePairing hX i u v = integral hX ((v : H X) * u))
+    (poincarePairing_bijective : ∀ {X d}
+      (hX : IsNonemptyEquidimensional X d) (i : ℤ),
+      Function.Bijective (poincarePairing hX i))
+    (g : ∀ {X Y : V} {d e : ℕ}, IsNonemptyEquidimensional X d →
+      IsNonemptyEquidimensional Y e → (X ⟶ Y) → H X →ₗ[F] H Y)
+    (g_mem : ∀ {X Y : V} {d e : ℕ}
+      (hX : IsNonemptyEquidimensional X d)
+      (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i : ℤ)
+      (a : Hgrade X i),
+      g hX hY f (a : H X) ∈ Hgrade Y (i + 2 * ((e : ℤ) - d)))
+    (g_adj : ∀ {X Y : V} {d e : ℕ}
+      (hX : IsNonemptyEquidimensional X d)
+      (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (a : H X) (b : H Y),
+      integral hX (pullback f b * a) =
+        integral hY (b * g hX hY f a))
+    {X Y : V} {d e : ℕ} (hX : IsNonemptyEquidimensional X d)
+    (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) :
+    poincarePushforward Hgrade Hgrade_isInternal IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f =
+      g hX hY f := by
+  classical
+  apply DirectSum.decompose_lhom_ext (Hgrade X)
+  intro i
+  apply LinearMap.ext
+  intro a
+  let j : ℤ := i + 2 * ((e : ℤ) - d)
+  let q : ℤ := 2 * (e : ℤ) - (i + 2 * ((e : ℤ) - d))
+  have hdegree : 2 * (e : ℤ) - q = j := by
+    dsimp [q]
+    ring
+  let E : Hgrade Y (2 * (e : ℤ) - q) ≃ₗ[F] (Hgrade Y q →ₗ[F] F) :=
+    LinearEquiv.ofBijective (poincarePairing hY q) (poincarePairing_bijective hY q)
+  let gHom : Hgrade X i →ₗ[F] Hgrade Y (2 * (e : ℤ) - q) :=
+    ((g hX hY f).comp (Hgrade X i).subtype).codRestrict
+      (Hgrade Y (2 * (e : ℤ) - q)) (fun z ↦ by
+        have hz := g_mem hX hY f i z
+        exact hdegree.symm ▸ (by simpa [j] using hz))
+  have hhom :
+      poincarePushforwardHomogeneousCore Hgrade IsNonemptyEquidimensional
+          pullback integral poincarePairing poincarePairing_bijective hX hY f i q =
+        gHom := by
+    apply LinearMap.ext
+    intro z
+    apply E.injective
+    apply LinearMap.ext
+    intro b
+    have hcan := poincarePushforwardHomogeneousCore_spec Hgrade
+      IsNonemptyEquidimensional pullback integral poincarePairing
+      poincarePairing_bijective hX hY f i q z b
+    have hright := g_adj hX hY f (z : H X) (b : H Y)
+    change poincarePairing hY q _ b = poincarePairing hY q (gHom z) b
+    rw [poincarePairing_apply hY q (gHom z) b]
+    simpa [gHom] using hcan.trans hright
+  change poincarePushforward Hgrade Hgrade_isInternal IsNonemptyEquidimensional
+      pullback integral poincarePairing poincarePairing_bijective hX hY f (a : H X) =
+    g hX hY f (a : H X)
+  rw [poincarePushforward_apply_homogeneous Hgrade Hgrade_isInternal
+    IsNonemptyEquidimensional pullback integral poincarePairing
+    poincarePairing_bijective hX hY f i a]
+  have hval := congrArg Subtype.val (DFunLike.congr_fun hhom a)
+  change (poincarePushforwardHomogeneousCore Hgrade IsNonemptyEquidimensional
+      pullback integral poincarePairing poincarePairing_bijective hX hY f i q a : H Y) =
+    (gHom a : H Y)
+  exact hval
+
 /-- A classical Weil cohomology theory on a scheme-valued presentation over an arbitrary field. -/
 structure SchemeClassicalTheory
     (k : Type u) [Field k]
@@ -226,19 +543,22 @@ structure SchemeClassicalTheory
   /-- The Poincare pairing is perfect in every cohomological degree. -/
   poincarePairing_bijective : ∀ {X d} (hX : IsNonemptyEquidimensional X d)
       (i : ℤ), Function.Bijective (poincarePairing hX i)
-  /-- Cohomological pushforward between nonempty equidimensional schemes. -/
-  pushforward : ∀ {X Y d e}, IsNonemptyEquidimensional X d →
-    IsNonemptyEquidimensional Y e → (X ⟶ Y) → H X →ₗ[F] H Y
-  /-- Pushforward has the cohomological degree shift prescribed by dimensions. -/
+  /-- The canonical Poincaré pushforward has the cohomological degree shift
+  prescribed by dimensions. -/
   pushforward_mem : ∀ {X Y d e} (hX : IsNonemptyEquidimensional X d)
       (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (i : ℤ)
       (a : Hgrade X (i)),
-    pushforward hX hY f a ∈
+    poincarePushforward Hgrade Hgrade_isInternal IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f a ∈
       Hgrade Y (i + 2 * ((e : ℤ) - d))
-  /-- Pushforward is adjoint to pullback for the Poincare pairings. -/
+  /-- The canonical Poincaré pushforward is adjoint to pullback for the
+  Poincaré pairings. -/
   pushforward_spec : ∀ {X Y d e} (hX : IsNonemptyEquidimensional X d)
       (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (a : H X) (b : H Y),
-    integral hX (pullback f b * a) = integral hY (b * pushforward hX hY f a)
+    integral hX (pullback f b * a) =
+      integral hY (b * poincarePushforward Hgrade Hgrade_isInternal
+        IsNonemptyEquidimensional pullback integral poincarePairing
+        poincarePairing_bijective hX hY f a)
   /-- The exterior-product map in the Kunneth formula. -/
   kunnethMap : ∀ X Y, H X ⊗[F] H Y →ₗ[F] H (product X Y)
   /-- On pure tensors, the Kunneth map is the product of pullbacks. -/
@@ -269,7 +589,9 @@ structure SchemeClassicalTheory
   cycleClass_pushforward : ∀ {X Y d e} (hX : IsNonemptyEquidimensional X d)
       (hY : IsNonemptyEquidimensional Y e) (f : X ⟶ Y) (alpha : CH X),
     cycleClass Y (cyclePushforward f alpha) =
-      pushforward hX hY f (cycleClass X alpha)
+      poincarePushforward Hgrade Hgrade_isInternal IsNonemptyEquidimensional
+        pullback integral poincarePairing poincarePairing_bijective hX hY f
+        (cycleClass X alpha)
   /-- Cycle classes carry intersection products to cup products. -/
   cycleClass_mul : ∀ X (alpha beta : CH X),
     cycleClass X (alpha * beta) = cycleClass X alpha * cycleClass X beta
@@ -293,6 +615,18 @@ variable {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)}
 variable [∀ X, GradedAlgebra (Hgrade X)] [∀ X, GradedAlgebra (CHgrade X)]
 variable {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
 variable {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+
+/-- The cohomological pushforward is derived from the supplied Poincaré
+pairings.  It is an accessor for the canonical construction rather than an
+additional field of `SchemeClassicalTheory`. -/
+noncomputable def pushforward
+    (T : SchemeClassicalTheory k F TateLine V dimension product fst snd point
+      H CH Hgrade CHgrade cyclePullback cyclePushforward)
+    {X Y : V} {d e : ℕ} (hX : T.IsNonemptyEquidimensional X d)
+    (hY : T.IsNonemptyEquidimensional Y e) (f : X ⟶ Y) : H X →ₗ[F] H Y :=
+  WeilCohomology.poincarePushforward Hgrade T.Hgrade_isInternal
+    T.IsNonemptyEquidimensional T.pullback T.integral T.poincarePairing
+    T.poincarePairing_bijective hX hY f
 
 
 /- Source-compatible names for the inherited presentation projections.
@@ -430,6 +764,154 @@ def twistedPoincarePairing
     (Tate.trivialization T.tateLine_rank (Hgrade X (2 * (d : ℤ) - i))
       ((d : ℤ) - n)).toLinearMap
     (Tate.trivialization T.tateLine_rank (Hgrade X i) n).toLinearMap
+
+
+/-- The represented geometric diagonal, transported through the *supplied*
+fully faithful inverse on morphisms. No object or morphism is chosen. -/
+def geometricDiagonal (X : V) : X ⟶ product X X :=
+  T.scheme_fullyFaithful.preimage
+    (Limits.prod.lift (𝟙 _) (𝟙 _) ≫ (T.schemeProduct X X).inv)
+
+/-- The represented diagonal is the actual scheme diagonal under the specified
+product comparison. -/
+theorem geometricDiagonal_spec (X : V) :
+    T.scheme.map (T.geometricDiagonal X) ≫ (T.schemeProduct X X).hom =
+      Limits.prod.lift (𝟙 _) (𝟙 _) := by
+  simp [geometricDiagonal]
+
+/-- The represented diagonal is a section of the first projection. -/
+theorem geometricDiagonal_fst (X : V) : T.geometricDiagonal X ≫ fst X X = 𝟙 X := by
+  apply T.scheme_fullyFaithful.map_injective
+  simp [geometricDiagonal, T.scheme_fst, Category.assoc]
+  exact Limits.prod.lift_fst _ _
+
+/-- The represented diagonal is a section of the second projection. -/
+theorem geometricDiagonal_snd (X : V) : T.geometricDiagonal X ≫ snd X X = 𝟙 X := by
+  apply T.scheme_fullyFaithful.map_injective
+  simp [geometricDiagonal, T.scheme_snd, Category.assoc]
+  exact Limits.prod.lift_snd _ _
+
+/-- A diagonal cycle is the pushforward of the fundamental class along the
+actual represented diagonal, not an arbitrary correspondence of this degree.
+The geometric meaning of Chow pushforward is supplied by `T.chow_compatible`. -/
+def IsDiagonalCycle {X : V} (d : ℕ) (z : CHgrade (product X X) d) : Prop :=
+  (z : CH (product X X)) = cyclePushforward (T.geometricDiagonal X) (1 : CHgrade X 0)
+
+/-- The geometric diagonal class, with the grading certified by Chow pushforward.
+This uses neither a cycle-class map nor a cohomological pushforward. -/
+def geometricDiagonalCycle {X : V} {d : ℕ}
+    (hX : T.IsNonemptyEquidimensional X d) : CHgrade (product X X) d :=
+  ⟨cyclePushforward (T.geometricDiagonal X) (1 : CHgrade X 0), by
+    have h := T.cyclePushforward_mem hX
+      (T.product_isNonemptyEquidimensional hX hX) (T.geometricDiagonal X) 0
+      (1 : CHgrade X 0)
+    simpa using h⟩
+
+/-- The constructed class satisfies the diagonal specification by construction. -/
+theorem geometricDiagonalCycle_spec {X : V} {d : ℕ}
+    (hX : T.IsNonemptyEquidimensional X d) :
+    T.IsDiagonalCycle d (T.geometricDiagonalCycle hX) := rfl
+
+/-- The diagonal specification uniquely determines its homogeneous cycle. -/
+theorem IsDiagonalCycle.eq {X : V} {d : ℕ}
+    {a b : CHgrade (product X X) d}
+    (ha : T.IsDiagonalCycle d a) (hb : T.IsDiagonalCycle d b) : a = b :=
+  Subtype.ext (ha.trans hb.symm)
+
+/-- Independently supplied external cycle classes in their source-prescribed twists. -/
+abbrev ExternalCycleClass :=
+  ∀ (X : V) (i : ℤ), CHgrade X i →+ T.twistedGrade X (2 * i) i
+
+/-- Independently supplied top trace. Extension to total cohomology is by zero. -/
+abbrev ExternalTopTrace {X : V} {d : ℕ}
+    (_hX : T.IsNonemptyEquidimensional X d) :=
+  T.twistedGrade X (2 * (d : ℤ)) d →ₗ[F] F
+
+/-- The ordered cup--trace pairing on total external twists. The degree-`i`
+argument is on the left of the cup product, as in the pushforward adjunction. -/
+def externalPoincarePairing {X : V} {d : ℕ}
+    (hX : T.IsNonemptyEquidimensional X d) (ell : T.ExternalTopTrace hX) (n : ℤ) :
+    T.twistedCohomology X n →ₗ[F]
+      (T.twistedCohomology X ((d : ℤ) - n) →ₗ[F] F) :=
+  TensorProduct.curry
+    ((extendTopTrace (Hgrade X) (T.Hgrade_isInternal X) d ell).comp
+      ((TensorProduct.map LinearMap.id
+        (Tate.powerCongr (show n + ((d : ℤ) - n) = (d : ℤ) by omega)).toLinearMap).comp
+          (Tate.tensorMap T.tateLine_rank
+            (TensorProduct.lift (LinearMap.mul F (H X))) n ((d : ℤ) - n))))
+
+/-- The unique inverse of the specified external Künneth map. Its bijectivity is
+part of the theory; no arbitrary isomorphism is an input. -/
+def externalKunnethEquiv (X Y : V) (r s : ℤ) :
+    T.twistedCohomology X r ⊗[F] T.twistedCohomology Y s ≃ₗ[F]
+      T.twistedCohomology (product X Y) (r + s) :=
+  LinearEquiv.ofBijective (T.twistedKunnethMap X Y r s)
+    (T.kunnethMap_fixedTwists X Y r s)
+
+/-- Twist zero is canonically the original module, using the empty tensor power. -/
+def externalZeroTwist (X : V) : T.twistedCohomology X 0 ≃ₗ[F] H X :=
+  TensorProduct.congr (LinearEquiv.refl F _) Tate.unit.symm ≪≫ₗ
+    TensorProduct.rid F _
+
+/-- Computation rule for the specified external Künneth inverse. -/
+theorem externalKunnethEquiv_symm_map (X Y : V) (r s : ℤ)
+    (a : T.twistedCohomology X r ⊗[F] T.twistedCohomology Y s) :
+    (T.externalKunnethEquiv X Y r s).symm (T.twistedKunnethMap X Y r s a) = a :=
+  (T.externalKunnethEquiv X Y r s).symm_apply_apply a
+
+/-- The tensor of a general correspondence class. This construction does not
+claim that the class is a diagonal. The Tate power is retained in the left factor. -/
+def externalCorrespondenceTensor (gamma : T.ExternalCycleClass)
+    {Y : V} (e : ℕ) (z : CHgrade (product Y Y) e) :
+    T.twistedCohomology Y e ⊗[F] H Y :=
+  TensorProduct.map LinearMap.id (T.externalZeroTwist Y).toLinearMap
+    ((T.externalKunnethEquiv Y Y e 0).symm
+      (by simpa using
+        (twistedInclusion (Hgrade (product Y Y)) (2 * (e : ℤ)) e
+          (gamma (product Y Y) e z))))
+
+/-- Contraction against an arbitrary correspondence. On `a`, the functional
+on the right factor is `b ↦ Tr_X(f* b ∪ a)`. No diagonal assertion is made. -/
+def externalCorrespondenceContraction (gamma : T.ExternalCycleClass)
+    {X Y : V} {d : ℕ} (hX : T.IsNonemptyEquidimensional X d)
+    (ell : T.ExternalTopTrace hX) (f : X ⟶ Y) (e : ℕ)
+    (z : CHgrade (product Y Y) e) :
+    T.twistedCohomology X d →ₗ[F] T.twistedCohomology Y e := by
+  let multiply : H Y ⊗[F] H X →ₗ[F] H X :=
+    TensorProduct.lift ((LinearMap.mul F (H X)).compl₁₂
+      (T.pullback f).toAlgHom.toLinearMap LinearMap.id)
+  let functional : T.twistedCohomology X d →ₗ[F] (H Y →ₗ[F] F) :=
+    (TensorProduct.curry
+      ((extendTopTrace (Hgrade X) (T.Hgrade_isInternal X) d ell).comp
+        ((TensorProduct.map multiply LinearMap.id).comp
+          (TensorProduct.assoc F (H Y) (H X)
+            (Tate.Power F TateLine (d : ℤ))).symm.toLinearMap))).flip
+  exact (TensorProduct.rid F (T.twistedCohomology Y e)).toLinearMap.comp
+    (((LinearMap.applyₗ (T.externalCorrespondenceTensor gamma e z)).comp
+      (LinearMap.lTensorHom (T.twistedCohomology Y e))).comp functional)
+
+/-- External pushforward: contract the genuine target diagonal against pullback
+and the supplied source trace. Compatibility of these external data is a separate
+property, rather than a substitute for this construction. -/
+def externalPushforward (gamma : T.ExternalCycleClass)
+    {X Y : V} {d e : ℕ}
+    (hX : T.IsNonemptyEquidimensional X d) (hY : T.IsNonemptyEquidimensional Y e)
+    (ell : T.ExternalTopTrace hX) (f : X ⟶ Y) :
+    T.twistedCohomology X d →ₗ[F] T.twistedCohomology Y e :=
+  T.externalCorrespondenceContraction gamma hX ell f e (T.geometricDiagonalCycle hY)
+
+/-- Any cycle certified as the geometric diagonal gives the same pushforward. -/
+theorem externalPushforward_eq_contraction (gamma : T.ExternalCycleClass)
+    {X Y : V} {d e : ℕ}
+    (hX : T.IsNonemptyEquidimensional X d) (hY : T.IsNonemptyEquidimensional Y e)
+    (ell : T.ExternalTopTrace hX) (f : X ⟶ Y)
+    (z : CHgrade (product Y Y) e) (hz : T.IsDiagonalCycle e z) :
+    T.externalPushforward gamma hX hY ell f =
+      T.externalCorrespondenceContraction gamma hX ell f e z := by
+  have hz' : z = T.geometricDiagonalCycle hY :=
+    IsDiagonalCycle.eq T hz (T.geometricDiagonalCycle_spec hY)
+  rw [hz']
+  rfl
 
 end ExternalTwists
 

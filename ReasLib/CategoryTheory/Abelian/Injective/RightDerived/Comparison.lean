@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.RightDerived
@@ -40,12 +34,16 @@ def precompResolutionMapZero (X : A) :
     (G.map ((injectiveResolution X).ι.f 0)) ((injectiveResolution (G.obj X)).ι.f 0)
     (InjectiveResolution.instMonoFNatι (injectiveResolution (G.obj X)) 0)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The degree-zero extension followed by the mapped differential annihilates
 the source augmentation. -/
 theorem precompResolutionMap_zero_cycle (X : A) :
     (injectiveResolution (G.obj X)).ι.f 0 ≫
         (precompResolutionMapZero G X ≫ G.map ((injectiveResolution X).cocomplex.d 0 1)) =
-      0 := sorry
+      0 := by
+  dsimp only [precompResolutionMapZero]
+  rw [← Category.assoc, Injective.comp_factorThru, ← G.map_comp,
+    InjectiveResolution.ι_f_zero_comp_complex_d, G.map_zero]
 
 /-- The first extension across the exact source resolution takes values in the mapped
 degree-one injective object. -/
@@ -70,7 +68,9 @@ theorem precompResolutionMap_succ_cycle (X : A) (degree : ℕ)
       (injectiveResolution (G.obj X)).cocomplex.d degree (degree + 1) ≫ second) :
     (injectiveResolution (G.obj X)).cocomplex.d degree (degree + 1) ≫
         (second ≫ G.map ((injectiveResolution X).cocomplex.d (degree + 1) (degree + 2))) =
-      0 := sorry
+      0 := by
+  rw [← Category.assoc, ← comm, Category.assoc, ← G.map_comp,
+    HomologicalComplex.d_comp_d, G.map_zero, Limits.comp_zero]
 
 /-- The chosen resolution of `G.obj X` maps to `G` applied degreewise to the chosen
 resolution of `X`, extending the mapped augmentation without an exactness assumption. -/
@@ -92,10 +92,15 @@ def precompResolutionMap (X : A) :
         (((injectiveResolution (G.obj X)).exact_succ degree).comp_descToInjective _
             (precompResolutionMap_succ_cycle G X degree maps.1 maps.2.1 maps.2.2)).symm⟩)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison of resolutions extends the mapped augmentation in degree zero. -/
 theorem precompResolutionMap_comm (X : A) :
     (injectiveResolution (G.obj X)).ι.f 0 ≫ (precompResolutionMap G X).f 0 =
-      G.map ((injectiveResolution X).ι.f 0) := sorry
+      G.map ((injectiveResolution X).ι.f 0) := by
+  change (injectiveResolution (G.obj X)).ι.f 0 ≫ precompResolutionMapZero G X = _
+  letI : Injective (G.obj ((injectiveResolution X).cocomplex.X 0)) :=
+    G.injective_obj_of_injective ((injectiveResolution X).injective 0)
+  exact Injective.comp_factorThru _ _
 
 variable (F : B ⥤ C) [F.Additive]
 

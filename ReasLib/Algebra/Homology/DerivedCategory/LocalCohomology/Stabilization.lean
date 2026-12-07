@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.WithBotTop
@@ -24,19 +18,19 @@ universe u
 
 namespace Ideal.LocalCohomology
 
-/-- For a finite module over a Noetherian ring admitting a dualizing complex, localized
+/-- For a finite module over a Noetherian ring admitting a canonical dualizing complex, localized
 depth and quotient-dimension bounds outside `V(I)` yield an ideal `J₀ ≤ J` preserving
 `V(J) ∩ V(I)` such that supported cohomology stabilizes through degree `s` for all
 further ideals with the same intersection and is annihilated by a power of `J₀ * I`. -/
 theorem exists_stabilizingIdeal
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ)
+    (s d : ℤ) (hd : 0 ≤ d)
     (h_dimension : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         p ∈ PrimeSpectrum.associatedSubset I J →
@@ -83,16 +77,16 @@ theorem exists_stabilizingIdeal
                   (PrimeSpectrum.zeroLocus (J' : Set A))
                   (ModuleCat.single0 (ModuleCat.of A M)) i) := sorry
 
-/-- In a Noetherian local ring with a dualizing complex, dimension and depth
+/-- In a Noetherian local ring with a canonical dualizing complex, dimension and depth
 conditions outside `V(I)` produce an ideal whose zero locus meets `V(I)` only
 at the closed point and whose smaller ideals preserve supported cohomology in
 the indicated degrees. -/
 theorem exists_stabilizingIdeal_of_localRing
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (hI : I ≠ ⊤) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     (s d : ℤ)
@@ -143,12 +137,12 @@ annihilated by a power of `I`. -/
 theorem exists_stabilizingIdeal_of_depth_gt
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ)
+    (s d : ℤ) (hd : 0 ≤ d)
     (h_dimension : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         p ∈ PrimeSpectrum.associatedSubset I J →
@@ -229,9 +223,9 @@ on the locus whose intersection with `V(I)` is the closed point. -/
 theorem exists_stabilizingIdeal_of_localRing_depth_gt
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (hI : I ≠ ⊤) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     (s d : ℤ)

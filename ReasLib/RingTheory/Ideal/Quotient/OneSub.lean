@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -34,7 +28,8 @@ abbrev oneSubSpan (e : A) : Ideal A :=
 of the image element. -/
 @[simp]
 theorem map_oneSubSpan {B : Type v} [CommRing B] (f : A →+* B) (e : A) :
-    Ideal.map f (Ideal.oneSubSpan e) = Ideal.oneSubSpan (f e) := sorry
+    Ideal.map f (Ideal.oneSubSpan e) = Ideal.oneSubSpan (f e) := by
+  simp [Ideal.oneSubSpan, Ideal.map_span, Set.image_singleton]
 
 end Ideal
 
@@ -45,11 +40,15 @@ variable {A : Type u} {B : Type v} [CommRing A] [CommRing B]
 /-- The complementary principal ideal of an element lies in the contraction of the complementary
 principal ideal of its image. -/
 theorem oneSubSpan_le_comap (f : A →+* B) (e : A) :
-    Ideal.oneSubSpan e ≤ Ideal.comap f (Ideal.oneSubSpan (f e)) := sorry
+    Ideal.oneSubSpan e ≤ Ideal.comap f (Ideal.oneSubSpan (f e)) := by
+  rw [← Ideal.map_le_iff_le_comap, Ideal.map_oneSubSpan]
 
 /-- A ring homomorphism that sends `e` to `1` kills the complementary principal ideal of `e`. -/
 theorem oneSubSpan_le_ker (f : A →+* B) (e : A) (he : f e = 1) :
-    Ideal.oneSubSpan e ≤ RingHom.ker f := sorry
+    Ideal.oneSubSpan e ≤ RingHom.ker f := by
+  apply (Ideal.span_singleton_le_iff_mem _).2
+  change f (1 - e) = 0
+  simp [he]
 
 end RingHom
 
@@ -68,12 +67,16 @@ def liftOneSub (e : A) (f : A →ₐ[K] B) (he : f e = 1) :
 /-- `liftOneSub` evaluates a quotient representative by applying its defining algebra map. -/
 @[simp]
 theorem liftOneSub_mk (e : A) (f : A →ₐ[K] B) (he : f e = 1) (a : A) :
-    liftOneSub e f he (Ideal.Quotient.mk (Ideal.oneSubSpan e) a) = f a := sorry
+    liftOneSub e f he (Ideal.Quotient.mk (Ideal.oneSubSpan e) a) = f a := by
+  rfl
 
 /-- The class of `e` is `1` in the quotient by the complementary principal ideal. -/
 @[stacks 0CAR "distinguished class in a complementary principal quotient", simp]
 theorem mk_oneSub_eq_one (e : A) :
-    Ideal.Quotient.mk (Ideal.oneSubSpan e) e = 1 := sorry
+    Ideal.Quotient.mk (Ideal.oneSubSpan e) e = 1 := by
+  apply (Ideal.Quotient.mk_eq_one_iff_sub_mem _).2
+  have h : 1 - e ∈ Ideal.oneSubSpan e := Ideal.subset_span (Set.mem_singleton _)
+  simpa only [neg_sub] using (Ideal.oneSubSpan e).neg_mem h
 
 end Ideal.Quotient
 
@@ -95,7 +98,8 @@ def quotientMapOneSub (f : A →ₐ[K] B) (e : A) :
 @[simp]
 theorem quotientMapOneSub_mk (f : A →ₐ[K] B) (e a : A) :
     quotientMapOneSub f e (Ideal.Quotient.mk (Ideal.oneSubSpan e) a) =
-      Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) (f a) := sorry
+      Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) (f a) := by
+  rfl
 
 /-- Clearing a power of a unit class produces a preimage under the map of complementary
 principal quotients. -/
@@ -106,7 +110,14 @@ theorem quotientMapOneSub_exists_preimage_of_pow_mul
     (h_eq : f a = (f r) ^ n * b) :
     ∃ x : A ⧸ Ideal.oneSubSpan e,
       quotientMapOneSub f e x =
-        Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) b := sorry
+        Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) b := by
+  obtain ⟨u, hu⟩ := h_unit.pow n
+  refine ⟨↑(u⁻¹) * Ideal.Quotient.mk (Ideal.oneSubSpan e) a, ?_⟩
+  have ha : Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) (f a) =
+      quotientMapOneSub f e (↑u) * Ideal.Quotient.mk (Ideal.oneSubSpan (f e)) b := by
+    rw [hu, map_pow, quotientMapOneSub_mk, h_eq, map_mul, map_pow]
+  rw [map_mul, quotientMapOneSub_mk, ha, ← mul_assoc, ← map_mul]
+  simp
 
 /-- A retraction onto a complementary principal quotient sends the image of its distinguished
 element to `1`. -/
@@ -117,7 +128,9 @@ theorem image_eq_one_of_comp_eq_mkOneSub
     (h_comp :
       g.comp f =
         (Ideal.Quotient.mkₐ K (Ideal.oneSubSpan e) : A →ₐ[K] A ⧸ Ideal.oneSubSpan e)) :
-    g (f e) = 1 := sorry
+    g (f e) = 1 := by
+  have h := AlgHom.congr_fun h_comp e
+  exact h.trans (Ideal.Quotient.mk_oneSub_eq_one e)
 
 /-- A retraction onto a complementary principal quotient makes the induced quotient map
 injective. -/
@@ -128,7 +141,14 @@ theorem quotientMapOneSub_injective_of_comp_eq_mk
     (h_comp :
       g.comp f =
         (Ideal.Quotient.mkₐ K (Ideal.oneSubSpan e) : A →ₐ[K] A ⧸ Ideal.oneSubSpan e)) :
-    Function.Injective (quotientMapOneSub f e) := sorry
+    Function.Injective (quotientMapOneSub f e) := by
+  let g' := Ideal.Quotient.liftOneSub (f e) g (image_eq_one_of_comp_eq_mkOneSub f e g h_comp)
+  have hleft : Function.LeftInverse g' (quotientMapOneSub f e) := by
+    intro x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    change g (f a) = Ideal.Quotient.mk (Ideal.oneSubSpan e) a
+    exact AlgHom.congr_fun h_comp a
+  exact hleft.injective
 
 end AlgHom
 
@@ -146,7 +166,8 @@ theorem liftOneSub_quotientMapOneSub_mk
     (f : A →ₐ[K] B) (e : A) (g : B →ₐ[K] C) (h_g : g (f e) = 1) (a : A) :
     liftOneSub (f e) g h_g
         (AlgHom.quotientMapOneSub f e (Ideal.Quotient.mk (Ideal.oneSubSpan e) a)) =
-      g (f a) := sorry
+      g (f a) := by
+  rfl
 
 /-- A map whose composite with an algebra homomorphism is the complementary quotient map
 provides a left inverse to the induced map of complementary quotients. -/
@@ -158,6 +179,10 @@ theorem liftOneSub_comp_quotientMapOneSub
       g.comp f =
         (Ideal.Quotient.mkₐ K (Ideal.oneSubSpan e) : A →ₐ[K] A ⧸ Ideal.oneSubSpan e)) :
     (liftOneSub (f e) g h_g).comp (AlgHom.quotientMapOneSub f e) =
-      AlgHom.id K (A ⧸ Ideal.oneSubSpan e) := sorry
+      AlgHom.id K (A ⧸ Ideal.oneSubSpan e) := by
+  apply Ideal.Quotient.algHom_ext
+  apply AlgHom.ext
+  intro a
+  exact AlgHom.congr_fun h_comp a
 
 end Ideal.Quotient

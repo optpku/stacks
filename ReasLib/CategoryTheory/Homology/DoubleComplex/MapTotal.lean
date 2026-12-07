@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomologicalComplex.DoubleComplex.Functor
 public import ReasLib.CategoryTheory.Homology.DoubleComplex.Total.FiniteSupport
 public import Mathlib.Algebra.Homology.TotalComplex
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -60,15 +55,69 @@ theorem ι_component
     (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
     ((F.mapHomologicalComplex₂ c₁ c₂).obj K).ιTotal c₁₂ i₁ i₂ n h ≫
         component F K c₁₂ n =
-      F.map (K.ιTotal c₁₂ i₁ i₂ n h) := sorry
+      F.map (K.ιTotal c₁₂ i₁ i₂ n h) := by
+  exact HomologicalComplex₂.ι_totalDesc _ _ i₁ i₂ h
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The comparison also computes on summands outside the total-degree fibre. -/
+@[reassoc (attr := simp)]
+theorem ιTotalOrZero_component (i₁ : I₁) (i₂ : I₂) (n : I₁₂) :
+    ((F.mapHomologicalComplex₂ c₁ c₂).obj K).ιTotalOrZero c₁₂ i₁ i₂ n ≫
+        component F K c₁₂ n = F.map (K.ιTotalOrZero c₁₂ i₁ i₂ n) := by
+  by_cases h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n
+  · rw [HomologicalComplex₂.ιTotalOrZero_eq _ _ _ _ _ h,
+      HomologicalComplex₂.ιTotalOrZero_eq _ _ _ _ _ h]
+    exact ι_component F K c₁₂ i₁ i₂ n h
+  · simp only [HomologicalComplex₂.ιTotalOrZero_eq_zero _ _ _ _ _ h,
+      HomologicalComplex₂.ιTotalOrZero_eq_zero _ _ _ _ _ h, zero_comp, F.map_zero]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The first signed total differential commutes with the degreewise comparison. -/
+theorem d₁_component (i₁ : I₁) (i₂ : I₂) (n : I₁₂) :
+    ((F.mapHomologicalComplex₂ c₁ c₂).obj K).d₁ c₁₂ i₁ i₂ n ≫
+        component F K c₁₂ n = F.map (K.d₁ c₁₂ i₁ i₂ n) := by
+  by_cases h : c₁.Rel i₁ (c₁.next i₁)
+  · rw [HomologicalComplex₂.d₁_eq' _ _ h, HomologicalComplex₂.d₁_eq' _ _ h]
+    change (ComplexShape.ε₁ c₁ c₂ c₁₂ (i₁, i₂) •
+      (F.map ((K.d i₁ (c₁.next i₁)).f i₂) ≫ _)) ≫ _ = _
+    rw [Linear.units_smul_comp, Category.assoc, ιTotalOrZero_component,
+      F.map_units_smul, F.map_comp]
+  · simp only [HomologicalComplex₂.d₁_eq_zero _ _ _ _ _ h,
+      HomologicalComplex₂.d₁_eq_zero _ _ _ _ _ h, zero_comp, F.map_zero]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The second signed total differential commutes with the degreewise comparison. -/
+theorem d₂_component (i₁ : I₁) (i₂ : I₂) (n : I₁₂) :
+    ((F.mapHomologicalComplex₂ c₁ c₂).obj K).d₂ c₁₂ i₁ i₂ n ≫
+        component F K c₁₂ n = F.map (K.d₂ c₁₂ i₁ i₂ n) := by
+  by_cases h : c₂.Rel i₂ (c₂.next i₂)
+  · rw [HomologicalComplex₂.d₂_eq' _ _ _ h, HomologicalComplex₂.d₂_eq' _ _ _ h]
+    change (ComplexShape.ε₂ c₁ c₂ c₁₂ (i₁, i₂) •
+      (F.map ((K.X i₁).d i₂ (c₂.next i₂)) ≫ _)) ≫ _ = _
+    rw [Linear.units_smul_comp, Category.assoc, ιTotalOrZero_component,
+      F.map_units_smul, F.map_comp]
+  · simp only [HomologicalComplex₂.d₂_eq_zero _ _ _ _ _ h,
+      HomologicalComplex₂.d₂_eq_zero _ _ _ _ _ h, zero_comp, F.map_zero]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The degreewise additive-functor/total comparison commutes with the total differentials. -/
 theorem component_comm
     (n n' : I₁₂) (hnn' : c₁₂.Rel n n') :
     component F K c₁₂ n ≫
         ((F.mapHomologicalComplex c₁₂).obj (K.total c₁₂)).d n n' =
       (((F.mapHomologicalComplex₂ c₁ c₂).obj K).total c₁₂).d n n' ≫
-        component F K c₁₂ n' := sorry
+        component F K c₁₂ n' := by
+  apply HomologicalComplex₂.total.hom_ext
+  intro i₁ i₂ h
+  rw [← Category.assoc, ι_component]
+  change F.map (K.ιTotal c₁₂ i₁ i₂ n h) ≫ F.map (K.D₁ c₁₂ n n' + K.D₂ c₁₂ n n') =
+    ((F.mapHomologicalComplex₂ c₁ c₂).obj K).ιTotal c₁₂ i₁ i₂ n h ≫
+      (((F.mapHomologicalComplex₂ c₁ c₂).obj K).D₁ c₁₂ n n' +
+        ((F.mapHomologicalComplex₂ c₁ c₂).obj K).D₂ c₁₂ n n') ≫ _
+  rw [← F.map_comp, Preadditive.comp_add, HomologicalComplex₂.ι_D₁,
+    HomologicalComplex₂.ι_D₂, F.map_add, Preadditive.comp_add_assoc,
+    HomologicalComplex₂.ι_D₁, HomologicalComplex₂.ι_D₂,
+    Preadditive.add_comp, d₁_component, d₂_component]
 
 /-- The canonical comparison from totalizing after applying an additive functor termwise to
 applying the functor termwise after totalization. -/
@@ -82,7 +131,7 @@ noncomputable def hom :
 /-- The components of `hom` are the canonical degreewise comparisons. -/
 @[simp]
 theorem hom_f (n : I₁₂) :
-    (hom F K c₁₂).f n = component F K c₁₂ n := sorry
+    (hom F K c₁₂).f n = component F K c₁₂ n := rfl
 
 /-- The total comparison restricts on each bidegree to the functorial image of the original
 total-complex inclusion. -/
@@ -92,7 +141,8 @@ theorem ι_hom
     (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
     ((F.mapHomologicalComplex₂ c₁ c₂).obj K).ιTotal c₁₂ i₁ i₂ n h ≫
         (hom F K c₁₂).f n =
-      F.map (K.ιTotal c₁₂ i₁ i₂ n h) := sorry
+      F.map (K.ιTotal c₁₂ i₁ i₂ n h) :=
+  ι_component F K c₁₂ i₁ i₂ n h
 
 /-- The canonical projection from a total degree onto a bidegree summand. -/
 noncomputable def projection (n : I₁₂) (i₁ : I₁) (i₂ : I₂) :
@@ -138,13 +188,22 @@ variable [K.HasTotal c₁₂] [L.HasTotal c₁₂]
 variable [((F.mapHomologicalComplex₂ c₁ c₂).obj K).HasTotal c₁₂]
 variable [((F.mapHomologicalComplex₂ c₁ c₂).obj L).HasTotal c₁₂]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The additive-functor/total comparison is natural in the double complex. -/
 @[reassoc]
 theorem naturality (f : K ⟶ L) :
     HomologicalComplex₂.total.map ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ ≫
         hom F L c₁₂ =
       hom F K c₁₂ ≫
-        (F.mapHomologicalComplex c₁₂).map (HomologicalComplex₂.total.map f c₁₂) := sorry
+        (F.mapHomologicalComplex c₁₂).map (HomologicalComplex₂.total.map f c₁₂) := by
+  ext n : 1
+  apply HomologicalComplex₂.total.hom_ext
+  intro i₁ i₂ h
+  simp only [HomologicalComplex.comp_f, HomologicalComplex₂.ιTotal_map_assoc,
+    ι_hom, ι_hom_assoc]
+  change F.map ((f.f i₁).f i₂) ≫ F.map (L.ιTotal c₁₂ i₁ i₂ n h) =
+    F.map (K.ιTotal c₁₂ i₁ i₂ n h) ≫ F.map ((HomologicalComplex₂.total.map f c₁₂).f n)
+  rw [← F.map_comp, ← F.map_comp, HomologicalComplex₂.ιTotal_map]
 
 end Naturality
 
@@ -191,6 +250,48 @@ theorem map_ι_invComponent
     · intro hnot
       exact (hnot ((hfin n).mem_toFinset.mpr ⟨h, hz⟩)).elim
 
+/-- The finite sum of the summand projections followed by the inclusions is the identity. -/
+theorem sum_projection_ιTotalOrZero
+    (hfin : Total.Support.Finite (c := c₁₂) K) (n : I₁₂) :
+    (∑ ij ∈ (hfin n).toFinset,
+      projection K c₁₂ n ij.1 ij.2 ≫ K.ιTotalOrZero c₁₂ ij.1 ij.2 n) = 𝟙 _ := by
+  classical
+  apply HomologicalComplex₂.total.hom_ext
+  intro i₁ i₂ h
+  by_cases hz : IsZero ((K.X i₁).X i₂)
+  · exact hz.eq_of_src _ _
+  · rw [Preadditive.comp_sum, Finset.sum_eq_single (i₁, i₂)]
+    · rw [← Category.assoc, ι_projection, Category.id_comp,
+        HomologicalComplex₂.ιTotalOrZero_eq _ _ _ _ _ h, Category.comp_id]
+    · intro ij _ hne
+      rw [← Category.assoc,
+        ι_projection_ne K c₁₂ ij.1 ij.2 i₁ i₂ n h (Ne.symm hne), zero_comp]
+    · intro hnot
+      exact (hnot ((hfin n).mem_toFinset.mpr ⟨h, hz⟩)).elim
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The forward comparison followed by the reverse comparison is the identity. -/
+@[reassoc (attr := simp)]
+theorem component_invComponent
+    (hfin : Total.Support.Finite (c := c₁₂) K) (n : I₁₂) :
+    component F K c₁₂ n ≫ invComponent F K hfin n = 𝟙 _ := by
+  apply HomologicalComplex₂.total.hom_ext
+  intro i₁ i₂ h
+  rw [← Category.assoc, ι_component, map_ι_invComponent, Category.comp_id]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The reverse comparison followed by the forward comparison is the identity. -/
+@[reassoc (attr := simp)]
+theorem invComponent_component
+    (hfin : Total.Support.Finite (c := c₁₂) K) (n : I₁₂) :
+    invComponent F K hfin n ≫ component F K c₁₂ n = 𝟙 _ := by
+  classical
+  dsimp only [Total.Support.Finite] at hfin
+  rw [invComponent, Preadditive.sum_comp]
+  simp only [Category.assoc, ιTotalOrZero_component, ← F.map_comp]
+  rw [← F.map_sum, sum_projection_ιTotalOrZero, F.map_id]
+  rfl
+
 /-- The reverse degreewise comparison commutes with the total differentials. -/
 theorem invComponent_comm
     (hfin : Total.Support.Finite (c := c₁₂) K)
@@ -198,7 +299,20 @@ theorem invComponent_comm
     invComponent F K hfin n ≫
         (((F.mapHomologicalComplex₂ c₁ c₂).obj K).total c₁₂).d n n' =
       ((F.mapHomologicalComplex c₁₂).obj (K.total c₁₂)).d n n' ≫
-        invComponent F K hfin n' := sorry
+        invComponent F K hfin n' := by
+  calc
+    invComponent F K hfin n ≫
+        (((F.mapHomologicalComplex₂ c₁ c₂).obj K).total c₁₂).d n n' =
+      invComponent F K hfin n ≫
+        (((F.mapHomologicalComplex₂ c₁ c₂).obj K).total c₁₂).d n n' ≫
+          component F K c₁₂ n' ≫ invComponent F K hfin n' := by
+            rw [component_invComponent, Category.comp_id]
+    _ = invComponent F K hfin n ≫ component F K c₁₂ n ≫
+        ((F.mapHomologicalComplex c₁₂).obj (K.total c₁₂)).d n n' ≫
+          invComponent F K hfin n' := by
+            rw [← Category.assoc _ (component F K c₁₂ n'),
+              ← component_comm F K c₁₂ n n' hnn', Category.assoc]
+    _ = _ := by rw [← Category.assoc, invComponent_component, Category.id_comp]
 
 /-- The reverse total comparison assembled from its explicit finite-sum components. -/
 noncomputable def inv (hfin : Total.Support.Finite (c := c₁₂) K) :
@@ -220,8 +334,12 @@ noncomputable def iso (hfin : Total.Support.Finite (c := c₁₂) K) :
       (F.mapHomologicalComplex c₁₂).obj (K.total c₁₂) where
   hom := hom F K c₁₂
   inv := inv F K hfin
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    ext n : 1
+    exact component_invComponent F K hfin n
+  inv_hom_id := by
+    ext n : 1
+    exact invComponent_component F K hfin n
 
 /-- For finite support on each total-degree fibre, the canonical comparison between applying an
 additive functor before and after totalization is invertible. -/
@@ -238,7 +356,7 @@ theorem iso_inv (hfin : Total.Support.Finite (c := c₁₂) K) :
 /-- The forward map of `iso` is the canonical total comparison. -/
 @[simp]
 theorem iso_hom (hfin : Total.Support.Finite (c := c₁₂) K) :
-    (iso F K hfin).hom = hom F K c₁₂ := sorry
+    (iso F K hfin).hom = hom F K c₁₂ := rfl
 
 /-- The forward total-comparison isomorphism restricts on each bidegree to the image under `F`
 of the original total-complex inclusion. -/
@@ -249,7 +367,8 @@ theorem ι_iso_hom
     (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
     ((F.mapHomologicalComplex₂ c₁ c₂).obj K).ιTotal c₁₂ i₁ i₂ n h ≫
         (iso F K hfin).hom.f n =
-      F.map (K.ιTotal c₁₂ i₁ i₂ n h) := sorry
+      F.map (K.ιTotal c₁₂ i₁ i₂ n h) :=
+  ι_hom F K c₁₂ i₁ i₂ n h
 
 /-- The inverse comparison sends the image of each original total inclusion to the inclusion
 of the corresponding mapped bidegree. -/
@@ -287,7 +406,11 @@ theorem iso_inv_naturality (f : K ⟶ L)
         (iso F L hL).inv =
       (iso F K hK).inv ≫
         HomologicalComplex₂.total.map
-          ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ := sorry
+          ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ := by
+  apply (Iso.comp_inv_eq (iso F L hL)).2
+  rw [Category.assoc]
+  apply (Iso.eq_inv_comp (iso F K hK)).2
+  exact (naturality F c₁₂ f).symm
 
 /-- Conjugating the mapped-total morphism by the comparison isomorphisms recovers the
 termwise-mapped total morphism. -/
@@ -299,7 +422,8 @@ theorem iso_source_map (f : K ⟶ L)
         (F.mapHomologicalComplex c₁₂).map (HomologicalComplex₂.total.map f c₁₂) ≫
           (iso F L hL).inv =
       HomologicalComplex₂.total.map
-        ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ := sorry
+        ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ := by
+  rw [iso_inv_naturality F f hK hL, Iso.hom_inv_id_assoc]
 
 /-- Conjugating the termwise-mapped total morphism by the inverse comparison recovers the
 functorial image of the original total morphism. -/
@@ -312,7 +436,9 @@ theorem iso_target_map (f : K ⟶ L)
             ((F.mapHomologicalComplex₂ c₁ c₂).map f) c₁₂ ≫
           (iso F L hL).hom =
       (F.mapHomologicalComplex c₁₂).map
-        (HomologicalComplex₂.total.map f c₁₂) := sorry
+        (HomologicalComplex₂.total.map f c₁₂) := by
+  rw [← Category.assoc, ← iso_inv_naturality F f hK hL, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
 
 end IsoNaturality
 

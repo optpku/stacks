@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.CategoryTheory.Filtration.InjectivePredicate
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective.GradedPiece
 public import ReasLib.CategoryTheory.Filtration.FinitePreadditive
@@ -31,7 +26,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -42,16 +37,16 @@ constructions do not depend on a particular split presentation of a filtered-inj
 @[stacks 05U0 "filtered extension datum"]
 structure Extension (T : A ⥤+ B) where
   /-- The additive functor taking finite filtered-injective objects to finite filtered objects. -/
-  functor : category A ⥤+ FilteredObject.Finite.category B
+  functor : category A ⥤+ DecreasingFilteredObject.Finite.category B
   /-- Taking the `p`-th graded piece of the extension agrees naturally with applying `T` to the
   original `p`-th graded piece. -/
   gradedIso : ∀ p : ℤ,
-    functor.obj ⋙ FilteredObject.Finite.AssociatedGraded.functor B ⋙ GradedObject.eval p ≅
-      inclusion A ⋙ FilteredObject.Finite.AssociatedGraded.functor A ⋙
+    functor.obj ⋙ DecreasingFilteredObject.Finite.AssociatedGraded.functor B ⋙ GradedObject.eval p ≅
+      inclusion A ⋙ DecreasingFilteredObject.Finite.AssociatedGraded.functor A ⋙
         GradedObject.eval p ⋙ T.obj
   /-- Forgetting the resulting filtration recovers the restriction of the original functor. -/
   forgetIso :
-    functor.obj ⋙ FilteredObject.Finite.Forget.functor B ≅
+    functor.obj ⋙ DecreasingFilteredObject.Finite.Forget.functor B ≅
       forget A ⋙ T.obj
 
 namespace Extension
@@ -67,8 +62,8 @@ noncomputable def ofLeftExact (T : A ⥤ₗ B) :
     Extension ((AdditiveFunctor.ofLeftExact A B).obj T) where
   functor :=
     AdditiveFunctor.of
-      ((inclusion A : category A ⥤ FilteredObject.Finite.category A) ⋙
-        FilteredObject.Finite.mapFunctor T.obj)
+      ((inclusion A : category A ⥤ DecreasingFilteredObject.Finite.category A) ⋙
+        DecreasingFilteredObject.Finite.mapFunctor T.obj)
   gradedIso := FilteredInjective.GradedPiece.natIso T.obj
   forgetIso := Iso.refl _
 
@@ -76,13 +71,13 @@ noncomputable def ofLeftExact (T : A ⥤ₗ B) :
 @[stacks 05U0 "canonical left-exact extension on objects", simp]
 theorem ofLeftExact_obj (T : A ⥤ₗ B) (I : category A) :
     ((ofLeftExact T).functor.obj).obj I =
-      (FilteredObject.Finite.mapFunctor T.obj).obj I.obj := sorry
+      (DecreasingFilteredObject.Finite.mapFunctor T.obj).obj I.obj := sorry
 
 /-- Morphismwise computation for the canonical left-exact filtered extension. -/
 @[stacks 05U0 "canonical left-exact extension on morphisms", simp]
 theorem ofLeftExact_map {I J : category A} (T : A ⥤ₗ B) (f : I ⟶ J) :
     ((ofLeftExact T).functor.obj).map f =
-      (FilteredObject.Finite.mapFunctor T.obj).map f.hom := sorry
+      (DecreasingFilteredObject.Finite.mapFunctor T.obj).map f.hom := sorry
 
 /-- Associated-graded computation for the canonical left-exact filtered extension. -/
 @[stacks 05U0 "canonical left-exact extension on graded pieces", simp]
@@ -96,4 +91,4 @@ theorem nonempty (T : A ⥤+ B) : Nonempty (Extension T) := sorry
 
 end Extension
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

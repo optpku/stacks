@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded.Fixed.Termwise.Minus
@@ -39,24 +33,29 @@ def forgetBound (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
 /-- Forgetting the cutoff retains the bundled termwise model. -/
 @[simp]
 theorem forgetBound_model (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
-    R.forgetBound.model = (StrictlyLE.TermsIn.forgetBound P a).obj R.model := sorry
+    R.forgetBound.model = (StrictlyLE.TermsIn.forgetBound P a).obj R.model := by rfl
 
 /-- Forgetting the cutoff retains the underlying resolving complex. -/
 @[simp]
 theorem forgetBound_complex (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
-    (R.forgetBound : CochainComplex A ℤ) = R.complex := sorry
+    (R.forgetBound : CochainComplex A ℤ) = R.complex := by rfl
 
 /-- Forgetting the cutoff retains the comparison map. -/
 @[simp]
 theorem forgetBound_comparison (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
-    R.forgetBound.comparison = R.comparison := sorry
+    R.forgetBound.comparison = R.comparison := by rfl
 
 /-- The forgotten model map satisfies the left-resolution comparison square. -/
 theorem forgetBound_hom_comm {R S : StrictlyLE.TermsIn.QuasiIsoFrom P a K}
     (f : R ⟶ S) :
     (Minus.TermsIn.ι P).map ((StrictlyLE.TermsIn.forgetBound P a).map f.f) ≫
         S.forgetBound.comparison =
-      R.forgetBound.comparison := sorry
+      R.forgetBound.comparison := by
+  rw [forgetBound_comparison, forgetBound_comparison]
+  have hmap : (Minus.TermsIn.ι P).map ((StrictlyLE.TermsIn.forgetBound P a).map f.f) =
+      (StrictlyLE.TermsIn.ι P a).map f.f := by rfl
+  rw [hmap]
+  exact f.comm
 
 /-- Forget a fixed-bound morphism while retaining its underlying model map. -/
 def forgetBoundHom {R S : StrictlyLE.TermsIn.QuasiIsoFrom P a K} (f : R ⟶ S) :
@@ -67,13 +66,21 @@ def forgetBoundHom {R S : StrictlyLE.TermsIn.QuasiIsoFrom P a K} (f : R ⟶ S) :
 /-- Forgetting the identity fixed-bound morphism gives the identity. -/
 @[simp]
 theorem forgetBoundHom_id (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
-    forgetBoundHom (𝟙 R) = 𝟙 R.forgetBound := sorry
+    forgetBoundHom (𝟙 R) = 𝟙 R.forgetBound := by
+  apply Minus.TermsIn.QuasiIsoFrom.hom_ext
+  change (StrictlyLE.TermsIn.forgetBound P a).map (𝟙 R.model) = 𝟙 _
+  exact (StrictlyLE.TermsIn.forgetBound P a).map_id _
 
 /-- Forgetting a composite fixed-bound morphism is composition of the forgotten maps. -/
 @[simp]
 theorem forgetBoundHom_comp {R S T : StrictlyLE.TermsIn.QuasiIsoFrom P a K}
     (f : R ⟶ S) (g : S ⟶ T) :
-    forgetBoundHom (f ≫ g) = forgetBoundHom f ≫ forgetBoundHom g := sorry
+    forgetBoundHom (f ≫ g) = forgetBoundHom f ≫ forgetBoundHom g := by
+  apply Minus.TermsIn.QuasiIsoFrom.hom_ext
+  change (StrictlyLE.TermsIn.forgetBound P a).map (f.f ≫ g.f) =
+    (StrictlyLE.TermsIn.forgetBound P a).map f.f ≫
+      (StrictlyLE.TermsIn.forgetBound P a).map g.f
+  exact (StrictlyLE.TermsIn.forgetBound P a).map_comp _ _
 
 /-- Functorially forget the specified upper cutoff of fixed-bound left resolutions. -/
 @[stacks 05T7 "functorial cutoff-forgetting for bounded-above resolutions"]
@@ -88,7 +95,7 @@ def forgetBoundFunctor (P : ObjectProperty A) (a : ℤ) (K : CochainComplex A �
 @[simp]
 theorem forgetBoundFunctor_obj (P : ObjectProperty A) (a : ℤ)
     (K : CochainComplex A ℤ) (R : StrictlyLE.TermsIn.QuasiIsoFrom P a K) :
-    (forgetBoundFunctor P a K).obj R = R.forgetBound := sorry
+    (forgetBoundFunctor P a K).obj R = R.forgetBound := by rfl
 
 /-- The cutoff-forgetting functor retains the underlying model map. -/
 @[simp]
@@ -96,7 +103,7 @@ theorem forgetBoundFunctor_map_f (P : ObjectProperty A) (a : ℤ)
     (K : CochainComplex A ℤ) {R S : StrictlyLE.TermsIn.QuasiIsoFrom P a K}
     (f : R ⟶ S) :
     ((forgetBoundFunctor P a K).map f).f =
-      (StrictlyLE.TermsIn.forgetBound P a).map f.f := sorry
+      (StrictlyLE.TermsIn.forgetBound P a).map f.f := by rfl
 
 end CochainComplex.StrictlyLE.TermsIn.QuasiIsoFrom
 
@@ -118,19 +125,19 @@ def withBound (R : Minus.TermsIn.QuasiIsoFrom P K) (a : ℤ)
 @[simp]
 theorem withBound_complex (R : Minus.TermsIn.QuasiIsoFrom P K) (a : ℤ)
     (h : R.complex.IsStrictlyLE a) :
-    (R.withBound a h : CochainComplex A ℤ) = R.complex := sorry
+    (R.withBound a h : CochainComplex A ℤ) = R.complex := by rfl
 
 /-- Refining by a cutoff retains the comparison map. -/
 @[simp]
 theorem withBound_comparison (R : Minus.TermsIn.QuasiIsoFrom P K) (a : ℤ)
     (h : R.complex.IsStrictlyLE a) :
-    (R.withBound a h).comparison = R.comparison := sorry
+    (R.withBound a h).comparison = R.comparison := by rfl
 
 /-- Forgetting an explicitly supplied cutoff recovers the variable-bound resolution. -/
 @[simp]
 theorem forgetBound_withBound (R : Minus.TermsIn.QuasiIsoFrom P K) (a : ℤ)
     (h : R.complex.IsStrictlyLE a) :
-    (R.withBound a h).forgetBound = R := sorry
+    (R.withBound a h).forgetBound = R := by rfl
 
 end CochainComplex.Minus.TermsIn.QuasiIsoFrom
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- Import decisions:
@@ -60,7 +54,7 @@ pseudo-pullback projection. -/
 theorem functor.fst
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) :
     functor F G ⋙ π₁ F.toFunctor G.toFunctor =
-      (PseudoPullback.fst F G).toFunctor := sorry
+      (PseudoPullback.fst F G).toFunctor := by rfl
 
 /-- The second projection of the deterministic comparison is the second explicit
 pseudo-pullback projection. -/
@@ -68,28 +62,28 @@ pseudo-pullback projection. -/
 theorem functor.snd
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) :
     functor F G ⋙ π₂ F.toFunctor G.toFunctor =
-      (PseudoPullback.snd F G).toFunctor := sorry
+      (PseudoPullback.snd F G).toFunctor := by rfl
 
 /-- The first component of a compared object is its first explicit pseudo-pullback
 component. -/
 @[simp]
 theorem functor.obj.fst
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
-    ((functor F G).obj P).fst = PseudoPullback.fstObj P := sorry
+    ((functor F G).obj P).fst = PseudoPullback.fstObj P := by rfl
 
 /-- The second component of a compared object is its second explicit pseudo-pullback
 component. -/
 @[simp]
 theorem functor.obj.snd
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
-    ((functor F G).obj P).snd = PseudoPullback.sndObj P := sorry
+    ((functor F G).obj P).snd = PseudoPullback.sndObj P := by rfl
 
 /-- The structural isomorphism of a compared object is the explicit objectwise
 pseudo-pullback comparison. -/
 @[simp]
 theorem functor.obj.iso
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
-    ((functor F G).obj P).iso = PseudoPullback.comparisonIsoApp P := sorry
+    ((functor F G).obj P).iso = PseudoPullback.comparisonIsoApp P := by rfl
 
 /-- The first component of a compared morphism is its first explicit pseudo-pullback
 component. -/
@@ -97,7 +91,7 @@ component. -/
 theorem functor.map.fst
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z)
     {P Q : (PseudoPullback F G).obj} (φ : P ⟶ Q) :
-    ((functor F G).map φ).fst = PseudoPullback.fstMap φ := sorry
+    ((functor F G).map φ).fst = PseudoPullback.fstMap φ := by rfl
 
 /-- The second component of a compared morphism is its second explicit pseudo-pullback
 component. -/
@@ -105,7 +99,7 @@ component. -/
 theorem functor.map.snd
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z)
     {P Q : (PseudoPullback F G).obj} (φ : P ⟶ Q) :
-    ((functor F G).map φ).snd = PseudoPullback.sndMap φ := sorry
+    ((functor F G).map φ).snd = PseudoPullback.sndMap φ := by rfl
 
 /-- Naturality of the objectwise base identification for the left projection.
 
@@ -118,7 +112,10 @@ theorem fstBaseIso.naturality
         (π₁ F.toFunctor G.toFunctor ⋙ X.p)).map φ) ≫
           (PseudoPullback.fstBaseIso Q).hom =
       (PseudoPullback.fstBaseIso P).hom ≫
-        (PseudoPullback F G).p.map φ := sorry
+        (PseudoPullback F G).p.map φ := by
+  change X.p.map (PseudoPullback.fstMap φ) ≫ (PseudoPullback.fstBaseIso Q).hom =
+    (PseudoPullback.fstBaseIso P).hom ≫ (PseudoPullback F G).p.map φ
+  exact PseudoPullback.fstBaseIso.naturality φ
 
 /-- The comparison is compatible with the left base projection. Its non-Prop components are the
 canonical equality isomorphisms already stored by explicit pseudo-pullback objects. -/
@@ -137,7 +134,7 @@ base identification. -/
 theorem fstBaseIso.hom.app
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
     (Comparison.fstBaseIso F G).hom.app P =
-      (PseudoPullback.fstBaseIso P).hom := sorry
+      (PseudoPullback.fstBaseIso P).hom := by rfl
 
 /-- The inverse component of the left base-projection comparison is the inverse stored
 first-fibre base identification. -/
@@ -145,7 +142,7 @@ first-fibre base identification. -/
 theorem fstBaseIso.inv.app
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
     (Comparison.fstBaseIso F G).inv.app P =
-      (PseudoPullback.fstBaseIso P).inv := sorry
+      (PseudoPullback.fstBaseIso P).inv := by rfl
 
 /-- Naturality of the objectwise base identification for the right projection.
 
@@ -158,7 +155,10 @@ theorem sndBaseIso.naturality
         (π₂ F.toFunctor G.toFunctor ⋙ Y.p)).map φ) ≫
           (PseudoPullback.sndBaseIso Q).hom =
       (PseudoPullback.sndBaseIso P).hom ≫
-        (PseudoPullback F G).p.map φ := sorry
+        (PseudoPullback F G).p.map φ := by
+  change Y.p.map (PseudoPullback.sndMap φ) ≫ (PseudoPullback.sndBaseIso Q).hom =
+    (PseudoPullback.sndBaseIso P).hom ≫ (PseudoPullback F G).p.map φ
+  exact PseudoPullback.sndBaseIso.naturality φ
 
 /-- The comparison is compatible with the right base projection. Its non-Prop components are the
 canonical equality isomorphisms already stored by explicit pseudo-pullback objects. -/
@@ -177,7 +177,7 @@ base identification. -/
 theorem sndBaseIso.hom.app
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
     (Comparison.sndBaseIso F G).hom.app P =
-      (PseudoPullback.sndBaseIso P).hom := sorry
+      (PseudoPullback.sndBaseIso P).hom := by rfl
 
 /-- The inverse component of the right base-projection comparison is the inverse stored
 second-fibre base identification. -/
@@ -185,7 +185,7 @@ second-fibre base identification. -/
 theorem sndBaseIso.inv.app
     (F : X ⥤ᵇ Z) (G : Y ⥤ᵇ Z) (P : (PseudoPullback F G).obj) :
     (Comparison.sndBaseIso F G).inv.app P =
-      (PseudoPullback.sndBaseIso P).inv := sorry
+      (PseudoPullback.sndBaseIso P).inv := by rfl
 
 end BasedCategory.PseudoPullback.Comparison
 

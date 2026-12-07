@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Widesubcategory
@@ -56,7 +50,22 @@ theorem projection_isHomLift_iff
     (p : S ⥤ C) {x y : subcategory p}
     {f : p.obj x.obj ⟶ p.obj y.obj} {φ : x ⟶ y} :
     (projection p).IsHomLift f φ ↔
-      p.IsHomLift f φ.hom := sorry
+      p.IsHomLift f φ.hom := by
+  constructor
+  · intro h
+    haveI : (projection p).IsHomLift f φ := h
+    have hf : f = (projection p).map φ :=
+      @IsHomLift.eq_of_isHomLift _ _ _ _ (projection p) _ _ f φ h
+    rw [show (projection p).map φ = p.map φ.hom by rfl] at hf
+    rw [hf]
+    infer_instance
+  · intro h
+    haveI : p.IsHomLift f φ.hom := h
+    have hf : f = p.map φ.hom :=
+      @IsHomLift.eq_of_isHomLift _ _ _ _ p _ _ f φ.hom h
+    rw [hf]
+    rw [← show (projection p).map φ = p.map φ.hom by rfl]
+    exact @IsHomLift.map _ _ _ _ (projection p) _ _ φ
 /- Proof strategy: in both directions use `IsHomLift.of_fac`; after unfolding `projection`, the
 endpoint and factorization equations are the same. -/
 
@@ -101,7 +110,7 @@ strongly cartesian morphisms. -/
 @[simp, stacks 03WQ "associated-groupoid projection readout"]
 theorem p (X : FiberedCategoryOver.{u₁, v₁, u₂, v₂} C) :
     X.associatedGroupoid.p =
-      Functor.IsStronglyCartesian.projection X.p := sorry
+      Functor.IsStronglyCartesian.projection X.p := rfl
 
 /-- The based functor including the associated groupoid into its ambient fibred category. -/
 @[stacks 03WQ "associated groupoid based inclusion"]
@@ -121,7 +130,8 @@ namespace inclusionBased
 @[stacks 03WQ "associated-groupoid inclusion preserves strong cartesianness"]
 theorem preservesStronglyCartesian
     (X : FiberedCategoryOver.{u₁, v₁, u₂, v₂} C) :
-    BasedFunctor.PreservesStronglyCartesian (inclusionBased X) := sorry
+    BasedFunctor.PreservesStronglyCartesian (inclusionBased X) := by
+  sorry
 
 end inclusionBased
 
@@ -141,7 +151,7 @@ subcategory inclusion. -/
 theorem inclusion.toBasedFunctor
     (X : FiberedCategoryOver.{u₁, v₁, u₂, v₂} C) :
     FiberedCategoryOver.toBasedFunctor (inclusion X) =
-      inclusionBased X := sorry
+      inclusionBased X := rfl
 
 end associatedGroupoid
 
@@ -163,7 +173,9 @@ the corresponding property of its target. -/
 @[stacks 03WQ "cartesian map preserves the strongly-cartesian property"]
 theorem mapsProperty (F : CartesianBasedFunctor p₁ p₂) :
     Functor.IsStronglyCartesian.property p₁ ≤
-      (Functor.IsStronglyCartesian.property p₂).inverseImage F.toFunctor := sorry
+      (Functor.IsStronglyCartesian.property p₂).inverseImage F.toFunctor := by
+  intro a b f hf
+  exact F.property f hf
 
 /-- The functor on strongly-cartesian wide subcategories induced by a universe-polymorphic
 cartesian based functor. -/
@@ -180,21 +192,31 @@ namespace functor
 theorem obj_obj
     (F : CartesianBasedFunctor p₁ p₂)
     (X : Functor.IsStronglyCartesian.subcategory p₁) :
-    ((functor F).obj X).obj = F.toFunctor.obj X.obj := sorry
+    ((functor F).obj X).obj = F.toFunctor.obj X.obj := by
+  rfl
 
 /-- On morphisms, the strongly-cartesian-core functor is the underlying total functor. -/
 @[simp, stacks 03WQ "strongly-cartesian core morphism computation"]
 theorem map_hom
     (F : CartesianBasedFunctor p₁ p₂)
     {X Y : Functor.IsStronglyCartesian.subcategory p₁} (f : X ⟶ Y) :
-    ((functor F).map f).hom = F.toFunctor.map f.hom := sorry
+    ((functor F).map f).hom = F.toFunctor.map f.hom := by
+  rfl
 
 /-- The strongly-cartesian-core functor commutes strictly with the restricted projections to
 the common base. -/
 @[stacks 03WQ "strongly-cartesian core projection compatibility"]
 theorem comp_projection (F : CartesianBasedFunctor p₁ p₂) :
     functor F ⋙ Functor.IsStronglyCartesian.projection p₂ =
-      Functor.IsStronglyCartesian.projection p₁ := sorry
+      Functor.IsStronglyCartesian.projection p₁ := by
+  change
+    ((MorphismProperty.WideSubcategory.restrict F.toFunctor (mapsProperty F) ⋙
+      wideSubcategoryInclusion (Functor.IsStronglyCartesian.property p₂)) ⋙ p₂) =
+      wideSubcategoryInclusion (Functor.IsStronglyCartesian.property p₁) ⋙ p₁
+  rw [MorphismProperty.WideSubcategory.restrict.comp_inclusion F.toFunctor (mapsProperty F)]
+  convert congrArg
+      (fun k => wideSubcategoryInclusion (Functor.IsStronglyCartesian.property p₁) ⋙ k)
+      F.toBasedFunctor.w using 1 <;> rfl
 
 end functor
 
@@ -211,7 +233,7 @@ namespace basedFunctor
 /-- Forgetting the based structure recovers the strongly-cartesian-core functor. -/
 @[simp, stacks 03WQ "based strongly-cartesian core readout"]
 theorem toFunctor (F : CartesianBasedFunctor p₁ p₂) :
-    (basedFunctor F).toFunctor = functor F := sorry
+    (basedFunctor F).toFunctor = functor F := rfl
 
 end basedFunctor
 
@@ -236,7 +258,7 @@ def map (F : X ⟶ Y) : X.associatedGroupoid ⟶ Y.associatedGroupoid :=
 theorem map.toBasedFunctor (F : X ⟶ Y) :
     FiberedCategoryOver.Groupoids.toBasedFunctor (map F) =
       CartesianBasedFunctor.AssociatedGroupoid.basedFunctor
-        (FiberedCategoryOver.toCartesianBasedFunctor F) := sorry
+        (FiberedCategoryOver.toCartesianBasedFunctor F) := rfl
 
 /-- The total functor of an associated-groupoid map is the restriction of the original total
 functor to strongly-cartesian morphisms. -/
@@ -244,25 +266,29 @@ functor to strongly-cartesian morphisms. -/
 theorem map.toFunctor (F : X ⟶ Y) :
     FiberedCategoryOver.Groupoids.toFunctor (map F) =
       CartesianBasedFunctor.AssociatedGroupoid.functor
-        (FiberedCategoryOver.toCartesianBasedFunctor F) := sorry
+        (FiberedCategoryOver.toCartesianBasedFunctor F) := by
+  rfl
 
 /-- Associated-groupoid inclusions are natural with respect to morphisms of fibred categories. -/
 @[stacks 03WQ "associated-groupoid inclusion naturality"]
 theorem inclusion_naturality (F : X ⟶ Y) :
     (FiberedCategoryOver.Groupoids.toFibered C).map (map F) ≫ inclusion Y =
-      inclusion X ≫ F := sorry
+      inclusion X ≫ F := by
+  rfl
 
 /-- The associated-groupoid map of an identity morphism is the identity. -/
 @[simp, stacks 03WQ "associated-groupoid map identity"]
 theorem map_id (X : FiberedCategoryOver.{u₁, v₁, u₂, v₂} C) :
-    map (𝟙 X) = 𝟙 X.associatedGroupoid := sorry
+    map (𝟙 X) = 𝟙 X.associatedGroupoid := by
+  rfl
 
 /-- Associated-groupoid maps preserve composition. -/
 @[simp, stacks 03WQ "associated-groupoid map composition"]
 theorem map_comp
     {Z : FiberedCategoryOver.{u₁, v₁, u₂, v₂} C}
     (F : X ⟶ Y) (G : Y ⟶ Z) :
-    map (F ≫ G) = map F ≫ map G := sorry
+    map (F ≫ G) = map F ≫ map G := by
+  rfl
 
 end FiberedCategoryOver.associatedGroupoid
 

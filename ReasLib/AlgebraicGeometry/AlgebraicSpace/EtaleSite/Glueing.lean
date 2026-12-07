@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.IdentityChart
@@ -132,14 +126,15 @@ variable {X : AlgebraicSpace S}
 theorem id_naturality (F : Object X) {U V : smallEtaleSite X} (f : V ⟶ U) :
     CommSq ((pullback f).map (𝟙 (F.obj U))) (F.transition f).hom
       (F.transition f).hom (𝟙 (F.obj V)) := by
-  sorry
+  constructor
+  simp
 
 /-- Composites of component morphisms commute with transitions. -/
 theorem comp_naturality {F G H : Object X} (α : Hom F G) (β : Hom G H)
     {U V : smallEtaleSite X} (f : V ⟶ U) :
     CommSq ((pullback f).map (α.app U ≫ β.app U)) (F.transition f).hom
       (H.transition f).hom (α.app V ≫ β.app V) := by
-  sorry
+  simpa only [Functor.map_comp] using (α.naturality f).horiz_comp (β.naturality f)
 
 /-- The identity compatible morphism. -/
 def id (F : Object X) : Hom F F where
@@ -153,16 +148,22 @@ def comp {F G H : Object X} (α : Hom F G) (β : Hom G H) : Hom F H where
 
 /-- The identity acts on either side of a compatible morphism. -/
 theorem id_comp {F G : Object X} (α : Hom F G) : comp (id F) α = α := by
-  sorry
+  ext : 1
+  funext U
+  exact Category.id_comp (α.app U)
 
 /-- Composing with the identity on the target preserves a compatible morphism. -/
 theorem comp_id {F G : Object X} (α : Hom F G) : comp α (id G) = α := by
-  sorry
+  ext : 1
+  funext U
+  exact Category.comp_id (α.app U)
 
 /-- Composition of compatible morphisms is associative. -/
 theorem assoc {F G H K : Object X} (α : Hom F G) (β : Hom G H) (γ : Hom H K) :
     comp (comp α β) γ = comp α (comp β γ) := by
-  sorry
+  ext : 1
+  funext U
+  exact Category.assoc (α.app U) (β.app U) (γ.app U)
 
 end Hom
 
@@ -213,6 +214,8 @@ noncomputable def ofSheaf (F : Sheaf (smallEtaleTopology X) (Type (u + 1))) : Ob
 
 end Object
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 2000000 in
 /-- Inverse image carries a sheaf morphism to a morphism of compatible systems. -/
 theorem fromSheafMap_naturality {X : AlgebraicSpace S}
     {F G : Sheaf (smallEtaleTopology X) (Type (u + 1))} (η : F ⟶ G)
@@ -220,7 +223,15 @@ theorem fromSheafMap_naturality {X : AlgebraicSpace S}
     CommSq ((pullback f).map ((smallEtaleMorphismOfTopoi U.hom).inverseImage.map η))
       (fromSheafTransition F f).hom (fromSheafTransition G f).hom
       ((smallEtaleMorphismOfTopoi V.hom).inverseImage.map η) := by
-  sorry
+  let e := (smallEtaleMorphismOfTopoiComp (ofOverMap f.left) U.hom).symm ≪≫
+    eqToIso (congrArg (fun h ↦ (smallEtaleMorphismOfTopoi h).inverseImage)
+      (ofOverMap_triangle f))
+  constructor
+  dsimp only [autoParam]
+  simpa only [e, fromSheafTransition, pullback, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, eqToIso.hom, eqToHom_app, Functor.comp_map, Category.assoc,
+    fromSheafObj, LeftExactAdjunction.comp_inverseImage, Iso.app_inv, Functor.comp_obj]
+    using e.hom.naturality η
 
 /-- A morphism of sheaves on `X_étale` induces the componentwise compatible morphism
 between their inverse-image systems. -/
@@ -234,13 +245,17 @@ noncomputable def fromSheafMap {X : AlgebraicSpace S}
 theorem fromSheaf_map_id {X : AlgebraicSpace S}
     (F : Sheaf (smallEtaleTopology X) (Type (u + 1))) :
     fromSheafMap (𝟙 F) = Hom.id (Object.ofSheaf F) := by
-  sorry
+  ext : 1
+  funext U
+  exact (smallEtaleMorphismOfTopoi U.hom).inverseImage.map_id F
 
 /-- Inverse image preserves composition of sheaf morphisms. -/
 theorem fromSheaf_map_comp {X : AlgebraicSpace S}
     {F G H : Sheaf (smallEtaleTopology X) (Type (u + 1))} (η : F ⟶ G) (θ : G ⟶ H) :
     fromSheafMap (η ≫ θ) = Hom.comp (fromSheafMap η) (fromSheafMap θ) := by
-  sorry
+  ext : 1
+  funext U
+  exact (smallEtaleMorphismOfTopoi U.hom).inverseImage.map_comp η θ
 
 /-- Inverse image of sheaves on `X_étale` to compatible systems on all `U_étale`. -/
 noncomputable def fromSheaf (X : AlgebraicSpace S) :
@@ -274,10 +289,26 @@ noncomputable def toSheafMap (G : Object X) {U V : smallEtaleSite X} (f : V ⟶ 
         (idObj V.left)).inv ≫
       (G.transition f).hom.hom.app (op (idObj V.left))
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxRecDepth 4096 in
 /-- Restriction of reconstructed sections preserves identity maps. -/
 theorem toSheafPresheaf_map_id (G : Object X) (U : smallEtaleSite X) :
     toSheafMap G (𝟙 U) = 𝟙 _ := by
-  sorry
+  let e := smallEtaleMorphismOfTopoi_etaleRestrictionSheaf (𝟙 (ofOver U.left))
+  unfold toSheafMap
+  rw [G.transition_id]
+  simp only [pullbackId, eqToIso_refl, Iso.refl_trans]
+  simp only [Iso.app_hom, Iso.trans_hom, NatTrans.comp_app,
+    Functor.sheafPushforwardContinuousId', Functor.sheafPushforwardContinuousIso,
+    Functor.sheafPushforwardContinuousNatTrans, Functor.sheafPushforwardContinuousId]
+  dsimp only [Iso.refl_hom, Iso.refl_inv, NatTrans.op, Functor.whiskerRight,
+    NatTrans.id_app]
+  change (G.obj U).obj.map (idObjHom (𝟙 U)).op ≫
+    (e.inv.app (G.obj U)).hom.app (op (idObj U.left)) ≫
+    (e.hom.app (G.obj U)).hom.app (op (idObj U.left)) ≫
+    (G.obj U).obj.map (𝟙 (op (idObj U.left))) = 𝟙 _
+  erw [CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp]
+  exact congrArg (fun k ↦ k.hom.app (op (idObj U.left))) ((e.app (G.obj U)).inv_hom_id)
 
 /-- Restriction of reconstructed sections preserves composition. -/
 theorem toSheafPresheaf_map_comp (G : Object X) {U V W : smallEtaleSite X}
@@ -302,6 +333,8 @@ theorem toSheaf_isSheaf (G : Object X) :
     Presheaf.IsSheaf (smallEtaleTopology X) (toSheafPresheaf G) := by
   sorry
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 2000000 in
 /-- Component maps on compatible systems induce natural transformations on
 reconstructed presheaves. -/
 theorem toSheaf_map_naturality {G H : Object X} (α : Hom G H)
@@ -310,20 +343,51 @@ theorem toSheaf_map_naturality {G H : Object X} (α : Hom G H)
       ((α.app U).hom.app (op (idObj U.left)))
       ((α.app V).hom.app (op (idObj V.left)))
       (toSheafMap H f) := by
-  sorry
+  let e := smallEtaleMorphismOfTopoi_etaleRestrictionSheaf (ofOverMap f.left)
+  have h₁ : CommSq ((G.obj U).obj.map (idObjHom f).op)
+      ((α.app U).hom.app (op (idObj U.left)))
+      ((α.app U).hom.app (op ((etaleRestriction (ofOverMap f.left)).obj
+        (idObj V.left)))) ((H.obj U).obj.map (idObjHom f).op) :=
+    ⟨(α.app U).hom.naturality (idObjHom f).op⟩
+  have h₂ : CommSq ((e.inv.app (G.obj U)).hom.app (op (idObj V.left)))
+      ((α.app U).hom.app (op ((etaleRestriction (ofOverMap f.left)).obj
+        (idObj V.left))))
+      (((pullback f).map (α.app U)).hom.app (op (idObj V.left)))
+      ((e.inv.app (H.obj U)).hom.app (op (idObj V.left))) := by
+    constructor
+    exact (congrArg (fun k ↦ k.hom.app (op (idObj V.left)))
+      (e.inv.naturality (α.app U))).symm
+  have h₃ : CommSq ((G.transition f).hom.hom.app (op (idObj V.left)))
+      (((pullback f).map (α.app U)).hom.app (op (idObj V.left)))
+      ((α.app V).hom.app (op (idObj V.left)))
+      ((H.transition f).hom.hom.app (op (idObj V.left))) := by
+    constructor
+    exact (congrArg (fun k ↦ k.hom.app (op (idObj V.left))) (α.naturality f).w).symm
+  change CommSq
+    ((G.obj U).obj.map (idObjHom f).op ≫
+      (e.inv.app (G.obj U)).hom.app (op (idObj V.left)) ≫
+      (G.transition f).hom.hom.app (op (idObj V.left)))
+    ((α.app U).hom.app (op (idObj U.left)))
+    ((α.app V).hom.app (op (idObj V.left)))
+    ((H.obj U).obj.map (idObjHom f).op ≫
+      (e.inv.app (H.obj U)).hom.app (op (idObj V.left)) ≫
+      (H.transition f).hom.hom.app (op (idObj V.left)))
+  constructor
+  dsimp only [autoParam]
+  simpa only [Category.assoc] using ((h₁.horiz_comp h₂).horiz_comp h₃).w
 
 /-- Reconstructed component maps preserve identity morphisms. -/
 theorem toSheaf_map_id (G : Object X) (U : smallEtaleSite X) :
     ((Hom.id G).app U).hom.app (op (idObj U.left)) =
       𝟙 ((G.obj U).obj.obj (op (idObj U.left))) := by
-  sorry
+  rfl
 
 /-- Reconstructed component maps preserve composition. -/
 theorem toSheaf_map_comp {G H K : Object X} (α : Hom G H) (β : Hom H K)
     (U : smallEtaleSite X) :
     ((Hom.comp α β).app U).hom.app (op (idObj U.left)) =
       ((α.app U).hom ≫ (β.app U).hom).app (op (idObj U.left)) := by
-  sorry
+  rfl
 
 /-- Reconstruction of a sheaf on `X_étale` from a compatible system of sheaves on all
 `U_étale`. -/

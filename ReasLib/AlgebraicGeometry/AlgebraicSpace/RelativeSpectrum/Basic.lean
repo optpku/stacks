@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.DiagonalRepresentable
@@ -74,6 +68,6 @@ theorem relativeSpecAtlas_toX (A : X.QcAlgebraUnder) :
 
 /-- The relative-spectrum projection is affine, as in the affine/algebra correspondence. -/
 theorem relativeSpecπ_isAffine (A : X.QcAlgebraUnder) :
-    isAffineOnAffineSchemes (relativeSpecπ A) := sorry
+    Affine (relativeSpecπ A) := sorry
 
 end AlgebraicGeometry.AlgebraicSpace

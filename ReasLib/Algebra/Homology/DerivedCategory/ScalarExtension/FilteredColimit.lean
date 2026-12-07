@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.HomDiagram
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Composition
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Perfect
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.RingHom.Flat
+public import Mathlib.RingTheory.RingHom.FinitePresentation
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -19,7 +15,9 @@ import Mathlib.Tactic.CrossRefAttribute
 
 This leaf records the reusable relative-ring interface behind filtered base-change descent.  The
 two ring diagrams, their colimit cocones, the relative maps, and the target compatibility are
-explicit data.  The descent assertion is proposition-valued; no stage object or comparison map is
+explicit data. The raw diagram uses `IsPseudoCoherentWithFiniteTorDimensionOver`; on the
+flat finitely presented source domain it is equivalent to `IsPerfectOver` by
+`isPerfectOver_iff_isPseudoCoherentWithFiniteTorDimensionOver`. The descent assertion is proposition-valued; no stage object or comparison map is
 hidden behind an existential choice.
 -/
 
@@ -120,10 +118,10 @@ theorem exists_stage_of_isPerfectOver
       @Algebra.FinitePresentation (D.base.obj i) (D.algebra.obj i)
         inferInstance inferInstance (D.relativeAlg i))
     {K : DerivedCategory (ModuleCat D.algebraCocone.pt)}
-    (hK : @DerivedCategory.IsPerfectOver D.baseCocone.pt inferInstance
+    (hK : @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver D.baseCocone.pt inferInstance
       D.algebraCocone.pt inferInstance D.targetAlg K) :
     ∃ (i : I) (Ki : DerivedCategory (ModuleCat (D.algebra.obj i))),
-      @DerivedCategory.IsPerfectOver (D.base.obj i) inferInstance
+      @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver (D.base.obj i) inferInstance
         (D.algebra.obj i) inferInstance (D.relativeAlg i) Ki ∧
         IsIsomorphic K ((extend D i).obj Ki) := sorry
 /- Proof strategy: express relative perfectness as pseudo-coherence plus finite Tor dimension, descend
@@ -161,7 +159,9 @@ noncomputable abbrev transitionExtension ⦃i j : I⦄ (f : i ⟶ j) :
 @[stacks 0DHX "source-to-stage algebra-map composition"]
 theorem toStage_hom_comp ⦃i j : I⦄ (f : i ⟶ j) :
     (D.algebra.map f).hom.comp (D.algebra.map (S.toStage i)).hom =
-      (D.algebra.map (S.toStage j)).hom := sorry
+      (D.algebra.map (S.toStage j)).hom := by
+  change (D.algebra.map (S.toStage i) ≫ D.algebra.map f).hom = _
+  rw [← D.algebra.map_comp, S.toStage_natural f]
 /- Proof strategy: apply `congrArg CommRingCat.Hom.hom` to `D.algebra.map_comp` and rewrite the
 indexing equality with `S.toStage_natural f`. -/
 
@@ -209,7 +209,9 @@ maps; finish by categorical associativity. -/
 /-- The identity law transported to the categorical `Type` morphism wrapper. -/
 @[stacks 0DHX "categorical identity law for stage Hom transition"]
 theorem stageHomMap_id_cat (K₀ L₀ : source S) (i : I) :
-    TypeCat.ofHom (S.stageHomMap K₀ L₀ (𝟙 i)) = 𝟙 _ := sorry
+    TypeCat.ofHom (S.stageHomMap K₀ L₀ (𝟙 i)) = 𝟙 _ := by
+  rw [S.stageHomMap_id K₀ L₀ i]
+  rfl
 /- Proof strategy: rewrite with `S.stageHomMap_id K₀ L₀ i`; `TypeCat.ofHom` sends the identity
 function to the categorical identity. -/
 
@@ -218,7 +220,8 @@ function to the categorical identity. -/
 theorem stageHomMap_comp_cat (K₀ L₀ : source S) ⦃i j k : I⦄
     (f : i ⟶ j) (g : j ⟶ k) :
     TypeCat.ofHom (S.stageHomMap K₀ L₀ (f ≫ g)) =
-      TypeCat.ofHom (Function.comp (S.stageHomMap K₀ L₀ g) (S.stageHomMap K₀ L₀ f)) := sorry
+      TypeCat.ofHom (Function.comp (S.stageHomMap K₀ L₀ g) (S.stageHomMap K₀ L₀ f)) := by
+  rw [S.stageHomMap_comp K₀ L₀ f g]
 /- Proof strategy: apply `congrArg TypeCat.ofHom` to
 `S.stageHomMap_comp K₀ L₀ f g`. -/
 
@@ -236,6 +239,48 @@ noncomputable abbrev targetExtension :
     source S ⥤ DMod D.algebraCocone.pt :=
   ModuleCat.derivedExtensionOfScalars (D.algebraCocone.ι.app S.origin).hom
 
+/-- A base-change-stable ring-homomorphism property passes through a specified pushout. -/
+private theorem ringHomProperty_of_isPushout
+    (P : ∀ {R T : Type u} [CommRing R] [CommRing T], (R →+* T) → Prop)
+    (hP : RingHom.IsStableUnderBaseChange P)
+    {R A T B : CommRingCat.{u}} {f : R ⟶ A} {g : R ⟶ T}
+    {inl : A ⟶ B} {inr : T ⟶ B} (h : IsPushout f g inl inr)
+    (hf : P f.hom) : P inr.hom := by
+  algebraize [f.hom, g.hom, inl.hom, inr.hom, inl.hom.comp f.hom]
+  have : IsScalarTower R T B := .of_algebraMap_eq' <| congr($(h.1.1).hom)
+  have : Algebra.IsPushout R A T B := CommRingCat.isPushout_iff_isPushout.mp h
+  exact hP R A T B hf
+
+/-- Flatness of the root relative algebra passes to each tensor stage. -/
+theorem stage_flat
+    (hflat : @Module.Flat (D.base.obj S.origin) (D.algebra.obj S.origin)
+      inferInstance inferInstance (D.relativeAlg S.origin).toModule) (i : I) :
+    @Module.Flat (D.base.obj i) (D.algebra.obj i)
+      inferInstance inferInstance (D.relativeAlg i).toModule := by
+  letI := D.relativeAlg S.origin
+  letI := D.relativeAlg i
+  have hf : (D.relative.app S.origin).hom.Flat := by
+    rw [← D.relative_hom S.origin, RingHom.flat_algebraMap_iff]
+    exact hflat
+  have hi := ringHomProperty_of_isPushout RingHom.Flat
+    RingHom.Flat.isStableUnderBaseChange (S.stage_isPushout i) hf
+  rwa [← D.relative_hom i, RingHom.flat_algebraMap_iff] at hi
+
+/-- Finite presentation of the root relative algebra passes to each tensor stage. -/
+theorem stage_finitePresentation
+    (hfp : @Algebra.FinitePresentation (D.base.obj S.origin) (D.algebra.obj S.origin)
+      inferInstance inferInstance (D.relativeAlg S.origin)) (i : I) :
+    @Algebra.FinitePresentation (D.base.obj i) (D.algebra.obj i)
+      inferInstance inferInstance (D.relativeAlg i) := by
+  letI := D.relativeAlg S.origin
+  letI := D.relativeAlg i
+  have hf : (D.relative.app S.origin).hom.FinitePresentation := by
+    rw [← D.relative_hom S.origin, RingHom.finitePresentation_algebraMap]
+    exact hfp
+  have hi := ringHomProperty_of_isPushout (fun f ↦ f.FinitePresentation)
+    RingHom.finitePresentation_isStableUnderBaseChange (S.stage_isPushout i) hf
+  rwa [← D.relative_hom i, RingHom.finitePresentation_algebraMap] at hi
+
 /- The unrooted theorem above is useful when stagewise flatness and finite presentation are
   already packaged by a caller.  The textbook setup only assumes these properties at the root;
   the pushout fields of `S` are the intended transport boundary. -/
@@ -252,12 +297,15 @@ theorem exists_stage_of_isPerfectOver
     (hfp : @Algebra.FinitePresentation (D.base.obj S.origin) (D.algebra.obj S.origin)
       inferInstance inferInstance (D.relativeAlg S.origin))
     {K : DMod D.algebraCocone.pt}
-    (hK : @DerivedCategory.IsPerfectOver D.baseCocone.pt inferInstance
+    (hK : @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver D.baseCocone.pt inferInstance
       D.algebraCocone.pt inferInstance D.targetAlg K) :
     ∃ (i : I) (Ki : DMod (D.algebra.obj i)),
-      @DerivedCategory.IsPerfectOver (D.base.obj i) inferInstance
+      @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver (D.base.obj i) inferInstance
         (D.algebra.obj i) inferInstance (D.relativeAlg i) Ki ∧
-        IsIsomorphic K ((D.extend i).obj Ki) := sorry
+        IsIsomorphic K ((D.extend i).obj Ki) := by
+  letI : Nonempty I := ⟨S.origin⟩
+  exact RelativeDiagram.exists_stage_of_isPerfectOver D hbase halgebra
+    (S.stage_flat hflat) (S.stage_finitePresentation hfp) hK
 /- Proof strategy: use each `S.stage_isPushout i` to transport root flatness and finite
 presentation to the stage relative map, use `S.target_isPushout` for the target comparison, and
 apply `RelativeDiagram.exists_stage_of_isPerfectOver D hbase halgebra` with those stagewise
@@ -267,7 +315,8 @@ hypotheses. -/
 @[stacks 0DHX "source-to-target algebra-map factorization"]
 theorem toTarget_hom_comp (i : I) :
     (D.algebraCocone.ι.app i).hom.comp (D.algebra.map (S.toStage i)).hom =
-      (D.algebraCocone.ι.app S.origin).hom := sorry
+      (D.algebraCocone.ι.app S.origin).hom := by
+  exact congrArg CommRingCat.Hom.hom (D.algebraCocone.w (S.toStage i))
 /- Proof strategy: take the underlying ring-hom equality in naturality of the colimit cocone
 `D.algebraCocone.ι` at `S.toStage i`, then simplify the cocone composition. -/
 
@@ -307,7 +356,9 @@ by `toTarget_hom_comp`; reassociate the resulting composites. -/
 theorem homDiagram_natural (K₀ L₀ : source S) :
     ∀ ⦃i j : I⦄ (f : i ⟶ j) (β : S.stageHom K₀ L₀ i),
       S.stageToTargetHom K₀ L₀ j (S.stageHomMap K₀ L₀ f β) =
-        S.stageToTargetHom K₀ L₀ i β := sorry
+        S.stageToTargetHom K₀ L₀ i β := by
+  intro i j f β
+  exact S.stageToTargetHom_natural K₀ L₀ f β
 /- Proof strategy: introduce `i`, `j`, `f`, and `β`, then apply
 `S.stageToTargetHom_natural K₀ L₀ f β`. -/
 
@@ -316,7 +367,9 @@ theorem homDiagram_natural (K₀ L₀ : source S) :
 theorem homDiagram_natural_cat (K₀ L₀ : source S) :
     ∀ ⦃i j : I⦄ (f : i ⟶ j) (β : (S.stageHomFunctor K₀ L₀).obj i),
       S.stageToTargetHom K₀ L₀ j ((S.stageHomFunctor K₀ L₀).map f β) =
-        S.stageToTargetHom K₀ L₀ i β := sorry
+        S.stageToTargetHom K₀ L₀ i β := by
+  intro i j f β
+  exact S.homDiagram_natural K₀ L₀ f β
 /- Proof strategy: unfold the map field of `stageHomFunctor` and reduce to
 `S.homDiagram_natural K₀ L₀ f β`. -/
 
@@ -375,7 +428,9 @@ theorem hom_factor
         (D.relativeAlg S.origin) L₀) :
     ∀ α : S.targetHom K₀ L₀,
       ∃ (i : I) (β : S.stageHom K₀ L₀ i),
-        α = S.stageToTargetHom K₀ L₀ i β := sorry
+        α = S.stageToTargetHom K₀ L₀ i β := by
+  obtain ⟨h⟩ := S.homDiagram_isColimit_exists hbase halgebra hflat hfp K₀ L₀ hK₀ hL₀
+  exact (S.homDiagram K₀ L₀).factor h
 /- Proof strategy: obtain `S.HomColimit K₀ L₀` from `homDiagram_isColimit_exists`, eliminate its
 `Nonempty` witness propositionally, and apply the generic `HomDiagram.factor` theorem to `α`. -/
 
@@ -397,7 +452,9 @@ theorem hom_eventually_eq
     (i : I) (x y : S.stageHom K₀ L₀ i)
     (hxy : S.stageToTargetHom K₀ L₀ i x = S.stageToTargetHom K₀ L₀ i y) :
     ∃ (j : I) (f : i ⟶ j),
-      S.stageHomMap K₀ L₀ f x = S.stageHomMap K₀ L₀ f y := sorry
+      S.stageHomMap K₀ L₀ f x = S.stageHomMap K₀ L₀ f y := by
+  obtain ⟨h⟩ := S.homDiagram_isColimit_exists hbase halgebra hflat hfp K₀ L₀ hK₀ hL₀
+  exact (S.homDiagram K₀ L₀).eventually_eq h x y hxy
 /- Proof strategy: obtain the same canonical Hom-colimit witness as in `hom_factor` and apply
 `HomDiagram.eventually_eq` to `x`, `y`, and `hxy`. -/
 
@@ -409,10 +466,10 @@ colimit object. -/
 @[stacks 0DHX "relative-perfect category-colimit property"]
 def IsRelativePerfectCategoryColimit : Prop :=
   (∀ (K : DMod D.algebraCocone.pt),
-    @DerivedCategory.IsPerfectOver D.baseCocone.pt inferInstance
+    @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver D.baseCocone.pt inferInstance
         D.algebraCocone.pt inferInstance D.targetAlg K →
       ∃ (i : I) (Ki : DMod (D.algebra.obj i)),
-        @DerivedCategory.IsPerfectOver (D.base.obj i) inferInstance
+        @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver (D.base.obj i) inferInstance
             (D.algebra.obj i) inferInstance (D.relativeAlg i) Ki ∧
           IsIsomorphic K ((D.extend i).obj Ki)) ∧
     ∀ (K₀ L₀ : source S), K₀.IsPseudoCoherent →
@@ -429,17 +486,17 @@ property. -/
 theorem spec :
     S.IsRelativePerfectCategoryColimit ↔
       ((∀ (K : DMod D.algebraCocone.pt),
-        @DerivedCategory.IsPerfectOver D.baseCocone.pt inferInstance
+        @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver D.baseCocone.pt inferInstance
             D.algebraCocone.pt inferInstance D.targetAlg K →
           ∃ (i : I) (Ki : DMod (D.algebra.obj i)),
-            @DerivedCategory.IsPerfectOver (D.base.obj i) inferInstance
+            @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver (D.base.obj i) inferInstance
                 (D.algebra.obj i) inferInstance (D.relativeAlg i) Ki ∧
               IsIsomorphic K ((D.extend i).obj Ki)) ∧
         ∀ (K₀ L₀ : source S), K₀.IsPseudoCoherent →
           @DerivedCategory.HasFiniteTorDimensionOver
               (D.base.obj S.origin) inferInstance (D.algebra.obj S.origin) inferInstance
                 (D.relativeAlg S.origin) L₀ →
-            S.HomColimit K₀ L₀) := sorry
+            S.HomColimit K₀ L₀) := Iff.rfl
 /- Proof strategy: unfold `IsRelativePerfectCategoryColimit`; the right-hand side is its defining
 conjunction. -/
 
@@ -457,7 +514,12 @@ theorem isRelativePerfectCategoryColimit
       inferInstance inferInstance (D.relativeAlg S.origin).toModule)
     (hfp : @Algebra.FinitePresentation (D.base.obj S.origin) (D.algebra.obj S.origin)
       inferInstance inferInstance (D.relativeAlg S.origin)) :
-    S.IsRelativePerfectCategoryColimit := sorry
+    S.IsRelativePerfectCategoryColimit := by
+  constructor
+  · intro K hK
+    exact S.exists_stage_of_isPerfectOver hbase halgebra hflat hfp hK
+  · intro K₀ L₀ hK₀ hL₀
+    exact S.homDiagram_isColimit_exists hbase halgebra hflat hfp K₀ L₀ hK₀ hL₀
 /- Proof strategy: use `IsRelativePerfectCategoryColimit.spec`; prove object descent with
 `S.exists_stage_of_isPerfectOver hbase halgebra hflat hfp`, and prove the Hom clause with
 `S.homDiagram_isColimit_exists hbase halgebra hflat hfp`. -/

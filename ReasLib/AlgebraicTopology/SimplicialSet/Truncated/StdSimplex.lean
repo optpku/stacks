@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
@@ -47,7 +41,8 @@ theorem naturality {n k : ℕ} (hk : k ≤ n)
     (u : ((SSet.truncation n).obj (Δ[k] : SSet.{u})).obj Δ) :
     stdSimplex.simplexMap hk Δ u ≫ a =
       stdSimplex.simplexMap hk Δ'
-        (((SSet.truncation n).obj (Δ[k] : SSet.{u})).map a u) := sorry
+        (((SSet.truncation n).obj (Δ[k] : SSet.{u})).map a u) := by
+  rfl
 
 /-- Acting on the identity `k`-simplex by the morphism determined by `u` recovers `u`. -/
 @[stacks 017F "truncated standard simplex classification identity action"]
@@ -56,14 +51,17 @@ theorem map_identity {n k : ℕ} (hk : k ≤ n)
     (u : ((SSet.truncation n).obj (Δ[k] : SSet.{u})).obj Δ) :
     ((SSet.truncation n).obj (Δ[k] : SSet.{u})).map
         (stdSimplex.simplexMap hk Δ u)
-        (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋k⦌)) = u := sorry
+        (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋k⦌)) = u := by
+  change SSet.stdSimplex.objEquiv.symm (SSet.stdSimplex.objEquiv u ≫ 𝟙 _) = u
+  simp
 
 /-- The morphism determined by the identity `k`-simplex is the identity morphism. -/
 @[stacks 017F "truncated standard simplex classification identity map"]
 theorem identity {n k : ℕ} (hk : k ≤ n) :
     stdSimplex.simplexMap hk (op ⦋k,hk⦌ₙ)
         (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋k⦌)) =
-      𝟙 (op ⦋k,hk⦌ₙ) := sorry
+      𝟙 (op ⦋k,hk⦌ₙ) := by
+  rfl
 
 end stdSimplex.simplexMap
 
@@ -88,14 +86,17 @@ def stdSimplex.objEquiv.inverse {n k : ℕ} (hk : k ≤ n)
 theorem stdSimplex.objEquiv.left_inv {n k : ℕ} (hk : k ≤ n)
     {Δ : SimplexCategory.Truncated n}
     (x : ((SSet.truncation n).obj (Δ[k] : SSet.{u})).obj (op Δ)) :
-    stdSimplex.objEquiv.inverse hk (stdSimplex.objEquiv.forward hk x) = x := sorry
+    stdSimplex.objEquiv.inverse hk (stdSimplex.objEquiv.forward hk x) = x := by
+  exact SSet.stdSimplex.objEquiv.symm_apply_apply x
 
 /-- Passing back to a representable map after recovering its simplex is the identity. -/
 @[stacks 017F "truncated standard simplex object-equivalence right inverse"]
 theorem stdSimplex.objEquiv.right_inv {n k : ℕ} (hk : k ≤ n)
     {Δ : SimplexCategory.Truncated n}
     (f : (uliftYoneda.{u}.obj ⦋k,hk⦌ₙ).obj (op Δ)) :
-    stdSimplex.objEquiv.forward hk (stdSimplex.objEquiv.inverse hk f) = f := sorry
+    stdSimplex.objEquiv.forward hk (stdSimplex.objEquiv.inverse hk f) = f := by
+  cases f
+  rfl
 
 /-- Degreewise identification of a restricted standard simplex with the corresponding
 representable presheaf on the truncated simplex category. -/
@@ -116,7 +117,8 @@ theorem stdSimplex.objEquiv.naturality {n k : ℕ} (hk : k ≤ n)
     ((SSet.truncation n).obj (Δ[k] : SSet.{u})).map a ≫
         (stdSimplex.objEquiv hk (unop Δ')).toIso.hom =
       (stdSimplex.objEquiv hk (unop Δ)).toIso.hom ≫
-        (uliftYoneda.{u}.obj ⦋k,hk⦌ₙ).map a := sorry
+        (uliftYoneda.{u}.obj ⦋k,hk⦌ₙ).map a := by
+  rfl
 
 /-- Restriction of `Δ[k]` to degrees at most `n` is the representable presheaf of the truncated
 simplex `⦋k, hk⦌ₙ`. -/
@@ -134,7 +136,8 @@ degreewise object equivalence. -/
 theorem hom_app {n k : ℕ} (hk : k ≤ n)
     (Δ : (SimplexCategory.Truncated n)ᵒᵖ) :
     (stdSimplex.iso hk).hom.app Δ =
-      (stdSimplex.objEquiv hk (unop Δ)).toIso.hom := sorry
+      (stdSimplex.objEquiv hk (unop Δ)).toIso.hom := by
+  rfl
 
 /-- The inverse component of truncated standard-simplex representability is the inverse explicit
 degreewise object equivalence. -/
@@ -142,7 +145,8 @@ degreewise object equivalence. -/
 theorem inv_app {n k : ℕ} (hk : k ≤ n)
     (Δ : (SimplexCategory.Truncated n)ᵒᵖ) :
     (stdSimplex.iso hk).inv.app Δ =
-      (stdSimplex.objEquiv hk (unop Δ)).toIso.inv := sorry
+      (stdSimplex.objEquiv hk (unop Δ)).toIso.inv := by
+  rfl
 
 end stdSimplex.iso
 
@@ -159,7 +163,8 @@ theorem stdSimplex.homEquiv.apply {n k : ℕ} (hk : k ≤ n)
     (U : SSet.Truncated.{u} n)
     (f : (SSet.truncation n).obj (Δ[k] : SSet.{u}) ⟶ U) :
     stdSimplex.homEquiv hk U f =
-      f.app (op ⦋k,hk⦌ₙ) (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋k⦌)) := sorry
+      f.app (op ⦋k,hk⦌ₙ) (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋k⦌)) := by
+  rfl
 
 /-- Truncated standard-simplex Yoneda evaluation is natural under postcomposition. -/
 @[stacks 017F "truncated standard simplex Yoneda naturality"]
@@ -167,6 +172,8 @@ theorem stdSimplex.homEquiv.naturality {n k : ℕ} (hk : k ≤ n)
     {U V : SSet.Truncated.{u} n}
     (f : (SSet.truncation n).obj (Δ[k] : SSet.{u}) ⟶ U) (g : U ⟶ V) :
     stdSimplex.homEquiv hk V (f ≫ g) =
-      g.app (op ⦋k,hk⦌ₙ) (stdSimplex.homEquiv hk U f) := sorry
+      g.app (op ⦋k,hk⦌ₙ) (stdSimplex.homEquiv hk U f) := by
+  rw [stdSimplex.homEquiv.apply, stdSimplex.homEquiv.apply]
+  rfl
 
 end SSet.Truncated

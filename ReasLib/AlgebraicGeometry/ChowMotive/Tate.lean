@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Invertible
@@ -68,7 +62,7 @@ theorem tensorHom_f (k : Type u) [Field k] (m n : ℤ) :
             (Correspondence.GradedCategory.ofScheme (SchemeOverField.point k) n))) :
         (ChowMotive.tateTwist (SchemeOverField.point k) m ⊗
             ChowMotive.tateTwist (SchemeOverField.point k) n).X ⟶
-          (ChowMotive.tateTwist (SchemeOverField.point k) (m + n)).X) := sorry
+          (ChowMotive.tateTwist (SchemeOverField.point k) (m + n)).X) := rfl
 
 /-- The inverse point-product unitor is compatible with the identity projectors on point
 Tate twists. -/
@@ -115,7 +109,7 @@ theorem tensorInv_f (k : Type u) [Field k] (m n : ℤ) :
             (Correspondence.GradedCategory.ofScheme (SchemeOverField.point k) n)).symm) :
         (ChowMotive.tateTwist (SchemeOverField.point k) (m + n)).X ⟶
           (ChowMotive.tateTwist (SchemeOverField.point k) m ⊗
-            ChowMotive.tateTwist (SchemeOverField.point k) n).X) := sorry
+            ChowMotive.tateTwist (SchemeOverField.point k) n).X) := rfl
 
 /-- The point-product maps compose to the identity on the tensor of point Tate twists. -/
 theorem tensorIso_hom_inv_id (k : Type u) [Field k] (m n : ℤ) :
@@ -147,23 +141,23 @@ theorem tensorIso_hom_f (k : Type u) [Field k] (m n : ℤ) :
             (Correspondence.GradedCategory.ofScheme (SchemeOverField.point k) n))) :
         (ChowMotive.tateTwist (SchemeOverField.point k) m ⊗
             ChowMotive.tateTwist (SchemeOverField.point k) n).X ⟶
-          (ChowMotive.tateTwist (SchemeOverField.point k) (m + n)).X) := sorry
+          (ChowMotive.tateTwist (SchemeOverField.point k) (m + n)).X) := rfl
 
 /-- The point Tate twist of index zero is the tensor unit. -/
 noncomputable def zeroIso (k : Type u) [Field k] :
     ChowMotive.tateTwist (SchemeOverField.point k) 0 ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) :=
   Iso.refl _
 
 /-- The comparison `zeroIso` is the identity isomorphism. -/
-theorem zeroIso_def (k : Type u) [Field k] : zeroIso k = Iso.refl _ := sorry
+theorem zeroIso_def (k : Type u) [Field k] : zeroIso k = Iso.refl _ := rfl
 
 /-- The point Tate twist of index `-n` is an explicit right tensor inverse to the twist
 of index `n`. -/
 noncomputable def rightInverseIso (k : Type u) [Field k] (n : ℤ) :
     ChowMotive.tateTwist (SchemeOverField.point k) n ⊗
         ChowMotive.tateTwist (SchemeOverField.point k) (-n) ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) :=
   tensorIso k n (-n) ≪≫
     eqToIso (congrArg (ChowMotive.tateTwist (SchemeOverField.point k)) (add_neg_cancel n)) ≪≫
       zeroIso k
@@ -174,14 +168,14 @@ theorem rightInverseIso_def (k : Type u) [Field k] (n : ℤ) :
       tensorIso k n (-n) ≪≫
         eqToIso
           (congrArg (ChowMotive.tateTwist (SchemeOverField.point k)) (add_neg_cancel n)) ≪≫
-        zeroIso k := sorry
+        zeroIso k := rfl
 
 /-- The point Tate twist of index `-n` is an explicit left tensor inverse to the twist
 of index `n`. -/
 noncomputable def leftInverseIso (k : Type u) [Field k] (n : ℤ) :
     ChowMotive.tateTwist (SchemeOverField.point k) (-n) ⊗
         ChowMotive.tateTwist (SchemeOverField.point k) n ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) :=
   tensorIso k (-n) n ≪≫
     eqToIso (congrArg (ChowMotive.tateTwist (SchemeOverField.point k)) (neg_add_cancel n)) ≪≫
       zeroIso k
@@ -192,12 +186,15 @@ theorem leftInverseIso_def (k : Type u) [Field k] (n : ℤ) :
       tensorIso k (-n) n ≪≫
         eqToIso
           (congrArg (ChowMotive.tateTwist (SchemeOverField.point k)) (neg_add_cancel n)) ≪≫
-        zeroIso k := sorry
+        zeroIso k := rfl
 
 /-- Every integral point Tate twist is tensor-invertible, with inverse the twist of the
 opposite index. -/
 instance instIsInvertibleObject (k : Type u) [Field k] (n : ℤ) :
     MonoidalCategory.isInvertibleObject
-      (ChowMotive.tateTwist (SchemeOverField.point k) n) := sorry
+      (ChowMotive.tateTwist (SchemeOverField.point k) n) :=
+  (MonoidalCategory.isInvertibleObject.iff_exists_tensorInverse _).2
+    ⟨ChowMotive.tateTwist (SchemeOverField.point k) (-n),
+      ⟨rightInverseIso k n⟩, ⟨leftInverseIso k n⟩⟩
 
 end ChowMotive.Tate

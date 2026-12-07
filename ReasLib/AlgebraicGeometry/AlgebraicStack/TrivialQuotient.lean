@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Reindex
@@ -61,7 +55,7 @@ abbrev trivialQuotient (x : U.toGroupoids ⟶ X) : GroupoidsOver S :=
 `autGroup x`. -/
 theorem trivialQuotient_eq (x : U.toGroupoids ⟶ X) :
     trivialQuotient x =
-      SmallQuotient.quotientStack (ofAction (autGroup x) (trivialAction (autGroup x))) := sorry
+      SmallQuotient.quotientStack (ofAction (autGroup x) (trivialAction (autGroup x))) := rfl
 
 /-- A co-Grothendieck object of `[U /ₚ G]` as a `T`-valued point of `U`. -/
 private def trivialQuotientPoint (x : U.toGroupoids ⟶ X)
@@ -114,7 +108,32 @@ private def xCanPreIsomUPoint (x : U.toGroupoids ⟶ X)
 private theorem xCanPreIsomUPoint_eq_source (x : U.toGroupoids ⟶ X)
     {a b : (SmallQuotient.preQuotient (trivialActionGroupoid x)).total} (φ : a ⟶ b) :
     xCanPreIsomUPoint x φ = FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints a.base
-      (trivialQuotientPoint x a) := sorry
+      (trivialQuotientPoint x a) := by
+  set_option backward.isDefEq.respectTransparency false in
+   have hmaps : (fst (autGroup x).X (𝟙_ (Over U))).left ≫ autHom x =
+       (snd (autGroup x).X (𝟙_ (Over U))).left := by
+     calc
+       _ = ((autGroup x).X ⊗ 𝟙_ (Over U)).hom := Over.w _
+       _ = (snd (autGroup x).X (𝟙_ (Over U))).left := by
+         simpa using (Over.w (snd (autGroup x).X (𝟙_ (Over U)))).symm
+   have hpoint : (autHom x).app (op a.base) (xCanPreAutPoint x φ) =
+       trivialQuotientPoint x a := by
+     calc
+       _ = (snd (autGroup x).X (𝟙_ (Over U))).left.app (op a.base)
+           (xCanPreFiberHom x φ).arrow :=
+         congrArg (fun f => f.app (op a.base) (xCanPreFiberHom x φ).arrow) hmaps
+       _ = _ := (xCanPreFiberHom x φ).source
+   calc
+     xCanPreIsomUPoint x φ =
+         FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints a.base
+           (FiberedCategoryOver.Sets.ofPresheaf.fiberToValue U.functorOfPoints a.base
+             (xCanPreIsomUPoint x φ)) :=
+       (FiberedCategoryOver.Sets.ofPresheaf.valueToFiber.leftInverse
+         U.functorOfPoints a.base (xCanPreIsomUPoint x φ)).symm
+     _ = FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints a.base
+           ((autHom x).app (op a.base) (xCanPreAutPoint x φ)) := rfl
+     _ = _ := congrArg (FiberedCategoryOver.Sets.ofPresheaf.valueToFiber
+       U.functorOfPoints a.base) hpoint
 
 /-- The `U`-point of `φ.fiber` as an automorphism of `x` is the selected
 reindexing of the presented target. -/
@@ -123,7 +142,30 @@ private theorem xCanPreIsomUPoint_eq_reindex (x : U.toGroupoids ⟶ X)
     xCanPreIsomUPoint x φ =
       Chosen.reindexObj U.toGroupoids.p φ.base
         (FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints b.base
-          (trivialQuotientPoint x b)) := sorry
+          (trivialQuotientPoint x b)) := by
+  set_option backward.isDefEq.respectTransparency false in
+   rw [xCanPreIsomUPoint_eq_source]
+   have hpoint : trivialQuotientPoint x a =
+       U.functorOfPoints.map φ.base.op (trivialQuotientPoint x b) :=
+     (xCanPreFiberHom x φ).source.symm.trans (xCanPreFiberHom x φ).target
+   rw [hpoint]
+   let v := FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints b.base
+     (trivialQuotientPoint x b)
+   let u := FiberedCategoryOver.Sets.ofPresheaf.valueToFiber U.functorOfPoints a.base
+     (U.functorOfPoints.map φ.base.op (trivialQuotientPoint x b))
+   let k : u.1 ⟶ v.1 :=
+     (CategoryOfElements.homMk v.1.unop u.1.unop φ.base.op rfl).op
+   haveI : U.toGroupoids.p.IsHomLift φ.base k := CategoryTheory.IsHomLift.map U.toGroupoids.p k
+   haveI : U.toGroupoids.p.IsHomLift (𝟙 a.base ≫ φ.base) k := by
+     simpa only [Category.id_comp] using
+       (inferInstance : U.toGroupoids.p.IsHomLift φ.base k)
+   letI : IsDiscrete (U.toGroupoids.p.Fiber a.base) :=
+     inferInstanceAs (IsDiscrete
+       (((CategoryOfElements.π U.functorOfPoints).leftOp).Fiber a.base))
+   exact IsDiscrete.eq_of_hom
+     (⟨Chosen.cartesianFactor U.toGroupoids.p φ.base (𝟙 a.base) v k,
+       Chosen.cartesianFactor.isHomLift U.toGroupoids.p φ.base (𝟙 a.base) v k⟩ :
+       u ⟶ Chosen.reindexObj U.toGroupoids.p φ.base v)
 
 /-- The comparison isomorphism of the `Isom_X(x, x)` fibre object of `φ`. -/
 private def xCanPreComparisonIso (x : U.toGroupoids ⟶ X)
@@ -145,7 +187,12 @@ private theorem Implementation.xCanPreAutIso_hom_inv_id (x : U.toGroupoids ⟶ X
       ((xCanPreComparisonIso x φ).hom ≫
       (BasedCategory.PseudoPullback.sndObj (xCanPreIsomFiber x φ).1).aut.inv ≫
         (xCanPreComparisonIso x φ).inv) = 𝟙 ((toFunctor x).obj
-        (BasedCategory.PseudoPullback.fstObj (xCanPreIsomFiber x φ).1)) := sorry
+        (BasedCategory.PseudoPullback.fstObj (xCanPreIsomFiber x φ).1)) := by
+  set_option backward.isDefEq.respectTransparency false in
+   simpa only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Category.assoc] using
+     ((xCanPreComparisonIso x φ) ≪≫
+       (BasedCategory.PseudoPullback.sndObj (xCanPreIsomFiber x φ).1).aut ≪≫
+       (xCanPreComparisonIso x φ).symm).hom_inv_id
 
 /-- Conjugated inertia arrows satisfy the second inverse identity. -/
 private theorem Implementation.xCanPreAutIso_inv_hom_id (x : U.toGroupoids ⟶ X)
@@ -156,7 +203,12 @@ private theorem Implementation.xCanPreAutIso_inv_hom_id (x : U.toGroupoids ⟶ X
       ((xCanPreComparisonIso x φ).hom ≫
       (BasedCategory.PseudoPullback.sndObj (xCanPreIsomFiber x φ).1).aut.hom ≫
         (xCanPreComparisonIso x φ).inv) = 𝟙 ((toFunctor x).obj
-        (BasedCategory.PseudoPullback.fstObj (xCanPreIsomFiber x φ).1)) := sorry
+        (BasedCategory.PseudoPullback.fstObj (xCanPreIsomFiber x φ).1)) := by
+  set_option backward.isDefEq.respectTransparency false in
+   simpa only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Category.assoc] using
+     ((xCanPreComparisonIso x φ) ≪≫
+       (BasedCategory.PseudoPullback.sndObj (xCanPreIsomFiber x φ).1).aut ≪≫
+       (xCanPreComparisonIso x φ).symm).inv_hom_id
 
 /-- The total automorphism of `x` classified by `φ.fiber`. -/
 private def xCanPreAutIso (x : U.toGroupoids ⟶ X)
@@ -179,12 +231,33 @@ private def xCanPreAutIso (x : U.toGroupoids ⟶ X)
 /-- The hom arrow of the conjugated inertia automorphism lies over the identity. -/
 private theorem Implementation.xCanPreFiberAut_hom_over (x : U.toGroupoids ⟶ X)
     {a b : (SmallQuotient.preQuotient (trivialActionGroupoid x)).total} (φ : a ⟶ b) :
-    X.p.IsHomLift (𝟙 a.base) (xCanPreAutIso x φ).hom := sorry
+    X.p.IsHomLift (𝟙 a.base) (xCanPreAutIso x φ).hom := by
+  set_option backward.isDefEq.respectTransparency false in
+   let A := BasedCategory.PseudoPullback.sndObj (xCanPreIsomFiber x φ).1
+   have hA : X.p.map A.aut.hom = 𝟙 (X.p.obj A.obj) := by
+     have h := A.mapAut_hom
+     exact congrArg (FiberedCategoryOver.Groupoids.base.{u + 1, u, u + 1} (Over S)).p.map h
+   have hbase : X.p.obj ((toFunctor x).obj
+       (BasedCategory.PseudoPullback.fstObj (xCanPreIsomFiber x φ).1)) = a.base :=
+     ((fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)).2
+   apply CategoryTheory.IsHomLift.of_fac' X.p (𝟙 a.base)
+     (xCanPreAutIso x φ).hom hbase hbase
+   change X.p.map ((xCanPreComparisonIso x φ).hom ≫ A.aut.hom ≫
+     (xCanPreComparisonIso x φ).inv) = _
+   simp only [CategoryTheory.Functor.map_comp, hA]
+   change X.p.map (xCanPreComparisonIso x φ).hom ≫
+       𝟙 (X.p.obj _) ≫ X.p.map (xCanPreComparisonIso x φ).inv =
+     eqToHom hbase ≫ 𝟙 a.base ≫ eqToHom hbase.symm
+   simpa only [Category.id_comp, Category.comp_id, eqToHom_trans, eqToHom_refl,
+     CategoryTheory.Functor.mapIso_hom, CategoryTheory.Functor.mapIso_inv] using
+     (X.p.mapIso (xCanPreComparisonIso x φ)).hom_inv_id
 
 /-- The inv arrow of the conjugated inertia automorphism lies over the identity. -/
 private theorem Implementation.xCanPreFiberAut_inv_over (x : U.toGroupoids ⟶ X)
     {a b : (SmallQuotient.preQuotient (trivialActionGroupoid x)).total} (φ : a ⟶ b) :
-    X.p.IsHomLift (𝟙 a.base) (xCanPreAutIso x φ).inv := sorry
+    X.p.IsHomLift (𝟙 a.base) (xCanPreAutIso x φ).inv := by
+  letI := Implementation.xCanPreFiberAut_hom_over x φ
+  exact CategoryTheory.IsHomLift.lift_id_inv X.p a.base (xCanPreAutIso x φ)
 
 /-- The vertical inertia arrows satisfy the first inverse identity. -/
 private theorem Implementation.xCanPreFiberAut_hom_inv_id (x : U.toGroupoids ⟶ X)
@@ -195,7 +268,9 @@ private theorem Implementation.xCanPreFiberAut_hom_inv_id (x : U.toGroupoids ⟶
       (⟨(xCanPreAutIso x φ).inv, Implementation.xCanPreFiberAut_inv_over x φ⟩ :
         (fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ) ⟶
           (fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) =
-      𝟙 ((fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) := sorry
+      𝟙 ((fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) := by
+  apply Functor.Fiber.hom_ext
+  exact (xCanPreAutIso x φ).hom_inv_id
 
 /-- The vertical inertia arrows satisfy the second inverse identity. -/
 private theorem Implementation.xCanPreFiberAut_inv_hom_id (x : U.toGroupoids ⟶ X)
@@ -206,7 +281,9 @@ private theorem Implementation.xCanPreFiberAut_inv_hom_id (x : U.toGroupoids ⟶
       (⟨(xCanPreAutIso x φ).hom, Implementation.xCanPreFiberAut_hom_over x φ⟩ :
         (fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ) ⟶
           (fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) =
-      𝟙 ((fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) := sorry
+      𝟙 ((fiberFunctor x a.base).obj (xCanPreIsomUPoint x φ)) := by
+  apply Functor.Fiber.hom_ext
+  exact (xCanPreAutIso x φ).inv_hom_id
 
 /-- Fibrewise automorphism of `x` at the `U`-point of `φ.fiber`. -/
 private def xCanPreFiberAut (x : U.toGroupoids ⟶ X)
@@ -321,12 +398,25 @@ private theorem xCanPreTotal_map_eq (x : U.toGroupoids ⟶ X)
     (xCanPreTotal x).map φ =
       (canonicalHom x (xCanPreSwitched x φ)).1 ≫
         (xCanPreReindexIso x φ).inv.1 ≫
-        Chosen.cartesianHom X.p φ.base (xCanPreObjFiber x b) := sorry
+        Chosen.cartesianHom X.p φ.base (xCanPreObjFiber x b) := by
+  change (_ ≫ _) ≫ _ = _ ≫ _ ≫ _
+  exact Category.assoc _ _ _
 
 /-- The prestack map `[U /ₚ G] ⟶ X` commutes strictly with the projections to
 `Over S`. -/
 private theorem xCanPreTotal_w (x : U.toGroupoids ⟶ X) :
-    xCanPreTotal x ⋙ X.p = (SmallQuotient.preQuotient (trivialActionGroupoid x)).p := sorry
+    xCanPreTotal x ⋙ X.p = (SmallQuotient.preQuotient (trivialActionGroupoid x)).p := by
+  set_option backward.isDefEq.respectTransparency false in
+   refine CategoryTheory.Functor.ext (fun a => (xCanPreObjFiber x a).2) ?_
+   intro a b φ
+   haveI : X.p.IsHomLift (𝟙 a.base) (xCanPreVertical x φ) :=
+     ((canonicalHom x (xCanPreSwitched x φ)) ≫ (xCanPreReindexIso x φ).inv).2
+   haveI := Chosen.cartesianHom.isHomLift X.p φ.base (xCanPreObjFiber x b)
+   haveI : X.p.IsHomLift φ.base ((xCanPreTotal x).map φ) := by
+     change X.p.IsHomLift φ.base (xCanPreVertical x φ ≫
+       Chosen.cartesianHom X.p φ.base (xCanPreObjFiber x b))
+     infer_instance
+   exact CategoryTheory.IsHomLift.fac' X.p φ.base ((xCanPreTotal x).map φ)
 
 /-- The 1-morphism `[U /ₚ G] ⟶ X` induced by `x`. -/
 def xCanPre (x : U.toGroupoids ⟶ X) :
@@ -352,11 +442,9 @@ def xCanLift (x : U.toGroupoids ⟶ X) :
     (xCanPreCartesian x)
 
 /-- The canonical 1-morphism `x_can : [U/G] ⟶ X` of stacks in groupoids over
-`(Sch/S)_fppf` induced by a section of `π`. -/
-def xCan (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
-    (hx : x ≫ π ≅ 𝟙 U.toGroupoids) :
+`(Sch/S)_fppf` induced by `x`. -/
+def xCan (x : U.toGroupoids ⟶ X) :
     trivialQuotient x ⟶ X :=
-  have := hx
   ofBasedFunctor
     (CartesianBasedFunctor.toBasedFunctor (xCanLift x).lift)
 
@@ -364,18 +452,18 @@ def xCan (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
 stackification lift of `xCanPre`. -/
 theorem xCan_eq (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
     (hx : x ≫ π ≅ 𝟙 U.toGroupoids) :
-    toBasedFunctor (xCan π x hx) =
-      CartesianBasedFunctor.toBasedFunctor (xCanLift x).lift := sorry
+    toBasedFunctor (xCan x) =
+      CartesianBasedFunctor.toBasedFunctor (xCanLift x).lift := rfl
 
 /-- After presenting `U`, the atlas triangle identifies `x` with
 `atlas ≫ xCan`. -/
 theorem xCan_atlas_iso (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
     (hx : x ≫ π ≅ 𝟙 U.toGroupoids) :
-    Nonempty (SmallQuotient.atlas (trivialActionGroupoid x) ≫ xCan π x hx ≅ x) := sorry
+    Nonempty (SmallQuotient.atlas (trivialActionGroupoid x) ≫ xCan x ≅ x) := sorry
 
 /-- The canonical 1-morphism `x_can : [U/G] ⟶ X` is fully faithful. -/
 theorem xCan_fullyFaithful (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
     (hx : x ≫ π ≅ 𝟙 U.toGroupoids) :
-    Nonempty (toBasedFunctor (xCan π x hx)).FullyFaithful := sorry
+    Nonempty (toBasedFunctor (xCan x)).FullyFaithful := sorry
 
 end AlgebraicGeometry.AlgebraicStack

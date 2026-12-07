@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Weighting.BaseChange
@@ -21,7 +15,8 @@ namespace AlgebraicGeometry.Scheme.Hom
 change of a locally quasi-finite scheme morphism. -/
 @[stacks 0F3B]
 #check (AlgebraicGeometry.Scheme.Hom.IsWeighting.baseChange :
-  ∀ {X Y Y' : Scheme.{u}} {f : X ⟶ Y} [LocallyQuasiFinite f] {w : X → ℤ},
+  ∀ {X Y Y' : Scheme.{u}} {f : X ⟶ Y} [LocallyOfFiniteType f]
+    [LocallyQuasiFinite f] {w : X → ℤ},
     f.IsWeighting w → ∀ g : Y' ⟶ Y,
       (pullback.snd f g).IsWeighting (fun x' ↦ w (pullback.fst f g x')))
 

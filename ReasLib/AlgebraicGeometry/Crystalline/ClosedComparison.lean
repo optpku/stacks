@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Base
@@ -40,7 +34,6 @@ def closedSourceObject (T : smallCrystallineSite S I γ h_compatible X x₀) :
      ideal := T.obj.1.ideal
      gamma := T.obj.1.gamma
      thickening_compatible := T.obj.1.thickening_compatible
-     isThickening := T.obj.1.isThickening
      inclusion_isThickening := T.obj.1.inclusion_isThickening
      ideal_eq_ker := T.obj.1.ideal_eq_ker
      source_comm := sorry }, T.obj.2⟩
@@ -132,8 +125,8 @@ postcomposition of sources followed by the big-to-small crystalline morphism. -/
 def closedCrystallineMorphism
     (h_p₀ : ∀ U : B.ideal.subscheme.affineOpens, IsNilpotent (p : Γ(B.ideal.subscheme, U)))
     [HasSheafify
-      (smallCrystallineTopology p B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-        B.source B.sourceToClosed B.prime_nilpotent) (Type (u + 1))]
+      (SmallCrystalline.topology B.scheme B.ideal B.dividedPowers B.compatible
+        B.source B.sourceToClosed) (Type (u + 1))]
     [HasWeakSheafify
       (crystallineZariskiTopology B.scheme B.ideal B.dividedPowers B.compatible
         B.ideal.subscheme (𝟙 B.ideal.subscheme)) (Type (u + 1))]
@@ -146,10 +139,10 @@ def closedCrystallineMorphism
       (smallCrystallineProperty B.scheme B.ideal B.dividedPowers B.compatible
         B.ideal.subscheme (𝟙 B.ideal.subscheme)).ι.op.HasLeftKanExtension P] :
     MorphismOfTopoiIn
-      (smallCrystallineTopology p B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-        B.ideal.subscheme (𝟙 B.ideal.subscheme) h_p₀)
-      (smallCrystallineTopology p B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-        B.source B.sourceToClosed B.prime_nilpotent) :=
+      (SmallCrystalline.topology B.scheme B.ideal B.dividedPowers B.compatible
+        B.ideal.subscheme (𝟙 B.ideal.subscheme))
+      (SmallCrystalline.topology B.scheme B.ideal B.dividedPowers B.compatible
+        B.source B.sourceToClosed) :=
   MorphismOfTopoiIn.comp
     ((smallCrystallineProperty B.scheme B.ideal B.dividedPowers B.compatible
         B.ideal.subscheme (𝟙 B.ideal.subscheme)).ι.morphismOfTopoiInOfContinuous

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.Tangent
@@ -35,7 +29,7 @@ noncomputable def rightExactTangent (F : ModuleValuedFunctor.{u, u} A) (B : Unde
 theorem rightExactTangent_obj (F : ModuleValuedFunctor.{u, u} A) (B : Under A)
     (hB : rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) :
-    (F.rightExactTangent B hB).obj = F.tangent.fixedBase B := sorry
+    (F.rightExactTangent B hB).obj = F.tangent.fixedBase B := by rfl
 
 /-- The additive functor obtained from a right-exact fixed-base tangent functor. -/
 private noncomputable def additiveTangent (F : ModuleValuedFunctor.{u, u} A) (B : Under A)
@@ -49,7 +43,7 @@ private noncomputable def additiveTangent (F : ModuleValuedFunctor.{u, u} A) (B 
 private theorem additiveTangent_obj (F : ModuleValuedFunctor.{u, u} A) (B : Under A)
     (hB : rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) :
-    (F.additiveTangent B hB).obj = F.tangent.fixedBase B := sorry
+    (F.additiveTangent B hB).obj = F.tangent.fixedBase B := by rfl
 
 /-- An additive tangent functor preserves binary biproducts. -/
 private noncomputable def additiveTangentPreservesBinaryBiproducts
@@ -96,14 +90,16 @@ theorem tangentBiprodIso_hom_fst (F : ModuleValuedFunctor.{u, u} A)
     (hF : ∀ B, rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) (B : Under A) (N₁ N₂ : ModuleCat.{u} B.right) :
     (F.tangentBiprodIso hF B N₁ N₂).hom ≫ biprod.fst =
-      (F.tangent.fixedBase B).map biprod.fst := sorry
+      (F.tangent.fixedBase B).map biprod.fst := by
+  simp [tangentBiprodIso, Category.assoc]
 
 /-- The second projection of `tangentBiprodIso` is induced by the second biproduct projection. -/
 theorem tangentBiprodIso_hom_snd (F : ModuleValuedFunctor.{u, u} A)
     (hF : ∀ B, rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) (B : Under A) (N₁ N₂ : ModuleCat.{u} B.right) :
     (F.tangentBiprodIso hF B N₁ N₂).hom ≫ biprod.snd =
-      (F.tangent.fixedBase B).map biprod.snd := sorry
+      (F.tangent.fixedBase B).map biprod.snd := by
+  simp [tangentBiprodIso, Category.assoc]
 
 /-- A distinct carrier for the argument-induced scalar action on a tangent module. -/
 private def TangentArgumentCarrier (F : ModuleValuedFunctor.{u, u} A)
@@ -136,7 +132,15 @@ private theorem tangentArgument_smul_add (F : ModuleValuedFunctor.{u, u} A)
     letI := tangentArgumentCarrierAddCommGroup F hF B N
     -- Local instance justification (proof-local temporary data): the law uses the explicit named scalar action on the argument-action carrier.
     letI := tangentArgumentCarrierSMul F hF B N
-    b • (x + y) = b • x + b • y := sorry
+    b • (x + y) = b • x + b • y := by
+    letI := tangentArgumentCarrierAddCommGroup F hF B N
+    letI := tangentArgumentCarrierSMul F hF B N
+    letI : (F.tangent.fixedBase B).Additive :=
+      rightExactFunctor_le_additiveFunctor _ _ _ (hF B)
+    change (F.tangent.fixedBase B).map (b • 𝟙 N) (x + y) =
+      (F.tangent.fixedBase B).map (b • 𝟙 N) x +
+        (F.tangent.fixedBase B).map (b • 𝟙 N) y
+    exact (F.tangent.fixedBase B).map (b • 𝟙 N) |>.hom.map_add x y
 
 /-- The argument-induced action is additive in the scalar. -/
 private theorem tangentArgument_add_smul (F : ModuleValuedFunctor.{u, u} A)
@@ -147,7 +151,18 @@ private theorem tangentArgument_add_smul (F : ModuleValuedFunctor.{u, u} A)
     letI := tangentArgumentCarrierAddCommGroup F hF B N
     -- Local instance justification (proof-local temporary data): the law uses the explicit named scalar action on the argument-action carrier.
     letI := tangentArgumentCarrierSMul F hF B N
-    (b + c) • x = b • x + c • x := sorry
+    (b + c) • x = b • x + c • x := by
+    letI := tangentArgumentCarrierAddCommGroup F hF B N
+    letI := tangentArgumentCarrierSMul F hF B N
+    letI : (F.tangent.fixedBase B).Additive :=
+      rightExactFunctor_le_additiveFunctor _ _ _ (hF B)
+    change (F.tangent.fixedBase B).map ((b + c) • 𝟙 N) x = _
+    have hs : (b + c) • (𝟙 N) = b • (𝟙 N) + c • (𝟙 N) := by
+      ext z
+      simp [add_smul]
+    rw [hs]
+    rw [(F.tangent.fixedBase B).map_add]
+    rfl
 
 /-- The argument-induced action is associative. -/
 private theorem tangentArgument_mul_smul (F : ModuleValuedFunctor.{u, u} A)
@@ -156,7 +171,17 @@ private theorem tangentArgument_mul_smul (F : ModuleValuedFunctor.{u, u} A)
     (b c : B.right) (x : TangentArgumentCarrier F hF B N) :
     -- Local instance justification (proof-local temporary data): the associativity law uses the explicit named scalar action on the argument-action carrier.
     letI := tangentArgumentCarrierSMul F hF B N
-    (b * c) • x = b • c • x := sorry
+    (b * c) • x = b • c • x := by
+    change (F.tangent.fixedBase B).map ((b * c) • 𝟙 N) x =
+      (F.tangent.fixedBase B).map (b • 𝟙 N)
+        ((F.tangent.fixedBase B).map (c • 𝟙 N) x)
+    change ((F.tangent.fixedBase B).map ((b * c) • 𝟙 N)).hom x =
+      ((F.tangent.fixedBase B).map (c • 𝟙 N) ≫
+        (F.tangent.fixedBase B).map (b • 𝟙 N)).hom x
+    rw [← CategoryTheory.Functor.map_comp]
+    congr 1
+    ext z
+    simp [smul_smul, mul_comm, Category.assoc]
 
 /-- One acts trivially for the argument-induced scalar action. -/
 private theorem tangentArgument_one_smul (F : ModuleValuedFunctor.{u, u} A)
@@ -165,7 +190,10 @@ private theorem tangentArgument_one_smul (F : ModuleValuedFunctor.{u, u} A)
     (x : TangentArgumentCarrier F hF B N) :
     -- Local instance justification (proof-local temporary data): the unit law uses the explicit named scalar action on the argument-action carrier.
     letI := tangentArgumentCarrierSMul F hF B N
-    (1 : B.right) • x = x := sorry
+    (1 : B.right) • x = x := by
+    change (F.tangent.fixedBase B).map ((1 : B.right) • 𝟙 N) x = x
+    rw [one_smul]
+    exact congrArg (fun q => q.hom x) ((F.tangent.fixedBase B).map_id N)
 
 /-- The module structure defined by functorial scalar multiplication in the argument. -/
 private noncomputable def tangentArgumentCarrierModule
@@ -195,7 +223,17 @@ private theorem tangentArgumentMap_smul (F : ModuleValuedFunctor.{u, u} A)
           (tangentArgumentCarrierSMul F hF B N) b x) =
       @SMul.smul B.right (TangentArgumentCarrier F hF B N')
         (tangentArgumentCarrierSMul F hF B N') ((RingHom.id B.right) b)
-        ((F.tangent.fixedBase B).map f x) := sorry
+        ((F.tangent.fixedBase B).map f x) := by
+    change (F.tangent.fixedBase B).map f ((F.tangent.fixedBase B).map (b • 𝟙 N) x) =
+      (F.tangent.fixedBase B).map (b • 𝟙 N') ((F.tangent.fixedBase B).map f x)
+    change ((F.tangent.fixedBase B).map (b • 𝟙 N) ≫
+        (F.tangent.fixedBase B).map f).hom x =
+      ((F.tangent.fixedBase B).map f ≫
+        (F.tangent.fixedBase B).map (b • 𝟙 N')).hom x
+    rw [← (F.tangent.fixedBase B).map_comp, ← (F.tangent.fixedBase B).map_comp]
+    congr 1
+    ext z
+    simp [Category.assoc]
 
 /-- A fixed-base tangent map bundled for the argument-induced scalar actions. -/
 private noncomputable def tangentArgumentMap (F : ModuleValuedFunctor.{u, u} A)
@@ -237,7 +275,16 @@ private noncomputable def tangentArgumentMap (F : ModuleValuedFunctor.{u, u} A)
 private theorem tangentArgumentMap_id (F : ModuleValuedFunctor.{u, u} A)
     (hF : ∀ B, rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) (B : Under A) (N : ModuleCat.{u} B.right) :
-    tangentArgumentMap F hF B (𝟙 N) = 𝟙 _ := sorry
+    tangentArgumentMap F hF B (𝟙 N) = 𝟙 _ := by
+  letI := tangentArgumentCarrierAddCommGroup F hF B N
+  letI := tangentArgumentCarrierSMul F hF B N
+  letI := tangentArgumentCarrierModule F hF B N
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  let x' : (F.tangent.fixedBase B).obj N := x
+  change (F.tangent.fixedBase B).map (𝟙 N) x' = x'
+  simpa using congrArg (fun q => q.hom x') ((F.tangent.fixedBase B).map_id N)
 
 /-- Argument-action tangent maps preserve composition. -/
 private theorem tangentArgumentMap_comp (F : ModuleValuedFunctor.{u, u} A)
@@ -245,7 +292,24 @@ private theorem tangentArgumentMap_comp (F : ModuleValuedFunctor.{u, u} A)
       (F.tangent.fixedBase B)) (B : Under A) {N₁ N₂ N₃ : ModuleCat.{u} B.right}
     (f : N₁ ⟶ N₂) (g : N₂ ⟶ N₃) :
     tangentArgumentMap F hF B (f ≫ g) =
-      tangentArgumentMap F hF B f ≫ tangentArgumentMap F hF B g := sorry
+    tangentArgumentMap F hF B f ≫ tangentArgumentMap F hF B g := by
+  letI := tangentArgumentCarrierAddCommGroup F hF B N₁
+  letI := tangentArgumentCarrierSMul F hF B N₁
+  letI := tangentArgumentCarrierModule F hF B N₁
+  letI := tangentArgumentCarrierAddCommGroup F hF B N₂
+  letI := tangentArgumentCarrierSMul F hF B N₂
+  letI := tangentArgumentCarrierModule F hF B N₂
+  letI := tangentArgumentCarrierAddCommGroup F hF B N₃
+  letI := tangentArgumentCarrierSMul F hF B N₃
+  letI := tangentArgumentCarrierModule F hF B N₃
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  let x' : (F.tangent.fixedBase B).obj N₁ := x
+  change (F.tangent.fixedBase B).map (f ≫ g) x' =
+    (F.tangent.fixedBase B).map g ((F.tangent.fixedBase B).map f x')
+  simpa using congrArg (fun q => q.hom x')
+    ((F.tangent.fixedBase B).map_comp f g)
 
 /-- The second functorial `B`-module structure on `TF(B, N)` has scalar action
 `b • x = TF(B, b • 𝟙 N)(x)`. -/
@@ -312,7 +376,7 @@ instance tangentArgument_preservesFiniteColimits (F : ModuleValuedFunctor.{u, u}
 theorem tangentArgument_obj (F : ModuleValuedFunctor.{u, u} A)
     (hF : ∀ B, rightExactFunctor (ModuleCat.{u} B.right) (ModuleCat.{u} B.right)
       (F.tangent.fixedBase B)) (B : Under A) (N : ModuleCat.{u} B.right) :
-    ((F.tangentArgument hF B).obj N : Type u) = F.tangentObj B N := sorry
+    ((F.tangentArgument hF B).obj N : Type u) = F.tangentObj B N := by rfl
 
 /-- Scalar multiplication in `tangentArgument` is induced by the scalar endomorphism of `N`. -/
 theorem tangentArgument_smul (F : ModuleValuedFunctor.{u, u} A)
@@ -321,7 +385,7 @@ theorem tangentArgument_smul (F : ModuleValuedFunctor.{u, u} A)
     (b : B.right) (x : (F.tangentArgument hF B).obj N) :
     Eq.mp (F.tangentArgument_obj hF B N) (b • x) =
       (F.tangent.fixedBase B).map (b • 𝟙 N)
-        (Eq.mp (F.tangentArgument_obj hF B N) x) := sorry
+        (Eq.mp (F.tangentArgument_obj hF B N) x) := by rfl
 
 /-- The maps of `tangentArgument` agree pointwise with the original tangent maps. -/
 theorem tangentArgument_map_apply (F : ModuleValuedFunctor.{u, u} A)
@@ -330,7 +394,7 @@ theorem tangentArgument_map_apply (F : ModuleValuedFunctor.{u, u} A)
     (f : N ⟶ N') (x : (F.tangentArgument hF B).obj N) :
     Eq.mp (F.tangentArgument_obj hF B N') ((F.tangentArgument hF B).map f x) =
       (F.tangent.fixedBase B).map f
-        (Eq.mp (F.tangentArgument_obj hF B N) x) := sorry
+        (Eq.mp (F.tangentArgument_obj hF B N) x) := by rfl
 
 /-- The canonical tensor-to-tangent map is linear for the argument-induced action. -/
 private theorem tensorToTangentArgument_map_smul (F : ModuleValuedFunctor.{u, u} A)
@@ -340,7 +404,35 @@ private theorem tensorToTangentArgument_map_smul (F : ModuleValuedFunctor.{u, u}
     F.tensorToTangentApp B N (b • x) =
       @SMul.smul B.right (TangentArgumentCarrier F hF B N)
         (tangentArgumentCarrierSMul F hF B N) ((RingHom.id B.right) b)
-        (F.tensorToTangentApp B N x) := sorry
+        (F.tensorToTangentApp B N x) := by
+  let f : ModulePair.Map B N B N := ModulePair.Map.ofLinear (b • 𝟙 N)
+  have hsource : F.tangentTensor.map f x = b • x := by
+    change F.tangentTensorMap f x = b • x
+    induction x using TensorProduct.induction_on with
+    | zero =>
+      rw [map_zero]
+      exact (smul_zero b).symm
+    | add x y hx hy =>
+      rw [map_add, hx, hy]
+      exact (smul_add b x y).symm
+    | tmul n y =>
+      change F.tangentTensorMap f (n ⊗ₜ[B.right] y) =
+        (b • (n ⊗ₜ[B.right] y) : N ⊗[B.right] F.obj B)
+      rw [TensorProduct.smul_tmul']
+      change F.tangentTensor.map f (n ⊗ₜ[B.right] y) = _
+      rw [F.tangentTensor_map_tmul]
+      have hid : F.mapSemilinear (𝟙 B) y = y := by
+        rw [F.mapSemilinear_apply]
+        exact F.map_id B y
+      have hf : f.linear n = b • n := by
+        rfl
+      rw [hf]
+      change (b • n) ⊗ₜ[B.right] (F.mapSemilinear (𝟙 B) y) =
+        (b • n) ⊗ₜ[B.right] y
+      rw [hid]
+  have hnat := F.tensorToTangent_naturality f x
+  rw [hsource] at hnat
+  exact hnat.symm
 
 /-- The canonical map `N ⊗[B] F(B) ⟶ TF(B, N)` is linear for the
 argument-induced `B`-module structure on its target. -/
@@ -365,7 +457,7 @@ theorem tensorToTangentArgument_apply (F : ModuleValuedFunctor.{u, u} A)
       (F.tangent.fixedBase B)) (B : Under A) (N : ModuleCat.{u} B.right)
     (x : F.tangentTensor.obj B N) :
     Eq.mp (F.tangentArgument_obj hF B N) (F.tensorToTangentArgument hF B N x) =
-      F.tensorToTangentApp B N x := sorry
+      F.tensorToTangentApp B N x := by rfl
 
 /-- The canonical map `TF(B, B) ⊗[B] N ⟶ TF(B, N)` formed with the
 argument-induced scalar action on `TF(B, B)`. -/

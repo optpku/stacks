@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImage.Coproduct
@@ -42,6 +36,11 @@ variable (K : I → DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u
 variable [HasCoproductsOfShape I (DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))]
 variable [HasCoproductsOfShape I (DerivedCategory (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}))]
 variable [QuasiCompact f] [QuasiSeparated f]
+
+-- Extract the specified coproducts directly from the existing shape hypotheses.
+local instance : HasCoproduct K := HasColimitsOfShape.has_colimit (Discrete.functor K)
+local instance : HasCoproduct (fun i => (etaleAbelianPushforwardDerived f).obj (K i)) :=
+  HasColimitsOfShape.has_colimit (Discrete.functor _)
 
 /- Lemma 59.52.6: if `f : X ⟶ Y` is a quasi-compact and quasi-separated morphism of
 schemes and `K_i ∈ D(X_étale)` is a family uniformly bounded below, then derived

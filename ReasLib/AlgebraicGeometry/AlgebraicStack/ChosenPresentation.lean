@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.KernelPair.Presentation
@@ -34,7 +28,8 @@ def algebraicStackAtlasHom (X : GroupoidsOver S) [AlgebraicStack X] :
 /-- The selected atlas morphism is smooth and surjective. -/
 theorem algebraicStackAtlas_spec (X : GroupoidsOver S) [AlgebraicStack X] :
     Groupoids.Hom.Smooth (algebraicStackAtlasHom X) ∧
-      Groupoids.Hom.Surjective (algebraicStackAtlasHom X) := sorry
+      Groupoids.Hom.Surjective (algebraicStackAtlasHom X) :=
+  (inferInstance : AlgebraicStack X).existsSmoothSurjectiveAtlas.choose_spec.choose_spec
 
 /-- The selected atlas morphism is smooth. -/
 theorem algebraicStackAtlasHom.smooth (X : GroupoidsOver S) [AlgebraicStack X] :

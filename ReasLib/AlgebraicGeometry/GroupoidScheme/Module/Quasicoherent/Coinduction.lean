@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme.Module.Quasicoherent.Forget
@@ -55,9 +49,9 @@ noncomputable def targetComparisonIso (G : GroupoidScheme S) :
         Scheme.QCoh.pullback (GroupoidScheme.composableFst G) ≅
       Scheme.QCoh.pullback G.t.left ⋙
         Scheme.QCoh.pullback (GroupoidScheme.compositionMap G) :=
-  (GroupoidScheme.pullbackCompIso (GroupoidScheme.composableFst G) G.t.left).symm ≪≫
-    GroupoidScheme.pullbackEqIso (GroupoidScheme.compositionTargetLeft G).symm ≪≫
-      GroupoidScheme.pullbackCompIso (GroupoidScheme.compositionMap G) G.t.left
+  (Scheme.QCoh.pullbackCompIso (GroupoidScheme.composableFst G) G.t.left).symm ≪≫
+    Scheme.QCoh.pullbackEqIso (GroupoidScheme.compositionTargetLeft G).symm ≪≫
+      Scheme.QCoh.pullbackCompIso (GroupoidScheme.compositionMap G) G.t.left
 
 /-- The first flat base-change component in the coinduction action. -/
 noncomputable def coinductionFirstBaseChange (G : GroupoidScheme S)
@@ -292,15 +286,15 @@ noncomputable def coinductionDescend (G : GroupoidScheme S)
     [QuasiSeparated G.s.left] [QuasiSeparated G.t.left]
     {A : G.QCoh} {F : Scheme.QCoh G.U.left} (f : A ⟶ coinductionObj G F) :
     A.obj ⟶ F :=
-  (GroupoidScheme.pullbackIdIso G.U.left).inv.app A.obj ≫
-    (GroupoidScheme.pullbackEqIso (GroupoidScheme.identitySourceLeft G)).inv.app A.obj ≫
-      (GroupoidScheme.pullbackCompIso G.e.left G.s.left).hom.app A.obj ≫
+  (Scheme.QCoh.pullbackIdIso G.U.left).inv.app A.obj ≫
+    (Scheme.QCoh.pullbackEqIso (GroupoidScheme.identitySourceLeft G)).inv.app A.obj ≫
+      (Scheme.QCoh.pullbackCompIso G.e.left G.s.left).hom.app A.obj ≫
         (Scheme.QCoh.pullback G.e.left).map
           (((Scheme.QCoh.pullbackPushforwardAdjunction G.s.left).homEquiv A.obj
             ((Scheme.QCoh.pullback G.t.left).obj F)).symm (hom f)) ≫
-          (GroupoidScheme.pullbackCompIso G.e.left G.t.left).inv.app F ≫
-            (GroupoidScheme.pullbackEqIso (GroupoidScheme.identityTargetLeft G)).hom.app F ≫
-              (GroupoidScheme.pullbackIdIso G.U.left).hom.app F
+          (Scheme.QCoh.pullbackCompIso G.e.left G.t.left).inv.app F ≫
+            (Scheme.QCoh.pullbackEqIso (GroupoidScheme.identityTargetLeft G)).hom.app F ≫
+              (Scheme.QCoh.pullbackIdIso G.U.left).hom.app F
 
 /-- Descending a lifted map returns the original underlying map. -/
 theorem coinductionDescend_lift (G : GroupoidScheme S)

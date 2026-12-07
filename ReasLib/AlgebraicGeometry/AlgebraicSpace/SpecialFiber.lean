@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Spec
@@ -35,7 +29,7 @@ abbrev specQuotientι (I : Ideal A) :
     ofOver (Over.mk (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))) ⟶
       ofOver (Over.mk (𝟙 (Spec (CommRingCat.of A)))) :=
   let q := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
-  SchemeRealization.ofOverMap (Over.homMk q (Category.comp_id q))
+  ofOverMap (Over.homMk q (Category.comp_id q))
 
 /-- The special fibre `X ×_{Spec A} Spec(A ⧸ I)`, viewed as an algebraic space
 over `Spec A`. -/

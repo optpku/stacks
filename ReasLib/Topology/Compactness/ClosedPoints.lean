@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.ClosedPoints
@@ -29,7 +23,8 @@ space. -/
 @[stacks 005E "closed points in nonempty closed subsets"]
 theorem _root_.IsClosed.exists_mem_closedPoints
     [CompactSpace X] [T0Space X] {Z : Set X} (hZ : IsClosed Z) (hZne : Z.Nonempty) :
-    ∃ x ∈ Z, x ∈ closedPoints X := sorry
+    ∃ x ∈ Z, x ∈ closedPoints X := by
+  simpa only [mem_closedPoints_iff] using hZ.exists_closed_singleton hZne
 
 end TopologicalSpace
 

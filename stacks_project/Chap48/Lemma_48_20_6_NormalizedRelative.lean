@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.Relative
@@ -18,7 +12,7 @@ universe u
   ∀ {S X : Scheme.{u}} [IsNoetherian S] (f : X ⟶ S) [Scheme.Hom.FiniteType f]
     [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
     (HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace))
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [MX : MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
     (HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (ωS : RingedSpace.ModuleDerived S.toRingedSpace) (hωS : ωS.IsDualizingComplex HS)
     (ωX : RingedSpace.ModuleDerived X.toRingedSpace), Prop)
@@ -27,7 +21,7 @@ universe u
   ∀ {S X : Scheme.{u}} [IsNoetherian S] (f : X ⟶ S) [Scheme.Hom.FiniteType f]
     [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
     (HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace))
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [MX : MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
     (HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (ωS : RingedSpace.ModuleDerived S.toRingedSpace) (hωS : ωS.IsDualizingComplex HS)
     (ωX : RingedSpace.ModuleDerived X.toRingedSpace),
@@ -36,18 +30,27 @@ universe u
       ∃ cover : Scheme.Hom.FiniteSeparatedOpenCover f,
         ∃ duality : Scheme.Hom.ExceptionalInverseImageSetup f cover,
           ∃ K : Scheme.Hom.NormalizedDualizingComplexOnCover f HS HX ωS hωS cover duality,
-            K.complex = ωX)
+            K.complex = ωX ∧
+              ∃ (h₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace)
+                (h₁ : @RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace h₀)
+                (h₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace),
+                MX = @RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace h₀ h₁ h₂)
 
 #check (AlgebraicGeometry.Scheme.Hom.NormalizedDualizingComplex.RelativeTo.ofOnCover :
   ∀ {S X : Scheme.{u}} [IsNoetherian S] {f : X ⟶ S} [Scheme.Hom.FiniteType f]
     [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
     {HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)}
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
+    [MX : MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
     {HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)}
     {ωS : RingedSpace.ModuleDerived S.toRingedSpace} {hωS : ωS.IsDualizingComplex HS}
     {cover : Scheme.Hom.FiniteSeparatedOpenCover f}
     {duality : Scheme.Hom.ExceptionalInverseImageSetup f cover}
-    (K : Scheme.Hom.NormalizedDualizingComplexOnCover f HS HX ωS hωS cover duality),
+    (K : Scheme.Hom.NormalizedDualizingComplexOnCover f HS HX ωS hωS cover duality)
+    (hCanonicalTensor :
+      ∃ (h₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace)
+        (h₁ : @RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace h₀)
+        (h₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace),
+        MX = @RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace h₀ h₁ h₂),
     AlgebraicGeometry.Scheme.Hom.NormalizedDualizingComplex.RelativeTo
       f HS HX ωS hωS K.complex)
 

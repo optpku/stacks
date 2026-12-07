@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.FirstChernCycle
@@ -43,6 +37,14 @@ variable {S : Scheme.{u}} {B X : AlgebraicSpace S}
 variable (f : X ⟶ B) [QuasiSeparated f] [LocallyOfFiniteType f]
 variable (δ : Points B → ℤ) [IsDimensionFunction δ]
 variable (L : X.Modules.{u}) [isInvertibleObject L]
+
+/-- The chapter's weight-one closed-subspace cycle pushforward is the
+canonical closed-immersion cycle pushforward, coefficient for coefficient. -/
+theorem closedImmersionPushforwardCycle_eq_owner (W : ClosedSubspace X)
+    (α : Function.locallyFinsupp (Points W.X) ℤ) :
+    closedImmersionPushforwardCycle W α = closedImmersionCyclePushforward W.ι α := by
+  ext x
+  rfl
 
 #check (AlgebraicGeometry.AlgebraicSpace.Hom.firstChernClassCap_apply :
   ∀ {S : Scheme.{u}} {B X : AlgebraicSpace S}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.FunctionSheaf
@@ -25,6 +19,8 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme AlgebraicGeometry.Scheme.ProEt
 noncomputable section
 
 universe u
+
+attribute [local instance] HasSheafify.isRightAdjoint
 
 /- Example 61.19.12: the sheaf of all point-set maps on the small pro-étale site. -/
 @[stacks 0F6D]

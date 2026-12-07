@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.GradedAlgebra.Infinitesimal
+public import ReasLib.AlgebraicGeometry.FormalDeformation.GradedAlgebra.RimSchlessinger
 public import ReasLib.AlgebraicGeometry.FormalDeformation.DualNumber.Operations
 public import ReasLib.AlgebraicGeometry.FormalDeformation.RimSchlessinger
 public import ReasLib.CategoryTheory.Cofibered.FiberIsoClass
@@ -32,7 +27,7 @@ noncomputable section
 /-- The slice projection of the residue slice satisfies the Rim–Schlessinger condition. -/
 instance instHasRimSchlessinger_deformationForget
     (P : FiniteProjectiveGradedAlgebra k) :
-    HasRimSchlessinger (deformationForget Λ P) := sorry
+    HasRimSchlessinger (deformationForget Λ P) := by infer_instance
 
 /-- The underlying algebra of a dual-number fibre object, as a `k[ε]`-algebra via the fibre
 identification of its base. -/
@@ -60,6 +55,21 @@ def reductionRingHom (P : FiniteProjectiveGradedAlgebra k)
 theorem reductionRingHom_eq (P : FiniteProjectiveGradedAlgebra k)
     (x : (deformationForget Λ P).Fiber (dualNumber Λ k)) :
     reductionRingHom Λ P x = x.1.hom.gradedHom.toRingHom := rfl
+
+/-- Transporting the base of a fibre object commutes with reduction to the residue algebra. -/
+theorem reductionRingHom_fiberAlgebraMap (P : FiniteProjectiveGradedAlgebra k)
+    (x : (deformationForget Λ P).Fiber (dualNumber Λ k))
+    (a : (dualNumber Λ k).carrier) :
+    reductionRingHom Λ P x (fiberAlgebraMap Λ P x a) =
+      algebraMap k P.carrier ((dualNumberToResidue Λ k).hom a) := by
+  have hbase : eqToHom x.property.symm ≫ x.1.hom.baseHom =
+      dualNumberToResidue Λ k := ArtinianLocalAlgCat.hom_toResidue_eq _ _
+  have h := RingHom.congr_fun x.1.hom.commutes
+    ((eqToHom x.property.symm).hom a)
+  change reductionRingHom Λ P x (fiberAlgebraMap Λ P x a) =
+    algebraMap k P.carrier ((eqToHom x.property.symm ≫ x.1.hom.baseHom).hom a) at h
+  rw [hbase] at h
+  exact h
 
 /-- The underlying algebra of the Rim–Schlessinger fibre product of two dual-number
 deformations, as the ring pullback of their reductions to `P`. -/
@@ -90,7 +100,21 @@ def baerSumPullbackRingHom (P : FiniteProjectiveGradedAlgebra k)
   have laws : (∀ pair, coordinates pair ∈
       RingHom.pullback (reductionRingHom Λ P x) (reductionRingHom Λ P y)) ∧
       coordinates 1 = 1 ∧ (∀ left right, coordinates (left * right) = coordinates left * coordinates right) ∧
-      coordinates 0 = 0 ∧ (∀ left right, coordinates (left + right) = coordinates left + coordinates right) := sorry
+      coordinates 0 = 0 ∧ (∀ left right, coordinates (left + right) = coordinates left + coordinates right) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro pair
+      change reductionRingHom Λ P x
+          (fiberAlgebraMap Λ P x ((dualNumberSelfPullbackFst Λ).hom pair)) =
+        reductionRingHom Λ P y
+          (fiberAlgebraMap Λ P y ((dualNumberSelfPullbackSnd Λ).hom pair))
+      rw [reductionRingHom_fiberAlgebraMap, reductionRingHom_fiberAlgebraMap]
+      exact congrArg (algebraMap k P.carrier) pair.property
+    · simp [coordinates]
+    · intro left right
+      simp [coordinates]
+    · simp [coordinates]
+    · intro left right
+      simp [coordinates]
   exact
     { toFun := fun pair ↦ ⟨coordinates pair, laws.1 pair⟩
       map_one' := Subtype.ext laws.2.1
@@ -126,7 +150,31 @@ def baerSumPullbackGrading (P : FiniteProjectiveGradedAlgebra k)
       (∀ left right, homogeneous degree left → homogeneous degree right → homogeneous degree (left + right)) ∧
       homogeneous degree 0 ∧
       (∀ scalar : (dualNumberSelfPullback Λ : ArtinianLocalAlgCat Λ k).carrier, ∀ value,
-        homogeneous degree value → homogeneous degree (scalar • value)) := sorry
+        homogeneous degree value → homogeneous degree (scalar • value)) := by
+    intro degree
+    refine ⟨?_, ?_, ?_⟩
+    · intro left right hleft hright
+      exact ⟨(x.1.left.algebra.grading degree).add_mem hleft.1 hright.1,
+        (y.1.left.algebra.grading degree).add_mem hleft.2 hright.2⟩
+    · exact ⟨(x.1.left.algebra.grading degree).zero_mem,
+        (y.1.left.algebra.grading degree).zero_mem⟩
+    · intro scalar value hvalue
+      change
+        fiberAlgebraMap Λ P x ((dualNumberSelfPullbackFst Λ).hom scalar) * value.val.1 ∈
+            x.1.left.algebra.grading degree ∧
+          fiberAlgebraMap Λ P y ((dualNumberSelfPullbackSnd Λ).hom scalar) * value.val.2 ∈
+            y.1.left.algebra.grading degree
+      constructor
+      · change algebraMap x.1.left.base.carrier x.1.left.algebra.carrier
+          ((eqToHom x.property.symm).hom.toRingHom ((dualNumberSelfPullbackFst Λ).hom scalar)) *
+            value.val.1 ∈ x.1.left.algebra.grading degree
+        rw [← Algebra.smul_def]
+        exact (x.1.left.algebra.grading degree).smul_mem _ hvalue.1
+      · change algebraMap y.1.left.base.carrier y.1.left.algebra.carrier
+          ((eqToHom y.property.symm).hom.toRingHom ((dualNumberSelfPullbackSnd Λ).hom scalar)) *
+            value.val.2 ∈ y.1.left.algebra.grading degree
+        rw [← Algebra.smul_def]
+        exact (y.1.left.algebra.grading degree).smul_mem _ hvalue.2
   exact fun degree ↦
     { carrier := {value | homogeneous degree value}
       add_mem' := fun hleft hright ↦ (laws degree).1 _ _ hleft hright
@@ -154,7 +202,14 @@ def baerSumPullbackDecompose (P : FiniteProjectiveGradedAlgebra k)
       reductionRingHom Λ P x
         (DirectSum.decompose x.1.left.algebra.grading value.val.1 degree) =
       reductionRingHom Λ P y
-        (DirectSum.decompose y.1.left.algebra.grading value.val.2 degree) := sorry
+        (DirectSum.decompose y.1.left.algebra.grading value.val.2 degree) := by
+    intro value degree
+    change x.1.hom.gradedHom
+        (DirectSum.decompose x.1.left.algebra.grading value.val.1 degree) =
+      y.1.hom.gradedHom
+        (DirectSum.decompose y.1.left.algebra.grading value.val.2 degree)
+    rw [GradedRingHom.map_directSumDecompose, GradedRingHom.map_directSumDecompose]
+    exact congrArg (fun a ↦ (DirectSum.decompose P.grading a degree : P.carrier)) value.property
   let pieces : (value : baerSumPullbackCarrier Λ P x y) →
       (degree : ℕ) → baerSumPullbackGrading Λ P x y degree := fun value degree ↦
     Subtype.mk
@@ -209,8 +264,9 @@ theorem baerSumPullbackDecompose_apply (P : FiniteProjectiveGradedAlgebra k)
           x.1.left.algebra.carrier),
         (DirectSum.decompose y.1.left.algebra.grading
           (RingHom.pullbackSnd (reductionRingHom Λ P x) (reductionRingHom Λ P y) z) d :
-          y.1.left.algebra.carrier)) := sorry
+          y.1.left.algebra.carrier)) := rfl
 
+set_option maxHeartbeats 1600000 in
 /-- The pullback of two internally graded dual-number deformations is internally graded. -/
 instance instGradedAlgebra_baerSumPullbackGrading (P : FiniteProjectiveGradedAlgebra k)
     (x y : (deformationForget Λ P).Fiber (dualNumber Λ k)) :
@@ -223,7 +279,65 @@ instance instGradedAlgebra_baerSumPullbackGrading (P : FiniteProjectiveGradedAlg
       Function.LeftInverse (DirectSum.coeAddMonoidHom (baerSumPullbackGrading Λ P x y))
         (baerSumPullbackDecompose Λ P x y) ∧
       Function.RightInverse (DirectSum.coeAddMonoidHom (baerSumPullbackGrading Λ P x y))
-        (baerSumPullbackDecompose Λ P x y) := sorry
+        (baerSumPullbackDecompose Λ P x y) := by
+    have homogeneous : ∀ degree (value : baerSumPullbackGrading Λ P x y degree),
+        baerSumPullbackDecompose Λ P x y value = DirectSum.of _ degree value := by
+      intro degree value
+      apply DFinsupp.ext
+      intro otherDegree
+      apply Subtype.ext
+      apply Subtype.ext
+      change
+        ((DirectSum.decompose x.1.left.algebra.grading value.val.val.1 otherDegree :
+            x.1.left.algebra.carrier),
+          (DirectSum.decompose y.1.left.algebra.grading value.val.val.2 otherDegree :
+            y.1.left.algebra.carrier)) =
+          ((DirectSum.of (fun d ↦ baerSumPullbackGrading Λ P x y d) degree value
+              otherDegree : baerSumPullbackCarrier Λ P x y) :
+            x.1.left.algebra.carrier × y.1.left.algebra.carrier)
+      by_cases h : degree = otherDegree
+      · subst otherDegree
+        simp only [DirectSum.of_eq_same]
+        exact Prod.ext
+          (DirectSum.decompose_of_mem_same x.1.left.algebra.grading value.property.1)
+          (DirectSum.decompose_of_mem_same y.1.left.algebra.grading value.property.2)
+      · simp only [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h)]
+        exact Prod.ext
+          (DirectSum.decompose_of_mem_ne x.1.left.algebra.grading value.property.1 h)
+          (DirectSum.decompose_of_mem_ne y.1.left.algebra.grading value.property.2 h)
+    have rightInverse : Function.RightInverse
+        (DirectSum.coeAddMonoidHom (baerSumPullbackGrading Λ P x y))
+        (baerSumPullbackDecompose Λ P x y) := by
+      intro value
+      induction value using DirectSum.induction_on with
+      | zero => simp
+      | of degree value =>
+        rw [DirectSum.coeAddMonoidHom_of]
+        exact homogeneous degree value
+      | add left right hleft hright =>
+        simp only [_root_.map_add, hleft, hright]
+    have injective : Function.Injective (baerSumPullbackDecompose Λ P x y) := by
+      intro left right h
+      apply Subtype.ext
+      apply Prod.ext
+      · apply (DirectSum.decompose x.1.left.algebra.grading).injective
+        apply DFinsupp.ext
+        intro degree
+        apply Subtype.ext
+        exact congrArg (fun a ↦ ((a degree).val.val.1 : x.1.left.algebra.carrier)) h
+      · apply (DirectSum.decompose y.1.left.algebra.grading).injective
+        apply DFinsupp.ext
+        intro degree
+        apply Subtype.ext
+        exact congrArg (fun a ↦ ((a degree).val.val.2 : y.1.left.algebra.carrier)) h
+    refine ⟨?_, ?_, ?_, rightInverse⟩
+    · exact ⟨SetLike.GradedOne.one_mem, SetLike.GradedOne.one_mem⟩
+    · intro degree otherDegree left right hleft hright
+      exact ⟨SetLike.mul_mem_graded hleft.1 hright.1,
+        SetLike.mul_mem_graded hleft.2 hright.2⟩
+    · intro value
+      apply injective
+      exact rightInverse (baerSumPullbackDecompose Λ P x y value)
   exact
     { one_mem := laws.1
       mul_mem := fun {degree otherDegree left right} hleft hright ↦
@@ -258,7 +372,11 @@ def baerSumPullbackGradedHom (P : FiniteProjectiveGradedAlgebra k)
   let hom := (reductionRingHom Λ P x).comp
     (RingHom.pullbackFst (reductionRingHom Λ P x) (reductionRingHom Λ P y))
   have preservation : ∀ degree value, value ∈ baerSumPullbackGrading Λ P x y degree →
-      hom value ∈ P.grading degree := sorry
+      hom value ∈ P.grading degree := by
+    intro degree value hvalue
+    change value.val.1 ∈ x.1.left.algebra.grading degree ∧
+      value.val.2 ∈ y.1.left.algebra.grading degree at hvalue
+    exact x.1.hom.gradedHom.map_mem hvalue.1
   exact { toRingHom := hom, map_mem := fun {degree value} hvalue ↦ preservation degree value hvalue }
 
 /-- The underlying ring map of `baerSumPullbackGradedHom` is the first pullback projection

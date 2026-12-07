@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Displayed
@@ -42,7 +36,7 @@ namespace Total
 /-- Forget a total strict filtered-injective resolution to its bounded-below source complex. -/
 @[stacks 05TW "source of a total strict filtered-injective resolution"]
 abbrev source (C : Type u) [Category.{v} C] [Abelian C] :
-    Total C ⥤ CochainComplex.Plus (FilteredObject.Finite.category C) :=
+    Total C ⥤ CochainComplex.Plus (DecreasingFilteredObject.Finite.category C) :=
   DisplayedCategory.Total.forget (displayedCategory C)
 
 namespace Target
@@ -73,7 +67,7 @@ def target (C : Type u) [Category.{v} C] [Abelian C] :
 complex of a total strict resolution. -/
 @[stacks 05TW "bounded target complex of a total strict filtered-injective resolution"]
 abbrev targetComplex (C : Type u) [Category.{v} C] [Abelian C] :
-    Total C ⥤ CochainComplex.Plus (FilteredObject.Finite.category C) :=
+    Total C ⥤ CochainComplex.Plus (DecreasingFilteredObject.Finite.category C) :=
   target C ⋙ ObjectProperty.ι _
 
 namespace Comparison

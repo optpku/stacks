@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Hom.Construction
@@ -14,6 +8,8 @@ public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.F
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.Postcompose
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.RelativeIsom.Automorphisms
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.BaseProjection
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Diagonal
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.TwoFibreProduct
 
 /-!
 # Relative isomorphism sheaves
@@ -105,7 +101,7 @@ theorem relativeIsom_eq {S : Scheme.{u}} {X Y : GroupoidsOver S} (f : X ⟶ Y)
     relativeIsom f α =
       TwoFibreProduct.apex.{u + 1, u, u + 1, u}
         (pairComparison f x1 x2) (diagonalAlpha α) :=
-  sorry
+  rfl
 
 /-- The relative isomorphism sheaf is representable by an algebraic space. -/
 theorem isRepresentableByAlgebraicSpace_relativeIsom
@@ -113,7 +109,18 @@ theorem isRepresentableByAlgebraicSpace_relativeIsom
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f) :
     IsRepresentableByAlgebraicSpace (relativeIsom f α) :=
-  sorry
+  by
+    have hZ : IsRepresentableByAlgebraicSpace Z.toGroupoids :=
+      ⟨Z, ⟨Bicategory.Equivalence.id _⟩⟩
+    have hPair : IsRepresentableByAlgebraicSpace
+        (TwoFibreProduct.apex.{u + 1, u, u + 1, u} x1 x2) :=
+      (relativelyRepresentableByAlgebraicSpaces.diagonal_iff_ofAlgebraicSpacePair X).mp
+        (AlgebraicStack.representableDiagonal (X := X)) x1 x2 hZ hZ
+    exact (relativelyRepresentableByAlgebraicSpaces.diagonal_iff_ofAlgebraicSpacePair
+      (TwoFibreProduct.apex.{u + 1, u, u + 1, u} (x1 ≫ f) (x2 ≫ f))).mp
+        (AlgebraicStack.representableDiagonal (X :=
+          TwoFibreProduct.apex.{u + 1, u, u + 1, u} (x1 ≫ f) (x2 ≫ f)))
+        (pairComparison f x1 x2) (diagonalAlpha α) hPair hZ
 
 /-- The sheaf of automorphisms of `x` when the target is the identity
 fibration over `S`. -/
@@ -129,7 +136,7 @@ theorem aut_eq {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     aut x = relativeAut (baseProjection.{u + 1, u, u + 1} X) x :=
-  sorry
+  rfl
 
 /-- The canonical 2-morphism between the structure maps of `x1` and `x2` over
 the identity fibration. -/
@@ -155,7 +162,7 @@ theorem isom_eq {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (x1 x2 : Z.toGroupoids ⟶ X) :
     isom x1 x2 =
       relativeIsom (baseProjection.{u + 1, u, u + 1} X) (baseIso x1 x2) :=
-  sorry
+  rfl
 
 /-- Absolute automorphisms of a morphism into an algebraic space `Y`. -/
 abbrev autOn {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -168,7 +175,7 @@ theorem autOn_eq {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {Y Z : AlgebraicSpace S} (f : X ⟶ Y.toGroupoids)
     (x : Z.toGroupoids ⟶ X) :
     autOn f x = relativeAut f x :=
-  sorry
+  rfl
 
 /-- Absolute isomorphisms of a pair of morphisms into an algebraic space `Y`. -/
 abbrev isomOn {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -181,6 +188,6 @@ theorem isomOn_eq {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {Y Z : AlgebraicSpace S} {x1 x2 : Z.toGroupoids ⟶ X}
     {f : X ⟶ Y.toGroupoids} (α : x1 ≫ f ≅ x2 ≫ f) :
     isomOn α = relativeIsom f α :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicStack.RelativeIsom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.HomLift
@@ -63,7 +57,11 @@ private theorem ofOverStep (R : CompleteLocalAlgCat Λ k) (ξ : ℕ → F)
     (f : ∀ n, ξ (n + 1) ⟶ ξ n)
     (over_step : ∀ n, p.IsHomLift (R.truncationMap n) (f n)) :
     ∀ n, p.IsHomLift (R.truncationMap n)
-      (SequentialInverseSystem.stepMap (Functor.ofOpSequence f) n) := sorry
+      (SequentialInverseSystem.stepMap (Functor.ofOpSequence f) n) := by
+  intro n
+  dsimp only [SequentialInverseSystem.stepMap, SequentialInverseSystem.transitionMap]
+  rw [Functor.ofOpSequence_map_homOfLE_succ]
+  exact over_step n
 
 set_option backward.privateInPublic true in
 /-- Package a complete local base and a compatible inverse system as a formal object. -/
@@ -78,12 +76,14 @@ noncomputable def of (R : CompleteLocalAlgCat Λ k) (ξ : ℕ → F)
 theorem of_base (R : CompleteLocalAlgCat Λ k) (ξ : ℕ → F) (f : ∀ n, ξ (n + 1) ⟶ ξ n)
     (over_obj : ∀ n, p.obj (ξ n) = R.truncation n)
     (over_step : ∀ n, p.IsHomLift (R.truncationMap n) (f n)) :
-    (of R ξ f over_obj over_step).base = R := sorry
+    (of R ξ f over_obj over_step).base = R := by
+  rfl
 
 /-- Stagewise specification of a formal object over the truncations of its base. -/
 theorem spec (ξ : FormalObject p) (n : ℕ) :
     p.obj (ξ.system.family n) = ξ.base.truncation n ∧
-      p.IsHomLift (ξ.base.truncationMap n) (ξ.system.stepMap n) := sorry
+      p.IsHomLift (ξ.base.truncationMap n) (ξ.system.stepMap n) := by
+  exact ⟨ξ.over_obj n, ξ.over_step n⟩
 
 /-- Morphisms of formal objects. -/
 def Hom (ξ η : FormalObject p) :=
@@ -124,6 +124,16 @@ def Hom.baseTrunc_spec {ξ η : FormalObject p} (a : Hom ξ η) : ∀ n : ℕ,
 def Hom.naturality {ξ η : FormalObject p} (a : Hom ξ η) : ∀ n : ℕ,
     ξ.system.stepMap n ≫ a.app n = a.app (n + 1) ≫ η.system.stepMap n := a.2.2.2.2.2
 
+/-- Morphisms of formal objects are determined by their three families of maps. -/
+theorem Hom.ext {ξ η : FormalObject p} {a b : Hom ξ η}
+    (hbase : a.base = b.base) (happ : a.app = b.app)
+    (htrunc : a.baseTrunc = b.baseTrunc) : a = b := by
+  rcases a with ⟨abase, aapp, atrunc, aover, aspec, anat⟩
+  rcases b with ⟨bbase, bapp, btrunc, bover, bspec, bnat⟩
+  dsimp only [Hom.base, Hom.app, Hom.baseTrunc] at hbase happ htrunc
+  subst bbase bapp btrunc
+  rfl
+
 /-- Bundle a base map and compatible stage maps into a morphism of formal objects. -/
 def Hom.of {ξ η : FormalObject p} (base : ξ.base ⟶ η.base)
     (app : ∀ n : ℕ, ξ.system.family n ⟶ η.system.family n)
@@ -141,7 +151,9 @@ def Hom.of {ξ η : FormalObject p} (base : ξ.base ⟶ η.base)
 set_option backward.privateInPublic true in
 /-- Identity stage maps lie over identity maps of the truncated bases. -/
 private theorem Hom.idOver (ξ : FormalObject p) :
-    ∀ n : ℕ, p.IsHomLift (𝟙 (ξ.base.truncation n)) (𝟙 (ξ.system.family n)) := sorry
+    ∀ n : ℕ, p.IsHomLift (𝟙 (ξ.base.truncation n)) (𝟙 (ξ.system.family n)) := by
+  intro n
+  exact IsHomLift.id (ξ.over_obj n)
 
 set_option backward.privateInPublic true in
 /-- Identity maps on the truncated bases satisfy the quotient square for the identity base map. -/
@@ -150,13 +162,17 @@ private theorem Hom.idBaseTruncSpec (ξ : FormalObject p) :
       (ArtinianLocalAlgCat.Hom.toRingHom (𝟙 (ξ.base.truncation n))).comp
           (Ideal.Quotient.mk (CompleteLocalAlgCat.maximalIdeal ξ.base ^ (n + 1))) =
         (Ideal.Quotient.mk (CompleteLocalAlgCat.maximalIdeal ξ.base ^ (n + 1))).comp
-          (CompleteLocalAlgCat.Hom.toRingHom (𝟙 ξ.base)) := sorry
+          (CompleteLocalAlgCat.Hom.toRingHom (𝟙 ξ.base)) := by
+  intro n
+  rfl
 
 set_option backward.privateInPublic true in
 /-- Identity stage maps commute with every successor transition. -/
 private theorem Hom.idNaturality (ξ : FormalObject p) :
     ∀ n : ℕ, ξ.system.stepMap n ≫ 𝟙 (ξ.system.family n) =
-      𝟙 (ξ.system.family (n + 1)) ≫ ξ.system.stepMap n := sorry
+      𝟙 (ξ.system.family (n + 1)) ≫ ξ.system.stepMap n := by
+  intro n
+  simp only [Category.comp_id, Category.id_comp]
 
 set_option backward.privateInPublic true in
 /-- Identity morphism of a formal object. -/
@@ -167,7 +183,11 @@ def Hom.id (ξ : FormalObject p) : Hom ξ ξ :=
 set_option backward.privateInPublic true in
 /-- Composed stage maps lie over the corresponding composed truncated base maps. -/
 private theorem Hom.compOver {ξ η ζ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) :
-    ∀ n : ℕ, p.IsHomLift (a.baseTrunc n ≫ b.baseTrunc n) (a.app n ≫ b.app n) := sorry
+    ∀ n : ℕ, p.IsHomLift (a.baseTrunc n ≫ b.baseTrunc n) (a.app n ≫ b.app n) := by
+  intro n
+  letI := a.over n
+  letI := b.over n
+  infer_instance
 
 set_option backward.privateInPublic true in
 /-- Composed truncated base maps satisfy the quotient square for the composed base map. -/
@@ -176,13 +196,23 @@ private theorem Hom.compBaseTruncSpec {ξ η ζ : FormalObject p} (a : Hom ξ η
       (ArtinianLocalAlgCat.Hom.toRingHom (a.baseTrunc n ≫ b.baseTrunc n)).comp
           (Ideal.Quotient.mk (CompleteLocalAlgCat.maximalIdeal ξ.base ^ (n + 1))) =
         (Ideal.Quotient.mk (CompleteLocalAlgCat.maximalIdeal ζ.base ^ (n + 1))).comp
-          (CompleteLocalAlgCat.Hom.toRingHom (a.base ≫ b.base)) := sorry
+          (CompleteLocalAlgCat.Hom.toRingHom (a.base ≫ b.base)) := by
+  intro n
+  apply RingHom.ext
+  intro x
+  exact (congrArg (ArtinianLocalAlgCat.Hom.toRingHom (b.baseTrunc n))
+    (RingHom.congr_fun (a.baseTrunc_spec n) x)).trans
+      (RingHom.congr_fun (b.baseTrunc_spec n)
+        (CompleteLocalAlgCat.Hom.toRingHom a.base x))
 
 set_option backward.privateInPublic true in
 /-- Composed stage maps commute with every successor transition. -/
 private theorem Hom.compNaturality {ξ η ζ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) :
     ∀ n : ℕ, ξ.system.stepMap n ≫ (a.app n ≫ b.app n) =
-      (a.app (n + 1) ≫ b.app (n + 1)) ≫ ζ.system.stepMap n := sorry
+      (a.app (n + 1) ≫ b.app (n + 1)) ≫ ζ.system.stepMap n := by
+  intro n
+  rw [← Category.assoc, a.naturality n, Category.assoc, b.naturality n,
+    ← Category.assoc]
 
 set_option backward.privateInPublic true in
 /-- Composition of morphisms of formal objects. -/
@@ -194,34 +224,57 @@ def Hom.comp {ξ η ζ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) : Hom �
 /-- A morphism of formal objects lies over its truncated base maps and commutes with successor transitions. -/
 theorem Hom.spec {ξ η : FormalObject p} (a : Hom ξ η) (n : ℕ) :
     p.IsHomLift (a.baseTrunc n) (a.app n) ∧
-      ξ.system.stepMap n ≫ a.app n = a.app (n + 1) ≫ η.system.stepMap n := sorry
+      ξ.system.stepMap n ≫ a.app n = a.app (n + 1) ≫ η.system.stepMap n := by
+  exact ⟨a.over n, a.naturality n⟩
 
 /-- The identity morphism has identity base map. -/
-theorem Hom.id_base (ξ : FormalObject p) : (Hom.id ξ).base = 𝟙 ξ.base := sorry
+theorem Hom.id_base (ξ : FormalObject p) : (Hom.id ξ).base = 𝟙 ξ.base := by
+  rfl
 
 /-- The identity morphism has identity stage maps. -/
 theorem Hom.id_app (ξ : FormalObject p) (n : ℕ) :
-    (Hom.id ξ).app n = 𝟙 (ξ.system.family n) := sorry
+    (Hom.id ξ).app n = 𝟙 (ξ.system.family n) := by
+  rfl
 
 /-- Composition of formal morphisms composes base maps. -/
 theorem Hom.comp_base {ξ η ζ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) :
-    (Hom.comp a b).base = a.base ≫ b.base := sorry
+    (Hom.comp a b).base = a.base ≫ b.base := by
+  rfl
 
 /-- Composition of formal morphisms composes stage maps. -/
 theorem Hom.comp_app {ξ η ζ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) (n : ℕ) :
-    (Hom.comp a b).app n = a.app n ≫ b.app n := sorry
+    (Hom.comp a b).app n = a.app n ≫ b.app n := by
+  rfl
 
 /-- The identity on the source is a left identity for composition of formal-object morphisms. -/
 theorem Hom.id_comp {ξ η : FormalObject p} (a : Hom ξ η) :
-    Hom.comp (Hom.id ξ) a = a := sorry
+    Hom.comp (Hom.id ξ) a = a := by
+  apply Hom.ext
+  · exact Category.id_comp a.base
+  · funext n
+    exact Category.id_comp (a.app n)
+  · funext n
+    exact Category.id_comp (a.baseTrunc n)
 
 /-- The identity on the target is a right identity for composition of formal-object morphisms. -/
 theorem Hom.comp_id {ξ η : FormalObject p} (a : Hom ξ η) :
-    Hom.comp a (Hom.id η) = a := sorry
+    Hom.comp a (Hom.id η) = a := by
+  apply Hom.ext
+  · exact Category.comp_id a.base
+  · funext n
+    exact Category.comp_id (a.app n)
+  · funext n
+    exact Category.comp_id (a.baseTrunc n)
 
 /-- Composition of formal-object morphisms is associative. -/
 theorem Hom.assoc {ξ η ζ θ : FormalObject p} (a : Hom ξ η) (b : Hom η ζ) (c : Hom ζ θ) :
-    Hom.comp (Hom.comp a b) c = Hom.comp a (Hom.comp b c) := sorry
+    Hom.comp (Hom.comp a b) c = Hom.comp a (Hom.comp b c) := by
+  apply Hom.ext
+  · exact Category.assoc a.base b.base c.base
+  · funext n
+    exact Category.assoc (a.app n) (b.app n) (c.app n)
+  · funext n
+    exact Category.assoc (a.baseTrunc n) (b.baseTrunc n) (c.baseTrunc n)
 
 /-- Category of formal objects of `p`. -/
 instance category : Category.{max u v} (FormalObject p) where

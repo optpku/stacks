@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Pseudofunctor.Lift.Construction
@@ -63,7 +57,11 @@ theorem isoObj.naturality
     (((Pullback.Lift.ofCone L R A B e).comp
           (Pullback.Fst.indexedFunctor L R)).app U).map φ ≫
         (isoObj L R A B e U y).hom =
-      (isoObj L R A B e U x).hom ≫ (A.app U).map φ := sorry
+      (isoObj L R A B e U x).hom ≫ (A.app U).map φ := by
+  change (Pullback.Lift.Fiber.functor L R A B e U |>.map φ).fst ≫ 𝟙 _ =
+    𝟙 _ ≫ (A.app U).map φ
+  rw [Pullback.Lift.Fiber.functor.map.fst]
+  simp
 
 /-- The component natural isomorphism identifying the first projection of a pointwise-pullback
 lift with its left input. -/
@@ -85,7 +83,7 @@ theorem isoObj.hom
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
-    (isoObj L R A B e U x).hom = 𝟙 ((A.app U).obj x) := sorry
+    (isoObj L R A B e U x).hom = 𝟙 ((A.app U).obj x) := by rfl
 
 /-- The inverse arrow of the objectwise first-projection comparison is the identity. -/
 @[simp]
@@ -94,7 +92,7 @@ theorem isoObj.inv
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
-    (isoObj L R A B e U x).inv = 𝟙 ((A.app U).obj x) := sorry
+    (isoObj L R A B e U x).inv = 𝟙 ((A.app U).obj x) := by rfl
 
 /-- The forward component of the fiberwise first-projection comparison is its objectwise
 identity comparison. -/
@@ -105,7 +103,7 @@ theorem isoApp.hom.app
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (isoApp L R A B e U).hom.app x =
-      (isoObj L R A B e U x).hom := sorry
+      (isoObj L R A B e U x).hom := by rfl
 
 /-- The inverse component of the fiberwise first-projection comparison is its objectwise
 identity comparison. -/
@@ -116,7 +114,7 @@ theorem isoApp.inv.app
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (isoApp L R A B e U).inv.app x =
-      (isoObj L R A B e U x).inv := sorry
+      (isoObj L R A B e U x).inv := by rfl
 
 /-- Compatibility with reindexing of the first-projection comparison. -/
 theorem iso.naturality
@@ -131,7 +129,12 @@ theorem iso.naturality
           ((isoApp L R A B e U).hom.app x) =
       (isoApp L R A B e V).hom.app
           ((K.map f.op.toLoc).toFunctor.obj x) ≫
-        (A.naturality f).hom.app x := sorry
+        (A.naturality f).hom.app x := by
+  change (𝟙 _ ≫ (A.naturality f).hom.app x ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫
+      (F.map (v.map f).op.toLoc).toFunctor.map (𝟙 _) =
+    𝟙 _ ≫ (A.naturality f).hom.app x
+  simp
+  exact Category.comp_id _
 
 /-- The first indexed projection of a pointwise-pullback lift is canonically isomorphic to its
 left input indexed functor. -/
@@ -154,7 +157,7 @@ theorem iso.app
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E) :
     IndexedFunctor.isoApp (iso L R A B e) U =
-      isoApp L R A B e U := sorry
+      isoApp L R A B e U := by rfl
 
 end Pullback.Lift.Fst
 
@@ -182,7 +185,11 @@ theorem isoObj.naturality
     (((Pullback.Lift.ofCone L R A B e).comp
           (Pullback.Snd.indexedFunctor L R)).app U).map φ ≫
         (isoObj L R A B e U y).hom =
-      (isoObj L R A B e U x).hom ≫ (B.app U).map φ := sorry
+      (isoObj L R A B e U x).hom ≫ (B.app U).map φ := by
+  change (Pullback.Lift.Fiber.functor L R A B e U |>.map φ).snd ≫ 𝟙 _ =
+    𝟙 _ ≫ (B.app U).map φ
+  rw [Pullback.Lift.Fiber.functor.map.snd]
+  simp
 
 /-- The component natural isomorphism identifying the second projection of a
 pointwise-pullback lift with its right input. -/
@@ -204,7 +211,7 @@ theorem isoObj.hom
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
-    (isoObj L R A B e U x).hom = 𝟙 ((B.app U).obj x) := sorry
+    (isoObj L R A B e U x).hom = 𝟙 ((B.app U).obj x) := by rfl
 
 /-- The inverse arrow of the objectwise second-projection comparison is the identity. -/
 @[simp]
@@ -213,7 +220,7 @@ theorem isoObj.inv
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
-    (isoObj L R A B e U x).inv = 𝟙 ((B.app U).obj x) := sorry
+    (isoObj L R A B e U x).inv = 𝟙 ((B.app U).obj x) := by rfl
 
 /-- The forward component of the fiberwise second-projection comparison is its objectwise
 identity comparison. -/
@@ -224,7 +231,7 @@ theorem isoApp.hom.app
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (isoApp L R A B e U).hom.app x =
-      (isoObj L R A B e U x).hom := sorry
+      (isoObj L R A B e U x).hom := by rfl
 
 /-- The inverse component of the fiberwise second-projection comparison is its objectwise
 identity comparison. -/
@@ -235,7 +242,7 @@ theorem isoApp.inv.app
     (e : A.comp L ≅ B.comp R) (U : E)
     (x : K.obj (LocallyDiscrete.mk (op U))) :
     (isoApp L R A B e U).inv.app x =
-      (isoObj L R A B e U x).inv := sorry
+      (isoObj L R A B e U x).inv := by rfl
 
 /-- Compatibility with reindexing of the second-projection comparison. -/
 theorem iso.naturality
@@ -250,7 +257,12 @@ theorem iso.naturality
           ((isoApp L R A B e U).hom.app x) =
       (isoApp L R A B e V).hom.app
           ((K.map f.op.toLoc).toFunctor.obj x) ≫
-        (B.naturality f).hom.app x := sorry
+        (B.naturality f).hom.app x := by
+  change (𝟙 _ ≫ (B.naturality f).hom.app x ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫
+      (G.map (v.map f).op.toLoc).toFunctor.map (𝟙 _) =
+    𝟙 _ ≫ (B.naturality f).hom.app x
+  simp
+  exact Category.comp_id _
 
 /-- The second indexed projection of a pointwise-pullback lift is canonically isomorphic to its
 right input indexed functor. -/
@@ -273,7 +285,7 @@ theorem iso.app
     (A : IndexedFunctor v K F) (B : IndexedFunctor v K G)
     (e : A.comp L ≅ B.comp R) (U : E) :
     IndexedFunctor.isoApp (iso L R A B e) U =
-      isoApp L R A B e U := sorry
+      isoApp L R A B e U := by rfl
 
 end Pullback.Lift.Snd
 

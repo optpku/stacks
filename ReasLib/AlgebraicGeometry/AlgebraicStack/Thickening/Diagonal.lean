@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Hom.Computations
@@ -47,33 +41,33 @@ def selfCospan [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [Algebr
 @[simp]
 theorem selfCospan_left [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') : (selfCospan w).left = i :=
-  sorry
+  rfl
 
 /-- The right vertex of `selfCospan w` is `i`. -/
 @[simp]
 theorem selfCospan_right [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') : (selfCospan w).right = i :=
-  sorry
+  rfl
 
 /-- The base vertex of `selfCospan w` is `j`. -/
 @[simp]
 theorem selfCospan_base [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') : (selfCospan w).base = j :=
-  sorry
+  rfl
 
 /-- The left generating comparison of `selfCospan w` is `w.symm`. -/
 @[simp]
 theorem selfCospan_leftIso [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') :
     (selfCospan w).leftIso = w.symm :=
-  sorry
+  rfl
 
 /-- The right generating comparison of `selfCospan w` is `w.symm`. -/
 @[simp]
 theorem selfCospan_rightIso [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') :
     (selfCospan w).rightIso = w.symm :=
-  sorry
+  rfl
 
 /-- The induced map `X ×_Y X ⟶ X' ×_{Y'} X'` of chosen self 2-fibre products. -/
 def selfMap [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
@@ -87,7 +81,7 @@ def selfMap [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [Algebraic
 theorem selfMap_eq [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') :
     selfMap w = TwoFibreProduct.map.{u + 1, u, u + 1, u} (selfCospan w) :=
-  sorry
+  rfl
 
 /-- The induced self 2-fibre-product map of a morphism of thickenings is a
 thickening. -/
@@ -195,7 +189,79 @@ private theorem sourceNaturality [AlgebraicStack X] [AlgebraicStack X'] [Algebra
             (CategoryTheory.FiberedCategoryOver.Groupoids.Hom.diagonal.{u + 1, u, u + 1} f ≫
               selfMap w)).naturality η).hom ≫
         (sourceApp w a).hom ▷ (Bicategory.cospan f' f').map η :=
-  sorry
+  by
+    rcases X with ⟨X, hX⟩
+    rcases X' with ⟨X', hX'⟩
+    rcases Y with ⟨Y, hY⟩
+    rcases Y' with ⟨Y', hY'⟩
+    have hw (A : X.obj) :
+        w.inv.hom.toNatTrans.app A ≫ w.hom.hom.toNatTrans.app A = 𝟙 _ :=
+      congrArg (fun η : (i ≫ f') ⟶ (i ≫ f') => η.hom.toNatTrans.app A) w.inv_hom_id
+    rcases i with ⟨i⟩
+    rcases j with ⟨j⟩
+    rcases f with ⟨f⟩
+    rcases f' with ⟨f'⟩
+    rintro ⟨a⟩ ⟨b⟩ ⟨η⟩
+    cases η with
+    | id a =>
+      cases a with
+      | none =>
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e ≫ i.map (𝟙 A) ≫ e
+        change (d ≫ f'.map c) ≫ (d ≫ d) =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ ((d ≫ d) ≫ d)) ≫ (d ≫ f'.map c)
+        simp [e, d, c]
+      | some a =>
+        cases a
+        all_goals
+          apply InducedBicategory.hom₂_ext
+          apply BasedNatTrans.ext
+          apply NatTrans.ext
+          funext A
+          change X.obj at A
+          let e := 𝟙 (i.obj A)
+          let c := e ≫ e ≫ e ≫ i.map (𝟙 A) ≫ e
+          change c ≫ (e ≫ e) =
+            (e ≫ (e ≫ e) ≫ e ≫ ((e ≫ e) ≫ e)) ≫ c
+          simp [e, c]
+    | term a =>
+      cases a
+      ·
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e ≫ i.map (𝟙 A) ≫ e
+        change (d ≫ f'.map c) ≫ d =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ (d ≫ d)) ≫ f'.map c
+        simp [e, d, c]
+      ·
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e ≫ i.map (𝟙 A) ≫ e
+        let z := 𝟙 (j.obj (f.obj A))
+        let l := w.inv.hom.toNatTrans.app A
+        let r := w.hom.hom.toNatTrans.app A
+        let k := d ≫ ((d ≫ (l ≫ z)) ≫ (j.map (𝟙 (f.obj A)) ≫ ((z ≫ r) ≫ d)))
+        change (d ≫ f'.map c) ≫ (d ≫ d) =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ (k ≫ d)) ≫ f'.map c
+        simp [e, d, c, z, l, r, k]
+        erw [Category.comp_id, Category.id_comp]
+        exact (hw A).symm
 
 /-- Invertible modification presenting the source composite as `commonCone`. -/
 private def sourcePresentation [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
@@ -227,7 +293,67 @@ private theorem targetNaturality :
       ((((TwoFibreProduct.cone.{u + 1, u, u + 1, u} f' f').toPseudoCone.comparison X).obj
             (i ≫ CategoryTheory.FiberedCategoryOver.Groupoids.Hom.diagonal.{u + 1, u, u + 1} f')).naturality η).hom ≫
         (targetApp i f' a).hom ▷ (Bicategory.cospan f' f').map η :=
-  sorry
+  by
+    rcases X with ⟨X, hX⟩
+    rcases X' with ⟨X', hX'⟩
+    rcases Y' with ⟨Y', hY'⟩
+    rcases i with ⟨i⟩
+    rcases f' with ⟨f'⟩
+    rintro ⟨a⟩ ⟨b⟩ ⟨η⟩
+    cases η with
+    | id a =>
+      cases a with
+      | none =>
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e
+        change (d ≫ f'.map c) ≫ (d ≫ d) =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ ((d ≫ d) ≫ d)) ≫ (d ≫ f'.map c)
+        simp [e, d, c]
+      | some a =>
+        cases a
+        all_goals
+          apply InducedBicategory.hom₂_ext
+          apply BasedNatTrans.ext
+          apply NatTrans.ext
+          funext A
+          change X.obj at A
+          let e := 𝟙 (i.obj A)
+          let c := e ≫ e ≫ e
+          change c ≫ (e ≫ e) =
+            (e ≫ (e ≫ e) ≫ e ≫ ((e ≫ e) ≫ e)) ≫ c
+          simp [e, c]
+    | term a =>
+      cases a
+      ·
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e
+        change (d ≫ f'.map c) ≫ d =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ (d ≫ d)) ≫ f'.map c
+        simp [e, d, c]
+      ·
+        apply InducedBicategory.hom₂_ext
+        apply BasedNatTrans.ext
+        apply NatTrans.ext
+        funext A
+        change X.obj at A
+        let e := 𝟙 (i.obj A)
+        let d := 𝟙 (f'.obj (i.obj A))
+        let c := e ≫ e ≫ e
+        change (d ≫ f'.map c) ≫ (d ≫ d) =
+          (d ≫ f'.map (e ≫ e) ≫ d ≫ ((d ≫ d) ≫ d)) ≫ f'.map c
+        simp [e, d, c]
 
 /-- Invertible modification presenting the target composite as `commonCone`. -/
 private def targetPresentation :
@@ -284,7 +410,7 @@ def diagonalCone [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [Alge
 @[simp]
 theorem diagonalCone_pt [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') : (diagonalCone w).pt = X :=
-  sorry
+  rfl
 
 /-- The first leg of `diagonalCone w` is the relative diagonal of `f`. -/
 @[simp]
@@ -292,20 +418,20 @@ theorem diagonalCone_fst [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack 
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') :
     (diagonalCone w).fst =
       CategoryTheory.FiberedCategoryOver.Groupoids.Hom.diagonal.{u + 1, u, u + 1} f :=
-  sorry
+  rfl
 
 /-- The second leg of `diagonalCone w` is `i`. -/
 @[simp]
 theorem diagonalCone_snd [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') : (diagonalCone w).snd = i :=
-  sorry
+  rfl
 
 /-- The comparison cell of `diagonalCone w` is `diagonalIso w`. -/
 @[simp]
 theorem diagonalCone_iso [AlgebraicStack X] [AlgebraicStack X'] [AlgebraicStack Y] [AlgebraicStack Y']
     [IsThickening i] [IsThickening j] (w : f ≫ j ≅ i ≫ f') :
     (diagonalCone w).iso = diagonalIso w :=
-  sorry
+  rfl
 
 /-- The canonical square of relative diagonals of a morphism of thickenings is a
 2-fibre-product square. -/
@@ -337,6 +463,6 @@ def diagonalHom (h : Hom i j f f') :
 /-- The square 2-isomorphism of `diagonalHom h` is `diagonalSquare.diagonalIso h.w`. -/
 theorem diagonalHom_w (h : Hom i j f f') :
     (diagonalHom h).w = diagonalSquare.diagonalIso h.w :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicStack.IsThickening.Hom

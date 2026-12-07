@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -39,13 +33,15 @@ def reindex (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s) : ℕ ⥤ C :=
 /-- Reindexing evaluates the original diagram at the reindexed stage. -/
 @[simp]
 theorem reindex_obj (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s) (n : ℕ) :
-    (reindex K hs).obj n = K.obj (s n) := sorry
+    (reindex K hs).obj n = K.obj (s n) := by
+  rfl
 
 /-- Reindexing maps an order morphism by applying the original diagram to its monotone image. -/
 @[simp]
 theorem reindex_map (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s)
     {m n : ℕ} (f : m ⟶ n) :
-    (reindex K hs).map f = K.map (homOfLE (hs f.le)) := sorry
+    (reindex K hs).map f = K.map (homOfLE (hs f.le)) := by
+  rfl
 
 /-- Reindex a morphism of sequential diagrams along a fixed monotone self-map of `ℕ`. -/
 def reindexMap {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s) (f : K ⟶ L) :
@@ -56,18 +52,21 @@ def reindexMap {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s) (f : K ⟶ 
 @[simp]
 theorem reindexMap_app {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s)
     (f : K ⟶ L) (n : ℕ) :
-    (reindexMap hs f).app n = f.app (s n) := sorry
+    (reindexMap hs f).app n = f.app (s n) := by
+  rfl
 
 /-- Reindexing preserves identity morphisms of sequential diagrams. -/
 @[simp]
 theorem reindexMap_id (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s) :
-    reindexMap hs (𝟙 K) = 𝟙 (reindex K hs) := sorry
+    reindexMap hs (𝟙 K) = 𝟙 (reindex K hs) := by
+  rfl
 
 /-- Reindexing preserves composition of morphisms of sequential diagrams. -/
 @[simp]
 theorem reindexMap_comp {K L M : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s)
     (f : K ⟶ L) (g : L ⟶ M) :
-    reindexMap hs (f ≫ g) = reindexMap hs f ≫ reindexMap hs g := sorry
+    reindexMap hs (f ≫ g) = reindexMap hs f ≫ reindexMap hs g := by
+  rfl
 
 /-- Reindexing along a fixed monotone self-map is an endofunctor on sequential diagrams. -/
 def reindexFunctor {s : ℕ → ℕ} (hs : Monotone s) : (ℕ ⥤ C) ⥤ (ℕ ⥤ C) :=
@@ -76,19 +75,22 @@ def reindexFunctor {s : ℕ → ℕ} (hs : Monotone s) : (ℕ ⥤ C) ⥤ (ℕ �
 /-- The object action of the fixed reindexing functor is `reindex`. -/
 @[simp]
 theorem reindexFunctor_obj (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s) :
-    (reindexFunctor hs).obj K = reindex K hs := sorry
+    (reindexFunctor hs).obj K = reindex K hs := by
+  rfl
 
 /-- The morphism action of the fixed reindexing functor is `reindexMap`. -/
 @[simp]
 theorem reindexFunctor_map {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s)
     (f : K ⟶ L) :
-    (reindexFunctor hs).map f = reindexMap hs f := sorry
+    (reindexFunctor hs).map f = reindexMap hs f := by
+  rfl
 
 /-- The component formula for the morphism action of the fixed reindexing functor. -/
 @[simp]
 theorem reindexFunctor_map_app {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s)
     (f : K ⟶ L) (n : ℕ) :
-    ((reindexFunctor hs).map f).app n = f.app (s n) := sorry
+    ((reindexFunctor hs).map f).app n = f.app (s n) := by
+  rfl
 
 namespace Index
 
@@ -138,7 +140,8 @@ namespace reindexFunctorIdIso
 /-- The component of the identity comparison of reindexing functors is `reindexIdIso`. -/
 @[simp]
 theorem app (K : ℕ ⥤ C) :
-    reindexFunctorIdIso.app K = reindexIdIso K := sorry
+    reindexFunctorIdIso.app K = reindexIdIso K := by
+  rfl
 
 end reindexFunctorIdIso
 
@@ -147,12 +150,16 @@ namespace reindexIdIso
 /-- The forward identity-reindexing comparison is pointwise the identity. -/
 @[simp]
 theorem hom_app (K : ℕ ⥤ C) (n : ℕ) :
-    (reindexIdIso K).hom.app n = 𝟙 (K.obj n) := sorry
+    (reindexIdIso K).hom.app n = 𝟙 (K.obj n) := by
+  change K.map (𝟙 n) ≫ 𝟙 (K.obj n) = 𝟙 (K.obj n)
+  simp
 
 /-- The inverse identity-reindexing comparison is pointwise the identity. -/
 @[simp]
 theorem inv_app (K : ℕ ⥤ C) (n : ℕ) :
-    (reindexIdIso K).inv.app n = 𝟙 (K.obj n) := sorry
+    (reindexIdIso K).inv.app n = 𝟙 (K.obj n) := by
+  change 𝟙 (K.obj n) ≫ K.map (𝟙 n) = 𝟙 (K.obj n)
+  simp
 
 end reindexIdIso
 
@@ -161,7 +168,8 @@ namespace reindexFunctorCompIso
 /-- The component of the composite comparison of reindexing functors is `reindexCompIso`. -/
 @[simp]
 theorem app (K : ℕ ⥤ C) {s t : ℕ → ℕ} (hs : Monotone s) (ht : Monotone t) :
-    (reindexFunctorCompIso hs ht).app K = reindexCompIso K hs ht := sorry
+    (reindexFunctorCompIso hs ht).app K = reindexCompIso K hs ht := by
+  rfl
 
 end reindexFunctorCompIso
 
@@ -171,13 +179,17 @@ namespace reindexCompIso
 @[simp]
 theorem hom_app (K : ℕ ⥤ C) {s t : ℕ → ℕ} (hs : Monotone s) (ht : Monotone t)
     (n : ℕ) :
-    (reindexCompIso K hs ht).hom.app n = 𝟙 (K.obj (t (s n))) := sorry
+    (reindexCompIso K hs ht).hom.app n = 𝟙 (K.obj (t (s n))) := by
+  change K.map (𝟙 (t (s n))) ≫ 𝟙 _ = 𝟙 _
+  simp
 
 /-- The inverse composite-reindexing comparison is pointwise the identity. -/
 @[simp]
 theorem inv_app (K : ℕ ⥤ C) {s t : ℕ → ℕ} (hs : Monotone s) (ht : Monotone t)
     (n : ℕ) :
-    (reindexCompIso K hs ht).inv.app n = 𝟙 (K.obj (t (s n))) := sorry
+    (reindexCompIso K hs ht).inv.app n = 𝟙 (K.obj (t (s n))) := by
+  change 𝟙 _ ≫ K.map (𝟙 (t (s n))) = 𝟙 _
+  simp
 
 end reindexCompIso
 
@@ -186,7 +198,11 @@ reindexing. -/
 theorem toReindex_naturality (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s)
     (hle : ∀ n : ℕ, n ≤ s n) {m n : ℕ} (f : m ⟶ n) :
     K.map f ≫ K.map (homOfLE (hle n)) =
-      K.map (homOfLE (hle m)) ≫ (reindex K hs).map f := sorry
+      K.map (homOfLE (hle m)) ≫ (reindex K hs).map f := by
+  change K.map f ≫ K.map (homOfLE (hle n)) =
+    K.map (homOfLE (hle m)) ≫ K.map (homOfLE (hs f.le))
+  rw [← K.map_comp, ← K.map_comp]
+  exact congrArg K.map (Subsingleton.elim _ _)
 
 /-- The natural transformation from a sequential diagram to an inflationary monotone
 reindexing, with component `K.map (homOfLE (hle n))` at stage `n`. -/
@@ -200,13 +216,16 @@ structure map of the original diagram. -/
 @[simp]
 theorem toReindex_app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s)
     (hle : ∀ n : ℕ, n ≤ s n) (n : ℕ) :
-    (toReindex K hs hle).app n = K.map (homOfLE (hle n)) := sorry
+    (toReindex K hs hle).app n = K.map (homOfLE (hle n)) := by
+  rfl
 
 /-- The canonical map to an inflationary reindexing is natural in the sequential diagram. -/
 @[reassoc]
 theorem toReindex_map {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : Monotone s)
     (hle : ∀ n : ℕ, n ≤ s n) (f : K ⟶ L) :
-    f ≫ toReindex L hs hle = toReindex K hs hle ≫ reindexMap hs f := sorry
+    f ≫ toReindex L hs hle = toReindex K hs hle ≫ reindexMap hs f := by
+  ext n
+  exact (f.naturality (homOfLE (hle n))).symm
 
 /-- For an inflationary monotone map, the canonical maps to reindexed diagrams assemble into
 a natural transformation of endofunctors. -/
@@ -221,14 +240,16 @@ namespace toReindexNatTrans
 `toReindex`. -/
 @[simp]
 theorem app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s) (hle : ∀ n : ℕ, n ≤ s n) :
-    (toReindexNatTrans hs hle).app K = toReindex K hs hle := sorry
+    (toReindexNatTrans hs hle).app K = toReindex K hs hle := by
+  rfl
 
 /-- The stage component of the natural transformation to an inflationary reindexing is the
 corresponding structure map. -/
 @[simp]
 theorem app_app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : Monotone s)
     (hle : ∀ n : ℕ, n ≤ s n) (n : ℕ) :
-    ((toReindexNatTrans hs hle).app K).app n = K.map (homOfLE (hle n)) := sorry
+    ((toReindexNatTrans hs hle).app K).app n = K.map (homOfLE (hle n)) := by
+  rfl
 
 end toReindexNatTrans
 
@@ -240,13 +261,15 @@ def subsequence (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) : ℕ ⥤ 
 /-- The `n`th object of a subsequence diagram is the object at stage `s n` of the full diagram. -/
 @[simp]
 theorem subsequence_obj (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) (n : ℕ) :
-    (subsequence K hs).obj n = K.obj (s n) := sorry
+    (subsequence K hs).obj n = K.obj (s n) := by
+  rfl
 
 /-- A subsequence diagram maps an order morphism through the monotone index map. -/
 @[simp]
 theorem subsequence_map (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s)
     {m n : ℕ} (f : m ⟶ n) :
-    (subsequence K hs).map f = K.map (homOfLE (hs.monotone f.le)) := sorry
+    (subsequence K hs).map f = K.map (homOfLE (hs.monotone f.le)) := by
+  rfl
 
 /-- Reindex a morphism of sequential diagrams along a strictly increasing subsequence. -/
 def subsequenceMap {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s) (f : K ⟶ L) :
@@ -257,18 +280,21 @@ def subsequenceMap {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s) (f : 
 @[simp]
 theorem subsequenceMap_app {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s)
     (f : K ⟶ L) (n : ℕ) :
-    (subsequenceMap hs f).app n = f.app (s n) := sorry
+    (subsequenceMap hs f).app n = f.app (s n) := by
+  rfl
 
 /-- Subsequence reindexing preserves identity morphisms. -/
 @[simp]
 theorem subsequenceMap_id (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) :
-    subsequenceMap hs (𝟙 K) = 𝟙 (subsequence K hs) := sorry
+    subsequenceMap hs (𝟙 K) = 𝟙 (subsequence K hs) := by
+  rfl
 
 /-- Subsequence reindexing preserves composition of diagram morphisms. -/
 @[simp]
 theorem subsequenceMap_comp {K L M : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s)
     (f : K ⟶ L) (g : L ⟶ M) :
-    subsequenceMap hs (f ≫ g) = subsequenceMap hs f ≫ subsequenceMap hs g := sorry
+    subsequenceMap hs (f ≫ g) = subsequenceMap hs f ≫ subsequenceMap hs g := by
+  rfl
 
 /-- A fixed strictly increasing subsequence defines an endofunctor on sequential diagrams. -/
 @[stacks 0CRJ "functorial strictly increasing subsequence reindexing"]
@@ -278,19 +304,22 @@ def subsequenceFunctor {s : ℕ → ℕ} (hs : StrictMono s) : (ℕ ⥤ C) ⥤ (
 /-- The object action of the fixed subsequence functor is `subsequence`. -/
 @[simp]
 theorem subsequenceFunctor_obj (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) :
-    (subsequenceFunctor hs).obj K = subsequence K hs := sorry
+    (subsequenceFunctor hs).obj K = subsequence K hs := by
+  rfl
 
 /-- The morphism action of the fixed subsequence functor is `subsequenceMap`. -/
 @[simp]
 theorem subsequenceFunctor_map {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s)
     (f : K ⟶ L) :
-    (subsequenceFunctor hs).map f = subsequenceMap hs f := sorry
+    (subsequenceFunctor hs).map f = subsequenceMap hs f := by
+  rfl
 
 /-- The component formula for the morphism action of the fixed subsequence functor. -/
 @[simp]
 theorem subsequenceFunctor_map_app {K L : ℕ ⥤ C} {s : ℕ → ℕ}
     (hs : StrictMono s) (f : K ⟶ L) (n : ℕ) :
-    ((subsequenceFunctor hs).map f).app n = f.app (s n) := sorry
+    ((subsequenceFunctor hs).map f).app n = f.app (s n) := by
+  rfl
 
 /-- The canonical natural transformation from a sequential diagram to a strictly increasing
 subsequence. -/
@@ -303,14 +332,16 @@ def toSubsequence (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) :
 @[simp]
 theorem toSubsequence_app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) (n : ℕ) :
     (toSubsequence K hs).app n =
-      K.map (homOfLE (hs.le_apply (x := n))) := sorry
+      K.map (homOfLE (hs.le_apply (x := n))) := by
+  rfl
 
 /-- The canonical map to a strictly increasing subsequence is natural in the sequential
 diagram. -/
 @[reassoc]
 theorem toSubsequence_map {K L : ℕ ⥤ C} {s : ℕ → ℕ} (hs : StrictMono s)
     (f : K ⟶ L) :
-    f ≫ toSubsequence L hs = toSubsequence K hs ≫ subsequenceMap hs f := sorry
+    f ≫ toSubsequence L hs = toSubsequence K hs ≫ subsequenceMap hs f := by
+  exact toReindex_map hs.monotone (fun n ↦ hs.le_apply (x := n)) f
 
 /-- The canonical maps to a fixed strictly increasing subsequence form a natural
 transformation of endofunctors. -/
@@ -324,14 +355,16 @@ namespace toSubsequenceNatTrans
 /-- Evaluating the natural transformation to a fixed subsequence gives `toSubsequence`. -/
 @[simp]
 theorem app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) :
-    (toSubsequenceNatTrans hs).app K = toSubsequence K hs := sorry
+    (toSubsequenceNatTrans hs).app K = toSubsequence K hs := by
+  rfl
 
 /-- The stage component of the natural transformation to a subsequence is the corresponding
 structure map. -/
 @[simp]
 theorem app_app (K : ℕ ⥤ C) {s : ℕ → ℕ} (hs : StrictMono s) (n : ℕ) :
     ((toSubsequenceNatTrans hs).app K).app n =
-      K.map (homOfLE (hs.le_apply (x := n))) := sorry
+      K.map (homOfLE (hs.le_apply (x := n))) := by
+  rfl
 
 end toSubsequenceNatTrans
 

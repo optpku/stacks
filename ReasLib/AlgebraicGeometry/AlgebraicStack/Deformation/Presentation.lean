@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Groupoid.CoyonedaPresentation
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Predeformation.Bundled
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.Fiber
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Deformation
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.RimSchlessinger
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.VersalRing
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.VersalRing.Existence
 public import ReasLib.AlgebraicGeometry.FormalDeformation.CompleteLocal.Pushout
@@ -70,7 +65,29 @@ theorem exists_smoothProrepresentablePresentation :
       (φ : G.quotient ⟶ bundled openImmersion x0.structureHom h_factor X x0.fiberObj),
       GroupoidInFunctors.IsSmooth G.s G.t ∧ GroupoidInFunctors.IsProrepresentable G ∧
         GroupoidInFunctors.IsPresentation G (bundled openImmersion x0.structureHom h_factor X x0.fiberObj) φ :=
-  sorry
+  by
+    letI : Functor.IsDeformationCategory
+        (bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p := by
+      change Functor.IsDeformationCategory
+        (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj)
+      infer_instance
+    letI : FiniteDimensional x0.K
+        (((bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p.fiberIsoClassFunctor).obj
+          (ArtinianLocalAlgCat.dualNumber Λ x0.K)) := by
+      change FiniteDimensional x0.K
+        ((Functor.fiberIsoClassFunctor
+          (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj)).obj
+          (ArtinianLocalAlgCat.dualNumber Λ x0.K))
+      infer_instance
+    letI : FiniteDimensional x0.K
+        (Functor.infinitesimalAutomorphisms
+          (bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p) := by
+      change FiniteDimensional x0.K
+        (Functor.infinitesimalAutomorphisms
+          (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj))
+      infer_instance
+    exact CategoryTheory.GroupoidInFunctors.exists_smoothProrepresentablePresentation
+      (bundled openImmersion x0.structureHom h_factor X x0.fiberObj)
 
 include stack finiteType in
 /-- Unwinding the presentation, one may choose a Noetherian
@@ -79,7 +96,29 @@ complete local `Λ`-algebra `A` with residue field `k` and a versal formal objec
 theorem exists_versalFormalObject :
     ∃ ξ : _root_.FormalObject (predeformationLiftProjection x0 openImmersion h_factor),
       _root_.FormalObject.IsVersal ξ :=
-  sorry
+  by
+    letI : Functor.IsDeformationCategory
+        (bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p := by
+      change Functor.IsDeformationCategory
+        (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj)
+      infer_instance
+    letI : FiniteDimensional x0.K
+        (((bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p.fiberIsoClassFunctor).obj
+          (ArtinianLocalAlgCat.dualNumber Λ x0.K)) := by
+      change FiniteDimensional x0.K
+        ((Functor.fiberIsoClassFunctor
+          (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj)).obj
+          (ArtinianLocalAlgCat.dualNumber Λ x0.K))
+      infer_instance
+    letI : FiniteDimensional x0.K
+        (Functor.infinitesimalAutomorphisms
+          (bundled openImmersion x0.structureHom h_factor X x0.fiberObj).p) := by
+      change FiniteDimensional x0.K
+        (Functor.infinitesimalAutomorphisms
+          (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj))
+      infer_instance
+    exact CategoryTheory.Functor.exists_isVersal_uliftHom
+      (predeformationFunctor X openImmersion x0.structureHom h_factor x0.fiberObj)
 
 include stack finiteType in
 /-- Given a versal formal object `ξ` over `A`, there is a
@@ -186,7 +225,34 @@ theorem toSAlgebraOfBase_residue_locallyOfFiniteType (base : CompleteLocalAlgCat
     LocallyOfFiniteType
       (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (maximalIdeal base.carrier))) ≫
         Spec.map (CommRingCat.ofHom (algebraMap Λ base.carrier)) ≫ openImmersion) :=
-  sorry
+  by
+    let e : ResidueField base.carrier ≃+* x0.K := base.residueFieldIso.toRingEquiv
+    let i : CommRingCat.of x0.K ≅ CommRingCat.of (ResidueField base.carrier) :=
+      RingEquiv.toCommRingCatIso e.symm
+    haveI : IsIso i.hom := i.isIso_hom
+    haveI : LocallyOfFiniteType (Spec.map i.hom) := by
+      exact MorphismProperty.of_isIso _ _
+    have hcomp :
+        Spec.map i.hom ≫
+          Spec.map (CommRingCat.ofHom (algebraMap Λ x0.K)) =
+        Spec.map (CommRingCat.ofHom (algebraMap Λ (ResidueField base.carrier))) := by
+      rw [← Spec.map_comp]
+      congr 1
+      ext scalar
+      exact (base.residueFieldIso.symm.commutes scalar)
+    have hwhole :
+        Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (maximalIdeal base.carrier))) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap Λ base.carrier)) ≫ openImmersion =
+          Spec.map i.hom ≫ x0.structureHom := by
+      change Spec.map (CommRingCat.ofHom (residue base.carrier)) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap Λ base.carrier)) ≫ openImmersion = _
+      rw [← Category.assoc, ← Spec.map_comp]
+      change Spec.map (CommRingCat.ofHom (algebraMap Λ (ResidueField base.carrier))) ≫
+        openImmersion = _
+      rw [← hcomp, Category.assoc, h_factor]
+    rw [hwhole]
+    change LocallyOfFiniteType (Spec.map i.hom ≫ x0.structureHom)
+    infer_instance
 
 /-- Forget the scalar and residue markings through the specified affine chart,
 retaining the ring and its actual structure map to `S`. -/
@@ -319,6 +385,20 @@ theorem exists_versalCogroupoidPresentation :
       BasedFunctor.IsEquivalence (quotientMap (_root_.FormalObject.associatedMorphismOver ξ)) ∧
       BasedFunctor.IsEquivalence (coyonedaQuotientMap ξ ε) ∧
       AlgebraicStack.IsVersalRing x0 (toSAlgebra x0 openImmersion h_factor ξ) :=
-  sorry
+  by
+    obtain ⟨G, φ, hGsmooth, hGpro, hGpres⟩ :=
+      exists_smoothProrepresentablePresentation x0 openImmersion h_factor
+    obtain ⟨ξ, hξ⟩ := exists_versalFormalObject x0 openImmersion h_factor
+    letI : _root_.FormalObject.IsVersal ξ := hξ
+    obtain ⟨B, s, t, e, h_src, h_tgt, hs, ht⟩ :=
+      exists_kernelPairAlgebra x0 openImmersion h_factor ξ
+    obtain ⟨c, idMap, invMap, laws, ε, hεobj, hεarrow⟩ :=
+      exists_cogroupoidComp x0 openImmersion h_factor ξ B s t e h_src h_tgt hs ht
+    have hrestrict := isPresentation_restrict x0 openImmersion h_factor ξ
+    have hcompletion :=
+      isPresentation_completion x0 openImmersion h_factor ξ B s t c idMap invMap laws ε
+    exact ⟨⟨G, φ, hGsmooth, hGpro, hGpres⟩,
+      ⟨ξ, B, s, t, e, c, idMap, invMap, laws, ε, hξ, h_src, h_tgt, hs, ht,
+        hεobj, hεarrow, hrestrict, hcompletion, inferInstance⟩⟩
 
 end AlgebraicGeometry.GroupoidsOver.Predeformation

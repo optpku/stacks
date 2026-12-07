@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.Module.Component
@@ -68,10 +62,10 @@ action `t^* ⟶ s^*` on the connecting edge. -/
 private def stageTransition (A : G.QCoh) {n m : SimplexCategory} (φ : n ⟶ m) :
     (Scheme.QCoh.pullback (G.simplicialScheme.map φ.op)).obj (stageModule G A n) ⟶
       stageModule G A m :=
-  (pullbackCompIso (G.simplicialScheme.map φ.op) (vertex G n)).inv.app A.obj ≫
-    (pullbackEqIso (vertex_map_eq_edge_t G φ)).hom.app A.obj ≫
+  (Scheme.QCoh.pullbackCompIso (G.simplicialScheme.map φ.op) (vertex G n)).inv.app A.obj ≫
+    (Scheme.QCoh.pullbackEqIso (vertex_map_eq_edge_t G φ)).hom.app A.obj ≫
       (reindexAction G.t.left G.s.left (edge G φ) A.obj (QCoh.action A)) ≫
-        (pullbackEqIso (vertex_eq_edge_s G φ)).inv.app A.obj
+        (Scheme.QCoh.pullbackEqIso (vertex_eq_edge_s G φ)).inv.app A.obj
 
 /-- Sections of the assembled module over a diagram open, as last-vertex pullback sections. -/
 private def toZariskiObj (A : G.QCoh)
@@ -284,9 +278,9 @@ private def ofZariskiActionToFace (F : SimplicialObject.QCoh G.simplicialScheme)
       (Scheme.QCoh.pullback (degreeOne.iso G).inv).obj
         ((Scheme.QCoh.pullback (G.simplicialScheme.δ (1 : Fin 2))).obj
           (degreeZeroModule G F)) :=
-  (pullbackCompIso G.t.left (degreeZero.iso G).inv).inv.app (degreeZeroModule G F) ≫
-    (pullbackEqIso (target_face G)).hom.app (degreeZeroModule G F) ≫
-      (pullbackCompIso (degreeOne.iso G).inv (G.simplicialScheme.δ (1 : Fin 2))).hom.app
+  (Scheme.QCoh.pullbackCompIso G.t.left (degreeZero.iso G).inv).inv.app (degreeZeroModule G F) ≫
+    (Scheme.QCoh.pullbackEqIso (target_face G)).hom.app (degreeZeroModule G F) ≫
+      (Scheme.QCoh.pullbackCompIso (degreeOne.iso G).inv (G.simplicialScheme.δ (1 : Fin 2))).hom.app
         (degreeZeroModule G F)
 
 /-- Compare the `δ 0` face pullback on `R` with `s^*` of the transported degree-zero module. -/
@@ -295,10 +289,10 @@ private def ofZariskiActionFromFace (F : SimplicialObject.QCoh G.simplicialSchem
         ((Scheme.QCoh.pullback (G.simplicialScheme.δ (0 : Fin 2))).obj
           (degreeZeroModule G F)) ⟶
       (Scheme.QCoh.pullback G.s.left).obj (ofZariskiModule G F) :=
-  (pullbackCompIso (degreeOne.iso G).inv (G.simplicialScheme.δ (0 : Fin 2))).inv.app
+  (Scheme.QCoh.pullbackCompIso (degreeOne.iso G).inv (G.simplicialScheme.δ (0 : Fin 2))).inv.app
       (degreeZeroModule G F) ≫
-    (pullbackEqIso (source_face G)).inv.app (degreeZeroModule G F) ≫
-      (pullbackCompIso G.s.left (degreeZero.iso G).inv).hom.app (degreeZeroModule G F)
+    (Scheme.QCoh.pullbackEqIso (source_face G)).inv.app (degreeZeroModule G F) ≫
+      (Scheme.QCoh.pullbackCompIso G.s.left (degreeZero.iso G).inv).hom.app (degreeZeroModule G F)
 
 /-- The equivariance map `t^* F ⟶ s^* F` extracted from a quasi-coherent module on `X_Zar`. -/
 private def ofZariskiAction (F : SimplicialObject.QCoh G.simplicialScheme) :
@@ -388,10 +382,10 @@ private def toZariskiDegreeZeroInv (A : G.QCoh) :
 /-- Underlying module map of the unit isomorphism at `A`. -/
 private def zariskiQCohUnitHom (A : G.QCoh) :
     A.obj ⟶ ofZariskiModule G ((toZariski G).obj A) :=
-  (pullbackIdIso G.U.left).inv.app A.obj ≫
-    (pullbackEqIso (Iso.inv_hom_id (degreeZero.iso G))).inv.app A.obj ≫
-      (pullbackCompIso (degreeZero.iso G).inv (degreeZero.iso G).hom).hom.app A.obj ≫
-        (Functor.whiskerRight (pullbackEqIso (vertex_zero G)).inv
+  (Scheme.QCoh.pullbackIdIso G.U.left).inv.app A.obj ≫
+    (Scheme.QCoh.pullbackEqIso (Iso.inv_hom_id (degreeZero.iso G))).inv.app A.obj ≫
+      (Scheme.QCoh.pullbackCompIso (degreeZero.iso G).inv (degreeZero.iso G).hom).hom.app A.obj ≫
+        (Functor.whiskerRight (Scheme.QCoh.pullbackEqIso (vertex_zero G)).inv
           (Scheme.QCoh.pullback (degreeZero.iso G).inv)).app A.obj ≫
           (Scheme.QCoh.pullback (degreeZero.iso G).inv).map (toZariskiDegreeZeroHom G A)
 
@@ -399,11 +393,11 @@ private def zariskiQCohUnitHom (A : G.QCoh) :
 private def zariskiQCohUnitInv (A : G.QCoh) :
     ofZariskiModule G ((toZariski G).obj A) ⟶ A.obj :=
   (Scheme.QCoh.pullback (degreeZero.iso G).inv).map (toZariskiDegreeZeroInv G A) ≫
-    (Functor.whiskerRight (pullbackEqIso (vertex_zero G)).hom
+    (Functor.whiskerRight (Scheme.QCoh.pullbackEqIso (vertex_zero G)).hom
       (Scheme.QCoh.pullback (degreeZero.iso G).inv)).app A.obj ≫
-      (pullbackCompIso (degreeZero.iso G).inv (degreeZero.iso G).hom).inv.app A.obj ≫
-        (pullbackEqIso (Iso.inv_hom_id (degreeZero.iso G))).hom.app A.obj ≫
-          (pullbackIdIso G.U.left).hom.app A.obj
+      (Scheme.QCoh.pullbackCompIso (degreeZero.iso G).inv (degreeZero.iso G).hom).inv.app A.obj ≫
+        (Scheme.QCoh.pullbackEqIso (Iso.inv_hom_id (degreeZero.iso G))).hom.app A.obj ≫
+          (Scheme.QCoh.pullbackIdIso G.U.left).hom.app A.obj
 
 private theorem zariskiQCohUnitHom_compatibility (A : G.QCoh) :
     (Scheme.QCoh.pullback G.t.left).map (zariskiQCohUnitHom G A) ≫ QCoh.action ((ofZariski G).obj ((toZariski G).obj A)) =
@@ -454,8 +448,8 @@ private theorem stageQCoh_obj (F : SimplicialObject.QCoh G.simplicialScheme) (n 
 private def zariskiQCohCounitStage (F : SimplicialObject.QCoh G.simplicialScheme)
     (n : SimplexCategory) :
     (Scheme.QCoh.pullback (vertex G n)).obj (ofZariskiModule G F) ⟶ stageQCoh G F n :=
-  (pullbackCompIso (vertex G n) (degreeZero.iso G).inv).inv.app (degreeZeroModule G F) ≫
-    (pullbackEqIso (vertex_comp_degreeZero_inv G n)).hom.app (degreeZeroModule G F) ≫
+  (Scheme.QCoh.pullbackCompIso (vertex G n) (degreeZero.iso G).inv).inv.app (degreeZeroModule G F) ≫
+    (Scheme.QCoh.pullbackEqIso (vertex_comp_degreeZero_inv G n)).hom.app (degreeZeroModule G F) ≫
       ObjectProperty.homMk
         (eqToHom (Scheme.QCoh.pullback_obj (G.simplicialScheme.map (op (SimplexCategory.const ⦋0⦌ n (Fin.last n.len))))
             (degreeZeroModule G F)) ≫
@@ -498,8 +492,8 @@ private def zariskiQCohCounitInvApp (F : SimplicialObject.QCoh G.simplicialSchem
         eqToHom (Scheme.QCoh.pullback_obj
           (G.simplicialScheme.map (op (SimplexCategory.const ⦋0⦌ n (Fin.last n.len))))
           (degreeZeroModule G F)).symm) ≫
-      (pullbackEqIso (vertex_comp_degreeZero_inv G n)).inv.app (degreeZeroModule G F) ≫
-      (pullbackCompIso (vertex G n) (degreeZero.iso G).inv).hom.app (degreeZeroModule G F)
+      (Scheme.QCoh.pullbackEqIso (vertex_comp_degreeZero_inv G n)).inv.app (degreeZeroModule G F) ≫
+      (Scheme.QCoh.pullbackCompIso (vertex G n) (degreeZero.iso G).inv).hom.app (degreeZeroModule G F)
   r.hom.val.app (op W.unop.opens)
 
 private theorem zariskiQCohCounitInv_naturality (F : SimplicialObject.QCoh G.simplicialScheme)

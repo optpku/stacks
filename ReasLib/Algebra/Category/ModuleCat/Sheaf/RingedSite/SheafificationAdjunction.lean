@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -270,6 +264,21 @@ noncomputable def moduleSheafificationUnitToVal
     ℱ ⟶ ((moduleSheafification 𝒪).obj ℱ).val :=
   (moduleSheafificationUnit 𝒪).app ℱ ≫
     (valRestrictionIso 𝒪 ((moduleSheafification 𝒪).obj ℱ)).inv
+
+/-- The forward sheafification Hom equivalence is composition with the unit on ordinary
+underlying module presheaves. -/
+@[simp]
+theorem moduleSheafificationHomEquiv_apply
+    (P : PresheafOfModules.{z} (ringSheaf J 𝒪).obj)
+    (H : ringedSiteModuleCategory.{u, v, z, w} J 𝒪)
+    (f : (moduleSheafification 𝒪).obj P ⟶ H) :
+    moduleSheafificationHomEquiv 𝒪 P H f =
+      moduleSheafificationUnitToVal 𝒪 P ≫ f.val := by
+  change (𝟙 P) ≫ (moduleSheafificationAdjunction 𝒪).homEquiv P H f ≫
+      (valRestrictionIso 𝒪 H).inv = _
+  rw [Category.id_comp, Adjunction.homEquiv_unit]
+  ext X x
+  rfl
 
 /-- Sheafifying the underlying presheaf of an existing module sheaf canonically recovers that
 module sheaf. -/

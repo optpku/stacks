@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -30,7 +24,7 @@ open CategoryTheory CategoryTheory.Limits Opposite
 
 noncomputable section
 
-universe u v w
+universe u v w wSys
 
 namespace CategoryTheory.End.Power
 
@@ -49,6 +43,41 @@ noncomputable abbrev twoTerm {M : C} (f : End M) (n : ℕ) : CochainComplex C �
 section Derived
 
 variable [HasDerivedCategory.{w} C]
+
+section System
+
+variable [HasDerivedCategory.{wSys} (SequentialInverseSystem C)]
+
+/-- The arrow in the diagram category whose stage `n` is the positive power `f^(n+1)`.
+
+Its source has constant stages and transition `f`, while its target is the constant system.
+This is the diagram-level owner of the two-term power tower; taking stages recovers
+`arrowSystem f` without selecting any derived-limit data. -/
+@[stacks 0H3D "endomorphism power arrow in the system category"]
+noncomputable def systemArrow {M : C} (f : End M) : Arrow (SequentialInverseSystem C) :=
+  Arrow.mk (NatTrans.ofOpSequence
+    (F := Functor.ofOpSequence (X := fun _ : ℕ => M) (fun _ : ℕ => f))
+    (G := (Functor.const ℕᵒᵖ).obj M)
+    (fun n => (f ^ (n + 1) : M ⟶ M))
+    (fun n => by
+      simp only [Functor.ofOpSequence_map_homOfLE_succ, Functor.const_obj_map,
+        Category.id_comp]
+      exact stepSquare_comm f n))
+
+/-- The derived object of the system category represented by the two-term power complex. -/
+@[stacks 0H3D "derived endomorphism power system object"]
+noncomputable abbrev twoTermObject {M : C} (f : End M) :
+    DerivedCategory (SequentialInverseSystem C) :=
+  DerivedCategory.Q.obj (HomologicalComplex.double (systemArrow f).hom twoTermRel)
+
+/-- The derived object of the system category represented by the cokernel power tower. -/
+@[stacks 0H3D "derived endomorphism power cokernel system object"]
+noncomputable abbrev cokernelObject [HasCokernels C] {M : C} (f : End M) :
+    DerivedCategory (SequentialInverseSystem C) :=
+  (DerivedCategory.singleFunctor (SequentialInverseSystem C) (0 : ℤ)).obj
+    ((Limits.coker (SequentialInverseSystem C)).obj (systemArrow f))
+
+end System
 
 /-- The functor sending an arrow to its two-term cochain complex and then to the derived
 category. -/
@@ -92,6 +121,13 @@ noncomputable abbrev augmentation :
   Functor.whiskerRight
     (HomologicalComplex.double.toCokernel C twoTermRel (neg_ne_zero.mpr one_ne_zero))
     DerivedCategory.Q
+
+/-- The canonical augmentation between the two derived system objects. -/
+@[stacks 0H3D "derived endomorphism power system augmentation"]
+noncomputable abbrev systemAugmentation [HasCokernels C]
+    [HasDerivedCategory.{wSys} (SequentialInverseSystem C)] {M : C} (f : End M) :
+    twoTermObject f ⟶ cokernelObject f :=
+  (augmentation (C := SequentialInverseSystem C)).app (systemArrow f)
 
 /-- The derived stage of the cokernel tower. -/
 @[stacks 0H3D "derived endomorphism power cokernel stage"]

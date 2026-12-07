@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Pushforward
@@ -29,12 +23,8 @@ namespace CategoryTheory.Sheaf
       [∀ (Z W : Scheme.{u}) (g : Z ⟶ W) (P : W.Etaleᵒᵖ ⥤ Type (u + 1)),
         (Scheme.smallEtalePullback g).op.HasLeftKanExtension P]
       (F : Sheaf X.smallEtaleTopology (Type (u + 1)))
-      (hF : IsConstructibleEtaleSet (X := X)
-        (fun {Z} g ↦ (smallEtaleInverseImage g (Type (u + 1))).obj)
-        (fun {Z} G ↦ IsFiniteLocallyConstant G) F),
+      (hF : IsConstructibleEtaleSet (X := X) F),
       IsConstructibleEtaleSet (X := Y)
-        (fun {Z} g ↦ (smallEtaleInverseImage g (Type (u + 1))).obj)
-        (fun {Z} G ↦ IsFiniteLocallyConstant G)
         (((Scheme.smallEtalePullback f).sheafPushforwardContinuous
           (Type (u + 1)) Y.smallEtaleTopology X.smallEtaleTopology).obj F))
 
@@ -50,12 +40,8 @@ namespace CategoryTheory.Sheaf
       [∀ (Z W : Scheme.{u}) (g : Z ⟶ W) (P : W.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}),
         (Scheme.smallEtalePullback g).op.HasLeftKanExtension P]
       (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      (hF : IsConstructibleEtaleAddCommGrp (X := X)
-        (fun {Z} g ↦ (smallEtaleInverseImage g AddCommGrpCat.{u + 1}).obj)
-        (fun {Z} G ↦ IsFiniteLocallyConstantAddCommGrp G) F),
+      (hF : IsConstructibleEtaleAddCommGrp (X := X) F),
       IsConstructibleEtaleAddCommGrp (X := Y)
-        (fun {Z} g ↦ (smallEtaleInverseImage g AddCommGrpCat.{u + 1}).obj)
-        (fun {Z} G ↦ IsFiniteLocallyConstantAddCommGrp G)
         (((Scheme.smallEtalePullback f).sheafPushforwardContinuous
           AddCommGrpCat.{u + 1} Y.smallEtaleTopology X.smallEtaleTopology).obj F))
 
@@ -73,12 +59,8 @@ constructible on `Yₑₜ`, where `f_*` is
       [∀ (Z W : Scheme.{u}) (g : Z ⟶ W) (P : W.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
         (Scheme.smallEtalePullback g).op.HasLeftKanExtension P]
       (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ))
-      (hF : IsConstructibleEtaleModule (X := X)
-        (fun {Z} g ↦ (smallEtaleInverseImage g (ModuleCat.{w} Λ)).obj)
-        (fun {Z} G ↦ IsFiniteTypeLocallyConstantModule G) F),
+      (hF : IsConstructibleEtaleModule (X := X) F),
       IsConstructibleEtaleModule (X := Y)
-        (fun {Z} g ↦ (smallEtaleInverseImage g (ModuleCat.{w} Λ)).obj)
-        (fun {Z} G ↦ IsFiniteTypeLocallyConstantModule G)
         (((Scheme.smallEtalePullback f).sheafPushforwardContinuous
           (ModuleCat.{w} Λ) Y.smallEtaleTopology X.smallEtaleTopology).obj F))
 

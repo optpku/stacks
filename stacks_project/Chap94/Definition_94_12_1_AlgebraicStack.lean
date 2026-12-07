@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Basic
@@ -28,9 +22,15 @@ open scoped Bicategory
 
 noncomputable section
 
-universe u
+universe u w v
 
 namespace AlgebraicGeometry
+
+#check (AlgebraicGeometry.AlgebraicStackOfSize :
+  ∀ {S : Scheme.{u}} {w v} (X : GroupoidsOverOfSize.{u, w, v} S), Prop)
+
+#check (AlgebraicGeometry.AlgebraicStack.OfSize :
+  ∀ {S : Scheme.{u}} {w v} (X : GroupoidsOverOfSize.{u, w, v} S), Prop)
 
 #check (AlgebraicGeometry.AlgebraicStack :
   ∀ {S : Scheme.{u}}, GroupoidsOver S → Prop)

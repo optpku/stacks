@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Frobenius.Relative
@@ -11,6 +5,7 @@ public import ReasLib.AlgebraicGeometry.Crystalline.Functoriality.Abelian
 public import ReasLib.AlgebraicGeometry.Crystalline.RingedMorphism.Relative
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.SectionsPullback
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Comparison
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.TwoMorphism.Arbitrary
 
 @[expose] public section
 
@@ -128,10 +123,52 @@ abbrev relativeMorphism :
     (id_dividedPowers_compatible I γS)
 
 /-- The composite of relative Frobenius with the Frobenius-lift projection,
-as a morphism of crystalline ringed topoi. -/
+as a morphism of crystalline ringed topoi. Its identification with the morphism
+induced directly by absolute Frobenius is `absoluteMorphism_twoIso_direct`. -/
 abbrev absoluteMorphism :=
   (relativeMorphism I γS hc x₀ s hp).comp
     (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)
+
+omit [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A] in
+include h_p_mem h_sigma in
+/-- Absolute Frobenius lies over the given divided-power Frobenius lift.
+This is the composite of the relative-Frobenius square with the twist square. -/
+theorem absoluteFrobenius_over_specSigma :
+    letI : Scheme.IsCharP X p := isCharP_of_target (p := p) x₀
+    Scheme.absoluteFrobenius p X ≫ x₀ =
+      x₀ ≫ (specSigmaHom I s σ h_ideal h_over).zeroFiberMap := by
+  letI : Scheme.IsCharP X p := isCharP_of_target (p := p) x₀
+  rw [← relativeFrobenius_fst (p := p) x₀, Category.assoc,
+    twist_over_specSigma I s σ h_ideal h_over h_p_mem h_sigma x₀,
+    ← Category.assoc, relativeFrobenius_snd]
+
+omit [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A] in
+/-- The small crystalline ringed endomorphism induced directly by `F_X` over
+`Spec(σ)`, using the same canonical ringed-site construction as the two factors. -/
+abbrev directAbsoluteMorphism :
+    RingedSite.ToposHom (liftedRingedSite I γS hc x₀ p s hp)
+      (liftedRingedSite I γS hc x₀ p s hp) :=
+  letI : Scheme.IsCharP X p := isCharP_of_target (p := p) x₀
+  smallRingedMorphism I γS hc x₀ I γS hc s s x₀
+    (Scheme.absoluteFrobenius p X) (specSigmaHom I s σ h_ideal h_over)
+    (absoluteFrobenius_over_specSigma I x₀ s σ h_ideal h_over h_p_mem h_sigma)
+    hp hp hPD
+
+omit [IsGrothendieckAbelian
+  (RingedSite.ModuleCat.{u + 1} (liftedRingedSite I γS hc x₀ p s hp))]
+  [IsGrothendieckAbelian
+    (RingedSite.ModuleCat.{u + 1}
+      (liftedRingedSite I γS hc (pullback.snd x₀ (Scheme.absoluteFrobenius p I.subscheme)) p s
+        (twistPrimeNilpotent x₀ hp)))] in
+/-- The factorization of absolute Frobenius induces the same crystalline
+ringed-topos morphism as absolute Frobenius over `σ` itself (Stacks, 07N5).
+`TwoIso` includes compatibility with the ring-valued structure maps, not just
+an isomorphism of the underlying topoi. The comparison is stated in `Prop`;
+no inverse or other data is selected from this deferred proof. -/
+theorem absoluteMorphism_twoIso_direct :
+    Nonempty (RingedSite.ToposHom.TwoIso
+      (absoluteMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)
+      (directAbsoluteMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)) := sorry
 
 variable [(SheafOfModules.restrictScalars
   (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD).structureMap).IsRightAdjoint]
@@ -229,6 +266,6 @@ theorem relativeSectionsPullback_eq :
           (baseDerivedGlobalSections I γS hc x₀ p s hp).map
             ((RingedSite.Hom.moduleLocalization.{u + 1} (liftedRingedSite I γS hc x₀ p s hp)).map
               ((HomotopyCategory.singleFunctor _ (0 : ℤ)).map
-                (pullbackCoefficientIso I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD E).hom)) := sorry
+                (pullbackCoefficientIso I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD E).hom)) := rfl
 
 end AlgebraicGeometry.Scheme.Crystalline.Frobenius

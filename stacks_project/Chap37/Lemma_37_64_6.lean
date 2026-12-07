@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Morphism.Flat.Diagonal.BaseChange
@@ -23,7 +17,9 @@ universe u
 
 /- Lemma 37.64.6 (2): base change preserves weakly étale scheme morphisms. -/
 @[stacks 094U] #check
-  (AlgebraicGeometry.WeaklyEtale.baseChange :
+  ((fun {X Y Y' : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y) (g : Y' ⟶ Y)
+      (hf : AlgebraicGeometry.WeaklyEtale f) =>
+      CategoryTheory.MorphismProperty.pullback_fst g f hf) :
     ∀ {X Y Y' : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y) (g : Y' ⟶ Y),
       AlgebraicGeometry.WeaklyEtale f →
         AlgebraicGeometry.WeaklyEtale (CategoryTheory.Limits.pullback.fst g f))

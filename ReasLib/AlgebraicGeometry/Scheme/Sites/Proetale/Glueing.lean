@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.Pullback
@@ -57,7 +51,7 @@ noncomputable def pullbackId (T : Over S) :
       (ProEt.topology T.left) (ProEt.topology T.left))
     (Functor.sheafPushforwardContinuousId' siteIso
       (Type (u + 1)) (ProEt.topology T.left))
-  NatIso.ofComponents (fun F ↦ e.app F) (fun _ ↦ sorry)
+  NatIso.ofComponents (fun F ↦ e.app F) (fun f ↦ e.hom.naturality f)
 
 /-- Successive pullbacks of small pro-étale sheaves are canonically isomorphic to
 pullback along the composite. -/
@@ -78,7 +72,7 @@ noncomputable def pullbackComp {T T' T'' : Over S}
     (Functor.sheafPushforwardContinuousComp' siteIso
       (Type (u + 1)) (ProEt.topology T.left) (ProEt.topology T'.left)
         (ProEt.topology T''.left))
-  NatIso.ofComponents (fun F ↦ e.app F) (fun _ ↦ sorry)
+  NatIso.ofComponents (fun F ↦ e.app F) (fun f ↦ e.hom.naturality f)
 
 /-- A compatible system of sheaves on the small pro-étale sites of schemes over a
 fixed base. -/
@@ -110,7 +104,8 @@ theorem spec (F : Object S) :
           ((pullback g).map (F.transition f)) (F.transition (g ≫ f))
           (F.transition g)) ∧
       (∀ {T T' : Over S} (f : T' ⟶ T) (hf : WeaklyEtale f.left),
-        IsIso (F.transition f)) := sorry
+        IsIso (F.transition f)) := by
+  exact ⟨F.transition_id, F.transition_comp, F.transition_isIso⟩
 
 end Object
 
@@ -129,22 +124,36 @@ namespace Hom
 /-- The identity compatible morphism. -/
 def id (F : Object S) : Hom F F where
   app T := 𝟙 (F.obj T)
-  naturality _ := sorry
+  naturality f := by
+    constructor
+    simp
 
 /-- Composition of compatible morphisms. -/
 def comp {F G H : Object S} (α : Hom F G) (β : Hom G H) : Hom F H where
   app T := α.app T ≫ β.app T
-  naturality _ := sorry
+  naturality f := by
+    constructor
+    rw [Functor.map_comp, Category.assoc, (β.naturality f).w,
+      ← Category.assoc, (α.naturality f).w, Category.assoc]
 
 /-- Composition with the identity on the source leaves a compatible morphism unchanged. -/
-theorem id_comp {F G : Object S} (α : Hom F G) : comp (id F) α = α := sorry
+theorem id_comp {F G : Object S} (α : Hom F G) : comp (id F) α = α := by
+  apply Hom.ext
+  funext T
+  exact Category.id_comp (α.app T)
 
 /-- Composition with the identity on the target leaves a compatible morphism unchanged. -/
-theorem comp_id {F G : Object S} (α : Hom F G) : comp α (id G) = α := sorry
+theorem comp_id {F G : Object S} (α : Hom F G) : comp α (id G) = α := by
+  apply Hom.ext
+  funext T
+  exact Category.comp_id (α.app T)
 
 /-- Composition of compatible morphisms is associative. -/
 theorem assoc {F G H I : Object S} (α : Hom F G) (β : Hom G H) (γ : Hom H I) :
-    comp (comp α β) γ = comp α (comp β γ) := sorry
+    comp (comp α β) γ = comp α (comp β γ) := by
+  apply Hom.ext
+  funext T
+  exact Category.assoc (α.app T) (β.app T) (γ.app T)
 
 end Hom
 
@@ -166,9 +175,13 @@ scheme to the corresponding object over the base. -/
 private theorem fromSheafProjection_over
     {T T' : Over S} (f : T' ⟶ T) (U : T.left.ProEtᵒᵖ) :
     pullback.fst U.unop.hom f.left ≫ U.unop.hom ≫ T.hom =
-      pullback.snd U.unop.hom f.left ≫ T'.hom := sorry
+      pullback.snd U.unop.hom f.left ≫ T'.hom := by
+  rw [← Category.assoc, pullback.condition, Category.assoc]
+  exact congrArg (fun h ↦ pullback.snd U.unop.hom f.left ≫ h) (Over.w f)
 
 set_option backward.privateInPublic true in
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The map adjoint to the canonical transition from a big pro-étale sheaf,
 expressed through direct small-site base change. -/
 noncomputable def fromSheafTransitionAdjoint
@@ -186,7 +199,18 @@ noncomputable def fromSheafTransitionAdjoint
             (SmallToBig.relocalizationFunctor T'.hom).obj
                 ((smallProetalePullback f.left).obj U.unop) ⟶
               (SmallToBig.relocalizationFunctor T.hom).obj U.unop).op
-      naturality := sorry }
+      naturality := by
+        intro U V k
+        change 𝒢.1.map _ ≫ 𝒢.1.map _ = 𝒢.1.map _ ≫ 𝒢.1.map _
+        rw [← 𝒢.1.map_comp, ← 𝒢.1.map_comp]
+        congr 1
+        apply Quiver.Hom.unop_inj
+        apply Over.OverMorphism.ext
+        change pullback.fst V.unop.hom f.left ≫ k.unop.left =
+          pullback.lift (pullback.fst V.unop.hom f.left ≫ k.unop.left)
+            (pullback.snd V.unop.hom f.left) (by simp [pullback.condition]) ≫
+              pullback.fst U.unop.hom f.left
+        simp }
 
 /-- The canonical transition of the compatible system associated with a big
 pro-étale sheaf. -/
@@ -245,14 +269,24 @@ noncomputable def fromSheafMap
     {𝒢 ℋ : Sheaf (proetaleTopology.{u}.over S) (Type (u + 1))} (η : 𝒢 ⟶ ℋ) :
     Hom (Object.ofSheaf 𝒢) (Object.ofSheaf ℋ) where
   app T := (SmallToBig.inverseImage T.hom).map η
-  naturality _ := sorry
+  naturality f := by
+    constructor
+    apply ((smallProetalePullback f.left).sheafAdjunctionContinuous (Type (u + 1))
+      (ProEt.topology _) (ProEt.topology _)).homEquiv_naturality_right_square
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext U
+    exact (η.hom.naturality _).symm
 
 set_option backward.privateInPublic true in
 /-- The identity map of a big pro-étale sheaf induces the identity compatible
 morphism. -/
 private theorem fromSheaf_map_id
     (𝒢 : Sheaf (proetaleTopology.{u}.over S) (Type (u + 1))) :
-    fromSheafMap (𝟙 𝒢) = Hom.id (Object.ofSheaf 𝒢) := sorry
+    fromSheafMap (𝟙 𝒢) = Hom.id (Object.ofSheaf 𝒢) := by
+  apply Hom.ext
+  funext T
+  exact (SmallToBig.inverseImage T.hom).map_id 𝒢
 
 set_option backward.privateInPublic true in
 /-- The composite of maps of big pro-étale sheaves induces the composite
@@ -260,7 +294,10 @@ compatible morphism. -/
 private theorem fromSheaf_map_comp
     {𝒢 ℋ 𝒦 : Sheaf (proetaleTopology.{u}.over S) (Type (u + 1))}
     (η : 𝒢 ⟶ ℋ) (θ : ℋ ⟶ 𝒦) :
-    fromSheafMap (η ≫ θ) = Hom.comp (fromSheafMap η) (fromSheafMap θ) := sorry
+    fromSheafMap (η ≫ θ) = Hom.comp (fromSheafMap η) (fromSheafMap θ) := by
+  apply Hom.ext
+  funext T
+  exact (SmallToBig.inverseImage T.hom).map_comp η θ
 
 set_option backward.privateInPublic true in
 /-- Restriction of big pro-étale sheaves to their compatible systems on all

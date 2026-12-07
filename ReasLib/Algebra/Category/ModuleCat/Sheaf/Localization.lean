@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Pullback.Universe
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.OverSections
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Additive
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Colimits
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -70,7 +66,28 @@ theorem hasLowerShriekOfPresheafAdjoints
           PresheafOfModules.{z} (R.over U).obj).IsRightAdjoint)
     [HasWeakSheafify J AddCommGrpCat.{z}]
     [J.WEqualsLocallyBijective AddCommGrpCat.{z}] :
-    HasLowerShriek.{z} R := sorry
+    HasLowerShriek.{z} R := by
+  constructor
+  intro U
+  exact (@SheafOfModules.PullbackConstruction.adjunction _ _ _ _ _ _ _ _ _ _
+    (restrictionRingHom R U) (h U) _ _).isRightAdjoint
+
+/-- The bounded-universe extension is constructed from the proved free-presentation
+presheaf adjoint and module sheafification. The same-universe instance below is
+its original small-site specialization. -/
+@[stacks 03DI "bounded-universe extension by zero", instance]
+theorem hasLowerShriekOfUnivLE
+    (R : Sheaf J RingCat.{w}) [UnivLE.{max u v w, z}]
+    [HasWeakSheafify J AddCommGrpCat.{z}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{z}] : HasLowerShriek.{z} R := by
+  letI : UnivLE.{max u v, z} :=
+    @UnivLE.trans.{max u v, max u v w, z} (univLE_max.{max u v, w}) inferInstance
+  letI : UnivLE.{max v w, z} :=
+    @UnivLE.trans.{max v w, max u v w, z} (univLE_max.{max v w, u}) inferInstance
+  apply hasLowerShriekOfPresheafAdjoints
+  intro U
+  exact PresheafOfModules.UniversePullback.isRightAdjoint
+    (C := Over U) (D := C) (F := Over.forget U) (restrictionRingHom R U).hom
 
 /-- On a same-universe small site, the standard presheaf pullback construction supplies
 extension by zero from every slice. -/
@@ -79,7 +96,10 @@ theorem hasLowerShriekOfSmallCategory
     {C : Type w} [SmallCategory C] {J : GrothendieckTopology C}
     [HasWeakSheafify J AddCommGrpCat.{w}]
     [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
-    (R : Sheaf J RingCat.{w}) : HasLowerShriek.{w} R := sorry
+    (R : Sheaf J RingCat.{w}) : HasLowerShriek.{w} R := by
+  apply hasLowerShriekOfPresheafAdjoints
+  intro U
+  infer_instance
 
 section LowerShriek
 
@@ -331,7 +351,34 @@ variable (R : Sheaf J RingCat.{w}) (U : C)
 @[stacks 04IX "exactness of restriction, finite limits"]
 instance restriction_preservesFiniteLimits :
     PreservesFiniteLimits
-      (restriction R U : SheafOfModules.{z} R ⥤ SheafOfModules.{z} (R.over U)) := sorry
+      (restriction R U : SheafOfModules.{z} R ⥤ SheafOfModules.{z} (R.over U)) := by
+  constructor
+  intro D _ _
+  constructor
+  intro F
+  constructor
+  intro c hc
+  refine ⟨?_⟩
+  apply isLimitOfReflects (SheafOfModules.forget (R.over U))
+  apply PresheafOfModules.evaluationJointlyReflectsLimits
+  intro W
+  change IsLimit ((SheafOfModules.evaluation R (op W.unop.left)).mapCone c)
+  exact isLimitOfPreserves _ hc
+
+/-- Cocontinuous slice restriction preserves finite colimits in the original module
+universe whenever additive sheafification is available on the site and its slice.
+The certificate comes from the proved sheafification comparison, without Kan extensions. -/
+theorem restriction_preservesFiniteColimits_of_sheafification
+    [HasWeakSheafify J AddCommGrpCat.{z}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{z}]
+    [HasWeakSheafify (J.over U) AddCommGrpCat.{z}]
+    [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{z}] :
+    PreservesFiniteColimits
+      (restriction R U : SheafOfModules.{z} R ⥤ SheafOfModules.{z} (R.over U)) := by
+  constructor
+  intro D _ _
+  exact ContinuousColimits.preservesColimitsOfShape
+    (Over.forget U) (restrictionRingHom R U)
 
 /-- Restriction of module sheaves to the slice site over `U` preserves finite colimits. -/
 @[stacks 04IX "exactness of restriction, finite colimits"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback
@@ -32,6 +26,7 @@ public import ReasLib.CategoryTheory.DerivedCategory.Functor.Composition.Bounded
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Functoriality
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Hom
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.SchemeComparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.SpacesHom
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SchemeComparison
@@ -199,7 +194,7 @@ theorem higherDirectImageBaseChangeTargetNatTrans_naturality
         (higherDirectImageBaseChangeTargetNatTrans i).app 𝒢 =
       (higherDirectImageBaseChangeTargetNatTrans i).app ℱ ≫
         (pullback g' ⋙ (pushforward f').rightDerived i).map α :=
-  sorry
+  (higherDirectImageBaseChangeTargetNatTrans i).naturality α
 
 /-- The canonical base-change 2-cell
 `g^* R^i f_* - ⟶ R^i f'_* ((g')^* -)` as a natural transformation of module functors. -/
@@ -212,6 +207,80 @@ def higherDirectImageBaseChangeNatTrans (h_cart : IsPullback g' f' f g)
   (RightDerived.postcompIso (pushforward f) (pullback g) i).inv ≫
     NatTrans.rightDerived (Modules.baseChange h_cart.w) i ≫
     higherDirectImageBaseChangeTargetNatTrans i
+
+/-- The cohomology of `Rf_* ⋙ g^*` is `R^i f_* ⋙ g^*`, using exactness of flat
+pullback and the canonical bounded-to-ordinary right-derived comparison. -/
+def higherDirectImageBaseChangeSourceDegreeIso
+    [Flat g] [Abelian X.Modules] [Abelian Y.Modules] [Abelian Y'.Modules]
+    [HasInjectiveResolutions X.Modules] (i : ℕ) :
+    Functor.RightDerived.degree
+        (Functor.RightDerived.Bounded.functor (pushforward f) ⋙
+          ExactFunctor.Derived.Plus.functor (exactPullback g)) (i : ℤ) ≅
+      higherDirectImageFunctor f i ⋙ pullback g :=
+  let Rf := Functor.RightDerived.Bounded.functor (pushforward f)
+  let Dg := ExactFunctor.Derived.Plus.functor (exactPullback g)
+  let eHomology :
+      Dg ⋙ DerivedCategory.Plus.homologyFunctor Y'.Modules (i : ℤ) ≅
+        DerivedCategory.Plus.homologyFunctor Y.Modules (i : ℤ) ⋙ pullback g :=
+    (Functor.associator Dg DerivedCategory.Plus.ι
+        (DerivedCategory.homologyFunctor Y'.Modules (i : ℤ))).symm ≪≫
+      Functor.isoWhiskerRight (ExactFunctor.Derived.Plus.compιIso (exactPullback g))
+        (DerivedCategory.homologyFunctor Y'.Modules (i : ℤ)) ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft DerivedCategory.Plus.ι
+        ((exactPullback g).homologyFunctorIso (i : ℤ)) ≪≫
+      (Functor.associator _ _ _).symm
+  Functor.isoWhiskerLeft (DerivedCategory.Plus.singleFunctor X.Modules 0)
+      (Functor.associator Rf Dg
+          (DerivedCategory.Plus.homologyFunctor Y'.Modules (i : ℤ)) ≪≫
+        Functor.isoWhiskerLeft Rf eHomology ≪≫
+        (Functor.associator Rf
+          (DerivedCategory.Plus.homologyFunctor Y.Modules (i : ℤ)) (pullback g)).symm) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight
+      (Functor.RightDerived.Bounded.degree.degreeFunctorIsoRightDerived (pushforward f) i)
+      (pullback g)
+
+/-- The cohomology of `(g')^* ⋙ Rf'_*` is `(g')^* ⋙ R^i f'_*`, using the canonical
+comparison of exact pullback with the degree-zero embedding. -/
+def higherDirectImageBaseChangeTargetDegreeIso
+    [Flat g'] [Abelian X.Modules] [Abelian X'.Modules] [Abelian Y'.Modules]
+    [HasInjectiveResolutions X'.Modules] (i : ℕ) :
+    Functor.RightDerived.degree
+        (ExactFunctor.Derived.Plus.functor (exactPullback g') ⋙
+          Functor.RightDerived.Bounded.functor (pushforward f')) (i : ℤ) ≅
+      pullback g' ⋙ higherDirectImageFunctor f' i :=
+  Functor.isoWhiskerLeft (DerivedCategory.Plus.singleFunctor X.Modules 0)
+      (Functor.associator (ExactFunctor.Derived.Plus.functor (exactPullback g'))
+        (Functor.RightDerived.Bounded.functor (pushforward f'))
+        (DerivedCategory.Plus.homologyFunctor Y'.Modules (i : ℤ))) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (exactPullbackSingleIso g')
+      (Functor.RightDerived.Bounded.functor (pushforward f') ⋙
+        DerivedCategory.Plus.homologyFunctor Y'.Modules (i : ℤ)) ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (pullback g')
+      (Functor.RightDerived.Bounded.degree.degreeFunctorIsoRightDerived (pushforward f') i)
+
+/-- The higher-direct-image base-change transformation is degree-`i` cohomology of the
+0736 bounded-below base-change map on the small étale ringed topoi. The derived map is the
+canonical exact-horizontal square map, applied to the mate of the geometric pullback square.
+This is the same owner used by `RingedSite.Hom.DerivedBaseChange.BoundedBelow.mapOfIso`;
+working directly with `ringedToposHom` retains the original coefficient universe. -/
+theorem higherDirectImageBaseChangeNatTrans_eq_degree
+    (h_cart : IsPullback g' f' f g) [Flat g] [Flat g'] (i : ℕ) :
+    higherDirectImageBaseChangeNatTrans h_cart i =
+      (higherDirectImageBaseChangeSourceDegreeIso (f := f) (g := g) i).inv ≫
+        Functor.RightDerived.degree.map
+          (Functor.RightDerived.Composition.BoundedBelow.Square.Exact.mapOfIso
+            (F := pushforward f) (G := exactPullback g)
+            (I := exactPullback g') (H := pushforward f')
+            (mateEquiv (pullbackPushforwardAdjunction f)
+              (pullbackPushforwardAdjunction f') (pullbackCartesianIso h_cart).hom).natTrans
+            (Functor.RightDerived.Composition.BoundedBelow.Square.Exact.sourceIso
+              (F := pushforward f) (G := exactPullback g))) (i : ℤ) ≫
+        (higherDirectImageBaseChangeTargetDegreeIso (g' := g') (f' := f') i).hom :=
+  sorry
 
 /-- The canonical higher-direct-image base-change morphism
 `g^* R^i f_* ℱ ⟶ R^i f'_* ((g')^* ℱ)` of sheaves of modules on `Y'_étale`. -/
@@ -245,6 +314,6 @@ theorem higherDirectImageBaseChangeHom_naturality (h_cart : IsPullback g' f' f g
         higherDirectImageBaseChangeHom h_cart 𝒢 i =
       higherDirectImageBaseChangeHom h_cart ℱ i ≫
         higherDirectImageMap f' ((pullback g').map α) i :=
-  sorry
+  (higherDirectImageBaseChangeNatTrans h_cart i).naturality α
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.FirstOrderThickening.Fiber
@@ -97,17 +91,21 @@ def pulledSourceMap :
 /-- After the identity inverse-image comparison, `pulledStructureMap f (sameSiteToposHom t)` is `pulledSourceMap ≫ pulledThickening`. -/
 theorem pulledBaseMap_eq_composite :
     pulledStructureMap f (sameSiteToposHom t) =
-      pulledSourceMap t f ≫ pulledThickening t f :=
-  sorry
+      pulledSourceMap t f ≫ pulledThickening t f := by
+  unfold pulledStructureMap pulledSourceMap pulledThickening
+  rw [← Functor.map_comp]
+  congr 1
 
 /-- Additive comparison of `f⁻¹J` with the kernel of `pulledThickening`. -/
 def inverseImageIdeal_additiveCompare :
     (SheafOfModules.toSheaf (inverseImageRing f OB)).obj (inverseImageIdeal f t) ⟶
       (SheafOfModules.toSheaf (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB))).obj
         (SheafOfModules.RingedSite.FirstOrderThickening.ideal (pulledThickening t f)) :=
-  KernelIdeal.additiveLift (pulledThickening t f) (inverseImageIdeal_toUnit f t) sorry ≫
+  KernelIdeal.additiveLift (pulledThickening t f) (inverseImageIdeal_toUnit f t)
+      (bottomRow f t).zero ≫
     ((pulled_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso inferInstance).inv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Module comparison `f⁻¹J ⟶ Ker(pulled t)`. -/
 def inverseImageIdealCompare :
     inverseImageIdeal f t ⟶
@@ -115,14 +113,51 @@ def inverseImageIdealCompare :
   val :=
     PresheafOfModules.homMk
       ((sheafToPresheaf JC AddCommGrpCat.{u}).map (inverseImageIdeal_additiveCompare t f))
-      (fun _ _ _ ↦ sorry)
+      (fun U r m ↦ by
+        let f₀ : ToposHom
+            (ofCommRingSheaf JC (f.toTopos.commRingInverseImage.obj OB))
+            (ofCommRingSheaf JD OB) :=
+          { toTopos := f.toTopos
+            structureMap := 𝟙 _ }
+        have hcomm : (𝟙 (inverseImageRing f OB')) ≫
+            ringSheafMap (pulledThickening t f) =
+              inverseImageRingMap f₀ t ≫ f₀.structureMap := by
+          change 𝟙 _ ≫ inverseImageRingMap f t = inverseImageRingMap f t ≫ 𝟙 _
+          simp
+        let g := kerMapOf f₀ t (pulledThickening t f) (𝟙 _) hcomm
+        have hmap : (SheafOfModules.toSheaf (inverseImageRing f OB)).map g =
+            inverseImageIdeal_additiveCompare t f := by
+          change kerMapAdditive f₀ t (pulledThickening t f) (𝟙 _) hcomm ≫
+            (SheafOfModules.restrictScalarsCompToSheaf f₀.structureMap).inv.app _ = _
+          simp only [SheafOfModules.restrictScalarsCompToSheaf, Iso.refl_inv,
+            NatTrans.id_app, Category.comp_id]
+          unfold kerMapAdditive
+          have hid : SheafOfModules.unitUnderlyingMap (𝟙 (inverseImageRing f OB')) =
+              𝟙 _ :=
+            (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map_id _
+          have hunit : inverseImageIdeal_toUnit f₀ t ≫
+              SheafOfModules.unitUnderlyingMap (𝟙 (inverseImageRing f₀ OB')) =
+                inverseImageIdeal_toUnit f t := by
+            change inverseImageIdeal_toUnit f t ≫
+              SheafOfModules.unitUnderlyingMap (𝟙 (inverseImageRing f OB')) = _
+            rw [hid, Category.comp_id]
+          simp only [hunit, Category.comp_id, inverseImageIdeal_additiveCompare]
+          exact Category.comp_id _
+        change (inverseImageIdeal_additiveCompare t f).hom.app U
+            (((inverseImageIdeal f t).val.obj U).isModule.smul r m) =
+          ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+            (pulledThickening t f)).val.obj U).isModule.smul r
+              ((inverseImageIdeal_additiveCompare t f).hom.app U m)
+        rw [← hmap]
+        exact (g.val.app U).hom.map_smul r m)
 
 /-- The additive inclusion of `f⁻¹J` is killed by the inverse-image ring map of `t`. -/
 theorem inverseImageIdeal_toUnit_comp_unitUnderlyingMap :
     inverseImageIdeal_toUnit f t ≫
       SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) = 0 :=
-  sorry
+  (bottomRow f t).zero
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The kernel-ideal inclusion of `pulledThickening`, after forgetting to the source ring, is
 killed by the inverse-image ring map of `t`. -/
 theorem pulled_ι_comp_unitUnderlyingMap :
@@ -131,8 +166,21 @@ theorem pulled_ι_comp_unitUnderlyingMap :
         (SheafOfModules.toSheaf
             (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
           (KernelIdeal.ι (pulledThickening t f))) ≫
-      SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) = 0 :=
-  sorry
+      SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) = 0 := by
+  rw [Category.assoc]
+  have h :
+      (SheafOfModules.toSheaf
+        (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
+          (KernelIdeal.ι (pulledThickening t f)) ≫
+        SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) = 0 := by
+    change (SheafOfModules.toSheaf
+      (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
+        (KernelIdeal.ι (pulledThickening t f)) ≫
+      (SheafOfModules.toSheaf
+        (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
+          (KernelIdeal.map (pulledThickening t f)) = 0
+    rw [← Functor.map_comp, KernelIdeal.ι_comp_map, Functor.map_zero]
+  rw [h, comp_zero]
 
 /-- Additive reverse comparison of `Ker(pulled t)` with the kernel of the inverse-image ring
 map of `t`. -/
@@ -170,10 +218,18 @@ def inverseImageIdeal_toKernelIso :
     (limit.isLimit
       (parallelPair (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) 0))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The forward map of `inverseImageIdeal_toKernelIso` is the canonical kernel lift. -/
 theorem inverseImageIdeal_toKernelIso_hom :
-    (inverseImageIdeal_toKernelIso t f).hom = inverseImageIdeal_toKernel t f :=
-  sorry
+    (inverseImageIdeal_toKernelIso t f).hom = inverseImageIdeal_toKernel t f := by
+  apply (cancel_mono (kernel.ι
+    (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)))).1
+  rw [inverseImageIdeal_toKernel, kernel.lift_ι]
+  exact IsLimit.conePointUniqueUpToIso_hom_comp
+      (ShortComplex.ShortExact.fIsKernel (bottomRow_shortExact f t))
+      (limit.isLimit
+        (parallelPair (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) 0))
+      WalkingParallelPair.zero
 
 /-- Reverse comparison of the kernel of the inverse-image ring map with `f⁻¹J`. -/
 def inverseImageIdeal_ofKernel :
@@ -181,6 +237,44 @@ def inverseImageIdeal_ofKernel :
       (SheafOfModules.toSheaf (inverseImageRing f OB)).obj (inverseImageIdeal f t) :=
   (inverseImageIdeal_toKernelIso t f).inv
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The two additive kernel comparisons are inverse before imposing module linearity. -/
+theorem inverseImageIdeal_additiveCompare_inverse :
+    inverseImageIdeal_additiveCompare t f ≫
+        (inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f) = 𝟙 _ ∧
+      (inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f) ≫
+        inverseImageIdeal_additiveCompare t f = 𝟙 _ := by
+  constructor
+  ·
+    apply (cancel_mono (inverseImageIdeal_toKernelIso t f).hom).1
+    simp only [Category.assoc, inverseImageIdeal_ofKernel, Iso.inv_hom_id,
+      Category.comp_id, Category.id_comp]
+    apply (cancel_mono (kernel.ι
+      (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)))).1
+    rw [inverseImageIdeal_toKernelIso_hom]
+    simp [inverseImageIdeal_additiveCompare, inverseImageIdeal_additiveCompare_inv,
+      inverseImageIdeal_toKernel, Category.assoc]
+    exact KernelIdeal.additiveLift_comp_ι _ _ _
+  ·
+    have hi : (inverseImageIdeal_toKernelIso t f).inv ≫ inverseImageIdeal_toUnit f t =
+        kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) := by
+      calc
+        _ = (inverseImageIdeal_toKernelIso t f).inv ≫
+            ((inverseImageIdeal_toKernelIso t f).hom ≫
+              kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t))) := by
+          rw [inverseImageIdeal_toKernelIso_hom, inverseImageIdeal_toKernel, kernel.lift_ι]
+        _ = _ := by simp
+    apply (cancel_mono
+      (((pulled_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
+          inferInstance).hom ≫
+        (SheafOfModules.toSheaf
+          (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
+          (KernelIdeal.ι (pulledThickening t f)))).1
+    simp [inverseImageIdeal_additiveCompare, inverseImageIdeal_additiveCompare_inv,
+      inverseImageIdeal_ofKernel, Category.assoc, KernelIdeal.additiveLift_comp_ι]
+    erw [hi, kernel.lift_ι]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Module reverse comparison `Ker(pulled t) ⟶ f⁻¹J`. -/
 def inverseImageIdealCompare_inv :
     SheafOfModules.RingedSite.FirstOrderThickening.ideal (pulledThickening t f) ⟶
@@ -189,16 +283,78 @@ def inverseImageIdealCompare_inv :
     PresheafOfModules.homMk
       ((sheafToPresheaf JC AddCommGrpCat.{u}).map
         (inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f))
-      (fun _ _ _ ↦ sorry)
+      (fun U r m ↦ by
+        let e₀ :
+            (SheafOfModules.toSheaf (inverseImageRing f OB)).obj (inverseImageIdeal f t) ≅
+              (SheafOfModules.toSheaf
+                (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB))).obj
+                  (SheafOfModules.RingedSite.FirstOrderThickening.ideal
+                    (pulledThickening t f)) :=
+          { hom := inverseImageIdeal_additiveCompare t f
+            inv := inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f
+            hom_inv_id := (inverseImageIdeal_additiveCompare_inverse t f).1
+            inv_hom_id := (inverseImageIdeal_additiveCompare_inverse t f).2 }
+        let e := ((sheafToPresheaf JC AddCommGrpCat.{u}).mapIso e₀).app U
+        have hinv (x) : e.hom (e.inv x) = x :=
+          congrArg (fun k ↦ k.hom.app U x) e₀.inv_hom_id
+        apply (ConcreteCategory.bijective_of_isIso e.hom).1
+        change e.hom (e.inv
+            (((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+              (pulledThickening t f)).val.obj U).isModule.smul r m)) =
+          e.hom (((inverseImageIdeal f t).val.obj U).isModule.smul r (e.inv m))
+        rw [hinv]
+        change ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+            (pulledThickening t f)).val.obj U).isModule.smul r m =
+          (inverseImageIdealCompare t f).val.app U
+            (((inverseImageIdeal f t).val.obj U).isModule.smul r (e.inv m))
+        calc
+          _ = ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+              (pulledThickening t f)).val.obj U).isModule.smul r (e.hom (e.inv m)) := by
+            rw [hinv]
+          _ = _ := ((inverseImageIdealCompare t f).val.app U).hom.map_smul r (e.inv m) |>.symm)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Identification of `f⁻¹J` with the kernel module of `pulledThickening`. -/
 def inverseImageIdealIso :
     inverseImageIdeal f t ≅
       SheafOfModules.RingedSite.FirstOrderThickening.ideal (pulledThickening t f) where
   hom := inverseImageIdealCompare t f
   inv := inverseImageIdealCompare_inv t f
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply (SheafOfModules.toSheaf (inverseImageRing f OB)).map_injective
+    change inverseImageIdeal_additiveCompare t f ≫
+      (inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f) = 𝟙 _
+    apply (cancel_mono (inverseImageIdeal_toKernelIso t f).hom).1
+    simp only [Category.assoc, inverseImageIdeal_ofKernel, Iso.inv_hom_id,
+      Category.comp_id, Category.id_comp]
+    apply (cancel_mono (kernel.ι
+      (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)))).1
+    rw [inverseImageIdeal_toKernelIso_hom]
+    simp [inverseImageIdeal_additiveCompare, inverseImageIdeal_additiveCompare_inv,
+      inverseImageIdeal_toKernel, Category.assoc]
+    exact KernelIdeal.additiveLift_comp_ι _ _ _
+  inv_hom_id := by
+    have hi : (inverseImageIdeal_toKernelIso t f).inv ≫ inverseImageIdeal_toUnit f t =
+        kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) := by
+      calc
+        _ = (inverseImageIdeal_toKernelIso t f).inv ≫
+            ((inverseImageIdeal_toKernelIso t f).hom ≫
+              kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t))) := by
+          rw [inverseImageIdeal_toKernelIso_hom, inverseImageIdeal_toKernel, kernel.lift_ι]
+        _ = _ := by simp
+    apply (SheafOfModules.toSheaf
+      (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB))).map_injective
+    change (inverseImageIdeal_additiveCompare_inv t f ≫ inverseImageIdeal_ofKernel t f) ≫
+      inverseImageIdeal_additiveCompare t f = 𝟙 _
+    apply (cancel_mono
+      (((pulled_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
+          inferInstance).hom ≫
+        (SheafOfModules.toSheaf
+          (ringSheaf JC (f.toTopos.commRingInverseImage.obj OB'))).map
+          (KernelIdeal.ι (pulledThickening t f)))).1
+    simp [inverseImageIdeal_additiveCompare, inverseImageIdeal_additiveCompare_inv,
+      inverseImageIdeal_ofKernel, Category.assoc, KernelIdeal.additiveLift_comp_ι]
+    erw [hi, kernel.lift_ι]
 
 /-- Restriction of scalars along `f.structureMap` agrees with restriction along
 `commRingStructureMap f`. -/
@@ -228,8 +384,22 @@ def coeffSameSite :
 
 /-- Inverse image along `f` of the identity thickening of `t` remains first-order. -/
 instance pulledBaseMap_isFirstOrderThickening :
-    IsFirstOrderThickening (pulledStructureMap f (sameSiteToposHom t)) :=
-  sorry
+    IsFirstOrderThickening (pulledStructureMap f (sameSiteToposHom t)) := by
+  rw [pulledBaseMap_eq_composite]
+  let e := f.toTopos.commRingInverseImage.mapIso (thickeningSourceIso t)
+  change IsFirstOrderThickening (e.hom ≫ pulledThickening t f)
+  refine { isLocallySurjective := inferInstance, isSquareZero := ?_ }
+  intro U
+  rw [pow_two]
+  refine le_antisymm (Ideal.mul_le.mpr ?_) bot_le
+  intro x hx y hy
+  have hx' : e.hom.hom.app U x ∈ KernelIdeal.sectionIdeal (pulledThickening t f) U := hx
+  have hy' : e.hom.hom.app U y ∈ KernelIdeal.sectionIdeal (pulledThickening t f) U := hy
+  have hxy := Ideal.mul_mem_mul hx' hy'
+  rw [← pow_two, (pulled_isFirstOrderThickening t f).isSquareZero U] at hxy
+  apply (ConcreteCategory.bijective_of_isIso (e.hom.hom.app U)).1
+  change (e.hom.hom.app U).hom (x * y) = (e.hom.hom.app U).hom 0
+  simpa only [Ideal.mem_bot, map_mul, map_zero] using hxy
 
 /-- Additive inclusion of `f⁻¹J` into the unit of the source of `pulledStructureMap f (sameSiteToposHom t)`. -/
 private def inverseImageIdeal_toUnitBase :
@@ -246,12 +416,26 @@ private def inverseImageIdeal_toUnitBase :
     SheafOfModules.unitUnderlyingMap
       (ringSheafMap (f.toTopos.commRingInverseImage.map (thickeningSourceIso t).inv))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inclusion of `f⁻¹J` is killed by `pulledStructureMap f (sameSiteToposHom t)`. -/
 private theorem inverseImageIdeal_toUnitBase_comp :
     inverseImageIdeal_toUnitBase t f ≫
       SheafOfModules.unitUnderlyingMap
-        (ringSheafMap (pulledStructureMap f (sameSiteToposHom t))) = 0 :=
-  sorry
+        (ringSheafMap (pulledStructureMap f (sameSiteToposHom t))) = 0 := by
+  have h :
+      f.toTopos.commRingInverseImage.map (thickeningSourceIso t).inv ≫
+        pulledStructureMap f (sameSiteToposHom t) = pulledThickening t f := by
+    rw [pulledBaseMap_eq_composite]
+    simp [pulledSourceMap, ← Functor.map_comp]
+  change (inverseImageIdeal_toUnit f t ≫
+    (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map
+      ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).map
+        (f.toTopos.commRingInverseImage.map (thickeningSourceIso t).inv))) ≫
+    (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map
+      ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).map
+        (pulledStructureMap f (sameSiteToposHom t))) = 0
+  rw [Category.assoc, ← Functor.map_comp, ← Functor.map_comp, h]
+  exact inverseImageIdeal_toUnit_comp_unitUnderlyingMap t f
 
 /-- Additive comparison of `f⁻¹J` with the kernel of `pulledStructureMap f (sameSiteToposHom t)`. -/
 private def inverseImageIdeal_additiveCompareBase :
@@ -265,6 +449,7 @@ private def inverseImageIdeal_additiveCompareBase :
     ((pulledBaseMap_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
       inferInstance).inv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Module comparison `f⁻¹J ⟶ Ker(pulledBaseMap)`. -/
 private def inverseImageIdealCompareBase :
     inverseImageIdeal f t ⟶
@@ -274,13 +459,50 @@ private def inverseImageIdealCompareBase :
     PresheafOfModules.homMk
       ((sheafToPresheaf JC AddCommGrpCat.{u}).map
         (inverseImageIdeal_additiveCompareBase t f))
-      (fun _ _ _ ↦ sorry)
+      (fun U r m ↦ by
+        let φ : SheafOfModules.RingedSite.FirstOrderThickening.Hom
+            (pulledStructureMap f (sameSiteToposHom t)) (pulledThickening t f) :=
+          { hom := f.toTopos.commRingInverseImage.map (thickeningSourceIso t).inv
+            comm := by
+              rw [pulledBaseMap_eq_composite]
+              simp [pulledSourceMap, ← Functor.map_comp] }
+        have h : inverseImageIdeal_additiveCompareBase t f =
+            (SheafOfModules.toSheaf (inverseImageRing f OB)).map
+              (inverseImageIdealCompare t f ≫ φ.idealMap) := by
+          apply (cancel_mono
+            (((pulledBaseMap_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
+                inferInstance).hom ≫
+              (SheafOfModules.toSheaf
+                (ringSheaf JC
+                  (f.toTopos.commRingInverseImage.obj
+                    ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
+                (KernelIdeal.ι (pulledStructureMap f (sameSiteToposHom t))))).1
+          change inverseImageIdeal_additiveCompareBase t f ≫ _ =
+            (inverseImageIdeal_additiveCompare t f ≫ φ.idealMap_toSheaf) ≫ _
+          simp only [inverseImageIdeal_additiveCompareBase, inverseImageIdeal_additiveCompare,
+            SheafOfModules.RingedSite.FirstOrderThickening.Hom.idealMap_toSheaf,
+            Category.assoc, Iso.inv_hom_id_assoc, KernelIdeal.additiveLift_comp_ι,
+            KernelIdeal.additiveLift_comp_ι_assoc, inverseImageIdeal_toUnitBase, φ]
+        change (inverseImageIdeal_additiveCompareBase t f).hom.app U
+            (((inverseImageIdeal f t).val.obj U).isModule.smul r m) =
+          ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+            (pulledStructureMap f (sameSiteToposHom t))).val.obj U).isModule.smul r
+              ((inverseImageIdeal_additiveCompareBase t f).hom.app U m)
+        rw [h]
+        exact ((inverseImageIdealCompare t f ≫ φ.idealMap).val.app U).hom.map_smul r m)
 
 /-- The additive inclusion of `f⁻¹J` into the source of `pulledStructureMap f (sameSiteToposHom t)` is a monomorphism. -/
 private instance inverseImageIdeal_toUnitBase_mono :
-    Mono (inverseImageIdeal_toUnitBase t f) :=
-  sorry
+    Mono (inverseImageIdeal_toUnitBase t f) := by
+  letI : Mono (inverseImageIdeal_toUnit f t) := inverseImageIdeal_toUnit_mono t f
+  unfold inverseImageIdeal_toUnitBase SheafOfModules.unitUnderlyingMap
+  change Mono (inverseImageIdeal_toUnit f t ≫
+    ((sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).mapIso
+      ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).mapIso
+        (f.toTopos.commRingInverseImage.mapIso (thickeningSourceIso t)).symm)).hom)
+  infer_instance
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The kernel-ideal inclusion of `pulledStructureMap f (sameSiteToposHom t)` vanishes on the cokernel of
 `inverseImageIdeal_toUnitBase`. -/
 private theorem inverseImageIdeal_ι_comp_toUnitBase_coker :
@@ -289,8 +511,62 @@ private theorem inverseImageIdeal_ι_comp_toUnitBase_coker :
           (f.toTopos.commRingInverseImage.obj
             ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
       (KernelIdeal.ι (pulledStructureMap f (sameSiteToposHom t)))) ≫
-      cokernel.π (inverseImageIdeal_toUnitBase t f) = 0 :=
-  sorry
+      cokernel.π (inverseImageIdeal_toUnitBase t f) = 0 := by
+  let e := (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).mapIso
+    ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).mapIso
+      (f.toTopos.commRingInverseImage.mapIso (thickeningSourceIso t)))
+  let j := (SheafOfModules.toSheaf
+    (ringSheaf JC
+      (f.toTopos.commRingInverseImage.obj
+        ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
+      (KernelIdeal.ι (pulledStructureMap f (sameSiteToposHom t)))
+  have hb : inverseImageIdeal_toUnitBase t f ≫ e.hom = inverseImageIdeal_toUnit f t := by
+    change (inverseImageIdeal_toUnit f t ≫ e.inv) ≫ e.hom = inverseImageIdeal_toUnit f t
+    simp
+  have he : e.hom ≫ SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) =
+      SheafOfModules.unitUnderlyingMap
+        (ringSheafMap (pulledStructureMap f (sameSiteToposHom t))) := by
+    change (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map
+        ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).map
+          (pulledSourceMap t f)) ≫
+      (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map
+        ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).map
+          (pulledThickening t f)) =
+      (sheafCompose JC (forget₂ RingCat.{u} AddCommGrpCat.{u})).map
+        ((sheafCompose JC (forget₂ CommRingCat.{u} RingCat.{u})).map
+          (pulledStructureMap f (sameSiteToposHom t)))
+    rw [← Functor.map_comp, ← Functor.map_comp, ← pulledBaseMap_eq_composite]
+  have hj : (j ≫ e.hom) ≫
+      SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t) = 0 := by
+    rw [Category.assoc, he]
+    change (SheafOfModules.toSheaf
+      (ringSheaf JC
+        (f.toTopos.commRingInverseImage.obj
+          ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
+        (KernelIdeal.ι (pulledStructureMap f (sameSiteToposHom t))) ≫
+      (SheafOfModules.toSheaf
+        (ringSheaf JC
+          (f.toTopos.commRingInverseImage.obj
+            ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
+        (KernelIdeal.map (pulledStructureMap f (sameSiteToposHom t))) = 0
+    rw [← Functor.map_comp, KernelIdeal.ι_comp_map, Functor.map_zero]
+  have hi : (inverseImageIdeal_toKernelIso t f).inv ≫ inverseImageIdeal_toUnit f t =
+      kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t)) := by
+    calc
+      _ = (inverseImageIdeal_toKernelIso t f).inv ≫
+          ((inverseImageIdeal_toKernelIso t f).hom ≫
+            kernel.ι (SheafOfModules.unitUnderlyingMap (inverseImageRingMap f t))) := by
+        rw [inverseImageIdeal_toKernelIso_hom, inverseImageIdeal_toKernel, kernel.lift_ι]
+      _ = _ := by simp
+  let k := kernel.lift _ (j ≫ e.hom) hj ≫ (inverseImageIdeal_toKernelIso t f).inv
+  have hk : k ≫ inverseImageIdeal_toUnitBase t f = j := by
+    apply (cancel_mono e.hom).1
+    simp only [Category.assoc]
+    erw [hb]
+    simp [k, Category.assoc]
+    erw [hi, kernel.lift_ι]
+  change j ≫ cokernel.π (inverseImageIdeal_toUnitBase t f) = 0
+  rw [← hk, Category.assoc, cokernel.condition, comp_zero]
 
 /-- Reverse of `KernelIdeal.additiveLift` for `pulledStructureMap f (sameSiteToposHom t)`: the unique factorization of
 the kernel-ideal inclusion through `inverseImageIdeal_toUnitBase`. -/
@@ -321,14 +597,29 @@ private def inverseImageIdeal_additiveCompareBaseIso :
     ((pulledBaseMap_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
         inferInstance).hom ≫
       inverseImageIdeal_additiveLiftBase_inv t f
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply (cancel_mono (inverseImageIdeal_toUnitBase t f)).1
+    simp only [inverseImageIdeal_additiveCompareBase, Category.assoc,
+      Iso.inv_hom_id_assoc, inverseImageIdeal_additiveLiftBase_inv,
+      Abelian.monoLift_comp, KernelIdeal.additiveLift_comp_ι, Category.id_comp]
+  inv_hom_id := by
+    apply (cancel_mono
+      (((pulledBaseMap_isFirstOrderThickening t f).isSquareZero.targetModuleForgetIso
+          inferInstance).hom ≫
+        (SheafOfModules.toSheaf
+          (ringSheaf JC
+            (f.toTopos.commRingInverseImage.obj
+              ((sameSiteToposHom t).toTopos.commRingInverseImage.obj OB')))).map
+          (KernelIdeal.ι (pulledStructureMap f (sameSiteToposHom t))))).1
+    simp only [inverseImageIdeal_additiveCompareBase, Category.assoc,
+      Iso.inv_hom_id_assoc, inverseImageIdeal_additiveLiftBase_inv,
+      Abelian.monoLift_comp, KernelIdeal.additiveLift_comp_ι, Category.id_comp]
 
 /-- The forward map of `inverseImageIdeal_additiveCompareBaseIso` is the additive comparison. -/
 private theorem inverseImageIdeal_additiveCompareBaseIso_hom :
     (inverseImageIdeal_additiveCompareBaseIso t f).hom =
       inverseImageIdeal_additiveCompareBase t f :=
-  sorry
+  rfl
 
 /-- Additive reverse comparison of `Ker(pulledBaseMap)` with `f⁻¹J`. -/
 private def inverseImageIdeal_additiveCompareBase_inv :
@@ -339,6 +630,7 @@ private def inverseImageIdeal_additiveCompareBase_inv :
       (SheafOfModules.toSheaf (inverseImageRing f OB)).obj (inverseImageIdeal f t) :=
   (inverseImageIdeal_additiveCompareBaseIso t f).inv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Module reverse comparison `Ker(pulledBaseMap) ⟶ f⁻¹J`. -/
 private def inverseImageIdealCompareBase_inv :
     SheafOfModules.RingedSite.FirstOrderThickening.ideal
@@ -348,7 +640,27 @@ private def inverseImageIdealCompareBase_inv :
     PresheafOfModules.homMk
       ((sheafToPresheaf JC AddCommGrpCat.{u}).map
         (inverseImageIdeal_additiveCompareBase_inv t f))
-      (fun _ _ _ ↦ sorry)
+      (fun U r m ↦ by
+        let e := ((sheafToPresheaf JC AddCommGrpCat.{u}).mapIso
+          (inverseImageIdeal_additiveCompareBaseIso t f)).app U
+        have hinv (x) : e.hom (e.inv x) = x :=
+          congrArg (fun k ↦ k.hom.app U x)
+            (inverseImageIdeal_additiveCompareBaseIso t f).inv_hom_id
+        apply (ConcreteCategory.bijective_of_isIso e.hom).1
+        change e.hom (e.inv
+            (((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+              (pulledStructureMap f (sameSiteToposHom t))).val.obj U).isModule.smul r m)) =
+          e.hom (((inverseImageIdeal f t).val.obj U).isModule.smul r (e.inv m))
+        rw [hinv]
+        change ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+            (pulledStructureMap f (sameSiteToposHom t))).val.obj U).isModule.smul r m =
+          (inverseImageIdealCompareBase t f).val.app U
+            (((inverseImageIdeal f t).val.obj U).isModule.smul r (e.inv m))
+        calc
+          _ = ((SheafOfModules.RingedSite.FirstOrderThickening.ideal
+              (pulledStructureMap f (sameSiteToposHom t))).val.obj U).isModule.smul r (e.hom (e.inv m)) := by
+            rw [hinv]
+          _ = _ := ((inverseImageIdealCompareBase t f).val.app U).hom.map_smul r (e.inv m) |>.symm)
 
 /-- The coefficient map of `pulledStructureMap f (sameSiteToposHom t)`, as a map out of `Ker(pulledBaseMap)`. -/
 @[no_expose] def coeffPulledBase :
@@ -417,7 +729,7 @@ theorem xiPrime_spec :
           (selfExtensionClass (pulledStructureMap f (sameSiteToposHom t))
             (pulledBaseMap_isFirstOrderThickening t f).isSquareZero))
         (add_zero (1 : ℤ)) :=
-  sorry
+  rfl
 
 /-- The canonical Ext² existence obstruction of the two-site first-order deformation equation. -/
 def existenceObstruction :
@@ -433,7 +745,7 @@ theorem existenceObstruction_spec :
         (RingedSite.ToposHom.connectingMap f (sameSiteToposHom t))
         (ShiftedHom.comp (ShiftedHom.mk₀ (0 : ℤ) rfl (toPullbackNaive t f))
           (xiPrimeNaive t f G c) (add_zero (1 : ℤ))) rfl :=
-  sorry
+  rfl
 
 /-- The cotangent obstruction vanishes exactly when a compatible first-order deformation exists. -/
 theorem existenceObstruction_eq_zero_iff :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
@@ -53,7 +47,7 @@ def specOver {d : ℕ} [NeZero d] {U : Over specZ} (f : U.left ⟶ baseScheme d)
 /-- The structure morphism of `specOver f` is the pullback of the universal projection. -/
 def specπ {d : ℕ} [NeZero d] {U : Over specZ} (f : U.left ⟶ baseScheme d) :
     specOver f ⟶ U :=
-  Over.homMk (pullback.snd (projection d) f) sorry
+  Over.homMk (pullback.snd (projection d) f) rfl
 
 /-- The underlying scheme morphism of `specπ f` is the second pullback projection. -/
 theorem specπ_left {d : ℕ} [NeZero d] {U : Over specZ} (f : U.left ⟶ baseScheme d) :
@@ -101,8 +95,23 @@ def familyHomCoeff (T : Scheme.{u}) (d : ℕ) [NeZero d] :
           (ULift.{u}
             (UniversalFiniteFreeAlgebra.UniversalAlgebra ⟨d, Nat.pos_of_neZero d⟩)))).symm
       (CommRingCat.ofHom (ψ.comp ULift.ringEquiv.toRingHom))
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro f
+    apply (Scheme.homToSpecGlobalSectionsEquiv T
+      (CommRingCat.of (ULift.{u}
+        (UniversalFiniteFreeAlgebra.UniversalAlgebra ⟨d, Nat.pos_of_neZero d⟩)))).injective
+    rw [Equiv.apply_symm_apply]
+    ext x
+    simp
+  right_inv := by
+    intro ψ
+    ext x
+    have h := congrArg (fun k => k.hom (ULift.up x))
+      ((Scheme.homToSpecGlobalSectionsEquiv T
+        (CommRingCat.of (ULift.{u}
+          (UniversalFiniteFreeAlgebra.UniversalAlgebra ⟨d, Nat.pos_of_neZero d⟩)))).apply_symm_apply
+        (CommRingCat.ofHom (ψ.comp ULift.ringEquiv.toRingHom)))
+    simpa using h
 
 /-- The forward map of `familyHomCoeff` composes global sections with the universe-lift
 equivalence. -/
@@ -244,8 +253,38 @@ def ringHomApplyLin {T : Scheme.{u}} {d : ℕ} [NeZero d]
   toFun x := ∑ i : Fin d, conjugateCoeff g ψ (x i) * g.val.val (fun j ↦ ψ (Pi.single j 1)) i
   map_one' := sorry
   map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [show (0 : UniversalFiniteFreeAlgebra.UniversalAlgebra
+      ⟨d, Nat.pos_of_neZero d⟩) i = 0 by rfl]
+    rw [map_zero, zero_mul]
+  map_add' := by
+    intro x y
+    change (∑ i : Fin d,
+      conjugateCoeff g ψ ((x + y) i) *
+        g.val.val (fun j ↦ ψ (Pi.single j 1)) i) =
+      (∑ i : Fin d, conjugateCoeff g ψ (x i) *
+        g.val.val (fun j ↦ ψ (Pi.single j 1)) i) +
+      (∑ i : Fin d, conjugateCoeff g ψ (y i) *
+        g.val.val (fun j ↦ ψ (Pi.single j 1)) i)
+    calc
+      (∑ i : Fin d, conjugateCoeff g ψ ((x + y) i) *
+          g.val.val (fun j ↦ ψ (Pi.single j 1)) i) =
+          ∑ i : Fin d, (conjugateCoeff g ψ (x i) +
+            conjugateCoeff g ψ (y i)) *
+              g.val.val (fun j ↦ ψ (Pi.single j 1)) i := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [show (x + y) i = x i + y i by rfl, map_add]
+      _ = ∑ i : Fin d, (conjugateCoeff g ψ (x i) *
+          g.val.val (fun j ↦ ψ (Pi.single j 1)) i +
+          conjugateCoeff g ψ (y i) *
+            g.val.val (fun j ↦ ψ (Pi.single j 1)) i) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [add_mul]
+      _ = _ := Finset.sum_add_distrib
 
 /-- `ringHomApplyLin g ψ` evaluates the conjugate coefficients on the transformed basis. -/
 theorem ringHomApplyLin_apply {T : Scheme.{u}} {d : ℕ} [NeZero d]
@@ -351,7 +390,7 @@ theorem specPreFunctor_obj (d : ℕ) [NeZero d]
 /-- `specPreFunctor` lies over `(Sch/specZ)_fppf`. -/
 theorem specPreFunctor_w (d : ℕ) [NeZero d] :
     specPreFunctor d ⋙ p identityBase d = (SmallQuotient.preQuotient (actionGroupoidSpace d)).p :=
-  sorry
+  rfl
 
 /-- The cartesian 1-morphism `Spec : [X/_p G] ⟶ H_d` over `(Sch/specZ)_fppf`. -/
 def specPre (d : ℕ) [NeZero d] :
@@ -362,7 +401,7 @@ def specPre (d : ℕ) [NeZero d] :
 /-- The underlying functor of `specPre` is `specPreFunctor`. -/
 theorem specPre_toFunctor (d : ℕ) [NeZero d] :
     (specPre d).toFunctor = specPreFunctor d :=
-  sorry
+  rfl
 
 /-- The selected stackification lift of `Spec` through `[X/_p G] ⟶ [X/G]`. -/
 def homLift (d : ℕ) [NeZero d] :=

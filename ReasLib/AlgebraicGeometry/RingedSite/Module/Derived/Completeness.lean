@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LocalizationAway
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LocalizationAway.Ideal
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Ideal
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Definition
 
@@ -33,7 +27,7 @@ def IsDerivedCompleteWithRespectTo
     (I : Subobject (unitModule J O)) : Prop :=
   ∀ (U : C) (f : O.obj.obj (op U)),
     f ∈ sections I (op U) →
-      ∃ T, HomotopyLimit.IsOf (localizationAwayTower K U f) T ∧ IsZero T
+      LocalizationAway.IsVanishingAt K (op U) f
 
 /-- Every homotopy-limit representative of a local multiplication tower is zero for a derived
 complete object. -/
@@ -42,7 +36,16 @@ theorem IsDerivedCompleteWithRespectTo.isZero
     {I : Subobject (unitModule J O)} (hK : IsDerivedCompleteWithRespectTo K I)
     (U : C) (f : O.obj.obj (op U)) (hf : f ∈ sections I (op U))
     {T : ModuleDerived.{z} ((RingedSite.ofCommRingSheaf J O).localization U)}
-    (hT : HomotopyLimit.IsOf (localizationAwayTower K U f) T) : IsZero T := sorry
+    (hT : HomotopyLimit.IsOf (localizationAwayTower K U f) T) : IsZero T :=
+  LocalizationAway.IsVanishingAt.isZero (hK U f hf) hT
+
+/-- The ideal of 0998 consists precisely of the sections with respect to which `K` is
+complete in the sense of 0999. No change of derived category or tower is needed. -/
+theorem isDerivedCompleteWithRespectTo_ideal
+    (K : ModuleDerived.{z} (RingedSite.ofCommRingSheaf J O)) :
+    IsDerivedCompleteWithRespectTo K (LocalizationAway.ideal K) := by
+  intro U f hf
+  exact (LocalizationAway.mem_ideal_iff K (op U) f).mp hf
 
 /-- The object property selecting derived modules complete with respect to `I`. -/
 abbrev derivedCompleteObjectProperty (I : Subobject (unitModule J O)) :

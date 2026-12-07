@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Grothendieck.Cartesian
@@ -34,6 +28,7 @@ variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]
 variable (O : Sheaf (topology F J) RingCat.{w})
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
@@ -245,7 +240,14 @@ theorem isCartesian_iff
     (M : SheafOfModules.{w} (fiberTotalRingedSite F J O).structureSheaf) :
     IsCartesian F J O M ↔
       ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (moduleTransition F J O φ M) :=
-  ⟨fun h ↦ h.isIso_transition, fun h ↦ ⟨h⟩⟩
+  by
+    constructor
+    · intro h m n φ
+      exact h.isIso_transition φ
+    · intro h
+      refine { isIso_transition := ?_ }
+      intro m n φ
+      exact h φ
 
 /-- An `O`-module whose every simplex-operator comparison is an isomorphism is cartesian. -/
 instance instIsCartesian_of_isIso
@@ -297,7 +299,14 @@ theorem isCartesian_iff (K : Hom.ModuleDerived.{w} (fiberTotalRingedSite F J O))
     IsCartesian F J O K ↔
       ∀ {m n : SimplexCategory} (φ : m ⟶ n),
         IsIso (moduleDerivedTransition F J O φ K) :=
-  ⟨fun h ↦ h.isIso_transition, fun h ↦ ⟨h⟩⟩
+  by
+    constructor
+    · intro h m n φ
+      exact h.isIso_transition φ
+    · intro h
+      refine { isIso_transition := ?_ }
+      intro m n φ
+      exact h φ
 
 /-- An object of `D(O)` whose every derived simplex-operator comparison is an isomorphism is
 cartesian. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical
@@ -36,7 +30,12 @@ variable {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
 
 /-- For a scheme-valued classical Weil cohomology theory, a Künneth decomposition
 of the diagonal cycle class pairs each basis element with its complementary
-bidegree component by the signed Kronecker delta. -/
+bidegree component by the signed Kronecker delta (Stacks, Tag 0FHH).
+
+The finitely supported family `β` records the dimensions in all integer degrees;
+`β.support` is the cohomological support, since `e i` is a basis in every degree.
+No vanishing outside `[0, 2 * d]` is assumed. The sign `(-1) ^ i.natAbs`
+is the parity sign for integer degrees, including negative degrees. -/
 theorem integral_basis_mul_diagonalComponent
     (T : SchemeClassicalTheory k F TateLine V dimension product fst snd point
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
@@ -44,15 +43,15 @@ theorem integral_basis_mul_diagonalComponent
     (diagonal : X ⟶ product X X)
     (diagonal_fst : diagonal ≫ fst X X = 𝟙 X)
     (diagonal_snd : diagonal ≫ snd X X = 𝟙 X)
-    (β : Fin (2 * d + 1) → ℕ)
-    (e : ∀ i, Module.Basis (Fin (β i)) F (Hgrade X ((i : ℤ))))
-    (e' : ∀ i, Fin (β i) → Hgrade X (2 * (d : ℤ) - (i : ℤ)))
+    (β : ℤ →₀ ℕ)
+    (e : ∀ i, Module.Basis (Fin (β i)) F (Hgrade X i))
+    (e' : ∀ i, Fin (β i) → Hgrade X (2 * (d : ℤ) - i))
     (decomposition : T.kunnethMap X X
-      (∑ i, ∑ j, (e i j : H X) ⊗ₜ[F] (e' i j : H X)) =
+      (∑ i ∈ β.support, ∑ j, (e i j : H X) ⊗ₜ[F] (e' i j : H X)) =
         T.cycleClass (product X X)
           (cyclePushforward diagonal (1 : CHgrade X 0))) :
-    ∀ (i) (j j' : Fin (β i)),
+    ∀ (i : ℤ) (j j' : Fin (β i)),
       T.integral hX ((e i j : H X) * (e' i j' : H X)) =
-        if j = j' then (-1 : F) ^ (i : ℕ) else 0 := sorry
+        if j = j' then (-1 : F) ^ i.natAbs else 0 := sorry
 
 end WeilCohomology.SchemeClassicalTheory

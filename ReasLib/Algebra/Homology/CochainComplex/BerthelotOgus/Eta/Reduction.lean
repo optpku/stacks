@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BerthelotOgus.Eta
+public import Mathlib.Algebra.Category.ModuleCat.Images
 public import ReasLib.Algebra.Homology.HomologicalComplex.CanonicalRows
 public import ReasLib.Algebra.Homology.HomologicalComplex.ModIdeal
 public import ReasLib.RingTheory.Ideal.Principal
@@ -57,12 +52,16 @@ def map (f : A) {K L : CochainComplex (ModuleCat.{v} A) ℕ} (phi : K ⟶ L) :
 /-- Reduction of eta sends identity morphisms to identity morphisms. -/
 @[simp]
 theorem map_id (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) :
-    map f (𝟙 K) = 𝟙 (complex f K) := sorry
+    map f (𝟙 K) = 𝟙 (complex f K) := by
+  simp only [map, Nat.map_id, HomologicalComplex.ModIdeal.map_id]
+  rfl
 
 /-- Reduction of eta preserves composition of cochain maps. -/
 @[simp]
 theorem map_comp (f : A) {K L M : CochainComplex (ModuleCat.{v} A) ℕ}
-    (phi : K ⟶ L) (psi : L ⟶ M) : map f (phi ≫ psi) = map f phi ≫ map f psi := sorry
+    (phi : K ⟶ L) (psi : L ⟶ M) : map f (phi ≫ psi) = map f phi ≫ map f psi := by
+  simp only [map, Nat.map_comp, HomologicalComplex.ModIdeal.map_comp]
+  rfl
 
 /-- The functor sending `K` to the reduction of `eta f K` modulo `(f)`. -/
 def functor (f : A) :
@@ -82,26 +81,35 @@ noncomputable def divide
 /-- Multiplying a divided representative by `f ^ n` recovers the eta-term element. -/
 theorem divide_spec
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ) (x : term f K n) :
-    (f ^ n) • divide f K n x = x := sorry
+    (f ^ n) • divide f K n x = x := by
+  exact Classical.choose_spec (LinearMap.mem_range.mp x.2.1)
 
 /-- Under termwise torsion-freeness, `divide` is the unique representative with the required
 `f ^ n` multiple. -/
 theorem divide_unique
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) (x : term f K n) (y : K.X n)
-    (hy : (f ^ n) • y = x) : divide f K n x = y := sorry
+    (hy : (f ^ n) • y = x) : divide f K n x = y := by
+  apply (hK n).pow n
+  exact (divide_spec f K n x).trans hy.symm
 
 /-- Division of eta-term representatives preserves addition. -/
 theorem divide_add
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) (x y : term f K n) :
-    divide f K n (x + y) = divide f K n x + divide f K n y := sorry
+    divide f K n (x + y) = divide f K n x + divide f K n y := by
+  apply divide_unique f K n hK
+  rw [smul_add, divide_spec, divide_spec]
+  rfl
 
 /-- Division of eta-term representatives preserves scalar multiplication. -/
 theorem divide_smul
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) (a : A) (x : term f K n) :
-    divide f K n (a • x) = a • divide f K n x := sorry
+    divide f K n (a • x) = a • divide f K n x := by
+  apply divide_unique f K n hK
+  rw [smul_comm (f ^ n) a, divide_spec]
+  rfl
 
 /-- Division by the visible factor `f ^ n`, packaged as an `A`-linear map. -/
 noncomputable def divideLinear
@@ -115,7 +123,7 @@ noncomputable def divideLinear
 theorem divideLinear_apply
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) (x : term f K n) :
-    divideLinear f K n hK x = divide f K n x := sorry
+    divideLinear f K n hK x = divide f K n x := rfl
 
 /-- The quotient-ring-linear map obtained by dividing eta representatives before reducing
 modulo `(f)`. -/
@@ -130,7 +138,8 @@ theorem quotientLinear_mk
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) (x : term f K n) :
     quotientLinear f K n hK (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (divideLinear f K n hK x) := sorry
+      Submodule.Quotient.mk (divideLinear f K n hK x) := by
+  exact LinearMap.IdealQuotient.map_mk (divideLinear f K n hK) (principalIdeal f) x
 
 /-- The divided reduction map regarded as a morphism of quotient-ring modules. -/
 noncomputable def quotientHom
@@ -143,7 +152,30 @@ noncomputable def quotientHom
 theorem quotientHom_comp_d
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hK : IsTermwiseTorsionFree f K) :
-    quotientHom f K n hK ≫ (ambientComplex f K).d n (n + 1) = 0 := sorry
+    quotientHom f K n hK ≫ (ambientComplex f K).d n (n + 1) = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change term f K n ⧸ (principalIdeal f • (⊤ : Submodule A (term f K n))) at x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change (HomologicalComplex.ModIdeal.d (principalIdeal f) K n (n + 1)).hom
+    (quotientLinear f K n hK (Submodule.Quotient.mk x)) = 0
+  rw [quotientLinear_mk, HomologicalComplex.ModIdeal.d_mk]
+  change (Submodule.Quotient.mk (K.d n (n + 1) (divide f K n x)) :
+    K.X (n + 1) ⧸ (principalIdeal f • (⊤ : Submodule A (K.X (n + 1))))) = 0
+  rw [Submodule.Quotient.mk_eq_zero]
+  obtain ⟨z, hz⟩ := x.2.2
+  have hd : K.d n (n + 1) (divide f K n x) = f • z := by
+    apply (hK (n + 1)).pow n
+    calc
+      (f ^ n) • K.d n (n + 1) (divide f K n x) = K.d n (n + 1) x.1 := by
+        rw [← map_smul, divide_spec]
+      _ = (f ^ (n + 1)) • z := hz.symm
+      _ = (f ^ n) • (f • z) := by rw [pow_succ, mul_smul]
+  change K.d n (n + 1) (divide f K n x) ∈
+    principalIdeal f • (⊤ : Submodule A (K.X (n + 1)))
+  rw [hd]
+  exact Submodule.smul_mem_smul (Ideal.subset_span (by simp)) Submodule.mem_top
 
 /-- Remark 15.96.5, tag `0F7S` (2): dividing representatives induces the canonical map
 `(eta f K)^n / f * (eta f K)^n ⟶ Z^n(K / fK)`. -/
@@ -179,10 +211,226 @@ def HasBoundaryPresentation
       s' ≫ toCycles f K n hK =
         (ambientComplex f K).imageToCycles ((ComplexShape.up ℕ).prev n) n
 
+private theorem mk_eq_zero_iff_multiple (f : A) {M : Type v}
+    [AddCommGroup M] [Module A M] (x : M) :
+    (Submodule.Quotient.mk x : M ⧸ principalIdeal f • (⊤ : Submodule A M)) = 0 ↔
+      ∃ y, f • y = x := by
+  simp only [Submodule.Quotient.mk_eq_zero, principalIdeal,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists,
+    Submodule.mem_top, true_and]
+
+private theorem scaled_mem (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ)
+    (n : ℕ) (x : K.X n) (hx : ∃ y, f • y = K.d n (n + 1) x) :
+    (f ^ n) • x ∈ term f K n := by
+  obtain ⟨y, hy⟩ := hx
+  refine ⟨⟨x, rfl⟩, ⟨y, ?_⟩⟩
+  change (f ^ (n + 1)) • y = K.d n (n + 1) ((f ^ n) • x)
+  rw [map_smul, ← hy, pow_succ, mul_smul]
+
+private noncomputable def rangeDesc {R : Type*} [Ring R]
+    {M N P : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+    [Module R M] [Module R N] [Module R P]
+    (d : M →ₗ[R] N) (g : M →ₗ[R] P) (h : LinearMap.ker d ≤ LinearMap.ker g) :
+    LinearMap.range d →ₗ[R] P :=
+  ((LinearMap.ker d).liftQ g h).comp d.quotKerEquivRange.symm.toLinearMap
+
+private theorem rangeDesc_apply {R : Type*} [Ring R]
+    {M N P : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+    [Module R M] [Module R N] [Module R P]
+    (d : M →ₗ[R] N) (g : M →ₗ[R] P) (h : LinearMap.ker d ≤ LinearMap.ker g)
+    (x : M) : rangeDesc d g h (d.rangeRestrict x) = g x := by
+  change (d.ker.liftQ g h) (d.quotKerEquivRange.symm ⟨d x, ⟨x, rfl⟩⟩) = g x
+  rw [LinearMap.quotKerEquivRange_symm_apply_image]
+  rfl
+
 /-- The reduced eta term admits the boundary presentation described by the source remark. -/
 theorem hasBoundaryPresentation
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
-    (hK : IsTermwiseTorsionFree f K) : HasBoundaryPresentation f K n hK := sorry
+    (hK : IsTermwiseTorsionFree f K) : HasBoundaryPresentation f K n hK := by
+  let C := ambientComplex f K
+  let E := (complex f K).X n
+  let t := toCycles f K n hK
+  have ht : t ≫ C.iCycles n = quotientHom f K n hK := by
+    exact C.liftCycles_i (quotientHom f K n hK) (n + 1)
+      ((ComplexShape.up ℕ).next_eq' (rel_succ n)) (quotientHom_comp_d f K n hK)
+  have ht_mk (x : term f K n) :
+      C.iCycles n (t (Submodule.Quotient.mk x)) =
+        Submodule.Quotient.mk (divide f K n x) := by
+    exact congrArg (fun g => g (Submodule.Quotient.mk x)) ht
+  have hi : Function.Injective (C.iCycles n) :=
+    (ModuleCat.mono_iff_injective _).mp inferInstance
+  let F : K.X n →ₗ[A] term f K n :=
+    (LinearMap.lsmul A (K.X n) (f ^ (n + 1))).codRestrict _ (by
+      intro x
+      refine ⟨⟨f • x, by simp [pow_succ, mul_smul, smul_comm f]⟩, ⟨K.d n (n + 1) x, ?_⟩⟩
+      exact (map_smul _ _ _).symm)
+  let qF := LinearMap.IdealQuotient.map F (principalIdeal f)
+  let d := (C.d n (n + 1)).hom
+  have hF (x : K.X n) :
+      qF (Submodule.Quotient.mk x) = 0 ↔ d (Submodule.Quotient.mk x) = 0 := by
+    rw [LinearMap.IdealQuotient.map_mk]
+    change (Submodule.Quotient.mk (F x) : E) = 0 ↔
+      (Submodule.Quotient.mk (K.d n (n + 1) x) : C.X (n + 1)) = 0
+    rw [mk_eq_zero_iff_multiple, mk_eq_zero_iff_multiple]
+    constructor
+    · rintro ⟨y, hy⟩
+      have hy' : y.1 = (f ^ n) • x := by
+        apply hK n
+        have hh := congrArg Subtype.val hy
+        change f • y.1 = (f ^ (n + 1)) • x at hh
+        simpa [pow_succ, mul_smul, smul_comm f] using hh
+      obtain ⟨z, hz⟩ := y.2.2
+      refine ⟨z, ?_⟩
+      apply (hK (n + 1)).pow n
+      change (f ^ (n + 1)) • z = K.d n (n + 1) y.1 at hz
+      rw [hy', map_smul, pow_succ, mul_smul] at hz
+      exact hz
+    · intro hx
+      let y : term f K n := ⟨(f ^ n) • x, scaled_mem f K n x hx⟩
+      refine ⟨y, ?_⟩
+      apply Subtype.ext
+      change f • ((f ^ n) • x) = (f ^ (n + 1)) • x
+      rw [pow_succ, mul_smul, smul_comm]
+  have hker : LinearMap.ker d ≤ LinearMap.ker qF := by
+    intro x hx
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    exact (hF x).mpr hx
+  let sR := rangeDesc d qF hker
+  let s := (ModuleCat.imageIsoRange (C.d n (n + 1))).hom ≫ ModuleCat.ofHom sR
+  have hsi (x : LinearMap.range d) :
+      s ((ModuleCat.imageIsoRange (C.d n (n + 1))).inv x) = sR x := by
+    change sR ((ModuleCat.imageIsoRange (C.d n (n + 1))).hom
+      ((ModuleCat.imageIsoRange (C.d n (n + 1))).inv x)) = sR x
+    congr 1
+    exact congrArg (fun g => g x)
+      (ModuleCat.imageIsoRange (C.d n (n + 1))).inv_hom_id
+  have hs_apply (x : C.X n) : sR (d.rangeRestrict x) = qF x :=
+    rangeDesc_apply d qF hker x
+  have hs_inj : Function.Injective sR := by
+    apply (LinearMap.ker_eq_bot).mp
+    apply le_antisymm _ bot_le
+    intro x hx
+    obtain ⟨y, hy⟩ := x.2
+    have hxy : x = d.rangeRestrict y := Subtype.ext hy.symm
+    change sR x = 0 at hx
+    rw [hxy, hs_apply] at hx
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    have hz := (hF y).mp hx
+    apply Subtype.ext
+    change x.1 = 0
+    rw [hxy]
+    exact hz
+  have htF (x : K.X n) : t (qF (Submodule.Quotient.mk x)) = 0 := by
+    apply hi
+    rw [map_zero, LinearMap.IdealQuotient.map_mk]
+    erw [ht_mk]
+    have hd : divide f K n (F x) = f • x := by
+      apply divide_unique f K n hK
+      change (f ^ n) • (f • x) = (f ^ (n + 1)) • x
+      rw [pow_succ, mul_smul]
+    rw [hd]
+    exact (mk_eq_zero_iff_multiple f (f • x)).mpr ⟨x, rfl⟩
+  have hs : s ≫ t = 0 := by
+    apply (cancel_epi (ModuleCat.imageIsoRange (C.d n (n + 1))).inv).mp
+    ext x
+    obtain ⟨y, hy⟩ := x.2
+    have hxy : x = d.rangeRestrict y := Subtype.ext hy.symm
+    change t (s ((ModuleCat.imageIsoRange (C.d n (n + 1))).inv x)) = 0
+    rw [hsi, hxy, hs_apply]
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    exact htF y
+  have he : (ShortComplex.mk s t hs).Exact := by
+    apply (ShortComplex.moduleCat_exact_iff _).mpr
+    intro x hx
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change t (Submodule.Quotient.mk x) = 0 at hx
+    have hx' : (Submodule.Quotient.mk (divide f K n x) : C.X n) = 0 := by
+      calc
+        _ = C.iCycles n (t (Submodule.Quotient.mk x)) := (ht_mk x).symm
+        _ = 0 := by rw [hx, map_zero]
+    obtain ⟨y, hy⟩ := (mk_eq_zero_iff_multiple f _).mp hx'
+    refine ⟨(ModuleCat.imageIsoRange (C.d n (n + 1))).inv
+      (d.rangeRestrict (Submodule.Quotient.mk y)), ?_⟩
+    change s ((ModuleCat.imageIsoRange (C.d n (n + 1))).inv
+      (d.rangeRestrict (Submodule.Quotient.mk y))) = _
+    rw [hsi, hs_apply, LinearMap.IdealQuotient.map_mk]
+    congr 1
+    apply Subtype.ext
+    change (f ^ (n + 1)) • y = x.1
+    rw [pow_succ, mul_smul, hy, divide_spec]
+  have ht_surj : Function.Surjective t := by
+    intro z
+    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (C.iCycles n z)
+    have hdy : (Submodule.Quotient.mk (K.d n (n + 1) y) : C.X (n + 1)) = 0 := by
+      change C.d n (n + 1) (Submodule.Quotient.mk y) = 0
+      rw [hy]
+      exact congrArg (fun g => g z) (C.iCycles_d n (n + 1))
+    let x : term f K n := ⟨(f ^ n) • y,
+      scaled_mem f K n y ((mk_eq_zero_iff_multiple f _).mp hdy)⟩
+    refine ⟨Submodule.Quotient.mk x, hi ?_⟩
+    rw [ht_mk]
+    have hd : divide f K n x = y := divide_unique f K n hK x y rfl
+    rw [hd, hy]
+  let p := (ComplexShape.up ℕ).prev n
+  let dp := (C.d p n).hom
+  let G : K.X p →ₗ[A] term f K n :=
+    ((LinearMap.lsmul A (K.X n) (f ^ n)).comp (K.d p n).hom).codRestrict _ (by
+      intro x
+      apply scaled_mem
+      refine ⟨0, ?_⟩
+      rw [smul_zero]
+      change 0 = K.d n (n + 1) (K.d p n x)
+      exact (congrArg (fun g : K.X p ⟶ K.X (n + 1) => g x)
+        (K.d_comp_d p n (n + 1))).symm)
+  let qG := LinearMap.IdealQuotient.map G (principalIdeal f)
+  have hkerG : LinearMap.ker dp ≤ LinearMap.ker qG := by
+    intro x hx
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change (Submodule.Quotient.mk (K.d p n x) : C.X n) = 0 at hx
+    obtain ⟨y, hy⟩ := (mk_eq_zero_iff_multiple f _).mp hx
+    have hdy : K.d n (n + 1) y = 0 := by
+      apply hK (n + 1)
+      change f • K.d n (n + 1) y = f • (0 : K.X (n + 1))
+      rw [smul_zero, ← map_smul, hy]
+      exact congrArg (fun g => g x) (K.d_comp_d p n (n + 1))
+    change qG (Submodule.Quotient.mk x) = 0
+    rw [LinearMap.IdealQuotient.map_mk, mk_eq_zero_iff_multiple]
+    refine ⟨⟨(f ^ n) • y, scaled_mem f K n y ⟨0, by rw [hdy, smul_zero]⟩⟩, ?_⟩
+    apply Subtype.ext
+    change f • ((f ^ n) • y) = (f ^ n) • K.d p n x
+    rw [smul_comm, hy]
+  let s' := (ModuleCat.imageIsoRange (C.d p n)).hom ≫
+    ModuleCat.ofHom (rangeDesc dp qG hkerG)
+  refine ⟨s, s', hs, ?_, ?_⟩
+  · exact { exact := he
+            mono_f := (ModuleCat.mono_iff_injective s).mpr
+              (hs_inj.comp ((ModuleCat.mono_iff_injective _).mp inferInstance))
+            epi_g := (ModuleCat.epi_iff_surjective t).mpr ht_surj }
+  · apply (cancel_mono (C.iCycles n)).mp
+    rw [Category.assoc, ht]
+    change s' ≫ quotientHom f K n hK = C.imageToCycles p n ≫ C.iCycles n
+    rw [show C.imageToCycles p n ≫ C.iCycles n = image.ι (C.d p n) from
+      (C.sc n).liftCycles_i (image.ι (C.d p n))
+        (CategoryTheory.Limits.image_ι_comp_eq_zero
+          (C.d_comp_d p n ((ComplexShape.up ℕ).next n)))]
+    apply (cancel_epi (ModuleCat.imageIsoRange (C.d p n)).inv).mp
+    rw [ModuleCat.imageIsoRange_inv_image_ι]
+    dsimp only [s']
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    ext x
+    obtain ⟨y, hy⟩ := x.2
+    have hxy : x = dp.rangeRestrict y := Subtype.ext hy.symm
+    change quotientHom f K n hK (rangeDesc dp qG hkerG x) = x.1
+    rw [hxy, rangeDesc_apply]
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    change quotientLinear f K n hK (qG (Submodule.Quotient.mk y)) = _
+    rw [LinearMap.IdealQuotient.map_mk]
+    erw [quotientLinear_mk]
+    have hd : divide f K n (G y) = K.d p n y :=
+      divide_unique f K n hK _ _ rfl
+    change Submodule.Quotient.mk (divide f K n (G y)) = _
+    rw [hd]
+    rfl
 
 /-- Remark 15.96.5, tag `0F7S` (4): for a nonzerodivisor `f` and a termwise
 `f`-torsion-free complex, the reduced eta term has the exact boundary presentation whose
@@ -191,7 +439,8 @@ remaining quotient is the homology of `K / fK`. -/
 theorem hasBoundaryPresentation_of_nonZeroDivisor
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (n : ℕ)
     (hf : f ∈ nonZeroDivisors A) (hK : IsTermwiseTorsionFree f K) :
-    HasBoundaryPresentation f K n hK := sorry
+    HasBoundaryPresentation f K n hK := by
+  exact hasBoundaryPresentation f K n hK
 
 end Reduction
 end CochainComplex.BerthelotOgus.Nat

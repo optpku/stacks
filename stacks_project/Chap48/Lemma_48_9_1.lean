@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedImmersion.InternalHom
@@ -42,5 +36,7 @@ section of the ideal sheaf of `i`. -/
           i (RingedSpace.IsClosedImmersion.isClosedEmbedding (i := i))).counit.app 𝒥).val.app
             (op U))
         Set.univ
-        {s | ∀ r : (RingedSpace.Hom.idealSheaf i).val.obj (op U),
-          ((RingedSpace.Hom.idealSheafι i).val.app (op U) r) • s = 0})
+        {s | ∀ (W : TopologicalSpace.Opens X.carrier) (hWU : W ≤ U)
+          (r : (RingedSpace.Hom.idealSheaf i).val.obj (op W)),
+          ((RingedSpace.Hom.idealSheafι i).val.app (op W) r) •
+            (show 𝒥.val.obj (op W) from 𝒥.val.map (homOfLE hWU).op s) = 0})

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.IdealPower.Slice
@@ -18,6 +12,8 @@ noncomputable section
 universe u
 
 namespace Ideal.PowerSlice
+
+open scoped ModuleCat.Algebra
 
 variable {A : Type u} [CommRing A]
 

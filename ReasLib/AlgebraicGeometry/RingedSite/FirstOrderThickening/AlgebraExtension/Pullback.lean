@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRing.Sheaf.Pullback
@@ -46,11 +40,52 @@ namespace Pullback
 
 /-- Pullback of a locally surjective extension remains locally surjective. -/
 private theorem proj_isLocallySurjective :
-    Sheaf.IsLocallySurjective (Limits.pullback.snd S.proj g) := sorry
+    Sheaf.IsLocallySurjective (Limits.pullback.snd S.proj g) := by
+  change Presheaf.IsLocallySurjective J
+    ((sheafToPresheaf J CommRingCat.{u}).map (Limits.pullback.snd S.proj g))
+  constructor
+  intro U s
+  apply J.superset_covering _
+    (S.proj_locallySurjective.imageSieve_mem (g.hom.app (Opposite.op U) s))
+  intro V i hi
+  obtain ⟨t, ht⟩ := hi
+  refine ⟨pullbackSectionMk S.proj g (Opposite.op V) t
+      (B.obj.map i.op s) ?_, ?_⟩
+  · rw [ht, ← g.hom.naturality_apply i.op s]
+  · exact pullbackSectionMk_snd S.proj g (Opposite.op V) t (B.obj.map i.op s) _
 
 /-- The kernel of the fibre-product projection is square zero. -/
 private theorem proj_isSquareZero :
-    KernelIdeal.IsSquareZero (Limits.pullback.snd S.proj g) := sorry
+    KernelIdeal.IsSquareZero (Limits.pullback.snd S.proj g) := by
+  intro U
+  rw [pow_two]
+  refine le_antisymm (Ideal.mul_le.mpr ?_) bot_le
+  intro x hx y hy
+  change x * y = 0
+  change (Limits.pullback.snd S.proj g).hom.app U x = 0 at hx
+  change (Limits.pullback.snd S.proj g).hom.app U y = 0 at hy
+  have hfst (z : (Limits.pullback S.proj g).obj.obj U)
+      (hz : (Limits.pullback.snd S.proj g).hom.app U z = 0) :
+      (Limits.pullback.fst S.proj g).hom.app U z ∈
+        KernelIdeal.sectionIdeal S.proj U := by
+    change S.proj.hom.app U ((Limits.pullback.fst S.proj g).hom.app U z) = 0
+    have h := congrArg (fun k => k.hom.app U z) (Limits.pullback.condition (f := S.proj) (g := g))
+    change S.proj.hom.app U ((Limits.pullback.fst S.proj g).hom.app U z) =
+      g.hom.app U ((Limits.pullback.snd S.proj g).hom.app U z) at h
+    simpa only [hz, map_zero] using h
+  have hmul := Ideal.mul_mem_mul (hfst x hx) (hfst y hy)
+  rw [← pow_two, S.proj_squareZero U] at hmul
+  have hzero : (Limits.pullback.fst S.proj g).hom.app U x *
+      (Limits.pullback.fst S.proj g).hom.app U y = 0 := hmul
+  let F := sheafToPresheaf J CommRingCat.{u} ⋙
+    (CategoryTheory.evaluation Cᵒᵖ CommRingCat.{u}).obj U ⋙ CategoryTheory.forget CommRingCat.{u}
+  apply Types.ext_of_isPullback (F.map_isPullback (IsPullback.of_hasPullback S.proj g))
+  · change (Limits.pullback.fst S.proj g).hom.app U (x * y) =
+      (Limits.pullback.fst S.proj g).hom.app U 0
+    simpa only [map_mul, map_zero] using hzero
+  · change (Limits.pullback.snd S.proj g).hom.app U (x * y) =
+      (Limits.pullback.snd S.proj g).hom.app U 0
+    simp only [map_mul, map_zero, hx, hy, zero_mul]
 
 /-- The fibre-product projection satisfies the first isomorphism theorem. -/
 private def quotientIsIso :
@@ -100,6 +135,7 @@ def kernelIso : (proj_isSquareZero S).targetModule (quotientIsIso S) ≅
     (restrictionAlong g).obj G :=
   @asIso _ _ _ _ (kernelMap S) (kernelMap_isIso S)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pullback base map commutes with the projection and induces the zero base-kernel map. -/
 private theorem pullbackAlong_laws :
     ((Limits.pullback.lift S.structureMap f S.commutes) ≫
@@ -110,7 +146,29 @@ private theorem pullbackAlong_laws :
           (proj_isSquareZero S) (quotientIsIso S)
           (Limits.pullback.lift S.structureMap f S.commutes) h ≫
         (restrictionAlong f).map (kernelIso S).hom =
-          zeroKernelMap f ((restrictionAlong g).obj G)) := sorry
+          zeroKernelMap f ((restrictionAlong g).obj G)) := by
+  constructor
+  · simp only [Limits.pullback.lift_snd, Category.id_comp]
+  · intro h
+    apply SheafOfModules.hom_ext
+    ext U x
+    let e := (isSquareZero_id A).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (𝟙 A))
+    have hk := KernelIdeal.ιApp_mem_sectionIdeal (𝟙 A) U (e.hom.hom.app U x)
+    change KernelIdeal.ιApp (𝟙 A) U (e.hom.hom.app U x) = 0 at hk
+    have he : e.hom.hom.app U x = 0 :=
+      KernelIdeal.ιApp_injective (𝟙 A) U
+        (hk.trans (((KernelIdeal.ι (𝟙 A)).val.app U).hom.map_zero).symm)
+    have hx := congrArg (e.inv.hom.app U) he
+    have hi := congrArg (fun f ↦ f.hom.app U x) e.hom_inv_id
+    change e.inv.hom.app U (e.hom.hom.app U x) = x at hi
+    rw [hi, map_zero] at hx
+    change ((kernelMapOf (𝟙 A) (isSquareZero_id A) f (Limits.pullback.snd S.proj g)
+        (proj_isSquareZero S) (quotientIsIso S)
+        (Limits.pullback.lift S.structureMap f S.commutes) h ≫
+        (restrictionAlong f).map (kernelIso S).hom).val.app U).hom x = 0
+    rw [hx]
+    exact map_zero _
 
 end Pullback
 
@@ -128,14 +186,14 @@ def pullbackAlong : Solution (𝟙 A) (isSquareZero_id A) f
   induces_c := (Pullback.pullbackAlong_laws S).2 _
 
 /-- The middle algebra of pullback is the ring-sheaf fibre product. -/
-theorem pullbackAlong_middle : (pullbackAlong S).middle = Limits.pullback S.proj g := sorry
+theorem pullbackAlong_middle : (pullbackAlong S).middle = Limits.pullback S.proj g := rfl
 
 /-- The projection of pullback is the second fibre-product projection. -/
-theorem pullbackAlong_proj : (pullbackAlong S).proj = Limits.pullback.snd S.proj g := sorry
+theorem pullbackAlong_proj : (pullbackAlong S).proj = Limits.pullback.snd S.proj g := rfl
 
 /-- The algebra structure of pullback is the canonical fibre-product lift. -/
 theorem pullbackAlong_structureMap :
-    (pullbackAlong S).structureMap = Limits.pullback.lift S.structureMap f S.commutes := sorry
+    (pullbackAlong S).structureMap = Limits.pullback.lift S.structureMap f S.commutes := rfl
 
 /-- The first projection respects quotient and base maps and is the identity on identified kernels. -/
 theorem pullbackAlong_spec :
@@ -162,6 +220,7 @@ private def presentationMiddle :
     (underlyingSets (pullbackAlong S))
     (presentationMap S ≫ CategoryTheory.Sheaf.FreeAlgebra.generator A (underlyingSets S))).right
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The induced free-algebra map respects the base and evaluation maps. -/
 private theorem presentationHom_laws :
     CommSq (𝟙 A)
@@ -171,7 +230,45 @@ private theorem presentationHom_laws :
       (eval (underlyingSets (pullbackAlong S))
         (assignOf (pullbackAlong S) (underlyingSets (pullbackAlong S))
           (underlyingAssign' (pullbackAlong S))))
-      (eval (underlyingSets S) (assignOf S (underlyingSets S) (underlyingAssign' S))) g := sorry
+      (eval (underlyingSets S) (assignOf S (underlyingSets S) (underlyingAssign' S))) g := by
+  constructor
+  · exact ⟨(Category.id_comp _).trans
+      (CategoryTheory.Sheaf.FreeAlgebra.evaluation_base _ _ _).symm⟩
+  · refine ⟨?_⟩
+    let α := presentationMap S ≫ assignOf S (underlyingSets S) (underlyingAssign' S)
+    let e := CategoryTheory.Sheaf.FreeAlgebra.evaluation (Under.mk (f ≫ g))
+      (underlyingSets (pullbackAlong S)) α
+    have hleft : presentationMiddle S ≫
+        eval (underlyingSets S) (assignOf S (underlyingSets S) (underlyingAssign' S)) =
+        e.right := by
+      apply CategoryTheory.Sheaf.FreeAlgebra.evaluation_unique
+        (Under.mk (f ≫ g)) (underlyingSets (pullbackAlong S)) α
+      · dsimp only [presentationMiddle, eval]
+        rw [← Category.assoc, CategoryTheory.Sheaf.FreeAlgebra.evaluation_base]
+        exact CategoryTheory.Sheaf.FreeAlgebra.evaluation_base _ _ _
+      · rw [Functor.map_comp, ← Category.assoc]
+        rw [show CategoryTheory.Sheaf.FreeAlgebra.generator A
+              (underlyingSets (pullbackAlong S)) ≫ (sheafForget J).map (presentationMiddle S) =
+            presentationMap S ≫ CategoryTheory.Sheaf.FreeAlgebra.generator A (underlyingSets S)
+          from CategoryTheory.Sheaf.FreeAlgebra.evaluation_generator _ _ _]
+        rw [Category.assoc]
+        exact congrArg (fun k => presentationMap S ≫ k)
+          (CategoryTheory.Sheaf.FreeAlgebra.evaluation_generator
+            (Under.mk (f ≫ g)) (underlyingSets S)
+            (assignOf S (underlyingSets S) (underlyingAssign' S)))
+    rw [hleft]
+    symm
+    apply CategoryTheory.Sheaf.FreeAlgebra.evaluation_unique
+      (Under.mk (f ≫ g)) (underlyingSets (pullbackAlong S)) α
+    · dsimp only [eval]
+      rw [← Category.assoc, CategoryTheory.Sheaf.FreeAlgebra.evaluation_base]
+      rfl
+    · dsimp only [eval, α]
+      rw [Functor.map_comp, ← Category.assoc,
+        CategoryTheory.Sheaf.FreeAlgebra.evaluation_generator]
+      simp only [assignOf, underlyingAssign', Category.id_comp, presentationMap,
+        ← Functor.map_comp]
+      exact congrArg ((sheafForget J).map) (Limits.pullback.condition (f := S.proj) (g := g)).symm
 
 /-- The morphism between the polynomial presentations of an extension and its pullback. -/
 private def presentationHom : Presentation.Hom

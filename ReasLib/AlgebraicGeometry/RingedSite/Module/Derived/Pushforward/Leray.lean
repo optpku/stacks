@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.SpectralSequence.Grothendieck
@@ -11,6 +5,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Fin
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Pushforward.BoundedBelow
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward.Acyclic
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 
 /-!
@@ -170,7 +165,8 @@ theorem isAcyclic (f : Hom X Y) : IsAcyclic f := sorry
 theorem nonempty [UnivLE.{max uX vX, z}]
     [EnoughInjectives (ModuleCat.{z} X)] [EnoughInjectives (ModuleCat.{z} Y)]
     (f : Hom X Y) (K : DerivedCategory.Plus (ModuleCat.{z} X)) :
-    Nonempty (Leray (X := X) (Y := Y) f K) := sorry
+    Nonempty (Leray (X := X) (Y := Y) f K) :=
+  nonemptyOfAcyclic f (isAcyclic f) K
 
 /-- A derived morphism admits compatible canonical Leray realizations and a map between them. -/
 @[stacks 0732 "Leray map existence"]
@@ -179,14 +175,16 @@ theorem existsMap [UnivLE.{max uX vX, z}]
     (f : Hom X Y) {K L : DerivedCategory.Plus (ModuleCat.{z} X)} (φ : K ⟶ L) :
     ∃ (S : Leray (X := X) (Y := Y) f K)
       (T : Leray (X := X) (Y := Y) f L),
-      Nonempty (Map (X := X) (Y := Y) φ S T) := sorry
+      Nonempty (Map (X := X) (Y := Y) φ S T) :=
+  existsMapOfAcyclic f (isAcyclic f) φ
 
 /-- Leray realizations can be chosen coherently and functorially in the bounded-below derived
 module. -/
 @[stacks 0732 "functorial Leray realization"]
 theorem functorial [UnivLE.{max uX vX, z}]
     [EnoughInjectives (ModuleCat.{z} X)] [EnoughInjectives (ModuleCat.{z} Y)]
-    (f : Hom X Y) : Nonempty (Functorial (X := X) (Y := Y) f) := sorry
+    (f : Hom X Y) : Nonempty (Functorial (X := X) (Y := Y) f) :=
+  functorialOfAcyclic f (isAcyclic f)
 
 end Acyclicity
 
@@ -278,5 +276,69 @@ end Ext
 end Leray
 
 end RingedSite.Hom
+
+namespace RingedSite.ToposHom
+
+variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+variable [X.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable [Y.siteTopology.HasSheafCompose (forget RingCat.{w})]
+variable [UnivLE.{max uX vX, w}] [UnivLE.{max uY vY, w}]
+variable [HasWeakSheafify Y.siteTopology AddCommGrpCat.{w}]
+variable [HasGlobalSectionsFunctor Y.siteTopology AddCommGrpCat.{w}]
+variable [EnoughInjectives (ModuleCat.{w} X)] [EnoughInjectives (ModuleCat.{w} Y)]
+
+-- Local instance justification: the existing direct image of arbitrary ringed-topos morphisms
+-- is additive; this certificate does not choose a functor or a spectral sequence.
+attribute [local instance] modulePushforward_additive
+
+/-- The same canonical Grothendieck owner for an arbitrary ringed-topos morphism.
+The module universe agrees with the structure-sheaf universe, as required by the existing
+presentation-independent module direct image. No site-reduction witness is chosen. -/
+@[stacks 0732 "arbitrary ringed-topos morphism"]
+abbrev Leray (f : ToposHom X Y) (K : DerivedCategory.Plus (ModuleCat.{w} X)) :=
+  Functor.RightDerived.Grothendieck.canonical f.modulePushforward
+    (Hom.moduleGlobalSectionsAdditiveFunctor Y) K
+
+namespace Leray
+
+/-- The second-page group `H^p(Y, H^q(Rf_*K))`, using the canonical right-derived functors. -/
+@[stacks 0732 "ringed-topos Leray page two"]
+abbrev pageTwo (f : ToposHom X Y) (K : DerivedCategory.Plus (ModuleCat.{w} X))
+    (p : ℕ) (q : ℤ) : AddCommGrpCat.{w} :=
+  Functor.RightDerived.Grothendieck.pageTwo
+    (Hom.moduleGlobalSectionsAdditiveFunctor Y)
+    (Functor.RightDerived.Bounded.functor f.modulePushforward) K p q
+
+/-- The canonical composite-derived Leray abutment for an arbitrary ringed-topos morphism. -/
+@[stacks 0732 "ringed-topos Leray abutment"]
+abbrev abutment (f : ToposHom X Y) (K : DerivedCategory.Plus (ModuleCat.{w} X))
+    (n : ℤ) : AddCommGrpCat.{w} :=
+  Functor.RightDerived.Grothendieck.abutment
+    (Functor.RightDerived.Bounded.functor
+      (f.modulePushforward ⋙ Hom.moduleGlobalSectionsAdditiveFunctor Y)) K n
+
+/-- Stacks 0732 for arbitrary morphisms of ringed topoi, without a site-morphism or
+flatness hypothesis. The page-two and convergence data belong to the shared Grothendieck
+realization; the source-global-cohomology abutment is identified below. -/
+@[stacks 0732 "existence for arbitrary ringed-topos morphisms"]
+theorem nonempty (f : ToposHom X Y) (K : DerivedCategory.Plus (ModuleCat.{w} X)) :
+    Nonempty (Leray (X := X) (Y := Y) f K) := sorry
+
+/-- The abutment is `H^n(X, K)`, computed by bounded-below derived global sections.
+This supplies the source-cohomology target in 0732 without assuming existence of an unbounded
+derived global-sections functor. It is an isomorphism property, not a chosen comparison. -/
+@[stacks 0732 "ringed-topos Leray global-abutment comparison"]
+theorem abutment_isIsomorphic
+    [HasWeakSheafify X.siteTopology AddCommGrpCat.{w}]
+    [HasGlobalSectionsFunctor X.siteTopology AddCommGrpCat.{w}]
+    (f : ToposHom X Y) (K : DerivedCategory.Plus (ModuleCat.{w} X)) (n : ℤ) :
+    IsIsomorphic (abutment (X := X) (Y := Y) f K n)
+      (Functor.RightDerived.Grothendieck.abutment
+        (Functor.RightDerived.Bounded.functor (Hom.moduleGlobalSectionsAdditiveFunctor X))
+        K n) := sorry
+
+end Leray
+
+end RingedSite.ToposHom
 
 end

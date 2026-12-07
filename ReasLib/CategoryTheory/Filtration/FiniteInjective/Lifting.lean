@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Morphism
@@ -27,22 +21,22 @@ universe v u
 
 namespace CategoryTheory
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
 /-- For a finite filtration, graded-piece injectivity is equivalent to the corresponding lifting
 property for filtered morphisms with monomorphic graded-piece maps. -/
 theorem injective_gradedPiece_iff_factors {C : Type u} [Category.{v} C] [Abelian C]
-    {I : FilteredObject C} (hI : IndexedFiltration.IsFinite I.filtration) :
+    {I : DecreasingFilteredObject C} (hI : IndexedFiltration.IsFinite I.filtration) :
     (∀ p : ℤ, Injective (I.gradedPiece p)) ↔
-      ∀ {A B : FilteredObject C} (hA : IndexedFiltration.IsFinite A.filtration)
-        (hB : IndexedFiltration.IsFinite B.filtration) (α : FilteredObject.Hom A B)
-        (f : FilteredObject.Hom A I),
+      ∀ {A B : DecreasingFilteredObject C} (hA : IndexedFiltration.IsFinite A.filtration)
+        (hB : IndexedFiltration.IsFinite B.filtration) (α : DecreasingFilteredObject.Hom A B)
+        (f : DecreasingFilteredObject.Hom A I),
         (∀ p : ℤ,
           Mono (Limits.cokernel.map (A.filtration.succInclusion p)
             (B.filtration.succInclusion p) (α.stageMap (p + 1)) (α.stageMap p)
-            (FilteredObject.Hom.succInclusion_naturality α p))) →
-          ∃ g : FilteredObject.Hom B I, FilteredObject.Hom.comp α g = f := sorry
+            (DecreasingFilteredObject.Hom.succInclusion_naturality α p))) →
+          ∃ g : DecreasingFilteredObject.Hom B I, DecreasingFilteredObject.Hom.comp α g = f := sorry
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

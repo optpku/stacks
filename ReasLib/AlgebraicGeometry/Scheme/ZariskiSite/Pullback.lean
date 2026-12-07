@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
@@ -42,6 +36,14 @@ noncomputable abbrev smallZariskiPullback (f : T ⟶ S) :
 instance smallZariskiPullback_isContinuous (f : T ⟶ S) :
     Functor.IsContinuous (smallZariskiPullback f)
       S.smallZariskiTopology T.smallZariskiTopology := sorry
+
+/-- Small-Zariski base change is representably flat independently of the
+site-morphism interface. -/
+instance smallZariskiPullback_representablyFlat (f : T ⟶ S) :
+    RepresentablyFlat (smallZariskiPullback f) := by
+  letI : PreservesFiniteLimits (smallZariskiPullback f) :=
+    inferInstanceAs (PreservesFiniteLimits (MorphismProperty.Over.pullback @IsOpenImmersion ⊤ f))
+  exact flat_of_preservesFiniteLimits _
 
 /-- Base change along a morphism of schemes defines a morphism of small Zariski sites. -/
 instance smallZariskiPullback_isMorphismOfSites (f : T ⟶ S) :

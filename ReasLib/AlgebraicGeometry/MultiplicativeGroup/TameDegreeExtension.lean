@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.MultiplicativeGroup.TameLabels
@@ -47,11 +41,12 @@ theorem sourceExtension_kernel : (sourceExtension p).kerClosed =
 /-- The closed points of a specified positive degree on the multiplicative group over the prime field. -/
 abbrev sourcePoints (d : ℕ+) := points (ZMod p) d
 
-/-- Quotient labels match the already constructed orbit on every actual representative. -/
+/-- Quotient labels match the path-defined Frobenius carrier. -/
 def LabelsMatchOrbit
     (F : ∀ d : ℕ+, sourcePoints p d → ConjClasses (sourceExtension p).middle) : Prop :=
   ∀ (d : ℕ+) (x : sourcePoints p d) (g : (sourceExtension p).middle),
-    g ∈ (labels (ZMod p) (sourcePoint p) d x).carrier ↔ ConjClasses.mk g = F d x
+    g ∈ frobeniusOrbitCarrier (ZMod p) (sourcePoint p) x.val ↔
+      g ∈ ConjClasses.carrier (F d x)
 
 /-- Closed points have quotient Frobenius labels matching their conjugacy orbits and degrees. -/
 theorem exists_source_labels :

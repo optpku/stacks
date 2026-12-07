@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -38,6 +32,7 @@ section
 
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable (O : Sheaf (topology F J) RingCat.{w})
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
@@ -198,6 +193,7 @@ theorem IsAugmentation.ringedHom_structureMap :
     (IsAugmentation.ringedHom F J K u0 O O_D aSharp).structureMap =
       ((IsAugmentation.totalTopos F J K u0).ringAdjunction.homEquiv O_D O).symm aSharp := rfl
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget₂ RingCat.{w} AddCommGrpCat.{w})]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Limit.Truncation
@@ -40,12 +34,14 @@ namespace Basis
 
 variable [IsGrothendieckAbelian (RingedSite.ModuleCat.{z} X)]
 
-/-- A weakly contractible object satisfies the local negative-degree vanishing predicate for
-every derived module. -/
-@[stacks 0947 "negative vanishing on weakly contractible objects"]
-theorem negative_of_isWeaklyContractible
-    (E : ModuleDerived.{z} X) {V : X}
-    (hV : X.siteTopology.IsWeaklyContractible V) :
+/-- Enough weakly contractible objects give cofinal covering families with bound zero, hence
+local negative-degree vanishing over every object.  Weak contractibility of `V` alone does not
+supply weakly contractible refinements of its covers. -/
+@[stacks 0947 "negative vanishing from enough weakly contractible objects"]
+theorem negative_of_enoughWeaklyContractible
+    (E : ModuleDerived.{z} X)
+    (hEnough : X.siteTopology.HasEnoughObjectsWithProperty
+      X.siteTopology.IsWeaklyContractible) (V : X) :
     negative X E V := sorry
 
 end Basis
@@ -62,7 +58,10 @@ theorem isIso_of_enoughWeaklyContractible
     (hc : CategoryTheory.DerivedCategory.Truncation.Lower.Comparison.Exists E c)
     (hEnough : X.siteTopology.HasEnoughObjectsWithProperty
       X.siteTopology.IsWeaklyContractible) :
-    IsIso c := sorry
+    IsIso c := by
+  exact isIso_of_negative X E K c hc
+    {V | X.siteTopology.IsWeaklyContractible V} hEnough
+    (fun V _ => Basis.negative_of_enoughWeaklyContractible X E hEnough V)
 
 end Comparison
 

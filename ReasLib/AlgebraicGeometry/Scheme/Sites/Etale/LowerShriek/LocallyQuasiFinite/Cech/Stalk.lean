@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
@@ -41,6 +35,34 @@ variable [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasCoproducts.{u} (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})]
 variable {ι : Type u} (𝒰 : ι → X.Opens)
 variable [∀ i, IsSeparated ((𝒰 i).ι ≫ f)]
+
+-- Reuse the coproducts supplied for the separated Čech terms.  Without this
+-- local instance, typeclass search unfolds the generic sheaf colimit
+-- construction when checking stalk coproduct comparisons and times out.
+attribute [local instance] lowerShriekCechHasColimit
+
+-- Make the exactness data of a geometric stalk available while constructing
+-- the cokernel comparison.  This supplies both zero preservation and the
+-- mapped cokernel required by `cokernelComparison`.
+local instance stalkPreservesFiniteColimits (ybar : GeometricPoint Y) :
+    PreservesFiniteColimits
+      ((toSmallEtalePoint ybar).sheafFiber :
+        Sheaf Y.smallEtaleTopology AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u}) :=
+  inferInstance
+
+local instance stalkPreservesZeroMorphisms (ybar : GeometricPoint Y) :
+    Functor.PreservesZeroMorphisms
+      ((toSmallEtalePoint ybar).sheafFiber :
+        Sheaf Y.smallEtaleTopology AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u}) :=
+  Functor.preservesZeroMorphisms_of_preserves_initial_object
+
+-- The cokernel API needs an explicit colimit witness for the parallel pair in
+-- the sheaf category; the witness in `Cech.Cokernel` is file-local.
+local instance {A B : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}} (g : A ⟶ B) :
+    HasCokernel g :=
+  letI : HasCokernels (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) :=
+    Abelian.has_cokernels
+  HasCokernels.has_colimit g
 
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator must retain this private restriction map in the public stalk composite.

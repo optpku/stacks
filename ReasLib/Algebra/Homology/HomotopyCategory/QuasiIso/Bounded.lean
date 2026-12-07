@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.Acyclic.Retract
@@ -43,21 +37,46 @@ abbrev acyclic : ObjectProperty (HomotopyCategory.Plus A) :=
 
 /-- Membership in the bounded-below acyclic property is computed by the ambient inclusion. -/
 theorem acyclic_iff (X : HomotopyCategory.Plus A) :
-    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := sorry
+    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := Iff.rfl
 
 /-- Stacks 05RW: the bounded-below acyclic Verdier system is the canonical bounded-below
 quasi-isomorphism property. -/
 @[stacks 05RW "bounded-below acyclic Verdier system"]
 theorem acyclic_trW_eq_quasiIso :
-    (acyclic A).trW = HomotopyCategory.Plus.quasiIso A := sorry
+    (acyclic A).trW = HomotopyCategory.Plus.quasiIso A := by
+  ext X Y f
+  change ((HomotopyCategory.subcategoryAcyclic A).inverseImage
+    (HomotopyCategory.plus A).ι).trW f ↔ _
+  rw [ObjectProperty.inverseImage_trW_iff,
+    ← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  rfl
+
+attribute [-instance]
+  CategoryTheory.MorphismProperty.IsSaturatedMultiplicativeSystem.toHasLeftCalculusOfFractions
+
+/-- Use the proved Verdier fraction calculus directly. In particular, fraction representations
+do not depend on the separate saturation certificate. -/
+instance (priority := 1100) quasiIso_hasLeftCalculusOfFractions :
+    (HomotopyCategory.Plus.quasiIso A).HasLeftCalculusOfFractions := by
+  rw [← acyclic_trW_eq_quasiIso]
+  infer_instance
+
+attribute [instance]
+  CategoryTheory.MorphismProperty.IsSaturatedMultiplicativeSystem.toHasLeftCalculusOfFractions
 
 /-- Bounded-below homotopy quasi-isomorphisms form a saturated multiplicative system. -/
 instance quasiIso_isSaturatedMultiplicativeSystem :
-    (HomotopyCategory.Plus.quasiIso A).IsSaturatedMultiplicativeSystem := sorry
+    (HomotopyCategory.Plus.quasiIso A).IsSaturatedMultiplicativeSystem := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 /-- Bounded-below homotopy quasi-isomorphisms are compatible with the triangulation. -/
 instance quasiIso_isCompatibleWithTriangulation :
-    (HomotopyCategory.Plus.quasiIso A).IsCompatibleWithTriangulation := sorry
+    (HomotopyCategory.Plus.quasiIso A).IsCompatibleWithTriangulation := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 end HomotopyCategory.Plus
 
@@ -79,29 +98,44 @@ abbrev acyclic : ObjectProperty (HomotopyCategory.Minus A) :=
 /-- Membership in bounded-above quasi-isomorphisms is computed by the ambient inclusion. -/
 theorem quasiIso_iff {X Y : HomotopyCategory.Minus A} (f : X ⟶ Y) :
     quasiIso A f ↔
-      HomotopyCategory.quasiIso A (up ℤ) ((HomotopyCategory.minus A).ι.map f) := sorry
+      HomotopyCategory.quasiIso A (up ℤ) ((HomotopyCategory.minus A).ι.map f) := Iff.rfl
 
 /-- Membership in the bounded-above acyclic property is computed by the ambient inclusion. -/
 theorem acyclic_iff (X : HomotopyCategory.Minus A) :
-    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := sorry
+    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := Iff.rfl
 
 /-- Stacks 05RW: the bounded-above acyclic Verdier system is the canonical bounded-above
 quasi-isomorphism property. -/
 @[stacks 05RW "bounded-above acyclic Verdier system"]
 theorem acyclic_trW_eq_quasiIso :
-    (acyclic A).trW = quasiIso A := sorry
+    (acyclic A).trW = quasiIso A := by
+  ext X Y f
+  change ((HomotopyCategory.subcategoryAcyclic A).inverseImage
+    (HomotopyCategory.minus A).ι).trW f ↔ _
+  rw [ObjectProperty.inverseImage_trW_iff,
+    ← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  rfl
 
 /-- Bounded-above homotopy quasi-isomorphisms are compatible with cohomological shifts. -/
 noncomputable instance quasiIso_isCompatibleWithShift :
-    (quasiIso A).IsCompatibleWithShift ℤ := sorry
+    (quasiIso A).IsCompatibleWithShift ℤ := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 /-- Bounded-above homotopy quasi-isomorphisms form a saturated multiplicative system. -/
 instance quasiIso_isSaturatedMultiplicativeSystem :
-    (quasiIso A).IsSaturatedMultiplicativeSystem := sorry
+    (quasiIso A).IsSaturatedMultiplicativeSystem := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 /-- Bounded-above homotopy quasi-isomorphisms are compatible with the triangulation. -/
 instance quasiIso_isCompatibleWithTriangulation :
-    (quasiIso A).IsCompatibleWithTriangulation := sorry
+    (quasiIso A).IsCompatibleWithTriangulation := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 end HomotopyCategory.Minus
 
@@ -123,29 +157,44 @@ abbrev acyclic : ObjectProperty (HomotopyCategory.Bounded A) :=
 /-- Membership in bounded quasi-isomorphisms is computed by the ambient inclusion. -/
 theorem quasiIso_iff {X Y : HomotopyCategory.Bounded A} (f : X ⟶ Y) :
     quasiIso A f ↔
-      HomotopyCategory.quasiIso A (up ℤ) ((HomotopyCategory.bounded A).ι.map f) := sorry
+      HomotopyCategory.quasiIso A (up ℤ) ((HomotopyCategory.bounded A).ι.map f) := Iff.rfl
 
 /-- Membership in the bounded acyclic property is computed by the ambient inclusion. -/
 theorem acyclic_iff (X : HomotopyCategory.Bounded A) :
-    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := sorry
+    acyclic A X ↔ HomotopyCategory.subcategoryAcyclic A X.obj := Iff.rfl
 
 /-- Stacks 05RW: the bounded acyclic Verdier system is the canonical bounded
 quasi-isomorphism property. -/
 @[stacks 05RW "bounded acyclic Verdier system"]
 theorem acyclic_trW_eq_quasiIso :
-    (acyclic A).trW = quasiIso A := sorry
+    (acyclic A).trW = quasiIso A := by
+  ext X Y f
+  change ((HomotopyCategory.subcategoryAcyclic A).inverseImage
+    (HomotopyCategory.bounded A).ι).trW f ↔ _
+  rw [ObjectProperty.inverseImage_trW_iff,
+    ← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  rfl
 
 /-- Bounded homotopy quasi-isomorphisms are compatible with cohomological shifts. -/
 noncomputable instance quasiIso_isCompatibleWithShift :
-    (quasiIso A).IsCompatibleWithShift ℤ := sorry
+    (quasiIso A).IsCompatibleWithShift ℤ := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 /-- Bounded homotopy quasi-isomorphisms form a saturated multiplicative system. -/
 instance quasiIso_isSaturatedMultiplicativeSystem :
-    (quasiIso A).IsSaturatedMultiplicativeSystem := sorry
+    (quasiIso A).IsSaturatedMultiplicativeSystem := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 /-- Bounded homotopy quasi-isomorphisms are compatible with the triangulation. -/
 instance quasiIso_isCompatibleWithTriangulation :
-    (quasiIso A).IsCompatibleWithTriangulation := sorry
+    (quasiIso A).IsCompatibleWithTriangulation := by
+  rw [← acyclic_trW_eq_quasiIso]
+  dsimp only [acyclic]
+  infer_instance
 
 end HomotopyCategory.Bounded
 

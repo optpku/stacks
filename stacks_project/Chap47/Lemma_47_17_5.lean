@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized.Support
@@ -25,10 +19,10 @@ top-dimensional irreducible components of `PrimeSpectrum A`. -/
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.support_dualizingModule :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H),
-      Module.support A (dualizingModule H ω hω) =
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
+      Module.support A (dualizingModule C ω hω) =
         ⋃ p ∈ minimalPrimes.topDim A, PrimeSpectrum.zeroLocus p)
 
 /- Lemma 47.17.5 (2): the dualizing module satisfies Serre's condition `(S₂)`. -/
@@ -36,9 +30,9 @@ top-dimensional irreducible components of `PrimeSpectrum A`. -/
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.dualizingModuleSerreConditionSTwo :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H),
-      Module.SerreConditionS A (dualizingModule H ω hω) 2)
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
+      Module.SerreConditionS A (dualizingModule C ω hω) 2)
 
 end

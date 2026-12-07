@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.FormalCoproduct.Objects.Simplicial
@@ -68,11 +62,18 @@ namespace Terminal
 variable [Limits.HasEqualizers C] [Limits.HasPullbacks C]
 
 /-- Lemma 25.12.3 (0DAX): a basis of covering families supplies a site-level hypercovering whose
-objects lie degreewise in that basis. -/
+objects lie degreewise in that basis.
+
+The basis objects and the morphisms between them must be small relative to the output
+index universe `w`. These are the size conditions for the source proof's indices
+`I₀ = B` and `Ω = {(U, V, W, a, b)}`. They hold for a small site in the sense of
+Stacks, Sites, Remark 00VI; the ambient category need not itself be small.
+The covering families also use the output index universe. -/
 @[stacks 0DAX "basis-valued hypercovering of a site"]
 theorem exists_degreewiseObjectsIn
-    (B : Set C)
-    (hcover : ∀ U : C, ∃ 𝒰 : SR(C, U),
+    (B : Set C) [Small.{w} B]
+    (hhom : ∀ U V : B, Small.{w} (U.val ⟶ V.val))
+    (hcover : ∀ U : C, ∃ 𝒰 : FormalCoproduct.{w} (CategoryTheory.Over U),
       𝒰.IsBasisCovering J.toPrecoverage B) :
     ∃ K : HypercoveringOf.Terminal.{w} J, K.degreewiseObjectsIn B := sorry
 

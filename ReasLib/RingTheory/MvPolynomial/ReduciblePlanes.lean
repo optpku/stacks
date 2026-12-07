@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth
@@ -48,6 +42,6 @@ theorem irrelevantIdeal_eq_map (k : Type u) [Field k] :
 /-- Over any field, the coordinate ring of the union of two coordinate planes has
 depth `1` with respect to its irrelevant ideal. -/
 theorem depth_irrelevant (k : Type u) [Field k] :
-    Ideal.depth (irrelevantIdeal k) (Ring k) = 1 := sorry
+    Ideal.regularSequenceDepth (irrelevantIdeal k) (Ring k) = 1 := sorry
 
 end MvPolynomial.ReduciblePlanes

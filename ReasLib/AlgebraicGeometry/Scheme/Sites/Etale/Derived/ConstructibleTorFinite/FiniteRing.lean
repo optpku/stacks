@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ConstructibleTorFinite
@@ -44,9 +38,7 @@ constructible, and their stalks at every separably closed field-valued point are
 def constructibleProjectiveStalkComplex
     (P : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ) : Prop :=
   (∃ a b : ℤ, a ≤ b ∧ P.IsStrictlyGE a ∧ P.IsStrictlyLE b) ∧
-    (∀ i : ℤ, Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) (P.X i)) ∧
+    (∀ i : ℤ, Sheaf.IsConstructibleEtaleModule (P.X i)) ∧
     (∀ (i : ℤ) (Ω : Type u) [Field Ω] [IsSepClosed Ω]
       (s : Spec (CommRingCat.of Ω) ⟶ X),
       Module.Projective Λ

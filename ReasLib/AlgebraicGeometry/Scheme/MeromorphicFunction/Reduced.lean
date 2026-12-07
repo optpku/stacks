@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.Coproduct
@@ -52,9 +46,8 @@ noncomputable def sheafIsoGenericPointResidueFieldPushforwardProduct
     [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens X] :
     X.toLocallyRingedSpace.meromorphicFunctionSheaf ≅
       genericPointResidueFieldPushforwardProductSheaf X := by
-  refine Classical.choice
-      (meromorphicFunctionSheaf_iso_genericPointStalkPushforwardProduct X
-        (Scheme.weakAss_eq_genericPoints X).le) ≪≫ Limits.Pi.mapIso fun η ↦ ?_
+  refine meromorphicFunctionGenericPointComparisonIso X
+      (Scheme.weakAss_eq_genericPoints X).le ≪≫ Limits.Pi.mapIso fun η ↦ ?_
   have hfield : IsField (X.presheaf.stalk η.1) :=
     isField_stalk_of_closure_mem_irreducibleComponents X η.1 η.2
   -- Local instance justification (proof-local temporary data): use the field structure at this generic point.

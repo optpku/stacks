@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InternalHom
@@ -237,5 +231,19 @@ def adjunction (F : Modules X) : tensorRight F ⊣ functor F :=
         (homEquiv_laws.2.2 homEquiv_laws.1 homEquiv_laws.2.1).2.2.1
       homEquiv_naturality_right :=
         (homEquiv_laws.2.2 homEquiv_laws.1 homEquiv_laws.2.1).2.2.2 }
+
+/-- Evaluation is identity-slice evaluation, equivalently the transpose of the identity. -/
+def evaluation (F G : Modules X) : obj F G ⊗ F ⟶ G :=
+  uncurry (𝟙 (obj F G))
+
+/-- Evaluation after currying recovers the original tensor morphism. -/
+theorem uncurry_curry {A F G : Modules X} (φ : A ⊗ F ⟶ G) :
+    uncurry (curry φ) = φ :=
+  (homEquiv F A G).left_inv φ
+
+/-- Currying identity-slice evaluation gives the identity on local morphisms. -/
+theorem curry_evaluation (F G : Modules X) :
+    curry (evaluation F G) = 𝟙 (obj F G) :=
+  (homEquiv F (obj F G) G).right_inv _
 
 end AlgebraicGeometry.AlgebraicSpace.Modules.InternalHom

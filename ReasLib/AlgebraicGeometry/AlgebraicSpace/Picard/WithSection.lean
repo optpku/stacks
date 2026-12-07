@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Picard.Category
@@ -142,25 +136,25 @@ def homMk {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {x y : Object f
   trivialization_compat := hcompat
 
 /-- The identity Picard morphism is compatible with a trivialization. -/
-private theorem idTrivializationCompat {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+theorem idTrivializationCompat {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     (x : Object f σ hσ) :
     pulledTrivializationHom (Picard.Hom.id x.toPicard) =
       baseTrivializationHom (Picard.Hom.id x.toPicard) := sorry
 
 /-- The identity morphism uses the identity Picard morphism. -/
-@[no_expose] def Hom.id {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} (x : Object f σ hσ) :
+def Hom.id {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} (x : Object f σ hσ) :
     Hom x x where
   toPicardHom := Picard.Hom.id x.toPicard
   trivialization_compat := idTrivializationCompat x
 
 /-- Compatibility of a composite Picard morphism with trivializations. -/
-private theorem compTrivializationCompat {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+theorem compTrivializationCompat {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     {x y z : Object f σ hσ} (α : Hom x y) (β : Hom y z) :
     pulledTrivializationHom (Picard.Hom.comp α.toPicardHom β.toPicardHom) =
       baseTrivializationHom (Picard.Hom.comp α.toPicardHom β.toPicardHom) := sorry
 
 /-- Composition of morphisms is composition of the underlying Picard morphisms. -/
-@[no_expose] def Hom.comp {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {x y z : Object f σ hσ}
+def Hom.comp {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {x y z : Object f σ hσ}
     (α : Hom x y) (β : Hom y z) : Hom x z where
   toPicardHom := Picard.Hom.comp α.toPicardHom β.toPicardHom
   trivialization_compat := compTrivializationCompat α β
@@ -209,7 +203,7 @@ theorem ofLine_spec {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     (α : 𝟙_ (ofOver τ.left).Modules ≅
       (Modules.pullback (sectionFiber f σ hσ τ)).obj L) :
     (ofLine τ L α).toPicard = Picard.ofLine τ L ∧
-      (ofLine τ L α).trivialization = α := sorry
+      (ofLine τ L α).trivialization = α := ⟨rfl, rfl⟩
 
 /-- The constructed morphism retains its supplied map and satisfies trivialization compatibility. -/
 theorem homMk_spec {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
@@ -217,17 +211,17 @@ theorem homMk_spec {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     (hcompat : pulledTrivializationHom φ = baseTrivializationHom φ) :
     (homMk φ hcompat).toPicardHom = φ ∧
       pulledTrivializationHom (homMk φ hcompat).toPicardHom =
-        baseTrivializationHom (homMk φ hcompat).toPicardHom := sorry
+        baseTrivializationHom (homMk φ hcompat).toPicardHom := ⟨rfl, hcompat⟩
 
 /-- The identity compatible morphism projects to the identity of its test scheme. -/
 theorem pMapId {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
-    (x : Obj f σ hσ) : (Hom.id x).toPicardHom.base.left = 𝟙 x.toPicard.σ.left := sorry
+    (x : Obj f σ hσ) : (Hom.id x).toPicardHom.base.left = 𝟙 x.toPicard.σ.left := rfl
 
 /-- Composition of compatible morphisms projects to composition of test-scheme maps. -/
 theorem pMapComp {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     {x y z : Obj f σ hσ} (α : x ⟶ y) (β : y ⟶ z) :
     (Hom.comp α β).toPicardHom.base.left =
-      α.toPicardHom.base.left ≫ β.toPicardHom.base.left := sorry
+      α.toPicardHom.base.left ≫ β.toPicardHom.base.left := rfl
 
 /-- The projection sending a rigidified invertible module to its test scheme. -/
 def p (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) : Obj f σ hσ ⥤ Over S where
@@ -238,20 +232,20 @@ def p (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) : Obj f σ hσ ⥤ 
 
 /-- The object part of the projection is the underlying scheme over the base. -/
 theorem p_obj {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} (x : Obj f σ hσ) :
-    (p f σ hσ).obj x = x.toPicard.σ.left := sorry
+    (p f σ hσ).obj x = x.toPicard.σ.left := rfl
 
 /-- The morphism part of the projection is the underlying map of test schemes. -/
 theorem p_map {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {x y : Obj f σ hσ}
-    (α : x ⟶ y) : (p f σ hσ).map α = α.toPicardHom.base.left := sorry
+    (α : x ⟶ y) : (p f σ hσ).map α = α.toPicardHom.base.left := rfl
 
 /-- Forgetting the trivialization preserves identity morphisms. -/
 theorem forgetMapId {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
-    (x : Obj f σ hσ) : (Hom.id x).toPicardHom = Picard.Hom.id x.toPicard := sorry
+    (x : Obj f σ hσ) : (Hom.id x).toPicardHom = Picard.Hom.id x.toPicard := rfl
 
 /-- Forgetting the trivialization preserves composition. -/
 theorem forgetMapComp {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     {x y z : Obj f σ hσ} (α : x ⟶ y) (β : y ⟶ z) :
-    (Hom.comp α β).toPicardHom = Picard.Hom.comp α.toPicardHom β.toPicardHom := sorry
+    (Hom.comp α β).toPicardHom = Picard.Hom.comp α.toPicardHom β.toPicardHom := rfl
 
 /-- The functor forgetting the trivialization along the section. -/
 def forget (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) :
@@ -263,10 +257,25 @@ def forget (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) :
 
 /-- Forgetting the trivialization retains the underlying Picard object. -/
 theorem forget_obj {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
-    (x : Obj f σ hσ) : (forget f σ hσ).obj x = x.toPicard := sorry
+    (x : Obj f σ hσ) : (forget f σ hσ).obj x = x.toPicard := rfl
 
 /-- Projection agrees with forgetting the trivialization followed by Picard projection. -/
 theorem p_eq_forget_comp (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) :
-    p f σ hσ = forget f σ hσ ⋙ Picard.p f := sorry
+    p f σ hσ = forget f σ hσ ⋙ Picard.p f := rfl
+
+/-- The projection retaining the complete test object in `Sch/B`. -/
+def toSchemesOver (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) :
+    Obj f σ hσ ⥤ CohStack.SchemesOver B where
+  obj x := x.toPicard.σ
+  map α := α.toPicardHom.base
+  map_id x := congrArg Picard.Hom.base (forgetMapId x)
+  map_comp α β := congrArg Picard.Hom.base (forgetMapComp α β)
+
+/-- Forgetting the map to `B` recovers the original projection to `Sch/S`. -/
+theorem toSchemesOver_comp_proj (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) :
+    toSchemesOver f σ hσ ⋙ CostructuredArrow.proj (ofOverFunctor S) B = p f σ hσ := by
+  apply CategoryTheory.Functor.hext (fun _ ↦ rfl)
+  intro x y α
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Picard.WithSection

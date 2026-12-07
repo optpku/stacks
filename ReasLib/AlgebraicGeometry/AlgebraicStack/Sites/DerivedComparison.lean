@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Inclusion
@@ -18,8 +12,6 @@ public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Derived.LowerShriek
 @[expose] public section
 
 attribute [instance] RingedSite.Cocontinuous.moduleLowerShriek.additive
-  RingedSite.Cocontinuous.moduleLowerShriek.toDerived.hasLeftDerived
-  RingedSite.Cocontinuous.moduleLowerShriek.derived.hasPair
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.GroupoidsOver FiberedCategoryOver.Groupoids
@@ -213,7 +205,12 @@ abbrev flatFppfInclusionDerivedInverseImage (Z : GroupoidsOver S) [AlgebraicStac
   moduleInverseImage.derived (flatFppfInclusion Z) (structureSheaf Z)
 
 /-- Derived module lower shriek along the lisse-étale inclusion. -/
-abbrev lisseEtaleInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicStack Z] :
+abbrev lisseEtaleInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicStack Z]
+    [hL : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology Z) (K := Z.etaleTopology)
+        (lisseEtaleInclusion Z) (etaleStructureSheaf Z))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology Z)
+        (K := Z.etaleTopology) (lisseEtaleInclusion Z) (etaleStructureSheaf Z)))] :
     RingedSite.Hom.ModuleDerived.{z}
         (RingedSite.ofRingSheaf (lisseEtaleTopology Z)
           (lisseEtaleInverseImageRingSheaf Z)) ⥤
@@ -222,7 +219,12 @@ abbrev lisseEtaleInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicSta
   moduleLowerShriek.derived (lisseEtaleInclusion Z) (etaleStructureSheaf Z)
 
 /-- Derived module lower shriek along the flat-fppf inclusion. -/
-abbrev flatFppfInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicStack Z] :
+abbrev flatFppfInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicStack Z]
+    [hL : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology Z) (K := inheritedFppfTopology Z)
+        (flatFppfInclusion Z) (structureSheaf Z))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology Z)
+        (K := inheritedFppfTopology Z) (flatFppfInclusion Z) (structureSheaf Z)))] :
     RingedSite.Hom.ModuleDerived.{z}
         (RingedSite.ofRingSheaf (flatFppfTopology Z)
           (flatFppfInverseImageRingSheaf Z)) ⥤
@@ -233,7 +235,14 @@ abbrev flatFppfInclusionDerivedLowerShriek (Z : GroupoidsOver S) [AlgebraicStack
 /-- Derived lower shriek along the lisse-étale inclusion is left adjoint to
 derived inverse image. -/
 def lisseEtaleInclusionDerivedLowerShriek.adjunction (Z : GroupoidsOver S)
-    [AlgebraicStack Z] :
+    [AlgebraicStack Z]
+    [hL : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology Z) (K := Z.etaleTopology)
+        (lisseEtaleInclusion Z) (etaleStructureSheaf Z))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology Z)
+        (K := Z.etaleTopology) (lisseEtaleInclusion Z) (etaleStructureSheaf Z)))]
+    [hP : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology Z)
+      (K := Z.etaleTopology) (lisseEtaleInclusion Z) (etaleStructureSheaf Z)] :
     lisseEtaleInclusionDerivedLowerShriek Z ⊣
       lisseEtaleInclusionDerivedInverseImage Z :=
   moduleLowerShriek.derived.adjunction (lisseEtaleInclusion Z) (etaleStructureSheaf Z)
@@ -241,7 +250,14 @@ def lisseEtaleInclusionDerivedLowerShriek.adjunction (Z : GroupoidsOver S)
 /-- Derived lower shriek along the flat-fppf inclusion is left adjoint to
 derived inverse image. -/
 def flatFppfInclusionDerivedLowerShriek.adjunction (Z : GroupoidsOver S)
-    [AlgebraicStack Z] :
+    [AlgebraicStack Z]
+    [hL : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology Z) (K := inheritedFppfTopology Z)
+        (flatFppfInclusion Z) (structureSheaf Z))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology Z)
+        (K := inheritedFppfTopology Z) (flatFppfInclusion Z) (structureSheaf Z)))]
+    [hP : moduleLowerShriek.derived.HasPair (J := flatFppfTopology Z)
+      (K := inheritedFppfTopology Z) (flatFppfInclusion Z) (structureSheaf Z)] :
     flatFppfInclusionDerivedLowerShriek Z ⊣
       flatFppfInclusionDerivedInverseImage Z :=
   moduleLowerShriek.derived.adjunction (flatFppfInclusion Z) (structureSheaf Z)
@@ -287,7 +303,21 @@ def lisseEtaleDerivedInverseImageSquare (φ : X ⟶ Y) [AlgebraicGeometry.Algebr
     (lisseEtaleInverseImageExactCompIso φ)).hom
 
 /-- The derived lower-shriek comparison of the lisse-étale functoriality square. -/
-def lisseEtaleDerivedLowerShriekComparisonNatTrans (φ : X ⟶ Y) [AlgebraicGeometry.AlgebraicStack.Smooth φ] :
+def lisseEtaleDerivedLowerShriekComparisonNatTrans (φ : X ⟶ Y) [AlgebraicGeometry.AlgebraicStack.Smooth φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology X)
+        (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology X)
+      (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+        (lisseEtaleInclusion Y) (etaleStructureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology Y)
+        (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology Y)
+      (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)] :
     lisseEtaleDerivedInverseImage φ ⋙
       lisseEtaleInclusionDerivedLowerShriek X ⟶
       lisseEtaleInclusionDerivedLowerShriek Y ⋙
@@ -312,7 +342,21 @@ def flatFppfDerivedInverseImageSquare (φ : X ⟶ Y) [AlgebraicGeometry.Algebrai
     (flatFppfInverseImageExactCompIso φ)).hom
 
 /-- The derived lower-shriek comparison of the flat-fppf functoriality square. -/
-def flatFppfDerivedLowerShriekComparisonNatTrans (φ : X ⟶ Y) [AlgebraicGeometry.AlgebraicStack.Flat φ] :
+def flatFppfDerivedLowerShriekComparisonNatTrans (φ : X ⟶ Y) [AlgebraicGeometry.AlgebraicStack.Flat φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology X)
+        (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := flatFppfTopology X)
+      (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+        (flatFppfInclusion Y) (structureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology Y)
+        (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := flatFppfTopology Y)
+      (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)] :
     flatFppfDerivedInverseImage φ ⋙
       flatFppfInclusionDerivedLowerShriek X ⟶
       flatFppfInclusionDerivedLowerShriek Y ⋙
@@ -454,6 +498,20 @@ def flatFppfAbelianDerivedLowerShriekComparisonNatTrans (φ : X ⟶ Y) [Algebrai
 
 /-- The canonical lisse-étale module lower-shriek comparison. -/
 def lisseEtaleDerivedLowerShriekComparison (φ : X ⟶ Y) [AlgebraicStack.Smooth φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology X)
+        (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology X)
+      (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+        (lisseEtaleInclusion Y) (etaleStructureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology Y)
+        (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology Y)
+      (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)]
     (G : RingedSite.Hom.ModuleDerived.{z}
       (RingedSite.ofRingSheaf (lisseEtaleTopology Y)
         (lisseEtaleInverseImageRingSheaf Y))) :
@@ -466,11 +524,39 @@ def lisseEtaleDerivedLowerShriekComparison (φ : X ⟶ Y) [AlgebraicStack.Smooth
 /-- The lisse-étale module comparison is an isomorphism. -/
 instance lisseEtaleDerivedLowerShriekComparison.isIso (φ : X ⟶ Y)
     [AlgebraicStack.Smooth φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology X)
+        (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology X)
+      (K := X.etaleTopology) (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+        (lisseEtaleInclusion Y) (etaleStructureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := lisseEtaleTopology Y)
+        (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := lisseEtaleTopology Y)
+      (K := Y.etaleTopology) (lisseEtaleInclusion Y) (etaleStructureSheaf Y)]
     (G : DerivedCategory (SheafOfModules.{z} (lisseEtaleInverseImageRingSheaf Y))) :
     IsIso (lisseEtaleDerivedLowerShriekComparison φ G) := sorry
 
 /-- The canonical flat-fppf module lower-shriek comparison. -/
 def flatFppfDerivedLowerShriekComparison (φ : X ⟶ Y) [AlgebraicStack.Flat φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology X)
+        (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := flatFppfTopology X)
+      (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+        (flatFppfInclusion Y) (structureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology Y)
+        (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := flatFppfTopology Y)
+      (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)]
     (G : RingedSite.Hom.ModuleDerived.{z}
       (RingedSite.ofRingSheaf (flatFppfTopology Y)
         (flatFppfInverseImageRingSheaf Y))) :
@@ -483,6 +569,20 @@ def flatFppfDerivedLowerShriekComparison (φ : X ⟶ Y) [AlgebraicStack.Flat φ]
 /-- The flat-fppf module comparison is an isomorphism. -/
 instance flatFppfDerivedLowerShriekComparison.isIso (φ : X ⟶ Y)
     [AlgebraicStack.Flat φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology X)
+        (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)))]
+    [hPX : moduleLowerShriek.derived.HasPair (J := flatFppfTopology X)
+      (K := inheritedFppfTopology X) (flatFppfInclusion X) (structureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (moduleLowerShriek.toDerived (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+        (flatFppfInclusion Y) (structureSheaf Y))
+      (RingedSite.Hom.ModuleQis.{z} (moduleInverseImage.source (J := flatFppfTopology Y)
+        (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)))]
+    [hPY : moduleLowerShriek.derived.HasPair (J := flatFppfTopology Y)
+      (K := inheritedFppfTopology Y) (flatFppfInclusion Y) (structureSheaf Y)]
     (G : DerivedCategory (SheafOfModules.{z} (flatFppfInverseImageRingSheaf Y))) :
     IsIso (flatFppfDerivedLowerShriekComparison φ G) := sorry
 

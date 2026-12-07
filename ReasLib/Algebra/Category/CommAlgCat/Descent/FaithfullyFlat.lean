@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Descent.FaithfullyFlat
@@ -119,24 +113,38 @@ theorem descentInvariant_mem
 /-- The reverse equalizer map is the native equalizer inclusion with its invariant property. -/
 def descentToInvariants :
     (ModuleCat.descentPushforward (algebraMap R S)).obj (toModuleCoalgebra D) ⟶
-      ModuleCat.of R (descendedAlgebra D) :=
-  ModuleCat.ofHom (X := (ModuleCat.descentPushforward (algebraMap R S)).obj (toModuleCoalgebra D))
-    (Y := ModuleCat.of R (descendedAlgebra D))
-    { toFun := fun x ↦ ⟨(equalizer.ι
-        ((ModuleCat.restrictScalars (algebraMap R S)).map (toModuleCoalgebra D).a)
-        ((extendRestrictScalarsAdj (algebraMap R S)).unit.app
-          ((ModuleCat.restrictScalars (algebraMap R S)).obj (ModuleCat.of S B)))) x,
-        descentInvariant_mem D x⟩
-      map_add' := sorry
-      map_smul' := sorry }
+      ModuleCat.of R (descendedAlgebra D) := by
+  let i : (ModuleCat.descentPushforward (algebraMap R S)).obj (toModuleCoalgebra D) ⟶
+      (ModuleCat.restrictScalars (algebraMap R S)).obj (ModuleCat.of S B) :=
+    equalizer.ι
+      ((ModuleCat.restrictScalars (algebraMap R S)).map (toModuleCoalgebra D).a)
+      ((extendRestrictScalarsAdj (algebraMap R S)).unit.app
+        ((ModuleCat.restrictScalars (algebraMap R S)).obj (ModuleCat.of S B)))
+  let g : (ModuleCat.descentPushforward (algebraMap R S)).obj (toModuleCoalgebra D) →ₗ[R] B :=
+    (restrictionLinearEquiv (R := R) (S := S) (B := B)).symm.toLinearMap.comp i.hom
+  exact ModuleCat.ofHom ((descendedAlgebra D).toSubmoduleEquiv.toLinearMap.comp
+    (g.codRestrict (descendedAlgebra D).toSubmodule (fun x ↦ descentInvariant_mem D x)))
 
 /-- The concrete invariant subalgebra has exactly the module of native descent invariants. -/
 def invariantsModuleIso : ModuleCat.of R (descendedAlgebra D) ≅
     (ModuleCat.descentPushforward (algebraMap R S)).obj (toModuleCoalgebra D) where
   hom := invariantsToDescent D
   inv := descentToInvariants D
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    exact congrArg (fun f : ModuleCat.of R (descendedAlgebra D) ⟶
+      (ModuleCat.restrictScalars (algebraMap R S)).obj (ModuleCat.of S B) ↦ f x)
+      (equalizer.lift_ι (invariantInclusion D) (invariantInclusion_condition D))
+  inv_hom_id := by
+    apply (cancel_mono (equalizer.ι
+      ((ModuleCat.restrictScalars (algebraMap R S)).map (toModuleCoalgebra D).a)
+      ((extendRestrictScalarsAdj (algebraMap R S)).unit.app
+        ((ModuleCat.restrictScalars (algebraMap R S)).obj (ModuleCat.of S B))))).mp
+    erw [Category.assoc, invariantsToDescent, equalizer.lift_ι]
+    rfl
 
 /-- Scalar extension of the literal invariant algebra reconstructs the given module using
 both directions of the proved native faithfully-flat descent equivalence. -/
@@ -159,7 +167,15 @@ def baseChangeModuleEquiv (M : ModuleCat.{u} R) : (S ⊗[R] M) ≃ₗ[S]
       left_inv := e.left_inv
       right_inv := e.right_inv
       map_add' := e.map_add
-      map_smul' := sorry }
+      map_smul' := by
+        intro s x
+        change e (s • x) = s • (e x : (ModuleCat.extendScalars (algebraMap R S)).obj M)
+        induction x using _root_.TensorProduct.induction_on with
+        | zero => simp only [smul_zero, map_zero]
+        | tmul t m =>
+          simp only [_root_.TensorProduct.smul_tmul', e, _root_.TensorProduct.congr_tmul]
+          rfl
+        | add x y hx hy => simp only [smul_add, map_add, hx, hy] }
 
 /-- The reconstruction algebra map sends a pure tensor to the scalar times its invariant element. -/
 def reconstruction : (S ⊗[R] descendedAlgebra D) →ₐ[S] B :=

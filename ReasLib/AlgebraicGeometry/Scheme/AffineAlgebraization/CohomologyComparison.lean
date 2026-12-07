@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.AffineAlgebraization.NeighborhoodComparison
@@ -62,9 +56,7 @@ noncomputable def neighborhoodStageMap (S : AffineAlgebraizationSetup A)
       ((RingedSpace.moduleUnderlyingSheaf S.U.toScheme.toRingedSpace).obj
         (Scheme.Hom.IdealPowerCohomology.Quotient.stage S.I S.U.ι M n))
       (quotientRestrictionToComplement_eq_zero S M n) p V.1 V.2).inv ≫
-    (eqToIso
-      (Scheme.Hom.cohomologyForget_obj_eq S.U.ι
-        (Scheme.Hom.IdealPowerCohomology.Quotient.stage S.I S.U.ι M n) p).symm).hom
+    ((Scheme.Hom.cohomologyForgetIso S.U.ι (Scheme.Hom.IdealPowerCohomology.Quotient.stage S.I S.U.ι M n) p).symm).hom
 
 /-- The neighborhood stage maps commute with restriction between neighborhoods. -/
 theorem neighborhoodStageMap_naturality (S : AffineAlgebraizationSetup A)

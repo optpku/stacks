@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Etale.WContractible.Localization
@@ -18,11 +12,11 @@ universe u
 `Ideal.span (s : Set A)` is w-contractible. -/
 @[stacks 0987] #check
   (IsWContractibleRing.specializing :
-    ∀ {A : Type u} [CommRing A] [IsWContractibleRing A] (s : Finset A),
-      IsWContractibleRing
+    ∀ {A : Type u} [CommRing A] [IsWContractibleRing.{u, u} A] (s : Finset A),
+      IsWContractibleRing.{u, u}
         (Localization.specializing (1 : A) (Ideal.span (s : Set A))))
 
 #check
   (IsWContractibleRing.specializing_of_fg :
-    ∀ {A : Type u} [CommRing A] [IsWContractibleRing A] {I : Ideal A},
-      I.FG → IsWContractibleRing (Localization.specializing (1 : A) I))
+    ∀ {A : Type u} [CommRing A] [IsWContractibleRing.{u, u} A] {I : Ideal A},
+      I.FG → IsWContractibleRing.{u, u} (Localization.specializing (1 : A) I))

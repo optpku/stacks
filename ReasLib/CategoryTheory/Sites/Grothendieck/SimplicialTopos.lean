@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Topos.Composition
@@ -55,12 +49,232 @@ class HasSheafTransitions (F : SimplicialObject Cat.{v, u})
 
 attribute [instance] HasSheafTransitions.structure_cocontinuous
 
+section SheafTransitionsProofs
+
+set_option backward.isDefEq.respectTransparency false
+set_option backward.defeqAttrib.useBackward true
+
+private theorem cocontinuous_of_generators
+    {C D : Type*} [Category* C] [Category* D]
+    (G : C ⥤ D) (J : GrothendieckTopology C) (Q : Precoverage D)
+    (hgen : ∀ {X : D} (R : Presieve X), R ∈ Q X →
+      ∀ {U : C} (g : G.obj U ⟶ X),
+        (Sieve.functorPullback G ((Sieve.generate R).pullback g)) ∈ J U) :
+    G.IsCocontinuous J Q.toGrothendieck := by
+  have aux {X : D} {S : Sieve X} (h : Q.Saturate X S) :
+      ∀ {U : C} (g : G.obj U ⟶ X),
+        (S.pullback g).functorPullback G ∈ J U := by
+    induction h with
+    | of X R hR => exact hgen R hR
+    | top X => intro U g; simpa using J.top_mem U
+    | pullback X S hS Y f ih =>
+      intro U g
+      simpa [Sieve.pullback_comp] using ih (g ≫ f)
+    | transitive X S R hS hR ihS ihR =>
+      intro U g
+      refine J.transitive (ihS g) _ ?_
+      intro V f hf
+      have hh := ihR hf (𝟙 (G.obj V))
+      convert hh using 1 <;>
+        ext W k <;> simp [Sieve.pullback, Sieve.functorPullback, Functor.map_comp,
+          Category.assoc, Category.id_comp, Category.comp_id]
+  exact ⟨fun hS => by simpa using aux hS (𝟙 _)⟩
+
+private theorem fiberwiseStructureCocontinuous (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
+    [IsFiberwiseSite F J] {m n : SimplexCategory} (φ : m ⟶ n) :
+    (F.map φ.op).toFunctor.IsCocontinuous
+      (J (op n)).toGrothendieck (J (op m)).toGrothendieck := by
+  apply cocontinuous_of_generators
+  intro X R hR U g
+  obtain ⟨I, V, f, rfl⟩ := R.exists_eq_ofArrows
+  obtain ⟨Z, p, q, hpq, hp⟩ :=
+    Functor.Precoverage.HasCoverLifts.exists_lift (u := (F.map φ.op).toFunctor)
+      (P := J (op n)) (Q := J (op m))
+      V f hR g
+  refine (J (op n)).toGrothendieck.superset_covering ?_
+    (Precoverage.generate_mem_toGrothendieck hp)
+  apply (Sieve.generate_le_iff _ _).mpr
+  rintro T a ⟨i⟩
+  change (Sieve.generate (Presieve.ofArrows V f))
+    ((F.map φ.op).toFunctor.map (p i) ≫ g)
+  rw [(hpq i).1]
+  exact ⟨V i, q i, f i, Presieve.ofArrows.mk i, rfl⟩
+
+private theorem hom_mk_comp_ι {F : SimplicialObject Cat.{v, u}}
+    {c : SimplexCategoryᵒᵖ} {T : Grothendieck F} {X Y : F.obj c}
+    (a : T.base ⟶ c) (b : (F.map a).toFunctor.obj T.fiber ⟶ X) (f : X ⟶ Y) :
+    (Hom.mk (X := T) (Y := ⟨c, X⟩) a b) ≫ (ι F c).map f =
+      Hom.mk (X := T) (Y := ⟨c, Y⟩) a (b ≫ f) := by
+  apply Grothendieck.ext _ _ (by
+    change a ≫ 𝟙 c = a
+    exact Category.comp_id a)
+  dsimp [Grothendieck.comp, ι]
+  rw [← NatIso.naturality_2 ((Cat.Hom.toNatIso (eqToIso (F.map_id c))) ≪≫
+    (eqToIso Cat.Hom.id_toFunctor)) b]
+  simp [Cat.Hom.toNatIso, Category.assoc, Category.id_comp, Category.comp_id,
+    eqToHom_map]
+
+private theorem hom_mk_fiber_injective {F : SimplicialObject Cat.{v, u}}
+    {c : SimplexCategoryᵒᵖ} {T : Grothendieck F} {X : F.obj c}
+    (a : T.base ⟶ c) {b d : (F.map a).toFunctor.obj T.fiber ⟶ X}
+    (h : Hom.mk (X := T) (Y := ⟨c, X⟩) a b =
+      Hom.mk (X := T) (Y := ⟨c, X⟩) a d) : b = d := by
+  have h := Grothendieck.congr h
+  change b = 𝟙 _ ≫ d at h
+  exact h.trans (Category.id_comp d)
+
+private theorem ι_pullback_lift {F : SimplicialObject Cat.{v, u}}
+    {c : SimplexCategoryᵒᵖ} {P X Y Z : F.obj c}
+    {p : P ⟶ X} {q : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback p q f g) {T : Grothendieck F}
+    (a : Hom T ⟨c, X⟩) (b : Hom T ⟨c, Y⟩)
+    (hab : a ≫ (ι F c).map f = b ≫ (ι F c).map g) :
+    ∃! l : Hom T ⟨c, P⟩,
+      l ≫ (ι F c).map p = a ∧ l ≫ (ι F c).map q = b := by
+  rcases a with ⟨a₀, a₁⟩
+  rcases b with ⟨b₀, b₁⟩
+  have hb : a₀ = b₀ := by
+    have hb := congrArg Hom.base hab
+    change a₀ ≫ 𝟙 c = b₀ ≫ 𝟙 c at hb
+    simpa only [Category.comp_id] using hb
+  subst b₀
+  have hc := (hom_mk_comp_ι a₀ a₁ f).symm.trans
+    (hab.trans (hom_mk_comp_ι a₀ b₁ g))
+  have hh : a₁ ≫ f = b₁ ≫ g := by
+    exact hom_mk_fiber_injective a₀ hc
+  refine ⟨Hom.mk a₀ (h.lift a₁ b₁ hh), ?_, ?_⟩
+  · constructor
+    · exact (hom_mk_comp_ι _ _ p).trans (congrArg
+        (Hom.mk (X := T) (Y := ⟨c, X⟩) a₀) (h.lift_fst a₁ b₁ hh))
+    · exact (hom_mk_comp_ι _ _ q).trans (congrArg
+        (Hom.mk (X := T) (Y := ⟨c, Y⟩) a₀) (h.lift_snd a₁ b₁ hh))
+  · rintro ⟨l₀, l₁⟩ hl
+    have hb : l₀ = a₀ := by
+      have hb := congrArg Hom.base hl.1
+      change l₀ ≫ 𝟙 c = a₀ at hb
+      simpa only [Category.comp_id] using hb
+    subst l₀
+    apply congrArg (Hom.mk (X := T) (Y := ⟨c, P⟩) a₀)
+    apply h.hom_ext
+    · have hc := (hom_mk_comp_ι a₀ l₁ p).symm.trans hl.1
+      have hh' : l₁ ≫ p = a₁ := by
+        exact hom_mk_fiber_injective a₀ hc
+      simpa using hh'
+    · have hc := (hom_mk_comp_ι a₀ l₁ q).symm.trans hl.2
+      have hh' : l₁ ≫ q = b₁ := by
+        exact hom_mk_fiber_injective a₀ hc
+      simpa using hh'
+
+private theorem ι_isPullback {F : SimplicialObject Cat.{v, u}}
+    {c : SimplexCategoryᵒᵖ} {P X Y Z : F.obj c}
+    {p : P ⟶ X} {q : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : IsPullback p q f g) :
+    IsPullback ((ι F c).map p) ((ι F c).map q) ((ι F c).map f) ((ι F c).map g) := by
+  refine ⟨⟨by simp only [← Functor.map_comp, h.w]⟩, ⟨?_⟩⟩
+  apply PullbackCone.isLimitAux'
+  intro s
+  let hex := ι_pullback_lift h s.fst s.snd s.condition
+  exact ⟨hex.choose, hex.choose_spec.1.1, hex.choose_spec.1.2,
+    fun h₁ h₂ => hex.choose_spec.2 _ ⟨h₁, h₂⟩⟩
+
+private theorem hom_decompose {F : SimplicialObject Cat.{v, u}}
+    {X Y : Grothendieck F} (g : X ⟶ Y) :
+    (ιNatTrans g.base).app X.fiber ≫ (ι F Y.base).map g.fiber = g := by
+  change (Hom.mk (X := X) (Y := ⟨Y.base, (F.map g.base).toFunctor.obj X.fiber⟩)
+    g.base (𝟙 _)) ≫ (ι F Y.base).map g.fiber = g
+  exact (hom_mk_comp_ι g.base (𝟙 _) g.fiber).trans (by
+    rw [Category.id_comp]
+    cases g
+    rfl)
+
+private theorem fiberwiseInclusionCocontinuous (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
+    [IsFiberwiseSite F J] (n : SimplexCategory) :
+    (ι F (op n)).IsCocontinuous (J (op n)).toGrothendieck (topology F J) := by
+  apply cocontinuous_of_generators
+  intro X R hR U g
+  rcases hR with ⟨I, V, f, rfl, hf⟩
+  letI : Functor.Precoverage.HasCoverLifts (F.map g.base).toFunctor
+      (J (op n)) (J X.base) :=
+    IsFiberwiseSite.hasCoverLifts (F := F) (J := J) g.base
+  obtain ⟨Z, p, q, hpq, hp⟩ :=
+    Functor.Precoverage.HasCoverLifts.exists_lift (u := (F.map g.base).toFunctor)
+      (P := J (op n)) (Q := J X.base)
+      V f hf g.fiber
+  refine (J (op n)).toGrothendieck.superset_covering ?_
+    (Precoverage.generate_mem_toGrothendieck hp)
+  apply (Sieve.generate_le_iff _ _).mpr
+  rintro T a ⟨i⟩
+  change (Sieve.generate (ofFiber F X V f)) ((ι F (op n)).map (p i) ≫ g)
+  refine ⟨(ι F X.base).obj (V i),
+    (ιNatTrans g.base).app (Z i) ≫ (ι F X.base).map (q i),
+    (ι F X.base).map (f i), Presieve.ofArrows.mk i, ?_⟩
+  calc
+    _ = (ιNatTrans g.base).app (Z i) ≫ (ι F X.base).map (q i ≫ f i) :=
+      (Category.assoc _ _ _).trans (congrArg
+        (fun t ↦ (ιNatTrans g.base).app (Z i) ≫ t)
+        ((ι F X.base).map_comp (q i) (f i)).symm)
+    _ = (ιNatTrans g.base).app (Z i) ≫
+        (ι F X.base).map ((F.map g.base).toFunctor.map (p i) ≫ g.fiber) :=
+      congrArg (fun t ↦ (ιNatTrans g.base).app (Z i) ≫ (ι F X.base).map t)
+        (hpq i).1.symm
+    _ = (ι F (op n)).map (p i) ≫ (ιNatTrans g.base).app U ≫
+        (ι F X.base).map g.fiber := by
+      calc
+        _ = ((ιNatTrans g.base).app (Z i) ≫
+            (ι F X.base).map ((F.map g.base).toFunctor.map (p i))) ≫
+              (ι F X.base).map g.fiber :=
+          (congrArg (fun t ↦ (ιNatTrans g.base).app (Z i) ≫ t)
+            ((ι F X.base).map_comp _ _)).trans (Category.assoc _ _ _).symm
+        _ = ((ι F (op n)).map (p i) ≫ (ιNatTrans g.base).app U) ≫
+              (ι F X.base).map g.fiber :=
+          congrArg (fun t ↦ t ≫ (ι F X.base).map g.fiber)
+            ((ιNatTrans g.base).naturality (p i)).symm
+        _ = _ := Category.assoc _ _ _
+    _ = _ := congrArg (fun t ↦ (ι F (op n)).map (p i) ≫ t) (hom_decompose g)
+
+
+private theorem ι_preservesPullback (F : SimplicialObject Cat.{v, u}) (c : SimplexCategoryᵒᵖ)
+    {X Y Z : F.obj c} (f : X ⟶ Z) (g : Y ⟶ Z) [HasPullback f g] :
+    PreservesLimit (cospan f g) (ι F c) := by
+  apply preservesLimit_of_preserves_limit_cone (pullbackIsPullback f g)
+  apply (isLimitMapConePullbackConeEquiv _ _).symm _
+  exact (ι_isPullback (IsPullback.of_hasPullback f g)).isLimit
+
+private theorem fiberwiseInclusionContinuous (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
+    [IsFiberwiseSite F J] (n : SimplexCategory) :
+    (ι F (op n)).IsContinuous (J (op n)).toGrothendieck (topology F J) := by
+  have hmap {X : F.obj (op n)} (R : Presieve X) (hR : R ∈ J (op n) X) :
+      R.map (ι F (op n)) ∈ precoverage F J ((ι F (op n)).obj X) := by
+    obtain ⟨I, V, f, rfl⟩ := R.exists_eq_ofArrows
+    rw [Presieve.map_ofArrows]
+    exact ⟨I, V, f, rfl, hR⟩
+  refine ⟨fun G ↦ ?_⟩
+  apply (Precoverage.isSheaf_toGrothendieck_iff _).mpr
+  intro X Y f R hR
+  letI := (J (op n)).hasPullbacks_of_mem f hR
+  have hcov : R.pullbackArrows f ∈ J (op n) Y :=
+    Precoverage.IsStableUnderPullbackArrows.pullbackArrows_mem f hR
+  rw [← Sieve.pullbackArrows_comm f R, ← Presieve.isSheafFor_iff_generate]
+  letI : (R.pullbackArrows f).HasPairwisePullbacks :=
+    (J (op n)).hasPairwisePullbacks_of_mem hcov
+  letI : (ι F (op n)).PreservesPairwisePullbacks (R.pullbackArrows f) := {
+    preservesLimit := fun {_ _ f g} hf hg => by
+      letI := Presieve.HasPairwisePullbacks.has_pullbacks hf hg
+      exact ι_preservesPullback F (op n) f g }
+  rw [Presieve.IsSheafFor.comp_iff_of_preservesPairwisePullbacks]
+  have hG := (isSheaf_iff_isSheaf_of_type _ _).mp G.property
+  exact hG.isSheafFor_of_mem_precoverage (hmap _ hcov)
+
+end SheafTransitionsProofs
+
 /-- A diagram of selected-cover sites with property P has the continuity
 facts needed for its sheaf comparisons. -/
 instance (priority := 100) IsFiberwiseSite.hasSheafTransitions
     (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
     [IsFiberwiseSite F J] : HasSheafTransitions F J :=
-  sorry
+  { component_continuous := fiberwiseInclusionContinuous F J
+    component_cocontinuous := fiberwiseInclusionCocontinuous F J
+    structure_cocontinuous := fiberwiseStructureCocontinuous F J }
 
 section
 

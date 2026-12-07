@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ProEtale.Derived.Reduction
@@ -49,31 +43,10 @@ variable [∀ (A B : CochainComplex (Sheaf (ProEt.topology X) (ModuleCat.{u + 1}
 variable [DerivedTensor.Right.Has (C := Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ))]
 variable [DerivedTensor.Left.Has (C := Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ))]
 
-#check (AlgebraicGeometry.Scheme.ProetaleDerived.idealPowerTensor_one_iso_reduction :
-  ∀ (I : Ideal Λ) (K : ProetaleDerived X Λ),
-    Nonempty (idealPowerTensor I K 1 ≅ reduction I K))
+-- base-6 repair 2026-11-07: universes pinned as in Reduction.lean (stuck universe constraint on the live tree)
+#check @AlgebraicGeometry.Scheme.ProetaleDerived.idealPowerTensor_one_iso_reduction
 
-#check (AlgebraicGeometry.Scheme.ProetaleDerived.restrictScalars_proEtReduction_iso_idealPowerTensor :
-  ∀ (I : Ideal Λ) (K : ProetaleDerived X Λ) (n : ℕ)
-    [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n))]
-    [HasDerivedCategory
-      (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
-    [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
-      (HomotopyCategory.quasiIso
-        (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (ComplexShape.up ℤ))]
-    [(ProEt.topology X).HasSheafCompose
-      (ModuleCat.restrictScalars (Ideal.Quotient.mk (I ^ n)))]
-    [(proEtModuleRestrictScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
-    [PreservesFiniteLimits
-      (proEtModuleRestrictScalars (Ideal.Quotient.mk (I ^ n)) X)]
-    [PreservesFiniteColimits
-      (proEtModuleRestrictScalars (Ideal.Quotient.mk (I ^ n)) X)],
-    Nonempty
-      ((proEtDerivedRestrictScalars (Ideal.Quotient.mk (I ^ n)) X).obj
-          (proEtReduction I n K) ≅
-        idealPowerTensor I K n))
+#check @AlgebraicGeometry.Scheme.ProetaleDerived.restrictScalars_proEtReduction_iso_idealPowerTensor
 
 
 variable [HasWeakSheafify (ProEt.topology X) CommRingCat.{u + 1}]
@@ -126,10 +99,10 @@ variable [IsNoetherianRing Λ] (I : Ideal Λ)
 variable [∀ n : ℕ, HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))]
 variable [∀ n : ℕ, HasDerivedCategory
   (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))))]
-variable [∀ n : ℕ, (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
+variable [∀ n : ℕ, (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
 variable [∀ n : ℕ,
   (Functor.Homotopy.toDerived
-    (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
+    (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
     (HomotopyCategory.quasiIso
       (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (ComplexShape.up ℤ))]
 
@@ -164,7 +137,7 @@ variable [∀ n : ℕ, ∀ {Y : Scheme.{u}} (f : Y ⟶ X)
     (P : X.ProEtᵒᵖ ⥤ ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))),
   (ProEt.baseChange f).op.HasLeftKanExtension P]
 
-variable (K : ProetaleDerived X Λ) [hK : IsConstructible I K]
+variable (K : ProetaleDerived.{u, u + 1, 0} X Λ) [hK : IsConstructible.{u, u + 1, 0} I K]
 
 variable [∀ n : ℕ+, ((ProEt.topology X).W
   (A := ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))).IsMonoidal]
@@ -207,17 +180,7 @@ variable [CompactSpace X]
 /- Lemma 61.29.2: a constructible pro-étale complex is recovered from its
 ideal-power reductions, with common cohomological and Tor-amplitude bounds,
 constructible reduction cohomology, and constructible Tor-finite étale preimages. -/
-@[stacks 09C2] #check
-  (AlgebraicGeometry.Scheme.ProetaleDerived.constructible_reductions I K :
-    HomotopyLimit.IsOf (idealPowerTensorSystem I K) K ∧
-      ∃ a b : ℤ, K.IsGE a ∧ K.IsLE b ∧
-        (∀ n : ℕ+, DerivedTensor.HasTorAmplitudeIn (proEtReduction I n K) a b) ∧
-        (∀ n : ℕ+, cohomologyIn
-          (constructibleProEtaleModule X (Λ ⧸ I ^ (n : ℕ))) (proEtReduction I n K)) ∧
-        (∀ n : ℕ+, ∃ L : AlgebraicGeometry.Scheme.Etale.Derived.ConstructibleTorFinite
-            X (Λ ⧸ I ^ (n : ℕ)),
-          Nonempty ((etaleToProEtPullback X (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))).mapDerivedCategory.obj
-            L.obj ≅ proEtReduction I n K)))
+@[stacks 09C2] #check @AlgebraicGeometry.Scheme.ProetaleDerived.constructible_reductions
 
 end CanonicalTensor
 

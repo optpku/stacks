@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.IndexedFunctor.Basic
@@ -46,7 +40,8 @@ noncomputable def Indexed.chosen.functor
 @[simp]
 theorem Indexed.chosen.functor.app
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered] (U : C) :
-    (Indexed.chosen.functor F).app U = F.fiberFunctor U := sorry
+    (Indexed.chosen.functor F).app U = F.fiberFunctor U := by
+  rfl
 
 /-- Naturality of the selected indexed fiber action is the selected cartesian reindexing
 comparison in inverse orientation. -/
@@ -57,7 +52,8 @@ theorem Indexed.chosen.functor.naturality
     (Indexed.chosen.functor F).naturality f =
       (Reindex.natIso F
         (Functor.Cleavage.ofIsFibered p₁)
-        (Functor.Cleavage.ofIsFibered p₂) f).symm := sorry
+        (Functor.Cleavage.ofIsFibered p₂) f).symm := by
+  rfl
 
 /-- Forward naturality components of the selected indexed fiber action. -/
 @[simp]
@@ -67,7 +63,8 @@ theorem Indexed.chosen.functor.naturality.hom.app
     ((Indexed.chosen.functor F).naturality f).hom.app x =
       (Reindex.mapIso F
         (Functor.Cleavage.ofIsFibered p₁)
-        (Functor.Cleavage.ofIsFibered p₂) f x).inv := sorry
+        (Functor.Cleavage.ofIsFibered p₂) f x).inv := by
+  rfl
 
 /-- Inverse naturality components of the selected indexed fiber action. -/
 @[simp]
@@ -77,7 +74,8 @@ theorem Indexed.chosen.functor.naturality.inv.app
     ((Indexed.chosen.functor F).naturality f).inv.app x =
       (Reindex.mapIso F
         (Functor.Cleavage.ofIsFibered p₁)
-        (Functor.Cleavage.ofIsFibered p₂) f x).hom := sorry
+        (Functor.Cleavage.ofIsFibered p₂) f x).hom := by
+  rfl
 
 /-- Restricted-morphism transport through the selected indexed fiber action is the selected
 reindexing-conjugation formula. -/
@@ -98,7 +96,8 @@ theorem Indexed.chosen.functor.mapHom
         (F.fiberFunctor V).map φ ≫
       (Reindex.mapIso F
         (Functor.Cleavage.ofIsFibered p₁)
-        (Functor.Cleavage.ofIsFibered p₂) f₂ y).inv := sorry
+        (Functor.Cleavage.ofIsFibered p₂) f₂ y).inv := by
+  rfl
 
 /-- Total-category readout of restricted-morphism transport through the selected indexed fiber
 action. -/
@@ -118,7 +117,8 @@ theorem Indexed.chosen.functor.mapHom.toTotal
         ((F.fiberFunctor V).map φ).1 ≫
       (Reindex.mapIso F
         (Functor.Cleavage.ofIsFibered p₁)
-        (Functor.Cleavage.ofIsFibered p₂) f₂ y).inv.1 := sorry
+        (Functor.Cleavage.ofIsFibered p₂) f₂ y).inv.1 := by
+  rfl
 
 /-- The selected indexed fiber action of the identity cartesian based functor is the identity
 indexed functor. -/
@@ -126,7 +126,8 @@ indexed functor. -/
 theorem Indexed.chosen.functor.id [p₁.IsFibered] :
     Indexed.chosen.functor (CartesianBasedFunctor.id p₁) =
       Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.id
-        (Functor.fiberPseudofunctor p₁) := sorry
+        (Functor.fiberPseudofunctor p₁) := by
+  exact Indexed.explicit.functor.id (Functor.Cleavage.ofIsFibered p₁)
 
 /-- The selected indexed fiber action of a composite cartesian based functor is the composite
 of the selected indexed fiber actions of its factors. -/
@@ -138,28 +139,41 @@ theorem Indexed.chosen.functor.comp
     [p₁.IsFibered] [p₂.IsFibered] [p₃.IsFibered] :
     Indexed.chosen.functor (F.comp G) =
       (Indexed.chosen.functor F).comp
-        (Indexed.chosen.functor G) := sorry
+        (Indexed.chosen.functor G) := by
+  exact Indexed.explicit.functor.comp F G
+    (Functor.Cleavage.ofIsFibered p₁)
+    (Functor.Cleavage.ofIsFibered p₂)
+    (Functor.Cleavage.ofIsFibered p₃)
 
 /-- Fiberwise fully faithful selected components make the selected indexed fiber action
 fiberwise fully faithful. -/
 theorem Indexed.chosen.functor.fiberwiseFullyFaithful
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered]
     (h : ∀ U : C, Nonempty (F.fiberFunctor U).FullyFaithful) :
-    (Indexed.chosen.functor F).FiberwiseFullyFaithful := sorry
+    (Indexed.chosen.functor F).FiberwiseFullyFaithful := by
+  exact Indexed.explicit.functor.fiberwiseFullyFaithful F
+    (Functor.Cleavage.ofIsFibered p₁)
+    (Functor.Cleavage.ofIsFibered p₂) h
 
 /-- Equivalences on all fibers make the selected indexed fiber action a fiberwise
 equivalence. -/
 theorem Indexed.chosen.functor.fiberwiseEquivalence
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered]
     (h : ∀ U : C, (F.fiberFunctor U).IsEquivalence) :
-    (Indexed.chosen.functor F).FiberwiseEquivalence := sorry
+    (Indexed.chosen.functor F).FiberwiseEquivalence := by
+  exact Indexed.explicit.functor.fiberwiseEquivalence F
+    (Functor.Cleavage.ofIsFibered p₁)
+    (Functor.Cleavage.ofIsFibered p₂) h
 
 /-- A possibly universe-changing equivalence over the base induces a fiberwise equivalence on
 the selected fiber pseudofunctors. -/
 instance Indexed.chosen.functor.fiberwiseEquivalence.ofBasedEquivalence
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered]
     [F.toBasedFunctor.IsEquivalence] :
-    (Indexed.chosen.functor F).FiberwiseEquivalence := sorry
+    (Indexed.chosen.functor F).FiberwiseEquivalence := by
+  exact Indexed.explicit.functor.fiberwiseEquivalence.ofBasedEquivalence F
+    (Functor.Cleavage.ofIsFibered p₁)
+    (Functor.Cleavage.ofIsFibered p₂)
 
 section FixedOwnerEquivalence
 
@@ -173,14 +187,22 @@ functor for any explicit source and target cleavages. -/
 instance Indexed.explicit.functor.fiberwiseEquivalence.ofEquivalence
     (e : BasedCategory.ofFunctor p₁ ≌ BasedCategory.ofFunctor p₂)
     (χ₁ : p₁.Cleavage) (χ₂ : p₂.Cleavage) :
-    (Indexed.explicit.functor (ofEquivalence e) χ₁ χ₂).FiberwiseEquivalence := sorry
+    (Indexed.explicit.functor (ofEquivalence e) χ₁ χ₂).FiberwiseEquivalence := by
+  letI : (CartesianBasedFunctor.ofEquivalence e).toBasedFunctor.IsEquivalence := by
+    change e.hom.IsEquivalence
+    exact BasedFunctor.hom.isEquivalence e
+  exact Indexed.explicit.functor.fiberwiseEquivalence.ofBasedEquivalence
+    (CartesianBasedFunctor.ofEquivalence e) χ₁ χ₂
 
 /-- A bicategorical equivalence of fibred based categories induces a fiberwise equivalence on
 the pseudofunctors defined by their selected cleavages. -/
 instance Indexed.chosen.functor.fiberwiseEquivalence.ofEquivalence
     (e : BasedCategory.ofFunctor p₁ ≌ BasedCategory.ofFunctor p₂)
     [p₁.IsFibered] [p₂.IsFibered] :
-    (Indexed.chosen.functor (ofEquivalence e)).FiberwiseEquivalence := sorry
+    (Indexed.chosen.functor (ofEquivalence e)).FiberwiseEquivalence := by
+  exact Indexed.explicit.functor.fiberwiseEquivalence.ofEquivalence e
+    (Functor.Cleavage.ofIsFibered p₁)
+    (Functor.Cleavage.ofIsFibered p₂)
 
 end FixedOwnerEquivalence
 

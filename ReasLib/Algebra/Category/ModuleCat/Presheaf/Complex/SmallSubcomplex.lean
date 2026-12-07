@@ -1,15 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.SetTheory.Ordinal.Univ
+public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Submodule
+public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.Logic.Small.List
+public import Mathlib.Logic.Small.Set
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -27,7 +25,9 @@ open CategoryTheory Opposite
 
 noncomputable section
 
-universe u v w z
+set_option backward.isDefEq.respectTransparency false
+
+universe u v w z s
 
 namespace CategoryTheory.PresheafOfModules
 
@@ -90,6 +90,276 @@ theorem exists_small_subcomplex (O : Cᵒᵖ ⥤ RingCat.{w}) :
         ∃ G : Subobject F,
           Omega.IsContainedIn G ∧
             subcomplexCardinal G ≤ max kappa Omega.cardinal := sorry
+
+/-! The following construction does not select a subobject from the preceding existence
+theorem. Its carriers are submodules of the original modules of sections. -/
+
+/-- A concrete subcomplex, with its actual modules of sections. -/
+structure SectionSubcomplex (F : Cochain.{u, v, w, z} O) where
+  obj (i : ℤ) (U : C) : _root_.Submodule (O.obj (op U)) ((F.X i).obj (op U))
+  restriction {i : ℤ} {U V : C} (f : U ⟶ V) {x : (F.X i).obj (op V)} :
+    x ∈ obj i V → (F.X i).map f.op x ∈ obj i U
+  differential (i j : ℤ) (U : C) {x : (F.X i).obj (op U)} :
+    x ∈ obj i U → (F.d i j).app (op U) x ∈ obj j U
+
+namespace SectionSubcomplex
+
+variable {F : Cochain.{u, v, w, z} O} (S : SectionSubcomplex F)
+
+/-- The presheaf in one degree of a concrete subcomplex. -/
+def degree (i : ℤ) : (F.X i).Submodule where
+  obj U := S.obj i U.unop
+  map f x hx := S.restriction f.unop hx
+
+/-- Differential restricted to the actual submodules of sections. -/
+def differentialMap (i j : ℤ) :
+    (S.degree i).toPresheafOfModules ⟶ (S.degree j).toPresheafOfModules :=
+    { app U := ModuleCat.ofHom
+        { toFun x := ⟨(F.d i j).app U x.val, S.differential i j U.unop x.property⟩
+          map_add' := by intros; apply Subtype.ext; exact (F.d i j).app U |>.hom.map_add _ _
+          map_smul' := by intros; apply Subtype.ext; exact (F.d i j).app U |>.hom.map_smul _ _ }
+      naturality := by
+        intro U V f
+        ext x
+        apply Subtype.ext
+        exact PresheafOfModules.naturality_apply (F.d i j) f x.val }
+
+/-- The concrete subcomplex as a cochain complex. -/
+def toCochain : Cochain.{u, v, w, z} O where
+  X i := (S.degree i).toPresheafOfModules
+  d := S.differentialMap
+  shape i j h := by
+    ext U x
+    apply Subtype.ext
+    change (F.d i j).app U x.val = 0
+    rw [F.shape i j h]
+    rfl
+  d_comp_d' i j k _ _ := by
+    ext U x
+    apply Subtype.ext
+    exact congrArg (fun f : F.X i ⟶ F.X k => f.app U x.val) (F.d_comp_d i j k)
+
+/-- The inclusion is literally the inclusion of each submodule of sections. -/
+def ι : S.toCochain ⟶ F where
+  f i := (S.degree i).ι
+  comm' i j _ := by ext U x; rfl
+
+instance : Mono S.ι :=
+  HomologicalComplex.mono_of_mono_f S.ι (fun i => inferInstanceAs (Mono (S.degree i).ι))
+
+/-- The categorical subobject associated to the concrete inclusion. This is not used
+to select the carriers of the concrete subcomplex. -/
+def subobject : Subobject F := Subobject.mk S.ι
+
+@[simp] theorem ι_apply (i : ℤ) (U : C) (x : S.obj i U) :
+    (S.ι.f i).app (op U) x = x.val := rfl
+
+/-- Inclusion of concrete subcomplexes. -/
+def map {T : SectionSubcomplex F} (h : ∀ i U, S.obj i U ≤ T.obj i U) :
+    S.toCochain ⟶ T.toCochain where
+  f i := PresheafOfModules.Submodule.homOfLE (fun U => h i U.unop)
+  comm' i j _ := by ext U x; rfl
+
+@[simp] theorem map_apply {T : SectionSubcomplex F}
+    (h : ∀ i U, S.obj i U ≤ T.obj i U) (i : ℤ) (U : C) (x : S.obj i U) :
+    ((S.map h).f i).app (op U) x = ⟨x.val, h i U x.property⟩ := rfl
+
+@[reassoc (attr := simp)] theorem map_ι {T : SectionSubcomplex F}
+    (h : ∀ i U, S.obj i U ≤ T.obj i U) : S.map h ≫ T.ι = S.ι := by
+  ext i U x
+  rfl
+
+/-- Restrict a specified chain map to concrete subcomplexes which it preserves. -/
+def mapAlong {G : Cochain.{u, v, w, z} O} (T : SectionSubcomplex G) (f : F ⟶ G)
+    (h : ∀ i U, ∀ x ∈ S.obj i U, (f.f i).app (op U) x ∈ T.obj i U) :
+    S.toCochain ⟶ T.toCochain where
+  f i :=
+    { app U := ModuleCat.ofHom
+        { toFun x := ⟨(f.f i).app U x.val, h i U.unop x.val x.property⟩
+          map_add' := by intros; apply Subtype.ext; exact (f.f i).app U |>.hom.map_add _ _
+          map_smul' := by intros; apply Subtype.ext; exact (f.f i).app U |>.hom.map_smul _ _ }
+      naturality := by
+        intro U V g
+        ext x
+        apply Subtype.ext
+        exact PresheafOfModules.naturality_apply (f.f i) g x.val }
+  comm' i j _ := by
+    ext U x
+    apply Subtype.ext
+    exact congrArg (fun g : F.X i ⟶ G.X j => g.app U x.val) (f.comm i j)
+
+@[simp] theorem mapAlong_apply {G : Cochain.{u, v, w, z} O}
+    (T : SectionSubcomplex G) (f : F ⟶ G)
+    (h : ∀ i U, ∀ x ∈ S.obj i U, (f.f i).app (op U) x ∈ T.obj i U)
+    (i : ℤ) (U : C) (x : S.obj i U) :
+    ((S.mapAlong T f h).f i).app (op U) x = ⟨(f.f i).app (op U) x.val, h i U x.val x.property⟩ := rfl
+
+@[reassoc (attr := simp)] theorem mapAlong_ι {G : Cochain.{u, v, w, z} O}
+    (T : SectionSubcomplex G) (f : F ⟶ G)
+    (h : ∀ i U, ∀ x ∈ S.obj i U, (f.f i).app (op U) x ∈ T.obj i U) :
+    S.mapAlong T f h ≫ T.ι = S.ι ≫ f := by
+  ext i U x
+  rfl
+
+end SectionSubcomplex
+
+variable {F : Cochain.{u, v, w, z} O}
+
+/-- Generators are restricted seeds and differentials of restricted seeds. Including all
+degrees in the second summand avoids a choice of predecessor and also works for zero maps. -/
+abbrev GeneratorIndex (Omega : SectionFamily F) (i : ℤ) (U : C) :=
+  (Σ V : C, (U ⟶ V) × Omega i V) ⊕
+    (Σ j : ℤ, Σ V : C, (U ⟶ V) × Omega j V)
+
+/-- Evaluation of a generator in the original complex. -/
+def generatorValue (Omega : SectionFamily F) (i : ℤ) (U : C) :
+    GeneratorIndex Omega i U → (F.X i).obj (op U)
+  | .inl ⟨V, f, x⟩ => (F.X i).map f.op x.val
+  | .inr ⟨j, V, f, x⟩ => (F.d j i).app (op U) ((F.X j).map f.op x.val)
+
+/-- The submodule spanned by the explicit generators. -/
+def generatedSubmodule (Omega : SectionFamily F) (i : ℤ) (U : C) :=
+  _root_.Submodule.span (O.obj (op U)) (Set.range (generatorValue Omega i U))
+
+theorem seed_mem_generated (Omega : SectionFamily F) (i : ℤ) (U : C)
+    {x : (F.X i).obj (op U)} (hx : x ∈ Omega i U) :
+    x ∈ generatedSubmodule Omega i U := by
+  apply _root_.Submodule.subset_span
+  exact ⟨.inl ⟨U, 𝟙 U, ⟨x, hx⟩⟩, by simp [generatorValue]⟩
+
+theorem generated_restriction (Omega : SectionFamily F) {i : ℤ} {U V : C}
+    (f : U ⟶ V) {x : (F.X i).obj (op V)} (hx : x ∈ generatedSubmodule Omega i V) :
+    (F.X i).map f.op x ∈ generatedSubmodule Omega i U := by
+  induction hx using _root_.Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨a, rfl⟩ := hx
+    apply _root_.Submodule.subset_span
+    cases a with
+    | inl a =>
+      rcases a with ⟨W, g, y⟩
+      refine ⟨.inl ⟨W, f ≫ g, y⟩, ?_⟩
+      change (F.X i).map (g.op ≫ f.op) y.val = _
+      exact (F.X i).map_comp_apply g.op f.op y.val
+    | inr a =>
+      rcases a with ⟨j, W, g, y⟩
+      refine ⟨.inr ⟨j, W, f ≫ g, y⟩, ?_⟩
+      change (F.d j i).app (op U) ((F.X j).map (g.op ≫ f.op) y.val) = _
+      rw [(F.X j).map_comp_apply]
+      exact PresheafOfModules.naturality_apply (F.d j i) f.op _
+  | zero => simpa using (generatedSubmodule Omega i U).zero_mem
+  | add x y _ _ hx hy => simpa using (generatedSubmodule Omega i U).add_mem hx hy
+  | smul r x _ hx =>
+    simpa [PresheafOfModules.map_smul] using
+      (generatedSubmodule Omega i U).smul_mem ((O.map f.op) r) hx
+
+theorem generated_differential (Omega : SectionFamily F) (i j : ℤ) (U : C)
+    {x : (F.X i).obj (op U)} (hx : x ∈ generatedSubmodule Omega i U) :
+    (F.d i j).app (op U) x ∈ generatedSubmodule Omega j U := by
+  induction hx using _root_.Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨a, rfl⟩ := hx
+    cases a with
+    | inl a =>
+      rcases a with ⟨V, f, y⟩
+      exact _root_.Submodule.subset_span ⟨.inr ⟨i, V, f, y⟩, rfl⟩
+    | inr a =>
+      rcases a with ⟨k, V, f, y⟩
+      have h := congrArg (fun g : F.X k ⟶ F.X j =>
+        g.app (op U) ((F.X k).map f.op y.val)) (F.d_comp_d k i j)
+      change (F.d i j).app (op U) ((F.d k i).app (op U)
+        ((F.X k).map f.op y.val)) = 0 at h
+      rw [show (F.d i j).app (op U) (generatorValue Omega i U
+        (.inr ⟨k, V, f, y⟩)) = 0 from h]
+      exact (generatedSubmodule Omega j U).zero_mem
+  | zero => simpa using (generatedSubmodule Omega j U).zero_mem
+  | add x y _ _ hx hy => simpa using (generatedSubmodule Omega j U).add_mem hx hy
+  | smul r x _ hx => simpa using (generatedSubmodule Omega j U).smul_mem r hx
+
+/-- The explicit subcomplex generated by prescribed sections. -/
+def generatedSections (Omega : SectionFamily F) : SectionSubcomplex F where
+  obj := generatedSubmodule Omega
+  restriction := generated_restriction Omega
+  differential := generated_differential Omega
+
+def generated (Omega : SectionFamily F) : Cochain.{u, v, w, z} O :=
+  (generatedSections Omega).toCochain
+
+def generatedι (Omega : SectionFamily F) : generated Omega ⟶ F :=
+  (generatedSections Omega).ι
+
+theorem generatedSubmodule_mono {Omega Psi : SectionFamily F}
+    (h : ∀ i U, Omega i U ⊆ Psi i U) (i : ℤ) (U : C) :
+    generatedSubmodule Omega i U ≤ generatedSubmodule Psi i U := by
+  apply _root_.Submodule.span_le.mpr
+  rintro _ ⟨a, rfl⟩
+  apply _root_.Submodule.subset_span
+  cases a with
+  | inl a =>
+    rcases a with ⟨V, f, x⟩
+    exact ⟨.inl ⟨V, f, ⟨x.val, h i V x.property⟩⟩, rfl⟩
+  | inr a =>
+    rcases a with ⟨j, V, f, x⟩
+    exact ⟨.inr ⟨j, V, f, ⟨x.val, h j V x.property⟩⟩, rfl⟩
+
+def generatedMap {Omega Psi : SectionFamily F} (h : ∀ i U, Omega i U ⊆ Psi i U) :
+    generated Omega ⟶ generated Psi :=
+  (generatedSections Omega).map (generatedSubmodule_mono h)
+
+@[simp] theorem generatedMap_apply {Omega Psi : SectionFamily F}
+    (h : ∀ i U, Omega i U ⊆ Psi i U) (i : ℤ) (U : C) (x : generatedSubmodule Omega i U) :
+    ((generatedMap h).f i).app (op U) x = ⟨x.val, generatedSubmodule_mono h i U x.property⟩ := rfl
+
+@[simp] theorem generatedι_apply (Omega : SectionFamily F) (i : ℤ) (U : C)
+    (x : generatedSubmodule Omega i U) : ((generatedι Omega).f i).app (op U) x = x.val := rfl
+
+@[reassoc (attr := simp)] theorem generatedMap_ι {Omega Psi : SectionFamily F}
+    (h : ∀ i U, Omega i U ⊆ Psi i U) : generatedMap h ≫ generatedι Psi = generatedι Omega := by
+  ext i U x
+  rfl
+
+/-- A span is small because finite lists of coefficient-generator pairs surject onto it.
+This is a proof of smallness, not a cardinal bound admitted for the eventual representative. -/
+theorem small_span_sections {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
+    (A : Set M) [Small.{s} R] [Small.{s} A] :
+    Small.{s} (_root_.Submodule.span R A) := by
+  let eval : List (R × A) → M := fun l => (l.map (fun a => a.1 • a.2.val)).sum
+  have heval : ∀ l, eval l ∈ _root_.Submodule.span R A := by
+    intro l
+    induction l with
+    | nil => exact (_root_.Submodule.span R A).zero_mem
+    | cons a l ih =>
+      exact (_root_.Submodule.span R A).add_mem
+        ((_root_.Submodule.span R A).smul_mem a.1 (_root_.Submodule.subset_span a.2.property)) ih
+  let f : List (R × A) → _root_.Submodule.span R A := fun l => ⟨eval l, heval l⟩
+  apply small_of_surjective (f := f)
+  rintro ⟨x, hx⟩
+  suffices ∃ l, eval l = x by
+    obtain ⟨l, hl⟩ := this
+    exact ⟨l, Subtype.ext hl⟩
+  induction hx using _root_.Submodule.span_induction with
+  | mem x hx => exact ⟨[(1, ⟨x, hx⟩)], by simp [eval]⟩
+  | zero => exact ⟨[], rfl⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨l, rfl⟩ := hx
+    obtain ⟨m, rfl⟩ := hy
+    exact ⟨l ++ m, by simp [eval]⟩
+  | smul r x _ hx =>
+    obtain ⟨l, rfl⟩ := hx
+    have hlist : ∀ l : List (R × A),
+        eval (l.map (fun a => (r * a.1, a.2))) = r • eval l := by
+      intro l
+      induction l with
+      | nil => simp [eval]
+      | cons a l ih => simpa [eval, smul_add, mul_smul] using congrArg (r • a.1 • a.2.val + ·) ih
+    exact ⟨l.map (fun a => (r * a.1, a.2)), hlist l⟩
+
+theorem small_generatedSubmodule (Omega : SectionFamily F)
+    [Small.{s} C] [∀ U V : C, Small.{s} (U ⟶ V)]
+    [∀ U : C, Small.{s} (O.obj (op U))]
+    [∀ i U, Small.{s} (Omega i U)] (i : ℤ) (U : C) :
+    Small.{s} (generatedSubmodule Omega i U) := by
+  unfold generatedSubmodule
+  apply small_span_sections
 
 end Cochain
 end CategoryTheory.PresheafOfModules

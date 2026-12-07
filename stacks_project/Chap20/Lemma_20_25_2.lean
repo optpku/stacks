@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap20.Lemma_20_25_1
@@ -59,7 +53,7 @@ Primitive data versus derived API:
   vanishing hypothesis on the terms of `K` over each finite Čech intersection;
 - derived API: the source-facing theorem `Lemma 20.25.2`, stating that any comparison morphism
   with the injective-case computation property from `Lemma_20_25_1` is an isomorphism on `K`,
-  together with the thin existential corollary obtained by choosing such a comparison from
+  together with the thin existential corollary deduced from
   `exists_moduleCechToDerivedGlobalSections`. No extra local comparison morphism owner is
   introduced.
 -/
@@ -78,12 +72,13 @@ local notation "RΓplus" =>
 -- Proof sketch: apply the Čech-to-hypercohomology spectral sequence from Lemma `20.25.1`. The
 -- hypothesis says that for every fixed internal degree `q`, the higher cohomology of `K.X q` on
 -- every finite intersection of the cover vanishes, so the spectral sequence is concentrated on the
--- `p = 0` row. Therefore any comparison of Lemma `20.25.1` is an isomorphism on `K`.
+-- local-cohomology degree zero. Therefore any comparison of Lemma `20.25.1` is an isomorphism on `K`.
 /-- Lemma 20.25.2: if `τ` is a comparison morphism of Lemma `20.25.1` and every
 positive-degree cohomology group of each term `K.obj.X q` vanishes on every finite intersection of
 the open cover `𝒰`, then `τ.app K` is an isomorphism. -/
 @[stacks 0FLH]
 theorem isIso_app_of_acyclic_on_intersections
+    (h𝒰 : iSup 𝒰 = ⊤)
     (τ : CechF ⟶ KplusToDplusModX ⋙ RΓplus)
     (K : Kplus)
     (hτ : IsModuleCechToDerivedGlobalSectionsComparison X 𝒰 τ)
@@ -99,7 +94,9 @@ theorem exists_moduleCechToDerivedGlobalSections_isIso_app_of_acyclic_on_interse
     (hacyclic : ∀ q : ℤ,
       ModuleCech.IsAcyclicOnIntersections 𝒰 (K.obj.X q)) :
     ∃ τ : CechF ⟶ KplusToDplusModX ⋙ RΓplus,
-      IsModuleCechToDerivedGlobalSectionsComparison X 𝒰 τ ∧ IsIso (τ.app K) := sorry
+      IsModuleCechToDerivedGlobalSectionsComparison X 𝒰 τ ∧ IsIso (τ.app K) := by
+  obtain ⟨τ, hτ⟩ := exists_moduleCechToDerivedGlobalSections X 𝒰 h𝒰
+  exact ⟨τ, hτ, isIso_app_of_acyclic_on_intersections 𝒰 h𝒰 τ K hτ hacyclic⟩
 
 end
 

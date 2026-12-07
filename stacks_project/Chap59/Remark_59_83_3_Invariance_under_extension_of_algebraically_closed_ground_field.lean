@@ -1,20 +1,17 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
 public import ReasLib.Algebra.Polynomial.ArtinSchreier
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.AffineLine
-public import stacks_project.Chap59.Lemma_59_83_2
 
 @[expose] public section
 
 open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.Scheme
+
+-- Keep the affine étale comparison's canonical sheafification adjoint visible
+-- while elaborating the explicit constant-coefficient type below.
+attribute [local instance 3000] HasSheafify.isRightAdjoint
 
 universe u
 

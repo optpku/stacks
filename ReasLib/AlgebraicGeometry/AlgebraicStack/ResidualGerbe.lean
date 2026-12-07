@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Reduced
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Substack
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.Monomorphism
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Monomorphism
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Flat
 
@@ -264,7 +259,20 @@ residual gerbe at its unique point. -/
 instance id {S : Scheme.{u}} {Z : GroupoidsOver S} [AlgebraicStack Z]
     [IsReduced Z] [IsLocallyNoetherian Z] [Subsingleton (Points Z)]
     {x : Points Z} : IsResidualGerbe (𝟙 Z) x :=
-  sorry
+  { mono := inferInstance
+    isReduced := inferInstance
+    isLocallyNoetherian := inferInstance
+    subsingleton_points := inferInstance
+    image_eq := by
+      ext y
+      constructor
+      · rintro ⟨z, rfl⟩
+        have hzx : z = x := Subsingleton.elim _ _
+        simp [hzx]
+      · intro hy
+        have hyx : y = x := Set.mem_singleton_iff.mp hy
+        subst y
+        exact ⟨x, by simp⟩ }
 
 /-- A residual-gerbe monomorphism is a monomorphism from a reduced, locally
 Noetherian singleton algebraic stack whose image on points is `{x}`. -/
@@ -299,7 +307,10 @@ theorem iff {S : Scheme.{u}} {X Z : GroupoidsOver S} [AlgebraicStack X]
 theorem map_eq {S : Scheme.{u}} {X Z : GroupoidsOver S} [AlgebraicStack X]
     [AlgebraicStack Z] {ι : Z ⟶ X} {x : Points X} [IsResidualGerbe ι x]
     (z : Points Z) : Points.map ι z = x :=
-  sorry
+  by
+    have hz : Points.map ι z ∈ Set.range (Points.map ι) := ⟨z, rfl⟩
+    rw [IsResidualGerbe.image_eq (ι := ι) (x := x)] at hz
+    simpa using hz
 
 /-- The image of a residual-space monomorphism of algebraic spaces is a residual
 gerbe of the associated algebraic stacks. -/
@@ -402,7 +413,17 @@ end HasResidualGerbe
 instance instHasResidualGerbe_of_subsingleton_points {S : Scheme.{u}}
     (Z : GroupoidsOver S) [AlgebraicStack Z] [Nonempty (Points Z)]
     [Subsingleton (Points Z)] {x : Points Z} : HasResidualGerbe Z x where
-  exists_mono_singleton := existsMonoSingletonAt.of (𝟙 Z) sorry
+  exists_mono_singleton := by
+    apply existsMonoSingletonAt.of (𝟙 Z)
+    ext y
+    constructor
+    · rintro ⟨z, rfl⟩
+      have hzx : z = x := Subsingleton.elim _ _
+      simp [hzx]
+    · intro hy
+      have hyx : y = x := Set.mem_singleton_iff.mp hy
+      subst y
+      exact ⟨x, by simp⟩
 
 /-- An object belongs to the residual-gerbe subcategory at `x` when it belongs
 to a replete full subcategory whose inclusion is a residual gerbe at `x`. -/
@@ -427,13 +448,58 @@ theorem residualGerbeObjectProperty_mem_iff {S : Scheme.{u}}
           IsResidualGerbe (Substack.inclusion X Q hf) x ∧ Q a :=
   Iff.rfl
 
+/-- The existentially defined object property is the unique reduced locally
+Noetherian singleton subcategory supplied by the residual-gerbe existence theorem. -/
+theorem residualGerbeObjectProperty_exists {S : Scheme.{u}}
+    (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
+    [HasResidualGerbe X x] :
+    ∃ (hf : Functor.IsFibered.InGroupoids
+        ((residualGerbeObjectProperty X x).ι ⋙ X.p))
+      (_ha : AlgebraicStack
+        (Substack.category X (residualGerbeObjectProperty X x) hf)),
+      IsReduced (Substack.category X (residualGerbeObjectProperty X x) hf) ∧
+      IsLocallyNoetherian (Substack.category X (residualGerbeObjectProperty X x) hf) ∧
+      Nonempty (Points (Substack.category X (residualGerbeObjectProperty X x) hf)) ∧
+      Subsingleton (Points (Substack.category X (residualGerbeObjectProperty X x) hf)) ∧
+      Set.range (Points.map
+        (Substack.inclusion X (residualGerbeObjectProperty X x) hf)) = {x} := by
+  obtain ⟨P, hf, ha, hr, hl, hn, hs, hc, hi, hu⟩ :=
+    existsUnique_locallyNoetherian_strictlyFull_at X x HasResidualGerbe.spec
+  have hP : IsResidualGerbe (Substack.inclusion X P hf) x :=
+    { mono := by
+        apply Groupoids.Hom.Mono.of_fullyFaithful
+        exact ⟨Functor.FullyFaithful.ofFullyFaithful P.ι⟩
+      isReduced := hr
+      isLocallyNoetherian := hl
+      subsingleton_points := hs
+      image_eq := hi }
+  have heq : residualGerbeObjectProperty X x = P := by
+    funext a
+    apply propext
+    constructor
+    · rintro ⟨Q, hQf, hQa, hQc, hQr, hQ⟩
+      have hQn : Nonempty (Points (Substack.category X Q hQf)) := by
+        have hx : x ∈ Set.range (Points.map (Substack.inclusion X Q hQf)) := by
+          rw [hQr.image_eq]
+          exact Set.mem_singleton x
+        obtain ⟨z, _⟩ := hx
+        exact ⟨z⟩
+      have hQP : Q = P := hu Q hQf hQa hQr.isReduced hQr.isLocallyNoetherian
+        hQn hQr.subsingleton_points hQc hQr.image_eq
+      exact hQP ▸ hQ
+    · intro hPa
+      exact ⟨P, hf, ha, hc, hP, hPa⟩
+  rw [heq]
+  exact ⟨hf, ha, hr, hl, hn, hs, hi⟩
+
 /-- The projection of the residual-gerbe subcategory is fibred in groupoids. -/
 instance instIsFiberedInGroupoids_residualGerbeObjectProperty
     {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
     [HasResidualGerbe X x] :
     Functor.IsFibered.InGroupoids
-      ((residualGerbeObjectProperty X x).ι ⋙ X.p) :=
-  sorry
+      ((residualGerbeObjectProperty X x).ι ⋙ X.p) := by
+  obtain ⟨hf, _⟩ := residualGerbeObjectProperty_exists X x
+  exact hf
 
 /-- The residual gerbe at a point is the groupoid fibration restricted to its
 residual-gerbe object property. -/
@@ -452,44 +518,56 @@ abbrev residualGerbeι {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
 /-- The residual gerbe is an algebraic stack. -/
 instance instAlgebraicStack_residualGerbe {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] (x : Points X) [HasResidualGerbe X x] :
-    AlgebraicStack (residualGerbe X x) :=
-  sorry
+    AlgebraicStack (residualGerbe X x) := by
+  obtain ⟨hf, ha, _⟩ := residualGerbeObjectProperty_exists X x
+  exact ha
 
 /-- The residual gerbe is reduced. -/
 instance instIsReduced_residualGerbe {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] (x : Points X) [HasResidualGerbe X x] :
-    IsReduced (residualGerbe X x) :=
-  sorry
+    IsReduced (residualGerbe X x) := by
+  obtain ⟨hf, ha, hr, _⟩ := residualGerbeObjectProperty_exists X x
+  exact hr
 
 /-- The residual gerbe is locally Noetherian. -/
 instance instIsLocallyNoetherian_residualGerbe {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
-    [HasResidualGerbe X x] : IsLocallyNoetherian (residualGerbe X x) :=
-  sorry
+    [HasResidualGerbe X x] : IsLocallyNoetherian (residualGerbe X x) := by
+  obtain ⟨hf, ha, hr, hl, _⟩ := residualGerbeObjectProperty_exists X x
+  exact hl
 
 /-- The point space of the residual gerbe is nonempty. -/
 instance instNonempty_points_residualGerbe {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
-    [HasResidualGerbe X x] : Nonempty (Points (residualGerbe X x)) :=
-  sorry
+    [HasResidualGerbe X x] : Nonempty (Points (residualGerbe X x)) := by
+  obtain ⟨hf, ha, hr, hl, hn, _⟩ := residualGerbeObjectProperty_exists X x
+  exact hn
 
 /-- The point space of the residual gerbe is a subsingleton. -/
 instance instSubsingleton_points_residualGerbe {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
-    [HasResidualGerbe X x] : Subsingleton (Points (residualGerbe X x)) :=
-  sorry
+    [HasResidualGerbe X x] : Subsingleton (Points (residualGerbe X x)) := by
+  obtain ⟨hf, ha, hr, hl, hn, hs, _⟩ := residualGerbeObjectProperty_exists X x
+  exact hs
 
 /-- The canonical residual-gerbe inclusion is a monomorphism. -/
 instance instMono_residualGerbeι {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] (x : Points X) [HasResidualGerbe X x] :
-    Groupoids.Hom.Mono (residualGerbeι X x) :=
-  sorry
+    Groupoids.Hom.Mono (residualGerbeι X x) := by
+  apply Groupoids.Hom.Mono.of_fullyFaithful
+  exact ⟨Functor.FullyFaithful.ofFullyFaithful (residualGerbeObjectProperty X x).ι⟩
 
 /-- The canonical inclusion is a residual gerbe at the marked point. -/
 instance instIsResidualGerbe_residualGerbeι {S : Scheme.{u}}
     (X : GroupoidsOver S) [AlgebraicStack X] (x : Points X)
-    [HasResidualGerbe X x] : IsResidualGerbe (residualGerbeι X x) x :=
-  sorry
+    [HasResidualGerbe X x] : IsResidualGerbe (residualGerbeι X x) x := by
+  refine { mono := inferInstance
+           isReduced := inferInstance
+           isLocallyNoetherian := inferInstance
+           subsingleton_points := inferInstance
+           image_eq := ?_ }
+  obtain ⟨hf, ha, hr, hl, hn, hs, hi⟩ := residualGerbeObjectProperty_exists X x
+  exact hi
 
 /-- The residual gerbe is a replete full reduced locally Noetherian singleton
 algebraic substack, with monomorphic inclusion and point-image `{x}`. -/
@@ -504,7 +582,18 @@ theorem residualGerbe_properties {S : Scheme.{u}} (X : GroupoidsOver S)
       (toFunctor (residualGerbeι X x)).Faithful ∧
       Groupoids.Hom.Mono (residualGerbeι X x) ∧
       Set.range (Points.map (residualGerbeι X x)) = {x} :=
-  sorry
+  by
+    refine ⟨inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, ?_, (by
+        change (residualGerbeObjectProperty X x).ι.Full
+        infer_instance), (by
+        change (residualGerbeObjectProperty X x).ι.Faithful
+        infer_instance), inferInstance, ?_⟩
+    · constructor
+      intro a b e ha
+      rcases ha with ⟨Q, hf, hQas, hclosed, hres, hQa⟩
+      exact ⟨Q, hf, hQas, hclosed, hres, hclosed.of_iso e hQa⟩
+    · exact IsResidualGerbe.image_eq (ι := residualGerbeι X x) (x := x)
 
 /-- Any fully faithful inclusion of a reduced locally Noetherian singleton
 algebraic stack with point-image `{x}` has the same essential image as the
@@ -515,7 +604,13 @@ theorem residualGerbe_essImage_unique {S : Scheme.{u}}
     (hι_full : (toFunctor ι).Full ∧ (toFunctor ι).Faithful) [IsReduced Z]
     [IsLocallyNoetherian Z] [Nonempty (Points Z)] [Subsingleton (Points Z)]
     (hι : Set.range (Points.map ι) = {x}) :
-    (toFunctor ι).essImage = (toFunctor (residualGerbeι X x)).essImage :=
-  sorry
+    (toFunctor ι).essImage = (toFunctor (residualGerbeι X x)).essImage := by
+  letI : (toFunctor ι).Full := hι_full.1
+  letI : (toFunctor ι).Faithful := hι_full.2
+  letI : Groupoids.Hom.Mono ι :=
+    Groupoids.Hom.Mono.of_fullyFaithful
+      ⟨Functor.FullyFaithful.ofFullyFaithful (toFunctor ι)⟩
+  exact unique_locallyNoetherian_strictlyFull_at ι (residualGerbeι X x) hι
+    (IsResidualGerbe.image_eq (ι := residualGerbeι X x) (x := x))
 
 end AlgebraicGeometry.AlgebraicStack

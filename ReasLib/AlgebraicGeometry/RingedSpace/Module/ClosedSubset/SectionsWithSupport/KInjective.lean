@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KInjective.Adjunction
@@ -41,6 +35,9 @@ abbrev mapComplex (I : CochainComplex X.Modules ℤ) :
 @[stacks 0G6Z "sections with support preserve K-injective complexes"]
 instance mapIsKInjective
     (I : CochainComplex X.Modules ℤ) [I.IsKInjective] :
-    CochainComplex.IsKInjective (mapComplex X Z I) := sorry
+    CochainComplex.IsKInjective (mapComplex X Z I) := by
+  exact CochainComplex.IsKInjective.mapHomologicalComplex_of_exactLeftAdjoint I
+    (adjunction X Z)
+    (SheafOfModules.ClosedSubset.SectionsWithSupport.pushforwardExact_of_supportAdjunction X.ringCatSheaf Z)
 
 end AlgebraicGeometry.RingedSpace.ClosedSubset.SectionsWithSupport

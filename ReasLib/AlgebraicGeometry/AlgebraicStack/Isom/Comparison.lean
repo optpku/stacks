@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Separation
@@ -96,9 +90,12 @@ private theorem isomComparison_base_twoCell_ext {S : Scheme.{u}} {A : GroupoidsO
   apply BasedNatTrans.ext
   apply NatTrans.ext
   funext a
-  apply (Cat.ObjULift.down (Over S)).map_injective
-  change (base.{u + 1, u, u + 1} (Over S)).p.map (η.hom.toNatTrans.app a) =
-    (base.{u + 1, u, u + 1} (Over S)).p.map (θ.hom.toNatTrans.app a)
+  letI : (FiberedCategoryOver.Groupoids.base.{u + 1, u, u + 1} (Over S)).p.IsDiscreteFibration := by
+    change (Cat.ObjULift.down (Over S)).IsDiscreteFibration
+    infer_instance
+  letI := Functor.IsDiscreteFibration.faithful
+    (FiberedCategoryOver.Groupoids.base.{u + 1, u, u + 1} (Over S)).p
+  apply (FiberedCategoryOver.Groupoids.base.{u + 1, u, u + 1} (Over S)).p.map_injective
   rw [IsHomLift.fac' _ (𝟙 (A.p.obj a)) _,
     IsHomLift.fac' _ (𝟙 (A.p.obj a)) _]
 

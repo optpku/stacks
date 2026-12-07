@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Descent.Family.DescentDatum
@@ -118,8 +112,8 @@ noncomputable abbrev DescentDatum.Pullback.functorOfHom
     (φ : SemiRepresentableFamily.Over.map (Over.map base) 𝒰 ⟶ 𝒱) :
     DescentDatum hc 𝒱 ⥤ DescentDatum hc 𝒰 :=
   DescentDatum.Pullback.functor hc 𝒰 𝒱
-    (fun i ↦ (φ.f i).left)
-    (SemiRepresentableFamily.Over.Hom.map_hom base φ)
+    (fun i ↦ (φ.φ i).left)
+    (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
 
 /-- The object component of the family-morphism pullback functor is reindexing along the component
 map of the family morphism.  This is the source-facing form of the generic pullback computation. -/
@@ -131,7 +125,7 @@ theorem DescentDatum.Pullback.functorOfHom_obj_obj
     (φ : SemiRepresentableFamily.Over.map (Over.map base) 𝒰 ⟶ 𝒱)
     (D : DescentDatum hc 𝒱) (i : 𝒰.index) :
     ((DescentDatum.Pullback.functorOfHom hc φ).obj D).obj i =
-      (hc.reindex (φ.f i).left).obj (D.obj (φ.α i)) := sorry
+      (hc.reindex (φ.φ i).left).obj (D.obj (φ.f i)) := sorry
 
 /-- The family-morphism pullback functor acts on a descent-data morphism by the corresponding
 reindexed component.  This source-facing readout avoids expanding the underlying indexing map
@@ -144,7 +138,7 @@ theorem DescentDatum.Pullback.functorOfHom_map_hom
     (φ : SemiRepresentableFamily.Over.map (Over.map base) 𝒰 ⟶ 𝒱)
     {D E : DescentDatum hc 𝒱} (η : D ⟶ E) (i : 𝒰.index) :
     ((DescentDatum.Pullback.functorOfHom hc φ).map η).hom i =
-      (hc.reindex (φ.f i).left).map (η.hom (φ.α i)) := sorry
+      (hc.reindex (φ.φ i).left).map (η.hom (φ.f i)) := sorry
 
 /-- The comparison morphism of a family-morphism pullback is the canonical pulled-back
 comparison from the target descent datum. -/
@@ -163,8 +157,8 @@ theorem DescentDatum.Pullback.functorOfHom_obj_hom
         (f := fun k : 𝒱.index ↦ (𝒱.obj k).hom)
         (p := base)
         (f' := fun k : 𝒰.index ↦ (𝒰.obj k).hom)
-        (α := φ.α) (p' := fun k ↦ (φ.f k).left)
-        (w := SemiRepresentableFamily.Over.Hom.map_hom base φ)
+        (α := φ.f) (p' := fun k ↦ (φ.φ k).left)
+        (w := SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
         D q f₁ f₂ hf₁ hf₂ := sorry
 
 /-- Pullback of descent data along a refinement of families with a common target. This is the
@@ -176,7 +170,7 @@ noncomputable abbrev DescentDatum.Pullback.functorOfRefinement
     (φ : 𝒰' ⟶ 𝒱') :
     DescentDatum hc 𝒱' ⥤ DescentDatum hc 𝒰' :=
   DescentDatum.Pullback.functor hc 𝒰' 𝒱'
-    (fun i ↦ (φ.f i).left) (SemiRepresentableFamily.Over.Hom.map_hom_id φ)
+    (fun i ↦ (φ.φ i).left) (SemiRepresentableFamily.Over.Hom.map_hom_id (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
 
 /-- Pullback of descent data along the identity refinement is canonically isomorphic to the
 identity functor. -/
@@ -200,12 +194,12 @@ noncomputable def DescentDatum.Pullback.functorOfRefinement.compIso
   Pseudofunctor.DescentData.pullFunctorCompIso
     (F := hc.toPseudofunctor) (f := fun i : 𝒲'.index ↦ (𝒲'.obj i).hom)
     (p := 𝟙 T) (f' := fun i : 𝒱'.index ↦ (𝒱'.obj i).hom)
-    (α := ψ.α) (p' := fun i ↦ (ψ.f i).left)
+    (α := ψ.f) (p' := fun i ↦ (ψ.φ i).left)
     (q := 𝟙 T) (f'' := fun i : 𝒰'.index ↦ (𝒰'.obj i).hom)
-    (β := φ.α) (q' := fun i ↦ (φ.f i).left)
-    (w := SemiRepresentableFamily.Over.Hom.map_hom_id ψ)
-    (w' := SemiRepresentableFamily.Over.Hom.map_hom_id φ)
-    (r := 𝟙 T) (r' := fun i ↦ ((φ ≫ ψ).f i).left)
+    (β := φ.f) (q' := fun i ↦ (φ.φ i).left)
+    (w := SemiRepresentableFamily.Over.Hom.map_hom_id (SemiRepresentableFamily.Over.Hom.ofCanonical ψ))
+    (w' := SemiRepresentableFamily.Over.Hom.map_hom_id (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
+    (r := 𝟙 T) (r' := fun i ↦ ((φ ≫ ψ).φ i).left)
     (hr := Category.id_comp _) (hr' := fun i ↦
       (SemiRepresentableFamily.Over.Hom.comp_left φ ψ i).symm)
 
@@ -237,8 +231,8 @@ noncomputable def DescentDatum.Pullback.canonicalIsoOfHom
         DescentDatum.Pullback.functorOfHom hc (𝒰 := 𝒰) (𝒱 := 𝒱) φ ≅
       hc.reindex base ⋙ DescentDatum.canonicalFunctor hc 𝒰 :=
   DescentDatum.Pullback.canonicalIso hc 𝒰 𝒱
-    (fun i ↦ (φ.f i).left)
-    (SemiRepresentableFamily.Over.Hom.map_hom base φ)
+    (fun i ↦ (φ.φ i).left)
+    (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
 
 /-- When two morphisms of fixed-target families have the same base map `h`, the resulting
 pullback functors are canonically isomorphic. This justifies writing `h*` without specifying
@@ -269,10 +263,10 @@ noncomputable def DescentDatum.Pullback.isoOfHom
     DescentDatum.Pullback.functorOfHom hc (𝒰 := 𝒰) (𝒱 := 𝒱) φ ≅
       DescentDatum.Pullback.functorOfHom hc (𝒰 := 𝒰) (𝒱 := 𝒱) φ' :=
   DescentDatum.Pullback.iso hc 𝒰 𝒱
-    (fun i ↦ (φ.f i).left)
-    (SemiRepresentableFamily.Over.Hom.map_hom base φ)
-    (fun i ↦ (φ'.f i).left)
-    (SemiRepresentableFamily.Over.Hom.map_hom base φ')
+    (fun i ↦ (φ.φ i).left)
+    (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ))
+    (fun i ↦ (φ'.φ i).left)
+    (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ'))
 
 /-- At a member `i`, the forward same-base comparison is the descent isomorphism between the
 two chosen component maps from `𝒰.obj i`. -/
@@ -284,8 +278,8 @@ theorem DescentDatum.Pullback.isoOfHom_hom_app_hom
     (φ φ' : SemiRepresentableFamily.Over.map (Over.map base) 𝒰 ⟶ 𝒱)
     (D : DescentDatum hc 𝒱) (i : 𝒰.index) :
     ((DescentDatum.Pullback.isoOfHom hc φ φ').hom.app D).hom i =
-      D.hom ((𝒰.obj i).hom ≫ base) (φ.f i).left (φ'.f i).left
-        (SemiRepresentableFamily.Over.Hom.map_hom base φ i)
-        (SemiRepresentableFamily.Over.Hom.map_hom base φ' i) := sorry
+      D.hom ((𝒰.obj i).hom ≫ base) (φ.φ i).left (φ'.φ i).left
+        (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ) i)
+        (SemiRepresentableFamily.Over.Hom.map_hom base (SemiRepresentableFamily.Over.Hom.ofCanonical φ') i) := sorry
 
 end CategoryTheory

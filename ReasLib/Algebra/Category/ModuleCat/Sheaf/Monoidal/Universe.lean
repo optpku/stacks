@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Monoidal.Universe
@@ -29,6 +23,9 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 variable {Λ : Type w} [CommRing Λ]
+-- Use the monoidal structure selected at the call site, including the lifted
+-- structure when `ModuleCat.MonoidalCategoryMax` is open.
+variable [MonoidalCategory (ModuleCat.{max w m} Λ)]
 variable [HasWeakSheafify J (ModuleCat.{max w m} Λ)]
 variable [((J.W : MorphismProperty (Cᵒᵖ ⥤ ModuleCat.{max w m} Λ))).IsMonoidal]
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -166,7 +160,7 @@ theorem IsWeaklyAdic.of_isIdealOfDefinition [IsTopologicalRing A] {I : Ideal A}
     | succ n => exact hopen (n + 1) (Nat.succ_le_succ (Nat.zero_le n))
   refine ⟨hopen', ⟨fun U => ⟨fun hU => ?_, ?_⟩⟩⟩
   · obtain ⟨V, hV, hVclosed, hVU⟩ := exists_mem_nhds_isClosed_subset hU
-    obtain ⟨n, hn⟩ := hI.2 V hV
+    obtain ⟨n, hn⟩ := hI.2.1 V hV
     exact ⟨n, trivial, (closure_minimal hn hVclosed).trans hVU⟩
   · rintro ⟨n, _, hn⟩
     exact Filter.mem_of_superset ((hopen' n).mem_nhds (I ^ n).closure.zero_mem) hn
@@ -183,9 +177,9 @@ private theorem closure_pow_le [IsTopologicalRing A] (I : Ideal A) (n : ℕ) :
     exact Ideal.mul_le.mpr fun x hx y hy =>
       map_mem_closure₂ continuous_mul hx hy fun a ha b hb => Ideal.mul_mem_mul ha hb
 
-private theorem IsWeaklyAdic.isIdealOfDefinition_closure [IsTopologicalRing A]
+private theorem IsWeaklyAdic.isIdealOfDefinition_closure [IsTopologicalRing A] [IsLinearTopology A A]
     {I : Ideal A} (hI : IsWeaklyAdic I) : IsIdealOfDefinition I.closure := by
-  refine ⟨by simpa using hI.1 1, fun U hU => ?_⟩
+  refine ⟨by simpa using hI.1 1, (fun U hU => ?_), inferInstance, inferInstance⟩
   obtain ⟨n, _, hn⟩ := hI.2.mem_iff.mp hU
   exact ⟨n, Set.Subset.trans (closure_pow_le I n) hn⟩
 

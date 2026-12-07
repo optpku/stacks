@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Tensor.Instances
@@ -24,7 +18,7 @@ namespace AlgebraicGeometry.Scheme.ModuleDerived.ProjectionFormula
 /-- The homotopy-to-derived localization used by fixed-right tensoring is the canonical
 localization at quasi-isomorphisms. -/
 theorem homotopyLocalization_isLocalization (X : Scheme.{u}) :
-    (DerivedTensor.Right.localization (C := X.Modules)).IsLocalization
+    (DerivedCategory.Qh (C := X.Modules)).IsLocalization
       (DerivedTensor.Right.qis (C := X.Modules)) :=
   inferInstanceAs ((DerivedCategory.Qh (C := X.Modules)).IsLocalization
     (HomotopyCategory.quasiIso X.Modules (up ℤ)))
@@ -105,7 +99,7 @@ noncomputable def kFlatTensorCounit (X : Scheme.{u})
     [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
     [DerivedCategory.KFlat.IsLocalization (C := X.Modules)]
     (E : RingedSpace.ModuleDerived X.toRingedSpace) :
-    DerivedTensor.Right.localization (C := X.Modules) ⋙
+    DerivedCategory.Qh (C := X.Modules) ⋙
         MonoidalCategory.tensorRight E ⟶
       DerivedTensor.Right.sourceFunctor E where
   app := kFlatTensorCounitApp X E
@@ -120,7 +114,7 @@ theorem kFlatTensorCounit_isLeftDerived (X : Scheme.{u})
     [HomotopyCategory.KFlat.TensorDescends (C := X.Modules)]
     [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
     [DerivedCategory.KFlat.IsLocalization (C := X.Modules)]
-    [(DerivedTensor.Right.localization (C := X.Modules)).IsLocalization
+    [(DerivedCategory.Qh (C := X.Modules)).IsLocalization
       (DerivedTensor.Right.qis (C := X.Modules))]
     (E : RingedSpace.ModuleDerived X.toRingedSpace) :
     @Functor.IsLeftDerivedFunctor
@@ -129,7 +123,7 @@ theorem kFlatTensorCounit_isLeftDerived (X : Scheme.{u})
       (RingedSpace.ModuleDerived X.toRingedSpace)
       _ _ _ (MonoidalCategory.tensorRight E)
       (DerivedTensor.Right.sourceFunctor E)
-      (DerivedTensor.Right.localization (C := X.Modules))
+      (DerivedCategory.Qh (C := X.Modules))
       (kFlatTensorCounit X E)
       (DerivedTensor.Right.qis (C := X.Modules))
       (homotopyLocalization_isLocalization X) := sorry
@@ -143,7 +137,7 @@ noncomputable def kFlatTensorModel (X : Scheme.{u})
     [HomotopyCategory.KFlat.TensorDescends (C := X.Modules)]
     [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
     [DerivedCategory.KFlat.IsLocalization (C := X.Modules)]
-    [(DerivedTensor.Right.localization (C := X.Modules)).IsLocalization
+    [(DerivedCategory.Qh (C := X.Modules)).IsLocalization
       (DerivedTensor.Right.qis (C := X.Modules))] :
     DerivedTensor.Right.Monoidal.Model (C := X.Modules) where
   counit := kFlatTensorCounit X

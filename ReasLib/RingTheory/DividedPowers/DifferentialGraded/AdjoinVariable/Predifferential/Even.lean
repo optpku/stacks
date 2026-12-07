@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.DifferentialGraded.AdjoinVariable
@@ -47,7 +41,14 @@ def sameIndex (d m : ℕ) (i : {i : ℕ // i * d ≤ m + 1}) (h : (i : ℕ) * d 
 below. -/
 theorem previousWeightLe (d : ℕ+) (m : ℕ)
     (i : {i : ℕ // i * (d : ℕ) ≤ m + 1}) (hi : (i : ℕ) ≠ 0) :
-    ((i : ℕ) - 1) * (d : ℕ) ≤ m := sorry
+    ((i : ℕ) - 1) * (d : ℕ) ≤ m := by
+  have hi' : 1 ≤ (i : ℕ) := Nat.one_le_iff_ne_zero.mpr hi
+  have hmul : ((i : ℕ) - 1) * (d : ℕ) + (d : ℕ) = (i : ℕ) * (d : ℕ) := by
+    simpa only [Nat.add_mul, Nat.one_mul] using
+      congrArg (fun k : ℕ ↦ k * (d : ℕ)) (Nat.sub_add_cancel hi')
+  have hd : 0 < (d : ℕ) := d.property
+  have hw := i.property
+  omega
 
 /-- The exponent immediately preceding a positive input exponent. -/
 def previousIndex (d : ℕ+) (m : ℕ)
@@ -71,7 +72,14 @@ def differentialTerm (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
 theorem attachingDegree (d : ℕ+) (m : ℕ)
     (i : {i : ℕ // i * (d : ℕ) ≤ m + 1}) (hi : (i : ℕ) ≠ 0) :
     ((m + 1) - (i : ℕ) * (d : ℕ)) + ((d : ℕ) - 1) =
-      m - ((i : ℕ) - 1) * (d : ℕ) := sorry
+      m - ((i : ℕ) - 1) * (d : ℕ) := by
+  have hi' : 1 ≤ (i : ℕ) := Nat.one_le_iff_ne_zero.mpr hi
+  have hmul : ((i : ℕ) - 1) * (d : ℕ) + (d : ℕ) = (i : ℕ) * (d : ℕ) := by
+    simpa only [Nat.add_mul, Nat.one_mul] using
+      congrArg (fun k : ℕ ↦ k * (d : ℕ)) (Nat.sub_add_cancel hi')
+  have hd : 0 < (d : ℕ) := d.property
+  have hw := i.property
+  omega
 
 /-- The signed attaching product `(-1) ^ deg(x) (x * f)` in its output coefficient degree. -/
 def attachingProduct (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
@@ -100,6 +108,68 @@ def monomial (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
   (if h : (i : ℕ) * (d : ℕ) ≤ m then differentialTerm A d D m i x h else 0) +
     if hi : (i : ℕ) = 0 then 0 else attachingTerm A d f m i hi x
 
+/-- Each monomial formula is induced by an explicit linear map on its coefficient. -/
+theorem monomial_exists_linearMap (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
+    (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
+    (f : A.piece ((d : ℕ) - 1)) (m : ℕ)
+    (i : {i : ℕ // i * (d : ℕ) ≤ m + 1}) :
+    ∃ F : A.piece ((m + 1) - (i : ℕ) * (d : ℕ)) →ₗ[R] Piece A d m,
+      ∀ x, monomial A d D f m i x = F x := by
+  classical
+  let F : A.piece ((m + 1) - (i : ℕ) * (d : ℕ)) →ₗ[R] Piece A d m :=
+    if h : (i : ℕ) * (d : ℕ) ≤ m then
+      (DFinsupp.lsingle (sameIndex (d : ℕ) m i h)).comp <|
+        (A.pieceCast
+          ((congrArg (fun q : ℕ ↦ q - 1) (Nat.succ_sub h)).trans <|
+            Nat.add_one_sub_one (m - (i : ℕ) * (d : ℕ)))).comp <|
+          D ⟨(m + 1) - (i : ℕ) * (d : ℕ), tsub_pos_of_lt (Nat.lt_succ_of_le h)⟩
+    else 0
+  let G : A.piece ((m + 1) - (i : ℕ) * (d : ℕ)) →ₗ[R] Piece A d m :=
+    if hi : (i : ℕ) = 0 then 0 else
+      (DFinsupp.lsingle (previousIndex d m i hi)).comp <|
+        ((-1 : R) ^ ((m + 1) - (i : ℕ) * (d : ℕ))) •
+          ((A.pieceCast (attachingDegree d m i hi)).comp
+            ((DirectSum.gMulLHom R A.piece).flip f))
+  refine ⟨F + G, fun x ↦ ?_⟩
+  change monomial A d D f m i x = F x + G x
+  unfold monomial
+  dsimp only [F, G]
+  split_ifs <;> rfl
+
+/-- The monomial differential vanishes on a zero coefficient. -/
+@[simp]
+theorem monomial_zero (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
+    (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
+    (f : A.piece ((d : ℕ) - 1)) (m : ℕ)
+    (i : {i : ℕ // i * (d : ℕ) ≤ m + 1}) :
+    monomial A d D f m i 0 = 0 := by
+  obtain ⟨F, hF⟩ := monomial_exists_linearMap A d D f m i
+  rw [hF]
+  exact F.map_zero
+
+/-- The monomial differential preserves addition of coefficients. -/
+theorem monomial_add (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
+    (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
+    (f : A.piece ((d : ℕ) - 1)) (m : ℕ)
+    (i : {i : ℕ // i * (d : ℕ) ≤ m + 1})
+    (x y : A.piece ((m + 1) - (i : ℕ) * (d : ℕ))) :
+    monomial A d D f m i (x + y) =
+      monomial A d D f m i x + monomial A d D f m i y := by
+  obtain ⟨F, hF⟩ := monomial_exists_linearMap A d D f m i
+  simp only [hF]
+  exact F.map_add x y
+
+/-- The monomial differential preserves scalar multiplication of coefficients. -/
+theorem monomial_smul (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
+    (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
+    (f : A.piece ((d : ℕ) - 1)) (m : ℕ)
+    (i : {i : ℕ // i * (d : ℕ) ≤ m + 1})
+    (r : R) (x : A.piece ((m + 1) - (i : ℕ) * (d : ℕ))) :
+    monomial A d D f m i (r • x) = r • monomial A d D f m i x := by
+  obtain ⟨F, hF⟩ := monomial_exists_linearMap A d D f m i
+  simp only [hF]
+  exact F.map_smul r x
+
 /-- Apply the even coefficient differential by summing its monomial formula over the finite
 support. -/
 def apply (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
@@ -111,13 +181,26 @@ def apply (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
 theorem apply_add (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
     (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
     (f : A.piece ((d : ℕ) - 1)) (m : ℕ) (x y : Piece A d (m + 1)) :
-    apply A d D f m (x + y) = apply A d D f m x + apply A d D f m y := sorry
+    apply A d D f m (x + y) = apply A d D f m x + apply A d D f m y := by
+  exact NonnegGradedAlgebra.Adjoin.Implementation.sum_add_index x y
+    (monomial A d D f m) (monomial_zero A d D f m) (monomial_add A d D f m)
 
 /-- The explicit even coefficient differential preserves scalar multiplication. -/
 theorem apply_smul (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
     (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
     (f : A.piece ((d : ℕ) - 1)) (m : ℕ) (r : R) (x : Piece A d (m + 1)) :
-    apply A d D f m (r • x) = r • apply A d D f m x := sorry
+    apply A d D f m (r • x) = r • apply A d D f m x := by
+  classical
+  let F : Piece A d (m + 1) →ₗ[R] Piece A d m :=
+    DFinsupp.lsum R fun i ↦
+      { toFun := monomial A d D f m i
+        map_add' := monomial_add A d D f m i
+        map_smul' := monomial_smul A d D f m i }
+  have hF (z : Piece A d (m + 1)) : F z = apply A d D f m z := by
+    simp only [F, DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply,
+      apply, NonnegGradedAlgebra.Adjoin.Implementation.sum_eq]
+    rfl
+  rw [← hF, ← hF, map_smul]
 
 /-- Tag 09PM: the degree-lowering linear map on even divided-monomial coefficient pieces. -/
 @[stacks 09PM "explicit even coefficient differential"]
@@ -136,7 +219,50 @@ theorem map_single (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
     (f : A.piece ((d : ℕ) - 1)) (m : ℕ)
     (i : {i : ℕ // i * (d : ℕ) ≤ m + 1})
     (x : A.piece ((m + 1) - (i : ℕ) * (d : ℕ))) :
-    map A d D f m (DFinsupp.single i x) = monomial A d D f m i x := sorry
+    map A d D f m (DFinsupp.single i x) = monomial A d D f m i x := by
+  classical
+  change NonnegGradedAlgebra.Adjoin.Implementation.sum (DFinsupp.single i x)
+    (monomial A d D f m) = _
+  exact NonnegGradedAlgebra.Adjoin.Implementation.sum_single_index
+    (β := fun j : {j : ℕ // j * (d : ℕ) ≤ m + 1} ↦
+      A.piece ((m + 1) - (j : ℕ) * (d : ℕ)))
+    i x (monomial A d D f m) (monomial_zero A d D f m i)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The coefficient differential restricts to the given differential on constant
+coefficients. -/
+@[simp]
+theorem map_baseMap (A : NonnegGradedAlgebra.{u, v} R) (d : ℕ+)
+    (D : ∀ n : ℕ+, A.piece n →ₗ[R] A.piece ((n : ℕ) - 1))
+    (f : A.piece ((d : ℕ) - 1)) (m : ℕ) (x : A.piece (m + 1)) :
+    map A d D f m (NonnegGradedAlgebra.Adjoin.Even.baseMap A d (m + 1) x) =
+      NonnegGradedAlgebra.Adjoin.Even.baseMap A d m
+        (D ⟨m + 1, Nat.zero_lt_succ m⟩ x) := by
+  have hD {k : ℕ} (hk : k = m + 1) (hpos : 0 < k)
+      (y : A.piece k) (hy : HEq y x) :
+      HEq (D ⟨k, hpos⟩ y) (D ⟨m + 1, Nat.zero_lt_succ m⟩ x) := by
+    subst k
+    cases eq_of_heq hy
+    rfl
+  rcases d with ⟨d, hd⟩
+  unfold NonnegGradedAlgebra.Adjoin.Even.baseMap
+    NonnegGradedAlgebra.Adjoin.Even.baseCoeff
+  dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+  unfold NonnegGradedAlgebra.Adjoin.Even.zeroIndex
+  rw [map_single]
+  simp only [monomial, Subtype.coe_mk,
+    Nat.zero_mul, Nat.zero_le, ↓reduceDIte, add_zero]
+  unfold differentialTerm sameIndex
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.pieceCast_apply]
+  change DFinsupp.single
+    (β := fun i : {i : ℕ // i * d ≤ m} ↦ A.piece (m - (i : ℕ) * d))
+    ⟨0, by simp⟩ _ = DFinsupp.single ⟨0, by simp⟩ _
+  apply congrArg (DFinsupp.single
+    (β := fun i : {i : ℕ // i * d ≤ m} ↦ A.piece (m - (i : ℕ) * d))
+    ⟨0, by simp⟩)
+  apply eq_of_heq
+  exact (cast_heq _ _).trans
+    ((hD (by simp) _ _ (cast_heq _ x)).trans (cast_heq _ _).symm)
 
 end NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential
 
@@ -250,7 +376,8 @@ underneath. -/
 theorem chainAlgebra_toGradedAlgebra
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (chainAlgebra A d hd f hf).toGradedAlgebra = gradedAlgebra A d hd := sorry
+    (chainAlgebra A d hd f hf).toGradedAlgebra = gradedAlgebra A d hd := by
+  rfl
 
 /-- On positive coefficient degrees, the assembled chain differential is the explicit
 coefficient differential. -/
@@ -263,7 +390,21 @@ theorem chainAlgebra_d_apply
       A.toChainDGAlgebra.nonnegativePart d (m + 1)) :
     (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativeDifferential
         ⟨m + 1, Nat.zero_lt_succ m⟩ x =
-      coefficientDifferential A d f m x := sorry
+      coefficientDifferential A d f m x := by
+  change ChainDGAlgebra.ModuleCat.castLinearMap
+    (chainAlgebra A d hd f hf).toChainDGAlgebra
+    (ChainDGAlgebra.positiveDifferential_index ⟨m + 1, Nat.zero_lt_succ m⟩)
+    ((chainAlgebra A d hd f hf).toChainDGAlgebra.d (m + 1 : ℕ) x) = _
+  refine (congrArg
+    (ChainDGAlgebra.ModuleCat.castLinearMap (chainAlgebra A d hd f hf).toChainDGAlgebra
+      (ChainDGAlgebra.positiveDifferential_index (⟨m + 1, Nat.zero_lt_succ m⟩ : ℕ+)))
+    (DividedPowerGradedAlgebra.Predifferential.toChainAlgebra_d_apply
+      (toGradedPredifferential A d hd f)
+      (toGradedPredifferential_isSquareZero A d hd f hf) (m + 1 : ℕ) x)).trans ?_
+  change cast _ (((gradedAlgebra A d hd).toChainGradedAlgebra.reindex
+    (Int.add_neg_cancel_right (m : ℤ) 1).symm) (coefficientDifferential A d f m x)) = _
+  rw [ChainGradedAlgebra.reindex_apply]
+  exact NonnegGradedAlgebra.Adjoin.Implementation.cast_roundtrip _ _ _
 
 /-- The degreewise linear family underlying the canonical base inclusion. -/
 def inclusionLinearMap
@@ -283,7 +424,38 @@ theorem inclusionLinearMap_comm
     ModuleCat.ofHom (inclusionLinearMap A d hd f hf i) ≫
         (chainAlgebra A d hd f hf).toChainDGAlgebra.toChainComplex.d i j =
       A.toChainDGAlgebra.toChainComplex.d i j ≫
-        ModuleCat.ofHom (inclusionLinearMap A d hd f hf j) := sorry
+        ModuleCat.ofHom (inclusionLinearMap A d hd f hf j) := by
+  have hij' : j + 1 = i := hij
+  subst i
+  by_cases hj : 0 ≤ j
+  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hj
+    ext x
+    have hdcast (B : ChainDGAlgebra.{u, v} R) (z : B.X (m + 1 : ℕ)) :
+        B.nonnegativeDifferential ⟨m + 1, Nat.zero_lt_succ m⟩ z =
+          B.toChainComplex.d ((m : ℤ) + 1) (m : ℤ) z := by
+      have transport {p q : ℤ} (hpq : p = q) (i : ℤ) (y : B.X i) :
+          cast (congrArg (fun k : ℤ ↦ (B.X k : Type v)) hpq)
+            (B.toChainComplex.d i p y) = B.toChainComplex.d i q y := by
+        subst q
+        rfl
+      exact transport (ChainDGAlgebra.positiveDifferential_index
+        ⟨m + 1, Nat.zero_lt_succ m⟩) _ z
+    have h := chainAlgebra_d_apply A d hd f hf m
+      (NonnegGradedAlgebra.Adjoin.Even.baseMap
+        A.toChainDGAlgebra.nonnegativePart d (m + 1) x)
+    rw [coefficientDifferential,
+      NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.map_baseMap] at h
+    change (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativeDifferential
+      ⟨m + 1, Nat.zero_lt_succ m⟩ _ =
+        NonnegGradedAlgebra.Adjoin.Even.baseMap A.toChainDGAlgebra.nonnegativePart d m
+          (A.toChainDGAlgebra.nonnegativeDifferential
+            ⟨m + 1, Nat.zero_lt_succ m⟩ x) at h
+    rw [hdcast, hdcast] at h
+    exact h
+  · haveI := ModuleCat.subsingleton_of_isZero
+      ((chainAlgebra A d hd f hf).toChainDGAlgebra.isZero_X_of_neg j (by omega))
+    ext x
+    exact Subsingleton.elim _ _
 
 /-- The chain map underlying the canonical inclusion of the base algebra. -/
 def inclusionChainMap
@@ -299,7 +471,8 @@ theorem inclusionChainMap_one
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
     (inclusionChainMap A d hd f hf).f 0 A.toChainDGAlgebra.one =
-      (chainAlgebra A d hd f hf).toChainDGAlgebra.one := sorry
+      (chainAlgebra A d hd f hf).toChainDGAlgebra.one := by
+  rfl
 
 /-- The canonical inclusion preserves homogeneous multiplication. -/
 theorem inclusionChainMap_mul
@@ -309,7 +482,28 @@ theorem inclusionChainMap_mul
     (inclusionChainMap A d hd f hf).f (n + m) (A.toChainDGAlgebra.mul n m x y) =
       (chainAlgebra A d hd f hf).toChainDGAlgebra.mul n m
         ((inclusionChainMap A d hd f hf).f n x)
-        ((inclusionChainMap A d hd f hf).f m y) := sorry
+        ((inclusionChainMap A d hd f hf).f m y) := by
+  change inclusionLinearMap A d hd f hf (n + m) (A.toChainDGAlgebra.mul n m x y) =
+    (chainAlgebra A d hd f hf).toChainDGAlgebra.mul n m
+      (inclusionLinearMap A d hd f hf n x) (inclusionLinearMap A d hd f hf m y)
+  cases n with
+  | ofNat n =>
+    cases m with
+    | ofNat m =>
+      exact NonnegGradedAlgebra.Adjoin.Even.baseMap_mul
+        A.toChainDGAlgebra.nonnegativePart d n m x y
+    | negSucc m =>
+      haveI := ModuleCat.subsingleton_of_isZero
+        (A.toChainDGAlgebra.isZero_X_of_neg (Int.negSucc m) (by omega))
+      have hy : y = 0 := Subsingleton.elim _ _
+      subst y
+      simp only [map_zero]
+  | negSucc n =>
+    haveI := ModuleCat.subsingleton_of_isZero
+      (A.toChainDGAlgebra.isZero_X_of_neg (Int.negSucc n) (by omega))
+    have hx : x = 0 := Subsingleton.elim _ _
+    subst x
+    simp only [map_zero, LinearMap.zero_apply]
 
 /-- The canonical base inclusion as a chain-DGA homomorphism. -/
 def inclusionChainHom
@@ -327,7 +521,9 @@ theorem inclusionChainHom_map_gamma
     (n : ℕ) (x : A.toChainDGAlgebra.nonnegativePart.evenPositivePart) :
     (inclusionChainHom A d hd f hf).nonnegativePart.evenMap (A.gamma n x) =
       (chainAlgebra A d hd f hf).gamma n
-        ((inclusionChainHom A d hd f hf).nonnegativePart.evenPositiveMap x) := sorry
+        ((inclusionChainHom A d hd f hf).nonnegativePart.evenPositiveMap x) := by
+  exact NonnegGradedAlgebra.Adjoin.Even.inclusion_map_gamma
+    A.toChainDGAlgebra.nonnegativePart d A.gamma hd d.2 n x
 
 /-- The canonical inclusion of the base divided-power chain algebra. -/
 def inclusion
@@ -343,7 +539,8 @@ map. -/
 theorem inclusion_toChainHom
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (inclusion A d hd f hf).toChainHom = inclusionChainHom A d hd f hf := sorry
+    (inclusion A d hd f hf).toChainHom = inclusionChainHom A d hd f hf := by
+  rfl
 
 /-- In every nonnegative degree, the canonical inclusion is the explicit constant-coefficient
 map. -/
@@ -354,7 +551,8 @@ theorem inclusion_apply_ofNat
     (m : ℕ) (x : A.toChainDGAlgebra.nonnegativePiece m) :
     (inclusion A d hd f hf).toChainHom (m : ℤ) x =
       NonnegGradedAlgebra.Adjoin.Even.baseMap
-        A.toChainDGAlgebra.nonnegativePart d m x := sorry
+        A.toChainDGAlgebra.nonnegativePart d m x := by
+  rfl
 
 /-- The canonical adjoined divided-power generator in degree `d`. -/
 def generator
@@ -363,13 +561,71 @@ def generator
     (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativePiece d :=
   NonnegGradedAlgebra.Adjoin.Even.generator A.toChainDGAlgebra.nonnegativePart d
 
+/-- The canonical generator is the exponent-one coefficient vector. -/
+theorem generator_eq_generatorCoeff
+    (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
+    (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
+    generator A d hd f hf =
+      generatorCoeff A.toChainDGAlgebra.nonnegativePart d := by
+  change NonnegGradedAlgebra.Adjoin.Even.generator
+    A.toChainDGAlgebra.nonnegativePart d = _
+  unfold NonnegGradedAlgebra.Adjoin.Even.generator
+    NonnegGradedAlgebra.Adjoin.Even.dividedMonomial generatorCoeff
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.cast_single
+    A.toChainDGAlgebra.nonnegativePart (fun i : ℕ ↦ i * (d : ℕ)) (Nat.one_mul (d : ℕ))]
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.pieceCast_apply]
+  apply congrArg (DFinsupp.single
+    (β := fun i : {i : ℕ // i * (d : ℕ) ≤ (d : ℕ)} ↦
+      A.toChainDGAlgebra.nonnegativePart.piece ((d : ℕ) - i * (d : ℕ)))
+    ⟨1, Implementation.oneWeightLe d⟩)
+  exact NonnegGradedAlgebra.Adjoin.Implementation.cast_comp _ _ _ _
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical generator satisfies `dT = f` after the base inclusion. -/
 theorem differential_generator
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
     (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativeDifferential d
         (generator A d hd f hf) =
-      (inclusion A d hd f hf).toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f := sorry
+      (inclusion A d hd f hf).toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f := by
+  rcases d with ⟨_ | m, hpos⟩
+  · omega
+  · rw [chainAlgebra_d_apply]
+    rw [inclusion_apply_ofNat]
+    rw [generator_eq_generatorCoeff]
+    change NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.map
+      A.toChainDGAlgebra.nonnegativePart ⟨m + 1, hpos⟩ (baseDifferential A) f m
+      (generatorCoeff A.toChainDGAlgebra.nonnegativePart (m + 1)) = _
+    unfold generatorCoeff
+    erw [NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.map_single]
+    dsimp only [PNat.val] at f ⊢
+    simp only [Nat.add_one_sub_one] at f ⊢
+    simp only [NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.monomial,
+      show ¬ (1 : ℕ) * (m + 1) ≤ m by omega, ↓reduceDIte, one_ne_zero]
+    unfold NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.attachingTerm
+      NonnegGradedAlgebra.Adjoin.Even.CoefficientDifferential.attachingProduct
+    simp only [Nat.one_mul, Nat.add_sub_cancel_left, Nat.sub_self, pow_zero, one_smul,
+      NonnegGradedAlgebra.Adjoin.Implementation.pieceCast_apply]
+    simp only [zero_add, cast_eq, PNat.mk_coe]
+    rw [dif_neg (show ¬ m + 1 ≤ m by omega)]
+    simp only [zero_add, PNat.mk_coe, Nat.one_mul, Nat.sub_self, pow_zero, one_smul, cast_eq]
+    change DFinsupp.single
+      (β := fun i : {i : ℕ // i * (m + 1) ≤ m} ↦
+        A.toChainDGAlgebra.nonnegativePart.piece (m - i * (m + 1)))
+      ⟨0, by simp⟩ _ = DFinsupp.single ⟨0, by simp⟩ _
+    apply congrArg (DFinsupp.single
+      (β := fun i : {i : ℕ // i * (m + 1) ≤ m} ↦
+        A.toChainDGAlgebra.nonnegativePart.piece (m - i * (m + 1))) ⟨0, by simp⟩)
+    have hunit {q : ℕ} (h : 0 = q) :
+        HEq (GradedMonoid.GMul.mul
+          (cast (congrArg A.toChainDGAlgebra.nonnegativePart.piece h)
+            (GradedMonoid.GOne.one : A.toChainDGAlgebra.nonnegativePart.piece 0)) f) f := by
+      subst q
+      exact (Sigma.mk.inj_iff.mp (one_mul
+        (GradedMonoid.mk m f : GradedMonoid A.toChainDGAlgebra.nonnegativePart.piece))).2
+    apply eq_of_heq
+    exact (cast_heq _ _).trans
+      ((hunit (Implementation.oneCoefficientDegree (m + 1))).trans (cast_heq _ _).symm)
 
 /-- The underlying graded-algebra lift determined by a base map and a positive even homogeneous
 generator image. -/
@@ -396,7 +652,8 @@ theorem gradedLift_toGradedHom
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     {C : DividedPowerChainAlgebra.{u, v} R} (g : A ⟶ C)
     (x : C.toChainDGAlgebra.nonnegativePiece d) :
-    (gradedLift A d hd g x).toGradedHom = gradedLiftMap A d hd g x := sorry
+    (gradedLift A d hd g x).toGradedHom = gradedLiftMap A d hd g x := by
+  rfl
 
 /-- The arbitrary-positive-even-degree graded lift restricts to the prescribed base map. -/
 @[simp]
@@ -406,7 +663,11 @@ theorem gradedLiftMap_base
     (x : C.toChainDGAlgebra.nonnegativePiece d) :
     NonnegGradedAlgebra.Adjoin.Even.inclusion
         A.toChainDGAlgebra.nonnegativePart d hd ≫ gradedLiftMap A d hd g x =
-      g.toGradedHom.toGradedHom := sorry
+      g.toGradedHom.toGradedHom := by
+  exact NonnegGradedAlgebra.Adjoin.Even.lift_base
+    A.toChainDGAlgebra.nonnegativePart d hd g.toGradedHom.toGradedHom
+    (NonnegGradedAlgebra.Adjoin.Even.DividedMonomials.ofEvenGamma
+      C.toChainDGAlgebra.nonnegativePart C.gamma d hd x)
 
 /-- The explicit graded lift sends every source divided monomial to its canonical target
 coefficient. -/
@@ -419,7 +680,9 @@ theorem gradedLiftMap_dividedMonomial
       (NonnegGradedAlgebra.Adjoin.Even.dividedMonomial
           A.toChainDGAlgebra.nonnegativePart d i) =
       (NonnegGradedAlgebra.Adjoin.Even.DividedMonomials.ofEvenGamma
-        C.toChainDGAlgebra.nonnegativePart C.gamma d hd x).coefficient i := sorry
+        C.toChainDGAlgebra.nonnegativePart C.gamma d hd x).coefficient i := by
+  exact NonnegGradedAlgebra.Adjoin.Even.liftPositiveDP_dividedMonomial
+    A.toChainDGAlgebra.nonnegativePart A.gamma d hd C.gamma g.toGradedHom x i
 
 /-- The arbitrary-positive-even-degree graded lift sends the adjoined generator to the chosen
 homogeneous element. -/
@@ -430,7 +693,9 @@ theorem gradedLift_generator
     (x : C.toChainDGAlgebra.nonnegativePiece d) :
     (gradedLift A d hd g x).toGradedHom.map d
         (NonnegGradedAlgebra.Adjoin.Even.generator
-          A.toChainDGAlgebra.nonnegativePart d) = x := sorry
+          A.toChainDGAlgebra.nonnegativePart d) = x := by
+  exact NonnegGradedAlgebra.Adjoin.Even.liftPositiveDP_generator
+    A.toChainDGAlgebra.nonnegativePart A.gamma d hd C.gamma g.toGradedHom x
 
 /-- The degreewise linear family underlying the relative even-cell lift. -/
 def liftLinearMap
@@ -479,7 +744,8 @@ theorem liftChainMap_one
     (hx : C.toChainDGAlgebra.nonnegativeDifferential d x =
       g.toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f) :
     (liftChainMap A d hd f hf g x hx).f 0
-        (chainAlgebra A d hd f hf).toChainDGAlgebra.one = C.toChainDGAlgebra.one := sorry
+        (chainAlgebra A d hd f hf).toChainDGAlgebra.one = C.toChainDGAlgebra.one := by
+  exact (gradedLift A d hd g x).toGradedHom.map_one
 
 /-- The relative even-cell lift preserves homogeneous multiplication. -/
 theorem liftChainMap_mul
@@ -495,7 +761,29 @@ theorem liftChainMap_mul
         ((chainAlgebra A d hd f hf).toChainDGAlgebra.mul n m a b) =
       C.toChainDGAlgebra.mul n m
         ((liftChainMap A d hd f hf g x hx).f n a)
-        ((liftChainMap A d hd f hf g x hx).f m b) := sorry
+        ((liftChainMap A d hd f hf g x hx).f m b) := by
+  change liftLinearMap A d hd f hf g x (n + m)
+      ((chainAlgebra A d hd f hf).toChainDGAlgebra.mul n m a b) =
+    C.toChainDGAlgebra.mul n m
+      (liftLinearMap A d hd f hf g x n a) (liftLinearMap A d hd f hf g x m b)
+  cases n with
+  | ofNat n =>
+    cases m with
+    | ofNat m => exact (gradedLift A d hd g x).toGradedHom.map_mul n m a b
+    | negSucc m =>
+      haveI := ModuleCat.subsingleton_of_isZero
+        ((chainAlgebra A d hd f hf).toChainDGAlgebra.isZero_X_of_neg
+          (Int.negSucc m) (by omega))
+      have hb : b = 0 := Subsingleton.elim _ _
+      subst b
+      simp only [map_zero]
+  | negSucc n =>
+    haveI := ModuleCat.subsingleton_of_isZero
+      ((chainAlgebra A d hd f hf).toChainDGAlgebra.isZero_X_of_neg
+        (Int.negSucc n) (by omega))
+    have ha : a = 0 := Subsingleton.elim _ _
+    subst a
+    simp only [map_zero, LinearMap.zero_apply]
 
 /-- The relative even-cell lift as a chain-DGA homomorphism. -/
 def liftChainHom
@@ -522,7 +810,8 @@ theorem liftChainHom_map_gamma
     (a : (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativePart.evenPositivePart) :
     (liftChainHom A d hd f hf g x hx).nonnegativePart.evenMap
         ((chainAlgebra A d hd f hf).gamma n a) =
-      C.gamma n ((liftChainHom A d hd f hf g x hx).nonnegativePart.evenPositiveMap a) := sorry
+      C.gamma n ((liftChainHom A d hd f hf g x hx).nonnegativePart.evenPositiveMap a) := by
+  exact (gradedLift A d hd g x).map_gamma n a
 
 /-- The explicit relative lift from the canonical even cell. -/
 def lift
@@ -547,7 +836,8 @@ theorem lift_toChainHom
     (hx : C.toChainDGAlgebra.nonnegativeDifferential d x =
       g.toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f) :
     (lift A d hd f hf g x hx).toChainHom =
-      liftChainHom A d hd f hf g x hx := sorry
+      liftChainHom A d hd f hf g x hx := by
+  rfl
 
 /-- In every nonnegative degree, the canonical even-cell lift is the graded lift determined by
 the prescribed base map and generator image. -/
@@ -562,7 +852,8 @@ theorem lift_apply_ofNat
     (m : ℕ)
     (a : (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativePiece m) :
     (lift A d hd f hf g x hx).toChainHom (m : ℤ) a =
-      (gradedLift A d hd g x).toGradedHom.map m a := sorry
+      (gradedLift A d hd g x).toGradedHom.map m a := by
+  rfl
 
 /-- The explicit relative lift restricts to the prescribed base map. -/
 theorem inclusion_comp_lift
@@ -572,7 +863,21 @@ theorem inclusion_comp_lift
     (x : C.toChainDGAlgebra.nonnegativePiece d)
     (hx : C.toChainDGAlgebra.nonnegativeDifferential d x =
       g.toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f) :
-    inclusion A d hd f hf ≫ lift A d hd f hf g x hx = g := sorry
+    inclusion A d hd f hf ≫ lift A d hd f hf g x hx = g := by
+  apply DividedPowerChainAlgebra.Hom.ext
+  intro n y
+  cases n with
+  | ofNat m =>
+    exact congrArg (fun k ↦ k.map m y) (gradedLiftMap_base A d hd g x)
+  | negSucc m =>
+    haveI := ModuleCat.subsingleton_of_isZero
+      (A.toChainDGAlgebra.isZero_X_of_neg (Int.negSucc m) (by omega))
+    have hy : y = 0 := Subsingleton.elim _ _
+    subst y
+    change (liftLinearMap A d hd f hf g x (Int.negSucc m))
+      (inclusionLinearMap A d hd f hf (Int.negSucc m) 0) =
+      (g.toChainHom.toChainMap.f (Int.negSucc m)).hom 0
+    simp only [map_zero]
 
 /-- The explicit relative lift sends the adjoined generator to the chosen element. -/
 theorem lift_generator
@@ -582,7 +887,8 @@ theorem lift_generator
     (x : C.toChainDGAlgebra.nonnegativePiece d)
     (hx : C.toChainDGAlgebra.nonnegativeDifferential d x =
       g.toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f) :
-    (lift A d hd f hf g x hx).toChainHom d (generator A d hd f hf) = x := sorry
+    (lift A d hd f hf g x hx).toChainHom d (generator A d hd f hf) = x := by
+  exact gradedLift_generator A d hd g x
 
 /-- Maps out of the canonical even cell are determined by the base and generator values. -/
 theorem hom_ext
@@ -592,7 +898,30 @@ theorem hom_ext
     (g h : chainAlgebra A d hd f hf ⟶ C)
     (hbase : inclusion A d hd f hf ≫ g = inclusion A d hd f hf ≫ h)
     (hgenerator : g.toChainHom d (generator A d hd f hf) =
-      h.toChainHom d (generator A d hd f hf)) : g = h := sorry
+      h.toChainHom d (generator A d hd f hf)) : g = h := by
+  have hg := NonnegGradedAlgebra.Adjoin.Even.liftPositiveDP_unique
+    A.toChainDGAlgebra.nonnegativePart A.gamma d hd C.gamma
+    (inclusion A d hd f hf ≫ g).toGradedHom
+    (g.toChainHom d (generator A d hd f hf)) g.toGradedHom rfl rfl
+  have hh := NonnegGradedAlgebra.Adjoin.Even.liftPositiveDP_unique
+    A.toChainDGAlgebra.nonnegativePart A.gamma d hd C.gamma
+    (inclusion A d hd f hf ≫ g).toGradedHom
+    (g.toChainHom d (generator A d hd f hf)) h.toGradedHom
+    (congrArg (fun k ↦ k.toGradedHom) hbase.symm) hgenerator.symm
+  have hgraded := hg.trans hh.symm
+  apply DividedPowerChainAlgebra.Hom.ext
+  intro n y
+  cases n with
+  | ofNat m =>
+    exact congrArg (fun k ↦ k.toGradedHom.map m y) hgraded
+  | negSucc m =>
+    haveI := ModuleCat.subsingleton_of_isZero
+      ((chainAlgebra A d hd f hf).toChainDGAlgebra.isZero_X_of_neg
+        (Int.negSucc m) (by omega))
+    have hy : y = 0 := Subsingleton.elim _ _
+    subst y
+    exact (map_zero (g.toChainHom.toChainMap.f _).hom).trans
+      (map_zero (h.toChainHom.toChainMap.f _).hom).symm
 
 /-- The canonical even adjoining-variable algebra with its relative cell mapping property. -/
 @[stacks 09PM "canonical even one-cell universal property"]
@@ -616,21 +945,24 @@ algebra. -/
 theorem cell_algebra
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (cell A d hd f hf).algebra = chainAlgebra A d hd f hf := sorry
+    (cell A d hd f hf).algebra = chainAlgebra A d hd f hf := by
+  rfl
 
 /-- The base map carried by the canonical even cell is the explicit inclusion. -/
 @[simp]
 theorem cell_ι
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (cell A d hd f hf).ι = inclusion A d hd f hf := sorry
+    (cell A d hd f hf).ι = inclusion A d hd f hf := by
+  rfl
 
 /-- The distinguished element carried by the canonical even cell is the explicit generator. -/
 @[simp]
 theorem cell_generator
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (cell A d hd f hf).generator = generator A d hd f hf := sorry
+    (cell A d hd f hf).generator = generator A d hd f hf := by
+  rfl
 
 /-- The universal lift carried by the canonical even cell is the explicit coefficientwise lift. -/
 @[simp]
@@ -641,7 +973,8 @@ theorem cell_lift
     (x : C.toChainDGAlgebra.nonnegativePiece d)
     (hx : C.toChainDGAlgebra.nonnegativeDifferential d x =
       g.toChainHom (((d : ℕ) - 1 : ℕ) : ℤ) f) :
-    (cell A d hd f hf).lift g x hx = lift A d hd f hf g x hx := sorry
+    (cell A d hd f hf).lift g x hx = lift A d hd f hf g x hx := by
+  rfl
 
 /-- The degreewise identity coefficient presentation of the canonical even cell. -/
 def pieceEquiv
@@ -659,7 +992,12 @@ theorem pieceEquiv_base
     (m : ℕ) (x : A.toChainDGAlgebra.nonnegativePiece m) :
     pieceEquiv A d hd f hf m ((inclusion A d hd f hf).toChainHom m x) =
       DividedPowerChainAlgebra.Adjoin.Even.baseCoeff
-        A.toChainDGAlgebra.nonnegativePart d m x := sorry
+        A.toChainDGAlgebra.nonnegativePart d m x := by
+  change NonnegGradedAlgebra.Adjoin.Even.baseCoeff
+    A.toChainDGAlgebra.nonnegativePart d m x = _
+  unfold NonnegGradedAlgebra.Adjoin.Even.baseCoeff baseCoeff
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.pieceCast_apply]
+  rfl
 
 /-- In coefficient coordinates, the canonical generator is the exponent-one divided
 monomial. -/
@@ -668,7 +1006,19 @@ theorem pieceEquiv_generator
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
     pieceEquiv A d hd f hf d (generator A d hd f hf) =
       DividedPowerChainAlgebra.Adjoin.Even.generatorCoeff
-        A.toChainDGAlgebra.nonnegativePart d := sorry
+        A.toChainDGAlgebra.nonnegativePart d := by
+  change NonnegGradedAlgebra.Adjoin.Even.generator
+    A.toChainDGAlgebra.nonnegativePart d = _
+  unfold NonnegGradedAlgebra.Adjoin.Even.generator
+    NonnegGradedAlgebra.Adjoin.Even.dividedMonomial generatorCoeff
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.cast_single
+    A.toChainDGAlgebra.nonnegativePart (fun i : ℕ ↦ i * (d : ℕ)) (Nat.one_mul (d : ℕ))]
+  rw [NonnegGradedAlgebra.Adjoin.Implementation.pieceCast_apply]
+  apply congrArg (DFinsupp.single
+    (β := fun i : {i : ℕ // i * (d : ℕ) ≤ (d : ℕ)} ↦
+      A.toChainDGAlgebra.nonnegativePart.piece ((d : ℕ) - i * (d : ℕ)))
+    ⟨1, Implementation.oneWeightLe d⟩)
+  exact NonnegGradedAlgebra.Adjoin.Implementation.cast_comp _ _ _ _
 
 /-- The even part of the canonical even cell in divided-monomial coefficient coordinates. -/
 def evenEquiv
@@ -697,7 +1047,9 @@ theorem gamma_coeff
     (x : (chainAlgebra A d hd f hf).toChainDGAlgebra.nonnegativePart.evenPositivePart) :
     evenEquiv A d hd f hf ((chainAlgebra A d hd f hf).gamma n x) =
       NonnegGradedAlgebra.Adjoin.Even.gamma A.toChainDGAlgebra.nonnegativePart A.gamma n
-        (positiveEvenEquiv A d hd f hf x) := sorry
+        (positiveEvenEquiv A d hd f hf x) := by
+  exact NonnegGradedAlgebra.Adjoin.Even.evenToCoeffs_extensionGamma
+    A.toChainDGAlgebra.nonnegativePart d A.gamma hd n x
 
 /-- Lemma 23.6.8 (09PM) (2): the canonical explicit even one-cell extension. -/
 @[stacks 09PM "canonical explicit even one-cell extension"]
@@ -714,13 +1066,15 @@ canonical cell. -/
 theorem extension_toCell
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (extension A d hd f hf).toCell = cell A d hd f hf := sorry
+    (extension A d hd f hf).toCell = cell A d hd f hf := by
+  rfl
 
 /-- The canonical explicit extension has the assembled coefficient chain algebra as its owner. -/
 @[simp]
 theorem extension_algebra
     (A : DividedPowerChainAlgebra.{u, v} R) (d : ℕ+) (hd : Even (d : ℕ))
     (f : A.toChainDGAlgebra.nonnegativePiece ((d : ℕ) - 1)) (hf : IsCycle A d f) :
-    (extension A d hd f hf).algebra = chainAlgebra A d hd f hf := sorry
+    (extension A d hd f hf).algebra = chainAlgebra A d hd f hf := by
+  rfl
 
 end DividedPowerChainAlgebra.Adjoin.Even

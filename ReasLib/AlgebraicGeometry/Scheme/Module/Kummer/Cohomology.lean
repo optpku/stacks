@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Kummer.Classes
@@ -62,15 +56,17 @@ theorem cohomologyMap_bijective :
     Function.Bijective (cohomologyMap S n h_pos τ hτ) := sorry
 
 /-- First roots-of-unity cohomology is canonically the tensor-product group of equipped-pair classes. -/
-def h1EquivClasses :
+def h1EquivClasses
+    (h_bijective : Function.Bijective (cohomologyMap S n h_pos τ hτ)) :
     (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf τ S) n).H 1 ≃+
       Classes S n :=
   (AddEquiv.ofBijective (cohomologyMap S n h_pos τ hτ)
-    (cohomologyMap_bijective S n h_pos τ hτ)).symm
+    h_bijective).symm
 
 /-- The inverse classification sends a pair class to the class of its trivialization torsor. -/
 theorem h1EquivClasses_symm_class (P : Pair S n) :
-    (h1EquivClasses S n h_pos τ hτ).symm (classOf P) =
+    (h1EquivClasses S n h_pos τ hτ
+      (cohomologyMap_bijective S n h_pos τ hτ)).symm (classOf P) =
       Sheaf.Torsor.Cohomology.classMap
         (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf τ S) n)
         (Quotient.mk'' (trivializationTorsor P h_pos τ hτ)) := sorry
@@ -83,6 +79,7 @@ def h1EtaleEquivClasses (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
     (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf .etale S) n).H 1 ≃+
       Classes S n :=
   h1EquivClasses S n h_pos .etale (Or.inr (Or.inr ⟨rfl, h_n⟩))
+    (cohomologyMap_bijective S n h_pos .etale (Or.inr (Or.inr ⟨rfl, h_n⟩)))
 
 /-- Fppf first roots-of-unity cohomology classifies equipped pairs for every positive exponent. -/
 def h1FppfEquivClasses (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
@@ -91,6 +88,7 @@ def h1FppfEquivClasses (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
     (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf .fppf S) n).H 1 ≃+
       Classes S n :=
   h1EquivClasses S n h_pos .fppf (Or.inl rfl)
+    (cohomologyMap_bijective S n h_pos .fppf (Or.inl rfl))
 
 /-- Syntomic first roots-of-unity cohomology classifies equipped pairs for every positive exponent. -/
 def h1SyntomicEquivClasses (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
@@ -99,5 +97,6 @@ def h1SyntomicEquivClasses (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
     (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf .syntomic S) n).H 1 ≃+
       Classes S n :=
   h1EquivClasses S n h_pos .syntomic (Or.inr (Or.inl rfl))
+    (cohomologyMap_bijective S n h_pos .syntomic (Or.inr (Or.inl rfl)))
 
 end AlgebraicGeometry.Scheme.Modules.Kummer

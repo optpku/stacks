@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.GlobalSections.BasicOpen
@@ -50,5 +44,41 @@ theorem localizedTwistedComparison_unit_bijective
     [CompactSpace X] [QuasiSeparatedSpace X]
     (L : X.Modules) [Invertible L] (s : Γ(L, ⊤)) :
     Function.Bijective (localizedTwistedComparison L (𝟙_ X.Modules) s) := sorry
+
+/-- For qcqs schemes the canonical ring comparison is bijective, via the canonical unit
+localization equivalence and the tensor-unit case of the module comparison. -/
+theorem localizedSectionRingComparison_bijective
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (L : X.Modules) [Invertible L] (s : Γ(L, ⊤)) :
+    Function.Bijective (localizedSectionRingComparison L s) :=
+  (nonvanishingUnitSectionsEquiv L s).bijective.comp
+    ((localizedTwistedComparison_unit_bijective L s).comp
+      (unitLocalizationEquiv L s).bijective)
+
+/-- The specified canonical ring morphism is an isomorphism on a qcqs scheme. -/
+theorem localizedSectionRingComparison_isIso
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (L : X.Modules) [Invertible L] (s : Γ(L, ⊤)) :
+    IsIso (CommRingCat.ofHom (localizedSectionRingComparison L s)) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  exact localizedSectionRingComparison_bijective L s
+
+/-- The canonical qcqs ring isomorphism of Stacks 01PW. Its inverse is the unique inverse of
+the specified ring map, rather than an arbitrarily chosen ring isomorphism. -/
+noncomputable def localizedSectionRingIso
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (L : X.Modules) [Invertible L] (s : Γ(L, ⊤)) :
+    CommRingCat.of (localizedSectionRing L s) ≅
+      X.presheaf.obj (Opposite.op (RingedSpace.sectionNonvanishingOpen X.toRingedSpace L
+        (RingedSpace.sectionFromTop L s))) :=
+  letI := localizedSectionRingComparison_isIso L s
+  asIso (CommRingCat.ofHom (localizedSectionRingComparison L s))
+
+/-- The canonical isomorphism has the specified comparison as its forward ring map. -/
+@[simp] theorem localizedSectionRingIso_hom
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (L : X.Modules) [Invertible L] (s : Γ(L, ⊤)) :
+    (localizedSectionRingIso L s).hom =
+      CommRingCat.ofHom (localizedSectionRingComparison L s) := rfl
 
 end AlgebraicGeometry.Scheme.Modules.GradedSections

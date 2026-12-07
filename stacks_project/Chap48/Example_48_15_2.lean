@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -33,18 +27,10 @@ namespace AlgebraicGeometry.Scheme.DerivedQCoh
       (a : DerivedQCoh Y ⥤ DerivedQCoh X)
       (a' : DerivedQCoh I.subscheme ⥤ DerivedQCoh (I.comap f).subscheme)
       (fAdjunction : pushforwardCohomologyIn f ⊣ a)
-      (f'Adjunction : pushforwardCohomologyIn f' ⊣ a')
-      (dualBaseChangeIso :
-        a' ⋙ pushforwardCohomologyIn (I.comap f).subschemeι ≅
-          pushforwardCohomologyIn I.subschemeι ⋙ a)
-      (h_dualBaseChange : dualBaseChangeIso.hom =
-        BaseChange.rightMate (I.comap f).subschemeι f' f I.subschemeι sq.toCommSq
-          a a' fAdjunction f'Adjunction),
-      ¬ IsIso
-        ((DerivedBaseChange.mapOfRight
-          (pullbackPushforwardAdjunction I.subschemeι)
-          (pullbackPushforwardAdjunction (I.comap f).subschemeι)
-          dualBaseChangeIso.inv).app (structureSheaf Y)))
+      (f'Adjunction : pushforwardCohomologyIn f' ⊣ a'),
+      ¬ Nonempty
+        ((pullback (I.comap f).subschemeι).obj (a.obj (structureSheaf Y)) ≅
+          a'.obj ((pullback I.subschemeι).obj (structureSheaf Y))))
 
 /- Example 48.15.2 (2) -/
 @[stacks 0AAC] #check (AlgebraicGeometry.Scheme.DerivedQCoh.blowupOrigin_not_torIndependent :

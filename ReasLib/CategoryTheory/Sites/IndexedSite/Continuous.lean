@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.IndexedSite
+public import ReasLib.CategoryTheory.Sites.IndexedSite.Continuous.Topology
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
 @[expose] public section
@@ -40,6 +35,27 @@ variable {u : C ⥤ D}
 variable {J : ∀ target : C, Set (PreZeroHypercover.{w} target)}
 variable {K : ∀ target : D, Set (PreZeroHypercover.{w} target)}
 variable [IsSite J] [IsSite K]
+
+/-- Indexed continuity supplies the native precoverage continuity condition
+on the presieve images, preserving both covers and their pullbacks. -/
+theorem toPrecoverage (h : IsContinuous u J K) :
+    Functor.Precoverage.IsContinuous u (presieveImage J) (presieveImage K) where
+  toLeComap := by
+    intro target R hR
+    obtain ⟨family, hfamily, rfl⟩ := hR
+    exact ⟨family.map u, h.map_mem family hfamily, family.presieve₀_map (F := u)⟩
+  preservesPullback := by
+    intro target R hR Y i hi T base _
+    obtain ⟨family, hfamily, rfl⟩ := hR
+    obtain ⟨index⟩ := hi
+    exact h.preservesPullback family hfamily index base
+
+/-- An indexed continuous functor is continuous for the associated
+Grothendieck topologies in Mathlib's sheaf-theoretic sense. -/
+instance toGrothendieck [h : IsContinuous u J K] :
+    Functor.IsContinuous u (presieveImage J).toGrothendieck
+      (presieveImage K).toGrothendieck :=
+  isContinuous_toGrothendieck h.toPrecoverage
 
 /-- Indexed-family continuity is equivalent to preservation of selected image families and
 pullbacks along their members. -/

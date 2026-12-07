@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Topos.Morphism
@@ -180,6 +174,61 @@ instance preservesLocallySurjective
     [G.IsCocontinuous J K] :
     (G.sheafPushforwardContinuous (Type w) J K).PreservesLocallySurjective := sorry
 
+/-- Stacks' covering condition, expressed using all arrows of covering sieves.
+
+The coefficient universe contains both sites' object and morphism universes.
+Thus `S.Arrow` and `R.Arrow` index actual coproducts here, with no assumption
+that covering sieves admit smaller generating families.  Write `a` for the
+sheafified representable functor.  The equation says exactly that
+`∐ a(G(W)) → a(G(U))` factors through `∐ a(V) → a(G(U))`.
+
+This is the covering-family condition of Stacks, Lemma 04D7: replace a family
+by all arrows in its generated sieve.  Each added arrow factors through an
+original member, so the two coproduct maps factor through each other.
+The same argument applies to source families after applying `G`.
+Empty covering sieves are included. -/
+def HasSheafifiedCoverFactorization
+    (G : C ⥤ D) (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+    [HasWeakSheafify K (Type (max w u₁ v₁ u₂ v₂))] : Prop :=
+  let a := uliftYoneda.{max w u₁ v₁ u₂ v₂} ⋙
+    presheafToSheaf K (Type (max w u₁ v₁ u₂ v₂))
+  ∀ (U : C) (S : K.Cover (G.obj U)), ∃ (R : J.Cover U),
+    ∃ (φ : (∐ fun i : R.Arrow ↦ a.obj (G.obj i.Y)) ⟶
+        (∐ fun i : S.Arrow ↦ a.obj i.Y)),
+      φ ≫ Sigma.desc (fun i : S.Arrow ↦ a.map i.f) =
+        Sigma.desc (fun i : R.Arrow ↦ a.map (G.map i.f))
+
+/-- Cocontinuity implies Stacks' sheafified covering condition: take the
+pulled-back covering sieve and send each summand to its image summand.
+This proof uses no choice of factorizations or unproved existence result. -/
+theorem hasSheafifiedCoverFactorization_of_isCocontinuous
+    [HasWeakSheafify K (Type (max w u₁ v₁ u₂ v₂))]
+    [G.IsCocontinuous J K] : HasSheafifiedCoverFactorization.{w} G J K := by
+  let a := uliftYoneda.{max w u₁ v₁ u₂ v₂} ⋙
+    presheafToSheaf K (Type (max w u₁ v₁ u₂ v₂))
+  intro U S
+  let R : J.Cover U := ⟨(S : Sieve (G.obj U)).functorPullback G,
+    G.cover_lift J K S.property⟩
+  let k : R.Arrow → S.Arrow := fun i ↦ ⟨G.obj i.Y, G.map i.f, i.hf⟩
+  refine ⟨R, Sigma.desc (fun i : R.Arrow ↦
+    Sigma.ι (fun j : S.Arrow ↦ a.obj j.Y) (k i)), ?_⟩
+  apply Sigma.hom_ext
+  intro i
+  simp only [Sigma.ι_desc_assoc, Sigma.ι_desc]
+  rfl
+
+/-- Stacks' weaker criterion for preservation of local surjectivity.
+
+Only factorization after sheafification is required; membership of the
+original image arrows in the covering sieve is not required.  Continuity
+suffices to define direct image, so no exactness assumption on inverse image
+is needed.  The coefficient universe is large enough for all covering sieves
+of both sites, as in Stacks' small-site convention. -/
+theorem preservesLocallySurjective_of_stacks
+    [HasWeakSheafify K (Type (max w u₁ v₁ u₂ v₂))]
+    (h : HasSheafifiedCoverFactorization.{w} G J K) :
+    (G.sheafPushforwardContinuous (Type (max w u₁ v₁ u₂ v₂)) J K).PreservesLocallySurjective := sorry
+
 /-- Continuous direct image along a cocontinuous functor of sites preserves epimorphisms of
 `Type`-valued sheaves whenever local surjectivity detects epimorphisms in the input sheaf
 category. -/
@@ -213,7 +262,16 @@ finite colimits. -/
 theorem sheafPullbackCocontinuous_exact
     [HasSheafify J (Type w)] :
     exactFunctor (Sheaf K (Type w)) (Sheaf J (Type w))
-      (G.sheafPullbackCocontinuous (Type w) J K) := sorry
+      (G.sheafPullbackCocontinuous (Type w) J K) := by
+  change PreservesFiniteLimits (G.sheafPullbackCocontinuous (Type w) J K) ∧
+    PreservesFiniteColimits (G.sheafPullbackCocontinuous (Type w) J K)
+  constructor
+  · unfold sheafPullbackCocontinuous
+    letI := comp_preservesFiniteLimits
+      ((whiskeringLeft Cᵒᵖ Dᵒᵖ (Type w)).obj G.op) (presheafToSheaf J (Type w))
+    exact comp_preservesFiniteLimits _ _
+  · letI := (G.sheafPullbackCocontinuousAdjunction J K).leftAdjoint_preservesColimits
+    infer_instance
 
 /-- A cocontinuous functor of sites determines a morphism of topoi whose
 inverse image is the sheafified pullback and whose direct image is the

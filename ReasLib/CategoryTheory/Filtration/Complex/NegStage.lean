@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -83,7 +77,7 @@ noncomputable abbrev ι (K : FilteredComplex A) (n : ℕ) :
 /-- A component of the negative-stage inclusion is the corresponding stage-to-underlying map. -/
 @[simp, stacks 0D8Z]
 theorem ι_f (K : FilteredComplex A) (n : ℕ) (i : ℤ) :
-    (ι K n).f i = (FilteredObject.Stage.toForget (index n)).app (K.X i) := sorry
+    (ι K n).f i = (DecreasingFilteredObject.Stage.toForget (index n)).app (K.X i) := sorry
 
 /-- Every transition in the negative-stage diagram is compatible with the inclusions into the
 underlying complex. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Yoneda
@@ -39,22 +33,32 @@ private def coyoneda₀Prelax (x : B) : PrelaxFunctor B Cat.{w, v} :=
   PrelaxFunctor.mkOfHomFunctors (fun y ↦ Cat.of (x ⟶ y))
     (fun a b ↦ postcomposingCat x a b)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Covariant representables preserve left whiskering up to their associator comparison. -/
 private theorem coyoneda₀Map₂WhiskerLeft (x : B) :
     ∀ {a b c : B} (h : a ⟶ b) {k l : b ⟶ c} (η : k ⟶ l),
       (coyoneda₀Prelax x).map₂ (h ◁ η) =
         (associatorNatIsoLeftCat x h k).inv ≫
           (coyoneda₀Prelax x).map h ◁ (coyoneda₀Prelax x).map₂ η ≫
-          (associatorNatIsoLeftCat x h l).hom := sorry
+          (associatorNatIsoLeftCat x h l).hom := by
+  dsimp [coyoneda₀Prelax]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Covariant representables preserve right whiskering up to their associator comparison. -/
 private theorem coyoneda₀Map₂WhiskerRight (x : B) :
     ∀ {a b c : B} {h k : a ⟶ b} (η : h ⟶ k) (l : b ⟶ c),
       (coyoneda₀Prelax x).map₂ (η ▷ l) =
         (associatorNatIsoLeftCat x h l).inv ≫
           (coyoneda₀Prelax x).map₂ η ▷ (coyoneda₀Prelax x).map l ≫
-          (associatorNatIsoLeftCat x k l).hom := sorry
+          (associatorNatIsoLeftCat x k l).hom := by
+  dsimp [coyoneda₀Prelax]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Covariant representables carry the ambient associator to the pseudofunctor associativity
 coherence assembled from postcomposition associators. -/
 private theorem coyoneda₀Map₂Associator (x : B) :
@@ -65,23 +69,33 @@ private theorem coyoneda₀Map₂Associator (x : B) :
           (α_ ((coyoneda₀Prelax x).map h) ((coyoneda₀Prelax x).map k)
             ((coyoneda₀Prelax x).map l)).hom ≫
           (coyoneda₀Prelax x).map h ◁ (associatorNatIsoLeftCat x k l).hom ≫
-          (associatorNatIsoLeftCat x h (k ≫ l)).hom := sorry
+          (associatorNatIsoLeftCat x h (k ≫ l)).hom := by
+  dsimp [coyoneda₀Prelax]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Left-unitor coherence for the covariant bicategorical representable. -/
 private theorem coyoneda₀Map₂LeftUnitor (x : B) :
     ∀ {a b : B} (h : a ⟶ b),
       (coyoneda₀Prelax x).map₂ (λ_ h).hom =
         (associatorNatIsoLeftCat x (𝟙 a) h).inv ≫
           (rightUnitorNatIsoCat x a).hom ▷ (coyoneda₀Prelax x).map h ≫
-          (λ_ ((coyoneda₀Prelax x).map h)).hom := sorry
+          (λ_ ((coyoneda₀Prelax x).map h)).hom := by
+  dsimp [coyoneda₀Prelax]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Right-unitor coherence for the covariant bicategorical representable. -/
 private theorem coyoneda₀Map₂RightUnitor (x : B) :
     ∀ {a b : B} (h : a ⟶ b),
       (coyoneda₀Prelax x).map₂ (ρ_ h).hom =
         (associatorNatIsoLeftCat x h (𝟙 b)).inv ≫
           (coyoneda₀Prelax x).map h ◁ (rightUnitorNatIsoCat x b).hom ≫
-          (ρ_ ((coyoneda₀Prelax x).map h)).hom := sorry
+          (ρ_ ((coyoneda₀Prelax x).map h)).hom := by
+  dsimp [coyoneda₀Prelax]
+  cat_disch
 
 /-- The covariant bicategorical representable pseudofunctor `B(x, -)`.
 
@@ -121,13 +135,18 @@ private def coyonedaPrelax : PrelaxFunctor Bᵒᵖ (B ⥤ᵖ Cat.{w, v}) :=
   PrelaxFunctor.mkOfHomFunctors (fun x ↦ coyoneda₀ x.unop)
     (fun a b ↦ Bicategory.Opposite.unopFunctor a b ⋙ precomposing₂ b.unop a.unop)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality of the objectwise left-unitor comparison for the covariant Yoneda embedding. -/
 private theorem coyonedaMapIdNaturality (a : Bᵒᵖ) :
     ∀ {b c : B} (f : b ⟶ c),
       (coyonedaPrelax.obj a).map f ◁ (leftUnitorNatIsoCat a.unop c).hom ≫
           ((Pseudofunctor.StrongTrans.id (coyonedaPrelax.obj a)).naturality f).hom =
         ((coyonedaPrelax.map (𝟙 a)).naturality f).hom ≫
-          (leftUnitorNatIsoCat a.unop b).hom ▷ (coyonedaPrelax.obj a).map f := sorry
+          (leftUnitorNatIsoCat a.unop b).hom ▷ (coyonedaPrelax.obj a).map f := by
+  dsimp [coyonedaPrelax, coyoneda₀, coyoneda₀Prelax, precomposing₂, precomp₂,
+    Pseudofunctor.StrongTrans.id]
+  cat_disch
 
 /-- The identity comparison for the covariant bicategorical Yoneda embedding. -/
 private def coyonedaMapId (a : Bᵒᵖ) :
@@ -135,13 +154,17 @@ private def coyonedaMapId (a : Bᵒᵖ) :
   Pseudofunctor.StrongTrans.isoMk (fun b ↦ leftUnitorNatIsoCat a.unop b)
     (coyonedaMapIdNaturality a)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality of the objectwise associator comparison for the covariant Yoneda embedding. -/
 private theorem coyonedaMapCompNaturality {a b c : Bᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) :
     ∀ {x y : B} (h : x ⟶ y),
       (coyonedaPrelax.obj a).map h ◁ (associatorNatIsoRightCat g.unop f.unop y).hom ≫
           ((coyonedaPrelax.map f ≫ coyonedaPrelax.map g).naturality h).hom =
         ((coyonedaPrelax.map (f ≫ g)).naturality h).hom ≫
-          (associatorNatIsoRightCat g.unop f.unop x).hom ▷ (coyonedaPrelax.obj c).map h := sorry
+          (associatorNatIsoRightCat g.unop f.unop x).hom ▷ (coyonedaPrelax.obj c).map h := by
+  dsimp [coyonedaPrelax]
+  cat_disch
 
 /-- The composition comparison for the covariant bicategorical Yoneda embedding. -/
 private def coyonedaMapComp {a b c : Bᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) :
@@ -150,22 +173,32 @@ private def coyonedaMapComp {a b c : Bᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) :
     (fun x ↦ associatorNatIsoRightCat g.unop f.unop x)
     (coyonedaMapCompNaturality f g)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The covariant bicategorical Yoneda embedding preserves left whiskering. -/
 private theorem coyonedaMap₂WhiskerLeft :
     ∀ {a b c : Bᵒᵖ} (f : a ⟶ b) {g h : b ⟶ c} (η : g ⟶ h),
       coyonedaPrelax.map₂ (f ◁ η) =
         (coyonedaMapComp f g).hom ≫
           coyonedaPrelax.map f ◁ coyonedaPrelax.map₂ η ≫
-          (coyonedaMapComp f h).inv := sorry
+          (coyonedaMapComp f h).inv := by
+  dsimp [coyonedaPrelax, coyonedaMapComp, coyonedaMapId]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The covariant bicategorical Yoneda embedding preserves right whiskering. -/
 private theorem coyonedaMap₂WhiskerRight :
     ∀ {a b c : Bᵒᵖ} {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c),
       coyonedaPrelax.map₂ (η ▷ h) =
         (coyonedaMapComp f h).hom ≫
           coyonedaPrelax.map₂ η ▷ coyonedaPrelax.map h ≫
-          (coyonedaMapComp g h).inv := sorry
+          (coyonedaMapComp g h).inv := by
+  dsimp [coyonedaPrelax, coyonedaMapComp, coyonedaMapId]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The covariant bicategorical Yoneda embedding preserves the associator coherence. -/
 private theorem coyonedaMap₂Associator :
     ∀ {a b c d : Bᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d),
@@ -175,23 +208,33 @@ private theorem coyonedaMap₂Associator :
           (α_ (coyonedaPrelax.map f) (coyonedaPrelax.map g)
             (coyonedaPrelax.map h)).hom ≫
           coyonedaPrelax.map f ◁ (coyonedaMapComp g h).inv ≫
-          (coyonedaMapComp f (g ≫ h)).inv := sorry
+          (coyonedaMapComp f (g ≫ h)).inv := by
+  dsimp [coyonedaPrelax, coyonedaMapComp, coyonedaMapId]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The covariant bicategorical Yoneda embedding preserves left-unit coherence. -/
 private theorem coyonedaMap₂LeftUnitor :
     ∀ {a b : Bᵒᵖ} (f : a ⟶ b),
       coyonedaPrelax.map₂ (λ_ f).hom =
         (coyonedaMapComp (𝟙 a) f).hom ≫
           (coyonedaMapId a).hom ▷ coyonedaPrelax.map f ≫
-          (λ_ (coyonedaPrelax.map f)).hom := sorry
+          (λ_ (coyonedaPrelax.map f)).hom := by
+  dsimp [coyonedaPrelax, coyonedaMapComp, coyonedaMapId]
+  cat_disch
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The covariant bicategorical Yoneda embedding preserves right-unit coherence. -/
 private theorem coyonedaMap₂RightUnitor :
     ∀ {a b : Bᵒᵖ} (f : a ⟶ b),
       coyonedaPrelax.map₂ (ρ_ f).hom =
         (coyonedaMapComp f (𝟙 b)).hom ≫
           coyonedaPrelax.map f ◁ (coyonedaMapId b).hom ≫
-          (ρ_ (coyonedaPrelax.map f)).hom := sorry
+          (ρ_ (coyonedaPrelax.map f)).hom := by
+  dsimp [coyonedaPrelax, coyonedaMapComp, coyonedaMapId]
+  cat_disch
 
 variable (B : Type u) [Bicategory.{w, v} B] in
 /-- The covariant bicategorical Yoneda embedding.

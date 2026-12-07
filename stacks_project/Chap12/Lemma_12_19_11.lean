@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Pullback
@@ -17,10 +11,10 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {A B D : FilteredObject C} (f : B ⟶ A) (g : D ⟶ A)
+variable {A B D : DecreasingFilteredObject C} (f : B ⟶ A) (g : D ⟶ A)
 
 /- Lemma 12.19.11 [05SN]: the standard filtered pullback exists. -/
 @[stacks 05SN]
@@ -30,4 +24,4 @@ variable {A B D : FilteredObject C} (f : B ⟶ A) (g : D ⟶ A)
 @[stacks 05SN]
 #check (strict_pullback_snd_of_strict f g : Strict f → Strict (pullback.snd f g))
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

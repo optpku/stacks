@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
@@ -11,8 +5,6 @@ public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
 # Linear-map properties in equivalence ladders
-
-@stack 00DV
 
 This leaf transports injectivity and surjectivity through a commuting square
 whose vertical maps are linear equivalences.
@@ -31,7 +23,6 @@ variable {A' : Type x} [AddCommMonoid A'] [Module R A']
 variable {B' : Type y} [AddCommMonoid B'] [Module R B']
 
 /-- Injectivity transfers to the bottom map of a commuting ladder of linear equivalences. -/
-@[stacks 00DV "injectivity in a linear-equivalence ladder"]
 theorem injective_of_ladder_linearEquiv
     {f : A →ₗ[R] B} {g : A' →ₗ[R] B'}
     {eA : A ≃ₗ[R] A'} {eB : B ≃ₗ[R] B'}
@@ -50,7 +41,6 @@ theorem injective_of_ladder_linearEquiv
       simpa [LinearMap.comp_apply] using LinearMap.congr_fun h (eA.symm y)
 
 /-- Surjectivity transfers to the bottom map of a commuting ladder of linear equivalences. -/
-@[stacks 00DV "surjectivity in a linear-equivalence ladder"]
 theorem surjective_of_ladder_linearEquiv
     {f : A →ₗ[R] B} {g : A' →ₗ[R] B'}
     {eA : A ≃ₗ[R] A'} {eB : B ≃ₗ[R] B'}

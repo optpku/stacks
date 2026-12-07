@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -64,13 +58,13 @@ canonical closed comparison. -/
         .some (e : ℕ∞) ∧ (e : ℤ) ≤ -(-i))
 
 /- Lemma 51.9.4 (4): depth is the infimum of the nonzero negatively indexed Ext degrees. -/
-@[stacks 0DWZ] #check (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.depth_eq_sInf_nonzero_extDegrees A M comparison.closed ω hω :
+@[stacks 0DWZ] #check (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.depth_eq_sInf_nonzero_extDegrees A M C ω hcanonical :
     moduleDepth A M =
       sInf {d : ℕ∞ | ∃ δ : ℕ, d = (δ : ℕ∞) ∧
         ¬ IsZero
           ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) (-(δ : ℤ))).obj
-            ((MonoidalClosed.ihomOf comparison.closed
-              (ModuleCat.single0 (ModuleCat.of A M))).obj ω))})
+            (CategoryTheory.DerivedCategory.InternalHom.RHom.obj (A := A)
+              (ModuleCat.single0 (ModuleCat.of A M)) ω))})
 
 /- Lemma 51.9.4 (5): localized depth detects membership in the support of the initial Ext
 degrees. -/

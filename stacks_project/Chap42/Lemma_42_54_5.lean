@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -74,7 +68,7 @@ and the conormal sheaf of `W := Y ×_X Z` over `Y` has constant rank `r`, then
     (hY : (⨆ η : genericPoints Y,
       (pY.relativeDimensionFunction δ η.1 : EInt)) = (n : EInt)),
     ∀ q : ℕ,
-      (globalClassOfRank δ pZ pX i hi V D q).cap
+      (globalClassOfRankWithDeformation δ pZ pX i hi V D q).cap
         (Over.homMk j hj : Over.mk pW ⟶ Over.mk pZ)
         (Over.homMk i' hi' : Over.mk pW ⟶ Over.mk pY)
         (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX)
@@ -114,7 +108,7 @@ and the conormal sheaf of `W := Y ×_X Z` over `Y` has constant rank `r`, then
     (hY : (⨆ η : genericPoints Y,
       (pY.relativeDimensionFunction δ η.1 : EInt)) = (n : EInt)),
     RelativeChow.castDegree δ (by simp only [Nat.cast_add]; omega)
-      ((globalClassOfRank δ pZ pX i hi V D (r + e)).cap
+      ((globalClassOfRankWithDeformation δ pZ pX i hi V D (r + e)).cap
         (Over.homMk j hj : Over.mk pW ⟶ Over.mk pZ)
         (Over.homMk i' hi' : Over.mk pW ⟶ Over.mk pY)
         (Over.homMk f hf : Over.mk pY ⟶ Over.mk pX)

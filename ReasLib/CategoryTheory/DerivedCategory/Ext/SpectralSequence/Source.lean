@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Ext.SpectralSequence.Filtered
 public import ReasLib.CategoryTheory.DerivedCategory.Bounded
+public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import ReasLib.CategoryTheory.Filtration.Complex.SpectralSequence.Renumbering
 public import ReasLib.CategoryTheory.Homology.SpectralSequence.Bounded.FromZero
 
@@ -48,12 +44,45 @@ structure IsSpectralSequence (M K : DerivedCategory A)
   pageOne : ∀ p q : ℤ,
     Nonempty ((E.page 1).X (p, q) ≅
       addCommGrp (cohomologyObject M p) K (2 * p + q))
-  /-- The standard `D^-`/`D^+` hypotheses make the page-one presentation bounded. -/
-  bounded : IsBoundedAbove M → IsBoundedBelow K →
-    CohomologicalSpectralSequence.IsBoundedFromZero E
-  /-- The standard `D^-`/`D^+` hypotheses imply convergence to Ext. -/
-  converges : IsBoundedAbove M → IsBoundedBelow K →
-    FilteredComplex.Cohomology.Convergence.Converges F E
+  /-- A representative source and a termwise injective K-injective target identify `F`
+  with the filtered Hom complex.  At stage `p`, cochains vanish on
+  `τ_{≤p-1} N`, hence factor through `N / τ_{≤p-1} N` (the sign and shift of 0G1Z).
+  The additive equivalences also identify the differentials, not just the graded groups. -/
+  model : ∃ (N I : CochainComplex A ℤ),
+    Nonempty (DerivedCategory.Q.obj N ≅ M) ∧
+    Nonempty (DerivedCategory.Q.obj I ≅ K) ∧
+    I.IsKInjective ∧ (∀ i : ℤ, Injective (I.X i)) ∧
+    ∃ e : ∀ n : ℤ, F.underlying.X n ≃+ CochainComplex.HomComplex.Cochain N I n,
+      (∀ (n : ℤ) (x : F.underlying.X n),
+        e (n + 1) (F.underlying.d n (n + 1) x) =
+          CochainComplex.HomComplex.δ n (n + 1) (e n x)) ∧
+      (∀ (p n : ℤ) (x : F.underlying.X n),
+        (∃ y : (F.stage p).X n, (F.stageInclusion p).f n y = x) ↔
+          ∀ (i j : ℤ) (hij : i + n = j),
+            (N.ιTruncLE (p - 1)).f i ≫ (e n x).v i j hij = 0)
+
+namespace IsSpectralSequence
+
+/-- Source truncation gives a bounded sequence under the `D^-`/`D^+` hypotheses. -/
+@[stacks 0G20 "source truncation boundedness"]
+theorem bounded {M K : DerivedCategory A}
+    {F : FilteredComplex AddCommGrpCat.{t}}
+    {E : CohomologicalSpectralSequence AddCommGrpCat.{t} 0}
+    (h : IsSpectralSequence M K F E)
+    (hM : IsBoundedAbove M) (hK : IsBoundedBelow K) :
+    CohomologicalSpectralSequence.IsBounded
+      (CohomologicalSpectralSequence.Page.One.ofZero E) := sorry
+
+/-- The filtered Hom model of source truncation converges under `D^-`/`D^+`. -/
+@[stacks 0G20 "source truncation convergence"]
+theorem converges {M K : DerivedCategory A}
+    {F : FilteredComplex AddCommGrpCat.{t}}
+    {E : CohomologicalSpectralSequence AddCommGrpCat.{t} 0}
+    (h : IsSpectralSequence M K F E)
+    (hM : IsBoundedAbove M) (hK : IsBoundedBelow K) :
+    FilteredComplex.Cohomology.Convergence.Converges F E := sorry
+
+end IsSpectralSequence
 
 /-- Remark 19.13.11 (1): the canonical source truncation filtration gives the unrenumbered
 first-page hyper-Ext spectral sequence. -/
@@ -93,7 +122,8 @@ theorem realizesViaRenumbering {M K : DerivedCategory A}
     {E' : E₂CohomologicalSpectralSequence AddCommGrpCat.{t}}
     (h : IsSpectralSequence M K F E E') :
     FilteredComplex.SpectralSequence.RealizesViaRenumbering F E E'
-      (fun n => addCommGrp M K n) := sorry
+      (fun n => addCommGrp M K n) :=
+  ⟨h.truncation.toRealizes, h.renumbering⟩
 
 /-- The standard `D^-`/`D^+` hypotheses imply boundedness of the renumbered source sequence. -/
 @[stacks 0G20 "renumbered source boundedness"]
@@ -103,7 +133,8 @@ theorem bounded {M K : DerivedCategory A}
     {E' : E₂CohomologicalSpectralSequence AddCommGrpCat.{t}}
     (h : IsSpectralSequence M K F E E')
     (hM : IsBoundedAbove M) (hK : IsBoundedBelow K) :
-    E'.IsBounded := sorry
+    E'.IsBounded :=
+  h.renumbering.isBounded (h.truncation.bounded hM hK)
 
 /-- Under the standard boundedness hypotheses, the retained original source sequence converges
 and renumbers to the displayed `E₂`-sequence. -/
@@ -114,7 +145,8 @@ theorem convergesViaRenumbering {M K : DerivedCategory A}
     {E' : E₂CohomologicalSpectralSequence AddCommGrpCat.{t}}
     (h : IsSpectralSequence M K F E E')
     (hM : IsBoundedAbove M) (hK : IsBoundedBelow K) :
-    FilteredComplex.Cohomology.Convergence.ConvergesViaRenumbering F E E' := sorry
+    FilteredComplex.Cohomology.Convergence.ConvergesViaRenumbering F E E' :=
+  ⟨h.truncation.converges hM hK, h.renumbering⟩
 
 /-- Under the standard boundedness hypotheses, the renumbered source spectral sequence
 converges through its truncation-filtration presentation. -/
@@ -125,7 +157,8 @@ theorem convergesAfterRenumbering {M K : DerivedCategory A}
     {E' : E₂CohomologicalSpectralSequence AddCommGrpCat.{t}}
     (h : IsSpectralSequence M K F E E')
     (hM : IsBoundedAbove M) (hK : IsBoundedBelow K) :
-    FilteredComplex.Cohomology.Convergence.ConvergesAfterRenumbering F E' := sorry
+    FilteredComplex.Cohomology.Convergence.ConvergesAfterRenumbering F E' :=
+  ⟨E, h.convergesViaRenumbering hM hK⟩
 
 /-- The second page of a source truncation renumbering is
 `E₂^{i,j} = Ext⁽i⁾(H^{-j}(M), K)`. -/
@@ -163,12 +196,42 @@ structure IsSpectralSequence (M : CochainComplex A ℤ) (K : DerivedCategory A)
   /-- The first page is `E₁^{p,q} = Ext⁽q⁾(M^{-p}, K)`. -/
   pageOne : ∀ p q : ℤ,
     Nonempty ((E.page 1).X (p, q) ≅ addCommGrp (termObject M (-p)) K q)
-  /-- Boundedness above of `M` and below of `K` make the page-one presentation bounded. -/
-  bounded : (∃ n : ℤ, M.IsStrictlyLE n) → IsBoundedBelow K →
-    CohomologicalSpectralSequence.IsBoundedFromZero E
-  /-- The same hypotheses imply convergence to Ext. -/
-  converges : (∃ n : ℤ, M.IsStrictlyLE n) → IsBoundedBelow K →
-    FilteredComplex.Cohomology.Convergence.Converges F E
+  /-- The filtered Hom model, using a termwise injective K-injective representative of `K`.
+  At stage `p`, cochains vanish in source degrees `i ≥ -p+1`, exactly the image of
+  `Hom(M / σ_{≥-p+1} M, I)` in `Hom(M,I)`. -/
+  model : ∃ I : CochainComplex A ℤ,
+    Nonempty (DerivedCategory.Q.obj I ≅ K) ∧
+    I.IsKInjective ∧ (∀ i : ℤ, Injective (I.X i)) ∧
+    ∃ e : ∀ n : ℤ, F.underlying.X n ≃+ CochainComplex.HomComplex.Cochain M I n,
+      (∀ (n : ℤ) (x : F.underlying.X n),
+        e (n + 1) (F.underlying.d n (n + 1) x) =
+          CochainComplex.HomComplex.δ n (n + 1) (e n x)) ∧
+      (∀ (p n : ℤ) (x : F.underlying.X n),
+        (∃ y : (F.stage p).X n, (F.stageInclusion p).f n y = x) ↔
+          ∀ (i j : ℤ) (hij : i + n = j), -p + 1 ≤ i → (e n x).v i j hij = 0)
+
+namespace IsSpectralSequence
+
+/-- Source stupid filtration is bounded for a bounded-above complex and `K ∈ D^+`. -/
+@[stacks 0G20 "source stupid boundedness"]
+theorem bounded {M : CochainComplex A ℤ} {K : DerivedCategory A}
+    {F : FilteredComplex AddCommGrpCat.{t}}
+    {E : CohomologicalSpectralSequence AddCommGrpCat.{t} 0}
+    (h : IsSpectralSequence M K F E)
+    (hM : ∃ n : ℤ, M.IsStrictlyLE n) (hK : IsBoundedBelow K) :
+    CohomologicalSpectralSequence.IsBounded
+      (CohomologicalSpectralSequence.Page.One.ofZero E) := sorry
+
+/-- The stupid filtered Hom model converges for a bounded-above complex and `K ∈ D^+`. -/
+@[stacks 0G20 "source stupid convergence"]
+theorem converges {M : CochainComplex A ℤ} {K : DerivedCategory A}
+    {F : FilteredComplex AddCommGrpCat.{t}}
+    {E : CohomologicalSpectralSequence AddCommGrpCat.{t} 0}
+    (h : IsSpectralSequence M K F E)
+    (hM : ∃ n : ℤ, M.IsStrictlyLE n) (hK : IsBoundedBelow K) :
+    FilteredComplex.Cohomology.Convergence.Converges F E := sorry
+
+end IsSpectralSequence
 
 /-- Remark 19.13.11 (3): the stupid filtration of a bounded-above source complex produces the
 first-page spectral sequence `E₁^{p,q} = Ext⁽q⁾(M^{-p}, K)`. -/

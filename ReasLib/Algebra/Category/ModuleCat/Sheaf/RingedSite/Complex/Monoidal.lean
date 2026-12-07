@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Graded.IntMonoidal
@@ -48,21 +42,27 @@ totalization over `O`. -/
 @[stacks 0FP8 "commutative ringed-site left-associated totalization coherence", instance]
 theorem hasGoodTensor₁₂Tensor
     (X Y Z : GradedObject ℤ (ringedSiteModuleCategory.{u, v, w, w} J O)) :
-    GradedObject.HasGoodTensor₁₂Tensor X Y Z := sorry
+    GradedObject.HasGoodTensor₁₂Tensor X Y Z := by
+  intro i j
+  infer_instance
 
 /-- Left tensoring commutes with the coproducts used in right-associated integer-graded
 totalization over `O`. -/
 @[stacks 0FP8 "commutative ringed-site right-associated totalization coherence", instance]
 theorem hasGoodTensorTensor₂₃
     (X Y Z : GradedObject ℤ (ringedSiteModuleCategory.{u, v, w, w} J O)) :
-    GradedObject.HasGoodTensorTensor₂₃ X Y Z := sorry
+    GradedObject.HasGoodTensorTensor₂₃ X Y Z := by
+  intro i j
+  infer_instance
 
 /-- Left tensoring commutes with the coproducts used in fourfold integer-graded totalization
 over `O`. -/
 @[stacks 0FP8 "commutative ringed-site fourfold totalization coherence", instance]
 theorem hasTensor₄ObjExt
     (X Y Z W : GradedObject ℤ (ringedSiteModuleCategory.{u, v, w, w} J O)) :
-    GradedObject.HasTensor₄ObjExt X Y Z W := sorry
+    GradedObject.HasTensor₄ObjExt X Y Z W := by
+  intro i j
+  infer_instance
 
 /-- Left-associated totalization coherence in the direct `over` presentation of a slice
 ringed site. -/
@@ -71,7 +71,8 @@ theorem moduleOverHasGoodTensor₁₂Tensor (U : C)
     [HasWeakSheafify (J.over U) AddCommGrpCat.{w}]
     [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}]
     (X Y Z : GradedObject ℤ (SheafOfModules.{w} ((ringSheaf J O).over U))) :
-    GradedObject.HasGoodTensor₁₂Tensor X Y Z := sorry
+    GradedObject.HasGoodTensor₁₂Tensor X Y Z := by
+  exact hasGoodTensor₁₂Tensor (O := O.over U) X Y Z
 
 /-- Right-associated totalization coherence in the direct `over` presentation of a slice
 ringed site. -/
@@ -80,7 +81,8 @@ theorem moduleOverHasGoodTensorTensor₂₃ (U : C)
     [HasWeakSheafify (J.over U) AddCommGrpCat.{w}]
     [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}]
     (X Y Z : GradedObject ℤ (SheafOfModules.{w} ((ringSheaf J O).over U))) :
-    GradedObject.HasGoodTensorTensor₂₃ X Y Z := sorry
+    GradedObject.HasGoodTensorTensor₂₃ X Y Z := by
+  exact hasGoodTensorTensor₂₃ (O := O.over U) X Y Z
 
 /-- Fourfold totalization coherence in the direct `over` presentation of a slice ringed site. -/
 @[stacks 03L6 "slice-site fourfold totalization coherence", instance]
@@ -88,7 +90,8 @@ theorem moduleOverHasTensor₄ObjExt (U : C)
     [HasWeakSheafify (J.over U) AddCommGrpCat.{w}]
     [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{w}]
     (X Y Z W : GradedObject ℤ (SheafOfModules.{w} ((ringSheaf J O).over U))) :
-    GradedObject.HasTensor₄ObjExt X Y Z W := sorry
+    GradedObject.HasTensor₄ObjExt X Y Z W := by
+  exact hasTensor₄ObjExt (O := O.over U) X Y Z W
 
 end IntGraded
 

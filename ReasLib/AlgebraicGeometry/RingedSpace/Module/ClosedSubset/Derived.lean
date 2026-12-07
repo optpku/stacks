@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ClosedSubset.Derived
@@ -73,7 +67,8 @@ so unrelated pushforward searches do not try to synthesize the sheafification hy
 theorem pushforwardPreservesFiniteLimits
     [(Opens.grothendieckTopology (TopCat.of Z)).PreservesSheafification
       (forget₂ CommRingCat RingCat.{u})] :
-    PreservesFiniteLimits (RingedSpace.Hom.pushforward (inclusionHom X Z)) := sorry
+    PreservesFiniteLimits (RingedSpace.Hom.pushforward (inclusionHom X Z)) := by
+  exact preservesFiniteLimits_of_natIso (pushforwardIso X Z)
 
 /-- The intrinsic closed-subspace direct image preserves finite colimits, transported from the
 canonical closed-subset presentation.  This is kept out of global typeclass search for the same
@@ -82,7 +77,8 @@ reason as `pushforwardPreservesFiniteLimits`. -/
 theorem pushforwardPreservesFiniteColimits
     [(Opens.grothendieckTopology (TopCat.of Z)).PreservesSheafification
       (forget₂ CommRingCat RingCat.{u})] :
-    PreservesFiniteColimits (RingedSpace.Hom.pushforward (inclusionHom X Z)) := sorry
+    PreservesFiniteColimits (RingedSpace.Hom.pushforward (inclusionHom X Z)) := by
+  exact preservesFiniteColimits_of_natIso (pushforwardIso X Z)
 
 /-- The intrinsic closed-subspace direct image bundled as an exact functor.  This is the canonical
 owner consumed by exact-derived constructions without installing global preservation instances. -/
@@ -430,7 +426,10 @@ theorem tensor_comp_counit (K M : RingedSpace.ModuleDerived X) :
     (RingedSpace.moduleDerivedPushforward (inclusionHom X Z)).map
         (tensor X Z K M) ≫
       (Derived.pushforwardAdjunction X Z).counit.app (K ⊗ M) =
-    tensorPush X Z K M := sorry
+    tensorPush X Z K M := by
+  letI := Inclusion.projectionFormula X Z
+  exact CategoryTheory.Adjunction.supportTensor_comp_counit
+    (Inclusion.derivedAdjunction X Z) (Derived.pushforwardAdjunction X Z) K M
 
 end Support
 

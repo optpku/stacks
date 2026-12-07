@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Localization.CategoryOfElements
@@ -29,7 +23,7 @@ open CategoryTheory CategoryTheory.Limits
 
 noncomputable section
 
-universe u v
+universe u v w
 
 namespace RingedSite.Localization.AtSheaf
 
@@ -41,8 +35,8 @@ variable {J : GrothendieckTopology C}
 /-- Definition 18.21.2 (04J2): the category-of-elements presentation of the
 localization of a ringed site at `F`. -/
 @[stacks 04J2 "localized ringed site"]
-abbrev site (O : Sheaf J RingCat.{max u v}) (F : Sheaf J (Type v)) :
-    RingedSite.{max u v, v, max u v} :=
+abbrev site (O : Sheaf J RingCat.{w}) (F : Sheaf J (Type v)) :
+    RingedSite.{max u v, v, w} :=
   RingedSite.ofRingSheaf (localizationTopology F)
     (SheafOfModules.Localization.AtSheaf.ring O F)
 
@@ -82,7 +76,8 @@ theorem structureMap_adjunct
     (((localizationProjection F).sheafAdjunctionCocontinuous
       RingCat.{max u v} (localizationTopology F) J).homEquiv O
         (site O F).structureSheaf).symm (structureMap O F) =
-      inverseImageStructureMap O F := sorry
+      inverseImageStructureMap O F := by
+  exact Equiv.symm_apply_apply _ _
 
 /-- Forgetting ring structure commutes with category-of-elements direct image. -/
 @[stacks 04J2 "forgetful comparison"]

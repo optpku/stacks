@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.FlatAlgebra.Henselization
@@ -22,7 +16,7 @@ comparison with deformations of the completed local ring.
 @[expose] public section
 
 open CategoryTheory Functor IsLocalRing RingPairCat
-open scoped BasedFunctor
+open scoped BasedFunctor TensorProduct
 
 universe u
 
@@ -40,7 +34,7 @@ theorem henselizationLocalFunctor_comp_forget :
     henselizationFunctor Λ k P (maximalIdeal P) ⋙
         deformationForget Λ k (henselizationRing (pairOfIdeal (maximalIdeal P)) : Type u) =
       deformationForget Λ k P :=
-  sorry
+  rfl
 
 /-- The functor `Def_P ⟶ Def_{P^h}` as a morphism of categories over `C_Λ`. -/
 def henselizationLocalBasedFunctor :
@@ -76,7 +70,11 @@ theorem residueTransportHom_commutes {R S : Type u} [CommRing R] [CommRing S]
         (algebraMap (ofResidue Λ k R).base.carrier (ofResidue Λ k R).algebra) =
       (algebraMap (ofResidue Λ k S).base.carrier (ofResidue Λ k S).algebra).comp
         (𝟙 (ofResidue Λ k R).base : (ofResidue Λ k R).base ⟶
-          (ofResidue Λ k S).base).hom.toRingHom := sorry
+          (ofResidue Λ k S).base).hom.toRingHom := by
+  apply RingHom.ext
+  intro x
+  change φ (algebraMap k R x) = algebraMap k S x
+  exact φ.commutes x
 
 /-- A bijective algebra map between residue rings has bijective canonical tensor lift. -/
 theorem residueTransportHom_isIsoTensor {R S : Type u} [CommRing R] [CommRing S]
@@ -84,7 +82,20 @@ theorem residueTransportHom_isIsoTensor {R S : Type u} [CommRing R] [CommRing S]
     Function.Bijective (canonicalTensorMap
       (Q := ofResidue Λ k R) (P := ofResidue Λ k S)
       (𝟙 (ofResidue Λ k R).base) φ.toRingHom
-      (residueTransportHom_commutes (Λ := Λ) φ)) := sorry
+      (residueTransportHom_commutes (Λ := Λ) φ)) := by
+  let f : R →ₐ[k] S := φ
+  let F := AlgHom.liftEquiv k k R S f
+  have h : (F : k ⊗[k] R → S) = φ.toRingHom ∘ TensorProduct.lid k R := by
+    funext t
+    induction t using TensorProduct.induction_on with
+    | zero => simp
+    | tmul a q =>
+      exact (f.toLinearMap.map_smul a q).symm
+    | add x y hx hy =>
+      simpa only [_root_.map_add, Function.comp_apply] using congrArg₂ (· + ·) hx hy
+  change Function.Bijective F
+  rw [h]
+  exact hφ.comp (TensorProduct.lid k R).bijective
 
 variable (Λ k) in
 /-- A specified bijective residue algebra map defines a flat-algebra morphism over the identity base. -/
@@ -102,9 +113,16 @@ def deformationResidueTransport {R S : Type u} [CommRing R] [CommRing S]
     [Algebra k R] [Algebra k S] (φ : R →ₐ[k] S) (hφ : Function.Bijective φ.toRingHom) :
     deformationCategory Λ k R ⥤ deformationCategory Λ k S where
   obj ξ := Over.mk (ξ.hom ≫ residueTransportHom Λ k φ hφ)
-  map g := Over.homMk g.left sorry
-  map_id := sorry
-  map_comp := sorry
+  map g := Over.homMk g.left (by
+    exact congrArg (fun q => q ≫ residueTransportHom Λ k φ hφ) g.w)
+  map_id := by
+    intro ξ
+    apply Over.OverMorphism.ext
+    rfl
+  map_comp := by
+    intro ξ η ζ f g
+    apply Over.OverMorphism.ext
+    rfl
 
 variable (Λ k) in
 /-- Residue transport does not change the Artinian local base. -/
@@ -168,7 +186,52 @@ def henselCompletionToComplete (k : Type u) [Field k] (P : Type u)
         (f := @henselizationToAdicCompletion (pairOfIdeal (maximalIdeal P))
           (inferInstanceAs (IsNoetherianRing P)) _)
         (by exact henselizationToCompleteAdicContinuous P))
-  commutes' := sorry
+  commutes' := by
+    intro r
+    let f : henselizationRing (pairOfIdeal (maximalIdeal P)) →+*
+        AdicCompletion (maximalIdeal P) P :=
+      @henselizationToAdicCompletion (pairOfIdeal (maximalIdeal P))
+        (inferInstanceAs (IsNoetherianRing P)) _
+    let h := henselizationToCompleteAdicContinuous P
+    let e := AdicCompletion.ofAlgEquiv
+      (maximalIdeal (AdicCompletion (maximalIdeal P) P))
+    let c : henselCompleteRing P →+*
+        AdicCompletion (maximalIdeal (AdicCompletion (maximalIdeal P) P))
+          (AdicCompletion (maximalIdeal P) P) :=
+      RingHom.AdicContinuous.completionMap (f := f) h
+    have hcomp := RingHom.congr_fun
+      (show c.comp (algebraMap (henselizationRing (pairOfIdeal (maximalIdeal P)))
+          (henselCompleteRing P)) =
+        (algebraMap (AdicCompletion (maximalIdeal P) P)
+          (AdicCompletion (maximalIdeal (AdicCompletion (maximalIdeal P) P))
+            (AdicCompletion (maximalIdeal P) P))).comp f by
+          exact h.completionMap_comp)
+      (algebraMap k (henselizationRing (pairOfIdeal (maximalIdeal P))) r)
+    have hf :
+        f (toHenselization (pairOfIdeal (maximalIdeal P)) (algebraMap k P r)) =
+          algebraMap P (AdicCompletion (maximalIdeal P) P) (algebraMap k P r) := by
+      exact RingHom.congr_fun
+        (henselizationToAdicCompletion_comp_toHenselization
+          (pairOfIdeal (maximalIdeal P))) (algebraMap k P r)
+    simp only [RingHom.comp_apply] at hcomp
+    change e.symm (c (algebraMap k (henselCompleteRing P) r)) =
+      algebraMap k (AdicCompletion (maximalIdeal P) P) r
+    rw [show algebraMap k (henselCompleteRing P) r =
+        algebraMap (henselizationRing (pairOfIdeal (maximalIdeal P))) (henselCompleteRing P)
+          (algebraMap k (henselizationRing (pairOfIdeal (maximalIdeal P))) r) by
+          change AdicCompletion.of _ _ _ = AdicCompletion.of _ _ _
+          simp]
+    rw [hcomp]
+    change e.symm
+        (AdicCompletion.of
+          (maximalIdeal (AdicCompletion (maximalIdeal P) P))
+          (AdicCompletion (maximalIdeal P) P)
+          (f (algebraMap k (henselizationRing (pairOfIdeal (maximalIdeal P))) r))) =
+      algebraMap k (AdicCompletion (maximalIdeal P) P) r
+    rw [AdicCompletion.ofAlgEquiv_symm_of]
+    rw [show algebraMap k (henselizationRing (pairOfIdeal (maximalIdeal P))) r =
+        toHenselization (pairOfIdeal (maximalIdeal P)) (algebraMap k P r) by rfl, hf]
+    simp only [AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply]
 
 /-- Completing the henselization recovers the completion of the local ring. -/
 theorem henselCompletionToComplete_bijective (k : Type u) [Field k] (P : Type u)
@@ -187,8 +250,10 @@ theorem completionFromHenselLocalFunctor_comp_forget (Λ k : Type u)
       (deformationResidueTransport Λ k (henselCompletionToComplete k P)
         (henselCompletionToComplete_bijective k P)) ⋙
         deformationForget Λ k (AdicCompletion (maximalIdeal P) P) =
-      deformationForget Λ k (henselizationRing (pairOfIdeal (maximalIdeal P)) : Type u) :=
-  sorry
+      deformationForget Λ k (henselizationRing (pairOfIdeal (maximalIdeal P)) : Type u) := by
+  refine CategoryTheory.Functor.ext (fun ξ ↦ rfl) ?_
+  intro ξ η g
+  rfl
 
 /-- The based functor `Def_{P^h} ⥤ᵇ Def_{P^∧}` for a Noetherian local `k`-algebra,
 completing along the extended maximal ideal and transporting the residue ring along

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -200,7 +194,7 @@ instance smallEtaleTopology_over_hasSheafCompose {S : Scheme.{u}}
     ∀ U : smallEtaleSite X,
       ((smallEtaleTopology X).over U).HasSheafCompose
         (forget₂ RingCat.{u} AddCommGrpCat.{u}) :=
-  sorry
+  fun _ ↦ by infer_instance
 
 /-- Abelian-group-valued weak sheafification exists on every slice of the small étale topology of
 an algebraic space. -/
@@ -216,7 +210,15 @@ instance smallEtaleTopology_over_wEqualsLocallyBijective {S : Scheme.{u}}
     (X : AlgebraicSpace S) :
     ∀ U : smallEtaleSite X,
       ((smallEtaleTopology X).over U).WEqualsLocallyBijective AddCommGrpCat.{u} :=
-  sorry
+  fun V ↦ by
+    let U := AtlasInput.scheme X
+    let a := AtlasInput.map X
+    letI : AlgebraicSpace.Etale a := AtlasInput.etale X
+    let G := CostructuredArrow.toOver (PullbackFactory.SmallAtlas.inclusion U a) V
+    let K := (smallEtaleTopology X).over V
+    letI : G.IsCoverDense K :=
+      PullbackFactory.SmallAtlas.over_coverDense U a (AtlasInput.locallySurjective X) V
+    exact (CategoryTheory.additiveSheafification_of_small_coverDense G K).2
 
 /-- Sheafification of abelian-group-valued presheaves on the small étale site of
 an algebraic space is left exact. -/

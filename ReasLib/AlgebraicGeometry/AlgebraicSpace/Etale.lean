@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -37,25 +31,41 @@ class Etale {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) : Prop where
 
 namespace Etale
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An isomorphism of algebraic spaces over `S` is étale. -/
 instance of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [IsIso f] :
-    Etale f :=
-  sorry
+    Etale f := by
+  constructor
+  intro U φ hφ
+  have hf : @IsIso ((Over S)ᵒᵖ ⥤ Type u) _ X.functorOfPoints Y.functorOfPoints f :=
+    ⟨⟨(inv f : Y ⟶ X), IsIso.hom_inv_id f, IsIso.inv_hom_id f⟩⟩
+  exact (@MorphismProperty.cancel_right_of_respectsIso
+    ((Over S)ᵒᵖ ⥤ Type u) _ (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf _
+    (yoneda.obj U) X.functorOfPoints Y.functorOfPoints φ f hf).mpr hφ
 
 
 /-- The identity morphism of an algebraic space is étale. -/
-instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Etale (𝟙 X) := sorry
+instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Etale (𝟙 X) := by
+  constructor
+  intro U φ hφ
+  change (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf
+    (φ ≫ 𝟙 X.functorOfPoints)
+  simpa only [Category.comp_id] using hφ
 
 /-- The composition of étale morphisms of algebraic spaces is étale. -/
 instance etale_comp {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
-    {Z : AlgebraicSpace S} (g : Y ⟶ Z) [Etale f] [Etale g] : Etale (f ≫ g) := sorry
+    {Z : AlgebraicSpace S} (g : Y ⟶ Z) [Etale f] [Etale g] : Etale (f ≫ g) := by
+  constructor
+  intro U φ hφ
+  exact (Etale.of_etale (f := g) (φ ≫ f) (Etale.of_etale (f := f) φ hφ))
 
 /-- An étale morphism of algebraic spaces remains étale after precomposition with an étale
 morphism from a scheme. -/
 theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Etale f]
     {U : Over S} (φ : yoneda.obj U ⟶ X.functorOfPoints)
     (hφ : (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf φ) :
-    (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (φ ≫ f) := sorry
+    (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (φ ≫ f) :=
+  Etale.of_etale φ hφ
 
 /-- A morphism of algebraic spaces is étale if postcomposition preserves étale morphisms from
 schemes. -/
@@ -63,7 +73,7 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (h : ∀ {U : Over S} (φ : yoneda.obj U ⟶ X.functorOfPoints),
       (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf φ →
         (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (φ ≫ f)) :
-    Etale f := sorry
+    Etale f := ⟨h⟩
 
 /-- A morphism of algebraic spaces is étale iff postcomposition preserves étale morphisms from
 schemes, viewed as algebraic spaces via `ofOver`. -/
@@ -71,12 +81,21 @@ theorem etale_iff_ofOver {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
     Etale f ↔
       ∀ {U : Over S} (φ : ofOver U ⟶ X),
         (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf φ →
-          (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (φ ≫ f) := sorry
+          (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf (φ ≫ f) := by
+  constructor
+  · intro hf U φ hφ
+    exact hf.of_etale φ hφ
+  · intro hf
+    exact ⟨hf⟩
 
 /-- Étale morphisms of algebraic spaces over `S` are stable under composition. -/
 instance instIsStableUnderComposition {S : Scheme.{u}} :
     MorphismProperty.IsStableUnderComposition
-      (@Etale S : MorphismProperty (AlgebraicSpace S)) := sorry
+      (@Etale S : MorphismProperty (AlgebraicSpace S)) where
+  comp_mem f g hf hg := by
+    letI := hf
+    letI := hg
+    exact etale_comp f g
 
 end Etale
 

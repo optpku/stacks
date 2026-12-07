@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Invertible
@@ -29,7 +23,9 @@ namespace CategoryTheory.MonoidalCategory.InvertiblePower
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- Evaluate the `n`th power of the tensor-right autoequivalence associated to `L` at a base
-object `A`. -/
+object `A`. The equivalence certificate comes from the explicit invertibility input via
+`isInvertibleObject.tensorRightIsEquivalence`; constructing this action does not use the
+tensor-power associativity theorem below. -/
 @[stacks 01CU "categorical integral tensor-power owner"]
 noncomputable abbrev eval
     (L A : C) [isInvertibleObject L] (n : ℤ) : C :=

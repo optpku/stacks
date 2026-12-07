@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Resolution
@@ -26,7 +20,6 @@ resolution of its spectrum implies existence of a resolution by normalized blowu
       (h_dim : ringKrullDim A = 2)
       (h_resolution :
         ∃ (X : Scheme.{u}) (f : X ⟶ Spec (.of A)), IsResolution f),
-      HasResolutionByNormalizedBlowups (Spec (.of A))
-        ((PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim A).trans h_dim))
+      HasResolutionByNormalizedBlowups (Spec (.of A)))
 
 end AlgebraicGeometry.Scheme

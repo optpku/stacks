@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Const
@@ -335,8 +329,11 @@ private theorem sliceStageAugmentation_isCocontinuous (n : SimplexCategory) :
     (Grothendieck.IsAugmentation.stageFunctor (sliceDiagram U)
       (Over.map (a.app (op ⦋0⦌))) n).IsCocontinuous
       (slicePrecoverage J U (op n)).toGrothendieck
-      (J.over X).toPrecoverage.toGrothendieck :=
-  Grothendieck.IsAugmentation.stageFunctor_isCocontinuous
+      (J.over X).toPrecoverage.toGrothendieck := by
+  letI := J.over_toPrecoverage_isSite X
+  letI := sliceDiagram_isFiberwiseSite J U
+  letI := sliceDiagram_isAugmentation J U a
+  exact Grothendieck.IsAugmentation.stageFunctor_isCocontinuous
     (sliceDiagram U) (slicePrecoverage J U) (J.over X).toPrecoverage
     (Over.map (a.app (op ⦋0⦌))) n
 

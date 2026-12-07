@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.Truncation
@@ -35,7 +29,7 @@ variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜]
 
 /-- The adjacent upper-truncation cutoffs are canonically ordered. -/
 @[stacks 06XX]
-theorem truncLEStep_index_le (j : ℤ) : j - 1 ≤ j := sorry
+theorem truncLEStep_index_le (j : ℤ) : j - 1 ≤ j := by omega
 
 /-- The canonical map from the upper truncation at j - 1 to the upper truncation at j. -/
 @[stacks 06XX]
@@ -59,7 +53,7 @@ namespace Step
 
 /-- The two filtration indices adjacent to `gr^{-j}` are ordered in the canonical direction. -/
 @[stacks 06XX]
-theorem indexLE (j : ℤ) : -j ≤ 1 - j := sorry
+theorem indexLE (j : ℤ) : -j ≤ 1 - j := by omega
 
 /-- The stage indexed by `-j` is identified with the upper truncation `K.truncLE j`. -/
 @[stacks 06XX]
@@ -123,7 +117,8 @@ theorem π_gradedPieceIsoCokernel_hom
     cokernel.π ((K.truncationFiltration).stageComparison (lt_add_one (-j)).le) ≫
         (HomologicalComplex.Filtered.TwoStep.GradedPiece.cokernelIso
           (K.truncationFiltration) (-j)).inv ≫ (gradedPieceIsoCokernel K j).hom =
-      (iso K j).hom ≫ cokernel.π (_root_.CochainComplex.truncLEStep K j) := sorry
+      (iso K j).hom ≫ cokernel.π (_root_.CochainComplex.truncLEStep K j) := by
+  simp [gradedPieceIsoCokernel, Category.assoc]
 
 end Step
 

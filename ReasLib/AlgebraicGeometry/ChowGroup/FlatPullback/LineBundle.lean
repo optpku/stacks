@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.FlatPullback.AffineBundle
@@ -26,6 +20,7 @@ universe u
 
 namespace AlgebraicGeometry.ChowGroup
 
+set_option maxHeartbeats 2000000 in
 /-- Pullback along the vector bundle associated to an invertible module is a bijection from
 degree `k` Chow homology of the base to degree `k + 1` Chow homology of the total space. -/
 theorem flatPullback_bijective_associatedVectorBundle
@@ -53,6 +48,13 @@ theorem flatPullback_bijective_associatedVectorBundle
         (Over.mk (Scheme.associatedVectorBundleπ ℒ P ≫ X.hom)) X
         (Over.homMk (Scheme.associatedVectorBundleπ ℒ P) :
           Over.mk (Scheme.associatedVectorBundleπ ℒ P ≫ X.hom) ⟶ X)
-        1 k) := sorry
+        1 k) := by
+  exact @flatPullback_bijective_of_localAffineSpace S inferInstance δ inferInstance
+    (Over.mk (Scheme.associatedVectorBundleπ ℒ P ≫ X.hom)) X
+    (Scheme.associatedVectorBundleOver_locallyOfFiniteType X ℒ P) inferInstance
+    (Over.homMk (Scheme.associatedVectorBundleπ ℒ P)) 1
+    (Scheme.associatedVectorBundleOverHom_flat X ℒ P rfl)
+    (Scheme.associatedVectorBundleOverHom_relativeDimension X ℒ P rfl)
+    (Scheme.associatedVectorBundleπ_localAffineSpace ℒ P) k
 
 end AlgebraicGeometry.ChowGroup

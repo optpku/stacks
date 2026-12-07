@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Colimits
+public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
@@ -35,6 +30,23 @@ open CategoryTheory CategoryTheory.Limits Opposite
 universe u
 
 namespace AlgebraicGeometry.ChosenBigHSite.FrobeniusColimit
+
+-- Pin the canonical ring instances locally: the derived-category imports of the
+-- chosen h site otherwise exhaust instance search before reaching these instances.
+local instance : LocallySmall.{u} ℕ := locallySmall_max
+
+local instance : HasColimitsOfShape ℕ RingCat.{u} :=
+  HasColimitsOfShape.of_small.{u, u} RingCat.{u} ℕ
+
+local instance (F : ℕ ⥤ RingCat.{u}) : HasColimit F :=
+  HasColimitsOfShape.has_colimit _
+
+local instance (J : Type u) [SmallCategory J] : HasColimitsOfShape J RingCat.{u} :=
+  RingCat.Colimits.hasColimits_ringCat.has_colimits_of_shape J
+
+local instance (J : Type u) [SmallCategory J] :
+    PreservesLimitsOfShape J (forget RingCat.{u}) :=
+  RingCat.forget_preservesLimits.preservesLimitsOfShape
 
 /-- The `p`-power endomorphism of the global-sections ring at a represented object. -/
 def frobeniusAt (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
@@ -86,6 +98,12 @@ def diagram (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     ℕ ⥤ ((Over S)ᵒᵖ ⥤ RingCat.{u}) :=
   Functor.ofSequence (fun _ : ℕ ↦ map p Schh S)
 
+-- Select the pointwise colimit instance before the generic derived-functor search.
+local instance (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
+    (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
+    HasColimit (diagram p Schh S) :=
+  HasColimitsOfShape.has_colimit _
+
 /-- Every object of the presheaf Frobenius diagram is the represented structure presheaf. -/
 theorem diagram_obj (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] (n : ℕ) :
@@ -98,13 +116,22 @@ theorem diagram_map_succ (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (diagram p Schh S).map (homOfLE n.le_succ) = map p Schh S := sorry
 
 /-- The presheaf colimit of represented global sections under sectionwise Frobenius. -/
-noncomputable def rawPresheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
+noncomputable def rawPresheafColimit (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
     (Over S)ᵒᵖ ⥤ RingCat.{u} :=
   colimit (diagram p Schh S)
 
-/-- The presheaf colimit of represented global sections under sectionwise Frobenius
-satisfies descent for the chosen big h topology. -/
+/-- The canonical Zariski sheafification of the sectionwise Frobenius colimit.
+
+The un-sheafified colimit is `rawPresheafColimit`.  The distinction is essential on
+non-quasi-compact objects: filtered colimits of section rings need not commute with
+products, whereas the Stacks construction first sheafifies this presheaf. -/
+noncomputable def rawPresheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
+    (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
+    (Over S)ᵒᵖ ⥤ RingCat.{u} :=
+  (bigZariskiTopology Schh S).sheafify (rawPresheafColimit p Schh S)
+
+/-- The Zariski-sheafified Frobenius colimit satisfies descent for the chosen big h topology. -/
 theorem rawPresheaf_isSheaf (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
@@ -115,7 +142,7 @@ noncomputable def rawPresheafStage (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] (n : ℕ) :
     Scheme.Site.structurePresheaf (ChosenBigSite.sliceToScheme Schh S) ⟶
-      rawPresheaf p Schh S :=
+      rawPresheafColimit p Schh S :=
   colimit.ι (diagram p Schh S) n
 
 /-- Successive stage maps to the raw presheaf colimit are compatible with Frobenius. -/
@@ -125,33 +152,44 @@ theorem rawPresheafStage_succ (p : ℕ) [Fact p.Prime]
     map p Schh S ≫ rawPresheafStage p Schh S (n + 1) =
       rawPresheafStage p Schh S n := sorry
 
-/-- The concrete double-plus construction on the Frobenius-colimit presheaf is a Zariski
-sheaf. -/
+/-- The canonical Zariski sheafification of the Frobenius-colimit presheaf is a Zariski sheaf. -/
 theorem zariskiSheafification_isSheaf (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
     Presheaf.IsSheaf (bigZariskiTopology Schh S)
-      ((bigZariskiTopology Schh S).sheafify (rawPresheaf p Schh S)) := sorry
+      (rawPresheaf p Schh S) := by
+  -- Cover refinements form a filtered category; supply the whole family directly
+  -- rather than repeating the generic preservation search at every object.
+  letI : ∀ X : Over S,
+      PreservesColimitsOfShape ((bigZariskiTopology Schh S).Cover X)ᵒᵖ
+        (forget RingCat.{u}) := fun X ↦ by
+    letI : IsCofiltered ((bigZariskiTopology Schh S).Cover X) :=
+      isCofiltered_of_semilatticeInf_nonempty _
+    letI : IsFiltered ((bigZariskiTopology Schh S).Cover X)ᵒᵖ :=
+      isFiltered_op_of_isCofiltered _
+    exact RingCat.FilteredColimits.forget_preservesFilteredColimits.preserves_filtered_colimits _
+  exact (bigZariskiTopology Schh S).sheafify_isSheaf
+    (rawPresheafColimit p Schh S)
 
-/-- The Zariski sheafification of the sectionwise Frobenius-colimit presheaf. -/
+/-- The Zariski-sheafified sectionwise Frobenius-colimit presheaf. -/
 noncomputable def zariskiSheaf (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
     Sheaf (bigZariskiTopology Schh S) RingCat.{u} :=
-  ⟨(bigZariskiTopology Schh S).sheafify (rawPresheaf p Schh S),
+  ⟨rawPresheaf p Schh S,
     zariskiSheafification_isSheaf p Schh S⟩
 
 /-- The underlying presheaf of `zariskiSheaf` is the canonical Zariski sheafification. -/
 theorem zariskiSheaf_obj (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
-    (zariskiSheaf p Schh S).obj =
-      (bigZariskiTopology Schh S).sheafify (rawPresheaf p Schh S) := sorry
+    (zariskiSheaf p Schh S).obj = rawPresheaf p Schh S := rfl
 
 /-- The Zariski-sheafified Frobenius colimit satisfies descent for the chosen big h topology. -/
 theorem isSheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
-    Presheaf.IsSheaf (bigTopology Schh S) (zariskiSheaf p Schh S).obj := sorry
+    Presheaf.IsSheaf (bigTopology Schh S) (zariskiSheaf p Schh S).obj := by
+  exact rawPresheaf_isSheaf p Schh S
 
 /-- The ring-valued h-sheaf obtained from the sectionwise Frobenius colimit. -/
 noncomputable def sheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
@@ -163,13 +201,13 @@ noncomputable def sheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
 Frobenius colimit. -/
 theorem sheaf_obj (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
-    (sheaf p Schh S).obj = (zariskiSheaf p Schh S).obj := sorry
+    (sheaf p Schh S).obj = (zariskiSheaf p Schh S).obj := rfl
 
 /-- The canonical morphism from the raw Frobenius-colimit presheaf to its h-sheaf. -/
 noncomputable def toSheaf (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
-    rawPresheaf p Schh S ⟶ (sheaf p Schh S).obj :=
-  (bigZariskiTopology Schh S).toSheafify (rawPresheaf p Schh S)
+    rawPresheafColimit p Schh S ⟶ (sheaf p Schh S).obj :=
+  (bigZariskiTopology Schh S).toSheafify (rawPresheafColimit p Schh S)
 
 /-- The Frobenius diagram evaluated at a represented object. -/
 def sectionsDiagram (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})

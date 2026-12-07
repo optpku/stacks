@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.Category
@@ -50,6 +44,12 @@ category fibred in groupoids over `Over S` at algebraic-space Hom-universe `u + 
 def toGroupoids {S : Scheme.{u}} (B : AlgebraicSpace S) :
     FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S) :=
   FiberedCategoryOver.Groupoids.ofFunctor.{u + 1, u, u + 1, u + 1} (p B)
+
+/-- The pair category has small Homs by the comma-category smallness theorem. -/
+instance toGroupoidsLocallySmall {S : Scheme.{u}} (B : AlgebraicSpace S) :
+    LocallySmall.{u} (toGroupoids B).total := by
+  change LocallySmall.{u} (CostructuredArrow (Curves.p S ⋙ ofOverFunctor S) B)
+  infer_instance
 
 /-- The projection of the bundled category is the base-scheme projection. -/
 theorem toGroupoids_p {S : Scheme.{u}} (B : AlgebraicSpace S) :

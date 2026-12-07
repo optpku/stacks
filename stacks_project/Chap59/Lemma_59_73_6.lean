@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Presentation
@@ -40,11 +34,7 @@ quasi-separated étale objects. -/
       (hExtension : ∀ (U : X.Etale) (P : U.left.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
         (@etaleRestriction U.left X U.hom U.prop).op.HasLeftKanExtension P)
       (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)),
-      IsConstructibleEtaleModule
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) F ↔
+      IsConstructibleEtaleModule F ↔
         ∃ (n m : ℕ) (U : Fin n → X.Etale) (V : Fin m → X.Etale),
           (∀ i, CompactSpace (U i).left) ∧
             (∀ i, QuasiSeparatedSpace (U i).left) ∧
@@ -78,11 +68,7 @@ objects. -/
       (hExtension : ∀ (U : X.Etale) (P : U.left.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
         (@etaleRestriction U.left X U.hom U.prop).op.HasLeftKanExtension P)
       (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)),
-      IsConstructibleEtaleModule
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) F ↔
+      IsConstructibleEtaleModule F ↔
         ∃ (n m : ℕ) (U : Fin n → X.Etale) (V : Fin m → X.Etale),
           (∀ i, IsAffine (U i).left) ∧
             (∀ k, IsAffine (V k).left) ∧

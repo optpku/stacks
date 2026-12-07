@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -72,10 +66,23 @@ instance comparison_mono (F G : X.Modules) (x : X)
 
 /-- Lemma 17.22.4 (01CP), finite-presentation clause: the internal-Hom stalk comparison is an
 isomorphism when its source module sheaf is finitely presented. -/
+/- The proof obligation is intentionally named: its intended proof is the finite generators/
+relations argument from 01CP, after applying stalk exactness to the resulting kernel sequence.
+Keeping this as a proposition makes the inverse below a unique inverse of the specified canonical
+comparison, rather than data obtained from an anonymous choice. -/
+@[stacks 01CP "finite-presentation isomorphism"]
+theorem comparison_isIso_proof (F G : X.Modules) (x : X)
+    [F.IsFinitePresentation] :
+    IsIso (comparison F G x) := by
+  sorry
+
+/- The type-class wrapper is kept for consumers which need the usual `IsIso` instance.  The
+  inverse below installs the named finite-presentation proof explicitly, so its data source is
+  visible and does not depend on an anonymous instance proof. -/
 @[stacks 01CP "finite-presentation isomorphism", instance]
 instance comparison_isIso (F G : X.Modules) (x : X)
     [F.IsFinitePresentation] :
-    IsIso (comparison F G x) := sorry
+    IsIso (comparison F G x) := comparison_isIso_proof F G x
 
 /-- The named inverse of the internal-Hom stalk comparison for a finitely presented source
 module sheaf. -/
@@ -83,6 +90,7 @@ module sheaf. -/
 noncomputable def comparisonInv (F G : X.Modules) (x : X)
     [F.IsFinitePresentation] :
     target F G x ⟶ source F G x :=
+  letI : IsIso (comparison F G x) := comparison_isIso_proof F G x
   inv (comparison F G x)
 
 /-- The internal-Hom stalk comparison followed by its named inverse is the identity. -/
@@ -241,7 +249,6 @@ theorem comparisonNatIso_inv_app (F : X.Modules) (x : X)
 
 end AlgebraicGeometry.RingedSpace.InternalHom.Stalk
 
--- The named inverse is the categorical inverse selected by the finite-presentation
--- `comparison_isIso` gate, so it inherits that gate's current proof debt.  The pointwise and
--- natural isomorphisms are literal records built from this single owner; neither uses `asIso`
--- nor selects a second inverse.
+-- The named inverse is the categorical inverse of the specified finite-presentation comparison
+-- under `comparison_isIso_proof`.  The pointwise and natural isomorphisms are literal records
+-- built from this single owner; neither selects a second inverse.

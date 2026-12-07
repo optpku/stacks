@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -22,11 +16,11 @@ universe u
     ∀ {S T : Scheme.{u}} {τ : StandardTopology} (f : T ⟶ S)
       [QuasiCompact f] [QuasiSeparated f]
       {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)},
-      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-        SheafOfModules.affineEvaluationUnderlyingLifted ℱ →
+      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+        SheafOfModules.affineEvaluationLifted ℱ →
       SheafOfModules.IsParasiticOne ℱ →
-      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted
+      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted
           ((StandardTopology.Big.pullbackRingedHom τ f).modulePushforward.obj ℱ) ∧
         SheafOfModules.IsParasiticOne
           ((StandardTopology.Big.pullbackRingedHom τ f).modulePushforward.obj ℱ))
@@ -37,11 +31,11 @@ universe u
     ∀ {S T : Scheme.{u}} {τ : StandardTopology} (f : T ⟶ S)
       [QuasiCompact f] [QuasiSeparated f]
       {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)},
-      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-        SheafOfModules.affineEvaluationUnderlyingLifted ℱ →
+      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+        SheafOfModules.affineEvaluationLifted ℱ →
       SheafOfModules.IsParasiticOne ℱ → (i : ℕ) →
-      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted
+      SheafOfModules.IsAdequateWith ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted
           (StandardTopology.Big.higherDirectImageModule τ f ℱ i) ∧
         SheafOfModules.IsParasiticOne
           (StandardTopology.Big.higherDirectImageModule τ f ℱ i))

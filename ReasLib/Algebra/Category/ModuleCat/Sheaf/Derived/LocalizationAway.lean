@@ -1,17 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Abelian
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.LocalSectionMul
-public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact
-public import ReasLib.CategoryTheory.InverseSystem.Sequential
-public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Definition
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LocalizationAway
 
 @[expose] public section
 
@@ -27,64 +16,55 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
 variable {O : Sheaf J CommRingCat.{w}} [UnivLE.{max u v, z}]
 
-/-- The standard derived category of sheaves of modules over a commutative ring sheaf. -/
-@[reducible]
-noncomputable instance hasDerivedCategory :
+/-- Compatibility name for the canonical ringed-site derived-category structure.
+This is an alias, not a second global instance. -/
+noncomputable abbrev hasDerivedCategory :
     HasDerivedCategory.{max (max (max u v) w) (z + 1)}
       (SheafOfModules.{z} (SheafOfModules.RingedSite.ringSheaf J O)) :=
-  HasDerivedCategory.standard _
+  _root_.RingedSite.Hom.moduleCat_hasDerivedCategory (RingedSite.ofCommRingSheaf J O)
 
-/-- The unbounded derived category of sheaves of modules over a commutative ring sheaf. -/
+/-- Compatibility carrier for localization away. The owner is `RingedSite.Hom.ModuleDerived`;
+0998 and 0999 both use this derived category. -/
 abbrev Derived (O : Sheaf J CommRingCat.{w}) :=
-  @DerivedCategory.{max (max (max u v) w) (z + 1)}
-    (SheafOfModules.{z} (SheafOfModules.RingedSite.ringSheaf J O))
-    inferInstance inferInstance (hasDerivedCategory (O := O))
+  _root_.RingedSite.Hom.ModuleDerived.{z} (RingedSite.ofCommRingSheaf J O)
 
-/-- Restriction to a slice site preserves finite limits for sheaves of modules. -/
+/-- Compatibility form of exactness of the canonical slice restriction (RL-0876). -/
 theorem overPreservesFiniteLimits (U : C) :
     PreservesFiniteLimits
-      (overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U) := sorry
+      (overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U) :=
+  SheafOfModules.Localization.restriction_preservesFiniteLimits _ U
 
-/-- Restriction to a slice site preserves finite colimits for sheaves of modules. -/
+/-- Compatibility form of exactness of the canonical slice restriction (RL-0876). -/
 theorem overPreservesFiniteColimits (U : C) :
     PreservesFiniteColimits
-      (overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U) := sorry
+      (overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U) :=
+  SheafOfModules.Localization.restriction_preservesFiniteColimits _ U
 
-/-- Restriction to a slice site, bundled with its exactness data. -/
-noncomputable def restrictionExact (U : C) :
-    SheafOfModules.{z} (SheafOfModules.RingedSite.ringSheaf J O) ⥤ₑ
-      SheafOfModules.{z}
-        (SheafOfModules.RingedSite.ringSheaf.{max u v, v, w} (J.over U) (O.over U)) :=
-  @ExactFunctor.of _ _ _ _
-    (overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U)
-    (overPreservesFiniteLimits (O := O) U)
-    (overPreservesFiniteColimits (O := O) U)
+/-- Compatibility alias for the canonical exact slice restriction. -/
+noncomputable abbrev restrictionExact (U : C) :
+    ExactFunctor (RingedSite.ModuleCat.{z} (RingedSite.ofCommRingSheaf J O))
+      (RingedSite.ModuleCat.{z} ((RingedSite.ofCommRingSheaf J O).localization U)) :=
+  _root_.RingedSite.Hom.ModuleDerived.localizedRestrictionExact (O := O) U
 
-/-- Multiplication by a local section as a natural endomorphism of slice restriction. -/
-noncomputable def sectionActionNatTrans (U : C) (f : O.obj.obj (op U)) :
-    overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U ⟶
-      overFunctor (SheafOfModules.RingedSite.ringSheaf J O) U where
-  app M := SheafOfModules.sectionActionHom O M U f
-  naturality _ _ g := (SheafOfModules.sectionActionHom_naturality O g U f).symm
+/-- Compatibility alias for the canonical local-section natural action. -/
+noncomputable abbrev sectionActionNatTrans (U : C) (f : O.obj.obj (op U)) :
+    _root_.RingedSite.Hom.localizedRestriction.{z} (RingedSite.ofCommRingSheaf J O) U ⟶
+      _root_.RingedSite.Hom.localizedRestriction.{z} (RingedSite.ofCommRingSheaf J O) U :=
+  _root_.RingedSite.Hom.ModuleDerived.localSectionActionNatTrans U f
 
-/-- Multiplication by a local section on the derived restriction of a sheaf module. -/
-noncomputable def sectionAction
-    (K : Derived.{u, v, w, z} O)
-    (U : C) (f : O.obj.obj (op U)) :
-    End ((restrictionExact (O := O) U).mapDerivedCategory.obj K) :=
-  let α : restrictionExact (O := O) U ⟶ restrictionExact (O := O) U :=
-    ObjectProperty.homMk (P := exactFunctor _ _)
-      (sectionActionNatTrans (O := O) U f)
-  (ExactFunctor.MapDerivedCategory.map α).app K
+/-- Compatibility alias for multiplication on the canonical derived restriction. -/
+noncomputable abbrev sectionAction
+    (K : Derived.{u, v, w, z} O) (U : C) (f : O.obj.obj (op U)) :
+    End ((_root_.RingedSite.Hom.localizedRestrictionDerived.{z}
+      (RingedSite.ofCommRingSheaf J O) U).obj K) :=
+  _root_.RingedSite.Hom.ModuleDerived.localSectionAction K U f
 
-/-- The multiplication tower with constant derived restriction stages. -/
+/-- Compatibility alias for the unique owner of the tower defining `T(K|_U, f)`. -/
 abbrev tower
-    (K : Derived.{u, v, w, z} O)
-    (U : C) (f : O.obj.obj (op U)) :
+    (K : Derived.{u, v, w, z} O) (U : C) (f : O.obj.obj (op U)) :
     SequentialInverseSystem
-      (Derived.{max u v, v, w, z} (O.over U)) :=
-  Functor.ofOpSequence (X := fun _ ↦
-    (restrictionExact (O := O) U).mapDerivedCategory.obj K)
-    (fun _ ↦ sectionAction K U f)
+      (_root_.RingedSite.Hom.ModuleDerived.{z}
+        ((RingedSite.ofCommRingSheaf J O).localization U)) :=
+  _root_.RingedSite.Hom.ModuleDerived.localizationAwayTower K U f
 
 end SheafOfModules.LocalizationAway

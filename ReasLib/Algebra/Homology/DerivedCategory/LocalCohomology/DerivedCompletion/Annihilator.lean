@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.WithBotTop
@@ -21,14 +15,14 @@ universe u
 
 namespace Ideal.LocalCohomology
 
-/-- Under a dualizing-complex hypothesis and a localized depth bound, derived completed
+/-- Under a canonical dualizing-complex hypothesis and a localized depth bound, derived completed
 local cohomology is annihilated away from a prescribed prime in the stated degrees. -/
 theorem exists_commonAnnihilator_derivedCompletion
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     (p : PrimeSpectrum A) (s d : ℤ)
@@ -56,16 +50,16 @@ theorem exists_commonAnnihilator_derivedCompletion
                   (PrimeSpectrum.zeroLocus (J : Set A))).obj
                     (ModuleCat.single0 (ModuleCat.of A M)))))) := sorry
 
-/-- Over a Noetherian local ring with a dualizing complex, a bound `cd(A, I) ≤ d`
+/-- Over a Noetherian local ring with a canonical dualizing complex, a bound `cd(A, I) ≤ d`
 and a localized depth plus quotient-dimension bound greater than `d + s` imply
 that an element outside the chosen prime annihilates every cohomology module
 through degree `s` of the derived `I`-adic completion of maximal-ideal local cohomology. -/
 theorem exists_commonAnnihilator_maximalIdeal
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     (p : PrimeSpectrum A) (s d : ℤ)

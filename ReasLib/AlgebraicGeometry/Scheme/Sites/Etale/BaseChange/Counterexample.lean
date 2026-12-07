@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.Basic
@@ -23,6 +17,9 @@ public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Condition
 
 open CategoryTheory AlgebraicGeometry
 open CategoryTheory.Limits
+-- Pin the weak sheafification instance supplied by each explicit `HasSheafify`
+-- witness; unrestricted search can loop while elaborating derived images.
+attribute [local instance] HasSheafify.isRightAdjoint
 
 noncomputable section
 

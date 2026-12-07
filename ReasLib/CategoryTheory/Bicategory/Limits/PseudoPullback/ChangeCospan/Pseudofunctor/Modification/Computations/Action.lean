@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.ChangeCospan.Pseudofunctor.Modification.Construction.Component
@@ -96,17 +90,49 @@ theorem changeCospan.modification.map.id
     changeCospan.modification.map (𝟙 ψ) S =
       𝟙 (S.changeCospan ψ) := sorry
 
-/-- Readable modification components reverse vertical composition, as required
-by the colax orientation of pseudocone morphisms.
--/
-@[simp]
-theorem changeCospan.modification.map.comp
+/-- Compatibility of the canonical inverse right unitor with the readable
+presentation comparisons. This is the presentation transport of the generic
+postcomposition composition comparison. -/
+theorem changeCospan.modification.map.comp.comm
+    {ψ φ χ : CospanTransform f g f' g'}
+    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) (S : PseudoPullbackCone f g) :
+    ((S.changeCospan ψ).toPseudoCone.comparison S.pt).map
+          (ρ_ (𝟙 S.pt)).inv ≫
+        PseudoPullbackCone.fac
+          (changeCospan.modification.map Δ S ≫
+            changeCospan.modification.map Γ S) =
+      PseudoPullbackCone.fac
+        (changeCospan.modification.map (Γ ≫ Δ) S) := sorry
+
+/-- Readable modification components reverse vertical composition up to the
+canonical invertible comparison. Its forward apex cell is the inverse right
+unitor, as for `PseudoCone.postcomposeModificationMap_comp`. -/
+def changeCospan.modification.map.comp
     {ψ φ χ : CospanTransform f g f' g'}
     (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ)
     (S : PseudoPullbackCone f g) :
-    changeCospan.modification.map (Γ ≫ Δ) S =
+    changeCospan.modification.map (Γ ≫ Δ) S ≅
       changeCospan.modification.map Δ S ≫
-        changeCospan.modification.map Γ S := sorry
+        changeCospan.modification.map Γ S :=
+  InducedBicategory.isoMk
+    (ColaxCostructuredArrow.iso₂Mk ((ρ_ (𝟙 S.pt)).symm)
+      (changeCospan.modification.map.comp.comm Γ Δ S))
+
+/-- The forward apex comparison is the inverse right unitor. -/
+@[simp]
+theorem changeCospan.modification.map.comp.hom.apex
+    {ψ φ χ : CospanTransform f g f' g'}
+    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) (S : PseudoPullbackCone f g) :
+    PseudoPullbackCone.map₂ (changeCospan.modification.map.comp Γ Δ S).hom =
+      (ρ_ (𝟙 S.pt)).inv := rfl
+
+/-- The inverse apex comparison is the right unitor. -/
+@[simp]
+theorem changeCospan.modification.map.comp.inv.apex
+    {ψ φ χ : CospanTransform f g f' g'}
+    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) (S : PseudoPullbackCone f g) :
+    PseudoPullbackCone.map₂ (changeCospan.modification.map.comp Γ Δ S).inv =
+      (ρ_ (𝟙 S.pt)).hom := rfl
 
 /-- The forward apex cell of readable modification naturality agrees with the
 neutral postcomposition strong transformation.

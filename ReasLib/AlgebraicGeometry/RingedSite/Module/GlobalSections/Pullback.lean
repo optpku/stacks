@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Final
@@ -11,6 +5,7 @@ public import ReasLib.Algebra.Category.Ring.KanExtension
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.HomOfSite
 public import ReasLib.CategoryTheory.Sites.GlobalSections.ToposMorphism
+public import ReasLib.CategoryTheory.Sites.GlobalSections.Naturality
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -18,8 +13,8 @@ import Mathlib.Tactic.CrossRefAttribute
 
 This file constructs the canonical ring homomorphism
 `GlobalSectionsRing Y ⟶ GlobalSectionsRing X` associated to a morphism `X ⟶ Y` of ringed
-sites. Its underlying function is the structure-sheaf map on limits followed by native
-initial reindexing along the opposite of the given representably flat base functor.
+sites. Its underlying function is the structure-sheaf map followed by
+the inverse of the canonical global-sections restriction for sheaves.
 -/
 
 @[expose] public section
@@ -46,13 +41,26 @@ noncomputable def globalSectionsUnderlyingIso (X : RingedSite.{uX, vX, w}) :
     ((Sheaf.ΓNatIsoLim X.siteTopology (Type w)).app
       (underlyingStructureSheaf X)).symm
 
-/-- The underlying function of pullback on global-sections rings. -/
+/-- The canonical restriction of global sections is invertible for a morphism of sites.
+This concerns sheaves; the underlying site functor need not be final. -/
+theorem globalSectionsPushforward_isIso (f : X.Hom Y)
+    (F : Sheaf X.siteTopology (Type w)) :
+    IsIso ((@Sheaf.globalSectionsPushforwardNat _ _ _ _ _ _ f.base
+      Y.siteTopology X.siteTopology f.base_isContinuous _ _ _ _ _ _).app F) := sorry
+
+/-- The underlying function of pullback on global-sections rings. It is the structure-sheaf
+map followed by the inverse of the specified global-sections restriction map. -/
 noncomputable def globalSectionsMapToFun (f : X.Hom Y) :
     globalSectionsRing Y → globalSectionsRing X :=
-  letI : RepresentablyFlat f.base := f.isMorphismOfSites.toRepresentablyFlat
-  letI : f.base.Final := CategoryTheory.final_of_representablyFlat f.base
-  (Limits.lim.map f.structureSheafMap.hom ≫
-    (Functor.Initial.limitIso f.base.op X.structureSheaf.obj).hom).hom
+  letI := f.base_isContinuous
+  let F := underlyingStructureSheaf X
+  letI := globalSectionsPushforward_isIso f F
+  fun s ↦ (globalSectionsUnderlyingIso X).inv
+    (inv ((Sheaf.globalSectionsPushforwardNat f.base
+      Y.siteTopology X.siteTopology).app F)
+        ((Sheaf.Γ Y.siteTopology (Type w)).map
+          ((sheafCompose Y.siteTopology (forget RingCat.{w})).map f.structureSheafMap)
+          ((globalSectionsUnderlyingIso Y).hom s)))
 
 /-- Pullback on global sections preserves zero. -/
 theorem globalSectionsMapToFun_zero (f : X.Hom Y) :
@@ -86,7 +94,7 @@ noncomputable def globalSectionsMap (f : X.Hom Y) :
 /-- Evaluating the global-sections ring map uses its canonical underlying function. -/
 @[simp]
 theorem globalSectionsMap_apply (f : X.Hom Y) (s : globalSectionsRing Y) :
-    (globalSectionsMap f).hom s = globalSectionsMapToFun f s := sorry
+    (globalSectionsMap f).hom s = globalSectionsMapToFun f s := rfl
 
 /-- Restriction of scalars from `Γ(X, 𝒪_X)` to `Γ(Y, 𝒪_Y)` induced by a ringed-site morphism. -/
 abbrev globalSectionsRestriction.{z₁, u₁, v₁, u₂, v₂, w₁}

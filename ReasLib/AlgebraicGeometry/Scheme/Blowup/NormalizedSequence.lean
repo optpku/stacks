@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -83,20 +77,18 @@ theorem everyTargetOver_cons {X Y S : Scheme.{u}} (step : NormalizedBlowup X)
 
 end NormalizedBlowupSequence
 
-/-- A two-dimensional Noetherian integral scheme has a resolution by normalized blowups when its
-normalization is proper, a finite sequence of normalized point blowups has every later stage
-proper over the original scheme, and its terminal scheme is regular. -/
-def HasResolutionByNormalizedBlowups (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y]
-    (h_dim : topologicalKrullDim Y = 2) : Prop :=
+/-- A Noetherian integral scheme has a resolution by normalized blowups when its normalization is
+proper, a finite sequence of normalized point blowups has every later stage proper over the
+original scheme, and its terminal scheme is regular. -/
+def HasResolutionByNormalizedBlowups (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y] : Prop :=
   ∃ (Z : Scheme.{u}) (s : NormalizedBlowupSequence Y.normalization Z),
     IsProper Y.normalizationTo ∧
       s.EveryTargetOver Y.normalizationTo ∧ Regular Z
 
 /-- The resolution predicate records the normalization, every proper intermediate stage, the
 finite normalized-blowup chain, and its regular terminal scheme. -/
-theorem hasResolutionByNormalizedBlowups_iff (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y]
-    (h_dim : topologicalKrullDim Y = 2) :
-    HasResolutionByNormalizedBlowups Y h_dim ↔
+theorem hasResolutionByNormalizedBlowups_iff (Y : Scheme.{u}) [IsNoetherian Y] [IsIntegral Y] :
+    HasResolutionByNormalizedBlowups Y ↔
       ∃ (Z : Scheme.{u}) (s : NormalizedBlowupSequence Y.normalization Z),
         IsProper Y.normalizationTo ∧
           s.EveryTargetOver Y.normalizationTo ∧ Regular Z := Iff.rfl

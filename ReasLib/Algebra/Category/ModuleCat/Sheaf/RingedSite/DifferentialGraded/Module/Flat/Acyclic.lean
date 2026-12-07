@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.Flat
@@ -32,10 +26,11 @@ universe u v w
 namespace SheafOfModules.RingedSite.DifferentialGradedModule.IsGoodAtBase
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat.{max u v w} RingCat.{max u v w})]
-variable [HasWeakSheafify J AddCommGrpCat.{max u v w}]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{max u v w}]
-variable {O : Sheaf J CommRingCat.{max u v w}} {A : DGA(O)}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [UnivLE.{max u v, w}]
+variable {O : Sheaf J CommRingCat.{w}} {A : DGA(O)}
 
 -- Prevent universe inference from choosing zero before elaborating the module arguments.
 attribute [-instance] UnivLE.zero in

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Pointwise.Stabilizer
@@ -346,19 +340,19 @@ theorem map_stabilizer_eq (r : Ideal (integralClosure A M)) [r.IsPrime] :
     (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L)
     (under (A := A) (L := L) (M := M)) r
     (fun σ I => under_smul σ I)
-    (FieldExtension.restrictNormalHomSurjective K L M) ?_
+    (AlgEquiv.restrictNormalHom_surjective M) ?_
   intro σ hσ
   have hcontr : (σ • r).under (integralClosure A L) = r.under (integralClosure A L) := hσ
   obtain ⟨τ, hτ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite
     (A := integralClosure A L) (B := integralClosure A M) (G := Gal(M/L))
     (σ • r) r hcontr
-  have hk : FieldExtension.galRestrictScalarsHom K L M τ ∈
+  have hk : AlgEquiv.restrictScalarsHom K (S := L) (A := M) τ ∈
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
     rw [← FieldExtension.galRestrictScalarsHom_range_eq_restrictNormalHom_ker K L M]
     exact ⟨τ, rfl⟩
-  refine ⟨⟨FieldExtension.galRestrictScalarsHom K L M τ, hk⟩, ?_⟩
+  refine ⟨⟨AlgEquiv.restrictScalarsHom K (S := L) (A := M) τ, hk⟩, ?_⟩
   have hact (I : Ideal (integralClosure A M)) :
-      FieldExtension.galRestrictScalarsHom K L M τ • I = τ • I := by
+      AlgEquiv.restrictScalarsHom K (S := L) (A := M) τ • I = τ • I := by
     ext x
     rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem,
       Ideal.mem_pointwise_smul_iff_inv_smul_mem]
@@ -367,7 +361,7 @@ theorem map_stabilizer_eq (r : Ideal (integralClosure A M)) [r.IsPrime] :
   exact hτ.symm
 -- Proof strategy: apply `Subgroup.map_stabilizer_eq_of_surjective_of_fiber` to Galois
 -- restriction and the contraction map. Equivariance is `under_smul`, and surjectivity is
--- `FieldExtension.restrictNormalHomSurjective`. For the fiber correction, apply
+-- `AlgEquiv.restrictNormalHom_surjective`. For the fiber correction, apply
 -- Mathlib's profinite invariant orbit theorem over the lower integral closure, then identify
 -- `Gal(M/L)` with the kernel of restriction via
 -- `FieldExtension.galRestrictScalarsHom_range_eq_restrictNormalHom_ker`.
@@ -447,7 +441,7 @@ theorem map_inertia_eq (r : Ideal (integralClosure A M)) [r.IsPrime] :
     have hρact (x : integralClosure A M) :
         Ideal.Quotient.mk r (ρ.1 • x) = Ideal.Quotient.mk r (τ.1 • x) :=
       DFunLike.congr_fun hρ (Ideal.Quotient.mk r x)
-    let κ := FieldExtension.galRestrictScalarsHom K L M ρ.1
+    let κ := AlgEquiv.restrictScalarsHom K (S := L) (A := M) ρ.1
     have hκ : AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L κ = 1 := by
       change κ ∈ (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker
       rw [← FieldExtension.galRestrictScalarsHom_range_eq_restrictNormalHom_ker K L M]

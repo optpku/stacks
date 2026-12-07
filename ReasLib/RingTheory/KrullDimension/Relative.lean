@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.KrullDimension.Local
@@ -58,12 +52,14 @@ def relativeDimensionAtLELocus (n : ℕ) : Set (PrimeSpectrum S) :=
 @[stacks 00QH "membership in the bounded relative-dimension locus"]
 theorem mem_relativeDimensionAtLELocus (n : ℕ) (q : PrimeSpectrum S) :
     q ∈ relativeDimensionAtLELocus R S n ↔
-      relativeDimensionAt R S q ≤ (n : WithBot ℕ∞) := sorry
+      relativeDimensionAt R S q ≤ (n : WithBot ℕ∞) := Iff.rfl
 
 /-- Relative dimension at a point is bounded above by the Krull dimension of its whole
 residue-field fiber. -/
 @[stacks 00QD "relative dimension bounded by fiber dimension"]
 theorem relativeDimensionAt_le_ringKrullDim_fiber (q : PrimeSpectrum S) :
-    relativeDimensionAt R S q ≤ ringKrullDim ((q.asIdeal.under R).Fiber S) := sorry
+    relativeDimensionAt R S q ≤ ringKrullDim ((q.asIdeal.under R).Fiber S) := by
+  exact (topologicalKrullDimAt_le_topologicalKrullDim (fiberPrimeAt R S q)).trans_eq
+    (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _)
 
 end

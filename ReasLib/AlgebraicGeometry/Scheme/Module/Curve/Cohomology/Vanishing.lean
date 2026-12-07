@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Curve.Cohomology
@@ -55,14 +49,17 @@ namespace AlgebraicGeometry.SchemeOverField
 
 /-- Nonvanishing of the first cohomology of an ideal-twisted invertible module on a reduced,
 connected, proper curve produces a reduced connected one-dimensional closed subscheme whose
-invertible-module degree is bounded by its Euler characteristic and the intersection degree. -/
+invertible-module degree is bounded by its Euler characteristic and the intersection degree.
+The closed subscheme defining the ideal may be empty: its dimension is only required to be
+at most zero. -/
+@[stacks 0E3E]
 theorem exists_connectedSubscheme_degree_le_of_cohomology_one_nonzero
     {k : Type u} [Field k] (X : AlgebraicGeometry.SchemeOverField k) [IsProper X.hom]
     [IsReduced X.left] [ConnectedSpace X.left]
     (h_dimension : topologicalKrullDim X.left = 1)
     (L : X.left.Modules) [Scheme.Modules.Invertible L]
     (Z : X.left.IdealSheafData)
-    (hZ_dimension : topologicalKrullDim Z.subscheme = 0)
+    (hZ_dimension : topologicalKrullDim Z.subscheme ≤ 0)
     (hH1 : ¬ IsZero (Scheme.Hom.cohomology X.hom (Z.toModule ⊗ L) 1)) :
     ∃ (Y : X.left.IdealSheafData)
         (hY_dimension : topologicalKrullDim Y.subscheme = 1),

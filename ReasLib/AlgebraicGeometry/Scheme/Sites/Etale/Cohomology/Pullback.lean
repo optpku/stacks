@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback
@@ -111,12 +105,24 @@ def cohomologyPullback {S T : Scheme.{u}} (f : T ⟶ S)
     (G : Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
     G.H' n (globalEtale S) ⟶
       ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
-          S.smallEtaleTopology T.smallEtaleTopology).obj G |>.H' n (globalEtale T) :=
-  let pull := (smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
-    S.smallEtaleTopology T.smallEtaleTopology
-  let generator :=
-    GrothendieckTopology.FreeAbelianYoneda.obj S.smallEtaleTopology (globalEtale S)
-  AddCommGrpCat.ofHom (pull.mapExtAddHom generator G n) ≫
+          S.smallEtaleTopology T.smallEtaleTopology).obj G |>.H' n (globalEtale T) := by
+  letI : HasWeakSheafify S.smallEtaleTopology AddCommGrpCat.{u} :=
+    HasSheafify.isRightAdjoint (J := S.smallEtaleTopology) (A := AddCommGrpCat.{u})
+  letI : HasWeakSheafify T.smallEtaleTopology AddCommGrpCat.{u} :=
+    HasSheafify.isRightAdjoint (J := T.smallEtaleTopology) (A := AddCommGrpCat.{u})
+  let pull : Sheaf S.smallEtaleTopology AddCommGrpCat.{u} ⥤
+      Sheaf T.smallEtaleTopology AddCommGrpCat.{u} :=
+    (smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
+      S.smallEtaleTopology T.smallEtaleTopology
+  let generator : Sheaf S.smallEtaleTopology AddCommGrpCat.{u} :=
+    GrothendieckTopology.FreeAbelianYoneda.obj.{u + 1, u} S.smallEtaleTopology (globalEtale S)
+  change AddCommGrpCat.of (Abelian.Ext.{u} generator G n) ⟶
+    AddCommGrpCat.of (Abelian.Ext.{u}
+      (GrothendieckTopology.FreeAbelianYoneda.obj.{u + 1, u} T.smallEtaleTopology (globalEtale T))
+      (pull.obj G) n)
+  exact AddCommGrpCat.ofHom
+      (Functor.mapExtAddHom.{u, u} (C := Sheaf S.smallEtaleTopology AddCommGrpCat.{u})
+        (D := Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) pull generator G n) ≫
     AddCommGrpCat.ofHom
       ((Abelian.Ext.mk₀ (generatorPullbackHom f)).precomp (pull.obj G) (zero_add n))
 

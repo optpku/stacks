@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerived
@@ -59,6 +53,33 @@ def Model.of {F : C ⥤ H} {L : C ⥤ D} {W : MorphismProperty C}
     [L.IsLocalization W] (functor : D ⥤ H) (counit : L ⋙ functor ⟶ F)
     (h : functor.IsLeftDerivedFunctor counit W) : Model F L W :=
   { functor := functor, counit := counit, isLeftDerived := h }
+
+/-- The specified model map on a source morphism, obtained by localization and then
+applying the chosen derived functor. -/
+def Model.map {F : C ⥤ H} {L : C ⥤ D} {W : MorphismProperty C}
+    [L.IsLocalization W] (M : Model F L W) {X Y : C} (f : X ⟶ Y) :
+    M.functor.obj (L.obj X) ⟶ M.functor.obj (L.obj Y) :=
+  M.functor.map (L.map f)
+
+@[simp]
+theorem Model.map_id {F : C ⥤ H} {L : C ⥤ D} {W : MorphismProperty C}
+    [L.IsLocalization W] (M : Model F L W) (X : C) :
+    M.map (𝟙 X) = 𝟙 (M.functor.obj (L.obj X)) := by
+  simp [Model.map]
+
+@[simp]
+theorem Model.map_comp {F : C ⥤ H} {L : C ⥤ D} {W : MorphismProperty C}
+    [L.IsLocalization W] (M : Model F L W) {X Y Z : C}
+    (f : X ⟶ Y) (g : Y ⟶ Z) :
+    M.map (f ≫ g) = M.map f ≫ M.map g := by
+  simp [Model.map]
+
+/-- The actual model map intertwines the components of its specified counit. -/
+@[reassoc]
+theorem Model.map_counit {F : C ⥤ H} {L : C ⥤ D} {W : MorphismProperty C}
+    [L.IsLocalization W] (M : Model F L W) {X Y : C} (f : X ⟶ Y) :
+    M.map f ≫ M.counit.app Y = M.counit.app X ≫ F.map f :=
+  M.counit.naturality f
 
 /-- Transport the counit of an explicit left-derived model to an isomorphic functor. -/
 @[stacks 05SA "transported left-derived model counit"]

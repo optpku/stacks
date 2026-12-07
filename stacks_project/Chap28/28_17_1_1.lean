@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Module.GradedSections.Localization
@@ -24,5 +18,5 @@ and `s : Γ(L, ⊤)`, the canonical map sends the degree-zero homogeneous locali
 #check (AlgebraicGeometry.Scheme.Modules.GradedSections.localizedTwistedComparison :
   ∀ {X : Scheme.{u}} (L : X.Modules) [AlgebraicGeometry.Scheme.Modules.Invertible L]
     (F : X.Modules) (s : Γ(L, ⊤)),
-    AlgebraicGeometry.Scheme.Modules.localizedTwistedGlobalSections L F s →+
+    AlgebraicGeometry.Scheme.Modules.localizedTwistedGlobalSections L F s →ₗ[AlgebraicGeometry.RingedSpace.globalSectionsRing X.toRingedSpace]
       AlgebraicGeometry.Scheme.Modules.nonvanishingOpenSections L F s)

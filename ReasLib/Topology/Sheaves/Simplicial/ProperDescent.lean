@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Category.LCCat.Simplicial
@@ -87,7 +81,7 @@ theorem sheafCartesianUnitIso_naturality (ha : IsProperHypercovering a)
           ((augmentationMorphism (toTopCatAugmentation a)).adjunction.unit.app F)
           (sheaf_unit_app_isIso a ha F)).hom ≫
         (sheafCartesianFunctor a ⋙ sheafCartesianInverse a).map f :=
-  sorry
+  (augmentationMorphism (toTopCatAugmentation a)).adjunction.unit.naturality f
 
 /-- The unit isomorphism `𝟭 ≅ a⁻¹ ⋙ a_*` of set-valued proper hypercovering descent. -/
 def sheafCartesianUnitIso (ha : IsProperHypercovering a) :
@@ -113,7 +107,8 @@ theorem sheafCartesianCounitIso_naturality (ha : IsProperHypercovering a)
             ((augmentationMorphism (toTopCatAugmentation a)).adjunction.counit.app F.obj)
             (sheaf_counit_app_isIso_of_isCartesian a ha F.obj F.property))).hom ≫
         (𝟭 (Cartesian (forgetToTop.obj U) (Type u))).map f :=
-  sorry
+  ObjectProperty.hom_ext _
+    ((augmentationMorphism (toTopCatAugmentation a)).adjunction.counit.naturality f.hom)
 
 /-- The counit isomorphism `a_* ⋙ a⁻¹ ≅ 𝟭` on cartesian sheaves of sets. -/
 def sheafCartesianCounitIso (ha : IsProperHypercovering a) :
@@ -209,7 +204,7 @@ theorem abelianCartesianUnitIso_naturality (ha : IsProperHypercovering a)
           ((inverseImageAdjunction (toTopCatAugmentation a) AddCommGrpCat.{u}).unit.app F)
           (abelian_unit_app_isIso a ha F)).hom ≫
         (abelianCartesianFunctor a ⋙ abelianCartesianInverse a).map f :=
-  sorry
+  (inverseImageAdjunction (toTopCatAugmentation a) AddCommGrpCat.{u}).unit.naturality f
 
 /-- The unit isomorphism `𝟭 ≅ a⁻¹ ⋙ a_*` of abelian proper hypercovering descent. -/
 def abelianCartesianUnitIso (ha : IsProperHypercovering a) :
@@ -235,7 +230,8 @@ theorem abelianCartesianCounitIso_naturality (ha : IsProperHypercovering a)
             ((inverseImageAdjunction (toTopCatAugmentation a) AddCommGrpCat.{u}).counit.app F.obj)
             (abelian_counit_app_isIso_of_isCartesian a ha F.obj F.property))).hom ≫
         (𝟭 (Cartesian (forgetToTop.obj U) AddCommGrpCat.{u})).map f :=
-  sorry
+  ObjectProperty.hom_ext _
+    ((inverseImageAdjunction (toTopCatAugmentation a) AddCommGrpCat.{u}).counit.naturality f.hom)
 
 /-- The counit isomorphism `a_* ⋙ a⁻¹ ≅ 𝟭` on cartesian abelian sheaves. -/
 def abelianCartesianCounitIso (ha : IsProperHypercovering a) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.ChainConditions
@@ -72,12 +66,14 @@ theorem noetherianDual_obj (M : (NoetherianModuleCat R)ᵒᵖ) :
 /-- Matlis dualization on Artinian modules acts on morphisms by precomposition. -/
 theorem artinianDual_map_apply {M N : ArtinianModuleCat R} (f : M ⟶ N)
     (g : N →ₗ[R] E) (x : M) :
-    ((artinianDual R E hι).map f.op (ModuleCat.ofHom g)).hom x = g (f x) := sorry
+    ((artinianDual R E hι).map f.op (ModuleCat.ofHom g)).hom x = g (f x) := by
+  rfl
 
 /-- Matlis dualization on Noetherian modules acts on morphisms by precomposition. -/
 theorem noetherianDual_map_apply {M N : NoetherianModuleCat R} (f : M ⟶ N)
     (g : N →ₗ[R] E) (x : M) :
-    ((noetherianDual R E hι).map f.op (ModuleCat.ofHom g)).hom x = g (f x) := sorry
+    ((noetherianDual R E hι).map f.op (ModuleCat.ofHom g)).hom x = g (f x) := by
+  rfl
 
 /-- Covariant double Matlis dualization on Artinian modules. -/
 abbrev artinianBidual : ArtinianModuleCat R ⥤ ArtinianModuleCat R :=
@@ -104,22 +100,30 @@ def noetherianEvaluationApp (M : NoetherianModuleCat R) :
 /-- The Artinian-side canonical bidual morphism evaluates a functional at the module element. -/
 theorem artinianEvaluationApp_apply (M : ArtinianModuleCat R) (m : M)
     (f : M →ₗ[R] E) :
-    (artinianEvaluationApp R E hι M m).hom (ModuleCat.ofHom f) = f m := sorry
+    (artinianEvaluationApp R E hι M m).hom (ModuleCat.ofHom f) = f m := by
+  rfl
 
 /-- The Noetherian-side canonical bidual morphism evaluates a functional at the module element. -/
 theorem noetherianEvaluationApp_apply (M : NoetherianModuleCat R) (m : M)
     (f : M →ₗ[R] E) :
-    (noetherianEvaluationApp R E hι M m).hom (ModuleCat.ofHom f) = f m := sorry
+    (noetherianEvaluationApp R E hι M m).hom (ModuleCat.ofHom f) = f m := by
+  rfl
 
 /-- The canonical bidual evaluation morphisms are natural on Artinian modules. -/
 theorem artinianEvaluation_naturality {M N : ArtinianModuleCat R} (f : M ⟶ N) :
     f ≫ artinianEvaluationApp R E hι N =
-      artinianEvaluationApp R E hι M ≫ (artinianBidual R E hι).map f := sorry
+      artinianEvaluationApp R E hι M ≫ (artinianBidual R E hι).map f := by
+  apply ObjectProperty.hom_ext
+  exact ((RightInternalHom.ofBraidedClosed : RightInternalHom (ModuleCat.{u} R)).toBidual
+    (ModuleCat.of R E)).naturality f.hom
 
 /-- The canonical bidual evaluation morphisms are natural on Noetherian modules. -/
 theorem noetherianEvaluation_naturality {M N : NoetherianModuleCat R} (f : M ⟶ N) :
     f ≫ noetherianEvaluationApp R E hι N =
-      noetherianEvaluationApp R E hι M ≫ (noetherianBidual R E hι).map f := sorry
+      noetherianEvaluationApp R E hι M ≫ (noetherianBidual R E hι).map f := by
+  apply ObjectProperty.hom_ext
+  exact ((RightInternalHom.ofBraidedClosed : RightInternalHom (ModuleCat.{u} R)).toBidual
+    (ModuleCat.of R E)).naturality f.hom
 
 /-- The canonical natural transformation from the identity to double Matlis dualization on
 Artinian modules. -/

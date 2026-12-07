@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.ExteriorPower
@@ -23,6 +17,8 @@ pushforward and then applies functoriality of exterior powers.
 open CategoryTheory
 
 noncomputable section
+
+set_option maxHeartbeats 800000
 
 universe u v w z
 
@@ -116,23 +112,27 @@ noncomputable def overInvNatTrans (n : ℕ) :
 @[simp, stacks 01CG "forward exterior-power slice comparison component"]
 theorem overNatTrans_app (n : ℕ)
     (F : PresheafOfModules.{max w z} (RingPresheaf O)) :
-    (overNatTrans O U n).app F = (overIso O U F n).hom := sorry
+    (overNatTrans O U n).app F = (overIso O U F n).hom := rfl
 
 /-- A component of the inverse degree-`n` slice comparison is the inverse of `overIso`. -/
 @[simp, stacks 01CG "inverse exterior-power slice comparison component"]
 theorem overInvNatTrans_app (n : ℕ)
     (F : PresheafOfModules.{max w z} (RingPresheaf O)) :
-    (overInvNatTrans O U n).app F = (overIso O U F n).inv := sorry
+    (overInvNatTrans O U n).app F = (overIso O U F n).inv := rfl
 
 /-- The forward degree-`n` slice comparison followed by its inverse is the identity. -/
 @[simp, stacks 01CG "exterior-power slice comparison forward-inverse law"]
 theorem overNatTrans_hom_inv_id (n : ℕ) :
-    overNatTrans O U n ≫ overInvNatTrans O U n = 𝟙 _ := sorry
+    overNatTrans O U n ≫ overInvNatTrans O U n = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (overIso O U F n).hom_inv_id
 
 /-- The inverse degree-`n` slice comparison followed by its forward map is the identity. -/
 @[simp, stacks 01CG "exterior-power slice comparison inverse-forward law"]
 theorem overNatTrans_inv_hom_id (n : ℕ) :
-    overInvNatTrans O U n ≫ overNatTrans O U n = 𝟙 _ := sorry
+    overInvNatTrans O U n ≫ overNatTrans O U n = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (overIso O U F n).inv_hom_id
 
 set_option maxHeartbeats 400000 in
 /-- Restriction to a slice commutes naturally with the degree-`n` sectionwise exterior-power
@@ -150,29 +150,31 @@ noncomputable def overNatIso (n : ℕ) :
 /-- The forward natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 01CG "exterior-power slice comparison natural isomorphism hom"]
 theorem overNatIso_hom (n : ℕ) :
-    (overNatIso O U n).hom = overNatTrans O U n := sorry
+    (overNatIso O U n).hom = overNatTrans O U n := rfl
 
 /-- The inverse natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 01CG "exterior-power slice comparison natural isomorphism inverse"]
 theorem overNatIso_inv (n : ℕ) :
-    (overNatIso O U n).inv = overInvNatTrans O U n := sorry
+    (overNatIso O U n).inv = overInvNatTrans O U n := rfl
 
 /-- A component of `overNatIso` is the objectwise degree-`n` slice comparison. -/
 @[simp, stacks 01CG "exterior-power slice comparison natural isomorphism component"]
 theorem overNatIso_app (n : ℕ)
     (F : PresheafOfModules.{max w z} (RingPresheaf O)) :
-    (overNatIso O U n).app F = overIso O U F n := sorry
+    (overNatIso O U n).app F = overIso O U F n := by
+  ext X x
+  rfl
 
 /-- The forward component of `overNatIso` is the objectwise comparison map. -/
 @[simp, stacks 01CG "exterior-power slice comparison natural isomorphism hom component"]
 theorem overNatIso_hom_app (n : ℕ)
     (F : PresheafOfModules.{max w z} (RingPresheaf O)) :
-    (overNatIso O U n).hom.app F = (overIso O U F n).hom := sorry
+    (overNatIso O U n).hom.app F = (overIso O U F n).hom := rfl
 
 /-- The inverse component of `overNatIso` is the objectwise inverse comparison map. -/
 @[simp, stacks 01CG "exterior-power slice comparison natural isomorphism inverse component"]
 theorem overNatIso_inv_app (n : ℕ)
     (F : PresheafOfModules.{max w z} (RingPresheaf O)) :
-    (overNatIso O U n).inv.app F = (overIso O U F n).inv := sorry
+    (overNatIso O U n).inv.app F = (overIso O U F n).inv := rfl
 
 end PresheafOfModules.ExteriorPower

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
@@ -22,6 +16,7 @@ public import ReasLib.CategoryTheory.InverseSystem.Sequential
 public import ReasLib.CategoryTheory.Sites.LocallyConstant.Finite
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.ConstantPullback
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Sheafification
 
 /-!
 # ℤ_[ℓ]-sheaves on the small étale site
@@ -139,6 +134,23 @@ def zmodPowHom (ℓ : ℕ) {i j : ℕ} (hji : j ≤ i) :
       ((ZMod.castHom (pow_dvd_pow ℓ hji) (ZMod (ℓ ^ j))).toAddMonoidHom.comp
         AddEquiv.ulift.toAddMonoidHom))
 
+theorem zmodPowHom_refl (ℓ i : ℕ) :
+    zmodPowHom ℓ (le_refl i) = 𝟙 (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ i)))) := by
+  ext x
+  simp [zmodPowHom]
+
+theorem zmodPowHom_comp (ℓ : ℕ) {i j k : ℕ} (hij : j ≤ i) (hjk : k ≤ j) :
+    zmodPowHom ℓ (Nat.le_trans hjk hij) =
+      zmodPowHom ℓ hij ≫ zmodPowHom ℓ hjk := by
+  ext x
+  change (ZMod.castHom (pow_dvd_pow ℓ (Nat.le_trans hjk hij)) _)
+      (AddEquiv.ulift x) =
+    (ZMod.castHom (pow_dvd_pow ℓ hjk) _)
+      ((ZMod.castHom (pow_dvd_pow ℓ hij) _) (AddEquiv.ulift x))
+  have h := ZMod.castHom_comp (n := ℓ ^ k) (m := ℓ ^ j) (d := ℓ ^ i)
+    (pow_dvd_pow ℓ hjk) (pow_dvd_pow ℓ hij)
+  exact congrArg (fun f => f (AddEquiv.ulift x)) h |>.symm
+
 /-- The constant sheaf of `ZMod (ℓ^{n+1})`-modules on the small étale site. -/
 abbrev constantStage (X : Scheme.{u}) (ℓ n : ℕ)
     [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}] :
@@ -154,15 +166,24 @@ def constantSystem (X : Scheme.{u}) (ℓ : ℕ)
   map {i j} f :=
     (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
       (zmodPowHom ℓ (Nat.succ_le_succ (leOfHom f.unop)))
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro i
+    rw [show zmodPowHom ℓ (Nat.succ_le_succ (leOfHom (𝟙 i).unop)) =
+      𝟙 (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (i.unop + 1))))) by
+        convert zmodPowHom_refl ℓ (i.unop + 1)]
+    exact (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map_id _
+  map_comp := by
+    intro i j k f g
+    rw [← (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map_comp]
+    congr 1
+    apply zmodPowHom_comp
 
 /-- Reduction maps of constant `ZMod` values are `zmodPowHom` after applying the constant sheaf. -/
 theorem constantSystem_map (X : Scheme.{u}) (ℓ : ℕ)
     [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}] {i j : ℕᵒᵖ} (f : i ⟶ j) :
     (constantSystem X ℓ).map f =
       (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
-        (zmodPowHom ℓ (Nat.succ_le_succ (leOfHom f.unop))) := sorry
+        (zmodPowHom ℓ (Nat.succ_le_succ (leOfHom f.unop))) := rfl
 
 /-- The constant `ℤ_[ℓ]`-sheaf, whose stage `n` is the constant sheaf on `ZMod (ℓ^{n+1})`. -/
 def constant (X : Scheme.{u}) (ℓ : ℕ) [Fact (Nat.Prime ℓ)] [IsNoetherian X]
@@ -170,7 +191,32 @@ def constant (X : Scheme.{u}) (ℓ : ℕ) [Fact (Nat.Prime ℓ)] [IsNoetherian X
     [∀ (Y : Scheme.{u}) (V : Y.Etale),
       HasWeakSheafify (Y.smallEtaleTopology.over V) AddCommGrpCat.{u}] :
     ZEllSheaf X ℓ :=
-  ofSystem (constantSystem X ℓ) (by sorry) (by sorry) (by sorry) (by sorry)
+  ofSystem (constantSystem X ℓ)
+    (by
+      intro n
+      let F := constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}
+      change (ℓ ^ (n + 1)) • 𝟙
+        (F.obj (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n + 1)))))) = 0
+      rw [← F.map_id, ← F.map_nsmul]
+      rw [show (ℓ ^ (n + 1)) •
+          𝟙 (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n + 1))))) = 0 by
+        ext x
+        simp]
+      exact F.map_zero _ _)
+    (by
+      intro n
+      let F := constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}
+      change ((ℓ ^ (n + 1)) • 𝟙
+          (F.obj (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n + 2))))))) ≫
+        F.map (zmodPowHom ℓ (Nat.succ_le_succ (Nat.le_add_right n 1))) = 0
+      rw [Preadditive.nsmul_comp, Category.id_comp, ← F.map_nsmul]
+      have hz : (ℓ ^ (n + 1)) •
+          zmodPowHom ℓ (Nat.succ_le_succ (Nat.le_add_right n 1)) = 0 := by
+        ext x
+        simp [zmodPowHom]
+      rw [hz]
+      exact F.map_zero _ _)
+    (by sorry) (by sorry)
 
 variable {X : Scheme.{u}} {ℓ : ℕ} [Fact (Nat.Prime ℓ)] [IsNoetherian X]
 variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
@@ -204,41 +250,44 @@ def adicCokernel (F : ZEllSheaf X ℓ) (n : ℕ) :
 
 /-- Stage `n` of a `ℤ_[ℓ]`-sheaf is the underlying inverse-system object at index `n`. -/
 theorem stage_eq (F : ZEllSheaf X ℓ) (n : ℕ) :
-    F.stage n = F.system.family n := sorry
+    F.stage n = F.system.family n := rfl
 
 /-- The positive-indexed component `F_n` is stage `n - 1`. -/
 theorem component_eq (F : ZEllSheaf X ℓ) (n : ℕ+) :
-    F.component n = F.stage n.natPred := sorry
+    F.component n = F.stage n.natPred := rfl
 
 /-- Successor transitions are the underlying sequential `stepMap`. -/
 theorem stepMap_eq (F : ZEllSheaf X ℓ) (n : ℕ) :
-    F.stepMap n = F.system.stepMap n := sorry
+    F.stepMap n = F.system.stepMap n := rfl
 
 /-- Transitions for `i ≤ j` are the underlying sequential `transitionMap`. -/
 theorem transitionMap_eq (F : ZEllSheaf X ℓ) {i j : ℕ} (hij : i ≤ j) :
-    F.transitionMap hij = F.system.transitionMap hij := sorry
+    F.transitionMap hij = F.system.transitionMap hij := rfl
 
 /-- The named adic comparison is the cokernel descent of `ℓ^{n+1} • 𝟙` along `stepMap`. -/
 theorem adicCokernel_eq (F : ZEllSheaf X ℓ) (n : ℕ) :
     F.adicCokernel n =
       cokernel.desc ((ℓ ^ (n + 1)) • 𝟙 (F.stage (n + 1))) (F.stepMap n)
-        (F.step_comp_nsmul n) := sorry
+        (F.step_comp_nsmul n) := rfl
 
 /-- The `n`th stage of the constant `ℤ_[ℓ]`-sheaf is the constant sheaf on `ZMod (ℓ^{n+1})`. -/
 theorem constant_stage (n : ℕ) :
-    (constant X ℓ).stage n = constantStage X ℓ n := sorry
+    (constant X ℓ).stage n = constantStage X ℓ n := rfl
 
 /-- The positive-indexed component of the constant `ℤ_[ℓ]`-sheaf is the constant sheaf on `ZMod (ℓ^n)`. -/
 theorem constant_component (n : ℕ+) :
     (constant X ℓ).component n =
       (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
-        (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n : ℕ))))) := sorry
+        (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n : ℕ))))) := by
+  change (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
+      (AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n.natPred + 1))))) = _
+  rw [PNat.natPred_add_one]
 
 /-- Adicity is invertibility of the named cokernel comparison of each successor transition. -/
 theorem isAdic_iff (F : ZEllSheaf X ℓ) (n : ℕ) :
     IsIso (F.adicCokernel n) ↔
       IsIso (cokernel.desc ((ℓ ^ (n + 1)) • 𝟙 (F.stage (n + 1))) (F.stepMap n)
-        (F.step_comp_nsmul n)) := sorry
+        (F.step_comp_nsmul n)) := Iff.rfl
 
 /-- Constructibility of a `ℤ_[ℓ]`-sheaf is stagewise constructibility of the underlying étale
 sheaves. -/
@@ -252,7 +301,7 @@ theorem isConstructible_iff (F : ZEllSheaf X ℓ) :
         (fun {Y : Scheme.{u}} (f : Y ⟶ X) ↦ ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
           X.smallEtaleTopology Y.smallEtaleTopology).obj)
         (fun {Y : Scheme.{u}} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) ↦
-          IsFiniteLocallyConstantAddCommGrp G) (F.system.family n) := sorry
+        IsFiniteLocallyConstantAddCommGrp G) (F.system.family n) := Iff.rfl
 
 /-- A `ℤ_[ℓ]`-sheaf is an adic inverse system of constructible stages killed by `ℓ^{n+1}`. -/
 theorem spec (F : ZEllSheaf X ℓ) :
@@ -263,7 +312,10 @@ theorem spec (F : ZEllSheaf X ℓ) :
         (fun {Y : Scheme.{u}} (f : Y ⟶ X) ↦ ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
           X.smallEtaleTopology Y.smallEtaleTopology).obj)
         (fun {Y : Scheme.{u}} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) ↦
-          IsFiniteLocallyConstantAddCommGrp G) (F.stage n) := sorry
+        IsFiniteLocallyConstantAddCommGrp G) (F.stage n) := by
+  refine ⟨F.isKilled, F.step_comp_nsmul, ?_, F.isConstructible⟩
+  intro n
+  exact F.isAdic n
 
 /-- A `ℤ_[ℓ]`-sheaf is lisse when every stage is locally constant. -/
 def IsLisse (F : ZEllSheaf X ℓ) : Prop :=
@@ -271,10 +323,16 @@ def IsLisse (F : ZEllSheaf X ℓ) : Prop :=
 
 /-- Lisseness is stagewise local constancy of the underlying étale sheaves. -/
 theorem isLisse_iff (F : ZEllSheaf X ℓ) :
-    F.IsLisse ↔ ∀ n, Sheaf.IsLocallyConstant (F.stage n) := sorry
+    F.IsLisse ↔ ∀ n, Sheaf.IsLocallyConstant (F.stage n) := Iff.rfl
 
 /-- The constant `ℤ_[ℓ]`-sheaf is lisse. -/
-theorem constant_isLisse : (constant X ℓ).IsLisse := sorry
+theorem constant_isLisse : (constant X ℓ).IsLisse := by
+  intro n
+  change Sheaf.IsLocallyConstant (constantStage X ℓ n)
+  letI : Sheaf.IsFiniteLocallyConstantAddCommGrp (constantStage X ℓ n) := by
+    dsimp [constantStage]
+    infer_instance
+  infer_instance
 
 /-- A morphism of `ℤ_[ℓ]`-sheaves is a morphism of the underlying inverse systems. -/
 abbrev Hom (F G : ZEllSheaf X ℓ) := F ⟶ G
@@ -305,13 +363,18 @@ def hom_app {F G : ZEllSheaf X ℓ} (α : Hom F G) (n : ℕ) : F.stage n ⟶ G.s
 
 /-- Stage components of a morphism are the underlying natural transformation components. -/
 theorem hom_app_eq {F G : ZEllSheaf X ℓ} (α : Hom F G) (n : ℕ) :
-    hom_app α n = (hom α).app (op n) := sorry
+    hom_app α n = (hom α).app (op n) := rfl
 
 /-- A morphism of `ℤ_[ℓ]`-sheaves is a family of stage maps commuting with transitions. -/
 theorem hom_iff {F G : ZEllSheaf X ℓ} (α : Hom F G) :
     (∀ n, hom_app α (n + 1) ≫ G.stepMap n = F.stepMap n ≫ hom_app α n) ∧
       (∀ {i j : ℕ} (hij : i ≤ j),
-        hom_app α j ≫ G.transitionMap hij = F.transitionMap hij ≫ hom_app α i) := sorry
+        hom_app α j ≫ G.transitionMap hij = F.transitionMap hij ≫ hom_app α i) := by
+  constructor
+  · intro n
+    exact (hom α).naturality (homOfLE (Nat.le_add_right n 1)).op |>.symm
+  · intro i j hij
+    exact (hom α).naturality (homOfLE hij).op |>.symm
 
 /-- The identity morphism of a `ℤ_[ℓ]`-sheaf. -/
 def Hom.id (F : ZEllSheaf X ℓ) : Hom F F := 𝟙 F
@@ -322,11 +385,13 @@ def Hom.comp {F G H : ZEllSheaf X ℓ} (α : Hom F G) (β : Hom G H) : Hom F H :
 
 /-- Identity morphisms act as identity maps on each stage. -/
 theorem Hom.id_app (F : ZEllSheaf X ℓ) (n : ℕ) :
-    hom_app (Hom.id F) n = 𝟙 (F.stage n) := sorry
+    hom_app (Hom.id F) n = 𝟙 (F.stage n) := by
+  rfl
 
 /-- Composition of morphisms of `ℤ_[ℓ]`-sheaves is stagewise composition. -/
 theorem Hom.comp_app {F G H : ZEllSheaf X ℓ} (α : Hom F G) (β : Hom G H) (n : ℕ) :
-    hom_app (Hom.comp α β) n = hom_app α n ≫ hom_app β n := sorry
+    hom_app (Hom.comp α β) n = hom_app α n ≫ hom_app β n := by
+  rfl
 
 end ZEllSheaf
 

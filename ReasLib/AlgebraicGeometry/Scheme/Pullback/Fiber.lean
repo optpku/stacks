@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.QuasiFinite.ResidueField
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ResidueField.Extension
+public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.PointClosure
 
 /-!
 # Pair-fibres of scheme pullbacks
@@ -31,6 +27,49 @@ universe u
 namespace AlgebraicGeometry.Scheme.Pullback
 
 variable {X Y S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
+
+/-- A flat preimmersion induces isomorphisms on ordinary local rings. -/
+theorem stalkMap_isIso_of_flat_preimmersion {Z W : Scheme.{u}}
+    (q : Z ⟶ W) [Flat q] [IsPreimmersion q] (z : Z) : IsIso (q.stalkMap z) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  refine ⟨?_, q.stalkMap_surjective z⟩
+  algebraize [(q.stalkMap z).hom]
+  have : Module.FaithfullyFlat (W.presheaf.stalk (q z)) (Z.presheaf.stalk z) :=
+    @Module.FaithfullyFlat.of_flat_of_isLocalHom _ _ _ _ _ _ _
+      (Flat.stalkMap q z) (q.toLRSHom.prop z)
+  exact ‹RingHom.FaithfullyFlat _›.injective
+
+/-- A locally quasi-finite scheme over a one-point scheme has discrete topology.
+No noetherian or reduced hypothesis on the base is needed. -/
+theorem discreteTopology_of_locallyQuasiFinite_subsingleton {Z W : Scheme.{u}}
+    (q : Z ⟶ W) [LocallyQuasiFinite q] [Subsingleton W] (w : W) :
+    DiscreteTopology Z := by
+  have he : q ⁻¹' ({w} : Set W) = Set.univ := by
+    ext z
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_univ, iff_true]
+    exact Subsingleton.elim _ _
+  exact ((q.fiberHomeo w).trans
+    ((Homeomorph.setCongr he).trans (Homeomorph.Set.univ Z))).discreteTopology
+
+/-- A canonical stalk spectrum is an open branch whenever it factors through a
+flat preimmersion into a discrete scheme. The stalk comparison follows from
+flatness and surjectivity on stalks, rather than from a bijection of points. -/
+theorem localBranch_isOpenImmersion {Z W : Scheme.{u}} (w : W)
+    (q : Z ⟶ W) [Flat q] [IsPreimmersion q] [DiscreteTopology Z]
+    [Subsingleton (Spec (W.presheaf.stalk w))]
+    (j : Spec (W.presheaf.stalk w) ⟶ Z) (hj : j ≫ q = W.fromSpecStalk w) :
+    IsOpenImmersion j := by
+  apply IsOpenImmersion.iff_isIso_stalkMap.mpr
+  refine ⟨Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
+    j.continuous (fun a b _ ↦ Subsingleton.elim a b)
+    (fun _ _ ↦ isOpen_discrete _), ?_⟩
+  intro z
+  letI := stalkMap_isIso_of_flat_preimmersion q (j z)
+  haveI : IsIso ((j ≫ q).stalkMap z) := by
+    rw [hj]
+    exact Scheme.PointClosure.fromSpecStalk_stalkMap_isIso w z
+  rw [Scheme.Hom.stalkMap_comp] at this
+  exact (isIso_comp_left_iff (q.stalkMap (j z)) (j.stalkMap z)).mp this
 
 namespace Triplet
 
@@ -59,6 +98,16 @@ noncomputable def fiberToSpec (T : Triplet f g) : T.fiber → Spec T.tensor :=
 noncomputable def specToFiber (T : Triplet f g) : Spec T.tensor → T.fiber :=
   fun p =>
     ⟨T.SpecTensorTo p, ⟨T.fst_SpecTensorTo_apply p, T.snd_SpecTensorTo_apply p⟩⟩
+
+/-- The canonical tensor-point map into the pair-fibre. This is an explicit
+formula alias for `specToFiber`, exposed for branch constructions. -/
+def fiberPointOfTensor (T : Triplet f g) : Spec T.tensor → T.fiber :=
+  T.specToFiber
+
+@[simp]
+theorem fiberPointOfTensor_eq (T : Triplet f g) :
+    T.fiberPointOfTensor = T.specToFiber :=
+  rfl
 
 /-- The map `specToFiber` is a left inverse of `fiberToSpec`. -/
 theorem specToFiber_leftInverse (T : Triplet f g) :

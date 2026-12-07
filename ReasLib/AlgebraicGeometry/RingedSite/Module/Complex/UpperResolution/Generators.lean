@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Flat.Generators
@@ -28,7 +22,7 @@ universe u
 
 namespace SheafOfModules.RingedSite
 
-variable {C : Type u} [Category.{u} C] [HasBinaryProducts C]
+variable {C : Type u} [Category.{u} C]
 variable {J : GrothendieckTopology C}
 variable (𝒪 : Sheaf J CommRingCat.{u})
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat)]

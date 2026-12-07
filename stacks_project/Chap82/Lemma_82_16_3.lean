@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -42,19 +36,6 @@ namespace Hom
     RationalEquivalence.RationallyEquivalent pY δ k
       (properPushforwardHom pX pY δ p hp k α)
       (properPushforwardHom pX pY δ p hp k β))
-
-/-- Cycle-level proper pushforward sends rational boundaries in degree `k` on
-`X` to rational boundaries in degree `k` on `Y`. -/
-theorem properPushforwardHom_mem_boundaries {S : Scheme.{u}}
-    {B X Y : AlgebraicSpace S} [UniversallyCatenary B] [IsQuasiSeparated B]
-    (pX : X ⟶ B) [QuasiSeparated pX] [LocallyOfFiniteType pX]
-    (pY : Y ⟶ B) [QuasiSeparated pY] [LocallyOfFiniteType pY]
-    (δ : Points B → ℤ) [IsDimensionFunction δ]
-    (p : X ⟶ Y) [Proper p] (hp : p ≫ pY = pX) (k : ℤ) :
-    RationalEquivalence.boundaries pX δ k ≤
-      (RationalEquivalence.boundaries pY δ k).comap
-        (properPushforwardHom pX pY δ p hp k) :=
-  sorry
 
 end Hom
 

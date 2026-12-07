@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Flat
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Flat.BaseChange
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.Residue
 public import ReasLib.CategoryTheory.Fibered.InGroupoids.Basic
 
@@ -47,11 +42,16 @@ def specObj (A : ArtinianLocalAlgCat Λ k) : AlgebraicSpace (specBase Λ) :=
 
 /-- The spectrum algebraic space is represented by its spectrum structure morphism. -/
 theorem specObj_eq (A : ArtinianLocalAlgCat Λ k) :
-    specObj A = ofOver (Over.mk (specHom A)) := sorry
+    specObj A = ofOver (Over.mk (specHom A)) := rfl
 
 /-- Spectrum maps of algebra morphisms commute with their structure morphisms. -/
 theorem specMap_w {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) :
-    Spec.map (CommRingCat.ofHom f.toRingHom) ≫ specHom A = specHom B := sorry
+    Spec.map (CommRingCat.ofHom f.toRingHom) ≫ specHom A = specHom B := by
+  unfold specHom
+  rw [← Spec.map_comp]
+  congr 1
+  ext x
+  exact f.hom.commutes x
 
 /-- The contravariant spectrum map of an Artinian local algebra morphism. -/
 def specMap {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) :
@@ -62,7 +62,33 @@ def specMap {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) :
 theorem specMap_eq {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) :
     specMap f = yoneda.map
       (Over.homMk (Spec.map (CommRingCat.ofHom f.toRingHom)) (specMap_w f) :
-        Over.mk (specHom B) ⟶ Over.mk (specHom A)) := sorry
+        Over.mk (specHom B) ⟶ Over.mk (specHom A)) := rfl
+
+/-- The spectrum map of an identity algebra morphism is the identity. -/
+@[simp] theorem specMap_id (A : ArtinianLocalAlgCat Λ k) :
+    specMap (𝟙 A) = 𝟙 (specObj A) := by
+  have h : (Over.homMk (Spec.map (CommRingCat.ofHom (ArtinianLocalAlgCat.Hom.toRingHom (𝟙 A))))
+      (specMap_w (𝟙 A)) : Over.mk (specHom A) ⟶ Over.mk (specHom A)) = 𝟙 _ := by
+    apply Over.OverMorphism.ext
+    change Spec.map (𝟙 (CommRingCat.of A.carrier)) = 𝟙 _
+    exact Spec.map_id _
+  exact (congrArg yoneda.map h).trans (yoneda.map_id _)
+
+/-- Spectrum maps reverse composition of algebra morphisms. -/
+@[simp] theorem specMap_comp {A B C : ArtinianLocalAlgCat Λ k}
+    (f : A ⟶ B) (g : B ⟶ C) :
+    specMap (f ≫ g) = specMap g ≫ specMap f := by
+  have h : (Over.homMk (Spec.map (CommRingCat.ofHom (f ≫ g).toRingHom))
+      (specMap_w (f ≫ g)) : Over.mk (specHom C) ⟶ Over.mk (specHom A)) =
+      (Over.homMk (Spec.map (CommRingCat.ofHom g.toRingHom)) (specMap_w g) :
+        Over.mk (specHom C) ⟶ Over.mk (specHom B)) ≫
+      (Over.homMk (Spec.map (CommRingCat.ofHom f.toRingHom)) (specMap_w f) :
+        Over.mk (specHom B) ⟶ Over.mk (specHom A)) := by
+    apply Over.OverMorphism.ext
+    change Spec.map (CommRingCat.ofHom (g.toRingHom.comp f.toRingHom)) =
+      Spec.map (CommRingCat.ofHom g.toRingHom) ≫ Spec.map (CommRingCat.ofHom f.toRingHom)
+    exact Spec.map_comp (CommRingCat.ofHom f.toRingHom) (CommRingCat.ofHom g.toRingHom)
+  exact (congrArg yoneda.map h).trans (yoneda.map_comp _ _)
 
 end FlatAlgebraicSpaceCat
 
@@ -104,7 +130,7 @@ theorem of_spec (A : ArtinianLocalAlgCat Λ k) (X : AlgebraicSpace (specBase Λ)
     (of A X structureHom hflat).base = A ∧
       (of A X structureHom hflat).space = X ∧
       (of A X structureHom hflat).structureHom = structureHom ∧
-      AlgebraicSpace.Flat (of A X structureHom hflat).structureHom := sorry
+      AlgebraicSpace.Flat (of A X structureHom hflat).structureHom := ⟨rfl, rfl, rfl, hflat⟩
 
 /-- A covariant base arrow and a contravariant space arrow forming a cartesian square. -/
 def Hom (Y X : FlatAlgebraicSpaceCat Λ k) : Type (u + 1) :=
@@ -133,23 +159,38 @@ def of {Y X : FlatAlgebraicSpaceCat Λ k} (baseHom : Y.base ⟶ X.base)
 
 /-- The identity cartesian morphism has identity base and space arrows. -/
 def id (X : FlatAlgebraicSpaceCat Λ k) : Hom X X :=
-  of (𝟙 X.base) (𝟙 X.space) sorry
+  of (𝟙 X.base) (𝟙 X.space) (by
+    rw [specMap_id]
+    exact IsPullback.of_id_fst)
 
 /-- Composition composes base arrows covariantly and space arrows in reverse order. -/
 def comp {X Y Z : FlatAlgebraicSpaceCat Λ k} (f : Hom X Y) (g : Hom Y Z) : Hom X Z :=
-  of (f.baseHom ≫ g.baseHom) (g.spaceHom ≫ f.spaceHom) sorry
+  of (f.baseHom ≫ g.baseHom) (g.spaceHom ≫ f.spaceHom) (by
+    rw [specMap_comp]
+    exact g.isPullback.paste_horiz f.isPullback)
 
 /-- A cartesian morphism has a pullback square and satisfies its commutativity equation. -/
 theorem spec {Y X : FlatAlgebraicSpaceCat Λ k} (f : Hom Y X) :
     IsPullback f.spaceHom X.structureHom Y.structureHom (specMap f.baseHom) ∧
-      f.spaceHom ≫ Y.structureHom = X.structureHom ≫ specMap f.baseHom := sorry
+      f.spaceHom ≫ Y.structureHom = X.structureHom ≫ specMap f.baseHom := ⟨f.isPullback, f.isPullback.w⟩
 
 /-- The identity cartesian morphism has identity base arrow. -/
-theorem id_baseHom (X : FlatAlgebraicSpaceCat Λ k) : (id X).baseHom = 𝟙 X.base := sorry
+theorem id_baseHom (X : FlatAlgebraicSpaceCat Λ k) : (id X).baseHom = 𝟙 X.base := rfl
 
 /-- The base arrow of a composite is the composite of the base arrows. -/
 theorem comp_baseHom {X Y Z : FlatAlgebraicSpaceCat Λ k} (f : Hom X Y) (g : Hom Y Z) :
-    (comp f g).baseHom = f.baseHom ≫ g.baseHom := sorry
+    (comp f g).baseHom = f.baseHom ≫ g.baseHom := rfl
+
+/-- Cartesian morphisms are determined by their base and space arrows. -/
+@[ext] theorem ext {Y X : FlatAlgebraicSpaceCat Λ k} {f g : Hom Y X}
+    (hbase : f.baseHom = g.baseHom) (hspace : f.spaceHom = g.spaceHom) : f = g := by
+  rcases f with ⟨fb, fs, hf⟩
+  rcases g with ⟨gb, gs, hg⟩
+  change fb = gb at hbase
+  change fs = gs at hspace
+  cases hbase
+  cases hspace
+  rfl
 
 end Hom
 
@@ -159,7 +200,20 @@ instance category : Category.{u + 1} (FlatAlgebraicSpaceCat Λ k) :=
       (∀ {X Y : FlatAlgebraicSpaceCat Λ k} (f : Hom X Y), Hom.comp (Hom.id X) f = f) ∧
       (∀ {X Y : FlatAlgebraicSpaceCat Λ k} (f : Hom X Y), Hom.comp f (Hom.id Y) = f) ∧
       (∀ {W X Y Z : FlatAlgebraicSpaceCat Λ k} (f : Hom W X) (g : Hom X Y) (h : Hom Y Z),
-        Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h)) := sorry
+        Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h)) := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro X Y f
+      apply Hom.ext
+      · exact Category.id_comp f.baseHom
+      · exact Category.comp_id f.spaceHom
+    · intro X Y f
+      apply Hom.ext
+      · exact Category.comp_id f.baseHom
+      · exact Category.id_comp f.spaceHom
+    · intro W X Y Z f g h
+      apply Hom.ext
+      · exact Category.assoc f.baseHom g.baseHom h.baseHom
+      · exact (Category.assoc h.spaceHom g.spaceHom f.spaceHom).symm
   { Hom := Hom, id := Hom.id, comp := Hom.comp,
     id_comp := laws.1, comp_id := laws.2.1, assoc := laws.2.2 }
 
@@ -173,14 +227,73 @@ def forget : FlatAlgebraicSpaceCat Λ k ⥤ ArtinianLocalAlgCat Λ k where
   map_comp := Hom.comp_baseHom
 
 /-- The projection functor evaluates to the stored base algebra. -/
-theorem forget_obj (X : FlatAlgebraicSpaceCat Λ k) : (forget Λ k).obj X = X.base := sorry
+theorem forget_obj (X : FlatAlgebraicSpaceCat Λ k) : (forget Λ k).obj X = X.base := rfl
 
 /-- The projection functor sends a cartesian morphism to its base arrow. -/
 theorem forget_map {Y X : FlatAlgebraicSpaceCat Λ k} (f : Y ⟶ X) :
-    (forget Λ k).map f = f.baseHom := sorry
+    (forget Λ k).map f = f.baseHom := rfl
+
+/-- A cartesian square gives unique factorization over a prescribed base map. -/
+theorem Hom.existsUnique_factor {P Q R : FlatAlgebraicSpaceCat Λ k}
+    (f : P ⟶ Q) (g : P ⟶ R) (h : Q.base ⟶ R.base)
+    (hb : g.baseHom = f.baseHom ≫ h) :
+    ∃! l : Q ⟶ R, l.baseHom = h ∧ f ≫ l = g := by
+  have hg : IsPullback g.spaceHom R.structureHom P.structureHom
+      (specMap h ≫ specMap f.baseHom) := by
+    rw [← specMap_comp, ← hb]
+    exact g.isPullback
+  let l : Q ⟶ R := Hom.of h
+    (f.isPullback.lift g.spaceHom (R.structureHom ≫ specMap h)
+      (by rw [hg.w, Category.assoc]))
+    (IsPullback.of_right' hg f.isPullback)
+  have hlb : l.baseHom = h := rfl
+  have hlf : l.spaceHom ≫ f.spaceHom = g.spaceHom :=
+    f.isPullback.lift_fst _ _ _
+  have hls : l.spaceHom ≫ Q.structureHom = R.structureHom ≫ specMap h :=
+    f.isPullback.lift_snd _ _ _
+  refine ⟨l, ⟨hlb, Hom.ext hb.symm hlf⟩, ?_⟩
+  rintro m ⟨hmb, hmf⟩
+  apply Hom.ext (hmb.trans hlb.symm)
+  apply f.isPullback.hom_ext
+  · exact (congrArg Hom.spaceHom hmf).trans hlf.symm
+  · exact (m.isPullback.w.trans (by rw [hmb])).trans hls.symm
+
+/-- Every cartesian spectrum square is strongly cartesian for the opposite projection. -/
+theorem isStronglyCartesian_op {x y : (FlatAlgebraicSpaceCat Λ k)ᵒᵖ} (φ : x ⟶ y) :
+    (forget Λ k).op.IsStronglyCartesian ((forget Λ k).op.map φ) φ where
+  universal_property' := by
+    intro z g φ' hφ'
+    have hb : φ'.unop.baseHom = φ.unop.baseHom ≫ g.unop := by
+      have he := IsHomLift.eq_of_isHomLift (forget Λ k).op
+        (g ≫ (forget Λ k).op.map φ) φ'
+      exact congrArg Quiver.Hom.unop he.symm
+    obtain ⟨l, hl, huniq⟩ := Hom.existsUnique_factor Λ k φ.unop φ'.unop g.unop hb
+    refine ⟨l.op, ⟨?_, ?_⟩, ?_⟩
+    · have he : g = (forget Λ k).op.map l.op :=
+        Quiver.Hom.unop_inj hl.1.symm
+      rw [he]
+      infer_instance
+    · exact Quiver.Hom.unop_inj hl.2
+    · rintro m ⟨hm, hmf⟩
+      apply Quiver.Hom.unop_inj
+      apply huniq
+      refine ⟨?_, congrArg Quiver.Hom.unop hmf⟩
+      exact congrArg Quiver.Hom.unop
+        (IsHomLift.eq_of_isHomLift (forget Λ k).op g m).symm
 
 /-- The projection from flat algebraic spaces to Artinian local algebras is cofibered in groupoids. -/
 instance instIsFiberedInGroupoids_forget :
-    IsFibered.InGroupoids (forget Λ k).op := sorry
+    IsFibered.InGroupoids (forget Λ k).op where
+  toIsFibered := IsFibered.of_exists_isStronglyCartesian (by
+    intro a R f
+    let P : FlatAlgebraicSpaceCat Λ k := of R.unop
+      (pullback a.unop.structureHom (specMap f.unop))
+      (pullback.snd _ _) (Flat.pullback_snd a.unop.isFlat _)
+    let φ : a.unop ⟶ P := Hom.of f.unop (pullback.fst _ _)
+      (IsPullback.of_hasPullback _ _)
+    exact ⟨Opposite.op P, φ.op, isStronglyCartesian_op Λ k φ.op⟩)
+  all_isCartesian φ := by
+    letI := isStronglyCartesian_op Λ k φ
+    infer_instance
 
 end FlatAlgebraicSpaceCat

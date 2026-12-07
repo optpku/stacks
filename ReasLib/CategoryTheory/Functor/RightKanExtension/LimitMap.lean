@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.ChangeOfIndex
@@ -17,6 +11,10 @@ A morphism in the target category reindexes the corresponding structured-arrow c
 This leaf specializes the general change-of-index comparison to their limits, records its
 computation on projections, and gives limit coordinates for any chosen pointwise right Kan
 extension.
+
+Source use: these are Kan-extension specializations of the change-of-index construction in
+Stacks Tag 002L. The tagged existence-and-uniqueness statement is
+`CategoryTheory.Limits.limitComparison.existsUnique`.
 -/
 
 @[expose] public section
@@ -37,7 +35,6 @@ variable (L : C ⥤ D) (F : C ⥤ H)
 /-- For a fully faithful functor, the counit of the chosen pointwise right Kan extension is an
 isomorphism. The inverse is extracted from Mathlib's pointwise universal property, without a
 family-wide right-Kan-extension hypothesis. -/
-@[stacks 002L "counit isomorphism of a pointwise right Kan extension"]
 noncomputable def counitIso [L.Full] [L.Faithful] [L.HasPointwiseRightKanExtension F] :
     L ⋙ L.rightKanExtension F ≅ F :=
   @asIso _ _ _ _ (rightKanExtensionCounit L F)
@@ -46,7 +43,6 @@ noncomputable def counitIso [L.Full] [L.Faithful] [L.HasPointwiseRightKanExtensi
 
 /-- The map between pointwise right-Kan-extension limits induced by a morphism of target
 objects. It is the general limit comparison for `StructuredArrow.map f`. -/
-@[stacks 002L "map between pointwise right-Kan-extension limits"]
 noncomputable def limitMap {X Y : D} (f : X ⟶ Y)
     [HasLimit (StructuredArrow.proj X L ⋙ F)]
     [HasLimit (StructuredArrow.proj Y L ⋙ F)] :
@@ -58,7 +54,7 @@ noncomputable def limitMap {X Y : D} (f : X ⟶ Y)
 
 /-- A pointwise right-Kan-extension limit map followed by a projection is the source
 projection indexed by precomposition with the target morphism. -/
-@[reassoc (attr := simp), stacks 002L "pointwise right-Kan-extension limit map on projections"]
+@[reassoc (attr := simp)]
 theorem limitMap.π {X Y : D} (f : X ⟶ Y) (g : StructuredArrow Y L)
     [HasLimit (StructuredArrow.proj X L ⋙ F)]
     [HasLimit (StructuredArrow.proj Y L ⋙ F)] :
@@ -74,7 +70,7 @@ theorem limitMap.π {X Y : D} (f : X ⟶ Y) (g : StructuredArrow Y L)
   simpa only [Category.comp_id] using h
 
 /-- The pointwise right-Kan-extension limit map associated to an identity is the identity. -/
-@[simp, stacks 002L "identity law for pointwise right-Kan-extension limit maps"]
+@[simp]
 theorem limitMap.id (X : D)
     [HasLimit (StructuredArrow.proj X L ⋙ F)] :
     limitMap L F (𝟙 X) = 𝟙 (limit (StructuredArrow.proj X L ⋙ F)) := by
@@ -86,7 +82,6 @@ theorem limitMap.id (X : D)
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pointwise right-Kan-extension limit maps respect composition. -/
-@[stacks 002L "composition law for pointwise right-Kan-extension limit maps"]
 theorem limitMap.comp {X Y Z : D} (f : X ⟶ Y) (g : Y ⟶ Z)
     [HasLimit (StructuredArrow.proj X L ⋙ F)]
     [HasLimit (StructuredArrow.proj Y L ⋙ F)]
@@ -100,7 +95,6 @@ theorem limitMap.comp {X Y Z : D} (f : X ⟶ Y) (g : Y ⟶ Z)
 
 /-- When all pointwise limits exist, `limitMap` is the structure map of Mathlib's explicit
 pointwise right Kan extension functor. -/
-@[stacks 002L "comparison with Mathlib's pointwise right Kan extension map"]
 theorem limitMap.eq_pointwise [L.HasPointwiseRightKanExtension F]
     {X Y : D} (f : X ⟶ Y) :
     limitMap L F f = (L.pointwiseRightKanExtension F).map f := by
@@ -109,7 +103,6 @@ theorem limitMap.eq_pointwise [L.HasPointwiseRightKanExtension F]
   simp only [limitMap.π, pointwiseRightKanExtension_map, limit.lift_π]
 
 /-- Limit coordinates for the chosen right Kan extension when the extension is pointwise. -/
-@[stacks 002L "chosen pointwise right Kan extension in limit coordinates"]
 noncomputable def objIsoLimit [L.HasPointwiseRightKanExtension F] (X : D) :
     (L.rightKanExtension F).obj X ≅ limit (StructuredArrow.proj X L ⋙ F) :=
   RightExtension.IsPointwiseRightKanExtensionAt.isoLimit (F := F)
@@ -118,7 +111,7 @@ noncomputable def objIsoLimit [L.HasPointwiseRightKanExtension F] (X : D) :
 
 /-- The forward limit coordinate of the chosen pointwise right Kan extension computes by its
 counit on every structured arrow. -/
-@[reassoc (attr := simp), stacks 002L "chosen right Kan extension coordinate on projections"]
+@[reassoc (attr := simp)]
 theorem objIsoLimit.hom_π [L.HasPointwiseRightKanExtension F]
     {X : D} (g : StructuredArrow X L) :
     (objIsoLimit L F X).hom ≫ limit.π (StructuredArrow.proj X L ⋙ F) g =
@@ -130,7 +123,7 @@ theorem objIsoLimit.hom_π [L.HasPointwiseRightKanExtension F]
 
 /-- The inverse limit coordinate recovers every limit projection from the chosen right Kan
 extension counit. -/
-@[reassoc (attr := simp), stacks 002L "inverse chosen right Kan extension coordinate"]
+@[reassoc (attr := simp)]
 theorem objIsoLimit.inv_π [L.HasPointwiseRightKanExtension F]
     {X : D} (g : StructuredArrow X L) :
     (objIsoLimit L F X).inv ≫ (L.rightKanExtension F).map g.hom ≫
@@ -143,7 +136,6 @@ theorem objIsoLimit.inv_π [L.HasPointwiseRightKanExtension F]
 set_option backward.isDefEq.respectTransparency false in
 /-- In limit coordinates, the structure map of the chosen pointwise right Kan extension is
 the map induced by `StructuredArrow.map f`. -/
-@[stacks 002L "right Kan extension structure map in limit coordinates"]
 theorem objIsoLimit.map [L.HasPointwiseRightKanExtension F]
     {X Y : D} (f : X ⟶ Y) :
     (objIsoLimit L F X).inv ≫ (L.rightKanExtension F).map f ≫
@@ -159,7 +151,6 @@ theorem objIsoLimit.map [L.HasPointwiseRightKanExtension F]
 
 /-- The structure map of the chosen pointwise right Kan extension followed by a limit
 projection is the source projection at the reindexed structured arrow. -/
-@[stacks 002L "right Kan extension structure map on limit projections"]
 theorem objIsoLimit.map_π [L.HasPointwiseRightKanExtension F]
     {X Y : D} (f : X ⟶ Y)
     (g : StructuredArrow Y L) :
@@ -185,7 +176,6 @@ variable [∀ G : C ⥤ H, L.HasRightKanExtension G]
 set_option backward.isDefEq.respectTransparency false in
 /-- In Mathlib's canonical `ranObjObjIsoLimit` coordinates, the map of the right Kan extension
 functor is the limit comparison induced by reindexing structured arrows. -/
-@[stacks 002L "canonical right Kan extension map in limit coordinates"]
 theorem ranObjObjIsoLimit_map [L.HasPointwiseRightKanExtension F]
     {X Y : D} (f : X ⟶ Y) :
     (L.ranObjObjIsoLimit F X).inv ≫ (L.ran.obj F).map f ≫
@@ -201,7 +191,6 @@ theorem ranObjObjIsoLimit_map [L.HasPointwiseRightKanExtension F]
 
 /-- In Mathlib's canonical `ranObjObjIsoLimit` coordinates, a right Kan extension map followed
 by a limit projection is the projection at the reindexed structured arrow. -/
-@[stacks 002L "canonical right Kan extension map on limit projections"]
 theorem ranObjObjIsoLimit_map_π [L.HasPointwiseRightKanExtension F]
     {X Y : D} (f : X ⟶ Y) (g : StructuredArrow Y L) :
     (L.ranObjObjIsoLimit F X).inv ≫ (L.ran.obj F).map f ≫

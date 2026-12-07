@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
@@ -36,21 +30,9 @@ of its induced transformation of functors of points. -/
 theorem formallySmooth_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) :
     FormallySmooth f ↔ Scheme.Over.FormallySmooth f :=
-  sorry
+  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
 
 namespace FormallySmooth
-
-/-- A formally smooth transformation of functors of points induces a formally smooth
-morphism of algebraic spaces. -/
-theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
-    (hf : Scheme.Over.FormallySmooth f) : FormallySmooth f :=
-  sorry
-
-/-- The induced transformation of functors of points of a formally smooth morphism is
-formally smooth. -/
-theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
-    [FormallySmooth f] : Scheme.Over.FormallySmooth f :=
-  sorry
 
 /-- The identity morphism of an algebraic space is formally smooth. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
@@ -61,7 +43,7 @@ instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :
 transformation of functors of points. -/
 instance toSchemeOver {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     [FormallySmooth f] : Scheme.Over.FormallySmooth f :=
-  sorry
+  FormallySmooth.ofFunctor
 
 end FormallySmooth
 

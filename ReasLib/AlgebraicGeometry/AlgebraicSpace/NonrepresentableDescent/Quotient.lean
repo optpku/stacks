@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Sites.Etale
@@ -18,6 +13,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import ReasLib.AlgebraicGeometry.Scheme.PreRelation.QuotientSheaf
+public import ReasLib.AlgebraicGeometry.Scheme.PreRelation.QuotientSheaf.Presentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.NonrepresentableDescent.Presentation
 
 /-!
@@ -67,18 +63,24 @@ theorem atlas_eq (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k
 theorem atlas_etale (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) :
     (MorphismProperty.over (@Etale)).relative uliftYoneda.{u + 1} (atlas k k' hdeg).hom :=
-  sorry
+  by
+    simpa only [atlas, sheafOfPoints] using
+      (PreRelation.etale_quotientMap (P := preRelation k k' hdeg))
 
 /-- The atlas `U ⟶ X` is étale-locally surjective. -/
 theorem atlas_locallySurjective (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
     Presheaf.IsLocallySurjective (Scheme.etaleTopology.over (base k)) (atlas k k' hdeg).hom :=
-  sorry
+  by
+    simpa only [atlas, sheafOfPoints] using
+      (PreRelation.locallySurjective_quotientMap (P := preRelation k k' hdeg))
 
 /-- The diagonal of the fppf quotient sheaf `X = U / R` is representable. -/
 theorem representableDiagonal_sheafOfPoints (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
-    uliftYoneda.{u + 1}.relativelyRepresentable (diag (sheafOfPoints k k' hdeg).obj) := sorry
+    uliftYoneda.{u + 1}.relativelyRepresentable (diag (sheafOfPoints k k' hdeg).obj) := by
+  simpa only [sheafOfPoints] using
+    (PreRelation.quotientSheaf_representableDiagonal (P := preRelation k k' hdeg))
 
 /-- The fppf quotient sheaf `X = U / R` is an algebraic space over `S`: it has a representable
 étale locally-surjective atlas from `U` and a representable diagonal. -/
@@ -136,7 +138,15 @@ private theorem structureHomVal_naturality (k k' : Type u) [Field k] [Field k']
           ULift.up.{u + 1} (toBaseAsOver k (unop T'))) =
       (TypeCat.ofHom fun _ : (sheafOfPoints k k' hdeg).obj.obj T ↦
           ULift.up.{u + 1} (toBaseAsOver k (unop T))) ≫
-        (yoneda.obj (baseAsOver k) ⋙ uliftFunctor.{u + 1}).map f := sorry
+        (yoneda.obj (baseAsOver k) ⋙ uliftFunctor.{u + 1}).map f := by
+  apply ConcreteCategory.hom_ext
+  intro x
+  apply ULift.ext
+  apply Over.OverMorphism.ext
+  change (toBaseAsOver k T'.unop).left =
+    f.unop.left ≫ (toBaseAsOver k T.unop).left
+  rw [toBaseAsOver_left, toBaseAsOver_left]
+  exact (Over.w f.unop).symm
 
 /-- The underlying presheaf morphism of `X ⟶ S`. -/
 private def structureHomVal (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -250,8 +260,56 @@ theorem impossible_origin_localRing (k k' : Type u) [Field k] [Field k'] [Algebr
             eFrac (algebraMap 𝒪 (FractionRing 𝒪) (φ p)) =
               algebraMap (Polynomial k) (FractionRing (Polynomial k)) p) ∧
             φ Polynomial.X ∈ IsLocalRing.maximalIdeal 𝒪 ∧
-              ∀ a : k, eRes (IsLocalRing.residue 𝒪 (φ (Polynomial.C a))) = algebraMap k k' a :=
-  sorry
+              ∀ a : k, eRes (IsLocalRing.residue 𝒪 (φ (Polynomial.C a))) = algebraMap k k' a := by
+  rintro ⟨𝒪, _, _, _, φ, eFrac, eRes, _, hFrac, hX, hC⟩
+  let ρ : 𝒪 →+* k' := eRes.toRingHom.comp (IsLocalRing.residue 𝒪)
+  have hρX : ρ (φ Polynomial.X) = 0 := by
+    change eRes (IsLocalRing.residue 𝒪 (φ Polynomial.X)) = 0
+    rw [(IsLocalRing.residue_eq_zero_iff _).2 hX, map_zero]
+  have heval : ρ.comp φ =
+      (algebraMap k k').comp (Polynomial.evalRingHom (0 : k)) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simpa [ρ] using hC a
+    · simpa only [RingHom.comp_apply, Polynomial.coe_evalRingHom, Polynomial.eval_X,
+        map_zero] using hρX
+  have hρφ (p : Polynomial k) : ρ (φ p) = algebraMap k k' (p.eval 0) :=
+    RingHom.congr_fun heval p
+  have hsurj : Function.Surjective (algebraMap k k') := by
+    intro a
+    obtain ⟨b, hb⟩ := eRes.surjective.comp (IsLocalRing.residue_surjective (R := 𝒪)) a
+    let e := RatFunc.toFractionRingAlgEquiv (K := k) (Polynomial k)
+    let f : RatFunc k := e.symm (eFrac (algebraMap 𝒪 (FractionRing 𝒪) b))
+    have hf : algebraMap (Polynomial k) (RatFunc k) f.num =
+        f * algebraMap (Polynomial k) (RatFunc k) f.denom :=
+      (div_eq_iff (RatFunc.algebraMap_ne_zero f.denom_ne_zero)).mp f.num_div_denom
+    have hmul : φ f.num = b * φ f.denom := by
+      apply IsFractionRing.injective 𝒪 (FractionRing 𝒪)
+      apply eFrac.injective
+      rw [map_mul, map_mul, hFrac, hFrac]
+      calc
+        _ = e (algebraMap (Polynomial k) (RatFunc k) f.num) := (e.commutes f.num).symm
+        _ = e f * e (algebraMap (Polynomial k) (RatFunc k) f.denom) := by rw [hf, map_mul]
+        _ = _ := by
+          rw [e.commutes]
+          simp only [f, AlgEquiv.apply_symm_apply]
+    have hunit : IsUnit (φ f.denom) :=
+      (f.isCoprime_num_denom.map φ).symm.isUnit_of_dvd
+        ⟨b, by simpa only [mul_comm] using hmul⟩
+    have hq : algebraMap k k' (f.denom.eval 0) ≠ 0 := by
+      rw [← hρφ]
+      exact isUnit_iff_ne_zero.mp (hunit.map ρ)
+    refine ⟨f.num.eval 0 / f.denom.eval 0, ?_⟩
+    rw [map_div₀, div_eq_iff hq]
+    have ht := congrArg ρ hmul
+    rw [map_mul, hρφ, hρφ] at ht
+    exact ht.trans (congrArg (fun c ↦ c * algebraMap k k' (f.denom.eval 0)) hb)
+  have hdim : Module.finrank k k' = 1 :=
+    finrank_eq_one (1 : k') one_ne_zero (by
+      intro a
+      obtain ⟨c, hc⟩ := hsurj a
+      exact ⟨c, by simpa only [Algebra.smul_def, mul_one] using hc⟩)
+  exact (by decide : (2 : ℕ) ≠ 1) (hdeg.symm.trans hdim)
 
 /-- The diagonal of `X` is not a closed immersion, so `X` is not separated over `S`. -/
 theorem not_isClosedImmersion_diag (k k' : Type u) [Field k] [Field k'] [Algebra k k']

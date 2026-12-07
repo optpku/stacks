@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
@@ -40,18 +34,18 @@ def coproductSingleton (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
 theorem coproductSingleton_def (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
     coproductSingleton K =
       { I := PUnit
-        obj := fun _ ↦ ∐ K.obj } := sorry
+        obj := fun _ ↦ ∐ K.obj } := rfl
 
 /-- The singleton replacement has `PUnit` as its indexing type. -/
 @[simp]
 theorem coproductSingleton_index (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
-    (coproductSingleton K).I = PUnit := sorry
+    (coproductSingleton K).I = PUnit := rfl
 
 /-- The sole member of the singleton replacement is the coproduct of the original members. -/
 @[simp]
 theorem coproductSingleton_obj (K : FormalCoproduct.{w} C) [HasCoproduct K.obj]
     (p : PUnit) :
-    (coproductSingleton K).obj p = ∐ K.obj := sorry
+    (coproductSingleton K).obj p = ∐ K.obj := rfl
 
 /-- The map between coproduct objects induced by a morphism of formal coproducts. -/
 @[stacks 0DB0 "map on coproduct realizations"]
@@ -65,19 +59,26 @@ followed by its target coproduct inclusion. -/
 @[simp]
 theorem ι_coproductMap {K L : FormalCoproduct.{w} C} [HasCoproduct K.obj]
     [HasCoproduct L.obj] (φ : K ⟶ L) (i : K.I) :
-    Sigma.ι K.obj i ≫ coproductMap φ = φ.φ i ≫ Sigma.ι L.obj (φ.f i) := sorry
+    Sigma.ι K.obj i ≫ coproductMap φ = φ.φ i ≫ Sigma.ι L.obj (φ.f i) := by
+  exact Sigma.ι_comp_map' φ.f φ.φ i
 
 /-- The coproduct map induced by an identity formal-coproduct morphism is the identity. -/
 @[simp]
 theorem coproductMap_id (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
-    coproductMap (𝟙 K) = 𝟙 (∐ K.obj) := sorry
+    coproductMap (𝟙 K) = 𝟙 (∐ K.obj) := by
+  change Sigma.map' (fun i => i) (fun i => 𝟙 (K.obj i)) = 𝟙 (∐ K.obj)
+  exact Sigma.map'_id_id
 
 /-- Coproduct maps respect composition of formal-coproduct morphisms. -/
 @[simp]
 theorem coproductMap_comp {K L M : FormalCoproduct.{w} C}
     [HasCoproduct K.obj] [HasCoproduct L.obj] [HasCoproduct M.obj]
     (φ : K ⟶ L) (ψ : L ⟶ M) :
-    coproductMap (φ ≫ ψ) = coproductMap φ ≫ coproductMap ψ := sorry
+    coproductMap (φ ≫ ψ) = coproductMap φ ≫ coproductMap ψ := by
+  change Sigma.map' (ψ.f ∘ φ.f) (fun i => φ.φ i ≫ ψ.φ (φ.f i)) =
+    Sigma.map' φ.f φ.φ ≫ Sigma.map' ψ.f ψ.φ
+  symm
+  exact Sigma.map'_comp_map' φ.f ψ.f φ.φ ψ.φ
 
 /-- The canonical map from a formal coproduct to its singleton coproduct replacement. -/
 def toCoproductSingleton (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
@@ -96,45 +97,60 @@ def coproductSingletonMap {K L : FormalCoproduct.{w} C} [HasCoproduct K.obj]
 @[simp]
 theorem coproductSingletonMap_f {K L : FormalCoproduct.{w} C} [HasCoproduct K.obj]
     [HasCoproduct L.obj] (φ : K ⟶ L) (p : PUnit) :
-    (coproductSingletonMap φ).f p = PUnit.unit := sorry
+    (coproductSingletonMap φ).f p = PUnit.unit := rfl
 
 /-- The sole component of a singleton-replacement map is the coproduct map induced by the
 original formal-coproduct morphism. -/
 @[simp]
 theorem coproductSingletonMap_φ {K L : FormalCoproduct.{w} C} [HasCoproduct K.obj]
     [HasCoproduct L.obj] (φ : K ⟶ L) (p : PUnit) :
-    (coproductSingletonMap φ).φ p = coproductMap φ := sorry
+    (coproductSingletonMap φ).φ p = coproductMap φ := rfl
 
 /-- The canonical maps to singleton replacements are natural in a formal-coproduct morphism. -/
 theorem toCoproductSingleton_naturality {K L : FormalCoproduct.{w} C} [HasCoproduct K.obj]
     [HasCoproduct L.obj] (φ : K ⟶ L) :
     toCoproductSingleton K ≫ coproductSingletonMap φ =
-      φ ≫ toCoproductSingleton L := sorry
+      φ ≫ toCoproductSingleton L := by
+  ext i <;> simp [toCoproductSingleton, coproductSingletonMap, coproductMap]
 
 /-- The singleton-replacement map induced by an identity morphism is the identity. -/
 @[simp]
 theorem coproductSingletonMap_id (K : FormalCoproduct.{w} C) [HasCoproduct K.obj] :
-    coproductSingletonMap (𝟙 K) = 𝟙 (coproductSingleton K) := sorry
+    coproductSingletonMap (𝟙 K) = 𝟙 (coproductSingleton K) := by
+  ext p
+  · change PUnit at p
+    cases p
+    rfl
+  · change PUnit at p
+    cases p
+    simpa [coproductSingletonMap, coproductMap] using (coproductMap_id K)
 
 /-- Singleton replacement carries composition of formal-coproduct morphisms to composition. -/
 @[simp]
 theorem coproductSingletonMap_comp {K L M : FormalCoproduct.{w} C}
     [HasCoproduct K.obj] [HasCoproduct L.obj] [HasCoproduct M.obj]
     (φ : K ⟶ L) (ψ : L ⟶ M) :
-    coproductSingletonMap (φ ≫ ψ) = coproductSingletonMap φ ≫ coproductSingletonMap ψ := sorry
+    coproductSingletonMap (φ ≫ ψ) = coproductSingletonMap φ ≫ coproductSingletonMap ψ := by
+  ext p
+  · change PUnit at p
+    cases p
+    rfl
+  · change PUnit at p
+    cases p
+    simpa [coproductSingletonMap, coproductMap, Function.comp_def] using (coproductMap_comp φ ψ)
 
 /-- The canonical map to the singleton replacement sends every index to its unique index. -/
 @[simp]
 theorem toCoproductSingleton_f (K : FormalCoproduct.{w} C) [HasCoproduct K.obj]
     (i : K.I) :
-    (toCoproductSingleton K).f i = PUnit.unit := sorry
+    (toCoproductSingleton K).f i = PUnit.unit := rfl
 
 /-- The component of the canonical map to the singleton replacement is the corresponding
 coproduct inclusion. -/
 @[simp]
 theorem toCoproductSingleton_φ (K : FormalCoproduct.{w} C) [HasCoproduct K.obj]
     (i : K.I) :
-    (toCoproductSingleton K).φ i = Sigma.ι K.obj i := sorry
+    (toCoproductSingleton K).φ i = Sigma.ι K.obj i := rfl
 
 /-- Transport the canonical map to the singleton replacement along a chosen equality with a
 target formal coproduct. -/
@@ -148,7 +164,8 @@ the canonical singleton-replacement map. -/
 @[simp]
 theorem toCoproductSingletonOfEq_rfl (K : FormalCoproduct.{w} C)
     [HasCoproduct K.obj] :
-    toCoproductSingletonOfEq K (coproductSingleton K) rfl = toCoproductSingleton K := sorry
+    toCoproductSingletonOfEq K (coproductSingleton K) rfl = toCoproductSingleton K := by
+  simp [toCoproductSingletonOfEq]
 
 end
 

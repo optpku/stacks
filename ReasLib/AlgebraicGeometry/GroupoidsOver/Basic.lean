@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Size
 public import ReasLib.CategoryTheory.Fibered.InSets.Slice
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.Basic
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.InGroupoids.PseudoPullback
@@ -29,7 +23,16 @@ namespace AlgebraicGeometry
 
 /-- Categories fibred in groupoids over the big fppf site `(Sch/S)_fppf`. -/
 abbrev GroupoidsOver (S : Scheme.{u}) :=
-  FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S)
+  GroupoidsOverOfSize.{u, 0, 0} S
+
+/-- The old universe-pinned owner is the zero-capacity specialization. -/
+theorem GroupoidsOverOfSize.small_eq (S : Scheme.{u}) :
+    GroupoidsOverOfSize.{u, 0, 0} S = GroupoidsOver S := rfl
+
+/-- The CohStack/classifying-stack total-category universe is a specialization. -/
+theorem GroupoidsOverOfSize.cohStack_eq (S : Scheme.{u}) :
+    GroupoidsOverOfSize.{u, 0, u + 1} S =
+      FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S) := rfl
 
 /-- The canonical slice of a scheme over `S`, as an object of `GroupoidsOver S`. -/
 abbrev GroupoidsOver.slice {S : Scheme.{u}} (U : Over S) : GroupoidsOver S :=
@@ -48,15 +51,13 @@ def sliceHomObject {S U V : Scheme.{u}} (hU : U ⟶ S) (hV : V ⟶ S)
 theorem sliceHomObject_over {S U V : Scheme.{u}} (hU : U ⟶ S) (hV : V ⟶ S)
     (f : U ⟶ V) (h_over : f ≫ hV = hU) :
     (GroupoidsOver.slice (Over.mk hV)).p.obj (sliceHomObject hU hV f h_over) =
-      Over.mk hU :=
-  sorry
+      Over.mk hU := rfl
 
 /-- `sliceHomObject hU hV f h_over` is the over-object associated to `f`. -/
 theorem sliceHomObject_spec {S U V : Scheme.{u}} (hU : U ⟶ S) (hV : V ⟶ S)
     (f : U ⟶ V) (h_over : f ≫ hV = hU) :
     sliceHomObject hU hV f h_over =
-      Over.mk (Over.homMk f h_over : Over.mk hU ⟶ Over.mk hV) :=
-  sorry
+      Over.mk (Over.homMk f h_over : Over.mk hU ⟶ Over.mk hV) := rfl
 
 end GroupoidsOver
 

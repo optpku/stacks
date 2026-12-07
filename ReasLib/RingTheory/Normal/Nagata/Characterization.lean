@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.RingTheory.Normal.Nagata
+public import ReasLib.RingTheory.Normal.Nagata.Equiv
 
 @[expose] public section
 
@@ -21,6 +16,19 @@ formulation.
 
 universe u v
 
+/-- Finite-type domain algebras may be taken in any universe.  We shrink the
+target to the universe of the base ring and transport the N-2 property back
+along the canonical algebra equivalence. -/
+theorem UniversallyJapaneseRing.finiteType_algebra_isN2Ring_of_universe
+    {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.FiniteType R S] [IsDomain S] [UniversallyJapaneseRing R] : IsN2Ring S := by
+  letI : Small.{u} S := Algebra.FiniteType.small (R := R) (S := S)
+  let e : S ≃ₐ[R] Shrink.{u} S := (Shrink.algEquiv R S).symm
+  letI : Algebra.FiniteType R (Shrink.{u} S) := Algebra.FiniteType.equiv
+    (R := R) (A := S) (B := Shrink.{u} S) inferInstance e
+  letI : IsN2Ring (Shrink.{u} S) := inferInstance
+  exact RingEquiv.isN2Ring (Shrink.algEquiv R S).toRingEquiv
+
 namespace NagataRing
 
 variable {R : Type u} [CommRing R]
@@ -32,16 +40,16 @@ Noetherian. -/
 theorem tfae :
     List.TFAE
       [ NagataRing R,
-        ∀ (S : Type v) [CommRing S] [Algebra R S] [Algebra.FiniteType R S], NagataRing S,
+        ∀ (S : Type (max u v)) [CommRing S] [Algebra R S] [Algebra.FiniteType R S], NagataRing S,
         UniversallyJapaneseRing R ∧ IsNoetherianRing R ] := sorry
 
 /-- The Nagata condition is equivalent to being universally Japanese and
 Noetherian. -/
 theorem iff_universallyJapanese_noetherian :
-    NagataRing R ↔ UniversallyJapaneseRing.{u, v} R ∧ IsNoetherianRing R := sorry
+    NagataRing R ↔ UniversallyJapaneseRing R ∧ IsNoetherianRing R := sorry
 
 /-- Every Nagata ring is universally Japanese. -/
 instance toUniversallyJapanese (R : Type u) [CommRing R] [NagataRing R] :
-    UniversallyJapaneseRing.{u, v} R := sorry
+    UniversallyJapaneseRing R := sorry
 
 end NagataRing

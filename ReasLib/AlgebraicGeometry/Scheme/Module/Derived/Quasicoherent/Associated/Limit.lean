@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -39,13 +33,13 @@ inverse limit to the inverse limit of the associated modules. -/
 noncomputable def limitComparison (f : X ⟶ Spec (CommRingCat.of R))
     [Scheme.Hom.FinitePresentation f] (M : SequentialInverseSystem (ModuleCat.{u} R)) :
     single f (limit M) ⟶
-      (@Functor.rightAdjoint _ _ _ _ (Scheme.ModuleDerived.Quasicoherent.inclusion X)
+      (DerivedQCoh.inclusionCoheratorOfIsLeftAdjoint X
         (@DerivedQCoh.inclusionIsLeftAdjoint X
           (Scheme.Hom.compactSpace_of_finitePresentation f)
           (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).obj
         ((DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).obj
           (limit (M ⋙ functor (Scheme.Hom.globalSectionsMap f)))) :=
-  (@Adjunction.ofIsLeftAdjoint _ _ _ _ (Scheme.ModuleDerived.Quasicoherent.inclusion X)
+  (DerivedQCoh.inclusionCoheratorAdjunctionOfIsLeftAdjoint X
     (@DerivedQCoh.inclusionIsLeftAdjoint X
       (Scheme.Hom.compactSpace_of_finitePresentation f)
       (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).homEquiv
@@ -59,7 +53,7 @@ noncomputable def limitComparison (f : X ⟶ Spec (CommRingCat.of R))
 degree-zero image of the canonical map from the associated module of the limit. -/
 theorem limitComparison_adjunct (f : X ⟶ Spec (CommRingCat.of R))
     [Scheme.Hom.FinitePresentation f] (M : SequentialInverseSystem (ModuleCat.{u} R)) :
-    ((@Adjunction.ofIsLeftAdjoint _ _ _ _ (Scheme.ModuleDerived.Quasicoherent.inclusion X)
+    ((DerivedQCoh.inclusionCoheratorAdjunctionOfIsLeftAdjoint X
       (@DerivedQCoh.inclusionIsLeftAdjoint X
         (Scheme.Hom.compactSpace_of_finitePresentation f)
         (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).homEquiv
@@ -68,7 +62,30 @@ theorem limitComparison_adjunct (f : X ⟶ Spec (CommRingCat.of R))
           (limit (M ⋙ functor (Scheme.Hom.globalSectionsMap f))))).symm
         (limitComparison f M) =
       (DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).map
-        (limit.post M (functor (Scheme.Hom.globalSectionsMap f))) := sorry
+        (limit.post M (functor (Scheme.Hom.globalSectionsMap f))) := by
+  exact Equiv.symm_apply_apply _ _
+
+/-- Transport of the actual associated-limit comparison to the specified Brown
+adjunction preserves the degree-zero canonical comparison whose adjunct it is. -/
+theorem limitComparison_brown (f : X ⟶ Spec (CommRingCat.of R))
+    [Scheme.Hom.FinitePresentation f] (M : SequentialInverseSystem (ModuleCat.{u} R))
+    {I : Type u} (G : I → Scheme.ModuleDerived.Quasicoherent X)
+    (hcompact : ∀ i, IsCompactObject (G i)) (hgen : IsGeneratingFamily G) :
+    letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+    letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+    limitComparison f M ≫
+        (DerivedQCoh.inclusionRightAdjointIsoOfGeneratingFamily X G hcompact hgen).hom.app
+          ((DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).obj
+            (limit (M ⋙ functor (Scheme.Hom.globalSectionsMap f)))) =
+      (DerivedQCoh.inclusionCoheratorAdjunctionOfGeneratingFamily X G hcompact hgen).homEquiv
+        (single f (limit M))
+        ((DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).obj
+          (limit (M ⋙ functor (Scheme.Hom.globalSectionsMap f))))
+        ((DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).map
+          (limit.post M (functor (Scheme.Hom.globalSectionsMap f)))) := by
+  letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+  letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+  exact DerivedQCoh.inclusionRightAdjointIsoOfGeneratingFamily_homEquiv X G hcompact hgen _ _ _
 
 /-- For a proper, flat, finitely presented morphism to an affine scheme and a sequential inverse
 system of modules with epimorphic transitions, the associated-module limit comparison is an

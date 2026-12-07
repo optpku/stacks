@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
@@ -37,62 +31,70 @@ abbrev siteTopology.{s, o, h} {C : Type o} [Category.{h} C] (J : GrothendieckTop
     GrothendieckTopology (AsSmall.{s + 1} C) :=
   (AsSmall.down.{h, o, s + 1}).inducedTopology J
 
-variable {C : Type u} [Category.{u} C] (J : GrothendieckTopology C)
+variable {C : Type v} [Category.{u} C] (J : GrothendieckTopology C)
+variable [J.HasSheafCompose (forget₂ CommRingCat.{u} RingCat.{u})]
+variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
+variable [HasWeakSheafify J CommRingCat.{u}]
+variable [HasWeakSheafify J AddCommGrpCat.{u}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
+variable [∀ {R R' : Sheaf J RingCat.{u}} (α : R ⟶ R'),
+  (SheafOfModules.restrictScalars.{u} α).IsRightAdjoint]
 
 /-- The enlargement forgetful functor is an equivalence. -/
-instance down_isEquivalence : (AsSmall.down.{u, u, u + 1} (C := C)).IsEquivalence :=
-  inferInstanceAs ((AsSmall.equiv.{u, u, u + 1} (C := C)).inverse.IsEquivalence)
+instance down_isEquivalence : (AsSmall.down.{u, v, u + 1} (C := C)).IsEquivalence :=
+  inferInstanceAs ((AsSmall.equiv.{u, v, u + 1} (C := C)).inverse.IsEquivalence)
 
 /-- The induced topology makes the enlargement a dense site presentation. -/
 instance down_isDenseSubsite :
-    (AsSmall.equiv.{u, u, u + 1} (C := C)).inverse.IsDenseSubsite (siteTopology.{u, u, u} J) J := by
-  change (AsSmall.down.{u, u, u + 1}).IsDenseSubsite
-    ((AsSmall.down.{u, u, u + 1}).inducedTopology J) J
+    (AsSmall.equiv.{u, v, u + 1} (C := C)).inverse.IsDenseSubsite (siteTopology.{u, v, u} J) J := by
+  change (AsSmall.down.{u, v, u + 1}).IsDenseSubsite
+    ((AsSmall.down.{u, v, u + 1}).inducedTopology J) J
   infer_instance
 
 /-- Commutative-ring universe lifting preserves the sheaf condition on the enlarged site. -/
 private theorem ringLift_isSheaf (B : Sheaf J CommRingCat.{u}) :
-    Presheaf.IsSheaf (siteTopology.{u, u, u} J)
-      ((AsSmall.down.{u, u, u + 1}).op ⋙ B.obj ⋙ CommRingCat.universeLift.{u, u + 1}) := by
-  apply (Presheaf.isSheaf_iff_isSheaf_forget (siteTopology.{u, u, u} J) _
-    (CategoryTheory.forget CommRingCat.{u + 1})).2
+    Presheaf.IsSheaf (siteTopology.{u, v, u} J)
+      ((AsSmall.down.{u, v, u + 1}).op ⋙ B.obj ⋙ CommRingCat.universeLift.{u, max v (u + 1)}) := by
+  apply (Presheaf.isSheaf_iff_isSheaf_forget (siteTopology.{u, v, u} J) _
+    (CategoryTheory.forget CommRingCat.{max v (u + 1)})).2
   rw [CategoryTheory.isSheaf_iff_isSheaf_of_type]
-  change Presieve.IsSheaf (siteTopology.{u, u, u} J)
-    (((AsSmall.down.{u, u, u + 1}).op ⋙ B.obj ⋙ CategoryTheory.forget CommRingCat.{u}) ⋙
-      CategoryTheory.uliftFunctor.{u + 1})
+  change Presieve.IsSheaf (siteTopology.{u, v, u} J)
+    (((AsSmall.down.{u, v, u + 1}).op ⋙ B.obj ⋙ CategoryTheory.forget CommRingCat.{u}) ⋙
+      CategoryTheory.uliftFunctor.{max v (u + 1)})
   rw [Presieve.isSheaf_comp_uliftFunctor_iff, ← CategoryTheory.isSheaf_iff_isSheaf_of_type]
-  exact (AsSmall.equiv.{u, u, u + 1} (C := C)).inverse.op_comp_isSheaf
-    (siteTopology.{u, u, u} J) J ((sheafCompose J (CategoryTheory.forget CommRingCat.{u})).obj B)
+  exact (AsSmall.equiv.{u, v, u + 1} (C := C)).inverse.op_comp_isSheaf
+    (siteTopology.{u, v, u} J) J ((sheafCompose J (CategoryTheory.forget CommRingCat.{u})).obj B)
 
-/-- Reindexing the site and lifting coefficient rings from universe `u` to universe `u + 1`. -/
-def ringLift : Sheaf J CommRingCat.{u} ⥤ Sheaf (siteTopology.{u, u, u} J) CommRingCat.{u + 1} where
-  obj B := ⟨(AsSmall.down.{u, u, u + 1}).op ⋙ B.obj ⋙ CommRingCat.universeLift.{u, u + 1},
+/-- Reindexing the site and lifting coefficient rings from universe `u` to universe `max v (u + 1)`. -/
+def ringLift : Sheaf J CommRingCat.{u} ⥤ Sheaf (siteTopology.{u, v, u} J) CommRingCat.{max v (u + 1)} where
+  obj B := ⟨(AsSmall.down.{u, v, u + 1}).op ⋙ B.obj ⋙ CommRingCat.universeLift.{u, max v (u + 1)},
     ringLift_isSheaf J B⟩
   map f := ObjectProperty.homMk
-    ((AsSmall.down.{u, u, u + 1}).op.whiskerLeft
-      (Functor.whiskerRight f.hom CommRingCat.universeLift.{u, u + 1}))
+    ((AsSmall.down.{u, v, u + 1}).op.whiskerLeft
+      (Functor.whiskerRight f.hom CommRingCat.universeLift.{u, max v (u + 1)}))
   map_id B := by ext V x; rfl
   map_comp f g := by ext V x; rfl
 
 /-- Lifted sections carry the scalar action of the lifted coefficient ring. -/
 private instance moduleSection (B : Sheaf J CommRingCat.{u})
-    (M : SheafOfModules.{u} (ringSheaf J B)) (V : (AsSmall.{u + 1} C)ᵒᵖ) :
+    (M : SheafOfModules.{u} (ringSheaf.{v, u, u} J B)) (V : (AsSmall.{u + 1} C)ᵒᵖ) :
     Module (((ringLift J).obj B).obj.obj V)
-      (ULift.{u + 1} (M.val.obj ((AsSmall.down.{u, u, u + 1}).op.obj V))) :=
-  inferInstanceAs (Module (ULift.{u + 1} (B.obj.obj ((AsSmall.down.{u, u, u + 1}).op.obj V)))
-    (ULift.{u + 1} (M.val.obj ((AsSmall.down.{u, u, u + 1}).op.obj V))))
+      (ULift.{max v (u + 1)} (M.val.obj ((AsSmall.down.{u, v, u + 1}).op.obj V))) :=
+  inferInstanceAs (Module (ULift.{max v (u + 1)} (B.obj.obj ((AsSmall.down.{u, v, u + 1}).op.obj V)))
+    (ULift.{max v (u + 1)} (M.val.obj ((AsSmall.down.{u, v, u + 1}).op.obj V))))
 
 /-- The lifted module presheaf has the actual lifted section carriers and restriction maps. -/
-private def modulePresheaf (B : Sheaf J CommRingCat.{u}) (M : SheafOfModules.{u} (ringSheaf J B)) :
-    PresheafOfModules.{u + 1}
-      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology.{u, u, u} J) ((ringLift J).obj B)).obj where
+private def modulePresheaf (B : Sheaf J CommRingCat.{u}) (M : SheafOfModules.{u} (ringSheaf.{v, u, u} J B)) :
+    PresheafOfModules.{max v (u + 1)}
+      (ringSheaf.{max v (u + 1), max v (u + 1), max v (u + 1)} (siteTopology.{u, v, u} J) ((ringLift J).obj B)).obj where
   obj V := ModuleCat.of (((ringLift J).obj B).obj.obj V)
-    (ULift.{u + 1} (M.val.obj ((AsSmall.down.{u, u, u + 1}).op.obj V)))
+    (ULift.{max v (u + 1)} (M.val.obj ((AsSmall.down.{u, v, u + 1}).op.obj V)))
   map {V W} f := ModuleCat.ofHom
     (Y := (ModuleCat.restrictScalars (((ringLift J).obj B).obj.map f).hom).obj
       (ModuleCat.of (((ringLift J).obj B).obj.obj W)
-        (ULift.{u + 1} (M.val.obj ((AsSmall.down.{u, u, u + 1}).op.obj W)))))
-    { toFun := fun x ↦ ULift.up (M.val.map ((AsSmall.down.{u, u, u + 1}).op.map f) x.down)
+        (ULift.{max v (u + 1)} (M.val.obj ((AsSmall.down.{u, v, u + 1}).op.obj W)))))
+    { toFun := fun x ↦ ULift.up (M.val.map ((AsSmall.down.{u, v, u + 1}).op.map f) x.down)
       map_add' := by intros; apply ULift.ext; exact (M.val.map _).hom.map_add _ _
       map_smul' := by intros; apply ULift.ext; exact M.val.map_smul _ _ _ }
   map_id V := by
@@ -103,23 +105,23 @@ private def modulePresheaf (B : Sheaf J CommRingCat.{u}) (M : SheafOfModules.{u}
     ext x
     apply ULift.ext
     simpa only [Functor.map_comp] using! M.val.map_comp_apply
-      ((AsSmall.down.{u, u, u + 1}).op.map f) ((AsSmall.down.{u, u, u + 1}).op.map g) x.down
+      ((AsSmall.down.{u, v, u + 1}).op.map f) ((AsSmall.down.{u, v, u + 1}).op.map g) x.down
 
 /-- The lifted additive presheaf is a sheaf because reindexing and additive universe lifting preserve sheaves. -/
 private theorem modulePresheaf_isSheaf (B : Sheaf J CommRingCat.{u})
-    (M : SheafOfModules.{u} (ringSheaf J B)) :
-    Presheaf.IsSheaf (siteTopology.{u, u, u} J) (modulePresheaf J B M).presheaf := by
-  let N : Sheaf (siteTopology.{u, u, u} J) AddCommGrpCat.{u} :=
-    ((AsSmall.equiv.{u, u, u + 1} (C := C)).sheafCongr J (siteTopology.{u, u, u} J) AddCommGrpCat.{u}).functor.obj
+    (M : SheafOfModules.{u} (ringSheaf.{v, u, u} J B)) :
+    Presheaf.IsSheaf (siteTopology.{u, v, u} J) (modulePresheaf J B M).presheaf := by
+  let N : Sheaf (siteTopology.{u, v, u} J) AddCommGrpCat.{u} :=
+    ((AsSmall.equiv.{u, v, u + 1} (C := C)).sheafCongr J (siteTopology.{u, v, u} J) AddCommGrpCat.{u}).functor.obj
       ⟨M.val.presheaf, M.isSheaf⟩
-  exact Presheaf.isSheaf_comp_of_isSheaf (siteTopology.{u, u, u} J) N.obj
-    AddCommGrpCat.uliftFunctor.{u + 1, u} N.property
+  exact Presheaf.isSheaf_comp_of_isSheaf (siteTopology.{u, v, u} J) N.obj
+    AddCommGrpCat.uliftFunctor.{max v (u + 1), u} N.property
 
 /-- The coefficient-universe lift of module sheaves uses the ordinary `ULift` on sections. -/
 def moduleLift (B : Sheaf J CommRingCat.{u}) :
-    SheafOfModules.{u} (ringSheaf J B) ⥤
-      SheafOfModules.{u + 1}
-        (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology.{u, u, u} J) ((ringLift J).obj B)) where
+    SheafOfModules.{u} (ringSheaf.{v, u, u} J B) ⥤
+      SheafOfModules.{max v (u + 1)}
+        (ringSheaf.{max v (u + 1), max v (u + 1), max v (u + 1)} (siteTopology.{u, v, u} J) ((ringLift J).obj B)) where
   obj M := ⟨modulePresheaf J B M, modulePresheaf_isSheaf J B M⟩
   map f :=
     { val :=
@@ -132,7 +134,7 @@ def moduleLift (B : Sheaf J CommRingCat.{u}) :
             ext x
             apply ULift.ext
             exact PresheafOfModules.naturality_apply f.val
-              ((AsSmall.down.{u, u, u + 1}).op.map g) x.down } }
+              ((AsSmall.down.{u, v, u + 1}).op.map g) x.down } }
   map_id M := by ext V x; rfl
   map_comp f g := by ext V x; rfl
 
@@ -149,9 +151,9 @@ private def freeCompare (A : Sheaf J CommRingCat.{u})
   CategoryTheory.Sheaf.FreeAlgebra.evaluation
     ((Under.post (ringLift J)).obj (CategoryTheory.Sheaf.FreeAlgebra.Presentation.obj A B)) _
     (ObjectProperty.homMk
-      ((AsSmall.down.{u, u, u + 1}).op.whiskerLeft
+      ((AsSmall.down.{u, v, u + 1}).op.whiskerLeft
         (Functor.whiskerRight (CategoryTheory.Sheaf.FreeAlgebra.Presentation.generator A B).hom
-          CategoryTheory.uliftFunctor.{u + 1})))
+          CategoryTheory.uliftFunctor.{max v (u + 1)})))
 
 /-- Reindexing identifies the free algebra on the lifted section generators. -/
 private theorem freeCompare_isIso (A : Sheaf J CommRingCat.{u})
@@ -209,7 +211,7 @@ private abbrev differentialTarget (A : Sheaf J CommRingCat.{u})
     (B : Under A) (n : SimplexCategoryᵒᵖ) :=
   (restrictionAlong (resolutionCompare J A B n).right).obj
     ((moduleLift J (standardTerm A B n).right).obj
-      (relativeDifferentials.{u, u, u} (standardTerm A B n).hom))
+      (relativeDifferentials.{v, u, u} (standardTerm A B n).hom))
 
 /-- The additive differential assignment sends `q` to the native differential of its resolution image. -/
 private def differentialValue (A : Sheaf J CommRingCat.{u})
@@ -217,17 +219,17 @@ private def differentialValue (A : Sheaf J CommRingCat.{u})
     (V : (AsSmall.{u + 1} C)ᵒᵖ) :
     (enlargedTerm J A B n).right.obj.obj V →+ (differentialTarget J A B n).val.obj V :=
   { toFun := fun q ↦ ULift.up
-      ((relativeDifferential.{u, u, u} (standardTerm A B n).hom).d
+      ((relativeDifferential.{v, u, u} (standardTerm A B n).hom).d
         (((resolutionCompare J A B n).right.hom.app V q).down))
     map_zero' := by
       apply ULift.ext
       rw [map_zero]
-      exact (relativeDifferential.{u, u, u} (standardTerm A B n).hom).d.map_zero
+      exact (relativeDifferential.{v, u, u} (standardTerm A B n).hom).d.map_zero
     map_add' := by
       intro q r
       apply ULift.ext
       rw [map_add]
-      exact (relativeDifferential.{u, u, u} (standardTerm A B n).hom).d.map_add
+      exact (relativeDifferential.{v, u, u} (standardTerm A B n).hom).d.map_add
           (((resolutionCompare J A B n).right.hom.app V q).down)
           (((resolutionCompare J A B n).right.hom.app V r).down) }
 
@@ -247,9 +249,9 @@ private theorem differentialsCompare_laws
 /-- Universal descent of the native differential composed with resolution comparison. -/
 private def differentialsCompare (A : Sheaf J CommRingCat.{u})
     (B : Under A) (n : SimplexCategoryᵒᵖ) :
-    relativeDifferentials.{u + 1, u + 1, u + 1} (enlargedTerm J A B n).hom ⟶
+    relativeDifferentials.{max v (u + 1), max v (u + 1), max v (u + 1)} (enlargedTerm J A B n).hom ⟶
       differentialTarget J A B n :=
-  relativeDifferentialDesc.{u + 1, u + 1, u + 1} (enlargedTerm J A B n).hom
+  relativeDifferentialDesc.{max v (u + 1), max v (u + 1), max v (u + 1)} (enlargedTerm J A B n).hom
     { d := fun {V} ↦ differentialValue J A B n V
       d_mul := (differentialsCompare_laws J A B n).1 _
       d_map := (differentialsCompare_laws J A B n).2.1
@@ -264,9 +266,9 @@ private abbrev enlargedAugmentation (A : Sheaf J CommRingCat.{u})
 /-- The native extension-of-scalars unit for a standard-resolution term. -/
 private abbrev nativeTensorUnit (A : Sheaf J CommRingCat.{u})
     (B : Under A) (n : SimplexCategoryᵒᵖ) :=
-  (ChangeOfRings.extendRestrictAdjunction.{u}
-    (ringSheafMap.{u, u, u} (standardAugmentation A B n))).unit.app
-      (relativeDifferentials.{u, u, u} (standardTerm A B n).hom)
+  (ChangeOfRings.extendRestrictAdjunction.{v, u, u, u}
+    (ringSheafMap.{v, u, u} (standardAugmentation A B n))).unit.app
+      (relativeDifferentials.{v, u, u} (standardTerm A B n).hom)
 
 /-- The native scalar-extension unit, reindexed and restricted through resolution comparison. -/
 private def tensorUnitCompare (A : Sheaf J CommRingCat.{u})
@@ -280,7 +282,7 @@ private def tensorUnitCompare (A : Sheaf J CommRingCat.{u})
         (Y := ((restrictionAlong (enlargedAugmentation J A B n)).obj
           ((moduleLift J B.right).obj ((simplicialModule A B).obj n))).val.obj V)
         { toFun := fun x ↦ ULift.up ((nativeTensorUnit J A B n).val.app
-            ((AsSmall.down.{u, u, u + 1}).op.obj V) x.down)
+            ((AsSmall.down.{u, v, u + 1}).op.obj V) x.down)
           map_add' := by intros; apply ULift.ext; exact ((nativeTensorUnit J A B n).val.app _).hom.map_add _ _
           map_smul' := by
             intro r x
@@ -288,12 +290,12 @@ private def tensorUnitCompare (A : Sheaf J CommRingCat.{u})
             have h := congrArg (fun f ↦ ((f.hom.app V).hom r).down)
               ((resolutionCompare_laws J A B).1 n)
             have linear := ((nativeTensorUnit J A B n).val.app
-              ((AsSmall.down.{u, u, u + 1}).op.obj V)).hom.map_smul
+              ((AsSmall.down.{u, v, u + 1}).op.obj V)).hom.map_smul
                 (((resolutionCompare J A B n).right.hom.app V).hom r).down x.down
             exact linear.trans (congrArg
-              (fun b : (ringSheaf J B.right).obj.obj ((AsSmall.down.{u, u, u + 1}).op.obj V) ↦
+              (fun b : (ringSheaf.{v, u, u} J B.right).obj.obj ((AsSmall.down.{u, v, u + 1}).op.obj V) ↦
                 @SMul.smul _ (((simplicialModule A B).obj n).val.obj
-                  ((AsSmall.down.{u, u, u + 1}).op.obj V)) inferInstance b
+                  ((AsSmall.down.{u, v, u + 1}).op.obj V)) inferInstance b
                     ((nativeTensorUnit J A B n).val.app _ x.down)) h) }
       naturality := by
         intro V W f
@@ -301,17 +303,17 @@ private def tensorUnitCompare (A : Sheaf J CommRingCat.{u})
         apply ULift.ext
         exact congrArg (fun g ↦ g.hom x.down)
           ((nativeTensorUnit J A B n).val.naturality
-            ((AsSmall.down.{u, u, u + 1}).op.map f)) }
+            ((AsSmall.down.{u, v, u + 1}).op.map f)) }
 
 /-- Scalar extension of the differential comparison by its genuine adjunction. -/
 private def tensorCompare (A : Sheaf J CommRingCat.{u})
     (B : Under A) (n : SimplexCategoryᵒᵖ) :
-    (SheafOfModules.RingedSite.CotangentComplex.simplicialModule.{u + 1}
+    (SheafOfModules.RingedSite.CotangentComplex.simplicialModule.{max v (u + 1), max v (u + 1), max v (u + 1)}
       ((ringLift J).obj A) ((Under.post (ringLift J)).obj B)).obj n ⟶
       (moduleLift J B.right).obj ((simplicialModule A B).obj n) :=
   ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap.{u + 1, u + 1, u + 1} (enlargedAugmentation J A B n))).homEquiv
-      (relativeDifferentials.{u + 1, u + 1, u + 1} (enlargedTerm J A B n).hom)
+    (ringSheafMap.{max v (u + 1), max v (u + 1), max v (u + 1)} (enlargedAugmentation J A B n))).homEquiv
+      (relativeDifferentials.{max v (u + 1), max v (u + 1), max v (u + 1)} (enlargedTerm J A B n).hom)
       ((moduleLift J B.right).obj ((simplicialModule A B).obj n))).symm
       (differentialsCompare J A B n ≫ tensorUnitCompare J A B n)
 
@@ -319,7 +321,7 @@ private def tensorCompare (A : Sheaf J CommRingCat.{u})
 private theorem tensorCompare_naturality
     (A : Sheaf J CommRingCat.{u}) (B : Under A)
     {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) :
-    (SheafOfModules.RingedSite.CotangentComplex.simplicialModule.{u + 1}
+    (SheafOfModules.RingedSite.CotangentComplex.simplicialModule.{max v (u + 1), max v (u + 1), max v (u + 1)}
       ((ringLift J).obj A) ((Under.post (ringLift J)).obj B)).map f ≫
         tensorCompare J A B m =
       tensorCompare J A B n ≫ (moduleLift J B.right).map

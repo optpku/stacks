@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Determinant
@@ -57,14 +51,16 @@ noncomputable abbrev ι (F : X.Modules) :
 /-- The determinant inclusion is annihilated by the degree-one action. -/
 @[reassoc, stacks 0FJN "determinant kernel equation on a ringed space"]
 theorem ι_comp_action (F : X.Modules) :
-    ι F ≫ action F = 0 := sorry
+    ι F ≫ action F = 0 := by
+  exact CategoryTheory.Limits.kernelSubobject_arrow_comp (action F)
 
 /-- A morphism into the exterior-algebra sheaf factors through the determinant exactly when it
 is annihilated by the degree-one action. -/
 @[stacks 0FJN "universal property of the determinant on a ringed space"]
 theorem factors_iff (F : X.Modules) {K : X.Modules}
     (f : K ⟶ ExteriorAlg.sheaf F) :
-    (subobject F).Factors f ↔ f ≫ action F = 0 := sorry
+    (subobject F).Factors f ↔ f ≫ action F = 0 := by
+  exact CategoryTheory.Limits.kernelSubobject_factors_iff (action F) f
 
 /-- The canonical lift of a morphism annihilated by the degree-one action to the determinant
 sheaf. -/
@@ -79,14 +75,16 @@ inclusion. -/
 @[reassoc, stacks 0FJN "determinant lift equation on a ringed space"]
 theorem lift_ι (F : X.Modules) {K : X.Modules}
     (f : K ⟶ ExteriorAlg.sheaf F) (h : f ≫ action F = 0) :
-    lift F f h ≫ ι F = f := sorry
+    lift F f h ≫ ι F = f := by
+  exact CategoryTheory.Limits.factorThruKernelSubobject_comp_arrow (action F) f h
 
 /-- Morphisms into the determinant are determined by their composites with its canonical
 inclusion. -/
 @[ext, stacks 0FJN "determinant morphism extensionality on a ringed space"]
 theorem hom_ext (F : X.Modules) {K : X.Modules}
     {f g : K ⟶ sheaf F} (h : f ≫ ι F = g ≫ ι F) :
-    f = g := sorry
+    f = g := by
+  exact (cancel_mono (ι F)).mp h
 
 set_option maxHeartbeats 800000 in
 /-- The forward morphism on determinant sheaves induced by a module-sheaf isomorphism. -/
@@ -112,27 +110,48 @@ noncomputable abbrev mapIso {F G : X.Modules} (e : F ≅ G) :
 /-- The forward determinant morphism commutes with the canonical exterior-algebra inclusions. -/
 @[reassoc, stacks 0FJN "ringed-space determinant morphism inclusion equation"]
 theorem mapIsoHom_ι {F G : X.Modules} (e : F ≅ G) :
-    mapIsoHom e ≫ ι G = ι F ≫ ExteriorAlg.map e.hom := sorry
+    mapIsoHom e ≫ ι G = ι F ≫ ExteriorAlg.map e.hom := by
+  exact lift_ι G (ι F ≫ ExteriorAlg.map e.hom) _
 
 /-- The inverse determinant morphism commutes with the canonical exterior-algebra inclusions. -/
 @[reassoc, stacks 0FJN "inverse ringed-space determinant morphism inclusion equation"]
 theorem mapIsoInv_ι {F G : X.Modules} (e : F ≅ G) :
-    mapIsoInv e ≫ ι F = ι G ≫ ExteriorAlg.map e.inv := sorry
+    mapIsoInv e ≫ ι F = ι G ≫ ExteriorAlg.map e.inv := by
+  exact mapIsoHom_ι e.symm
 
 /-- The determinant isomorphism commutes with the canonical exterior-algebra inclusions. -/
 @[reassoc, stacks 0FJN "ringed-space determinant isomorphism inclusion equation"]
 theorem mapIso_hom_ι {F G : X.Modules} (e : F ≅ G) :
-    (mapIso e).hom ≫ ι G = ι F ≫ ExteriorAlg.map e.hom := sorry
+    (mapIso e).hom ≫ ι G = ι F ≫ ExteriorAlg.map e.hom := by
+  exact mapIsoHom_ι e
 
 /-- The identity module-sheaf isomorphism induces the identity determinant isomorphism. -/
 @[simp]
 theorem mapIso_refl (F : X.Modules) :
-    mapIso (Iso.refl F) = Iso.refl (sheaf F) := sorry
+    mapIso (Iso.refl F) = Iso.refl (sheaf F) := by
+  apply Iso.ext
+  apply hom_ext F
+  change mapIsoHom (Iso.refl F) ≫ ι F = (𝟙 _) ≫ ι F
+  rw [mapIsoHom_ι]
+  change ι F ≫ (ExteriorAlg.functor X).map (𝟙 F) = (𝟙 _) ≫ ι F
+  calc
+    _ = ι F ≫ 𝟙 _ := congrArg (fun f => ι F ≫ f) ((ExteriorAlg.functor X).map_id F)
+    _ = ι F := Category.comp_id _
+    _ = _ := (Category.id_comp _).symm
 
 /-- Ringed-space determinant isomorphisms respect composition. -/
 @[simp]
 theorem mapIso_trans {F G H : X.Modules} (e : F ≅ G) (e' : G ≅ H) :
-    mapIso (e.trans e') = (mapIso e).trans (mapIso e') := sorry
+    mapIso (e.trans e') = (mapIso e).trans (mapIso e') := by
+  apply Iso.ext
+  apply hom_ext H
+  change mapIsoHom (e.trans e') ≫ ι H =
+    (mapIsoHom e ≫ mapIsoHom e') ≫ ι H
+  rw [mapIsoHom_ι, Category.assoc, mapIsoHom_ι, ← Category.assoc,
+    mapIsoHom_ι, Category.assoc]
+  change ι F ≫ (ExteriorAlg.functor X).map (e.hom ≫ e'.hom) =
+    ι F ≫ (ExteriorAlg.functor X).map e.hom ≫ (ExteriorAlg.functor X).map e'.hom
+  exact congrArg (fun f => ι F ≫ f) ((ExteriorAlg.functor X).map_comp e.hom e'.hom)
 
 end AlgebraicGeometry.RingedSpace.Determinant
 

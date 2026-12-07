@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Pullback
@@ -73,28 +67,20 @@ variable [PreservesFiniteColimits (Sheaf.smallEtaleInverseImage f (ModuleCat.{v}
 preserves constructibility of all cohomology sheaves. -/
 theorem smallEtaleInverseImageDerived_mem_constructibleCategory
     (K : DerivedCategory.CohomologyIn
-      (Sheaf.IsConstructibleEtaleModule (X := Y)
-        (fun {Z} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))) :
+      (Sheaf.IsConstructibleEtaleModule.{u, v, v} (Λ := Λ) (X := Y))) :
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule (X := X)
-        (fun {Z} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
-      ((smallEtaleInverseImageDerived f).obj K.obj) := sorry
+      (Sheaf.IsConstructibleEtaleModule.{u, v, v} (Λ := Λ) (X := X))
+      ((smallEtaleInverseImageDerived (Λ := Λ) f).obj K.obj) := sorry
 
 /-- Every homology sheaf of the derived inverse image of a complex with constructible
 étale module cohomology is constructible. -/
 theorem smallEtaleInverseImageDerived_homology_isConstructibleEtaleModule
     (K : DerivedCategory.CohomologyIn
-      (Sheaf.IsConstructibleEtaleModule (X := Y)
-        (fun {Z} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-        (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)))
+      (Sheaf.IsConstructibleEtaleModule.{u, v, v} (Λ := Λ) (X := Y)))
     (n : ℤ) :
-    Sheaf.IsConstructibleEtaleModule (X := X)
-      (fun {Z} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-      (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)
+    Sheaf.IsConstructibleEtaleModule.{u, v, v} (Λ := Λ) (X := X)
       ((DerivedCategory.homologyFunctor (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) n).obj
-        ((smallEtaleInverseImageDerived f).obj K.obj)) := sorry
+        ((smallEtaleInverseImageDerived (Λ := Λ) f).obj K.obj)) := sorry
 
 end Constructibility
 

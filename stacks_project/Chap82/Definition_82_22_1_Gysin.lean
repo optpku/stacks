@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChowGroup.RefinedGysin
+public import stacks_project.Chap82.Definition_82_18_1_ChernCap
 
 /-!
 # Refined Gysin maps for zero schemes of invertible modules
@@ -42,6 +37,18 @@ theorem gysinCycle_mem (α : cycleGroup f δ (k + 1)) :
     gysinCycle f δ k L s (α : Function.locallyFinsupp (Points X) ℤ) ∈
       cycleGroup (zeroSchemeι L s ≫ f) δ k :=
   ChowGroup.RefinedGysin.cycle_mem f δ L s k α
+
+/-- On degree-supported cycles the chapter's weight-one pushforward agrees
+with residue-degree proper pushforward. -/
+theorem closedImmersionPushforward_eq_properPushforwardHom (W : ClosedSubspace X)
+    (k : ℤ) [QuasiSeparated (W.ι ≫ f)] [LocallyOfFiniteType (W.ι ≫ f)] :
+    closedImmersionPushforward f δ W k =
+      properPushforwardHom (W.ι ≫ f) f δ W.ι rfl k := by
+  ext α x
+  exact congrArg (fun β : Function.locallyFinsupp (Points X) ℤ ↦ β x)
+    ((closedImmersionPushforwardCycle_eq_owner W α).trans
+      (closedImmersionCyclePushforward_eq_properPushforwardCycle δ
+        (W.ι ≫ f) f W.ι rfl α))
 
 end AlgebraicGeometry.AlgebraicSpace.Hom
 

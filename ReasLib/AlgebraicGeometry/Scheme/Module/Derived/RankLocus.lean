@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InternalHom
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Annihilator
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Pullback
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect
@@ -18,8 +13,9 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.FittingIdeal.Locus.Flat
 /-!
 # Rank loci of derived modules
 
-This module constructs the degreewise rank locus of a derived module and records its
-geometric and base-change properties at the lower endpoint of a Tor-amplitude interval.
+This module constructs the lower-degree rank locus using the top cohomology of the
+derived dual, and records its geometric and base-change properties for perfect complexes
+at the lower endpoint of a Tor-amplitude interval.
 -/
 
 open AlgebraicGeometry CategoryTheory
@@ -33,27 +29,41 @@ namespace AlgebraicGeometry.Scheme.ModuleDerived
 
 variable {X : Scheme.{u}}
 
-/-- The rank-`r` locus of degree-`a` cohomology is the corresponding Fitting rank locus. -/
+/-- The module controlling the rank locus at a lower Tor endpoint: degree `-a`
+cohomology of `RHom(E, 𝒪_X)`, computed by the existing K-injective sheaf Hom.
+
+For a perfect complex of Tor-amplitude in `[a,b]`, locally represented by finite free
+modules starting in degree `a`, this is the cokernel of the transpose of the lowest
+differential. Its Fitting rank locus therefore detects the lowest cohomology after
+arbitrary derived base change, unlike the Fitting locus of `Hᵃ(E)` itself. -/
+def rankLocusModule (E : RingedSpace.ModuleDerived X.toRingedSpace) (a : ℤ) :
+    X.Modules :=
+  RingedSpace.ModuleDerived.cohomologySheaf
+    (RingedSite.Hom.ModuleDerived.InternalHom.obj
+      (J := Opens.grothendieckTopology X.toRingedSpace)
+      (O := X.toRingedSpace.sheaf) E
+      ((DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)).obj
+        (SheafOfModules.unit X.toRingedSpace.ringCatSheaf))) (-a)
+
+/-- The lower-degree rank-`r` locus, defined by Fitting ideals of the top cohomology
+of the derived dual. The derived universal property below applies when `E` is perfect
+and `a` is a lower Tor endpoint. -/
 def rankLocus (E : RingedSpace.ModuleDerived X.toRingedSpace) (a : ℤ) (r : ℕ) :
     Scheme.{u} :=
-  Scheme.fittingRankLocus (RingedSpace.ModuleDerived.cohomologySheaf E a) r
+  Scheme.fittingRankLocus (rankLocusModule E a) r
 
-/-- The derived rank locus agrees with the Fitting rank locus of the corresponding
-cohomology sheaf. -/
+/-- The lower-degree rank locus is the Fitting rank locus of the controlling dual module. -/
 theorem rankLocus_def (E : RingedSpace.ModuleDerived X.toRingedSpace) (a : ℤ) (r : ℕ) :
-    rankLocus E a r =
-      Scheme.fittingRankLocus (RingedSpace.ModuleDerived.cohomologySheaf E a) r := sorry
+    rankLocus E a r = Scheme.fittingRankLocus (rankLocusModule E a) r := rfl
 
-/-- The canonical morphism from a derived rank locus to its ambient scheme. -/
+/-- The canonical immersion from the lower-degree rank locus to the ambient scheme. -/
 def rankLocusι (E : RingedSpace.ModuleDerived X.toRingedSpace) (a : ℤ) (r : ℕ) :
     rankLocus E a r ⟶ X :=
-  Scheme.fittingRankLocusι (RingedSpace.ModuleDerived.cohomologySheaf E a) r
+  Scheme.fittingRankLocusι (rankLocusModule E a) r
 
-/-- The morphism from a derived rank locus agrees with the canonical Fitting-locus
-morphism. -/
+/-- The rank-locus immersion is the Fitting-locus immersion of the controlling dual module. -/
 theorem rankLocusι_def (E : RingedSpace.ModuleDerived X.toRingedSpace) (a : ℤ) (r : ℕ) :
-    rankLocusι E a r =
-      Scheme.fittingRankLocusι (RingedSpace.ModuleDerived.cohomologySheaf E a) r := sorry
+    rankLocusι E a r = Scheme.fittingRankLocusι (rankLocusModule E a) r := rfl
 
 /-- The canonical morphism from a derived rank locus is an immersion. -/
 instance rankLocusι_isImmersion
@@ -109,7 +119,7 @@ theorem rankLocusComparison_def
           hLower hSingle ≫
         (DerivedCategory.homologyFunctor Y.toRingedSpace.Modules a).map
           ((RingedSpace.modulePullbackDerived.compComparison
-            g.toShHom (rankLocusι E a r).toShHom).app E) := sorry
+            g.toShHom (rankLocusι E a r).toShHom).app E) := rfl
 
 /-- For a perfect derived module with bounded Tor-amplitude, its degreewise rank-locus
 morphism is an immersion. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Bifunctor
@@ -26,6 +20,33 @@ open CategoryTheory CategoryTheory.Limits
 noncomputable section
 
 universe u₁ v₁ u₂ v₂ u₃ v₃ w₁ w₂ w
+
+namespace CategoryTheory.Functor
+
+/-- A flip is additive in its outer variable when the original bifunctor is
+additive in every inner variable. -/
+instance flip_additive_of_obj_additive
+    {A B D : Type*} [Category A] [Category B] [Category D]
+    [Preadditive B] [Preadditive D]
+    (F : A ⥤ B ⥤ D) [∀ X, (F.obj X).Additive] : F.flip.Additive where
+  map_add := by
+    intro X Y f g
+    ext Z
+    exact (F.obj Z).map_add
+
+/-- An inner functor of the flip is additive when the original outer
+functor is additive. -/
+instance flip_obj_additive_of_additive
+    {A B D : Type*} [Category A] [Category B] [Category D]
+    [Preadditive A] [Preadditive D]
+    (F : A ⥤ B ⥤ D) [F.Additive] (Y : B) : (F.flip.obj Y).Additive where
+  map_add := by
+    intro X Z f g
+    change (F.map (f + g)).app Y = (F.map f).app Y + (F.map g).app Y
+    rw [F.map_add]
+    rfl
+
+end CategoryTheory.Functor
 
 namespace HomologicalComplex
 
@@ -52,7 +73,7 @@ lemma IsKFlatFor.acyclic_mapBifunctor {K : HomologicalComplex C₂ c₂}
     [F.PreservesZeroMorphisms]
     [∀ X : C₁, (F.obj X).PreservesZeroMorphisms] (hK : K.IsKFlatFor F c₁ c)
     {M : HomologicalComplex C₁ c₁} [HasMapBifunctor M K F c]
-    (hM : M.Acyclic) : (mapBifunctor M K F c).Acyclic := sorry
+    (hM : M.Acyclic) : (mapBifunctor M K F c).Acyclic := hK hM
 
 /-- Relative K-flatness is exactly preservation of acyclicity by the associated totalized
 bifunctor. -/
@@ -62,6 +83,6 @@ theorem isKFlatFor_iff (K : HomologicalComplex C₂ c₂) (F : C₁ ⥤ C₂ ⥤
     [F.PreservesZeroMorphisms] [∀ X : C₁, (F.obj X).PreservesZeroMorphisms] :
     K.IsKFlatFor F c₁ c ↔
       ∀ ⦃M : HomologicalComplex C₁ c₁⦄ [HasMapBifunctor M K F c],
-        M.Acyclic → (mapBifunctor M K F c).Acyclic := sorry
+        M.Acyclic → (mapBifunctor M K F c).Acyclic := Iff.rfl
 
 end HomologicalComplex

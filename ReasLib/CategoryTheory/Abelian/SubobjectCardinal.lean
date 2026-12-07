@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.SetTheory.Cardinal.LowerInitialSegment
@@ -53,12 +47,16 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 variable {U : C}
 
 /-- A separator presents every object with bounded subobject cardinality as an epimorphic image
-of at most that many copies of the separator. -/
+of at most that many copies of the separator.
+
+Only coproducts in the indexing universe `w` are required. The subobject lattice of `M`
+must be small in that universe, as it is in a Grothendieck abelian category. -/
 @[stacks 079E "bounded coproduct quotient"]
-theorem existsEpiFromCoproduct (hU : IsSeparator U) [HasCoproducts.{max u v} C]
-    (M : C) (kappa : Cardinal.{max u v})
+theorem existsEpiFromCoproduct (hU : IsSeparator U) [HasCoproducts.{w} C]
+    (M : C) [Small.{w} (Subobject M)] (kappa : Cardinal.{max u v})
     (hM : ObjectProperty.subobjectCardinalLE kappa M) :
-    ∃ (alpha : Type (max u v)) (_ : Cardinal.mk alpha ≤ kappa)
+    ∃ (alpha : Type w)
+      (_ : Cardinal.lift.{max u v} (Cardinal.mk alpha) ≤ Cardinal.lift.{w} kappa)
       (f : (∐ fun _ : alpha ↦ U) ⟶ M), Epi f := sorry
 
 end CategoryTheory.IsSeparator

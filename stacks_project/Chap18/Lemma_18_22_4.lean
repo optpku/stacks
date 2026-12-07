@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Representable
@@ -46,3 +40,40 @@ specialization of the base-change square of Lemma 18.22.3. -/
 
 /- The same base-change comparison is compatible with the two localized structure maps. -/
 #check @RingedSite.Localization.Representable.structureMap_commSq
+
+namespace RingedToposRepresentableSquareRecall
+
+open CategoryTheory
+open RingedSite.Localization.AtSheaf RingedSite.Localization.Representable
+
+universe u
+
+variable {X Y : RingedSite.{u, u, u}}
+variable [X.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable [Y.siteTopology.HasSheafCompose (forget RingCat.{u})]
+variable (f : RingedSite.Hom X Y) {V V' : Y.carrier} {U U' : X.carrier}
+variable (c : U ⟶ f.base.obj V)
+
+/- The 04J9 ambient square is the concrete specialization at the representable parameter. -/
+@[stacks 04J9 "represented ambient ringed square"]
+#check (f.toToposHom.relocalizedAmbientSquare (parameter f c) :
+  RingedSite.ToposHom.CommSquare
+    (site X.structureSheaf (X.siteTopology.sheafifiedRepresentable U)) X
+    (site Y.structureSheaf (Y.siteTopology.sheafifiedRepresentable V)) Y)
+
+variable (b : V' ⟶ V) (a : U' ⟶ U) (c' : U' ⟶ f.base.obj V')
+variable (h : c' ≫ f.base.map b = a ≫ c)
+
+/- The 04J9 relocalization square at commuting representable parameters. -/
+@[stacks 04J9 "represented relocalization ringed square"]
+#check (f.toToposHom.relocalizedBaseChangeSquare
+    (Y.siteTopology.sheafifiedRepresentableMap b)
+    (X.siteTopology.sheafifiedRepresentableMap a)
+    (parameter f c) (parameter f c') (parameter_naturality f c b a c' h) :
+  RingedSite.ToposHom.CommSquare
+    (site X.structureSheaf (X.siteTopology.sheafifiedRepresentable U'))
+    (site X.structureSheaf (X.siteTopology.sheafifiedRepresentable U))
+    (site Y.structureSheaf (Y.siteTopology.sheafifiedRepresentable V'))
+    (site Y.structureSheaf (Y.siteTopology.sheafifiedRepresentable V)))
+
+end RingedToposRepresentableSquareRecall

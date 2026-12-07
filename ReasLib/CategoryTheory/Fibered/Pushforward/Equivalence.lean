@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Equivalence.Pseudofunctor.Mapping
@@ -79,6 +73,13 @@ theorem pseudofunctor.mapEquivalence.counit
     {X Y : FiberedCategoryOver.{uC, vC, w₀, w₁} C} (e : X ≌ Y) :
     (pseudofunctor.mapEquivalence u h e).counit =
       Pseudofunctor.mapEquivalence.counitIso (pseudofunctor u h) e := sorry
+
+/-- Pushforward of an equivalence with the canonical projection and comparison data. -/
+noncomputable def canonicalPseudofunctor.mapEquivalence
+    {X Y : FiberedCategoryOver.{uC, vC, w₀, w₁} C} (e : X ≌ Y) :
+    FiberedCategoryOver.pushforward u X (ProjectionChoice.canonical u X) ≌
+      FiberedCategoryOver.pushforward u Y (ProjectionChoice.canonical u Y) :=
+  (canonicalPseudofunctor u).mapEquivalence e
 
 end FiberedCategoryOver.Pushforward
 

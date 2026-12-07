@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -64,14 +58,14 @@ noncomputable def moduleComplexIso
 @[simp]
 theorem moduleComplexIso_hom_f
     (K L : CochainComplex (ModuleCat R) ℤ) (n : ℤ) :
-    (moduleComplexIso K L).hom.f n = (degreeIso R K L n).hom := sorry
+    (moduleComplexIso K L).hom.f n = (degreeIso R K L n).hom := rfl
 
 /-- The inverse degree-`n` component of `moduleComplexIso` is the inverse product
 decomposition. -/
 @[simp]
 theorem moduleComplexIso_inv_f
     (K L : CochainComplex (ModuleCat R) ℤ) (n : ℤ) :
-    (moduleComplexIso K L).inv.f n = (degreeIso R K L n).inv := sorry
+    (moduleComplexIso K L).inv.f n = (degreeIso R K L n).inv := rfl
 
 /-- The comparison intertwines ambient precomposition with source functoriality of the enriched
 Hom complex. -/
@@ -95,7 +89,8 @@ product projection. -/
 theorem moduleComplexIso_hom_f_proj
     (K L : CochainComplex (ModuleCat R) ℤ) (n p : ℤ) :
     (moduleComplexIso K L).hom.f n ≫ proj R K L n p =
-      Pi.π (family K L n) p := sorry
+      Pi.π (family K L n) p := by
+  exact degreeIso_hom_proj R K L n p
 
 /-- At a fixed source, the ambient and module-valued internal-Hom functors are naturally
 isomorphic. -/
@@ -113,7 +108,10 @@ theorem moduleComplexNatIsoApp_naturality
     {K K' : (CochainComplex (ModuleCat R) ℤ)ᵒᵖ} (f : K ⟶ K') :
     MonoidalClosed.internalHom.map f ≫ (moduleComplexNatIsoApp (R := R) K').hom =
       (moduleComplexNatIsoApp (R := R) K).hom ≫
-        (CochainComplex.HomComplex.curried (C := ModuleCat R) R).map f := sorry
+        (CochainComplex.HomComplex.curried (C := ModuleCat R) R).map f := by
+  apply NatTrans.ext
+  funext L
+  exact moduleComplexIso_natural_source f.unop
 
 /-- The closed internal Hom and the module-valued enriched Hom agree as bifunctors. -/
 @[stacks 0GWQ "closed and enriched Hom-complex bifunctor comparison"]
@@ -130,6 +128,6 @@ theorem moduleComplexNatIso_app_app
     (K : (CochainComplex (ModuleCat R) ℤ)ᵒᵖ)
     (L : CochainComplex (ModuleCat R) ℤ) :
     ((moduleComplexNatIso (R := R)).app K).app L =
-      moduleComplexIso K.unop L := sorry
+      moduleComplexIso K.unop L := rfl
 
 end CategoryTheory.CochainComplex.InternalHom

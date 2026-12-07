@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Proper.Mapping
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import Mathlib.CategoryTheory.Sites.Continuous
@@ -40,11 +36,13 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
 
+set_option backward.isDefEq.respectTransparency false
+
 variable {X' X Y : Scheme.{u}} (j : X' ⟶ X) (f : X ⟶ Y) [IsOpenImmersion j]
 
 /-- The morphism of small étale sites `X'_V ⟶ X_V` induced by an open immersion
 of the source over `Y`. -/
-def openImmersionPullback :
+@[expose] def openImmersionPullback :
     smallEtalePullback (j ≫ f) ⋙ etaleRestriction j ⟶ smallEtalePullback f :=
   MorphismProperty.Over.pullbackMapHomPullback (P := @Etale)
     (Q := (⊤ : MorphismProperty Scheme)) j inferInstance trivial f
@@ -52,8 +50,10 @@ def openImmersionPullback :
 /-- The scheme morphism underlying `openImmersionPullback` at `V` is an open
 immersion `X'_V ⟶ X_V`. -/
 theorem isOpenImmersion_openImmersionPullback_app (V : Y.Etale) :
-    IsOpenImmersion ((openImmersionPullback j f).app V).left :=
-  sorry
+    IsOpenImmersion ((openImmersionPullback j f).app V).left := by
+  exact MorphismProperty.pullbackMap (P := @IsOpenImmersion)
+    (inferInstance : IsOpenImmersion (𝟙 V.left))
+    (inferInstance : IsOpenImmersion j) (by simp) rfl
 
 /-- Precomposition with `openImmersionPullback` is continuous for the small
 étale topologies. -/
@@ -65,7 +65,7 @@ instance openImmersionPullback_isContinuous :
 
 /-- Restriction of ordinary small-étale pushforward along an open immersion of
 the source: the bottom arrow `f_* F ⟶ f'_*(F|_{X'})`. -/
-def etaleAbelianPushforwardRestrict :
+@[expose] def etaleAbelianPushforwardRestrict :
     (smallEtalePullback f).sheafPushforwardContinuous AddCommGrpCat.{u}
         Y.smallEtaleTopology X.smallEtaleTopology ⟶
       etaleRestrictionSheaf j AddCommGrpCat.{u} ⋙
@@ -109,8 +109,22 @@ private theorem isClosedImmersion_support_openImmersion
       ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
     IsClosedImmersion
       ((compactSupportSectionStructure j f F V σ).ι ≫
-        ((openImmersionPullback j f).app V).left) :=
-  sorry
+        ((openImmersionPullback j f).app V).left) := by
+  let T := compactSupportSectionStructure j f F V σ
+  let φ := ((openImmersionPullback j f).app V).left
+  letI : IsOpenImmersion φ := isOpenImmersion_openImmersionPullback_app j f V
+  letI : IsClosedImmersion T.ι :=
+    inferInstanceAs (IsClosedImmersion T.ideal.subschemeι)
+  letI : IsProper (T.ι ≫ pullback.fst V.hom (j ≫ f)) := σ.property
+  have he : (T.ι ≫ φ) ≫ pullback.fst V.hom f =
+      T.ι ≫ pullback.fst V.hom (j ≫ f) := by
+    simp [φ, openImmersionPullback]
+  letI : IsProper ((T.ι ≫ φ) ≫ pullback.fst V.hom f) := by
+    rw [he]
+    infer_instance
+  letI : IsProper (T.ι ≫ φ) := IsProper.of_comp _ (pullback.fst V.hom f)
+  exact IsClosedImmersion.of_isPreimmersion (T.ι ≫ φ)
+    (T.ι ≫ φ).isClosedMap.isClosed_range
 
 /-- The reduced support of a compactly supported section is a closed
 immersion into `X'_V`. -/
@@ -132,8 +146,10 @@ private theorem compactSupportSections_mem_supportedIn
           ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V).subtype σ) ∈
       abelianSheafSectionsSupportedIn F
         ((etaleRestriction j).obj ((smallEtalePullback (j ≫ f)).obj V))
-        (Set.range (compactSupportSectionStructure j f F V σ).ι) :=
-  sorry
+        (Set.range (compactSupportSectionStructure j f F V σ).ι) := by
+  apply (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mpr
+  rw [ClosedSubschemeStructure.range_ι]
+  exact Set.Subset.rfl
 
 /-- The unique extension of a compactly supported section from `X'_V` to a
 section of `F` on `X_V`. -/
@@ -151,18 +167,82 @@ private def extendCompactSupportSection
             ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V).subtype σ,
         compactSupportSections_mem_supportedIn j f F V σ⟩).val
 
+/-- The actual extension restricts to the given section on the open chart. -/
+private theorem extendCompactSupportSection_restrict
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ : compactSupportSections (j ≫ f)
+      ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
+    F.obj.map ((openImmersionPullback j f).app V).op
+      (extendCompactSupportSection j f F V σ) = σ.val := by
+  letI := isClosedImmersion_compactSupportSectionStructure_ι j f F V σ
+  letI := isOpenImmersion_openImmersionPullback_app j f V
+  apply extendSupportedAlongOpen_restrict
+  ext x
+  constructor
+  · rintro ⟨z, hz⟩
+    exact ⟨z, ((openImmersionPullback j f).app V).left.isOpenEmbedding.injective hz⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨z, rfl⟩
+
+/-- The actual extension is supported in the image of its original support. -/
+private theorem extendCompactSupportSection_mem_image
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ : compactSupportSections (j ≫ f)
+      ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
+    extendCompactSupportSection j f F V σ ∈
+      abelianSheafSectionsSupportedIn F ((smallEtalePullback f).obj V)
+        (Set.range ((openImmersionPullback j f).app V).left) := by
+  have hp := (@extendSupportedAlongOpen _ F _ _
+      ((openImmersionPullback j f).app V) _
+      (compactSupportSectionStructure j f F V σ).ι
+      (isClosedImmersion_compactSupportSectionStructure_ι j f F V σ)
+      (isClosedImmersion_support_openImmersion j f F V σ)
+      ⟨σ.val, compactSupportSections_mem_supportedIn j f F V σ⟩).property
+  apply (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mpr
+  intro x hx
+  obtain ⟨z, rfl⟩ := (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mp hp hx
+  exact ⟨(compactSupportSectionStructure j f F V σ).ι z, rfl⟩
+
 /-- The extended section on `X_V` has support proper over `V`. -/
 private theorem hasProperSupport_extendSupportedAlongOpen
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
     (σ : compactSupportSections (j ≫ f)
       ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
-    HasProperSupport f F V (extendCompactSupportSection j f F V σ) :=
-  sorry
+    HasProperSupport f F V (extendCompactSupportSection j f F V σ) := by
+  let Z := abelianSheafSectionSupport
+    ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F)
+    ((smallEtalePullback (j ≫ f)).obj V) σ.val
+  let φ := ((openImmersionPullback j f).app V).left
+  letI : ClosedSubset.IsProperOver (pullback.fst V.hom (j ≫ f)) Z := σ.property
+  have he : φ ≫ pullback.fst V.hom f = pullback.fst V.hom (j ≫ f) := by
+    simp [φ, openImmersionPullback]
+  letI := ClosedSubset.IsProperOver.image_of_isSeparated
+    (pullback.fst V.hom (j ≫ f)) (pullback.fst V.hom f) φ he Z
+  apply ClosedSubset.IsProperOver.mono (Z :=
+    ⟨φ '' (Z : Set ((smallEtalePullback (j ≫ f)).obj V).left),
+      ClosedSubset.image_isClosed_of_isSeparated _ _ φ he Z⟩)
+  have hs := (@extendSupportedAlongOpen _ F _ _
+      ((openImmersionPullback j f).app V) _
+      (compactSupportSectionStructure j f F V σ).ι
+      (isClosedImmersion_compactSupportSectionStructure_ι j f F V σ)
+      (isClosedImmersion_support_openImmersion j f F V σ)
+      ⟨σ.val, compactSupportSections_mem_supportedIn j f F V σ⟩).property
+  intro x hx
+  obtain ⟨z, rfl⟩ := (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mp hs hx
+  refine ⟨(compactSupportSectionStructure j f F V σ).ι z, ?_, rfl⟩
+  exact (ClosedSubschemeStructure.range_ι
+    (compactSupportSectionStructure j f F V σ)).le ⟨z, rfl⟩
 
 /-- Extension of the zero compactly supported section is zero. -/
 private theorem compactSupportSectionsOpenImmersion_map_zero
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale) :
-    extendCompactSupportSection j f F V 0 = 0 := sorry
+    extendCompactSupportSection j f F V 0 = 0 := by
+  letI := isOpenImmersion_openImmersionPullback_app j f V
+  apply supportedSection_ext_of_isOpenImmersion F ((openImmersionPullback j f).app V)
+    _ _ (extendCompactSupportSection_mem_image j f F V 0)
+    (abelianSheafSectionsSupportedIn F _ _).zero_mem
+  rw [extendCompactSupportSection_restrict]
+  exact (map_zero (F.obj.map ((openImmersionPullback j f).app V).op).hom).symm
 
 /-- Extension of compactly supported sections preserves addition. -/
 private theorem compactSupportSectionsOpenImmersion_map_add
@@ -170,8 +250,16 @@ private theorem compactSupportSectionsOpenImmersion_map_add
     (σ τ : compactSupportSections (j ≫ f)
       ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
     extendCompactSupportSection j f F V (σ + τ) =
-      extendCompactSupportSection j f F V σ + extendCompactSupportSection j f F V τ :=
-  sorry
+      extendCompactSupportSection j f F V σ + extendCompactSupportSection j f F V τ := by
+  letI := isOpenImmersion_openImmersionPullback_app j f V
+  apply supportedSection_ext_of_isOpenImmersion F ((openImmersionPullback j f).app V)
+    _ _ (extendCompactSupportSection_mem_image j f F V (σ + τ))
+    ((abelianSheafSectionsSupportedIn F _ _).add_mem
+      (extendCompactSupportSection_mem_image j f F V σ)
+      (extendCompactSupportSection_mem_image j f F V τ))
+  rw [_root_.map_add, extendCompactSupportSection_restrict,
+    extendCompactSupportSection_restrict, extendCompactSupportSection_restrict]
+  rfl
 
 /-- Sectionwise covariance map: extend a compactly supported section of
 `F|_{X'}` on `X'_V` uniquely to a compactly supported section of `F` on
@@ -201,8 +289,31 @@ theorem compactSupportSectionsOpenImmersion_restrict
         ((compactSupportSections f F V).subtype
           (compactSupportSectionsOpenImmersion j f F V σ)) =
       (compactSupportSections (j ≫ f)
-          ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V).subtype σ :=
-  sorry
+          ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V).subtype σ := by
+  exact extendCompactSupportSection_restrict j f F V σ
+
+/-- Extension by zero has precisely the image of the original support. -/
+theorem compactSupportSectionsOpenImmersion_support
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (V : Y.Etale)
+    (σ : compactSupportSections (j ≫ f)
+      ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) V) :
+    (abelianSheafSectionSupport F ((smallEtalePullback f).obj V)
+      (compactSupportSectionsOpenImmersion j f F V σ).val :
+      Set ((smallEtalePullback f).obj V).left) =
+    ((openImmersionPullback j f).app V).left ''
+      (abelianSheafSectionSupport ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F)
+        ((smallEtalePullback (j ≫ f)).obj V) σ.val :
+        Set ((smallEtalePullback (j ≫ f)).obj V).left) := by
+  have hr := abelianSheafSectionSupport_restrict_eq F
+    ((openImmersionPullback j f).app V) (extendCompactSupportSection j f F V σ)
+  rw [extendCompactSupportSection_restrict] at hr
+  apply Set.Subset.antisymm
+  · intro x hx
+    obtain ⟨y, rfl⟩ := (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mp
+      (extendCompactSupportSection_mem_image j f F V σ) hx
+    exact ⟨y, hr.ge hx, rfl⟩
+  · rintro x ⟨y, hy, rfl⟩
+    exact hr.le hy
 
 /-- Extension of compactly supported sections commutes with étale restriction. -/
 theorem compactSupportSectionsOpenImmersion_naturality
@@ -272,8 +383,12 @@ theorem etaleLowerShriekOpenImmersion_ι
         (etaleLowerShriekι f).app F ≫
           (etaleAbelianPushforwardRestrict j f).app F =
       (etaleLowerShriekι (j ≫ f)).app
-        ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) :=
-  sorry
+        ((etaleRestrictionSheaf j AddCommGrpCat.{u}).obj F) := by
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext V
+  apply ConcreteCategory.hom_ext
+  exact compactSupportSectionsOpenImmersion_restrict j f F V.unop
 
 /-- Restriction along a composite open immersion is the composite of the
 site-level restriction functors. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.K0.Module
@@ -45,7 +39,7 @@ theorem tensorObject_def
         (SheafOfModules.RingedSite.moduleCategoryHasMapBifunctor X.toRingedSpace.sheaf)
         ((DerivedCategory.singleFunctor (RingedSpace.Modules X.toRingedSpace) (0 : ℤ)).obj F.obj)
         (SheafOfModules.RingedSite.moduleCategoryHasDerivedTensor
-          X.toRingedSpace.sheaf).right).obj K.obj := sorry
+          X.toRingedSpace.sheaf).right).obj K.obj := rfl
 
 /-- The direct sum of the even cohomology sheaves of the derived tensor of a perfect complex
 with a coherent module is coherent. -/
@@ -78,7 +72,7 @@ theorem evenTensorCohomology_obj
     (F : (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf).FullSubcategory) :
     (evenTensorCohomology X K F).obj =
       ∐ fun i : ℤ ↦ RingedSpace.ModuleDerived.cohomologySheaf
-        (tensorObject X K F) (2 * i) := sorry
+        (tensorObject X K F) (2 * i) := rfl
 
 /-- The coherent direct sum of the odd tensor-cohomology sheaves. -/
 noncomputable def oddTensorCohomology
@@ -95,7 +89,7 @@ theorem oddTensorCohomology_obj
     (F : (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf).FullSubcategory) :
     (oddTensorCohomology X K F).obj =
       ∐ fun i : ℤ ↦ RingedSpace.ModuleDerived.cohomologySheaf
-        (tensorObject X K F) (2 * i + 1) := sorry
+        (tensorObject X K F) (2 * i + 1) := rfl
 
 /-- The Euler class of the derived tensor of a perfect complex with a coherent module. -/
 noncomputable def value
@@ -118,7 +112,7 @@ theorem value_def
           (evenTensorCohomology X K F) -
         ObjectProperty.GrothendieckGroup.of
           (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf)
-          (oddTensorCohomology X K F) := sorry
+          (oddTensorCohomology X K F) := rfl
 
 /-- For a fixed perfect complex, tensor Euler classes kill coherent Grothendieck relations. -/
 theorem relations_le_ker_actOf
@@ -137,7 +131,9 @@ theorem actOf_of
     (K : RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace))
     (F : (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf).FullSubcategory) :
     actOf X K (ObjectProperty.GrothendieckGroup.of
-      (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf) F) = value X K F := sorry
+      (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf) F) = value X K F := by
+  change FreeAbelianGroup.lift (value X K) (FreeAbelianGroup.of F) = value X K F
+  exact FreeAbelianGroup.lift_apply_of (value X K) F
 
 /-- Perfect-complex classes defining `actOf` kill the triangulated Grothendieck relations. -/
 theorem relations_le_ker_act :
@@ -157,7 +153,10 @@ theorem act_of
     (F : (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf).FullSubcategory) :
     act X (TriangulatedK0.of K)
         (ObjectProperty.GrothendieckGroup.of
-          (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf) F) = value X K F := sorry
+          (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf) F) = value X K F := by
+  change actOf X K (ObjectProperty.GrothendieckGroup.of
+      (SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf) F) = value X K F
+  exact actOf_of X K F
 
 /-- On a Noetherian scheme, the explicit locally Noetherian action agrees with the existing
 scalar action. -/

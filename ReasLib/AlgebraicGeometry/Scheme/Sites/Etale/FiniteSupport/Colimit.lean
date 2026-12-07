@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteSupport
@@ -130,7 +124,15 @@ theorem restrict_mem {V : Y.Etale} {A B : Index f V} (h : A ≤ B)
     F.1.map (ambientHom f h).op s.val ∈
       sectionsSupportedIn F (baseChangeToSource f V) B.subset B.ambient
         B.subset_le_ambient B.isClosed_in_ambient := by
-  sorry
+  apply (mem_sections_iff f F B _).2
+  rintro _ ⟨x, hx, rfl⟩
+  have hs := (mem_sections_iff f F A s.val).mp s.property
+    ⟨_, abelianSheafSectionSupport_restrict_subset F (ambientHom f h) s.val hx, rfl⟩
+  have heq : A.ambient.ι ((ambientHom f h).left x) = B.ambient.ι x :=
+    congrArg (fun k : B.ambient.toScheme ⟶ baseChangeScheme f V ↦ k x)
+      (Scheme.homOfLE_ι (baseChangeScheme f V) (U := B.ambient) (V := A.ambient) h.2)
+  rw [heq] at hs
+  exact h.1 hs
 
 /-- The supported-section map is the sheaf restriction along the ambient inclusion. -/
 def sectionsMap {V : Y.Etale} {A B : Index f V} (h : A ≤ B) :
@@ -147,15 +149,39 @@ theorem sectionsMap_apply {V : Y.Etale} {A B : Index f V} (h : A ≤ B)
     (s : sections f F A) :
     (sectionsMap f F h s).val = F.1.map (ambientHom f h).op s.val := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction along the identity inequality is the identity. -/
 theorem sectionsMap_id {V : Y.Etale} (A : Index f V) :
     sectionsMap f F (le_refl A) = 𝟙 (sections f F A) := by
-  sorry
+  ext s
+  apply Subtype.ext
+  change F.1.map (ambientHom f (le_refl A)).op s.val = s.val
+  have h : ambientHom f (le_refl A) = 𝟙 _ := by
+    apply MorphismProperty.Over.Hom.ext
+    change (baseChangeScheme f V).homOfLE (show A.ambient ≤ A.ambient from le_rfl) =
+      𝟙 A.ambient.toScheme
+    simp
+  rw [h, op_id, F.1.map_id]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Successive restrictions agree with restriction along the composite inequality. -/
 theorem sectionsMap_comp {V : Y.Etale} {A B C : Index f V} (h : A ≤ B) (k : B ≤ C) :
     sectionsMap f F (h.trans k) = sectionsMap f F h ≫ sectionsMap f F k := by
-  sorry
+  ext s
+  apply Subtype.ext
+  change F.1.map (ambientHom f (h.trans k)).op s.val =
+    F.1.map (ambientHom f k).op (F.1.map (ambientHom f h).op s.val)
+  have hc : ambientHom f (h.trans k) = ambientHom f k ≫ ambientHom f h := by
+    apply MorphismProperty.Over.Hom.ext
+    have hh : B.ambient ≤ A.ambient := h.2
+    have hk : C.ambient ≤ B.ambient := k.2
+    change (baseChangeScheme f V).homOfLE (show C.ambient ≤ A.ambient from
+      hk.trans hh) =
+        (baseChangeScheme f V).homOfLE hk ≫ (baseChangeScheme f V).homOfLE hh
+    simp
+  rw [hc, op_comp, F.1.map_comp]
+  rfl
 
 /-- Restriction between ambient presentations of the same support is bijective. -/
 theorem sectionsMap_bijective {V : Y.Etale} {A B : Index f V} (h : A ≤ B)
@@ -199,17 +225,40 @@ def generator {V : Y.Etale} (A : Index f V) (s : sections f F A) : group f F V :
 /-- The zero supported section represents zero in the quotient. -/
 theorem generator_zero {V : Y.Etale} (A : Index f V) :
     generator f F A 0 = 0 := by
-  sorry
+  have h : FreeAbelianGroup.of ⟨A, (0 : sections f F A) + 0⟩ -
+      FreeAbelianGroup.of ⟨A, (0 : sections f F A)⟩ -
+      FreeAbelianGroup.of ⟨A, (0 : sections f F A)⟩ ∈ relations f F V :=
+    AddSubgroup.subset_closure (Or.inl ⟨A, 0, 0, rfl⟩)
+  have heq := (QuotientAddGroup.eq_zero_iff _).mpr h
+  change QuotientAddGroup.mk' (relations f F V) _ = 0 at heq
+  simp only [zero_add] at heq
+  rw [map_sub, map_sub] at heq
+  change generator f F A 0 - generator f F A 0 - generator f F A 0 = 0 at heq
+  simpa only [sub_self, zero_sub, neg_eq_zero] using heq
 
 /-- Adding supported sections adds their quotient generators. -/
 theorem generator_add {V : Y.Etale} (A : Index f V) (s t : sections f F A) :
     generator f F A (s + t) = generator f F A s + generator f F A t := by
-  sorry
+  have h : FreeAbelianGroup.of ⟨A, s + t⟩ -
+      FreeAbelianGroup.of ⟨A, s⟩ - FreeAbelianGroup.of ⟨A, t⟩ ∈ relations f F V :=
+    AddSubgroup.subset_closure (Or.inl ⟨A, s, t, rfl⟩)
+  have heq := (QuotientAddGroup.eq_zero_iff _).mpr h
+  change QuotientAddGroup.mk' (relations f F V) _ = 0 at heq
+  rw [map_sub, map_sub] at heq
+  change generator f F A (s + t) - generator f F A s - generator f F A t = 0 at heq
+  simpa only [sub_sub, sub_eq_zero] using heq
 
 /-- A supported section and its image under support enlargement have the same class. -/
 theorem generator_enlargement {V : Y.Etale} {A B : Index f V} (h : A ≤ B)
     (s : sections f F A) : generator f F B (sectionsMap f F h s) = generator f F A s := by
-  sorry
+  have hm : FreeAbelianGroup.of ⟨A, s⟩ -
+      FreeAbelianGroup.of ⟨B, sectionsMap f F h s⟩ ∈ relations f F V :=
+    AddSubgroup.subset_closure (Or.inr ⟨A, B, h, s, rfl⟩)
+  have heq := (QuotientAddGroup.eq_zero_iff _).mpr hm
+  change QuotientAddGroup.mk' (relations f F V) _ = 0 at heq
+  rw [map_sub] at heq
+  change generator f F A s - generator f F B (sectionsMap f F h s) = 0 at heq
+  exact (sub_eq_zero.mp heq).symm
 
 /-- The inclusion of each supported-section group in the quotient is additive. -/
 def inclusion {V : Y.Etale} (A : Index f V) : sections f F A ⟶ group f F V :=
@@ -232,29 +281,63 @@ def freeToColimit (V : Y.Etale) :
     FreeAbelianGroup (Generators f F V) →+ ↥(colimit (diagram f F V)) :=
   FreeAbelianGroup.lift (fun p => colimit.ι (diagram f F V) p.1 p.2)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Addition and support-enlargement relations vanish under the colimit map. -/
 theorem relations_le_ker (V : Y.Etale) :
     relations f F V ≤ (freeToColimit f F V).ker := by
-  sorry
+  apply (AddSubgroup.closure_le _).mpr
+  rintro x (⟨A, s, t, rfl⟩ | ⟨A, B, h, s, rfl⟩)
+  · change freeToColimit f F V _ = 0
+    simp [freeToColimit]
+  · change freeToColimit f F V _ = 0
+    rw [map_sub, sub_eq_zero]
+    simp only [freeToColimit, FreeAbelianGroup.lift_apply_of]
+    exact (ConcreteCategory.congr_hom
+      (colimit.w (diagram f F V) (homOfLE h)) s).symm
 
 /-- The canonical map from the finite-support quotient to the supported-section colimit. -/
 def toColimit (V : Y.Etale) : group f F V ⟶ colimit (diagram f F V) :=
   AddCommGrpCat.ofHom (QuotientAddGroup.lift (relations f F V)
     (freeToColimit f F V) (relations_le_ker f F V))
 
+/-- The quotient comparison computes on each supported-section generator. -/
+@[simp]
+theorem toColimit_generator {V : Y.Etale} (A : Index f V) (s : sections f F A) :
+    toColimit f F V (generator f F A s) = colimit.ι (diagram f F V) A s := by
+  change freeToColimit f F V (FreeAbelianGroup.of ⟨A, s⟩) = _
+  exact FreeAbelianGroup.lift_apply_of _ _
+
 /-- Colimit descent of the quotient cocone gives the reverse comparison map. -/
 def fromColimit (V : Y.Etale) : colimit (diagram f F V) ⟶ group f F V :=
   colimit.desc (diagram f F V) (cocone f F V)
 
+/-- Descent to the quotient computes on every colimit coprojection. -/
+@[reassoc (attr := simp)]
+theorem ι_fromColimit {V : Y.Etale} (A : Index f V) :
+    colimit.ι (diagram f F V) A ≫ fromColimit f F V = inclusion f F A :=
+  colimit.ι_desc (cocone f F V) A
+
 /-- The comparison followed by its reverse is the identity on the quotient. -/
 theorem iso_hom_inv_id (V : Y.Etale) :
     toColimit f F V ≫ fromColimit f F V = 𝟙 (group f F V) := by
-  sorry
+  apply AddCommGrpCat.hom_ext
+  apply QuotientAddGroup.addMonoidHom_ext
+  apply FreeAbelianGroup.lift_ext
+  rintro ⟨A, s⟩
+  change fromColimit f F V (toColimit f F V (generator f F A s)) =
+    generator f F A s
+  rw [toColimit_generator]
+  exact ConcreteCategory.congr_hom (ι_fromColimit f F A) s
 
 /-- The reverse comparison followed by the comparison is the identity on the colimit. -/
 theorem iso_inv_hom_id (V : Y.Etale) :
     fromColimit f F V ≫ toColimit f F V = 𝟙 (colimit (diagram f F V)) := by
-  sorry
+  apply colimit.hom_ext
+  intro A
+  rw [← Category.assoc, ι_fromColimit]
+  apply ConcreteCategory.hom_ext
+  intro s
+  exact toColimit_generator f F A s
 
 /-- The finite-support quotient is canonically isomorphic to the colimit of
 its supported-section groups. -/
@@ -266,8 +349,8 @@ def groupIsoColimit (V : Y.Etale) : group f F V ≅ colimit (diagram f F V) wher
 
 /-- The canonical isomorphism sends each quotient generator to its colimit coprojection. -/
 theorem groupIsoColimit_hom_generator {V : Y.Etale} (A : Index f V) (s : sections f F A) :
-    (groupIsoColimit f F V).hom (generator f F A s) = colimit.ι (diagram f F V) A s := by
-  sorry
+    (groupIsoColimit f F V).hom (generator f F A s) = colimit.ι (diagram f F V) A s :=
+  toColimit_generator f F A s
 
 /-- A geometric finite-support term defines a generator of the quotient. -/
 def ofTerm {V : Y.Etale} (t : FiniteSupportTerm f F V) : group f F V :=

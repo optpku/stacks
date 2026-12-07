@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CategoryOver.Slice.Extend
@@ -34,13 +28,24 @@ open scoped CategoryTheory.Bicategory
 variable {B : Type uB} {C : Type uC}
 variable [Category.{vB} B] [Category.{vC} C]
 
+private theorem basedFunctor_ext
+    {D E : BasedCategory.{vB, uB} C} {F H : D ⥤ᵇ E}
+    (h : F.toFunctor = H.toFunctor) : F = H := by
+  cases F
+  cases H
+  cases h
+  rfl
+
 namespace map
 
 /-- The postcomposed ambient morphism commutes with the canonical structural
 maps to the fibred category associated to `G`. -/
 theorem comm (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B} (F : X ⟶ Y) :
-    FiberedCategoryOver.comp.map G F ≫ hom G Y = hom G X := sorry
+    FiberedCategoryOver.comp.map G F ≫ hom G Y = hom G X := by
+  apply ObjectProperty.FullSubcategory.ext
+  apply basedFunctor_ext
+  exact FiberedCategoryOver.comm F
 
 end map
 
@@ -57,7 +62,7 @@ namespace map
 @[simp]
 theorem hom (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B} (F : X ⟶ Y) :
-    StrictSlice.Hom.hom (map G F) = FiberedCategoryOver.comp.map G F := sorry
+    StrictSlice.Hom.hom (map G F) = FiberedCategoryOver.comp.map G F := rfl
 
 /-- The total functor underlying extension on a `1`-morphism is the original
 total functor. -/
@@ -65,12 +70,28 @@ total functor. -/
 theorem toFunctor (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B} (F : X ⟶ Y) :
     FiberedCategoryOver.toFunctor (StrictSlice.Hom.hom (map G F)) =
-      FiberedCategoryOver.toFunctor F := sorry
+      FiberedCategoryOver.toFunctor F := rfl
 
 end map
 
+private theorem toNatTrans_eqToHom {X Y : FiberedCategoryOver C}
+    {F H : X ⟶ Y} (h : F = H) :
+    FiberedCategoryOver.toNatTrans (eqToHom h) =
+      eqToHom (congrArg FiberedCategoryOver.toFunctor h) := by
+  cases h
+  rfl
+
+private theorem sliceHom₂_eqToHom
+    {D : Type*} [Bicategory D] [Bicategory.Strict D] {V : D}
+    {S T : StrictSlice V} {F H : S ⟶ T} (h : F = H) :
+    StrictSlice.Hom₂.hom (eqToHom h) =
+      eqToHom (congrArg StrictSlice.Hom.hom h) := by
+  cases h
+  rfl
+
 namespace map₂
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The postcomposed ambient `2`-morphism is compatible with the strict-slice
 triangles determined by `map`. -/
 theorem comm (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
@@ -78,7 +99,23 @@ theorem comm (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {F H : X ⟶ Y} (eta : F ⟶ H) :
     FiberedCategoryOver.comp.map₂ G eta ▷ hom G Y ≫
         eqToHom (StrictSlice.Hom.comm (map G H)) =
-      eqToHom (StrictSlice.Hom.comm (map G F)) := sorry
+      eqToHom (StrictSlice.Hom.comm (map G F)) := by
+  apply ObjectProperty.hom_ext
+  apply BasedNatTrans.ext
+  change Functor.whiskerRight (FiberedCategoryOver.toNatTrans eta) Y.p ≫
+      FiberedCategoryOver.toNatTrans (eqToHom (StrictSlice.Hom.comm (map G H))) =
+    FiberedCategoryOver.toNatTrans (eqToHom (StrictSlice.Hom.comm (map G F)))
+  rw [toNatTrans_eqToHom, toNatTrans_eqToHom]
+  apply NatTrans.ext
+  funext x
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, eqToHom_app]
+  change Y.p.map ((FiberedCategoryOver.toNatTrans eta).app x) ≫
+      eqToHom ((FiberedCategoryOver.toBasedFunctor H).w_obj x) =
+    eqToHom ((FiberedCategoryOver.toBasedFunctor F).w_obj x)
+  apply (cancel_epi (eqToHom ((FiberedCategoryOver.toBasedFunctor F).w_obj x).symm)).1
+  simpa [Category.assoc, eqToHom_trans] using
+    (IsHomLift.fac Y.p (𝟙 (X.p.obj x))
+      ((FiberedCategoryOver.toNatTrans eta).app x)).symm
 
 end map₂
 
@@ -97,7 +134,7 @@ theorem hom (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B}
     {F H : X ⟶ Y} (eta : F ⟶ H) :
     StrictSlice.Hom₂.hom (map₂ G eta) =
-      FiberedCategoryOver.comp.map₂ G eta := sorry
+      FiberedCategoryOver.comp.map₂ G eta := rfl
 
 end map₂
 
@@ -112,35 +149,48 @@ theorem map₂.ext
         (StrictSlice.Hom₂.hom (map₂ G eta))).app x =
       (FiberedCategoryOver.toNatTrans
         (StrictSlice.Hom₂.hom (map₂ G theta))).app x) :
-    map₂ G eta = map₂ G theta := sorry
+    map₂ G eta = map₂ G theta := by
+  apply StrictSlice.Hom₂.ext
+  apply ObjectProperty.hom_ext
+  apply BasedNatTrans.ext
+  exact NatTrans.ext (funext h)
 
 /-- Extension along `G` sends identity morphisms to identity morphisms. -/
 @[simp]
 theorem map.id (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     (X : FiberedCategoryOver.{uB, vB, uB, vB} B) :
-    map G (𝟙 X) = 𝟙 (obj G X) := sorry
+    map G (𝟙 X) = 𝟙 (obj G X) := by
+  apply StrictSlice.Hom.ext
+  rfl
 
 /-- Extension along `G` sends composites to composites. -/
 @[simp]
 theorem map.comp (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y Z : FiberedCategoryOver.{uB, vB, uB, vB} B}
     (F : X ⟶ Y) (H : Y ⟶ Z) :
-    map G (F ≫ H) = map G F ≫ map G H := sorry
+    map G (F ≫ H) = map G F ≫ map G H := by
+  apply StrictSlice.Hom.ext
+  rfl
 
 /-- Extension along `G` sends identity `2`-morphisms to identity
 `2`-morphisms. -/
 @[simp]
 theorem map₂.id (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B} (F : X ⟶ Y) :
-    map₂ G (𝟙 F) = 𝟙 (map G F) := sorry
+    map₂ G (𝟙 F) = 𝟙 (map G F) := by
+  apply StrictSlice.Hom₂.ext
+  rfl
 
 /-- Extension along `G` preserves vertical composition of `2`-morphisms. -/
 @[simp]
 theorem map₂.comp (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B}
     {F H K : X ⟶ Y} (eta : F ⟶ H) (theta : H ⟶ K) :
-    map₂ G (eta ≫ theta) = map₂ G eta ≫ map₂ G theta := sorry
+    map₂ G (eta ≫ theta) = map₂ G eta ≫ map₂ G theta := by
+  apply StrictSlice.Hom₂.ext
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Extension along `G` preserves left whiskering with the transports
 determined by its strict composition law. -/
 theorem map₂.whiskerLeft (G : B ⥤ C)
@@ -149,8 +199,14 @@ theorem map₂.whiskerLeft (G : B ⥤ C)
     (F : X ⟶ Y) {H K : Y ⟶ Z} (eta : H ⟶ K) :
     map₂ G (F ◁ eta) =
       eqToHom (map.comp G F H) ≫ map G F ◁ map₂ G eta ≫
-        eqToHom (map.comp G F K).symm := sorry
+        eqToHom (map.comp G F K).symm := by
+  apply StrictSlice.Hom₂.ext
+  rw [StrictSlice.Hom₂.comp_hom, StrictSlice.Hom₂.comp_hom,
+    sliceHom₂_eqToHom, sliceHom₂_eqToHom]
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Extension along `G` preserves right whiskering with the transports
 determined by its strict composition law. -/
 theorem map₂.whiskerRight (G : B ⥤ C)
@@ -159,7 +215,12 @@ theorem map₂.whiskerRight (G : B ⥤ C)
     {F H : X ⟶ Y} (eta : F ⟶ H) (K : Y ⟶ Z) :
     map₂ G (eta ▷ K) =
       eqToHom (map.comp G F K) ≫ map₂ G eta ▷ map G K ≫
-        eqToHom (map.comp G H K).symm := sorry
+        eqToHom (map.comp G H K).symm := by
+  apply StrictSlice.Hom₂.ext
+  rw [StrictSlice.Hom₂.comp_hom, StrictSlice.Hom₂.comp_hom,
+    sliceHom₂_eqToHom, sliceHom₂_eqToHom]
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  rfl
 
 /-- The strict-pseudofunctor core of topology-independent extension along
 `G`. -/
@@ -191,13 +252,13 @@ namespace functor
 @[simp]
 theorem obj (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     (X : FiberedCategoryOver.{uB, vB, uB, vB} B) :
-    (functor G).obj X = Extend.obj G X := sorry
+    (functor G).obj X = Extend.obj G X := rfl
 
 /-- The extension strict pseudofunctor acts on morphisms by `Extend.map`. -/
 @[simp]
 theorem map (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B} (F : X ⟶ Y) :
-    (functor G).map F = Extend.map G F := sorry
+    (functor G).map F = Extend.map G F := rfl
 
 /-- The extension strict pseudofunctor acts on `2`-morphisms by
 `Extend.map₂`. -/
@@ -205,7 +266,7 @@ theorem map (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
 theorem map₂ (G : B ⥤ C) [Functor.IsFibered.InGroupoids G] [G.Faithful]
     {X Y : FiberedCategoryOver.{uB, vB, uB, vB} B}
     {F H : X ⟶ Y} (eta : F ⟶ H) :
-    (functor G).map₂ eta = Extend.map₂ G eta := sorry
+    (functor G).map₂ eta = Extend.map₂ G eta := rfl
 
 end functor
 

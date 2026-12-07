@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.SmallObject.TransfiniteIteration
@@ -66,7 +60,11 @@ noncomputable abbrev succIndex (i : J) : Shape (Order.succ i) :=
 /-- The predecessor index is not maximal in the bounded shape ending at its successor. -/
 @[stacks 01DM "predecessor index below the bounded top"]
 theorem not_isMax_predIndex [NoMaxOrder J] (i : J) :
-    ¬ IsMax (predIndex i) := sorry
+    ¬ IsMax (predIndex i) := by
+  intro h
+  have hlt : predIndex i < (⟨Order.succ i, le_rfl⟩ : Shape (Order.succ i)) :=
+    Order.lt_succ i
+  exact (not_le_of_gt hlt) (h hlt.le)
 
 /-- The predecessor object in the bounded iteration ending at `Order.succ i`. -/
 noncomputable abbrev pred (Φ : SuccStruct C) (i : J)
@@ -99,14 +97,16 @@ noncomputable def toSucc [NoMaxOrder J] (Φ : SuccStruct C) (i : J)
 @[simp]
 theorem map_id (Φ : SuccStruct C) {i j : J} (h : i ≤ j)
     [HasIterationOfShape (Shape j) C] :
-    map Φ h h le_rfl = 𝟙 (obj Φ h) := sorry
+    map Φ h h le_rfl = 𝟙 (obj Φ h) := by
+  exact (diagram Φ _).map_id _
 
 /-- Composition law for maps inside a bounded iteration. -/
 theorem map_comp (Φ : SuccStruct C) {i₁ i₂ i₃ j : J}
     (h₁ : i₁ ≤ j) (h₂ : i₂ ≤ j) (h₃ : i₃ ≤ j)
     (h₁₂ : i₁ ≤ i₂) (h₂₃ : i₂ ≤ i₃)
     [HasIterationOfShape (Shape j) C] :
-    map Φ h₁ h₃ (h₁₂.trans h₂₃) = map Φ h₁ h₂ h₁₂ ≫ map Φ h₂ h₃ h₂₃ := sorry
+    map Φ h₁ h₃ (h₁₂.trans h₂₃) = map Φ h₁ h₂ h₁₂ ≫ map Φ h₂ h₃ h₂₃ := by
+  exact (diagram Φ _).map_comp (homOfLE _) (homOfLE _)
 
 end CategoryTheory.SmallObject.SuccStruct.Bounded
 
@@ -128,7 +128,8 @@ noncomputable abbrev index {α β : Ordinal.{w}} (h : α ≤ β) : Shape β :=
 /-- The closed-interval index construction is monotone in its ordinal argument. -/
 @[stacks 01DM "monotonicity of bounded ordinal indices"]
 theorem index_mono {α₁ α₂ β : Ordinal.{w}} (h₁ : α₁ ≤ β) (h₂ : α₂ ≤ β)
-    (h₁₂ : α₁ ≤ α₂) : index h₁ ≤ index h₂ := sorry
+    (h₁₂ : α₁ ≤ α₂) : index h₁ ≤ index h₂ :=
+  Ordinal.ToType.mk.monotone h₁₂
 
 /-- The iteration diagram of a successor structure on the universe-preserving closed interval
 `[0, β]`. -/
@@ -168,7 +169,11 @@ noncomputable abbrev succIndex (α : Ordinal.{w}) : Shape (Order.succ α) :=
 /-- The `α`-index is not maximal in the ordinal-bounded shape ending at `α + 1`. -/
 @[stacks 01DM "ordinal predecessor index below the bounded top"]
 theorem not_isMax_predIndex (α : Ordinal.{w}) :
-    ¬ IsMax (predIndex α) := sorry
+    ¬ IsMax (predIndex α) := by
+  intro h
+  have hlt : predIndex α < index (le_rfl : Order.succ α ≤ Order.succ α) :=
+    Ordinal.ToType.mk.strictMono (Order.lt_succ α)
+  exact (not_le_of_gt hlt) (h hlt.le)
 
 /-- The `α`-stage in the ordinal-bounded iteration ending at `α + 1`. -/
 noncomputable abbrev pred (Φ : SuccStruct C) (α : Ordinal.{w})
@@ -200,13 +205,15 @@ noncomputable def toSucc (Φ : SuccStruct C) (α : Ordinal.{w})
 @[simp]
 theorem map_id (Φ : SuccStruct C) {α β : Ordinal.{w}} (h : α ≤ β)
     [HasIterationOfShape (Shape β) C] :
-    map Φ h h le_rfl = 𝟙 (obj Φ h) := sorry
+    map Φ h h le_rfl = 𝟙 (obj Φ h) := by
+  exact (diagram Φ _).map_id _
 
 /-- Composition law for maps inside an ordinal-bounded iteration. -/
 theorem map_comp (Φ : SuccStruct C) {α₁ α₂ α₃ β : Ordinal.{w}}
     (h₁ : α₁ ≤ β) (h₂ : α₂ ≤ β) (h₃ : α₃ ≤ β)
     (h₁₂ : α₁ ≤ α₂) (h₂₃ : α₂ ≤ α₃)
     [HasIterationOfShape (Shape β) C] :
-    map Φ h₁ h₃ (h₁₂.trans h₂₃) = map Φ h₁ h₂ h₁₂ ≫ map Φ h₂ h₃ h₂₃ := sorry
+    map Φ h₁ h₃ (h₁₂.trans h₂₃) = map Φ h₁ h₂ h₁₂ ≫ map Φ h₂ h₃ h₂₃ := by
+  exact (diagram Φ _).map_comp (homOfLE _) (homOfLE _)
 
 end CategoryTheory.SmallObject.SuccStruct.OrdinalBounded

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
@@ -22,6 +16,7 @@ public import ReasLib.CategoryTheory.ObjectProperty.Orthogonal.Localization
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicStack CategoryTheory
 open CategoryTheory.Functor CategoryTheory.ObjectProperty AlgebraicGeometry.GroupoidsOver
 open DerivedCategory DerivedCategory.TStructure
+open ComplexShape
 open CategoryTheory.Limits CategoryTheory.Localization CategoryTheory.MorphismProperty
 open MorphismProperty.LeftFraction.Localization ObjectProperty.FullSubcategory
 open scoped Bicategory
@@ -61,13 +56,26 @@ instance derivedParasiticPlus_trW.instHasLeftCalculusOfFractions
 /-- The colocalization counit `Lg_! g^* E ⟶ E` lies in the parasitic Verdier
 system. -/
 private theorem colocalizeCounit_mem_trW (Z : GroupoidsOver S) [AlgebraicStack Z]
+    [h : (flatFppfModuleInverseImage Z).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology Z) AddCommGrpCat.{u}]
+    [(flatFppfTopology Z).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Z)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf Z)) (up ℤ)))
     (E : DerivedLQCohFbc Z) :
-    (derivedParasitic Z).trW ((DerivedLQCohFbc.colocalizeCounit Z).app E) := sorry
+    (derivedParasitic Z).trW ((DerivedLQCohFbc.colocalizeCounit Z hL).app E) := sorry
 
 /-- `Lg_! g^* E` computes the left derived functor of `q ∘ f^*`. -/
-instance DerivedQCoh.pullbackToQCoh.computesAt_colocalize (f : X ⟶ Y) (E : DerivedLQCohFbc Y) :
+instance DerivedQCoh.pullbackToQCoh.computesAt_colocalize
+    [h : (flatFppfModuleInverseImage Y).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology Y) AddCommGrpCat.{u}]
+    [(flatFppfTopology Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ)))
+    (f : X ⟶ Y) (E : DerivedLQCohFbc Y) :
     LeftDerived.ComputesAt (DerivedQCoh.pullbackToQCoh f) (derivedParasitic Y).trW
-      ((DerivedLQCohFbc.colocalize Y).obj E) := sorry
+      ((DerivedLQCohFbc.colocalize Y hL).obj E) := sorry
 
 /-- Plus parasitic morphisms remain parasitic after inclusion into unbounded
 `D_{LQCoh^{fbc}}`. -/
@@ -100,6 +108,13 @@ namespace AlgebraicGeometry.AlgebraicStack.DerivedQCoh
 
 variable {S : Scheme.{u}}
 variable {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
+variable [h : (flatFppfModuleInverseImage Y).IsRightAdjoint]
+variable
+    [HasSheafify (flatFppfTopology Y) AddCommGrpCat.{u}]
+    [(flatFppfTopology Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+  (HomotopyCategory.quasiIso
+    (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ)))
 variable (f : X ⟶ Y)
 variable [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
 
@@ -114,19 +129,23 @@ private abbrev plusRepresentative (B : DerivedQCoh.Plus X) : DerivedLQCohFbc.Plu
 
 /-- The colocalized computing object `E' = Lg_! g^* E` of the representative of
 `A`. -/
-private abbrev colocalizedRepresentative (A : DerivedQCoh Y) : DerivedLQCohFbc Y :=
-  (DerivedLQCohFbc.colocalize Y).obj (representative A)
+private abbrev colocalizedRepresentative (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) : DerivedLQCohFbc Y :=
+  (DerivedLQCohFbc.colocalize Y hL).obj (representative A)
 
 /-- Comparison `Lf^*_QCoh A ≅ q_X(f^* E')` from the colocalization coreplacement. -/
-private def pullbackObjIso (A : DerivedQCoh Y) :
+private def pullbackObjIso (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) :
     (pullback f).obj A ≅
-      (pullbackToQCoh f).obj (colocalizedRepresentative A) :=
+      (pullbackToQCoh f).obj (colocalizedRepresentative hL A) :=
   (pullback f).mapIso ((quotientFunctor Y).objObjPreimageIso A).symm ≪≫
     LeftDerived.ComputesAt.coreplacementIso (pullbackToQCoh f)
       (derivedParasitic Y).trW (quotientFunctor Y)
-      ((DerivedLQCohFbc.colocalizeCounit Y).app (representative A))
-      (colocalizeCounit_mem_trW Y (representative A))
-      (pullbackToQCoh.computesAt_colocalize f (representative A))
+      ((DerivedLQCohFbc.colocalizeCounit Y hL).app (representative A))
+      (colocalizeCounit_mem_trW Y hL (representative A))
+      (pullbackToQCoh.computesAt_colocalize hL f (representative A))
 
 /-- Comparison `inclusion B ≅ q_X(H)` for the plus representative `H` of `B`. -/
 private def plusInclusionIso (B : DerivedQCoh.Plus X) :
@@ -449,13 +468,90 @@ private def plusNumeratorLift (H : DerivedLQCohFbc.Plus X) (E' : DerivedLQCohFbc
     (derivedPushforwardPlus_toUnbounded_maps_trW f s.prop) hE'
     (plusNumeratorLQCohFbc f H E' s φ)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Inclusion of a numerator in the ambient derived category commutes with
+comparison of its bounded-below denominator. -/
+private theorem plusNumeratorAmbient_naturality (H : DerivedLQCohFbc.Plus X)
+    (E' : DerivedLQCohFbc Y)
+    {s s' : MorphismProperty.Under (derivedParasiticPlus X).trW ⊤ H} (a : s ⟶ s')
+    (φ : (plusHomDiagram f H E').obj s) :
+    plusNumeratorAmbient f H E' s' ((plusHomDiagram f H E').map a φ) =
+      plusNumeratorAmbient f H E' s φ ≫
+        (DerivedLQCohFbc.Plus.ambient X).map a.right := by
+  change (DerivedLQCohFbc.inverseImage_comp_inclusion f).hom.app E' ≫
+      (DerivedLQCohFbc.inclusion X).map
+        (φ.down ≫ (DerivedLQCohFbc.Plus.toUnbounded X).map a.right) ≫ _ = _
+  rw [Functor.map_comp]
+  simp only [plusNumeratorAmbient, Category.assoc]
+  exact congrArg (fun k =>
+    (DerivedLQCohFbc.inverseImage_comp_inclusion f).hom.app E' ≫
+      (DerivedLQCohFbc.inclusion X).map φ.down ≫ k)
+    ((DerivedCategory.Plus.CohomologyIn.toUnbounded.compιIso
+      (FppfModules.lqcohFbc X)).hom.naturality a.right)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The ambient adjunction respects denominator comparison, including the
+comparison between bounded-below and unbounded direct image. -/
+private theorem plusNumeratorAdjoint_naturality (H : DerivedLQCohFbc.Plus X)
+    (E' : DerivedLQCohFbc Y)
+    {s s' : MorphismProperty.Under (derivedParasiticPlus X).trW ⊤ H} (a : s ⟶ s')
+    (φ : (plusHomDiagram f H E').obj s) :
+    plusNumeratorAdjoint f H E' s' ((plusHomDiagram f H E').map a φ) =
+      plusNumeratorAdjoint f H E' s φ ≫
+        (DerivedLQCohFbc.Plus.ambient Y).map
+          ((derivedPushforwardPlusLQCohFbc f).map a.right) := by
+  dsimp only [plusNumeratorAdjoint]
+  rw [plusNumeratorAmbient_naturality f H E' a φ,
+    (fppfModuleDerivedAdjunction f).homEquiv_naturality_right]
+  simp only [Category.assoc]
+  exact congrArg (fun k => (fppfModuleDerivedAdjunction f).homEquiv _ _
+    (plusNumeratorAmbient f H E' s φ) ≫ k)
+    ((derivedPushforwardPlusLQCohFbc_comp_ambient f).inv.naturality a.right)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Full-subcategory preimage of the ambient adjoint numerator preserves its
+comparison equation. -/
+private theorem plusNumeratorLQCohFbc_naturality (H : DerivedLQCohFbc.Plus X)
+    (E' : DerivedLQCohFbc Y)
+    {s s' : MorphismProperty.Under (derivedParasiticPlus X).trW ⊤ H} (a : s ⟶ s')
+    (φ : (plusHomDiagram f H E').obj s) :
+    plusNumeratorLQCohFbc f H E' s' ((plusHomDiagram f H E').map a φ) =
+      plusNumeratorLQCohFbc f H E' s φ ≫
+        (DerivedLQCohFbc.Plus.toUnbounded Y).map
+          ((derivedPushforwardPlusLQCohFbc f).map a.right) := by
+  apply (DerivedLQCohFbc.inclusion Y).map_injective
+  simp only [plusNumeratorLQCohFbc, Functor.map_comp, Functor.map_preimage]
+  rw [plusNumeratorAdjoint_naturality f H E' a φ]
+  simp only [Category.assoc]
+  exact congrArg (fun k => plusNumeratorAdjoint f H E' s φ ≫ k)
+    ((DerivedCategory.Plus.CohomologyIn.toUnbounded.compιIso
+      (FppfModules.lqcohFbc Y)).inv.naturality
+        ((derivedPushforwardPlusLQCohFbc f).map a.right))
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The adjoint and orthogonal lift of a numerator is compatible with denominator comparisons. -/
 private theorem plusDescentCocone_naturality (H : DerivedLQCohFbc.Plus X)
     (E' : DerivedLQCohFbc Y) (hE' : (derivedParasitic Y).leftOrthogonal E')
     {s s' : MorphismProperty.Under (derivedParasiticPlus X).trW ⊤ H} (a : s ⟶ s') :
     (fun φ => (quotientFunctor Y).map (plusNumeratorLift f H E' hE' s' φ)).comp
         ((plusHomDiagram f H E').map a) =
-      fun φ => (quotientFunctor Y).map (plusNumeratorLift f H E' hE' s φ) := sorry
+      fun φ => (quotientFunctor Y).map (plusNumeratorLift f H E' hE' s φ) := by
+  funext φ
+  apply congrArg ((quotientFunctor Y).map)
+  dsimp only [plusNumeratorLift, Function.comp_apply]
+  symm
+  apply ObjectProperty.leftOrthogonal.lift_unique
+    (derivedPushforwardPlus_toUnbounded_maps_trW f s'.prop) hE'
+  rw [plusNumeratorLQCohFbc_naturality]
+  have ha :
+      (DerivedLQCohFbc.Plus.toUnbounded Y).map
+          ((derivedPushforwardPlusLQCohFbc f).map s.hom) ≫
+        (DerivedLQCohFbc.Plus.toUnbounded Y).map
+          ((derivedPushforwardPlusLQCohFbc f).map a.right) =
+      (DerivedLQCohFbc.Plus.toUnbounded Y).map
+        ((derivedPushforwardPlusLQCohFbc f).map s'.hom) := by
+    rw [← Functor.map_comp, ← Functor.map_comp, MorphismProperty.Under.w a]
+  rw [← ha, ← Category.assoc, ObjectProperty.leftOrthogonal.lift_fac]
 
 /-- Cocone collapsing the plus Hom-diagram to
 `Hom(q(E'), q(Rf_* H))` after adjunction and preservation of parasitic objects. -/
@@ -470,33 +566,6 @@ private def plusDescentCocone (H : DerivedLQCohFbc.Plus X) (E' : DerivedLQCohFbc
   ι s φ := (quotientFunctor Y).map (plusNumeratorLift f H E' hE' s φ)
   ι_naturality := plusDescentCocone_naturality f H E' hE'
 
-/-- Orthogonal lifting of numerators is compatible with parasitic denominator comparisons. -/
-private theorem colocalLiftCocone_naturality (H : DerivedLQCohFbc.Plus X)
-    (E' : DerivedLQCohFbc Y) (hE' : (derivedParasitic Y).leftOrthogonal E')
-    {s s' : MorphismProperty.Under (derivedParasitic Y).trW ⊤
-      ((DerivedLQCohFbc.Plus.toUnbounded Y).obj ((derivedPushforwardPlusLQCohFbc f).obj H))}
-    (a : s ⟶ s') :
-    (fun ψ => ObjectProperty.leftOrthogonal.lift s'.prop hE' ψ.down).comp
-        ((homDiagram (derivedParasitic Y).trW E'
-          ((DerivedLQCohFbc.Plus.toUnbounded Y).obj
-            ((derivedPushforwardPlusLQCohFbc f).obj H))).map a) =
-      fun ψ => ObjectProperty.leftOrthogonal.lift s.prop hE' ψ.down := sorry
-
-/-- Cocone of left-orthogonal lifts of Hom-diagrams out of `E'` along parasitic
-denominators of `Rf_* H`. -/
-private def colocalLiftCocone (H : DerivedLQCohFbc.Plus X) (E' : DerivedLQCohFbc Y)
-    (hE' : (derivedParasitic Y).leftOrthogonal E') :
-    (homDiagram (derivedParasitic Y).trW E'
-      ((DerivedLQCohFbc.Plus.toUnbounded Y).obj
-        ((derivedPushforwardPlusLQCohFbc f).obj H))).CoconeTypes where
-  pt :=
-    E' ⟶
-      (DerivedLQCohFbc.Plus.toUnbounded Y).obj
-        ((derivedPushforwardPlusLQCohFbc f).obj H)
-  ι s ψ :=
-    ObjectProperty.leftOrthogonal.lift s.prop hE' ψ.down
-  ι_naturality := colocalLiftCocone_naturality f H E' hE'
-
 /-- Invert `q` on morphisms out of the colocal object `E'`. -/
 private def colocalHomInv (H : DerivedLQCohFbc.Plus X) (E' : DerivedLQCohFbc Y)
     (hE' : (derivedParasitic Y).leftOrthogonal E')
@@ -507,62 +576,62 @@ private def colocalHomInv (H : DerivedLQCohFbc.Plus X) (E' : DerivedLQCohFbc Y)
     E' ⟶
       (DerivedLQCohFbc.Plus.toUnbounded Y).obj
         ((derivedPushforwardPlusLQCohFbc f).obj H) :=
-  (homDiagram (derivedParasitic Y).trW E'
-      ((DerivedLQCohFbc.Plus.toUnbounded Y).obj
-        ((derivedPushforwardPlusLQCohFbc f).obj H))).descColimitType
-    (colocalLiftCocone f H E' hE')
-    ((homColimit.typeEquivTo (quotientFunctor Y) (derivedParasitic Y).trW E'
-      ((DerivedLQCohFbc.Plus.toUnbounded Y).obj
-        ((derivedPushforwardPlusLQCohFbc f).obj H))).symm g)
+  ObjectProperty.leftOrthogonal.localizationHomInv (quotientFunctor Y) hE' g
 
 /-- Localized morphism `q(f^* E') ⟶ q(H)` associated to
 `Hom(Lf^*_QCoh A, B)`. -/
-private def pullback_homEquiv.toQuotientHom (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
+private def pullback_homEquiv.toQuotientHom (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
     (g : (pullback f).obj A ⟶ (Plus.inclusion X).obj B) :
     (quotientFunctor X).obj
-        ((DerivedLQCohFbc.inverseImage f).obj (colocalizedRepresentative A)) ⟶
+        ((DerivedLQCohFbc.inverseImage f).obj (colocalizedRepresentative hL A)) ⟶
       (quotientFunctor X).obj
         ((DerivedLQCohFbc.Plus.toUnbounded X).obj (plusRepresentative B)) :=
-  (pullbackObjIso f A).inv ≫ g ≫ (plusInclusionIso B).hom
+  (pullbackObjIso f hL A).inv ≫ g ≫ (plusInclusionIso B).hom
 
 /-- Forward adjunction map
 `Hom(Lf^*_QCoh A, B) → Hom(A, Rf_{QCoh,*} B)`. -/
-private def pullback_homEquiv.toHom (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
+private def pullback_homEquiv.toHom (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
     (g : (pullback f).obj A ⟶ (Plus.inclusion X).obj B) :
     (A ⟶ (Plus.inclusion Y).obj ((pushforward f).obj B)) :=
   ((quotientFunctor Y).objObjPreimageIso A).inv ≫
     (Localization.isoOfHom (quotientFunctor Y) (derivedParasitic Y).trW
-        ((DerivedLQCohFbc.colocalizeCounit Y).app (representative A))
-        (colocalizeCounit_mem_trW Y (representative A))).inv ≫
+        ((DerivedLQCohFbc.colocalizeCounit Y hL).app (representative A))
+        (colocalizeCounit_mem_trW Y hL (representative A))).inv ≫
     (plusHomDiagram f (plusRepresentative B)
-        (colocalizedRepresentative A)).descColimitType
-      (plusDescentCocone f (plusRepresentative B) (colocalizedRepresentative A)
-        (DerivedLQCohFbc.colocalize_leftOrthogonal Y (representative A)))
+        (colocalizedRepresentative hL A)).descColimitType
+      (plusDescentCocone f (plusRepresentative B) (colocalizedRepresentative hL A)
+        (DerivedLQCohFbc.colocalize_leftOrthogonal Y hL (representative A)))
       (quotientToPlusColimit f (plusRepresentative B)
-        (colocalizedRepresentative A)
-        (pullback_homEquiv.toQuotientHom f A B g)) ≫
+        (colocalizedRepresentative hL A)
+        (pullback_homEquiv.toQuotientHom f hL A B g)) ≫
     (pushforwardInclusionIso f B).inv
 
 /-- Inverse adjunction map
 `Hom(A, Rf_{QCoh,*} B) → Hom(Lf^*_QCoh A, B)`, via the identity colimit leg. -/
-private def pullback_homEquiv.ofHom (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
+private def pullback_homEquiv.ofHom (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
     (g : A ⟶ (Plus.inclusion Y).obj ((pushforward f).obj B)) :
     ((pullback f).obj A ⟶ (Plus.inclusion X).obj B) :=
-  (pullbackObjIso f A).hom ≫
+  (pullbackObjIso f hL A).hom ≫
     (quotientFunctor X).map
       ((DerivedLQCohFbc.inclusion X).preimage
         ((DerivedLQCohFbc.inverseImage_comp_inclusion f).inv.app
-            (colocalizedRepresentative A) ≫
+            (colocalizedRepresentative hL A) ≫
           ((fppfModuleDerivedAdjunction f).homEquiv _ _).symm
             ((DerivedLQCohFbc.inclusion Y).map
                 (colocalHomInv f (plusRepresentative B)
-                  (colocalizedRepresentative A)
-                  (DerivedLQCohFbc.colocalize_leftOrthogonal Y (representative A))
+                  (colocalizedRepresentative hL A)
+                  (DerivedLQCohFbc.colocalize_leftOrthogonal Y hL (representative A))
                   ((Localization.isoOfHom (quotientFunctor Y)
                       (derivedParasitic Y).trW
-                      ((DerivedLQCohFbc.colocalizeCounit Y).app
+                      ((DerivedLQCohFbc.colocalizeCounit Y hL).app
                         (representative A))
-                      (colocalizeCounit_mem_trW Y (representative A))).hom ≫
+                      (colocalizeCounit_mem_trW Y hL (representative A))).hom ≫
                     ((quotientFunctor Y).objObjPreimageIso A).hom ≫ g ≫
                       (pushforwardInclusionIso f B).hom)) ≫
               (DerivedCategory.Plus.CohomologyIn.toUnbounded.compιIso
@@ -577,24 +646,80 @@ private def pullback_homEquiv.ofHom (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
     (plusInclusionIso B).inv
 
 /-- The inverse adjunction map undoes the forward map on localized morphisms. -/
-private theorem pullback_homEquiv_left_inv (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
-    Function.LeftInverse (pullback_homEquiv.ofHom f A B)
-      (pullback_homEquiv.toHom f A B) := sorry
+private theorem pullback_homEquiv_left_inv (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
+    Function.LeftInverse (pullback_homEquiv.ofHom f hL A B)
+      (pullback_homEquiv.toHom f hL A B) := sorry
 
 /-- The forward adjunction map undoes the inverse map on localized morphisms. -/
-private theorem pullback_homEquiv_right_inv (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
-    Function.RightInverse (pullback_homEquiv.ofHom f A B)
-      (pullback_homEquiv.toHom f A B) := sorry
+private theorem pullback_homEquiv_right_inv (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
+    Function.RightInverse (pullback_homEquiv.ofHom f hL A B)
+      (pullback_homEquiv.toHom f hL A B) := sorry
 
 /-- Hom-adjunction
 `Hom_{D_QCoh(X)}(Lf^*_QCoh A, B) ≃ Hom_{D_QCoh(Y)}(A, Rf_{QCoh,*} B)`
 for `A` in unbounded `D_QCoh(𝒪_Y)` and `B` in `D⁺_QCoh(𝒪_X)`. -/
-def pullback_homEquiv (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
+def pullback_homEquiv (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X) :
     ((pullback f).obj A ⟶ (Plus.inclusion X).obj B) ≃
       (A ⟶ (Plus.inclusion Y).obj ((pushforward f).obj B)) where
-  toFun := pullback_homEquiv.toHom f A B
-  invFun := pullback_homEquiv.ofHom f A B
-  left_inv := pullback_homEquiv_left_inv f A B
-  right_inv := pullback_homEquiv_right_inv f A B
+  toFun := pullback_homEquiv.toHom f hL A B
+  invFun := pullback_homEquiv.ofHom f hL A B
+  left_inv := pullback_homEquiv_left_inv f hL A B
+  right_inv := pullback_homEquiv_right_inv f hL A B
+
+/-- The mixed Hom correspondence is contravariantly natural in the unbounded
+source. No lower bound on either `A` or `A'` is required. -/
+theorem pullback_homEquiv_naturality_left (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) {A A' : DerivedQCoh Y}
+    (a : A' ⟶ A) (B : DerivedQCoh.Plus X)
+    (g : (pullback f).obj A ⟶ (Plus.inclusion X).obj B) :
+    pullback_homEquiv f hL A' B ((pullback f).map a ≫ g) =
+      a ≫ pullback_homEquiv f hL A B g := by
+  sorry
+
+/-- The mixed Hom correspondence is covariantly natural in the bounded-below
+target. The source `A` remains unbounded. -/
+theorem pullback_homEquiv_naturality_right (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y)
+    {B B' : DerivedQCoh.Plus X} (b : B ⟶ B')
+    (g : (pullback f).obj A ⟶ (Plus.inclusion X).obj B) :
+    pullback_homEquiv f hL A B' (g ≫ (Plus.inclusion X).map b) =
+      pullback_homEquiv f hL A B g ≫ (Plus.inclusion Y).map ((pushforward f).map b) := by
+  sorry
+
+/-- Inverse naturality in the unbounded source, deduced from forward naturality
+and the inverse laws of the existing Hom equivalence. -/
+theorem pullback_homEquiv_symm_naturality_left (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) {A A' : DerivedQCoh Y}
+    (a : A' ⟶ A) (B : DerivedQCoh.Plus X)
+    (g : A ⟶ (Plus.inclusion Y).obj ((pushforward f).obj B)) :
+    (pullback_homEquiv f hL A' B).symm (a ≫ g) =
+      (pullback f).map a ≫ (pullback_homEquiv f hL A B).symm g := by
+  apply (pullback_homEquiv f hL A' B).injective
+  rw [Equiv.apply_symm_apply, pullback_homEquiv_naturality_left,
+    Equiv.apply_symm_apply]
+
+/-- Inverse naturality in the bounded-below target, deduced from forward
+naturality and the inverse laws of the existing Hom equivalence. -/
+theorem pullback_homEquiv_symm_naturality_right (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+    (HomotopyCategory.quasiIso
+      (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ))) (A : DerivedQCoh Y)
+    {B B' : DerivedQCoh.Plus X} (b : B ⟶ B')
+    (g : A ⟶ (Plus.inclusion Y).obj ((pushforward f).obj B)) :
+    (pullback_homEquiv f hL A B').symm
+        (g ≫ (Plus.inclusion Y).map ((pushforward f).map b)) =
+      (pullback_homEquiv f hL A B).symm g ≫ (Plus.inclusion X).map b := by
+  apply (pullback_homEquiv f hL A B').injective
+  rw [Equiv.apply_symm_apply, pullback_homEquiv_naturality_right,
+    Equiv.apply_symm_apply]
+
 
 end AlgebraicGeometry.AlgebraicStack.DerivedQCoh

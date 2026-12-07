@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.Closed.Currying
@@ -40,7 +34,16 @@ variable [DerivedTensor.Right.Has (C := ModuleCat.{u} A)]
 
 local notation "D(" A ")" => DerivedCategory (ModuleCat A)
 
-/-- The selected-adjunction transpose of bundled internal-Hom composition. -/
+/-- Braiding on fixed-right derived tensors transported through the tensor model carried by
+`P`.  Both tensor factors use the same model as `P.derivedTensorProductMap`. -/
+noncomputable def derivedTensorProductBraiding
+    (P : RHom.ClosedComparison (A := A)) (K L : D(A)) :
+    DerivedTensor.Right.obj K L ≅ DerivedTensor.Right.obj L K :=
+  P.tensorModel.objIsoTensor K L ≪≫ β_ K L ≪≫
+    (P.tensorModel.objIsoTensor L K).symm
+
+/-- The selected-adjunction transpose of bundled internal-Hom composition.  The two exchanges
+are a model-transported braiding and its inverse, so no symmetry assumption is needed. -/
 @[stacks 0A8J "bundled internal-Hom composition transpose"]
 noncomputable def derivedInternalHomCompTranspose
     (P : RHom.ClosedComparison (A := A)) (K L M : D(A)) :
@@ -48,13 +51,13 @@ noncomputable def derivedInternalHomCompTranspose
         (DerivedTensor.Right.obj
           ((MonoidalClosed.ihomOf P.closed L).obj M)
           ((MonoidalClosed.ihomOf P.closed K).obj L)) K ⟶ M :=
-  (CategoryTheory.derivedTensorProduct_comm
+  (P.derivedTensorProductBraiding
       (DerivedTensor.Right.obj
         ((MonoidalClosed.ihomOf P.closed L).obj M)
         ((MonoidalClosed.ihomOf P.closed K).obj L)) K).hom ≫
     (P.derivedTensorProductMap (P.derivedInternalHomComp K L M)).app K ≫
-    (CategoryTheory.derivedTensorProduct_comm
-      K ((MonoidalClosed.ihomOf P.closed K).obj M)).hom ≫
+    (P.derivedTensorProductBraiding
+      ((MonoidalClosed.ihomOf P.closed K).obj M) K).inv ≫
     P.counitOf K M
 
 /-- Bundled internal-Hom composition is the mate of its named transpose. -/
@@ -104,25 +107,29 @@ theorem tensorLeftComparison_homEquiv_symm
   rw [P.tensorLeftComparison_eq_homEquiv K L M]
   exact Equiv.symm_apply_apply _ _
 
-/-- The reassociation, symmetry, composition, and evaluation transpose of the tensor-right map. -/
+/-- The tensor-right transpose, transported from the ambient composition-evaluation formula
+through `P.tensorModel`.  The inverse braiding into left-tensor order agrees with the selected
+fixed-right adjunction even when the ambient braiding is not symmetric. -/
 @[stacks 0A67 "bundled tensor-right comparison transpose"]
 noncomputable def tensorRightComparisonTranspose
     (P : RHom.ClosedComparison (A := A)) (K L M : D(A)) :
     DerivedTensor.Right.obj
         (DerivedTensor.Right.obj ((MonoidalClosed.ihomOf P.closed L).obj M) K)
         ((MonoidalClosed.ihomOf P.closed K).obj L) ⟶ M :=
-  (P.derivedTensorProductAssociator
-      ((MonoidalClosed.ihomOf P.closed L).obj M) K
+  (P.tensorModel.objIsoTensor
+      (DerivedTensor.Right.obj ((MonoidalClosed.ihomOf P.closed L).obj M) K)
       ((MonoidalClosed.ihomOf P.closed K).obj L)).hom ≫
-    (P.derivedTensorProductMap
-      (CategoryTheory.derivedTensorProduct_comm K
-        ((MonoidalClosed.ihomOf P.closed K).obj L)).hom).app
-          ((MonoidalClosed.ihomOf P.closed L).obj M) ≫
-    (P.derivedTensorProductAssociator
-      ((MonoidalClosed.ihomOf P.closed L).obj M)
-      ((MonoidalClosed.ihomOf P.closed K).obj L) K).inv ≫
-    (DerivedTensor.Right.functor K).map (P.derivedInternalHomComp K L M) ≫
-    P.counitOf K M
+    ((P.tensorModel.objIsoTensor ((MonoidalClosed.ihomOf P.closed L).obj M) K).hom ⊗ₘ
+      𝟙 ((MonoidalClosed.ihomOf P.closed K).obj L)) ≫
+    (β_ ((MonoidalClosed.ihomOf P.closed K).obj L)
+      (((MonoidalClosed.ihomOf P.closed L).obj M) ⊗ K)).inv ≫
+    (α_ ((MonoidalClosed.ihomOf P.closed K).obj L)
+      ((MonoidalClosed.ihomOf P.closed L).obj M) K).inv ≫
+    ((β_ ((MonoidalClosed.ihomOf P.closed K).obj L)
+      ((MonoidalClosed.ihomOf P.closed L).obj M)).hom ▷ K) ≫
+    (MonoidalClosed.Source.compOf P.closed K L M ▷ K) ≫
+    (β_ ((MonoidalClosed.ihomOf P.closed K).obj M) K).hom ≫
+    (MonoidalClosed.adjunctionOf P.closed K).counit.app M
 
 /-- The bundled tensor-right comparison is the mate of its named transpose. -/
 @[stacks 0A67 "bundled tensor-right comparison mate specification"]

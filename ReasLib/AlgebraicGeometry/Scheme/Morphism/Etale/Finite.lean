@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
@@ -51,7 +45,26 @@ theorem rank_one_at_singleton_purelyInseparable
     (hκ : ((Scheme.residueFieldCongr hxs).inv ≫
       f.residueFieldMap x).hom.IsPurelyInseparable) :
     f.finrank s = 1 := by
-  sorry
+  letI : Unramified f :=
+    { toFormallyUnramified := (iff_flat_and_formallyUnramified.mp ‹Etale f›).2.1
+      toLocallyOfFiniteType :=
+        ((IsFinite.iff_isIntegralHom_and_locallyOfFiniteType f).mp ‹IsFinite f›).2 }
+  obtain ⟨V, hs, hV⟩ :=
+    Unramified.exists_isClosedImmersion_morphismRestrict f s x hxs h_fiber hκ
+  let j := f ∣_ V
+  letI : IsClosedImmersion j := hV
+  let x' : f ⁻¹ᵁ V := ⟨x, by change f x ∈ V; rw [hxs]; exact hs⟩
+  have hj : j.finrank (j x') = 1 := by
+    rw [← Scheme.Hom.finrank_of_isPullback (𝟙 _) (𝟙 _) j j
+      (IsKernelPair.id_of_mono j) x']
+    exact congrFun (Scheme.Hom.finrank_eq_one_of_isIso (𝟙 (f ⁻¹ᵁ V).toScheme)) x'
+  rw [Scheme.Hom.finrank_of_isPullback (f ⁻¹ᵁ V).ι j f V.ι
+    (AlgebraicGeometry.isPullback_morphismRestrict f V).flip] at hj
+  have he : V.ι (j x') = f x := by
+    change (f ∣_ V ≫ V.ι) x' = f x
+    rw [morphismRestrict_ι]
+    rfl
+  rwa [he, hxs] at hj
 
 /-- A finite étale morphism with a singleton fibre and purely inseparable residue-field
 extension restricts to an isomorphism over an open neighbourhood of the image point. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion
@@ -36,7 +30,7 @@ private theorem isPullback_functorOfPoints {S : Scheme.{u}}
     { obj := fun X ↦ X.functorOfPoints
       map := fun f ↦ f }
   letI : PreservesLimit (cospan f g) F :=
-    (ReasLibPullback.isPullback f g).preservesLimit_cospan_iff.mpr
+    (AlgebraicGeometry.AlgebraicSpace.isPullback f g).preservesLimit_cospan_iff.mpr
       (IsPullback.of_hasPullback (C := (Over S)ᵒᵖ ⥤ Type u)
         (f : X.functorOfPoints ⟶ Z.functorOfPoints)
         (g : Y.functorOfPoints ⟶ Z.functorOfPoints))

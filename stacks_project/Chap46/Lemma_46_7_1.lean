@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Parasitic.Adequate
@@ -28,20 +22,20 @@ attribute [local instance] SheafOfModules.Adeq.instAbelian
 
 variable (S : Scheme.{u}) (τ : StandardTopology)
 variable [HasDerivedCategory.{u}
-  (SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-    (@SheafOfModules.affineEvaluationUnderlying S τ))]
+  (SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+    (@SheafOfModules.affineEvaluationBundled S τ))]
 variable [HasDerivedCategory.{u}
-  (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-    (@SheafOfModules.affineEvaluationUnderlying S τ)).isoModSerre.Localization]
+  (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+    (@SheafOfModules.affineEvaluationBundled S τ)).isoModSerre.Localization]
 variable [HasDerivedCategory.{u} (Scheme.QCoh S)]
 
 /- Lemma 46.7.1 (1): the unbounded derived category of adequate modules, localized at
 complexes with parasitic cohomology, is the derived category of quasicoherent modules. -/
 @[stacks 06ZQ] #check
   (CategoryTheory.ObjectProperty.SerreClassLocalization.Derived.Quotient.isLocalization_comp_equivalence_of_adjunction
-    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-      (@SheafOfModules.affineEvaluationUnderlying S τ))
-    (e := (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)
+    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ))
+    (e := (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))
     (u := SheafOfModules.Adeq.associated S τ)
     (adj := (SheafOfModules.Adeq.adjunction S τ).ofNatIsoRight
       (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm)
@@ -49,22 +43,22 @@ complexes with parasitic cohomology, is the derived category of quasicoherent mo
       ((SheafOfModules.Adeq.adjunction S τ).unit ≫
         Functor.whiskerLeft (SheafOfModules.Adeq.associated S τ)
           (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm.hom))) :
-      (((SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-            (@SheafOfModules.affineEvaluationUnderlying S τ)).isoModSerre.Q.mapDerivedCategory) ⋙
+      (((SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+            (@SheafOfModules.affineEvaluationBundled S τ)).isoModSerre.Q.mapDerivedCategory) ⋙
           Equivalence.MapDerivedCategory.functor
-            (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence).IsLocalization
+            (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ)).IsLocalization
         (DerivedCategory.cohomologyIn
-          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-            (@SheafOfModules.affineEvaluationUnderlying S τ))).trW)
+          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+            (@SheafOfModules.affineEvaluationBundled S τ))).trW)
 
 /- Lemma 46.7.1 (2): the bounded-below derived category of adequate modules, localized at
 complexes with parasitic cohomology, is the bounded-below derived category of quasicoherent
 modules. -/
 @[stacks 06ZQ] #check
   (CategoryTheory.ObjectProperty.SerreClassLocalization.Derived.Plus.Quotient.isLocalization_comp_equivalence_of_adjunction
-    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-      (@SheafOfModules.affineEvaluationUnderlying S τ))
-    (e := (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)
+    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ))
+    (e := (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))
     (u := SheafOfModules.Adeq.associated S τ)
     (adj := (SheafOfModules.Adeq.adjunction S τ).ofNatIsoRight
       (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm)
@@ -73,22 +67,22 @@ modules. -/
         Functor.whiskerLeft (SheafOfModules.Adeq.associated S τ)
           (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm.hom))) :
       ((Plus.Quotient.functor
-            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-              (@SheafOfModules.affineEvaluationUnderlying S τ))) ⋙
+            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+              (@SheafOfModules.affineEvaluationBundled S τ))) ⋙
           Plus.functor (forwardExact
-            (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)).IsLocalization
+            (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))).IsLocalization
         (DerivedCategory.Plus.cohomologyIn
-          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-            (@SheafOfModules.affineEvaluationUnderlying S τ))).trW)
+          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+            (@SheafOfModules.affineEvaluationBundled S τ))).trW)
 
 /- Lemma 46.7.1 (3): the bounded-above derived category of adequate modules, localized at
 complexes with parasitic cohomology, is the bounded-above derived category of quasicoherent
 modules. -/
 @[stacks 06ZQ] #check
   (CategoryTheory.ObjectProperty.SerreClassLocalization.Derived.Minus.Quotient.isLocalization_comp_equivalence_of_adjunction
-    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-      (@SheafOfModules.affineEvaluationUnderlying S τ))
-    (e := (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)
+    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ))
+    (e := (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))
     (u := SheafOfModules.Adeq.associated S τ)
     (adj := (SheafOfModules.Adeq.adjunction S τ).ofNatIsoRight
       (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm)
@@ -97,21 +91,21 @@ modules. -/
         Functor.whiskerLeft (SheafOfModules.Adeq.associated S τ)
           (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm.hom))) :
       ((Minus.Quotient.functor
-            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-              (@SheafOfModules.affineEvaluationUnderlying S τ))) ⋙
+            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+              (@SheafOfModules.affineEvaluationBundled S τ))) ⋙
           Minus.functor (forwardExact
-            (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)).IsLocalization
+            (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))).IsLocalization
         (DerivedCategory.Minus.cohomologyIn
-          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-            (@SheafOfModules.affineEvaluationUnderlying S τ))).trW)
+          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+            (@SheafOfModules.affineEvaluationBundled S τ))).trW)
 
 /- Lemma 46.7.1 (4): the bounded derived category of adequate modules, localized at
 complexes with parasitic cohomology, is the bounded derived category of quasicoherent modules. -/
 @[stacks 06ZQ] #check
   (CategoryTheory.ObjectProperty.SerreClassLocalization.Derived.Bounded.Quotient.isLocalization_comp_equivalence_of_adjunction
-    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-      (@SheafOfModules.affineEvaluationUnderlying S τ))
-    (e := (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)
+    (P := SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ))
+    (e := (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))
     (u := SheafOfModules.Adeq.associated S τ)
     (adj := (SheafOfModules.Adeq.adjunction S τ).ofNatIsoRight
       (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm)
@@ -120,10 +114,10 @@ complexes with parasitic cohomology, is the bounded derived category of quasicoh
         Functor.whiskerLeft (SheafOfModules.Adeq.associated S τ)
           (SheafOfModules.Adeq.Parasitic.quotientCompIso S τ).symm.hom))) :
       ((Bounded.Quotient.functor
-            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-              (@SheafOfModules.affineEvaluationUnderlying S τ))) ⋙
+            (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+              (@SheafOfModules.affineEvaluationBundled S τ))) ⋙
           Bounded.functor (forwardExact
-            (SheafOfModules.Adeq.Parasitic.quotientFunctor S τ).asEquivalence)).IsLocalization
+            (SheafOfModules.Adeq.Parasitic.quotientEquivalence S τ))).IsLocalization
         (DerivedCategory.Bounded.cohomologyIn
-          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionUnderlying
-            (@SheafOfModules.affineEvaluationUnderlying S τ))).trW)
+          (SheafOfModules.Adeq.parasitic ModuleValuedFunctor.tensorExtensionFunctor
+            (@SheafOfModules.affineEvaluationBundled S τ))).trW)

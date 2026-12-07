@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pushout.Thickening
@@ -31,7 +25,7 @@ namespace AlgebraicGeometry.AlgebraicSpace
       (i : X ⟶ X') → (f : X ⟶ Y) → (i' : X' ⟶ Y') → (g : Y ⟶ Y') →
       [AlgebraicGeometry.IsThickening i.left] → [IsAffineHom f.left] →
       IsPushout i.left f.left i'.left g.left →
-      IsPushout ((schemeFunctor S).map i) ((schemeFunctor S).map f)
-        ((schemeFunctor S).map i') ((schemeFunctor S).map g))
+      IsPushout ((ofOverFunctor S).map i) ((ofOverFunctor S).map f)
+        ((ofOverFunctor S).map i') ((ofOverFunctor S).map g))
 
 end AlgebraicGeometry.AlgebraicSpace

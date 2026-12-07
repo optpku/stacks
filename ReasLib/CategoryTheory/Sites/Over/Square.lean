@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.GuitartExact.KanExtension
@@ -43,12 +37,50 @@ noncomputable def mapCommSq
     Over.mapCongr (i ≫ f) (p ≫ g) hcomm ≪≫
       Over.mapComp p g
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- A cartesian square induces a Guitart-exact square of slice reindexing functors. -/
 @[stacks 0EYV "Guitart exactness of a cartesian slice square"]
 theorem mapCommSq_guitartExact_of_isPullback
     (i : U' ⟶ U) (p : U' ⟶ V') (f : U ⟶ V) (g : V' ⟶ V)
     (hcart : IsPullback i p f g) :
-    TwoSquare.GuitartExact (Over.mapCommSq i p f g hcart.w).iso.hom := sorry
+    TwoSquare.GuitartExact (Over.mapCommSq i p f g hcart.w).iso.hom := by
+  rw [TwoSquare.guitartExact_iff_isConnected_rightwards]
+  intro X₂ X₃ γ
+  have hsq (Z : Over U') :
+      ((Over.mapCommSq i p f g hcart.w).iso.hom.app Z).left = 𝟙 Z.left := by
+    simp [CatCommSq.iso, Over.mapComp, Over.mapCongr]
+  obtain ⟨l, hl_i, hl_p⟩ := hcart.exists_lift X₂.hom (γ.left ≫ X₃.hom)
+    (by simpa only [Over.map_obj_hom, Category.assoc] using γ.w.symm)
+  -- The pullback lift gives a common source for all factorizations of γ.
+  let P : TwoSquare.StructuredArrowRightwards
+      (Over.mapCommSq i p f g hcart.w).iso.hom γ :=
+    TwoSquare.StructuredArrowRightwards.mk _ _ (Over.mk l)
+      (Over.homMk (𝟙 _) (by simpa using hl_i)) (Over.homMk γ.left hl_p.symm)
+      (by ext; simp [hsq])
+  have : Nonempty (TwoSquare.StructuredArrowRightwards
+      (Over.mapCommSq i p f g hcart.w).iso.hom γ) := ⟨P⟩
+  have hP (Q : TwoSquare.StructuredArrowRightwards
+      (Over.mapCommSq i p f g hcart.w).iso.hom γ) : Nonempty (P ⟶ Q) := by
+    obtain ⟨Y, a, b, hab, rfl⟩ := TwoSquare.StructuredArrowRightwards.mk_surjective Q
+    have hab_left : a.left ≫ b.left = γ.left := by
+      simpa [hsq] using congrArg Over.Hom.left hab
+    let φ : Over.mk l ⟶ Y := Over.homMk a.left (by
+      apply hcart.hom_ext
+      · simpa [Category.assoc, hl_i] using a.w
+      · change (a.left ≫ Y.hom) ≫ p = l ≫ p
+        simpa only [Over.map_obj_hom, ← Category.assoc, hab_left, hl_p] using
+          (congrArg (fun k => a.left ≫ k) b.w).symm)
+    refine ⟨StructuredArrow.homMk (CostructuredArrow.homMk φ ?_) ?_⟩
+    · ext
+      exact hab_left
+    · ext
+      simp [P, φ]
+  apply zigzag_isConnected
+  intro Q Q'
+  obtain ⟨m⟩ := hP Q
+  obtain ⟨m'⟩ := hP Q'
+  exact Zigzag.of_inv_hom m m'
 
 end Over
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Whiskering
@@ -47,12 +41,12 @@ def id {A D : Type*} [Category A] [Category D] (p : A ⥤ D) : Functor.OverIso p
 /-- The underlying functor of the identity over-base morphism is the identity functor. -/
 @[simp]
 theorem id_functor {A D : Type*} [Category A] [Category D] (p : A ⥤ D) :
-    (id p).functor = 𝟭 A := sorry
+    (id p).functor = 𝟭 A := rfl
 
 /-- The base comparison of the identity over-base morphism is the canonical left unitor. -/
 @[simp]
 theorem id_iso {A D : Type*} [Category A] [Category D] (p : A ⥤ D) :
-    (id p).iso = p.leftUnitor := sorry
+    (id p).iso = p.leftUnitor := rfl
 
 /-- Regard a strictly commuting projection triangle as a functor commuting up to isomorphism. -/
 def ofEq {A B D : Type*} [Category A] [Category B] [Category D]
@@ -65,14 +59,14 @@ functor. -/
 @[simp]
 theorem ofEq_functor {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : A ⥤ B) (h : F ⋙ q = p) :
-    (ofEq F h).functor = F := sorry
+    (ofEq F h).functor = F := rfl
 
 /-- The base comparison attached to a strictly commuting triangle is the equality
 isomorphism of that triangle. -/
 @[simp]
 theorem ofEq_iso {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : A ⥤ B) (h : F ⋙ q = p) :
-    (ofEq F h).iso = eqToIso h := sorry
+    (ofEq F h).iso = eqToIso h := rfl
 
 /-- Compose two functors carrying invertible base comparisons. Repeated use of `comp` handles
 chains of arbitrary length without introducing arity-specific APIs. -/
@@ -91,7 +85,7 @@ theorem comp_functor
     {A B D E : Type*} [Category A] [Category B] [Category D] [Category E]
     {p : A ⥤ E} {q : B ⥤ E} {r : D ⥤ E}
     (F : Functor.OverIso p q) (G : Functor.OverIso q r) :
-    (F.comp G).functor = F.functor ⋙ G.functor := sorry
+    (F.comp G).functor = F.functor ⋙ G.functor := rfl
 
 /-- The base comparison of a composite over-base morphism is obtained by associating,
 whiskering the second comparison, and then applying the first comparison. -/
@@ -102,7 +96,7 @@ theorem comp_iso
     (F : Functor.OverIso p q) (G : Functor.OverIso q r) :
     (F.comp G).iso =
       Functor.associator F.functor G.functor r ≪≫
-        Functor.isoWhiskerLeft F.functor G.iso ≪≫ F.iso := sorry
+        Functor.isoWhiskerLeft F.functor G.iso ≪≫ F.iso := rfl
 
 /-- Equivalence of the underlying functors is preserved by composition. -/
 theorem compFunctorIsEquivalence
@@ -110,7 +104,9 @@ theorem compFunctorIsEquivalence
     {p : A ⥤ E} {q : B ⥤ E} {r : D ⥤ E}
     (F : Functor.OverIso p q) (G : Functor.OverIso q r)
     [F.functor.IsEquivalence] [G.functor.IsEquivalence] :
-    (F.comp G).functor.IsEquivalence := sorry
+    (F.comp G).functor.IsEquivalence := by
+  change (F.functor ⋙ G.functor).IsEquivalence
+  infer_instance
 /- Proof strategy: unfold only `Functor.OverIso.comp` at the underlying-functor projection, then
 use the canonical `Functor.IsEquivalence` instance for a composite of equivalences. -/
 
@@ -130,7 +126,7 @@ theorem asEquivalence_functor
     {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : Functor.OverIso p q)
     [F.functor.IsEquivalence] :
-    F.asEquivalence.functor = F.functor := sorry
+    F.asEquivalence.functor = F.functor := rfl
 
 /-- Reverse an over-base morphism whose underlying functor is an equivalence. The inverse base
 comparison is derived canonically from the forward one and the selected quasi-inverse. -/
@@ -148,7 +144,7 @@ theorem inverse_functor
     {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : Functor.OverIso p q)
     [F.functor.IsEquivalence] :
-    F.inverse.functor = F.asEquivalence.inverse := sorry
+    F.inverse.functor = F.asEquivalence.inverse := rfl
 
 /-- The base comparison of the reversed over-base morphism is the canonical comparison
 obtained from the forward comparison and the selected inverse equivalence. -/
@@ -157,14 +153,16 @@ theorem inverse_iso
     {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : Functor.OverIso p q)
     [F.functor.IsEquivalence] :
-    F.inverse.iso = Iso.inverseCompIso F.iso.symm := sorry
+    F.inverse.iso = Iso.inverseCompIso F.iso.symm := rfl
 
 /-- The underlying functor of the reversed over-base morphism is an equivalence. -/
 theorem inverseFunctorIsEquivalence
     {A B D : Type*} [Category A] [Category B] [Category D]
     {p : A ⥤ D} {q : B ⥤ D} (F : Functor.OverIso p q)
     [F.functor.IsEquivalence] :
-    F.inverse.functor.IsEquivalence := sorry
+    F.inverse.functor.IsEquivalence := by
+  change F.asEquivalence.inverse.IsEquivalence
+  infer_instance
 /- Proof strategy: rewrite with `inverse_functor`; the inverse functor of an equivalence has the
 canonical `Functor.IsEquivalence` instance. -/
 

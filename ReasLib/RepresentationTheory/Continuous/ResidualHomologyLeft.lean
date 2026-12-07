@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FiniteResidualHomology
@@ -64,12 +58,29 @@ theorem cochainAction_f (q : Q) (i : ℕ) :
         (degreeIso Λ G Γ Q φ ψ hexact hsurj M i).inv :=
   HomologicalComplex.extendMap_f _ _ rfl
 
-/-- Continuous homology in the standard derived category of left Λ-modules. -/
-def derived : DerivedCategory (ModuleCat.{u} Λ) :=
+omit [IsTopologicalGroup G] [IsTopologicalGroup Γ] [CompactSpace Γ]
+    [IsTopologicalGroup Q] in
+include hexact in
+/-- The embedding identifies `G` with the closed normal kernel of `ψ`. -/
+theorem isClosedEmbedding (hφ : Topology.IsEmbedding φ) : Topology.IsClosedEmbedding φ := by
+  refine ⟨hφ, ?_⟩
+  change IsClosed (φ.toMonoidHom.range : Set Γ)
+  rw [hexact]
+  exact isClosed_singleton.preimage ψ.continuous
+
+/-- Continuous `G`-homology in the standard derived category of left Λ-modules
+(Stacks, Tag 03VI). The ambient group is profinite, and `φ` identifies `G`
+topologically with the closed normal kernel of `ψ`, so `G` is profinite too.
+The default embedding proof handles literal subgroup inclusions. -/
+def derived [T2Space Γ] [TotallyDisconnectedSpace Γ]
+    (hφ : Topology.IsEmbedding φ := by exact Topology.IsEmbedding.subtypeVal) :
+    DerivedCategory (ModuleCat.{u} Λ) :=
   DerivedCategory.Q.obj (cochain Λ G Γ Q φ ψ hexact hsurj M)
 
 /-- Localize the actual quotient-group endomorphism of the constructed complex. -/
-def residualEnd (q : Q) : End (derived Λ G Γ Q φ ψ hexact hsurj M) :=
+def residualEnd [T2Space Γ] [TotallyDisconnectedSpace Γ] (q : Q)
+    (hφ : Topology.IsEmbedding φ := by exact Topology.IsEmbedding.subtypeVal) :
+    End (derived Λ G Γ Q φ ψ hexact hsurj M hφ) :=
   DerivedCategory.Q.map (cochainAction Λ G Γ Q φ ψ hexact hsurj M q)
 
 @[simp] theorem chainAction_one :
@@ -102,9 +113,13 @@ theorem cochainAction_mul (q r : Q) :
   rw [chainAction_mul]
   exact HomologicalComplex.extendMap_comp _ _ _
 
+variable [T2Space Γ] [TotallyDisconnectedSpace Γ]
+
 /-- The residual group acts by these very derived endomorphisms. -/
-def residualAction : Q →* End (derived Λ G Γ Q φ ψ hexact hsurj M) where
-  toFun := residualEnd Λ G Γ Q φ ψ hexact hsurj M
+def residualAction
+    (hφ : Topology.IsEmbedding φ := by exact Topology.IsEmbedding.subtypeVal) :
+    Q →* End (derived Λ G Γ Q φ ψ hexact hsurj M hφ) where
+  toFun := fun q ↦ residualEnd Λ G Γ Q φ ψ hexact hsurj M q hφ
   map_one' := by
     unfold residualEnd
     rw [cochainAction_one]
@@ -114,9 +129,10 @@ def residualAction : Q →* End (derived Λ G Γ Q φ ψ hexact hsurj M) where
     rw [cochainAction_mul]
     exact (DerivedCategory.Q (C := ModuleCat.{u} Λ)).map_comp _ _
 
-theorem residualEnd_pow (q : Q) (n : ℕ) :
-    residualEnd Λ G Γ Q φ ψ hexact hsurj M (q ^ n) =
-      residualEnd Λ G Γ Q φ ψ hexact hsurj M q ^ n :=
-  (residualAction Λ G Γ Q φ ψ hexact hsurj M).map_pow q n
+theorem residualEnd_pow (q : Q) (n : ℕ)
+    (hφ : Topology.IsEmbedding φ := by exact Topology.IsEmbedding.subtypeVal) :
+    residualEnd Λ G Γ Q φ ψ hexact hsurj M (q ^ n) hφ =
+      residualEnd Λ G Γ Q φ ψ hexact hsurj M q hφ ^ n :=
+  (residualAction Λ G Γ Q φ ψ hexact hsurj M hφ).map_pow q n
 
 end ResidualHomologyLeft

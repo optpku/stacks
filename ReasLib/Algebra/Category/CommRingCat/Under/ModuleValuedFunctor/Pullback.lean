@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor
@@ -33,7 +27,10 @@ theorem pullbackMap_mem (g : Hom G H) (α : Hom H' H) {B B' : Under A}
     (G.map f x.1.1, H'.map f x.1.2) ∈
       LinearMap.eqLocus
         ((g.app B').hom.comp (LinearMap.fst B'.right (G.obj B') (H'.obj B')))
-        ((α.app B').hom.comp (LinearMap.snd B'.right (G.obj B') (H'.obj B'))) := sorry
+        ((α.app B').hom.comp (LinearMap.snd B'.right (G.obj B') (H'.obj B'))) := by
+  change g.app B' (G.map f x.1.1) = α.app B' (H'.map f x.1.2)
+  rw [← g.naturality f, ← α.naturality f]
+  exact congrArg (H.map f) x.property
 
 /-- The underlying transition function on a pointwise pullback. -/
 noncomputable def pullbackMapFun (g : Hom G H) (α : Hom H' H) {B B' : Under A}
@@ -44,13 +41,19 @@ noncomputable def pullbackMapFun (g : Hom G H) (α : Hom H' H) {B B' : Under A}
 theorem pullbackMap_add (g : Hom G H) (α : Hom H' H) {B B' : Under A}
     (f : B ⟶ B') (x y : pullbackObj g α B) :
     pullbackMapFun g α f (x + y) =
-      pullbackMapFun g α f x + pullbackMapFun g α f y := sorry
+      pullbackMapFun g α f x + pullbackMapFun g α f y := by
+  apply Subtype.ext
+  exact Prod.ext ((G.map f).hom.map_add x.1.1 y.1.1)
+    ((H'.map f).hom.map_add x.1.2 y.1.2)
 
 /-- Pointwise pullback transition functions are semilinear over the base map. -/
 theorem pullbackMap_smul (g : Hom G H) (α : Hom H' H) {B B' : Under A}
     (f : B ⟶ B') (b : B.right) (x : pullbackObj g α B) :
     pullbackMapFun g α f (b • x) =
-      f.right.hom b • pullbackMapFun g α f x := sorry
+      f.right.hom b • pullbackMapFun g α f x := by
+  apply Subtype.ext
+  exact Prod.ext ((G.map f).hom.map_smul b x.1.1)
+    ((H'.map f).hom.map_smul b x.1.2)
 
 /-- The semilinear transition map on a pointwise pullback. -/
 noncomputable def pullbackMap (g : Hom G H) (α : Hom H' H) {B B' : Under A}
@@ -62,13 +65,17 @@ noncomputable def pullbackMap (g : Hom G H) (α : Hom H' H) {B B' : Under A}
 /-- Pointwise pullback transition along an identity is the identity. -/
 theorem pullback_map_id (g : Hom G H) (α : Hom H' H) (B : Under A)
     (x : pullbackObj g α B) :
-    pullbackMap g α (𝟙 B) x = x := sorry
+    pullbackMap g α (𝟙 B) x = x := by
+  apply Subtype.ext
+  exact Prod.ext (G.map_id B x.1.1) (H'.map_id B x.1.2)
 
 /-- Pointwise pullback transition respects composition. -/
 theorem pullback_map_comp (g : Hom G H) (α : Hom H' H) {B B' B'' : Under A}
     (f : B ⟶ B') (f' : B' ⟶ B'') (x : pullbackObj g α B) :
     pullbackMap g α (f ≫ f') x =
-      pullbackMap g α f' (pullbackMap g α f x) := sorry
+      pullbackMap g α f' (pullbackMap g α f x) := by
+  apply Subtype.ext
+  exact Prod.ext (G.map_comp f f' x.1.1) (H'.map_comp f f' x.1.2)
 
 /-- The pointwise pullback of two morphisms of module-valued functors with common codomain. -/
 noncomputable def pullback (g : Hom G H) (α : Hom H' H) : ModuleValuedFunctor.{u, v} A where
@@ -93,7 +100,7 @@ theorem pullbackFst_naturality (g : Hom G H) (α : Hom H' H) {B B' : Under A}
             ((g.app B').hom.comp (LinearMap.fst B'.right (G.obj B') (H'.obj B')))
             ((α.app B').hom.comp
               (LinearMap.snd B'.right (G.obj B') (H'.obj B')))).subtype)
-        (ModuleCat.semilinearMapAddEquiv f.right.hom _ _ (pullbackMap g α f) x) := sorry
+        (ModuleCat.semilinearMapAddEquiv f.right.hom _ _ (pullbackMap g α f) x) := rfl
 
 /-- The first projection from a pointwise pullback. -/
 noncomputable def pullbackFst (g : Hom G H) (α : Hom H' H) : Hom (pullback g α) G where
@@ -120,7 +127,7 @@ theorem pullbackSnd_naturality (g : Hom G H) (α : Hom H' H) {B B' : Under A}
             ((g.app B').hom.comp (LinearMap.fst B'.right (G.obj B') (H'.obj B')))
             ((α.app B').hom.comp
               (LinearMap.snd B'.right (G.obj B') (H'.obj B')))).subtype)
-        (ModuleCat.semilinearMapAddEquiv f.right.hom _ _ (pullbackMap g α f) x) := sorry
+        (ModuleCat.semilinearMapAddEquiv f.right.hom _ _ (pullbackMap g α f) x) := rfl
 
 /-- The second projection from a pointwise pullback. -/
 noncomputable def pullbackSnd (g : Hom G H) (α : Hom H' H) : Hom (pullback g α) H' where
@@ -133,22 +140,23 @@ noncomputable def pullbackSnd (g : Hom G H) (α : Hom H' H) : Hom (pullback g α
 
 /-- The value of the pointwise pullback is the submodule of pairs with equal images. -/
 theorem pullback_obj (g : Hom G H) (α : Hom H' H) (B : Under A) :
-    (pullback g α).obj B = pullbackObj g α B := sorry
+    (pullback g α).obj B = pullbackObj g α B := rfl
 
 /-- The first pullback projection sends a compatible pair to its first component. -/
 theorem pullback_fst_app (g : Hom G H) (α : Hom H' H) (B : Under A)
     (x : pullbackObj g α B) :
-    (pullbackFst g α).app B x = x.1.1 := sorry
+    (pullbackFst g α).app B x = x.1.1 := rfl
 
 /-- The second pullback projection sends a compatible pair to its second component. -/
 theorem pullback_snd_app (g : Hom G H) (α : Hom H' H) (B : Under A)
     (x : pullbackObj g α B) :
-    (pullbackSnd g α).app B x = x.1.2 := sorry
+    (pullbackSnd g α).app B x = x.1.2 := rfl
 
 /-- The two projections from the pointwise pullback have equal composites to the codomain. -/
 theorem pullback_condition (g : Hom G H) (α : Hom H' H) (B : Under A)
     (x : pullbackObj g α B) :
     g.app B ((pullbackFst g α).app B x) =
-      α.app B ((pullbackSnd g α).app B x) := sorry
+      α.app B ((pullbackSnd g α).app B x) := by
+  exact x.property
 
 end ModuleValuedFunctor

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Triangle
@@ -31,7 +25,7 @@ variable [HasShift (Comp R A) ℤ]
 variable {B : CompBoundaryAssignment R A}
 
 /-- A homotopy-commutative square admits a cone map strictly compatible with both cone legs. -/
-theorem exists_map_of_homotopic
+theorem exists_map_of_homotopic [ShiftCompatibility R A] [B.IsCanonical]
     {x₁ y₁ x₂ y₂ : Comp R A} {f₁ : x₁ ⟶ y₁} {f₂ : x₂ ⟶ y₂}
     (C₁ : B.AdmissibleCone f₁) (C₂ : B.AdmissibleCone f₂)
     {a : x₁ ⟶ x₂} {b : y₁ ⟶ y₂}
@@ -46,7 +40,7 @@ variable [(Comp.inKFunctor : Comp R A ⥤ K R A).CommShift ℤ]
 /-- Lemma 22.27.3 (09P7): a homotopy-commutative square extends to a morphism of the
 associated admissible-cone triangles in `K R A`. -/
 @[stacks 09P7]
-theorem exists_homInK_of_homotopic
+theorem exists_homInK_of_homotopic [ShiftCompatibility R A] [B.IsCanonical]
     {x₁ y₁ x₂ y₂ : Comp R A} {f₁ : x₁ ⟶ y₁} {f₂ : x₂ ⟶ y₂}
     (C₁ : B.AdmissibleCone f₁) (C₂ : B.AdmissibleCone f₂)
     {a : x₁ ⟶ x₂} {b : y₁ ⟶ y₂}

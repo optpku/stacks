@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Quotient
@@ -68,14 +62,43 @@ class IsQuasiIso {K J : FilteredComplex A} (f : K ⟶ J) : Prop where
   stage : ∀ p : ℤ, QuasiIso (stageMap f p)
   /-- Every induced map on quotients by a filtration stage is a quasi-isomorphism. -/
   quotient : ∀ p : ℤ, QuasiIso (quotientMap f p)
-  /-- Every induced map on filtration subquotients is a quasi-isomorphism. -/
-  subquotient : ∀ {p q : ℤ} (hpq : p ≤ q), QuasiIso (subquotientMap f hpq)
+  /-- Every induced map on filtration subquotients is a quasi-isomorphism.
+  This is definitionally `subquotientMap f hpq`, with its naturality square proved explicitly. -/
+  subquotient : ∀ {p q : ℤ} (hpq : p ≤ q), QuasiIso
+    (Limits.cokernel.map (K.stageComparison hpq) (J.stageComparison hpq)
+      (stageMap f q) (stageMap f p)
+      ((NatTrans.mapHomologicalComplex
+        (DecreasingFilteredObject.Stage.mapOfLE hpq) (ComplexShape.up ℤ)).naturality f).symm)
 
 attribute [instance]
   IsTermwiseInjective.underlying IsTermwiseInjective.stage
   IsTermwiseInjective.quotient IsTermwiseInjective.subquotient
   IsKInjective.underlying IsKInjective.stage IsKInjective.quotient IsKInjective.subquotient
   IsQuasiIso.underlying IsQuasiIso.stage IsQuasiIso.quotient IsQuasiIso.subquotient
+
+/-- The canonical `subquotientMap` spelling of the supplied subquotient certificate. -/
+instance (priority := 100) subquotientMap_quasiIso
+    {K J : FilteredComplex A} (f : K ⟶ J) [IsQuasiIso f]
+    {p q : ℤ} (hpq : p ≤ q) : QuasiIso (subquotientMap f hpq) :=
+  IsQuasiIso.subquotient hpq
+
+/-- Filtrationwise quasi-isomorphisms induce quasi-isomorphisms on graded pieces.
+The graded piece is the degreewise cokernel of the successor-stage inclusion. -/
+theorem IsQuasiIso.gradedPiece {K J : FilteredComplex A} (f : K ⟶ J)
+    [IsQuasiIso f] (p : ℤ) : QuasiIso (gradedPieceMap f p) := by
+  have h := successorSubquotientIsoGradedPiece_naturality f p
+  haveI : QuasiIso (subquotientMap f (show p ≤ p + 1 by omega)) :=
+    IsQuasiIso.subquotient (f := f) (show p ≤ p + 1 by omega)
+  haveI : QuasiIso ((successorSubquotientIsoGradedPiece K p).hom ≫ gradedPieceMap f p) := by
+    rw [← h]
+    infer_instance
+  exact (quasiIso_iff_comp_left
+    (successorSubquotientIsoGradedPiece K p).hom (gradedPieceMap f p)).mp inferInstance
+
+/-- K-injectivity of successor subquotients gives K-injectivity of the actual graded pieces. -/
+theorem IsKInjective.gradedPiece (J : FilteredComplex A) [IsKInjective J] (p : ℤ) :
+    (J.gradedPiece p).IsKInjective :=
+  CochainComplex.isKInjective_of_iso (successorSubquotientIsoGradedPiece J p)
 
 /-- A K-injective resolution of a filtered complex, compatible with every canonical filtration
 view. -/

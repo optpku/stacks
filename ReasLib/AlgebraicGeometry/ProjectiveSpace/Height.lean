@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.FieldPoint.Coordinates
@@ -66,12 +60,12 @@ theorem pointLogHeight_pointHomMk_mk {K : Type u} [Field K]
 
 /-- Over the rationals this is precisely the existing rational projective height. -/
 theorem logHeight_homMk_rat (n : ℕ) (x : ℙ ℚ (Fin (n + 1) → ℚ)) :
-    logHeight n (homMk (RingHom.id ℚ) n x) = Projectivization.rationalLogHeight n x :=
+    logHeight n (homMk (RingHom.id ℚ) n x) = Projectivization.logHeight x :=
   logHeight_homMk n x
 
-/-- The terminal-source rational specialization reuses `rationalLogHeight`. -/
+/-- The terminal-source rational specialization reuses `Projectivization.logHeight`. -/
 theorem pointLogHeight_pointHomMk_rat (n : ℕ) (x : ℙ ℚ (Fin (n + 1) → ℚ)) :
-    pointLogHeight n (pointHomMk n x) = Projectivization.rationalLogHeight n x :=
+    pointLogHeight n (pointHomMk n x) = Projectivization.logHeight x :=
   pointLogHeight_pointHomMk n x
 
 end AlgebraicGeometry.ProjectiveSpace

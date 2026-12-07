@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -37,11 +31,7 @@ integer degree is constructible, using finite-type local constancy on strata. -/
 def constructibleCohomology :
     ObjectProperty (DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :=
   DerivedCategory.cohomologyIn
-    (Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ ((smallEtalePullback f).sheafPullback
-        (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-        Sheaf.IsFiniteTypeLocallyConstantModule F))
+    (fun F ↦ Sheaf.IsConstructibleEtaleModule F)
 
 variable {X Λ} {U : Scheme.{u}}
 variable [Abelian (Sheaf U.smallEtaleTopology (ModuleCat.{v} Λ))]

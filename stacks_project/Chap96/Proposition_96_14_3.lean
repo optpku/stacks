@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quasicoherent.Quotient
@@ -26,15 +20,6 @@ open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.GroupoidsOver AlgebraicGeometry.GroupoidAlgebraicSpace
 noncomputable section
 universe u
-
-namespace AlgebraicGeometry.GroupoidsOver.QCoh
-
-/-- Reconstruction of an equivariant module on the quotient stack. -/
-abbrev fromGroupoid {S : Scheme.{u}} {B : AlgebraicSpace S}
-    (G : GroupoidAlgebraicSpace B) : G.QCoh ⥤ QCoh (SmallQuotient.quotientStack G) :=
-  QuotientQCoh.fromGroupoidStack G
-
-end AlgebraicGeometry.GroupoidsOver.QCoh
 
 /- Proposition 96.14.3. For any groupoid in algebraic spaces over a scheme,
 quasi-coherent modules on its quotient stack are equivalent to equivariant

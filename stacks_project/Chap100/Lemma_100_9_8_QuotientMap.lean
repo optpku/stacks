@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Composition
@@ -61,36 +55,36 @@ namespace Hom
 /- The total functor of co-Grothendieck projections induced by `presheafMap`. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.preQuotientMapFunctor : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    G.preQuotient.total ⥤ H.preQuotient.total)
+    (SmallQuotient.preQuotient G).total ⥤ (SmallQuotient.preQuotient H).total)
 
 /- The 1-morphism `[U /ₚ R] ⟶ [U' /ₚ R']` of prestacks induced by a morphism of
 groupoids. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.preQuotientMap : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    G.preQuotient ⟶ H.preQuotient)
+    (SmallQuotient.preQuotient G) ⟶ (SmallQuotient.preQuotient H))
 
 /- The cartesian based functor underlying `preQuotientMap`. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.preQuotientMapCartesian : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    CartesianBasedFunctor G.preQuotient.p H.preQuotient.p)
+    CartesianBasedFunctor (SmallQuotient.preQuotient G).p (SmallQuotient.preQuotient H).p)
 
 /- The composite `[U /ₚ R] ⟶ [U' / R']` of `preQuotientMapCartesian` with stackification of
 the target. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.preQuotientToQuotient : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    CartesianBasedFunctor G.preQuotient.p H.quotientStack.p)
+    CartesianBasedFunctor (SmallQuotient.preQuotient G).p (SmallQuotient.quotientStack H).p)
 
 /- The selected stackification lift of `preQuotientToQuotient` through `[U /ₚ R] ⟶ [U / R]`. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.smallQuotientStackLift : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
     CartesianBasedFunctor.IsStackification.LiftChoice
-      (i := G.stackificationPresentation.comparison) (preQuotientToQuotient f))
+      (i := (SmallQuotient.stackificationPresentation G).comparison) (preQuotientToQuotient f))
 
 /- The canonical 1-morphism `[f] : [U / R] ⟶ [U' / R']` of Chap94 quotient stacks induced by
 a morphism of groupoids in algebraic spaces. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.quotientStackHom : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    G.quotientStack ⟶ H.quotientStack)
+    (SmallQuotient.quotientStack G) ⟶ (SmallQuotient.quotientStack H))
 
 /- `quotientStackHom` is the groupoid-fibred morphism associated to the selected
 stackification lift of `preQuotientToQuotient`. -/
@@ -103,8 +97,8 @@ stackification lift of `preQuotientToQuotient`. -/
 precomposing `[f]` with `[U /ₚ R] ⟶ [U / R]` recovers `preQuotientToQuotient`. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.Hom.quotientStackHom_comp : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     {G H : GroupoidAlgebraicSpace B} (f : Hom G H) ,
-    (CartesianBasedFunctor.precomp H.quotientStack.p
-          G.stackificationPresentation.comparison).obj
+    (CartesianBasedFunctor.precomp (SmallQuotient.quotientStack H).p
+          (SmallQuotient.stackificationPresentation G).comparison).obj
         (smallQuotientStackLift f).lift ≅ preQuotientToQuotient f)
 
 end Hom
@@ -113,7 +107,7 @@ end Hom
 locally closed subspace. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.restrictQuotientHom : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (Z : LocallyClosedSubspace G.U.left) ,
-    (restrict G Z).quotientStack ⟶ G.quotientStack)
+    (SmallQuotient.quotientStack (restrict G Z)) ⟶ (SmallQuotient.quotientStack G))
 
 /- `restrictQuotientHom` is `quotientStackHom` of `restrictHom`. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.restrictQuotientHom_eq : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -125,13 +119,13 @@ subspace is an algebraic stack. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.algebraicStack_restrictQuotient : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) [Smooth G] (Z : LocallyClosedSubspace G.U.left)
     (hZ : G.IsLocallyClosedInvariant Z) ,
-    AlgebraicStack (restrict G Z).quotientStack)
+    AlgebraicStack (SmallQuotient.quotientStack (restrict G Z)))
 
 /- The quotient stack of the restriction of a smooth groupoid to an invariant open subspace
 is an algebraic stack. -/
 #check (AlgebraicGeometry.GroupoidAlgebraicSpace.algebraicStack_restrictQuotient_open : ∀ {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) [Smooth G] (W : OpenSubspace G.U.left)
     (hW : G.IsOpenInvariant W) ,
-    AlgebraicStack (restrict G W.toLocallyClosed).quotientStack)
+    AlgebraicStack (SmallQuotient.quotientStack (restrict G W.toLocallyClosed)))
 
 end AlgebraicGeometry.GroupoidAlgebraicSpace

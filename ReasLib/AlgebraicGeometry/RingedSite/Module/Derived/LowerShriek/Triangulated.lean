@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LowerShriek
@@ -36,12 +30,16 @@ variable {J : GrothendieckTopology C} {K : GrothendieckTopology D}
 
 variable (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
 variable (R : Sheaf K RingCat.{w})
+variable [UnivLE.{max uC vC uD vD w, w}]
+
+-- The following derived-category instances use the projections of the merged bound.
+-- Keeping them explicit avoids universe metavariables in instance search.
 variable [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
 
 namespace derived
 
 variable [Functor.HasPointwiseLeftDerivedFunctor
-  (toDerived (J := J) (K := K) f R)
+  (toDerived.{w, uC, vC, uD, vD, w} (J := J) (K := K) f R)
   (RingedSite.Hom.ModuleQis.{w}
     (moduleInverseImage.source (J := J) (K := K) f R))]
 
@@ -52,7 +50,7 @@ noncomputable instance commShift
     [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
     [HasWeakSheafify K AddCommGrpCat.{w}]
     [K.WEqualsLocallyBijective AddCommGrpCat.{w}] :
-    (moduleLowerShriek.derived (J := J) (K := K) f R).CommShift ℤ := inferInstance
+    (moduleLowerShriek.derived.{w, uC, vC, uD, vD, w} (J := J) (K := K) f R).CommShift ℤ := inferInstance
 
 /-- The total left-derived lower shriek is exact in the triangulated sense. -/
 @[stacks 07AC "derived lower-shriek is triangulated", instance]
@@ -61,7 +59,7 @@ theorem isTriangulated
     [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
     [HasWeakSheafify K AddCommGrpCat.{w}]
     [K.WEqualsLocallyBijective AddCommGrpCat.{w}] :
-    (moduleLowerShriek.derived (J := J) (K := K) f R).IsTriangulated := sorry
+    (moduleLowerShriek.derived.{w, uC, vC, uD, vD, w} (J := J) (K := K) f R).IsTriangulated := sorry
 
 end derived
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.ExtensionByZero
@@ -364,8 +358,10 @@ noncomputable def idealPowerCompactSupportMap
         systemIso systemIso') ≫
     targetIso.hom
 
-/-- Two ideal-power presentations are compatible when their stagewise inclusions and bounded
-presentation comparisons induce the canonical restriction map. -/
+/-- Two ideal-power presentations are compatible when the inclusions commute with stage
+restriction and each presentation comparison separately restricts to the identity of its value.
+The latter conditions only compare presentations over the same open immersion: they do not
+assume any equation for the morphism between the two different opens. -/
 def CompatibleIdealPowerPresentations
     (i : U' ⟶ U) (j : U ⟶ X)
     [IsNoetherian X] [IsNoetherian U] [IsNoetherian U']
@@ -401,14 +397,13 @@ def CompatibleIdealPowerPresentations
         ((RingedSpace.modulePullbackDerived j.toShHom).map
           ((idealPowerSystemInclusion h F.obj).app n)) ≫
       (RingedSpace.modulePullbackDerived i.toShHom).map (systemIso.hom.app n)) ∧
-  (∀ (L : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf])
-    (a : (extensionByZero j).obj K ⟶ Pro.yoneda.obj L),
-    extensionByZeroHomMap (i ≫ j) K' L
-        (idealPowerCompactSupportMap i j K K' I I' F hU hU' h systemIso systemIso'
-          sourceIso targetIso ≫ a) =
-      restrictionIso.hom ≫
-        (restriction i).map (extensionByZeroHomMap j K L a) ≫
-        (restrictionCompIso i j).hom.app L)
+  BoundedRestrictsTo (i ≫ j)
+    (ofIdealPower (i ≫ j) I' F hU' K' systemIso') (extension (i ≫ j) K')
+    sourceIso.hom
+    (extensionValueIso (i ≫ j) (extension (i ≫ j)) (extension_value (i ≫ j)) K').inv ∧
+  BoundedRestrictsTo j
+    (ofIdealPower j I F hU K systemIso) (extension j K)
+    targetIso.hom (extensionValueIso j (extension j) (extension_value j) K).inv
 
 /-- The stagewise and presentation-comparison equations characterizing compatible ideal-power
 presentations. -/
@@ -449,14 +444,13 @@ theorem compatibleIdealPowerPresentations_iff
             ((RingedSpace.modulePullbackDerived j.toShHom).map
               ((idealPowerSystemInclusion h F.obj).app n)) ≫
           (RingedSpace.modulePullbackDerived i.toShHom).map (systemIso.hom.app n)) ∧
-      (∀ (L : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf])
-        (a : (extensionByZero j).obj K ⟶ Pro.yoneda.obj L),
-        extensionByZeroHomMap (i ≫ j) K' L
-            (idealPowerCompactSupportMap i j K K' I I' F hU hU' h systemIso systemIso'
-              sourceIso targetIso ≫ a) =
-          restrictionIso.hom ≫
-            (restriction i).map (extensionByZeroHomMap j K L a) ≫
-            (restrictionCompIso i j).hom.app L)) := Iff.rfl
+      BoundedRestrictsTo (i ≫ j)
+        (ofIdealPower (i ≫ j) I' F hU' K' systemIso') (extension (i ≫ j) K')
+        sourceIso.hom
+        (extensionValueIso (i ≫ j) (extension (i ≫ j)) (extension_value (i ≫ j)) K').inv ∧
+      BoundedRestrictsTo j
+        (ofIdealPower j I F hU K systemIso) (extension j K)
+        targetIso.hom (extensionValueIso j (extension j) (extension_value j) K).inv) := Iff.rfl
 
 /-- Compatible ideal-power presentations realize the canonical compact-support restriction
 morphism through the localized stage inclusions. -/

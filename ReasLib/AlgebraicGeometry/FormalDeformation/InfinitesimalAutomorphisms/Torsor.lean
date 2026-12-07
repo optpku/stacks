@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Limits.Over
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.Algebra.Torsor.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -34,6 +30,7 @@ open CategoryTheory hiding Linear
 open CategoryTheory.Limits
 open Functor Fiber Chosen ArtinianLocalAlgCat IsLocalRing
 open scoped TensorProduct
+open scoped Module.CommOpposite
 
 universe u v w
 
@@ -269,6 +266,44 @@ def idAutSquareZeroCoordinate (x' : p.Fiber A') (α : idAutSquareZero f hI x')
   pushforwardAut p (infAutCoordinateUnder f hI x' ℓ)
     (ofObj p (fiberInclusion.obj x')) α.val
 
+omit [HasRimSchlessinger p] in
+/-- A coefficient restriction commutes with restriction to the residue field. -/
+theorem infAutCoordinateUnder_comp_toResidue (x' : p.Fiber A')
+    (ℓ : kerModule f hI →ₗ[k] k) :
+    infAutCoordinateUnder f hI x' ℓ ≫
+        dualNumberToResidueUnder (p.obj (fiberInclusion.obj x')) =
+      infAutSquareZeroToResidueUnder f hI x' := by
+  apply Under.UnderMorphism.ext
+  apply ArtinianLocalAlgCat.hom_ext
+  apply AlgHom.ext
+  intro a
+  change (TrivSqZeroExt.map ℓ a).fst = a.fst
+  exact TrivSqZeroExt.fst_map ℓ a
+
+/-- Coefficient restriction preserves the identity-restriction condition. This
+well-definedness uses functoriality, independently of the tensor inverse laws. -/
+theorem idAutSquareZeroCoordinate_mem (x' : p.Fiber A')
+    (α : idAutSquareZero f hI x') (ℓ : kerModule f hI →ₗ[k] k) :
+    idAutSquareZeroCoordinate f hI x' α ℓ ∈
+      idTangentSpace p (fiberInclusion.obj x') := by
+  let x := fiberInclusion.obj x'
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun φ => TypeCat.ofHom (pushforwardAut p φ (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  change G.map (dualNumberToResidueUnder (p.obj x))
+      (G.map (infAutCoordinateUnder f hI x' ℓ) α.val) = 1
+  have comp : G.map (dualNumberToResidueUnder (p.obj x))
+      (G.map (infAutCoordinateUnder f hI x' ℓ) α.val) =
+      G.map (infAutCoordinateUnder f hI x' ℓ ≫ dualNumberToResidueUnder (p.obj x)) α.val :=
+    (congrArg (fun g : G.obj (infAutSquareZeroUnder f hI x') ⟶
+      G.obj (residueUnder (p.obj x)) => g.hom'.toFun α.val)
+      (G.map_comp (infAutCoordinateUnder f hI x' ℓ)
+        (dualNumberToResidueUnder (p.obj x)))).symm
+  rw [comp, infAutCoordinateUnder_comp_toResidue]
+  exact α.property
+
 /-- Coordinate reconstruction of a tensor, using a proved finite basis of `ker f`.
 The argument `h` only certifies that the explicitly given coordinates restrict to
 the identity; it supplies no data. -/
@@ -283,17 +318,383 @@ def idAutSquareZeroTensorReconstruct (x' : p.Fiber A')
         idTangentSpace p (fiberInclusion.obj x')) ⊗ₜ[k]
       (Module.finBasis k (kerModule f hI)) i
 
-/-- Coefficient restrictions lie in the identity tangent space, and their tensor
-sum is a two-sided inverse of the span-singleton comparison. These are the
-well-definedness and reconstruction identities furnished by (RS). -/
-theorem idAutSquareZeroTensorReconstruct_laws (x' : p.Fiber A') :
-    (∀ (α : idAutSquareZero f hI x') (ℓ : kerModule f hI →ₗ[k] k),
+/-- Restricting a span-singleton image to a coefficient is dual-number scaling. -/
+theorem infAutSpanUnder_comp_coordinate (x' : p.Fiber A') (v : kerModule f hI)
+    (ℓ : kerModule f hI →ₗ[k] k) :
+    infAutSpanUnder f hI x' v ≫ infAutCoordinateUnder f hI x' ℓ =
+      dualNumberSMulUnder (p.obj (fiberInclusion.obj x')) (ℓ v) := by
+  apply Under.UnderMorphism.ext
+  apply ArtinianLocalAlgCat.hom_ext
+  apply AlgHom.ext
+  intro a
+  change TrivSqZeroExt k k at a
+  change (dualNumberIsoSquareZeroInvHom Λ k)
+      ((TrivSqZeroExt.map ℓ)
+        ((TrivSqZeroExt.map (LinearMap.toSpanSingleton k (kerModule f hI) v))
+          ((dualNumberIsoSquareZeroHom Λ k) a))) =
+    (dualNumberScaleHom Λ (ℓ v)).hom a
+  dsimp [dualNumberIsoSquareZeroInvHom, dualNumberIsoSquareZeroHom]
+  rw [dualNumberScaleHom_apply]
+  apply TrivSqZeroExt.ext
+  · simp only [TrivSqZeroExt.fst_map]
+    rfl
+  · simp only [TrivSqZeroExt.snd_map, LinearMap.toSpanSingleton_apply]
+    change ℓ (a.snd • v) = ℓ v * a.snd
+    rw [LinearMap.map_smul, smul_eq_mul, mul_comm]
+
+/-- Each coefficient of the tensor comparison on a pure tensor is the
+corresponding scalar multiple of its tangent vector. -/
+theorem idAutSquareZeroCoordinate_span (x' : p.Fiber A')
+    (α : idTangentSpace p (fiberInclusion.obj x')) (v : kerModule f hI)
+    (ℓ : kerModule f hI →ₗ[k] k) :
+    idAutSquareZeroCoordinate f hI x' (idAutSquareZeroTensorBilin f hI x' α v) ℓ =
+      ((ℓ v) • α : idTangentSpace p (fiberInclusion.obj x')).val := by
+  let x := fiberInclusion.obj x'
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun φ => TypeCat.ofHom (pushforwardAut p φ (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  change G.map (infAutCoordinateUnder f hI x' ℓ)
+      (G.map (infAutSpanUnder f hI x' v) α.val) =
+    G.map (dualNumberSMulUnder (p.obj x) (ℓ v)) α.val
+  have comp := congrArg (fun g : G.obj (dualNumberUnder (p.obj x)) ⟶
+      G.obj (dualNumberUnder (p.obj x)) => g.hom'.toFun α.val)
+    (G.map_comp (infAutSpanUnder f hI x' v) (infAutCoordinateUnder f hI x' ℓ))
+  rw [infAutSpanUnder_comp_coordinate] at comp
+  exact comp.symm
+
+/-- Coordinate reconstruction respects addition because restriction of
+automorphisms respects composition. -/
+theorem idAutSquareZeroTensorReconstruct_add (x' : p.Fiber A')
+    (h : ∀ (α : idAutSquareZero f hI x') (ℓ : kerModule f hI →ₗ[k] k),
       idAutSquareZeroCoordinate f hI x' α ℓ ∈
-        idTangentSpace p (fiberInclusion.obj x')) ∧
+        idTangentSpace p (fiberInclusion.obj x'))
+    (α β : idAutSquareZero f hI x') :
+    idAutSquareZeroTensorReconstruct f hI x' h (α + β) =
+      idAutSquareZeroTensorReconstruct f hI x' h α +
+        idAutSquareZeroTensorReconstruct f hI x' h β := by
+  unfold idAutSquareZeroTensorReconstruct
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [← TensorProduct.add_tmul]
+  congr 1
+  apply Subtype.ext
+  rw [idTangentSpace_add_eq_mul]
+  exact autFunctor.map_mul p (fiberInclusion.obj x')
+    (infAutCoordinateUnder f hI x' ((Module.finBasis k (kerModule f hI)).coord i))
+    α.val β.val
+
+/-- On a pure tensor, the coordinate sum recovers the given vector by the
+finite-basis expansion. -/
+theorem idAutSquareZeroTensorReconstruct_tmul (x' : p.Fiber A')
+    (h : ∀ (α : idAutSquareZero f hI x') (ℓ : kerModule f hI →ₗ[k] k),
+      idAutSquareZeroCoordinate f hI x' α ℓ ∈
+        idTangentSpace p (fiberInclusion.obj x'))
+    (α : idTangentSpace p (fiberInclusion.obj x')) (v : kerModule f hI) :
+    idAutSquareZeroTensorReconstruct f hI x' h
+      (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x') (α ⊗ₜ[k] v)) =
+        α ⊗ₜ[k] v := by
+  rw [TensorProduct.lift.tmul]
+  unfold idAutSquareZeroTensorReconstruct
+  have coordinate (i : Fin (Module.finrank k (kerModule f hI))) :
+      (⟨idAutSquareZeroCoordinate f hI x' (idAutSquareZeroTensorBilin f hI x' α v)
+          ((Module.finBasis k (kerModule f hI)).coord i), h _ _⟩ :
+        idTangentSpace p (fiberInclusion.obj x')) =
+      ((Module.finBasis k (kerModule f hI)).coord i v) • α := by
+    apply Subtype.ext
+    exact idAutSquareZeroCoordinate_span f hI x' α v _
+  simp_rw [coordinate, TensorProduct.smul_tmul]
+  rw [← TensorProduct.tmul_sum]
+  congr 1
+  exact (Module.finBasis k (kerModule f hI)).sum_repr v
+
+/-- The coordinate tensor sum is a left inverse of the span-singleton
+comparison. This uses only coefficient restriction and the basis expansion. -/
+theorem idAutSquareZeroTensorReconstruct_leftInverse (x' : p.Fiber A')
+    (h : ∀ (α : idAutSquareZero f hI x') (ℓ : kerModule f hI →ₗ[k] k),
+      idAutSquareZeroCoordinate f hI x' α ℓ ∈
+        idTangentSpace p (fiberInclusion.obj x')) :
+    Function.LeftInverse (idAutSquareZeroTensorReconstruct f hI x' h)
+      (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')) := by
+  intro θ
+  induction θ using TensorProduct.induction_on with
+  | zero =>
+      rw [map_zero]
+      unfold idAutSquareZeroTensorReconstruct
+      have coordinate (i : Fin (Module.finrank k (kerModule f hI))) :
+          (⟨idAutSquareZeroCoordinate f hI x' 0
+              ((Module.finBasis k (kerModule f hI)).coord i), h _ _⟩ :
+            idTangentSpace p (fiberInclusion.obj x')) = 0 := by
+        apply Subtype.ext
+        exact autFunctor.map_one p (fiberInclusion.obj x') _
+      simp only [coordinate, TensorProduct.zero_tmul, Finset.sum_const_zero]
+  | tmul α v => exact idAutSquareZeroTensorReconstruct_tmul f hI x' h α v
+  | add θ η hθ hη =>
+      rw [LinearMap.map_add, idAutSquareZeroTensorReconstruct_add, hθ, hη]
+
+/-- A coefficient endomorphism acts on the square-zero under-object by its
+actual square-zero algebra map. -/
+def infAutSquareZeroMapUnder (x' : p.Fiber A')
+    (L : kerModule f hI →ₗ[k] kerModule f hI) :
+    infAutSquareZeroUnder f hI x' ⟶ infAutSquareZeroUnder f hI x' :=
+  Under.homMk (squareZeroMap L) (by
+    apply ArtinianLocalAlgCat.hom_ext
+    apply AlgHom.ext
+    intro a
+    change (TrivSqZeroExt.map L) (TrivSqZeroExt.inl _) = TrivSqZeroExt.inl _
+    exact TrivSqZeroExt.map_inl L _)
+
+omit [HasRimSchlessinger p] in
+/-- Every coefficient endomorphism commutes with restriction to the residue field. -/
+theorem infAutSquareZeroMapUnder_comp_toResidue (x' : p.Fiber A')
+    (L : kerModule f hI →ₗ[k] kerModule f hI) :
+    infAutSquareZeroMapUnder f hI x' L ≫ infAutSquareZeroToResidueUnder f hI x' =
+      infAutSquareZeroToResidueUnder f hI x' := by
+  apply Under.UnderMorphism.ext
+  apply ArtinianLocalAlgCat.hom_ext
+  apply AlgHom.ext
+  intro a
+  change (TrivSqZeroExt.map L a).fst = a.fst
+  exact TrivSqZeroExt.fst_map L a
+
+/-- The zero coefficient endomorphism kills every identity-restriction automorphism. -/
+theorem idAutSquareZeroMap_zero (x' : p.Fiber A') (α : idAutSquareZero f hI x') :
+    pushforwardAut p (infAutSquareZeroMapUnder f hI x' 0)
+      (ofObj p (fiberInclusion.obj x')) α.val = 1 := by
+  let x := fiberInclusion.obj x'
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun a => TypeCat.ofHom (pushforwardAut p a (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  let r := infAutSquareZeroToResidueUnder f hI x'
+  let z : residueUnder (p.obj x) ⟶ infAutSquareZeroUnder f hI x' :=
+    Under.homMk (residueToSquareZero (kerModule f hI)) rfl
+  have factor : infAutSquareZeroMapUnder f hI x' 0 = r ≫ z := by
+    apply Under.UnderMorphism.ext
+    apply ArtinianLocalAlgCat.hom_ext
+    apply AlgHom.ext
+    intro a
+    apply TrivSqZeroExt.ext
+    · change (TrivSqZeroExt.map (0 : kerModule f hI →ₗ[k] kerModule f hI) a).fst = a.fst
+      exact TrivSqZeroExt.fst_map _ _
+    · change (TrivSqZeroExt.map (0 : kerModule f hI →ₗ[k] kerModule f hI) a).snd = _
+      rw [TrivSqZeroExt.snd_map, LinearMap.zero_apply]
+      rfl
+  have comp : G.map (r ≫ z) α.val = G.map z (G.map r α.val) :=
+    congrArg (fun a : G.obj (infAutSquareZeroUnder f hI x') ⟶
+      G.obj (infAutSquareZeroUnder f hI x') => a.hom'.toFun α.val) (G.map_comp r z)
+  change G.map (infAutSquareZeroMapUnder f hI x' 0) α.val = 1
+  rw [factor, comp, show G.map r α.val = 1 from α.property]
+  exact autFunctor.map_one p x z
+
+set_option maxHeartbeats 1200000 in
+/-- On the identity fibre, addition of coefficient endomorphisms acts by
+multiplication of automorphisms. The two projections of the binary product
+separate automorphisms by (RS). -/
+theorem idAutSquareZeroMap_add (x' : p.Fiber A')
+    (L M : kerModule f hI →ₗ[k] kerModule f hI) (α : idAutSquareZero f hI x') :
+    pushforwardAut p (infAutSquareZeroMapUnder f hI x' (L + M))
+        (ofObj p (fiberInclusion.obj x')) α.val =
+      pushforwardAut p (infAutSquareZeroMapUnder f hI x' L)
+          (ofObj p (fiberInclusion.obj x')) α.val *
+        pushforwardAut p (infAutSquareZeroMapUnder f hI x' M)
+          (ofObj p (fiberInclusion.obj x')) α.val := by
+  let x := fiberInclusion.obj x'
+  let I := kerModule f hI
+  let U (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] :
+      Under (p.obj x) := Under.mk (toResidue (p.obj x) ≫ residueToSquareZero V)
+  let m {V W : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+      [AddCommGroup W] [Module k W] [Module.Finite k W] (l : V →ₗ[k] W) :
+      U V ⟶ U W := Under.homMk (squareZeroMap l) (by
+        apply ArtinianLocalAlgCat.hom_ext
+        apply AlgHom.ext
+        intro a
+        change (TrivSqZeroExt.map l) (TrivSqZeroExt.inl _) = TrivSqZeroExt.inl _
+        exact TrivSqZeroExt.map_inl l _)
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun V => Aut (pushforwardObj p V.hom (ofObj p x))
+      map := fun a => TypeCat.ofHom (pushforwardAut p a (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  have mc {V W Z : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+      [AddCommGroup W] [Module k W] [Module.Finite k W]
+      [AddCommGroup Z] [Module k Z] [Module.Finite k Z]
+      (l : V →ₗ[k] W) (n : W →ₗ[k] Z) : m l ≫ m n = m (n.comp l) := by
+    apply Under.UnderMorphism.ext
+    exact (squareZeroMap_comp l n).symm
+  have comp {V W Z : Under (p.obj x)} (a : V ⟶ W) (b : W ⟶ Z) (β : G.obj V) :
+      G.map b (G.map a β) = G.map (a ≫ b) β :=
+    (congrArg (fun h : G.obj V ⟶ G.obj Z => h.hom'.toFun β) (G.map_comp a b)).symm
+  have mul {V W : Under (p.obj x)} (a : V ⟶ W) (β γ : G.obj V) :
+      G.map a (β * γ) = G.map a β * G.map a γ := autFunctor.map_mul p x a β γ
+  let act {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+      (l : I →ₗ[k] V) := G.map (m l) α.val
+  have post {V W : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+      [AddCommGroup W] [Module k W] [Module.Finite k W]
+      (l : I →ₗ[k] V) (n : V →ₗ[k] W) : G.map (m n) (act l) = act (n.comp l) := by
+    exact (comp (m l) (m n) α.val).trans (congrArg (fun a => G.map a α.val) (mc l n))
+  let r : U I ⟶ residueUnder (p.obj x) := infAutSquareZeroToResidueUnder f hI x'
+  let z : residueUnder (p.obj x) ⟶ U I := Under.homMk (residueToSquareZero I) rfl
+  have mz : m (0 : I →ₗ[k] I) = r ≫ z := by
+    apply Under.UnderMorphism.ext
+    apply ArtinianLocalAlgCat.hom_ext
+    apply AlgHom.ext
+    intro a
+    apply TrivSqZeroExt.ext
+    · change (TrivSqZeroExt.map (0 : I →ₗ[k] I) a).fst = a.fst
+      exact TrivSqZeroExt.fst_map _ _
+    · change (TrivSqZeroExt.map (0 : I →ₗ[k] I) a).snd = _
+      rw [TrivSqZeroExt.snd_map, LinearMap.zero_apply]
+      rfl
+  have zero : act (0 : I →ₗ[k] I) = 1 := by
+    change G.map (m (0 : I →ₗ[k] I)) α.val = 1
+    rw [mz, ← comp, show G.map r α.val = 1 from α.property]
+    exact autFunctor.map_one p x z
+  have square : IsPullback (m (LinearMap.fst k I I)) (m (LinearMap.snd k I I)) r r := by
+    apply IsPullback.of_map_of_faithful (Under.forget (p.obj x))
+    change IsPullback (squareZeroMap (LinearMap.fst k I I))
+      (squareZeroMap (LinearMap.snd k I I))
+      (squareZeroToResidue Λ k I) (squareZeroToResidue Λ k I)
+    have residue_eq : toResidue (squareZero Λ k I) = squareZeroToResidue Λ k I := by
+      apply ArtinianLocalAlgCat.hom_ext
+      apply AlgHom.ext
+      intro a
+      exact squareZeroResidueFieldIso_apply Λ k I a
+    rw [← residue_eq]
+    exact (isPullback_squareZeroPullback (squareZero Λ k I) I).of_iso'
+      (squareZeroBinaryIso I I) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+      (by simpa using squareZeroBinaryIso_comp_fst (Λ := Λ) I I)
+      (by simpa using squareZeroBinaryIso_comp_snd (Λ := Λ) I I)
+      (by simp) (by simp [residue_eq])
+  have bij := HasRimSchlessinger.autFunctorComparison_bijective p x r r
+    (m (LinearMap.fst k I I)) (m (LinearMap.snd k I I)) square
+    (squareZeroToResidue_surjective Λ k I)
+  have split : act (L.prod M) =
+      act ((LinearMap.inl k I I).comp L) * act ((LinearMap.inr k I I).comp M) := by
+    apply bij.1
+    apply Subtype.ext
+    apply Prod.ext
+    · change G.map (m (LinearMap.fst k I I)) (act (L.prod M)) =
+        G.map (m (LinearMap.fst k I I))
+          (act ((LinearMap.inl k I I).comp L) * act ((LinearMap.inr k I I).comp M))
+      rw [mul, post, post, post]
+      simp only [LinearMap.fst_prod, ← LinearMap.comp_assoc, LinearMap.fst_comp_inl,
+        LinearMap.fst_comp_inr, LinearMap.id_comp, LinearMap.zero_comp, zero, mul_one]
+    · change G.map (m (LinearMap.snd k I I)) (act (L.prod M)) =
+        G.map (m (LinearMap.snd k I I))
+          (act ((LinearMap.inl k I I).comp L) * act ((LinearMap.inr k I I).comp M))
+      rw [mul, post, post, post]
+      simp only [LinearMap.snd_prod, ← LinearMap.comp_assoc, LinearMap.snd_comp_inl,
+        LinearMap.snd_comp_inr, LinearMap.id_comp, LinearMap.zero_comp, zero, one_mul]
+  have sum_prod : (squareZeroAddMap I).comp (L.prod M) = L + M := by
+    ext a
+    rfl
+  have sum_inl : (squareZeroAddMap I).comp ((LinearMap.inl k I I).comp L) = L := by
+    ext a
+    exact add_zero _
+  have sum_inr : (squareZeroAddMap I).comp ((LinearMap.inr k I I).comp M) = M := by
+    ext a
+    exact zero_add _
+  have result := congrArg (G.map (m (squareZeroAddMap I))) split
+  rw [mul, post, post, post, sum_prod, sum_inl, sum_inr] at result
+  exact result
+
+set_option maxHeartbeats 1200000 in
+/-- Restricting an automorphism to all basis coefficients and summing the
+span-singleton images recovers it, by additivity in coefficient endomorphisms
+and the finite-basis decomposition of the identity. -/
+theorem idAutSquareZeroTensorReconstruct_rightInverse (x' : p.Fiber A') :
+    ∀ h, Function.RightInverse (idAutSquareZeroTensorReconstruct f hI x' h)
+      (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')) := by
+  intro h α
+  let x := fiberInclusion.obj x'
+  let I := kerModule f hI
+  let b := Module.finBasis k I
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun a => TypeCat.ofHom (pushforwardAut p a (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  have mem (L : I →ₗ[k] I) :
+      G.map (infAutSquareZeroMapUnder f hI x' L) α.val ∈ idAutSquareZero f hI x' := by
+    let r := infAutSquareZeroToResidueUnder f hI x'
+    change G.map r (G.map (infAutSquareZeroMapUnder f hI x' L) α.val) = 1
+    have comp : G.map r (G.map (infAutSquareZeroMapUnder f hI x' L) α.val) =
+        G.map (infAutSquareZeroMapUnder f hI x' L ≫ r) α.val :=
+      (congrArg (fun a : G.obj (infAutSquareZeroUnder f hI x') ⟶
+        G.obj (residueUnder (p.obj x)) => a.hom'.toFun α.val)
+        (G.map_comp (infAutSquareZeroMapUnder f hI x' L) r)).symm
+    rw [comp, infAutSquareZeroMapUnder_comp_toResidue]
+    exact α.property
+  let action : (I →ₗ[k] I) →+ idAutSquareZero f hI x' :=
+    { toFun L := ⟨G.map (infAutSquareZeroMapUnder f hI x' L) α.val, mem L⟩
+      map_zero' := Subtype.ext (idAutSquareZeroMap_zero f hI x' α)
+      map_add' L M := Subtype.ext (idAutSquareZeroMap_add f hI x' L M α) }
+  have rankone (i : Fin (Module.finrank k I)) :
+      TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')
+          ((⟨idAutSquareZeroCoordinate f hI x' α (b.coord i), h α _⟩ :
+            idTangentSpace p x) ⊗ₜ[k] b i) =
+        action ((LinearMap.toSpanSingleton k I (b i)).comp (b.coord i)) := by
+    rw [TensorProduct.lift.tmul]
+    apply Subtype.ext
+    rw [idAutSquareZeroTensorBilin_apply]
+    have factor : infAutCoordinateUnder f hI x' (b.coord i) ≫ infAutSpanUnder f hI x' (b i) =
+        infAutSquareZeroMapUnder f hI x'
+          ((LinearMap.toSpanSingleton k I (b i)).comp (b.coord i)) := by
+      apply Under.UnderMorphism.ext
+      apply ArtinianLocalAlgCat.hom_ext
+      apply AlgHom.ext
+      intro a
+      change (TrivSqZeroExt.map (LinearMap.toSpanSingleton k I (b i)))
+          ((dualNumberIsoSquareZeroHom Λ k)
+            ((dualNumberIsoSquareZeroInvHom Λ k) (TrivSqZeroExt.map (b.coord i) a))) =
+        TrivSqZeroExt.map ((LinearMap.toSpanSingleton k I (b i)).comp (b.coord i)) a
+      dsimp [dualNumberIsoSquareZeroHom, dualNumberIsoSquareZeroInvHom]
+      apply TrivSqZeroExt.ext
+      · simp only [TrivSqZeroExt.fst_map]
+      · simp only [TrivSqZeroExt.snd_map]
+        rfl
+    have comp := congrArg (fun a : G.obj (infAutSquareZeroUnder f hI x') ⟶
+        G.obj (infAutSquareZeroUnder f hI x') => a.hom'.toFun α.val)
+      (G.map_comp (infAutCoordinateUnder f hI x' (b.coord i)) (infAutSpanUnder f hI x' (b i)))
+    rw [factor] at comp
+    exact comp.symm
+  have basis_id : ∑ i, (LinearMap.toSpanSingleton k I (b i)).comp (b.coord i) =
+      (LinearMap.id : I →ₗ[k] I) := by
+    apply LinearMap.ext
+    intro a
+    simpa only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
+      Module.Basis.coord_apply, LinearMap.id_apply] using b.sum_repr a
+  have action_id : action (LinearMap.id : I →ₗ[k] I) = α := by
+    apply Subtype.ext
+    have identity : infAutSquareZeroMapUnder f hI x' (LinearMap.id : I →ₗ[k] I) = 𝟙 _ := by
+      apply Under.UnderMorphism.ext
+      exact squareZeroMap_id I
+    change G.map (infAutSquareZeroMapUnder f hI x' LinearMap.id) α.val = α.val
+    rw [identity]
+    exact congrArg (fun a : G.obj (infAutSquareZeroUnder f hI x') ⟶
+      G.obj (infAutSquareZeroUnder f hI x') => a.hom'.toFun α.val) (G.map_id _)
+  change TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')
+    (∑ i, (⟨idAutSquareZeroCoordinate f hI x' α (b.coord i), h α _⟩ :
+      idTangentSpace p x) ⊗ₜ[k] b i) = α
+  rw [_root_.map_sum]
+  simp_rw [rankone]
+  rw [← _root_.map_sum, basis_id, action_id]
+
+/-- The coordinate tensor sum is a two-sided inverse of the span-singleton
+comparison. The left inverse is proved by coefficient calculation; the right
+inverse is isolated in `idAutSquareZeroTensorReconstruct_rightInverse`. -/
+theorem idAutSquareZeroTensorReconstruct_laws (x' : p.Fiber A') :
     ∀ h, Function.LeftInverse (idAutSquareZeroTensorReconstruct f hI x' h)
         (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')) ∧
       Function.RightInverse (idAutSquareZeroTensorReconstruct f hI x' h)
-        (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')) := sorry
+        (TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')) := by
+  intro h
+  exact ⟨idAutSquareZeroTensorReconstruct_leftInverse f hI x' h,
+    idAutSquareZeroTensorReconstruct_rightInverse f hI x' h⟩
 
 /-- Canonical `k`-linear identification of `Lift(id, k[I])` with
 `T_id Aut(x') ⊗[k] I`. The map to tensors is the finite coordinate sum, and the
@@ -302,13 +703,14 @@ is selected from an unproved bijectivity assertion. -/
 def idAutSquareZeroTensor (x' : p.Fiber A') :
     idAutSquareZero f hI x' ≃ₗ[k]
       idTangentSpace p (fiberInclusion.obj x') ⊗[k] kerModule f hI := by
-  let laws := idAutSquareZeroTensorReconstruct_laws f hI x'
+  let h := idAutSquareZeroCoordinate_mem f hI x'
+  let laws := idAutSquareZeroTensorReconstruct_laws f hI x' h
   let e : (idTangentSpace p (fiberInclusion.obj x') ⊗[k] kerModule f hI) ≃ₗ[k]
       idAutSquareZero f hI x' :=
     { toLinearMap := TensorProduct.lift (idAutSquareZeroTensorBilin f hI x')
-      invFun := idAutSquareZeroTensorReconstruct f hI x' laws.1
-      left_inv := (laws.2 laws.1).1
-      right_inv := (laws.2 laws.1).2 }
+      invFun := idAutSquareZeroTensorReconstruct f hI x' h
+      left_inv := laws.1
+      right_inv := laws.2 }
   exact e.symm
 
 /-- The tensor comparison is computed by restricting to each basis coordinate
@@ -316,7 +718,7 @@ and summing the resulting pure tensors. -/
 theorem idAutSquareZeroTensor_apply (x' : p.Fiber A') (α : idAutSquareZero f hI x') :
     idAutSquareZeroTensor f hI x' α =
       idAutSquareZeroTensorReconstruct f hI x'
-        (idAutSquareZeroTensorReconstruct_laws f hI x').1 α := rfl
+        (idAutSquareZeroCoordinate_mem f hI x') α := rfl
 
 /-- The inverse tensor comparison is the lift of the span-singleton bilinear map. -/
 theorem idAutSquareZeroTensor_spec (x' : p.Fiber A')
@@ -511,9 +913,80 @@ def infAutSquareZeroComparison (x' : p.Fiber A') :
     ⟨pushforwardAut p (infAutSquareZeroPullbackSndUnder f hI x')
       (ofObj p (fiberInclusion.obj x')) γ.val, (laws γ).2⟩)
 
+/-- Every residue-compatible local algebra map commutes with the identified residue maps. -/
+private theorem infAut_toResidue_naturality {A B : ArtinianLocalAlgCat Λ k} (f : A ⟶ B) :
+    f ≫ toResidue B = toResidue A := by
+  apply ArtinianLocalAlgCat.hom_ext
+  apply AlgHom.ext
+  intro a
+  exact congrArg (fun h => h (IsLocalRing.residue A.carrier a)) f.residue_compat
+
 /-- Restriction to the two projections is bijective on the identity fibres. -/
 theorem infAutSquareZeroComparison_bijective (x' : p.Fiber A') :
-    Function.Bijective (infAutSquareZeroComparison f hI x') := sorry
+    Function.Bijective (infAutSquareZeroComparison f hI x') := by
+  let x := fiberInclusion.obj x'
+  let G : Under (p.obj x) ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun φ => TypeCat.ofHom (pushforwardAut p φ (ofObj p x))
+      map_id := (autFunctor p x).map_id
+      map_comp := (autFunctor p x).map_comp }
+  let π₁ := infAutSquareZeroPullbackFstUnder f hI x'
+  let π₂ := infAutSquareZeroPullbackSndUnder f hI x'
+  let b := infAutIdToBase f x'
+  let r₂ := infAutSquareZeroToResidueUnder f hI x'
+  let r₁ : infAutIdUnder x' ⟶ residueUnder (p.obj x) :=
+    Under.homMk (toResidue (p.obj x)) (by exact Category.id_comp _)
+  let s : infAutBaseUnder f x' ⟶ residueUnder (p.obj x) :=
+    Under.homMk (toResidue A) (by
+      change (eqToHom x'.property ≫ f) ≫ toResidue A = toResidue (p.obj x)
+      rw [Category.assoc, infAut_toResidue_naturality f, infAut_toResidue_naturality (eqToHom x'.property)]
+      rfl)
+  have hb : b ≫ s = r₁ := by
+    apply Under.UnderMorphism.ext
+    change (eqToHom x'.property ≫ f) ≫ toResidue A = toResidue (p.obj x)
+    rw [Category.assoc, infAut_toResidue_naturality f, infAut_toResidue_naturality (eqToHom x'.property)]
+    rfl
+  have hSquare : IsPullback π₁ π₂ r₁ r₂ := by
+    apply IsPullback.of_map_of_faithful (Under.forget (p.obj x))
+    change IsPullback
+      (squareZeroPullbackFst A' (kerModule f hI) ≫ eqToHom x'.property.symm)
+      (squareZeroPullbackSnd A' (kerModule f hI))
+      (toResidue (p.obj x)) (squareZeroToResidue Λ k (kerModule f hI))
+    exact (isPullback_squareZeroPullback A' (kerModule f hI)).of_iso
+      (Iso.refl _) (eqToIso x'.property.symm) (Iso.refl _) (Iso.refl _)
+      (by simp) (by simp) (by
+        change toResidue A' ≫ 𝟙 _ = eqToHom x'.property.symm ≫ toResidue (p.obj x)
+        exact (Category.comp_id _).trans
+          (infAut_toResidue_naturality (eqToHom (show p.obj x = A' from x'.property).symm)).symm)
+      (by simp)
+  have bij := HasRimSchlessinger.autFunctorComparison_bijective p x r₁ r₂ π₁ π₂ hSquare
+    (squareZeroToResidue_surjective Λ k (kerModule f hI))
+  have comp {U V W : Under (p.obj x)} (a : U ⟶ V) (b : V ⟶ W) (α : G.obj U) :
+      G.map b (G.map a α) = G.map (a ≫ b) α :=
+    (congrArg (fun h : G.obj U ⟶ G.obj W => h.hom'.toFun α) (G.map_comp a b)).symm
+  constructor
+  · intro α β h
+    apply Subtype.ext
+    apply bij.1
+    apply Subtype.ext
+    exact Prod.ext (congrArg (fun a => a.1.val) h) (congrArg (fun a => a.2.val) h)
+  · rintro ⟨α, β⟩
+    have hα : G.map r₁ α.val = 1 := by
+      rw [← hb, ← comp]
+      rw [show G.map b α.val = 1 from α.property]
+      exact autFunctor.map_one p x s
+    have hβ : G.map r₂ β.val = 1 := β.property
+    obtain ⟨γ, hγ⟩ := bij.2 ⟨(α.val, β.val), hα.trans hβ.symm⟩
+    have hfst : G.map π₁ γ = α.val := congrArg (fun a => a.1.1) hγ
+    have hsnd : G.map π₂ γ = β.val := congrArg (fun a => a.1.2) hγ
+    have hmem : γ ∈ autIdFiber x (π₁ ≫ b) := by
+      change G.map (π₁ ≫ b) γ = 1
+      rw [← comp, hfst]
+      exact α.property
+    refine ⟨⟨γ, hmem⟩, ?_⟩
+    apply Prod.ext
+    · exact Subtype.ext hfst
+    · exact Subtype.ext hsnd
 
 /-- The square-zero pullback identifies its base identity fibre with the product of the two identity fibres. -/
 def infAutSquareZeroPullbackEquiv (x' : p.Fiber A') :

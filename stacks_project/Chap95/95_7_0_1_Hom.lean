@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import ReasLib.CategoryTheory.Comma.Pullback
-public import stacks_project.Chap95.«95_7_0_1_Spaces»
+public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import stacks_project.Chap66.Definition_66_18_1_Site
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Spaces
 
 /-!
 # Hom-sets in Spaces

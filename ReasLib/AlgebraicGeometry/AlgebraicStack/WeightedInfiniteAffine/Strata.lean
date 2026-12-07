@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.WeightedInfiniteAffine.RestrictedAction
@@ -57,14 +51,58 @@ instance instIsReducedStratumStack (k : Type u) [Field k] (p : ℕ)
 theorem stratumGroupoidHom_map_s (k : Type u) [Field k] (p : ℕ)
     (hp : Nat.Prime p) (i : StratumIndex) :
     (restrictedActionGroupoid k p hp i).s ≫ locusιAsOver k i =
-      whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i) ≫ (groupoid k p hp).s := sorry
+      whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i) ≫ (groupoid k p hp).s := by
+  change snd _ _ ≫ _ = _ ≫ snd _ _
+  exact (whiskerLeft_snd _ _).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The locus inclusion commutes with the target maps of the action groupoids. -/
 theorem stratumGroupoidHom_map_t (k : Type u) [Field k] (p : ℕ)
     (hp : Nat.Prime p) (i : StratumIndex) :
     (restrictedActionGroupoid k p hp i).t ≫ locusιAsOver k i =
-      whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i) ≫ (groupoid k p hp).t := sorry
+      whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i) ≫ (groupoid k p hp).t := by
+  have hscheme : restrictedActionHom k p i ≫ locusι k i =
+      (𝔾ₘ[base k]).X ◁ locusι k i ≫ actionHom k p := by
+    obtain ⟨φ, hφ⟩ := isInvariant_locus k p i
+    have h := φ.isModHom.smul_hom
+    rw [hφ] at h
+    exact h
+  change restrictedActionSmul k p i ≫ locusιAsOver k i =
+    whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i) ≫ actionSmul k p
+  apply Over.OverMorphism.ext
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro x
+  have hg : actionPointGroup k T
+      ((whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i)).left.app T x) =
+      restrictedActionPointGroup k i T x := by
+    exact congrArg
+      (fun f : (multiplicativeGroup k).X ⊗ locusAsOver k i ⟶ (multiplicativeGroup k).X ↦
+        (AlgebraicSpace.productSnd (terminalSpace k)
+          (AlgebraicSpace.MultiplicativeGroup.ofScheme (base k))).app T (f.left.app T x))
+      (whiskerLeft_fst _ _)
+  have hx : actionPointSpace k T
+      ((whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i)).left.app T x) =
+      restrictedActionPointSpace k i T x ≫ locusι k i := by
+    exact congrArg
+      (fun f : (multiplicativeGroup k).X ⊗ locusAsOver k i ⟶ affineAsOver k ↦
+        f.left.app T x)
+      (whiskerLeft_snd _ _)
+  change (lift (restrictedActionPointGroup k i T x)
+      (restrictedActionPointSpace k i T x) ≫ restrictedActionHom k p i) ≫ locusι k i =
+    lift (actionPointGroup k T
+        ((whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i)).left.app T x))
+      (actionPointSpace k T
+        ((whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i)).left.app T x)) ≫
+      actionHom k p
+  rw [Category.assoc, hscheme, ← Category.assoc]
+  congr 1
+  apply CartesianMonoidalCategory.hom_ext
+  · simp only [Category.assoc, whiskerLeft_fst, lift_fst, hg]
+  · simp only [Category.assoc, whiskerLeft_snd, lift_snd, lift_snd_assoc, hx]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The locus inclusion preserves composition in the action groupoids. -/
 theorem stratumGroupoidHom_map_c (k : Type u) [Field k] (p : ℕ)
     (hp : Nat.Prime p) (i : StratumIndex) :
@@ -73,7 +111,12 @@ theorem stratumGroupoidHom_map_c (k : Type u) [Field k] (p : ℕ)
       GroupoidAlgebraicSpace.composableMap (locusιAsOver k i)
         (whiskerLeft (multiplicativeGroup k).X (locusιAsOver k i))
         (stratumGroupoidHom_map_s k p hp i) (stratumGroupoidHom_map_t k p hp i) ≫
-          (groupoid k p hp).c := sorry
+          (groupoid k p hp).c := by
+  dsimp only [restrictedActionGroupoid, groupoid, GroupoidAlgebraicSpace.ofAction,
+    action, restrictedAction]
+  apply CartesianMonoidalCategory.hom_ext <;>
+    simp [GroupoidAlgebraicSpace.actionComposition, GroupoidAlgebraicSpace.composableMap,
+      pullback.map, Category.assoc, comp_lift, comp_lift_assoc]
 
 /-- The groupoid morphism induced by the equivariant immersion of a stratum locus. -/
 def stratumGroupoidHom (k : Type u) [Field k] (p : ℕ) (hp : Nat.Prime p)
@@ -118,16 +161,6 @@ def infinityLocusStabilizer (k : Type u) [Field k] (p : ℕ) :
   (Over.iteratedSliceEquiv (infinityLocus k)).functor.mapGrp.obj
     (GroupoidScheme.stabilizer (restrictedGroupoid k p StratumIndex.inf))
 
-/-- On the finite locus, the restricted stabilizer is the pullback of `μ_{p^i}` as group schemes. -/
-theorem restrictedStabilizer_iso_rootsOfUnity (k : Type u) [Field k] (p i : ℕ)
-    (hp : Nat.Prime p) :
-    Nonempty (finiteLocusStabilizer k p i ≅ finiteLocusRootsOfUnity k p i hp) := sorry
-
-/-- On the origin locus, the restricted stabilizer is the pullback of `𝔾ₘ` as group schemes. -/
-theorem restrictedStabilizer_iso_multiplicativeGroup (k : Type u) [Field k] (p : ℕ)
-    (hp : Nat.Prime p) :
-    Nonempty (infinityLocusStabilizer k p ≅ infinityLocusMultiplicativeGroup k) := sorry
-
 /-- Each finite stratum is a gerbe over a scheme with group `μ_{p^i}`. -/
 theorem isGerbeOver_rootsOfUnity (k : Type u) [Field k] (p : ℕ) (hp : Nat.Prime p)
     (i : ℕ) :
@@ -143,6 +176,20 @@ theorem isGerbeOver_multiplicativeGroup (k : Type u) [Field k] (p : ℕ)
       (f : stratumStack k p hp StratumIndex.inf ⟶ GroupoidsOver.slice Y),
       IsGerbeMorphism (Scheme.fppfTopology.over (base k)) f ∧
         Nonempty (infinityLocusStabilizer k p ≅ infinityLocusMultiplicativeGroup k) := sorry
+
+/-- On the finite locus, the restricted stabilizer is the pullback of `μ_{p^i}` as group schemes. -/
+theorem restrictedStabilizer_iso_rootsOfUnity (k : Type u) [Field k] (p i : ℕ)
+    (hp : Nat.Prime p) :
+    Nonempty (finiteLocusStabilizer k p i ≅ finiteLocusRootsOfUnity k p i hp) := by
+  obtain ⟨_, _, _, hstabilizer⟩ := isGerbeOver_rootsOfUnity k p hp i
+  exact hstabilizer
+
+/-- On the origin locus, the restricted stabilizer is the pullback of `𝔾ₘ` as group schemes. -/
+theorem restrictedStabilizer_iso_multiplicativeGroup (k : Type u) [Field k] (p : ℕ)
+    (hp : Nat.Prime p) :
+    Nonempty (infinityLocusStabilizer k p ≅ infinityLocusMultiplicativeGroup k) := by
+  obtain ⟨_, _, _, hstabilizer⟩ := isGerbeOver_multiplicativeGroup k p hp
+  exact hstabilizer
 
 /-- The images of the strata partition the points of `[U / 𝔾ₘ]`. -/
 theorem isStratification (k : Type u) [Field k] (p : ℕ) (hp : Nat.Prime p) :

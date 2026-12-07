@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Total.Functor
@@ -27,7 +21,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Realization
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -233,4 +227,4 @@ theorem pageOneComparison_target_map
         (pageOneComparison T p q).hom.app R =
       (pageOneTarget T p q).map m := sorry
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Realization
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization

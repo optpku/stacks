@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import ReasLib.AlgebraicGeometry.RingedSpace.Definition
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk.Skyscraper
 
 /-!
 # Module sheaves on ringed spaces
@@ -83,7 +78,8 @@ theorem stalkModuleFunctor_preservesColimits
     (x : X)
     [HasWeakSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u}]
     [(Opens.grothendieckTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}] :
-    PreservesColimits (stalkModuleFunctor x) := sorry
+    PreservesColimits (stalkModuleFunctor x) :=
+  (PresheafOfModules.Skyscraper.sheafAdjunctionOfCommRing X.sheaf x).leftAdjoint_preservesColimits
 
 /-- The morphism of stalk modules induced by a morphism of sheaves of modules on a ringed
 space. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -54,7 +48,9 @@ namespace CategoryTheory.Grothendieck
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J] (n : SimplexCategory)
 variable [HasSheafify (topology F J) AddCommGrpCat.{w}]
-variable [HasSheafify (J (op n)).toGrothendieck AddCommGrpCat.{w}]
+variable [∀ m, HasSheafify (J m).toGrothendieck AddCommGrpCat.{w}]
+variable [∀ P : (F.obj (op n))ᵒᵖ ⥤ AddCommGrpCat.{w},
+    (ι F (op n)).op.HasLeftKanExtension P]
 
 #check (CategoryTheory.Grothendieck.fiberRestrict_preservesInjectiveObjects F J n :
   (fiberRestrict F J AddCommGrpCat.{w} n).PreservesInjectiveObjects)

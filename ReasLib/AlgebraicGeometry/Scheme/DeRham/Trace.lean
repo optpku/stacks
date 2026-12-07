@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.FormComparison
@@ -44,7 +38,10 @@ theorem absoluteStructureMap {X Y : Scheme.{u}} (f : Y ⟶ X) :
       TopCat.Sheaf.ringSheafOfCommMap
           (RingedSpace.DeRham.structureMap
             (terminal.from X).toLRSHom.toShHom) ≫
-        RingedSpace.Hom.toRingCatSheafHom f.toLRSHom.toShHom := sorry
+        RingedSpace.Hom.toRingCatSheafHom f.toLRSHom.toShHom := by
+  have h := (RingedSpace.DeRham.structureSquare (absoluteRingedSquare f)).w
+  ext U x
+  exact congrArg (fun k => (k.hom.app U) x) h
 
 /-- The comparison identifying coefficient pushforward of an absolute form with scalar
 restriction of its usual scheme-theoretic pushforward. -/
@@ -275,7 +272,10 @@ theorem relativeExteriorComponent_induced (r : TraceRule.{u}) (hr : IsTraceRule 
     (a : Y ⟶ S) (b : X ⟶ S) (sq : CommSq f a b (𝟙 S)) (p : ℕ) :
     (Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p) ≫
         relativeExteriorComponent r hr f a b sq p =
-      r.component f p ≫ absoluteToRelativeForm b p := sorry
+      r.component f p ≫ absoluteToRelativeForm b p := by
+  letI : Epi ((Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p)) :=
+    pushforwardAbsoluteToRelativeForm_epi f a p
+  exact CategoryTheory.Abelian.comp_epiDesc _ _ _
 
 /-- The descent equation uniquely determines the relative exterior trace component. -/
 theorem relativeExteriorComponent_unique (r : TraceRule.{u}) (hr : IsTraceRule r)
@@ -285,7 +285,11 @@ theorem relativeExteriorComponent_unique (r : TraceRule.{u}) (hr : IsTraceRule r
       Λ[p] Ω[b.toShHom])
     (hφ : (Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p) ≫ φ =
       r.component f p ≫ absoluteToRelativeForm b p) :
-    φ = relativeExteriorComponent r hr f a b sq p := sorry
+    φ = relativeExteriorComponent r hr f a b sq p := by
+  letI : Epi ((Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p)) :=
+    pushforwardAbsoluteToRelativeForm_epi f a p
+  apply (cancel_epi ((Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p))).1
+  rw [hφ, TraceRule.relativeExteriorComponent_induced]
 
 end TraceRule
 
@@ -300,7 +304,11 @@ theorem existsUniqueRelativeExteriorComponent {r : TraceRule.{u}}
     ∃! φ : (Scheme.Modules.pushforward f).obj (Λ[p] Ω[a.toShHom]) ⟶
         Λ[p] Ω[b.toShHom],
       (Scheme.Modules.pushforward f).map (absoluteToRelativeForm a p) ≫ φ =
-        r.component f p ≫ absoluteToRelativeForm b p := sorry
+        r.component f p ≫ absoluteToRelativeForm b p := by
+  refine ⟨TraceRule.relativeExteriorComponent r hr f a b sq p,
+    TraceRule.relativeExteriorComponent_induced r hr f a b sq p, ?_⟩
+  intro y hy
+  exact TraceRule.relativeExteriorComponent_unique r hr f a b sq p y hy
 
 end IsTraceRule
 
@@ -323,7 +331,10 @@ theorem relativeStructureMap {S X Y : Scheme.{u}}
               (RingedSpace.DeRham.structureMap a.toLRSHom.toShHom)) =
       TopCat.Sheaf.ringSheafOfCommMap
           (RingedSpace.DeRham.structureMap b.toLRSHom.toShHom) ≫
-        RingedSpace.Hom.toRingCatSheafHom f.toLRSHom.toShHom := sorry
+        RingedSpace.Hom.toRingCatSheafHom f.toLRSHom.toShHom := by
+  have h := (RingedSpace.DeRham.structureSquare (relativeRingedSquare sq)).w
+  ext U x
+  exact congrArg (fun k => (k.hom.app U) x) h
 
 /-- Coefficient pushforward of a relative form is canonically scalar restriction of its usual
 scheme-theoretic pushforward. -/
@@ -425,6 +436,7 @@ noncomputable def relativeComponent (r : TraceRule.{u}) (hr : IsTraceRule r)
         ((Scheme.Modules.toRingedSpace X).map
           (relativePresentedComponent r hr f a b sq p))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The relative presented trace is induced degreewise from the absolute presented trace. -/
 theorem relativeComponent_induced (r : TraceRule.{u}) (hr : IsTraceRule r)
     {S X Y : Scheme.{u}} (f : Y ⟶ X) [IsFinite f] [Syntomic f]
@@ -437,7 +449,35 @@ theorem relativeComponent_induced (r : TraceRule.{u}) (hr : IsTraceRule r)
       presentedComponent r f p ≫
         (Scheme.Modules.fromRingedSpace X).map
           ((formExteriorIso (terminal.from X) p).hom ≫
-            absoluteToRelativeForm b p ≫ (formExteriorIso b p).inv) := sorry
+            absoluteToRelativeForm b p ≫ (formExteriorIso b p).inv) := by
+  let P := Scheme.Modules.pushforward f
+  let FY := Scheme.Modules.fromRingedSpace Y
+  let FX := Scheme.Modules.fromRingedSpace X
+  have hY : P.map (FY.map (formExteriorIso a p).inv) ≫
+      P.map (FY.map (formExteriorIso a p).hom) = 𝟙 _ := by
+    rw [← Functor.map_comp, ← Functor.map_comp, Iso.inv_hom_id,
+      CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+  have hX : FX.map (formExteriorIso (terminal.from X) p).inv ≫
+      FX.map (formExteriorIso (terminal.from X) p).hom = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id]
+  unfold relativePresentedComponent presentedComponent
+  change P.map (FY.map ((formExteriorIso (terminal.from Y) p).hom ≫
+      absoluteToRelativeForm a p ≫ (formExteriorIso a p).inv)) ≫
+      (P.map (FY.map (formExteriorIso a p).hom) ≫
+        relativeExteriorComponent r hr f a b sq p ≫ FX.map (formExteriorIso b p).inv) =
+    (P.map (FY.map (formExteriorIso (terminal.from Y) p).hom) ≫
+      r.component f p ≫ FX.map (formExteriorIso (terminal.from X) p).inv) ≫
+        FX.map ((formExteriorIso (terminal.from X) p).hom ≫
+          absoluteToRelativeForm b p ≫ (formExteriorIso b p).inv)
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← Category.assoc (P.map (FY.map (formExteriorIso a p).inv))
+    (P.map (FY.map (formExteriorIso a p).hom)), hY, Category.id_comp]
+  rw [← Category.assoc (FX.map (formExteriorIso (terminal.from X) p).inv)
+    (FX.map (formExteriorIso (terminal.from X) p).hom), hX, Category.id_comp]
+  simpa only [P, FY, FX, Scheme.Modules.fromRingedSpace_map, Category.assoc] using congrArg
+    (fun k => P.map (FY.map (formExteriorIso (terminal.from Y) p).hom) ≫
+      k ≫ FX.map (formExteriorIso b p).inv)
+    (relativeExteriorComponent_induced r hr f a b sq p)
 
 end TraceRule
 

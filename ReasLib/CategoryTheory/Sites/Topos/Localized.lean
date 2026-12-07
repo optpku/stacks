@@ -1,21 +1,18 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Topos.Continuous
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
+public import ReasLib.CategoryTheory.Sites.Over.MorphismOfSites
 public import Mathlib.CategoryTheory.Sites.Over
 
 /-!
 # Morphisms of localized topoi
 
 An arrow `c : U ⟶ u.obj V` determines a morphism from the topos localized at
-`U` to the topos localized at `V`.  The construction only needs continuity of
-the induced slice functor, so it is more general than a morphism of sites.
+`U` to the topos localized at `V`.  The construction needs continuity and
+finite-limit preservation of the induced slice sheaf pullback.  The bridge
+`IsExactMorphismOfSites.overPost` supplies the slice exactness statement for an
+exact morphism of sites, without representable flatness.
 -/
 
 @[expose] public section
@@ -31,7 +28,8 @@ variable {D : Type u₂} [Category.{v₂} D]
 variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
 
 /-- The morphism of topoi between slice sites induced by a functor `u` and an arrow
-`c : U ⟶ u.obj V`. -/
+`c : U ⟶ u.obj V`.  For an exact site morphism, use
+`IsExactMorphismOfSites.overPost` to supply the slice exactness input. -/
 noncomputable def localizedMorphismOfTopoi
     (u : D ⥤ C) {V : D} {U : C} (c : U ⟶ u.obj V)
     [(Over.post u).IsContinuous (JD.over V) (JC.over (u.obj V))]

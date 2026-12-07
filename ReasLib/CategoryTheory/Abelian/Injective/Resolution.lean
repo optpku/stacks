@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Injective.Extend
@@ -30,6 +24,9 @@ variable {X : C} (I : InjectiveResolution X)
 
 namespace Restriction
 
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
+
 /-- The component comparing the restriction of the integer-indexed extension with the original
 injective-resolution cocomplex. -/
 noncomputable abbrev componentIso (n : ℕ) :
@@ -43,7 +40,12 @@ theorem componentIso_comm (i j : ℕ)
     (hij : (up ℕ).Rel i j) :
     (componentIso I i).hom ≫ I.cocomplex.d i j =
       (I.cochainComplex.restriction embeddingUpNat).d i j ≫
-        (componentIso I j).hom := sorry
+        (componentIso I j).hom := by
+  rw [I.cochainComplex.restriction_d_eq embeddingUpNat
+    (i := i) (j := j) (i' := Int.ofNat i) (j' := Int.ofNat j) rfl rfl,
+    I.cochainComplex_d (Int.ofNat i) (Int.ofNat j) i j rfl rfl]
+  simp only [componentIso, Iso.trans_hom, Category.assoc,
+    Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- Restricting the integer-indexed extension of an injective resolution along
 `embeddingUpNat` recovers its native cocomplex. -/
@@ -57,13 +59,13 @@ noncomputable def iso :
 comparisons. -/
 @[simp]
 theorem iso_hom_f (n : ℕ) :
-    (iso I).hom.f n = (componentIso I n).hom := sorry
+    (iso I).hom.f n = (componentIso I n).hom := rfl
 
 /-- The inverse components of `iso` are the canonical restriction and
 extension comparisons. -/
 @[simp]
 theorem iso_inv_f (n : ℕ) :
-    (iso I).inv.f n = (componentIso I n).inv := sorry
+    (iso I).inv.f n = (componentIso I n).inv := rfl
 
 /-- The restriction comparison is natural in a morphism of injective resolutions. -/
 @[reassoc]
@@ -72,7 +74,12 @@ theorem iso_hom_naturality
     (g : Hom I J f) :
     HomologicalComplex.restrictionMap g.hom' embeddingUpNat ≫
         (iso J).hom =
-      (iso I).hom ≫ g.hom := sorry
+      (iso I).hom ≫ g.hom := by
+  ext n
+  change g.hom'.f (n : ℤ) ≫ (componentIso J n).hom =
+    (componentIso I n).hom ≫ g.hom.f n
+  rw [g.hom'_f (n : ℤ) n rfl]
+  simp [componentIso, HomologicalComplex.restrictionXIso, Category.assoc]
 
 namespace Map
 
@@ -96,7 +103,11 @@ theorem iso_hom_naturality
           ((F.mapHomologicalComplex (up ℤ)).map g.hom') embeddingUpNat ≫
         (iso J F).hom =
       (iso I F).hom ≫
-        (F.mapHomologicalComplex (up ℕ)).map g.hom := sorry
+        (F.mapHomologicalComplex (up ℕ)).map g.hom := by
+  ext n
+  have h := congrArg F.map
+    (HomologicalComplex.congr_hom (Restriction.iso_hom_naturality (I := I) g) n)
+  simpa [iso, HomologicalComplex.comp_f, Functor.map_comp] using h
 
 end Map
 

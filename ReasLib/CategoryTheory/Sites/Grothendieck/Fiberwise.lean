@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
@@ -49,12 +43,20 @@ theorem IsFiberwiseSite.iff (F : B ⥤ Cat.{v, u}) (J : ∀ b, Precoverage (F.ob
       (∀ b, (J b).IsSite) ∧
         ∀ {b c : B} (f : b ⟶ c),
           Functor.Precoverage.HasCoverLifts (F.map f).toFunctor (J b) (J c) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨h.isSite, h.hasCoverLifts⟩
+    · rintro ⟨hsite, hlift⟩
+      exact ⟨hsite, hlift⟩
 
 /-- A constant diagram of a site is a fiberwise site. -/
 instance IsFiberwiseSite.const {C : Type u} [Category.{v} C] (J : Precoverage C) [J.IsSite] :
     IsFiberwiseSite ((Functor.const B).obj (Cat.of C)) (fun _ ↦ J) :=
-  sorry
+  by
+    refine ⟨fun _ ↦ ‹J.IsSite›, ?_⟩
+    intro b c f
+    exact Functor.Precoverage.HasCoverLifts.id J
 
 section FiberPrecoverage
 
@@ -81,18 +83,71 @@ theorem mem_precoverage_iff {X : Grothendieck F} {R : Presieve X} :
     R ∈ precoverage F J X ↔
       ∃ (I : Type (max u v)) (U : I → F.obj X.base) (f : ∀ i, U i ⟶ X.fiber),
         R = ofFiber F X U f ∧ Presieve.ofArrows U f ∈ J X.base X.fiber :=
-  sorry
+  Iff.rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An identity-degree family covers in `precoverage F J` iff the underlying fiber family covers. -/
 theorem ofFiber_mem_iff {X : Grothendieck F} {I : Type (max u v)} (U : I → F.obj X.base)
     (f : ∀ i, U i ⟶ X.fiber) :
     ofFiber F X U f ∈ precoverage F J X ↔ Presieve.ofArrows U f ∈ J X.base X.fiber :=
-  sorry
+  by
+    constructor
+    · rintro ⟨K, V, g, heq, hg⟩
+      have hfamily : Presieve.ofArrows U f = Presieve.ofArrows V g := by
+        apply le_antisymm
+        · intro Z h hh
+          have hm : ofFiber F X V g ((ι F X.base).map h) := by
+            rw [← heq]
+            simpa only [Presieve.map_ofArrows, ofFiber] using (Presieve.map_map (F := ι F X.base) hh)
+          rw [ofFiber, ← Presieve.map_ofArrows (F := ι F X.base)] at hm
+          obtain ⟨W, hw, k, hk, hkm⟩ := Presieve.map_iff.mp hm
+          have hw' : W = Z := eq_of_heq (Grothendieck.mk.inj hw).2
+          subst W
+          simp only [eqToHom_refl, Category.id_comp] at hkm
+          exact (ι F X.base).map_injective hkm ▸ hk
+        · intro Z h hh
+          have hm : ofFiber F X U f ((ι F X.base).map h) := by
+            rw [heq]
+            simpa only [Presieve.map_ofArrows, ofFiber] using (Presieve.map_map (F := ι F X.base) hh)
+          rw [ofFiber, ← Presieve.map_ofArrows (F := ι F X.base)] at hm
+          obtain ⟨W, hw, k, hk, hkm⟩ := Presieve.map_iff.mp hm
+          have hw' : W = Z := eq_of_heq (Grothendieck.mk.inj hw).2
+          subst W
+          simp only [eqToHom_refl, Category.id_comp] at hkm
+          exact (ι F X.base).map_injective hkm ▸ hk
+      rwa [hfamily]
+    · intro hf
+      exact ⟨I, U, f, rfl, hf⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Identity-degree fiber coverings are stable under bind. -/
 instance precoverage.isStableUnderBind [IsFiberwiseSite F J] :
     (precoverage F J).IsStableUnderBind :=
-  sorry
+  by
+    classical
+    constructor
+    intro X R hR S hS
+    obtain ⟨I, U, f, rfl, hf⟩ := hR
+    choose K V g heq hcov using hS
+    let liftMem {Z : F.obj X.base} (h : Z ⟶ X.fiber)
+        (hh : Presieve.ofArrows U f h) : ofFiber F X U f ((ι F X.base).map h) :=
+      by simpa only [Presieve.map_ofArrows, ofFiber] using (Presieve.map_map (F := ι F X.base) hh)
+    let T : ∀ ⦃Z⦄ (h : Z ⟶ X.fiber), Presieve.ofArrows U f h → Presieve Z :=
+      fun _ h hh ↦ Presieve.ofArrows (V _ (liftMem h hh)) (g _ (liftMem h hh))
+    have hT : ∀ ⦃Z⦄ (h : Z ⟶ X.fiber) (hh : Presieve.ofArrows U f h),
+        T h hh ∈ J X.base Z := fun _ h hh ↦ hcov _ (liftMem h hh)
+    have hb := Precoverage.IsStableUnderBind.bind_mem hf T hT
+    dsimp only [T] at hb
+    rw [Presieve.ofArrows_bind] at hb
+    refine ⟨_, _, _, ?_, hb⟩
+    have hs : S = (fun Y h hh ↦ ofFiber F Y (V h hh) (g h hh)) := by
+      funext Y h hh
+      exact heq h hh
+    rw [hs]
+    simp only [ofFiber, Presieve.ofArrows_bind]
+    congr 1
+    funext ij
+    exact ((ι F X.base).map_comp _ _).symm
 
 /-- Pulling back an identity-degree covering `{f i}` along `g : Y ⟶ X` yields the identity-degree
 family of property-`P` fiber products in `F.obj Y.base`. Each square with legs
@@ -112,13 +167,29 @@ theorem exists_ofFiber_isPullback [IsFiberwiseSite F J] {X Y : Grothendieck F} (
 
 /-- Covering arrows in the identity-degree fiber precoverage admit pullbacks. -/
 instance precoverage.hasPullbacks [IsFiberwiseSite F J] : (precoverage F J).HasPullbacks :=
-  sorry
+  by
+    constructor
+    intro X Y R g hR
+    obtain ⟨I, U, f, rfl, hf⟩ := hR
+    obtain ⟨P, p, q, hP, hpb⟩ := exists_ofFiber_isPullback F J g U f hf
+    constructor
+    intro Z h hmem
+    obtain ⟨i⟩ := hmem
+    exact (hpb i).flip.hasPullback
 
 /-- After base change, an identity-degree covering is refined by a covering that factors through
 the original family. -/
 instance precoverage.hasFactoringPullbacks [IsFiberwiseSite F J] :
     (precoverage F J).HasFactoringPullbacks :=
-  sorry
+  by
+    constructor
+    intro X Y g R hR
+    obtain ⟨I, U, f, rfl, hf⟩ := hR
+    obtain ⟨P, p, q, hP, hpb⟩ := exists_ofFiber_isPullback F J g U f hf
+    refine ⟨ofFiber F Y P p, hP, ?_⟩
+    intro Z h hmem
+    obtain ⟨i⟩ := hmem
+    exact ⟨_, _, _, Presieve.ofArrows.mk i, (hpb i).w.symm⟩
 
 end FiberPrecoverage
 
@@ -138,7 +209,11 @@ instance precoverage.isStableUnderPullbackArrows [IsFiberwiseSite F J] :
 
 /-- The identity-degree fiber precoverage of a simplicial diagram of sites
 with selected-cover lifts satisfies all site axioms. -/
-instance precoverage.isSite [IsFiberwiseSite F J] : (precoverage F J).IsSite := sorry
+instance precoverage.isSite [IsFiberwiseSite F J] : (precoverage F J).IsSite where
+  toHasIsos := inferInstance
+  toHasPullbacks := inferInstance
+  toIsStableUnderBind := inferInstance
+  toIsStableUnderPullbackArrows := inferInstance
 
 end Simplicial
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CotangentComplex.Vanishing
@@ -41,11 +35,11 @@ instance toRelativeMap_isIso_of_isHenselization (A Ah Bh : Type u)
     IsIso (toRelativeMap A Ah Bh) :=
   sorry
 
-/-- Under henselization of a local homomorphism of local rings, the objects
-`derived Ah Bh` and `tensor A B Bh` are isomorphic in `D(Bh)`. -/
+/-- For compatible henselization towers over local rings, the objects `derived Ah Bh`
+and `tensor A B Bh` are isomorphic in `D(Bh)`. -/
 theorem isIsomorphic_derived_tensor_of_isHenselization (A B Ah Bh : Type u)
     [CommRing A] [CommRing B] [CommRing Ah] [CommRing Bh]
-    [IsLocalRing A] [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)]
+    [IsLocalRing A] [IsLocalRing B] [Algebra A B]
     [Algebra A Ah] [IsHenselizationOf A Ah] [Algebra B Bh] [IsHenselizationOf B Bh]
     [Algebra A Bh] [Algebra Ah Bh] [IsScalarTower A B Bh] [IsScalarTower A Ah Bh] :
     IsIsomorphic (derived Ah Bh) (tensor A B Bh) :=
@@ -69,11 +63,11 @@ instance toRelativeMap_isIso_of_isStrictHenselization (A Ash Bsh : Type u)
     IsIso (toRelativeMap A Ash Bsh) :=
   sorry
 
-/-- Under strict henselization of a local homomorphism of local rings, the objects
+/-- For compatible strict henselization towers over local rings, the objects
 `derived Ash Bsh` and `tensor A B Bsh` are isomorphic in `D(Bsh)`. -/
 theorem isIsomorphic_derived_tensor_of_isStrictHenselization (A B Ash Bsh : Type u)
     [CommRing A] [CommRing B] [CommRing Ash] [CommRing Bsh]
-    [IsLocalRing A] [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)]
+    [IsLocalRing A] [IsLocalRing B] [Algebra A B]
     [Algebra A Ash] [IsStrictHenselizationOf A Ash]
     [Algebra B Bsh] [IsStrictHenselizationOf B Bsh]
     [Algebra A Bsh] [Algebra Ash Bsh]

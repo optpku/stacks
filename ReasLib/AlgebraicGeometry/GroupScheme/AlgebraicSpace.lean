@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupScheme
@@ -48,27 +42,27 @@ private theorem realization_point_ext {U : Over S} {T : (Over S)ᵒᵖ}
 
 private theorem realization_one_app (G : GroupScheme S) {T : (Over S)ᵒᵖ}
     (p : T.unop ⟶ Over.mk (𝟙 S)) :
-    (ofOverMap η[G.X]).app T p = (1 : T.unop ⟶ G.X) := by
+    (AlgebraicSpace.ofOverMap η[G.X]).app T p = (1 : T.unop ⟶ G.X) := by
   change p ≫ η[G.X] = toUnit T.unop ≫ η[G.X]
   congr 1
   exact toUnit_unique _ _
 
 private theorem realization_inv_point (G : GroupScheme S) {T : (Over S)ᵒᵖ}
     (p : (AlgebraicSpace.ofOver G.X).functorOfPoints.obj T) :
-    ofOverPoint ((ofOverMap ι[G.X]).app T p) = (ofOverPoint p)⁻¹ := by
+    ofOverPoint ((AlgebraicSpace.ofOverMap ι[G.X]).app T p) = (ofOverPoint p)⁻¹ := by
   rw [realization_point_eq, realization_point_eq]
   rfl
 
 private theorem realization_mul_app (G : GroupScheme S) {T : (Over S)ᵒᵖ}
     (p : ((ofOverSlice S).obj G.X ⊗ (ofOverSlice S).obj G.X).left.functorOfPoints.obj T) :
-    (sliceTensorComparison G.X G.X ≫ ofOverMap μ[G.X]).app T p =
+    (sliceTensorComparison G.X G.X ≫ AlgebraicSpace.ofOverMap μ[G.X]).app T p =
       ofOverPoint ((fst ((ofOverSlice S).obj G.X) ((ofOverSlice S).obj G.X)).left.app T p) *
         ofOverPoint ((snd ((ofOverSlice S).obj G.X) ((ofOverSlice S).obj G.X)).left.app T p) := by
-  change (ofOverMap μ[G.X]).app T ((ofOverMap (lift
+  change (AlgebraicSpace.ofOverMap μ[G.X]).app T ((AlgebraicSpace.ofOverMap (lift
     (ofOverPoint ((fst ((ofOverSlice S).obj G.X) ((ofOverSlice S).obj G.X)).left.app T p))
     (ofOverPoint ((snd ((ofOverSlice S).obj G.X) ((ofOverSlice S).obj G.X)).left.app T p)))).app T
       (ofOverIdPoint T.unop)) = _
-  dsimp [ofOverMap]
+  dsimp [AlgebraicSpace.ofOverMap]
   rw [yoneda_map_app]
   rfl
 
@@ -76,7 +70,7 @@ private theorem realization_mul_comp_point (G : GroupScheme S)
     {X : Over (AlgebraicSpace.ofOver (Over.mk (𝟙 S)))}
     (f : X ⟶ (ofOverSlice S).obj G.X ⊗ (ofOverSlice S).obj G.X)
     (T : (Over S)ᵒᵖ) (x : X.left.functorOfPoints.obj T) :
-    ofOverPoint ((f ≫ (Over.homMk (sliceTensorComparison G.X G.X ≫ ofOverMap μ[G.X])
+    ofOverPoint ((f ≫ (Over.homMk (sliceTensorComparison G.X G.X ≫ AlgebraicSpace.ofOverMap μ[G.X])
       (realization_toBase_unique _ _) :
         (ofOverSlice S).obj G.X ⊗ (ofOverSlice S).obj G.X ⟶ (ofOverSlice S).obj G.X)).left.app T x) =
       ofOverPoint ((f ≫ fst ((ofOverSlice S).obj G.X) ((ofOverSlice S).obj G.X)).left.app T x) *
@@ -87,7 +81,7 @@ private theorem realization_one_comp_point (G : GroupScheme S)
     {X : Over (AlgebraicSpace.ofOver (Over.mk (𝟙 S)))}
     (f : X ⟶ 𝟙_ (Over (AlgebraicSpace.ofOver (Over.mk (𝟙 S)))))
     (T : (Over S)ᵒᵖ) (x : X.left.functorOfPoints.obj T) :
-    ofOverPoint ((f ≫ (Over.homMk (ofOverMap η[G.X]) (realization_toBase_unique _ _) :
+    ofOverPoint ((f ≫ (Over.homMk (AlgebraicSpace.ofOverMap η[G.X]) (realization_toBase_unique _ _) :
       𝟙_ (Over (AlgebraicSpace.ofOver (Over.mk (𝟙 S)))) ⟶ (ofOverSlice S).obj G.X)).left.app T x) =
         (1 : T.unop ⟶ G.X) :=
   (realization_point_eq _).trans (realization_one_app G _)
@@ -99,12 +93,12 @@ def toGroupAlgebraicSpace (G : GroupScheme S) :
     GroupAlgebraicSpace (AlgebraicSpace.ofOver (Over.mk (𝟙 S))) where
   X := (AlgebraicSpace.SchemeRealization.ofOverSlice S).obj G.X
   grp :=
-    { one := Over.homMk (AlgebraicSpace.SchemeRealization.ofOverMap η[G.X]) (by
+    { one := Over.homMk (AlgebraicSpace.ofOverMap η[G.X]) (by
         exact realization_toBase_unique _ _)
       mul := Over.homMk
-        (AlgebraicSpace.SchemeRealization.sliceTensorComparison G.X G.X ≫ AlgebraicSpace.SchemeRealization.ofOverMap μ[G.X]) (by
+        (AlgebraicSpace.SchemeRealization.sliceTensorComparison G.X G.X ≫ AlgebraicSpace.ofOverMap μ[G.X]) (by
           exact realization_toBase_unique _ _)
-      inv := Over.homMk (AlgebraicSpace.SchemeRealization.ofOverMap ι[G.X]) (by
+      inv := Over.homMk (AlgebraicSpace.ofOverMap ι[G.X]) (by
         exact realization_toBase_unique _ _)
       one_mul := by
         apply Over.OverMorphism.ext
@@ -149,7 +143,7 @@ def toGroupAlgebraicSpace (G : GroupScheme S) :
         apply realization_point_ext
         simp only [realization_mul_comp_point, lift_fst, lift_snd,
           realization_one_comp_point]
-        change ofOverPoint ((ofOverMap ι[G.X]).app T x) * ofOverPoint x = 1
+        change ofOverPoint ((AlgebraicSpace.ofOverMap ι[G.X]).app T x) * ofOverPoint x = 1
         rw [realization_inv_point]
         exact inv_mul_cancel _
       right_inv := by
@@ -161,7 +155,7 @@ def toGroupAlgebraicSpace (G : GroupScheme S) :
         apply realization_point_ext
         simp only [realization_mul_comp_point, lift_fst, lift_snd,
           realization_one_comp_point]
-        change ofOverPoint x * ofOverPoint ((ofOverMap ι[G.X]).app T x) = 1
+        change ofOverPoint x * ofOverPoint ((AlgebraicSpace.ofOverMap ι[G.X]).app T x) = 1
         rw [realization_inv_point]
         exact mul_inv_cancel _ }
 

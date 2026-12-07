@@ -1,28 +1,20 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Map
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ClosedImmersion.Complement
-public import ReasLib.AlgebraicGeometry.Scheme.VectorBundle.LineBundle.ZeroSection
-public import Mathlib.Algebra.Homology.Embedding.Extend
-public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
-public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
+public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.PuncturedLineBundle.Weights
+public import ReasLib.RingTheory.Kaehler.DeRham.Laurent.Compatibility
 
 /-!
-# Presentations of the weight-zero de Rham complex of a punctured line bundle
+# Presentations of the actual weight-zero de Rham forms
 
-This file defines the punctured total space of a line bundle, its pushed-forward relative
-de Rham complex, and explicit local-presentation data for its weight-zero subcomplex.
+The weight-zero subcomplex and ordinary inclusion are constructed from the geometric inputs.
+Presentations additionally identify the logarithmic splitting with actual tautological wedge
+multiplication. `ofLocalPresentation` packages verified presentations; construction of the
+canonical splitting and glued residue remains separate from the canonical subcomplex.
 -/
 
 @[expose] public section
 
-open CategoryTheory CategoryTheory.Limits ComplexShape
+open CategoryTheory CategoryTheory.Limits ComplexShape Opposite
 open AlgebraicGeometry
 
 noncomputable section
@@ -36,76 +28,12 @@ variable [hℒ : Scheme.Modules.Invertible ℒ]
 variable (P : Scheme.RelativeSpectrumOver (Scheme.SymmetricAlgebra.qcAlgebra ℒ))
 variable [hP : Scheme.IsRelativeSpectrumOver P]
 
-/-- The open complement of the zero section in the total space of a line bundle. -/
-def puncturedOpen : (Scheme.associatedVectorBundle ℒ P).Opens :=
-  @closedImmersionComplement (Scheme.associatedVectorBundle ℒ P) X
-    (@Scheme.AssociatedVectorBundle.zeroSection X (Over.mk (𝟙 X)) ℒ hℒ P hP)
-    (@Scheme.AssociatedVectorBundle.zeroSection_isClosedImmersion X
-      (Over.mk (𝟙 X)) ℒ hℒ P hP)
-
-/-- The underlying set of the punctured total space is the complement of the image of the
-zero section. -/
-theorem puncturedOpen_coe :
-    (puncturedOpen ℒ P : Set (Scheme.associatedVectorBundle ℒ P)) =
-      (Set.range
-        (@Scheme.AssociatedVectorBundle.zeroSection X (Over.mk (𝟙 X)) ℒ hℒ P hP).base)ᶜ :=
-  sorry
-
-/-- The projection from the punctured total space to the base of the line bundle. -/
-noncomputable def puncturedProjection : (puncturedOpen ℒ P).toScheme ⟶ X :=
-  (puncturedOpen ℒ P).ι ≫ Scheme.associatedVectorBundleπ ℒ P
-
-/-- The commutative square used to push the relative de Rham complex of the punctured total
-space to the base of the line bundle. -/
-theorem deRhamSquare :
-    CommSq (puncturedProjection ℒ P).toLRSHom.toShHom
-      (puncturedProjection ℒ P ≫ f).toLRSHom.toShHom
-      f.toLRSHom.toShHom (𝟙 S : S ⟶ S).toLRSHom.toShHom :=
-  sorry
-
-/-- The pushed-forward relative de Rham complex of the punctured total space. -/
-noncomputable def pushedForwardDeRham :
-    CochainComplex (Modules f.toLRSHom.toShHom) ℤ :=
-  ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
-      (RingedSpace.DeRham.complex
-        (puncturedProjection ℒ P ≫ f).toLRSHom.toShHom)).extend embeddingUpNat
-
-/-- The canonical map from ordinary relative forms to pushed-forward forms on the punctured
-total space. -/
-noncomputable def ordinaryToPushedForward :
-    (RingedSpace.DeRham.complex f.toLRSHom.toShHom).extend embeddingUpNat ⟶
-      pushedForwardDeRham f ℒ P :=
-  HomologicalComplex.extendMap
-    (RingedSpace.DeRham.map (deRhamSquare f ℒ P)) embeddingUpNat
-
-/-- The ordinary relative de Rham complex, extended from nonnegative to integral degrees. -/
-noncomputable abbrev ordinaryComplex :
-    CochainComplex (Modules f.toLRSHom.toShHom) ℤ :=
-  (RingedSpace.DeRham.complex f.toLRSHom.toShHom).extend embeddingUpNat
-
-/-- The stalk functor for modules over the coefficient sheaf of the relative de Rham
-complex. -/
-noncomputable def stalkFunctor (x : X) :=
-  SheafOfModules.stalkFunctorOfCommRing
-    (RingedSpace.DeRham.coefficients f.toLRSHom.toShHom) x
-
-/-- A section of the stalk of `ℒ` at `x` is a generator when its span is the whole stalk. -/
-def IsStalkGenerator (x : X) (s : RingedSpace.stalkModuleCat ℒ x) : Prop :=
-  Submodule.span (X.presheaf.stalk x) {s} = ⊤
-
-/-- Evaluation of the shifted ordinary de Rham complex in degree `p` is canonically
-evaluation of the ordinary complex in degree `q` when `q = p - 1`. -/
-noncomputable def shiftedFormIso (q p : ℤ) (h_qp : q = p + (-1 : ℤ)) (x : X) :
-    (stalkFunctor f x).obj ((ordinaryComplex f)⟦(-1 : ℤ)⟧.X p) ≅
-      (stalkFunctor f x).obj ((ordinaryComplex f).X q) :=
-  (stalkFunctor f x).mapIso
-    ((ordinaryComplex f).shiftFunctorObjXIso (-1 : ℤ) p q h_qp)
-
 /-- An explicit geometric realization of the weight-zero de Rham complex of a punctured
 line bundle.
 
-The componentwise monomorphism identifies `complex` with a homogeneous subcomplex of the
-actual pushed-forward de Rham complex. For every local generator `s` of `ℒ`, `dlogWedge`
+The section images are required to equal the independently generated weight-zero
+subobjects of actual pushed-forward forms. The logarithmic normalization identifies
+the splitting with actual tautological `s⁻¹ ds` on section germs. For every local generator `s` of `ℒ`, `dlogWedge`
 gives the direct-sum description `ω' + dlog(s) ∧ ω`; changes of generator alter this term by
 an ordinary form, and `residue` sends `dlog(s) ∧ ω` to `ω`. -/
 structure WeightZeroDeRham.{v}
@@ -117,8 +45,13 @@ structure WeightZeroDeRham.{v}
   complex : CochainComplex (Modules f.toLRSHom.toShHom) ℤ
   /-- Inclusion of the degree-zero homogeneous complex into the pushed-forward forms. -/
   zeroInclusion : complex ⟶ pushedForwardDeRham f ℒ P
-  /-- Each component is the inclusion of a homogeneous subobject. -/
+  /-- Each component is a monomorphism; homogeneity is imposed separately below. -/
   zeroInclusion_mono : ∀ p : ℤ, Mono (zeroInclusion.f p)
+  /-- The section image is precisely the subobject generated by actual weight-zero forms,
+  extended to integer degrees by the ambient complex's canonical identification. -/
+  zeroInclusion_range : ∀ (p : ℕ) (U : X.Opens),
+    Set.range (fun m => (zeroInclusion.f (p : ℤ)).val.app (op U) m) =
+      puncturedWeightSections f ℒ P p 0 U
   /-- The canonical map from ordinary forms to the weight-zero summand. -/
   ordinaryInclusion : ordinaryComplex f ⟶ complex
   /-- The inclusion of ordinary forms agrees with the functorial map to all pushed-forward
@@ -137,6 +70,9 @@ structure WeightZeroDeRham.{v}
       (s : RingedSpace.stalkModuleCat ℒ x) (h_s : IsStalkGenerator ℒ x s),
         (stalkFunctor f x).obj ((ordinaryComplex f).X q) ⟶
           (stalkFunctor f x).obj (complex.X p)
+  /-- The splitting is actual left wedge by the tautological logarithmic differential,
+  fixing both its dependence on the generator and its sign. -/
+  logarithmicNormalization : IsLogarithmicWedge f ℒ P complex zeroInclusion dlogWedge
   /-- Every weight-zero form has a unique local decomposition
   `ω' + dlog(s) ∧ ω`. -/
   localDecomposition :
@@ -168,8 +104,328 @@ structure WeightZeroDeRham.{v}
 
 namespace WeightZeroDeRham
 
-/-- Build a weight-zero realization from its homogeneous inclusion, local direct-sum
-presentations, change-of-generator law, and residue formula. -/
+/-- The canonical weight-zero complex, independently of a local presentation.
+The residue and logarithmic splitting are not part of this definition. -/
+def canonicalComplex : CochainComplex (Modules f.toShHom) ℤ :=
+  puncturedWeightComplex f ℒ P 0
+
+/-- The canonical inclusion into actual pushed-forward forms. -/
+def canonicalZeroInclusion : canonicalComplex f ℒ P ⟶ pushedForwardDeRham f ℒ P :=
+  puncturedWeightComplexInclusion f ℒ P 0
+
+/-- The canonical inclusion is componentwise injective. -/
+theorem canonicalZeroInclusion_mono (p : ℤ) :
+    Mono ((canonicalZeroInclusion f ℒ P).f p) :=
+  puncturedWeightComplexInclusion_mono f ℒ P p 0
+
+/-- The canonical construction satisfies the existing geometric image constraint. -/
+theorem canonicalZeroInclusion_range (p : ℕ) (U : X.Opens) :
+    Set.range (fun ω => ((canonicalZeroInclusion f ℒ P).f (p : ℤ)).val.app (op U) ω) =
+      puncturedWeightSections f ℒ P p 0 U :=
+  puncturedWeightComplexInclusion_range f ℒ P p 0 U
+
+/-- Ordinary pullbacks have weight zero, including the zero negative-degree terms. -/
+theorem ordinaryToPushedForward_mem (p : ℤ) (U : X.Opensᵒᵖ)
+    (ω : ((ordinaryComplex f).X p).val.obj U) :
+    ((ordinaryToPushedForward f ℒ P).f p).val.app U ω ∈
+      (puncturedWeightSubmodule f ℒ P p 0).obj U := sorry
+
+/-- The ordinary inclusion is the functorial pullback with its codomain restricted to
+actual weight-zero sections, without choosing a factorization. -/
+def canonicalOrdinaryInclusion : ordinaryComplex f ⟶ canonicalComplex f ℒ P where
+  f p :=
+    { val :=
+        { app U := ModuleCat.ofHom
+            (X := ((ordinaryComplex f).X p).val.obj U)
+            (Y := (puncturedWeightTerm f ℒ P p 0).val.obj U)
+            { toFun := fun ω => ⟨((ordinaryToPushedForward f ℒ P).f p).val.app U ω,
+                ordinaryToPushedForward_mem f ℒ P p U ω⟩
+              map_add' := by intros; apply Subtype.ext; exact map_add _ _ _
+              map_smul' := by intros; apply Subtype.ext; exact map_smul _ _ _ }
+          naturality {U V} a := by
+            ext ω
+            apply Subtype.ext
+            exact PresheafOfModules.naturality_apply
+              ((ordinaryToPushedForward f ℒ P).f p).val a ω } }
+  comm' p q _ := by
+    ext U ω
+    apply Subtype.ext
+    exact congrArg (fun k => k.val.app U ω) ((ordinaryToPushedForward f ℒ P).comm p q)
+
+/-- The canonical ordinary inclusion is anchored to the geometric pullback. -/
+theorem canonicalOrdinaryInclusion_zeroInclusion :
+    canonicalOrdinaryInclusion f ℒ P ≫ canonicalZeroInclusion f ℒ P =
+      ordinaryToPushedForward f ℒ P := by
+  ext p U ω
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual `s⁻¹ ds` lies in the canonical weight-zero term, independently
+of the still separate assertion about wedging arbitrary ordinary forms. -/
+theorem canonicalDlogSection_mem (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s) :
+    let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+      (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+        embeddingUpNat (show embeddingUpNat.f 1 = (1 : ℤ) from rfl)
+    e.inv.val.app (op U)
+      (SheafOfModules.RingedSite.DeRham.basic
+        (RingedSpace.DeRham.structureMap (puncturedProjection ℒ P ≫ f).toShHom)
+        1 (op (puncturedProjection ℒ P ⁻¹ᵁ U))
+        (localFrameUnit ℒ P U s hs)⁻¹.val
+        (fun _ => puncturedTautological ℒ P U s)) ∈
+      (puncturedWeightSubmodule f ℒ P 1 0).obj (op U) := by
+  change _ ∈ (SetLike.coe (SheafOfModules.Subobject.sections
+    (puncturedWeightSubobject f ℒ P (1 : ℕ) 0) (op U)) : Set _)
+  rw [puncturedWeightSubobject_sections_nat]
+  obtain ⟨m, hm⟩ := puncturedPiece_dlog_mem f ℒ P U s hs
+  exact ⟨m, congrArg _ hm⟩
+
+/-- The canonical weight-zero logarithmic one-form is the actual tautological
+`s⁻¹ ds`, with only the fixed nonnegative-degree identification applied. -/
+def canonicalDlogSection (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s) :
+    ((canonicalComplex f ℒ P).X 1).val.obj (op U) :=
+  ⟨_, canonicalDlogSection_mem f ℒ P U s hs⟩
+
+/- The ambient frame assembly is transported through the canonical degree
+identification before it is viewed as a section of the weight-zero term. -/
+theorem frameZeroAssembly_weightZero_mem (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (x : (RingedSpace.DeRham.form f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.form f.toShHom n).val.obj (op U)) :
+    let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+      (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+        embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+    e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x) ∈
+      (puncturedWeightSubmodule f ℒ P (n + 1 : ℤ) 0).obj (op U) := by
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  apply (congrArg
+    (fun T : Set (((pushedForwardDeRham f ℒ P).X (n + 1 : ℤ)).val.obj (op U)) =>
+      e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x) ∈ T)
+    (puncturedWeightSubobject_sections_nat f ℒ P (n + 1) 0 U)).mpr
+  obtain ⟨a, ha⟩ := frameZeroAssembly_mem f ℒ P n U s hs x
+  exact ⟨a, congrArg (e.inv.val.app (op U)) ha⟩
+
+/- The actual weight-zero section map.  Its value is the geometric
+`ω' + s⁻¹ ds ∧ ω`, transported by the fixed extension isomorphism. -/
+def frameZeroAssemblyCanonicalApp (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (x : (RingedSpace.DeRham.form f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.form f.toShHom n).val.obj (op U)) :
+    (canonicalComplex f ℒ P).X (n + 1 : ℤ) |>.val.obj (op U) := by
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  exact ⟨e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x),
+    frameZeroAssembly_weightZero_mem f ℒ P n U s hs x⟩
+
+theorem frameZeroAssemblyCanonicalApp_add (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s) (x y :
+      (RingedSpace.DeRham.form f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.form f.toShHom n).val.obj (op U)) :
+    frameZeroAssemblyCanonicalApp f ℒ P n U s hs (x + y) =
+      frameZeroAssemblyCanonicalApp f ℒ P n U s hs x +
+        frameZeroAssemblyCanonicalApp f ℒ P n U s hs y := by
+  apply Subtype.ext
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  change e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs (x + y)) =
+    e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x) +
+      e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs y)
+  rw [(frameZeroAssembly_linear f ℒ P n U s hs).1]
+  exact (e.inv.val.app (op U)).hom.map_add _ _
+
+theorem frameZeroAssemblyCanonicalApp_restrict (n : ℕ)
+    {U V : X.Opens} (h : V ≤ U) (s : ℒ.val.obj (op U))
+    (hs : IsLocalFrame ℒ U s)
+    (x : (RingedSpace.DeRham.form f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.form f.toShHom n).val.obj (op U)) :
+    ((canonicalComplex f ℒ P).X (n + 1 : ℤ)).val.map (homOfLE h).op
+      (frameZeroAssemblyCanonicalApp f ℒ P n U s hs x) =
+      frameZeroAssemblyCanonicalApp f ℒ P n V
+        (ℒ.val.map (homOfLE h).op s) (IsLocalFrame.restrict ℒ hs h)
+        ((RingedSpace.DeRham.form f.toShHom (n + 1)).val.map (homOfLE h).op x.1,
+          (RingedSpace.DeRham.form f.toShHom n).val.map (homOfLE h).op x.2) := by
+  apply Subtype.ext
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  change ((pushedForwardDeRham f ℒ P).X (n + 1 : ℤ)).val.map (homOfLE h).op
+      (e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x)) =
+    e.inv.val.app (op V) _
+  exact (PresheafOfModules.naturality_apply e.inv.val (homOfLE h).op
+    (frameZeroAssembly f ℒ P n U s hs x)).symm.trans
+      (congrArg (e.inv.val.app (op V))
+        (frameZeroAssembly_restrict f ℒ P n h s hs x))
+
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Scalar compatibility over the inverse-image base ring. -/
+theorem frameZeroAssemblyCanonicalApp_smul (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (a : (RingedSpace.DeRham.coefficients f.toShHom).obj.obj (op U))
+    (x : (RingedSpace.DeRham.term f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.term f.toShHom n).val.obj (op U)) :
+    frameZeroAssemblyCanonicalApp f ℒ P n U s hs (a • x) =
+      a • frameZeroAssemblyCanonicalApp f ℒ P n U s hs x := by
+  apply Subtype.ext
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  change e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs (a • x)) =
+    a • e.inv.val.app (op U) (frameZeroAssembly f ℒ P n U s hs x)
+  rw (config := { transparency := .all }) [← (e.inv.val.app (op U)).hom.map_smul]
+  congr 1
+  have ha := congrArg (fun k => (k.hom.app (op U)).hom a)
+    (RingedSpace.DeRham.structureSquare (deRhamSquare f ℒ P)).w
+  change ((RingedSpace.DeRham.structureMap
+      (puncturedProjection ℒ P ≫ f).toShHom).hom.app
+        (op (puncturedProjection ℒ P ⁻¹ᵁ U))).hom
+      (((RingedSpace.DeRham.baseChangeMap (deRhamSquare f ℒ P)).hom.app (op U)).hom a) =
+    ((puncturedProjection ℒ P).c.app (op U)).hom
+      (((RingedSpace.DeRham.structureMap f.toShHom).hom.app (op U)).hom a) at ha
+  change frameZeroAssembly f ℒ P n U s hs (a • x) =
+    ((RingedSpace.DeRham.structureMap
+      (puncturedProjection ℒ P ≫ f).toShHom).hom.app
+        (op (puncturedProjection ℒ P ⁻¹ᵁ U))).hom
+      (((RingedSpace.DeRham.baseChangeMap (deRhamSquare f ℒ P)).hom.app (op U)).hom a) •
+        (show (RingedSpace.DeRham.form (puncturedProjection ℒ P ≫ f).toShHom
+          (n + 1)).val.obj (op (puncturedProjection ℒ P ⁻¹ᵁ U)) from
+          frameZeroAssembly f ℒ P n U s hs x)
+  rw [ha]
+  exact (frameZeroAssembly_linear f ℒ P n U s hs).2
+    (((RingedSpace.DeRham.structureMap f.toShHom).hom.app (op U)).hom a) x
+
+
+/-- Linear assembly into the canonical weight-zero term, with the actual
+`ω' + s⁻¹ ds ∧ ω` as its underlying function. -/
+def frameZeroAssemblyCanonicalLinearMap (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s) :
+    ((RingedSpace.DeRham.term f.toShHom (n + 1)).val.obj (op U) ×
+      (RingedSpace.DeRham.term f.toShHom n).val.obj (op U)) →ₗ[
+        (RingedSpace.DeRham.coefficients f.toShHom).obj.obj (op U)]
+      ((canonicalComplex f ℒ P).X (n + 1 : ℤ)).val.obj (op U) where
+  toFun := frameZeroAssemblyCanonicalApp f ℒ P n U s hs
+  map_add' := frameZeroAssemblyCanonicalApp_add f ℒ P n U s hs
+  map_smul' := frameZeroAssemblyCanonicalApp_smul f ℒ P n U s hs
+
+/-- Remove only the canonical extension-to-integer-degrees identification. -/
+def canonicalFrameAmbientSection (n : ℕ) (U : X.Opens)
+    (ω : ((canonicalComplex f ℒ P).X ((n + 1 : ℕ) : ℤ)).val.obj (op U)) :
+    (puncturedAmbientForm f ℒ P (n + 1)).obj.val.obj (op U) :=
+  ((((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = ((n + 1 : ℕ) : ℤ) from rfl)).hom.val.app
+        (op U)) ω.val
+
+/-- The degree identification preserves the independently generated homogeneous image. -/
+theorem canonicalFrameAmbientSection_mem (n : ℕ) (U : X.Opens)
+    (ω : ((canonicalComplex f ℒ P).X ((n + 1 : ℕ) : ℤ)).val.obj (op U)) :
+    canonicalFrameAmbientSection f ℒ P n U ω ∈ FrameWeightZero f ℒ P n U := by
+  have hω : ω.val ∈ SheafOfModules.Subobject.sections
+      (puncturedWeightSubobject f ℒ P ((n + 1 : ℕ) : ℤ) 0) (op U) := ω.property
+  have hmem := (congrArg
+    (fun T : Set (((pushedForwardDeRham f ℒ P).X ((n + 1 : ℕ) : ℤ)).val.obj (op U)) =>
+      ω.val ∈ T) (puncturedWeightSubobject_sections_nat f ℒ P (n + 1) 0 U)).mp hω
+  obtain ⟨a, ha⟩ := hmem
+  refine ⟨a, ?_⟩
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = ((n + 1 : ℕ) : ℤ) from rfl)
+  change _ = (e.hom.val.app (op U)).hom ω.val
+  rw [← ha]
+  change _ = (e.hom.val.app (op U)).hom
+    ((e.inv.val.app (op U)).hom ((puncturedPiece f ℒ P (n + 1) 0).arrow.val.app (op U) a))
+  exact (congrArg (fun k => k.val.app (op U)
+    ((puncturedPiece f ℒ P (n + 1) 0).arrow.val.app (op U) a)) e.inv_hom_id).symm
+
+/-- The actual canonical section, expressed in the geometric ambient form sheaf. -/
+def canonicalFrameSection (n : ℕ) (U : X.Opens)
+    (ω : ((canonicalComplex f ℒ P).X ((n + 1 : ℕ) : ℤ)).val.obj (op U)) :
+    FrameWeightZero f ℒ P n U :=
+  ⟨canonicalFrameAmbientSection f ℒ P n U ω, canonicalFrameAmbientSection_mem f ℒ P n U ω⟩
+
+/-- Local residue of a canonical weight-zero section. The only inverse used is
+that of the fixed geometric assembly in `frameWeightZeroDecomposition` (D1).
+Neither a logarithmic map nor a splitting is supplied by the caller. -/
+def canonicalLocalResidue (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (ω : ((canonicalComplex f ℒ P).X (n + 1 : ℤ)).val.obj (op U)) :
+    (RingedSpace.DeRham.form f.toShHom n).val.obj (op U) :=
+  frameResidue f ℒ P n U s hs (canonicalFrameSection f ℒ P n U ω)
+
+/-- The degree identification cancels the one used in the actual assembly. -/
+theorem canonicalFrameSection_assembly (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (x : FrameComponents f n U) :
+    canonicalFrameSection f ℒ P n U (frameZeroAssemblyCanonicalApp f ℒ P n U s hs x) =
+      frameHomogeneousAssembly f ℒ P n U s hs x := by
+  apply Subtype.ext
+  let e := ((RingedSpace.DeRham.pushforwardComplex (deRhamSquare f ℒ P)).obj
+    (RingedSpace.DeRham.complex (puncturedProjection ℒ P ≫ f).toShHom)).extendXIso
+      embeddingUpNat (show embeddingUpNat.f (n + 1) = (n + 1 : ℤ) from rfl)
+  exact congrArg (fun k => k.val.app (op U)
+    (frameZeroAssembly f ℒ P n U s hs x)) e.inv_hom_id
+
+/-- Positive residue on the actual sum `ω' + dlog(s) ∧ ω`. -/
+theorem canonicalLocalResidue_assembly (n : ℕ) (U : X.Opens)
+    (s : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (x : FrameComponents f n U) :
+    canonicalLocalResidue f ℒ P n U s hs
+      (frameZeroAssemblyCanonicalApp f ℒ P n U s hs x) = x.2 := by
+  unfold canonicalLocalResidue
+  rw [canonicalFrameSection_assembly]
+  exact congrArg Prod.snd (frameComponents_assembly f ℒ P n U s hs x)
+
+/-- Changing a frame only changes the horizontal component. This is the
+sheaf-section form of `dlog(gs) = g⁻¹ dg + dlog(s)`, for arbitrary frames. -/
+theorem canonicalFrameAssembly_changeFrame (n : ℕ) (U : X.Opens)
+    (s t : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (ht : IsLocalFrame ℒ U t) (x : FrameComponents f n U) :
+    ∃ a : (RingedSpace.DeRham.form f.toShHom (n + 1)).val.obj (op U),
+      frameZeroAssembly f ℒ P n U s hs (a, x.2) =
+        frameZeroAssembly f ℒ P n U t ht x :=
+  frameZeroAssembly_changeFrame f ℒ P n U s t hs ht x
+
+/-- The second component is independent of the specified frame. -/
+theorem canonicalFrameResidue_changeFrame (n : ℕ) (U : X.Opens)
+    (s t : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (ht : IsLocalFrame ℒ U t) (ω : FrameWeightZero f ℒ P n U) :
+    frameResidue f ℒ P n U s hs ω = frameResidue f ℒ P n U t ht ω := by
+  obtain ⟨a, ha⟩ := canonicalFrameAssembly_changeFrame f ℒ P n U s t hs ht
+    (frameComponents f ℒ P n U t ht ω)
+  have he : frameHomogeneousAssembly f ℒ P n U s hs
+      (a, (frameComponents f ℒ P n U t ht ω).2) = ω := by
+    apply Subtype.ext
+    exact ha.trans (frameAssembly_components f ℒ P n U t ht ω)
+  calc
+    frameResidue f ℒ P n U s hs ω =
+        frameResidue f ℒ P n U s hs
+          (frameHomogeneousAssembly f ℒ P n U s hs
+            (a, (frameComponents f ℒ P n U t ht ω).2)) :=
+      congrArg (frameResidue f ℒ P n U s hs) he.symm
+    _ = frameResidue f ℒ P n U t ht ω := by
+      change (frameComponents f ℒ P n U s hs
+        (frameHomogeneousAssembly f ℒ P n U s hs
+          (a, (frameComponents f ℒ P n U t ht ω).2))).2 =
+        (frameComponents f ℒ P n U t ht ω).2
+      rw [frameComponents_assembly]
+
+/-- The local residue of a fixed canonical section is independent of frame. -/
+theorem canonicalLocalResidue_changeFrame (n : ℕ) (U : X.Opens)
+    (s t : ℒ.val.obj (op U)) (hs : IsLocalFrame ℒ U s)
+    (ht : IsLocalFrame ℒ U t)
+    (ω : ((canonicalComplex f ℒ P).X (n + 1 : ℤ)).val.obj (op U)) :
+    canonicalLocalResidue f ℒ P n U s hs ω =
+      canonicalLocalResidue f ℒ P n U t ht ω :=
+  canonicalFrameResidue_changeFrame f ℒ P n U s t hs ht _
+
+/-- Package a verified presentation, including identification of its section image and
+logarithmic splitting with the actual geometric forms. This is a presentation constructor,
+not the canonical construction from `f`, `ℒ` and `P`. -/
 noncomputable def ofLocalPresentation
     (complex : CochainComplex (Modules f.toLRSHom.toShHom) ℤ)
     (zeroInclusion : complex ⟶ pushedForwardDeRham f ℒ P)
@@ -207,16 +463,23 @@ noncomputable def ofLocalPresentation
           dlogWedge q p h_qp x s h_s ≫
               (stalkFunctor f x).map (residue.f p) =
             (shiftedFormIso f q p h_qp x).inv)
-    (inclusion_residue : ordinaryInclusion ≫ residue = 0) :
+    (inclusion_residue : ordinaryInclusion ≫ residue = 0)
+    (zeroInclusion_range : ∀ (p : ℕ) (U : X.Opens),
+      Set.range (fun m => (zeroInclusion.f (p : ℤ)).val.app (op U) m) =
+        puncturedWeightSections f ℒ P p 0 U)
+    (logarithmicNormalization :
+      IsLogarithmicWedge f ℒ P complex zeroInclusion dlogWedge) :
     WeightZeroDeRham f ℒ P where
   complex := complex
   zeroInclusion := zeroInclusion
   zeroInclusion_mono := zeroInclusion_mono
+  zeroInclusion_range := zeroInclusion_range
   ordinaryInclusion := ordinaryInclusion
   ordinaryInclusion_zeroInclusion := ordinaryInclusion_zeroInclusion
   residue := residue
   localGenerator_exists := localGenerator_exists
   dlogWedge := dlogWedge
+  logarithmicNormalization := logarithmicNormalization
   localDecomposition := localDecomposition
   changeGenerator := changeGenerator
   residue_dlogWedge := residue_dlogWedge
@@ -249,7 +512,8 @@ theorem spec (D : WeightZeroDeRham f ℒ P) :
               (stalkFunctor f x).map (D.residue.f p) =
             (shiftedFormIso f q p h_qp x).inv) ∧
       D.ordinaryInclusion ≫ D.residue = 0 :=
-  sorry
+  ⟨D.zeroInclusion_mono, D.ordinaryInclusion_zeroInclusion, D.localGenerator_exists,
+    D.localDecomposition, D.changeGenerator, D.residue_dlogWedge, D.inclusion_residue⟩
 
 end WeightZeroDeRham
 

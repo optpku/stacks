@@ -1,0 +1,4 @@
+module
+
+public import ReasLib.AlgebraicGeometry.QuotientStack.ConstantGroup.PublicComparison.Basic
+public import ReasLib.AlgebraicGeometry.QuotientStack.ConstantGroup.PublicComparison.Structure

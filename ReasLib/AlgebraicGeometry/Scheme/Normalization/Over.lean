@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.Coproduct
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.FiniteComponents
 public import ReasLib.AlgebraicGeometry.Scheme.Normal.Components
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -77,12 +72,10 @@ theorem mapsTo_genericPoints_normalizationTo_comp {X Y : Scheme.{u}}
 
 /-- The coproduct of residue-field spectra is functorial in generic-point-preserving
 morphisms of schemes. -/
-def genericPointSpectrumCoproductMap {X Y : Scheme.{u}} (f : X ⟶ Y)
+abbrev genericPointSpectrumCoproductMap {X Y : Scheme.{u}} (f : X ⟶ Y)
     (hf : Set.MapsTo f (genericPoints X) (genericPoints Y)) :
     genericPointSpectrumCoproduct X ⟶ genericPointSpectrumCoproduct Y :=
-  Sigma.desc fun η : genericPoints X ↦
-    Spec.map (Scheme.Hom.residueFieldMap f η.1) ≫
-      Sigma.ι (fun ξ : genericPoints Y ↦ Spec (Y.residueField ξ.1)) ⟨f η.1, hf η.2⟩
+  AlgebraicGeometry.genericPointSpectrumCoproductMap f hf
 
 /-- `genericPointSpectrumCoproductMap f hf` is the coproduct descent of the residue-field
 maps of `f` on generic points. -/
@@ -235,5 +228,82 @@ theorem existsUnique_overNormalizationMap_of_mapsTo {S : Scheme.{u}} {U V : Over
     congrArg Over.Hom.left hh
   exact (huniq h.left hh').trans
     (huniq (overNormalizationMap_left g hg) (overNormalizationMap_left_comp g hg)).symm
+
+/-- Compatibility with the normalization arrows. The older `_comp` name is retained
+for callers; the genuine composition law is `overNormalizationMap_map_comp`. -/
+@[reassoc]
+theorem overNormalizationMap_to {S : Scheme.{u}} {U V : Over S}
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens V.left]
+    (g : U ⟶ V)
+    (hg : Set.MapsTo g.left (genericPoints U.left) (genericPoints V.left)) :
+    overNormalizationMap g hg ≫ overNormalizationTo V = overNormalizationTo U ≫ g :=
+  overNormalizationMap_comp g hg
+
+/-- Characterization of the actual normalization lift by its structural equation. -/
+theorem overNormalizationMap_unique {S : Scheme.{u}} {U V : Over S}
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens V.left]
+    (g : U ⟶ V)
+    (hg : Set.MapsTo g.left (genericPoints U.left) (genericPoints V.left))
+    (h : overNormalization U ⟶ overNormalization V)
+    (hh : h ≫ overNormalizationTo V = overNormalizationTo U ≫ g) :
+    h = overNormalizationMap g hg :=
+  (existsUnique_overNormalizationMap_of_mapsTo g hg).unique hh
+    (overNormalizationMap_to g hg)
+
+/-- The lift is independent of the proof that generic points are preserved. -/
+theorem overNormalizationMap_congr {S : Scheme.{u}} {U V : Over S}
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens V.left]
+    (g : U ⟶ V)
+    (hg hg' : Set.MapsTo g.left (genericPoints U.left) (genericPoints V.left)) :
+    overNormalizationMap g hg = overNormalizationMap g hg' := rfl
+
+/-- The actual lift of an identity is an identity, for any `MapsTo` proof. -/
+@[simp]
+theorem overNormalizationMap_id {S : Scheme.{u}} (U : Over S)
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    (hU : Set.MapsTo (𝟙 U : U ⟶ U).left (genericPoints U.left) (genericPoints U.left)) :
+    overNormalizationMap (𝟙 U) hU = 𝟙 (overNormalization U) := by
+  symm
+  apply overNormalizationMap_unique (𝟙 U) hU
+  simp
+
+/-- Genuine composition law for the actual normalization lifts. The `MapsTo` proof
+for the composite can be chosen independently of those for its factors. -/
+theorem overNormalizationMap_map_comp {S : Scheme.{u}} {U V W : Over S}
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens V.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens W.left]
+    (f : U ⟶ V) (g : V ⟶ W)
+    (hf : Set.MapsTo f.left (genericPoints U.left) (genericPoints V.left))
+    (hg : Set.MapsTo g.left (genericPoints V.left) (genericPoints W.left))
+    (hfg : Set.MapsTo (f ≫ g).left (genericPoints U.left) (genericPoints W.left)) :
+    overNormalizationMap (f ≫ g) hfg =
+      overNormalizationMap f hf ≫ overNormalizationMap g hg := by
+  symm
+  apply overNormalizationMap_unique (f ≫ g) hfg
+  rw [Category.assoc, overNormalizationMap_to, ← Category.assoc,
+    overNormalizationMap_to, Category.assoc]
+
+/-- Transport along an isomorphism uses the same actual normalization maps in both
+directions. Preservation of generic points follows from étaleness of isomorphisms. -/
+def overNormalizationIso {S : Scheme.{u}} {U V : Over S}
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens U.left]
+    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens V.left]
+    (e : U ≅ V) : overNormalization U ≅ overNormalization V where
+  hom := overNormalizationMap e.hom (mapsTo_genericPoints_of_etale e.hom.left)
+  inv := overNormalizationMap e.inv (mapsTo_genericPoints_of_etale e.inv.left)
+  hom_inv_id := by
+    rw [← overNormalizationMap_map_comp e.hom e.inv _ _
+      (by simpa using (show Set.MapsTo (𝟙 U : U ⟶ U).left
+        (genericPoints U.left) (genericPoints U.left) from fun _ hx ↦ hx))]
+    simp
+  inv_hom_id := by
+    rw [← overNormalizationMap_map_comp e.inv e.hom _ _
+      (by simpa using (show Set.MapsTo (𝟙 V : V ⟶ V).left
+        (genericPoints V.left) (genericPoints V.left) from fun _ hx ↦ hx))]
+    simp
 
 end AlgebraicGeometry.Scheme.Normalization

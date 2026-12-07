@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup
@@ -54,7 +48,7 @@ noncomputable def degree (X : SchemeOverField k) [IsProper X.hom] :
           (CommRingCat.of k) PrincipalIdealRing.isNoetherianRing))
       (X.hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ 0))
       inferInstance 0)
-    (CycleGroup.degree X) (RationalEquivalence.boundaries_le_ker_degree.{u, u} X)
+    (CycleGroup.degree X) (RationalEquivalence.boundaries_le_ker_degree X)
 
 /-- The degree of the Chow class of a relative zero-cycle is its cycle-level degree. -/
 theorem degree_chowClass (X : SchemeOverField k) [IsProper X.hom]

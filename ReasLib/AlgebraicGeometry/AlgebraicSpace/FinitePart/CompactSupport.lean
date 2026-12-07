@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Ring.ULift
@@ -16,6 +10,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Comparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Representable
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FinitePart.Boolean
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FinitePart.Sheaf
 
 /-!
 # Finite-part restriction of étale compactly supported 𝐅₂
@@ -104,8 +99,10 @@ theorem ofSchemeHomOver_left {X Y : Scheme.{u}} (f : X ⟶ Y) :
 /-- Separatedness of a scheme morphism passes to `ofSchemeHom`. -/
 instance instSeparated_ofSchemeHom {X Y : Scheme.{u}} (f : X ⟶ Y)
     [AlgebraicGeometry.IsSeparated f] :
-    AlgebraicSpace.Separated (ofSchemeHom f) :=
-  sorry
+    AlgebraicSpace.Separated (ofSchemeHom f) := by
+  apply (separated_ofOverMap_iff (ofSchemeHomOver f)).mpr
+  change AlgebraicGeometry.IsSeparated f
+  infer_instance
 
 /-- An étale `Y`-scheme, as a morphism of algebraic spaces over `Y`. -/
 def etaleOverMap {Y : Scheme.{u}} (V : Y.Etale) :
@@ -129,6 +126,12 @@ theorem ofOverPoint_eq {Y : Scheme.{u}} {U : Over Y} {T : (Over Y)ᵒᵖ}
     ofOverPoint p = (yonedaEquiv.symm p).app (op T.unop) (𝟙 _) :=
   rfl
 
+/-- A point of a represented space is already the corresponding morphism over the base. -/
+@[simp] theorem ofOverPoint_eq_hom {Y : Scheme.{u}} {U : Over Y} {T : (Over Y)ᵒᵖ}
+    (p : (ofOver U).functorOfPoints.obj T) : ofOverPoint p = p := by
+  change (𝟙 T.unop) ≫ p = p
+  exact Category.id_comp p
+
 /-- The identity `T`-point of `ofOver T`. -/
 def ofOverIdPoint {Y : Scheme.{u}} (T : Over Y) :
     (ofOver T).functorOfPoints.obj (op T) :=
@@ -139,11 +142,30 @@ theorem ofOverIdPoint_eq {Y : Scheme.{u}} (T : Over Y) :
     ofOverIdPoint T = yonedaEquiv (𝟙 (yoneda.obj T)) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The finite-part presheaf restricted to the small étale site is a sheaf. -/
 theorem finitePartEtale_isSheaf {X Y : Scheme.{u}} (f : X ⟶ Y) :
     Presheaf.IsSheaf Y.smallEtaleTopology
       ((Scheme.Etale.forget Y).op ⋙ finitePart (ofSchemeHom f)) := by
-  sorry
+  have hEtale : Scheme.etaleTopology ≤ Scheme.fppfTopology := by
+    apply Scheme.grothendieckTopology_monotone
+    intro A B g hg
+    letI : Etale g := hg
+    exact ⟨inferInstance, inferInstance⟩
+  have hOver : Scheme.etaleTopology.over Y ≤ Scheme.fppfTopology.over Y := by
+    intro U R hR
+    rw [GrothendieckTopology.mem_over_iff] at hR ⊢
+    exact hEtale _ hR
+  letI : RepresentablyFlat (MorphismProperty.Over.forget @Etale ⊤ Y) := flat_of_preservesFiniteLimits _
+  letI : (MorphismProperty.Over.forget @Etale ⊤ Y).LocallyCoverDense (Scheme.etaleTopology.over Y) :=
+    Scheme.locallyCoverDense_of_le Y (le_rfl : (@Etale : MorphismProperty Scheme.{u}) ≤ @Etale)
+  letI : (MorphismProperty.Over.forget @Etale ⊤ Y).IsContinuous Y.smallEtaleTopology
+      (Scheme.etaleTopology.over Y) :=
+    Functor.isContinuous_of_coverPreserving (compatiblePreservingOfFlat _ _)
+      (Functor.coverPreserving_restrictedTopology
+        (MorphismProperty.Over.forget @Etale ⊤ Y) (Y.overGrothendieckTopology @Etale))
+  exact (MorphismProperty.Over.forget @Etale ⊤ Y).op_comp_isSheaf_of_isSheaf _ _ _
+    (Presheaf.IsSheaf.of_le hOver (finitePart_isSheaf (ofSchemeHom f)))
 
 /-- The restriction of `(X/Y)_fin` to the small étale site of `Y`. -/
 def finitePartEtale {X Y : Scheme.{u}} (f : X ⟶ Y) :
@@ -178,7 +200,7 @@ theorem fiberAsOver_hom (V : Y.Etale) :
 /-- The first fibre projection respects the structure map to the base. -/
 theorem fiberFstOver_w (V : Y.Etale) :
     pullback.fst V.hom f ≫ V.hom = (fiberAsOver f V).hom := by
-  sorry
+  exact pullback.condition
 
 /-- The first projection `V ×_Y X ⟶ V` as a morphism of algebraic spaces over
 `Y`. -/
@@ -189,7 +211,7 @@ def fiberFstOver (V : Y.Etale) :
 /-- The second fibre projection respects the structure map to the base. -/
 theorem fiberSndOver_w (V : Y.Etale) :
     ((smallEtalePullback f).obj V).hom ≫ f = (fiberAsOver f V).hom := by
-  sorry
+  rfl
 
 /-- The second projection `V ×_Y X ⟶ X` as a morphism of algebraic spaces over
 `Y`. -/
@@ -201,7 +223,13 @@ def fiberSndOver (V : Y.Etale) :
 theorem fiberComparisonHom_condition (V : Y.Etale)
     (a : ofOver ((Scheme.Etale.forget Y).obj V) ⟶ ofOver (Over.mk (𝟙 Y))) :
     fiberFstOver f V ≫ a = fiberSndOver f V ≫ ofSchemeHom f := by
-  sorry
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  have unique (q r : T.unop ⟶ Over.mk (𝟙 Y)) : q = r := by
+    exact Over.mkIdTerminal.hom_ext q r
+  exact unique _ _
 
 /-- The comparison morphism from the scheme fibre `V ×_Y X` to the algebraic-space
 pullback of `a` along `ofSchemeHom f`. -/
@@ -216,12 +244,19 @@ theorem fiberComparisonHom_fst (V : Y.Etale)
     fiberComparisonHom f V a ≫ pullback.fst a (ofSchemeHom f) = fiberFstOver f V := by
   exact pullback.lift_fst _ _ _
 
+/-- `fiberComparisonHom` recovers the second projection of the algebraic-space pullback. -/
+theorem fiberComparisonHom_snd (V : Y.Etale)
+    (a : ofOver ((Scheme.Etale.forget Y).obj V) ⟶ ofOver (Over.mk (𝟙 Y))) :
+    fiberComparisonHom f V a ≫ pullback.snd a (ofSchemeHom f) = fiberSndOver f V := by
+  exact pullback.lift_snd _ _ _
+
 /-- The two represented projections of a fibre point satisfy the scheme pullback equation. -/
 theorem fiberComparisonInvOverHom_condition (V : Y.Etale) {T : (Over Y)ᵒᵖ}
     (p : (pullback (etaleOverMap V) (ofSchemeHom f)).functorOfPoints.obj T) :
     (ofOverPoint ((pullback.fst (etaleOverMap V) (ofSchemeHom f)).app T p)).left ≫ V.hom =
       (ofOverPoint ((pullback.snd (etaleOverMap V) (ofSchemeHom f)).app T p)).left ≫ f := by
-  sorry
+  exact (ofOverPoint ((pullback.fst (etaleOverMap V) (ofSchemeHom f)).app T p)).w.trans
+    (ofOverPoint ((pullback.snd (etaleOverMap V) (ofSchemeHom f)).app T p)).w.symm
 
 /-- The scheme pullback lift of a represented fibre point is a map over the base. -/
 theorem fiberComparisonInvOverHom_structure (V : Y.Etale) {T : (Over Y)ᵒᵖ}
@@ -230,7 +265,9 @@ theorem fiberComparisonInvOverHom_structure (V : Y.Etale) {T : (Over Y)ᵒᵖ}
       (ofOverPoint ((pullback.fst (etaleOverMap V) (ofSchemeHom f)).app T p)).left
       (ofOverPoint ((pullback.snd (etaleOverMap V) (ofSchemeHom f)).app T p)).left
       (fiberComparisonInvOverHom_condition f V p)) ≫ (fiberAsOver f V).hom = T.unop.hom := by
-  sorry
+  change pullback.lift _ _ _ ≫ (pullback.snd V.hom f ≫ f) = T.unop.hom
+  rw [← Category.assoc, pullback.lift_snd]
+  exact (ofOverPoint ((pullback.snd (etaleOverMap V) (ofSchemeHom f)).app T p)).w
 
 /-- The scheme morphism over `Y` associated to a `T`-point of the algebraic-space
 pullback of `etaleOverMap V` along `ofSchemeHom f`. -/
@@ -250,6 +287,7 @@ theorem fiberComparisonInvOverHom_w (V : Y.Etale) {T : (Over Y)ᵒᵖ}
     (fiberComparisonInvOverHom f V p).left ≫ (fiberAsOver f V).hom = (T.unop).hom :=
   (fiberComparisonInvOverHom f V p).w
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The represented inverse fibre comparison commutes with restriction of test schemes. -/
 theorem fiberComparisonInv_naturality (V : Y.Etale) (T T' : (Over Y)ᵒᵖ)
     (g : T ⟶ T') :
@@ -258,7 +296,24 @@ theorem fiberComparisonInv_naturality (V : Y.Etale) (T T' : (Over Y)ᵒᵖ)
         (ofOverIdPoint T'.unop)) =
       (TypeCat.ofHom fun p ↦ (ofOverMap (fiberComparisonInvOverHom f V p)).app T
         (ofOverIdPoint T.unop)) ≫ (ofOver (fiberAsOver f V)).functorOfPoints.map g := by
-  sorry
+  apply ConcreteCategory.hom_ext
+  intro p
+  change (𝟙 _) ≫ fiberComparisonInvOverHom f V
+      ((pullback (etaleOverMap V) (ofSchemeHom f)).functorOfPoints.map g p) =
+    g.unop ≫ ((𝟙 _) ≫ fiberComparisonInvOverHom f V p)
+  simp only [Category.id_comp]
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · simp only [fiberComparisonInvOverHom, Over.homMk_left, Over.comp_left,
+      pullback.lift_fst, ofOverPoint_eq_hom]
+    rw [Category.assoc, pullback.lift_fst]
+    exact congrArg (fun h ↦ h.left)
+      ((pullback.fst (etaleOverMap V) (ofSchemeHom f)).naturality_apply g p)
+  · simp only [fiberComparisonInvOverHom, Over.homMk_left, Over.comp_left,
+      pullback.lift_snd, ofOverPoint_eq_hom]
+    rw [Category.assoc, pullback.lift_snd]
+    exact congrArg (fun h ↦ h.left)
+      ((pullback.snd (etaleOverMap V) (ofSchemeHom f)).naturality_apply g p)
 
 /-- The inverse comparison from the algebraic-space pullback of `etaleOverMap V` along
 `ofSchemeHom f` to the scheme fibre `V ×_Y X`. -/
@@ -276,15 +331,70 @@ theorem fiberComparisonInv_app (V : Y.Etale) {T : (Over Y)ᵒᵖ}
       (ofOverMap (fiberComparisonInvOverHom f V p)).app T (ofOverIdPoint T.unop) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse fibre comparison recovers the first represented projection. -/
+theorem fiberComparisonInv_fst (V : Y.Etale) :
+    fiberComparisonInv f V ≫ fiberFstOver f V =
+      pullback.fst (etaleOverMap V) (ofSchemeHom f) := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  change ((𝟙 _) ≫ fiberComparisonInvOverHom f V p) ≫
+    Over.homMk (pullback.fst V.hom f) (fiberFstOver_w f V) = _
+  rw [Category.id_comp]
+  apply Over.OverMorphism.ext
+  simp only [fiberComparisonInvOverHom, Over.homMk_left, Over.comp_left,
+    pullback.lift_fst, ofOverPoint_eq_hom]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse fibre comparison recovers the second represented projection. -/
+theorem fiberComparisonInv_snd (V : Y.Etale) :
+    fiberComparisonInv f V ≫ fiberSndOver f V =
+      pullback.snd (etaleOverMap V) (ofSchemeHom f) := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  change ((𝟙 _) ≫ fiberComparisonInvOverHom f V p) ≫
+    (Over.homMk (pullback.snd V.hom f) (fiberSndOver_w f V) :
+      fiberAsOver f V ⟶ Over.mk f) = _
+  rw [Category.id_comp]
+  apply Over.OverMorphism.ext
+  simp only [fiberComparisonInvOverHom, Over.homMk_left, Over.comp_left,
+    pullback.lift_snd, ofOverPoint_eq_hom]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The forward and inverse fibre comparisons compose to the identity on the scheme fibre. -/
 theorem fiberComparisonIso_hom_inv_id (V : Y.Etale) :
     fiberComparisonHom f V (etaleOverMap V) ≫ fiberComparisonInv f V = 𝟙 _ := by
-  sorry
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  change (𝟙 _) ≫ fiberComparisonInvOverHom f V
+    ((fiberComparisonHom f V (etaleOverMap V)).app T p) = p
+  rw [Category.id_comp]
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · simp only [fiberComparisonInvOverHom, Over.homMk_left, ofOverPoint_eq_hom,
+      pullback.lift_fst]
+    exact congrArg (fun h ↦ h.left)
+      (congrArg (fun α : ofOver (fiberAsOver f V) ⟶
+        ofOver ((Scheme.Etale.forget Y).obj V) ↦ α.app T p)
+        (fiberComparisonHom_fst f V (etaleOverMap V)))
+  · simp only [fiberComparisonInvOverHom, Over.homMk_left, ofOverPoint_eq_hom,
+      pullback.lift_snd]
+    exact congrArg (fun h ↦ h.left)
+      (congrArg (fun α : ofOver (fiberAsOver f V) ⟶ ofOver (Over.mk f) ↦ α.app T p)
+        (fiberComparisonHom_snd f V (etaleOverMap V)))
 
 /-- The inverse and forward fibre comparisons compose to the identity on the algebraic-space fibre. -/
 theorem fiberComparisonIso_inv_hom_id (V : Y.Etale) :
     fiberComparisonInv f V ≫ fiberComparisonHom f V (etaleOverMap V) = 𝟙 _ := by
-  sorry
+  apply pullback.hom_ext
+  · rw [Category.assoc, fiberComparisonHom_fst, fiberComparisonInv_fst, Category.id_comp]
+  · rw [Category.assoc, fiberComparisonHom_snd, fiberComparisonInv_snd, Category.id_comp]
 
 /-- The scheme fibre `V ×_Y X` is isomorphic to the algebraic-space pullback of
 `etaleOverMap V` along `ofSchemeHom f`. -/
@@ -309,13 +419,15 @@ theorem fiberComparisonIso_inv (V : Y.Etale) :
 theorem fiberComparisonPointsEquiv_left_inv (V : Y.Etale) :
     Function.LeftInverse (Points.map (fiberComparisonIso f V).inv)
       (Points.map (fiberComparisonIso f V).hom) := by
-  sorry
+  intro x
+  rw [← Points.map_comp, Iso.hom_inv_id, Points.map_id]
 
 /-- The inverse fibre map on points is a right inverse to the forward map. -/
 theorem fiberComparisonPointsEquiv_right_inv (V : Y.Etale) :
     Function.RightInverse (Points.map (fiberComparisonIso f V).inv)
       (Points.map (fiberComparisonIso f V).hom) := by
-  sorry
+  intro x
+  rw [← Points.map_comp, Iso.inv_hom_id, Points.map_id]
 
 /-- The underlying type equivalence of the fibre comparison, as scheme points versus
 algebraic-space pullback points. -/
@@ -339,12 +451,14 @@ theorem fiberComparisonPointsEquiv_apply (V : Y.Etale)
 /-- The forward equivalence from scheme fibre points to algebraic-space fibre points is continuous. -/
 theorem fiberComparisonPointsHomeomorph_continuous_toFun (V : Y.Etale) :
     Continuous (fiberComparisonPointsEquiv f V) := by
-  sorry
+  exact (Points.continuous_map (fiberComparisonIso f V).hom).comp
+    (ofOver.continuous_pointsEquiv (fiberAsOver f V))
 
 /-- The inverse equivalence from algebraic-space fibre points to scheme fibre points is continuous. -/
 theorem fiberComparisonPointsHomeomorph_continuous_invFun (V : Y.Etale) :
     Continuous (fiberComparisonPointsEquiv f V).symm := by
-  sorry
+  exact (ofOver.continuous_pointsEquiv_symm (fiberAsOver f V)).comp
+    (Points.continuous_map (fiberComparisonIso f V).inv)
 
 /-- The fibre comparison as a homeomorphism from `|V ×_Y X|` to the points of
 the algebraic-space pullback. -/
@@ -378,8 +492,8 @@ comparison homeomorphism. -/
 theorem etaleFiberPointsMap_eq_homeomorph (V : Y.Etale)
     (x : (fiberAsOver f V).left) :
     etaleFiberPointsMap f V (etaleOverMap V) x =
-      fiberComparisonPointsHomeomorph f V x :=
-  sorry
+      fiberComparisonPointsHomeomorph f V x := by
+  rfl
 
 variable [LocallyOfFiniteType f]
 variable [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
@@ -422,7 +536,8 @@ theorem sectionSupportOpens_carrier (V : Y.Etale)
 theorem supportOpens_isOpen (V : Y.Etale)
     (σ : compactSupportSections f (constantF2 X) V) :
     IsOpen (fiberComparisonPointsHomeomorph f V '' sectionSupportSet f V σ) := by
-  sorry
+  exact (fiberComparisonPointsHomeomorph f V).isOpenMap _
+    (isOpen_sectionSupport_constant f V σ)
 
 /-- The finite-part open `Z = Supp(s)` associated to a compactly supported 𝐅₂
 section, obtained by transporting the étale support along the fibre comparison
@@ -483,7 +598,9 @@ omit [LocallyOfFiniteType f] [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat
 theorem schemeSupportOpens_isOpen (V : Y.Etale)
     (p : Point (ofSchemeHom f) ((Scheme.Etale.forget Y).obj V)) :
     IsOpen (etaleFiberPointsMap f V p.a ⁻¹' p.Z.carrier) := by
-  sorry
+  exact p.Z.isOpen.preimage
+    ((Points.continuous_map (fiberComparisonHom f V p.a)).comp
+      (ofOver.continuous_pointsEquiv (fiberAsOver f V)))
 
 /-- The scheme-side open underlying a finite-part pair, as the preimage of `Z`
 along `etaleFiberPointsMap`. -/
@@ -509,8 +626,9 @@ omit [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}] in
 /-- Membership in `supportLevelOpen` is the characteristic function of `Z`. -/
 theorem mem_supportLevelOpen {U : X.Etale} (Z : U.left.Opens)
     (hZ : IsClosed Z.carrier) (b : ZMod 2) (x : U.left) :
-    x ∈ supportLevelOpen Z hZ b ↔ (x ∈ Z.carrier ↔ b = 1) :=
-  sorry
+    x ∈ supportLevelOpen Z hZ b ↔ (x ∈ Z.carrier ↔ b = 1) := by
+  classical
+  by_cases hb : b = 1 <;> simp [supportLevelOpen, hb]
 
 /-- The étale `X`-scheme cut out by a characteristic level set. -/
 def supportLevelEtale {U : X.Etale} (Z : U.left.Opens) (hZ : IsClosed Z.carrier)
@@ -530,7 +648,7 @@ omit [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}] in
 theorem supportLevelHom_w {U : X.Etale} (Z : U.left.Opens)
     (hZ : IsClosed Z.carrier) (b : ZMod 2) :
     (supportLevelOpen Z hZ b).ι ≫ U.hom = (supportLevelEtale Z hZ b).hom := by
-  sorry
+  rfl
 
 /-- The open immersion of a characteristic level set as a morphism of étale
 `X`-schemes. -/
@@ -551,8 +669,15 @@ omit [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}] in
 topology. -/
 theorem supportLevel_covers {U : X.Etale} (Z : U.left.Opens)
     (hZ : IsClosed Z.carrier) :
-    Sieve.ofArrows _ (supportLevelHom Z hZ) ∈ X.smallEtaleTopology U :=
-  sorry
+    Sieve.ofArrows _ (supportLevelHom Z hZ) ∈ X.smallEtaleTopology U := by
+  rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+  intro x
+  by_cases hx : x ∈ Z.carrier
+  · refine Set.mem_iUnion.mpr ⟨1, ⟨⟨x, ?_⟩, rfl⟩⟩
+    exact (mem_supportLevelOpen Z hZ 1 x).mpr ⟨fun _ ↦ rfl, fun _ ↦ hx⟩
+  · refine Set.mem_iUnion.mpr ⟨0, ⟨⟨x, ?_⟩, rfl⟩⟩
+    exact (mem_supportLevelOpen Z hZ 0 x).mpr
+      ⟨fun h ↦ (hx h).elim, fun h ↦ (zero_ne_one h).elim⟩
 
 /-- Constant 𝐅₂-sections on characteristic level sets. -/
 def supportLevelFamily {U : X.Etale} (Z : U.left.Opens)
@@ -569,6 +694,7 @@ theorem supportLevelFamily_eq {U : X.Etale} (Z : U.left.Opens)
         constantF2ToSheafify (supportLevelEtale Z hZ b) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility of the constant 𝐅₂-family on overlapping characteristic level
 sets. -/
 theorem supportLevelFamily_compatible {U : X.Etale} (Z : U.left.Opens)
@@ -576,8 +702,38 @@ theorem supportLevelFamily_compatible {U : X.Etale} (Z : U.left.Opens)
     (a : W ⟶ supportLevelEtale Z hZ i) (b : W ⟶ supportLevelEtale Z hZ j)
     (hab : a ≫ supportLevelHom Z hZ i = b ≫ supportLevelHom Z hZ j) :
     supportLevelFamily Z hZ i ≫ (constantF2 X).obj.map a.op =
-      supportLevelFamily Z hZ j ≫ (constantF2 X).obj.map b.op :=
-  sorry
+      supportLevelFamily Z hZ j ≫ (constantF2 X).obj.map b.op := by
+  classical
+  by_cases hij : (i = 1 ↔ j = 1)
+  · by_cases hi : i = 1
+    · have hj : j = 1 := hij.mp hi
+      have hnat {L M : X.Etale} (g : L ⟶ M) :
+          constantF2ToSheafify M ≫ (constantF2 X).obj.map g.op =
+            constantF2ToSheafify L := by
+        calc
+          _ = (𝟙 f2Coeff) ≫ constantF2ToSheafify L :=
+            ((toSheafify X.smallEtaleTopology
+              ((Functor.const X.Etaleᵒᵖ).obj f2Coeff)).naturality g.op).symm
+          _ = _ := Category.id_comp _
+      simpa only [supportLevelFamily, hi, hj, if_true, Category.id_comp] using
+        (hnat a).trans (hnat b).symm
+    · have hj : j ≠ 1 := fun hj ↦ hi (hij.mpr hj)
+      simp [supportLevelFamily, hi, hj]
+  · have noPoint (x : W.left) : False := by
+      have heq : (a.left x).val = (b.left x).val :=
+        congrArg (fun arrow : W ⟶ U ↦ arrow.left x) hab
+      have hi := (mem_supportLevelOpen Z hZ i (a.left x).val).mp (a.left x).property
+      have hj := (mem_supportLevelOpen Z hZ j (b.left x).val).mp (b.left x).property
+      rw [heq] at hi
+      exact hij (hi.symm.trans hj)
+    have emptyCover : Sieve.ofArrows (fun index : Empty ↦ nomatch index)
+        (fun index : Empty ↦ nomatch index) ∈ X.smallEtaleTopology W := by
+      rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+      intro x
+      exact (noPoint x).elim
+    have hbot : (⊥ : Sieve W) ∈ X.smallEtaleTopology W := by
+      simpa [Sieve.ofArrows, Presieve.ofArrows_of_isEmpty] using emptyCover
+    exact ((constantF2 X).isTerminalOfBotCover W hbot).hom_ext _ _
 
 /-- The 𝐅₂-section of a clopen `Z ⊆ U` obtained by amalgamating the constant
 values `1` on `Z` and `0` on the complement. -/
@@ -604,16 +760,36 @@ theorem characteristicSection_eq {U : X.Etale} (Z : U.left.Opens)
 theorem characteristicSection_restrict_one {U : X.Etale} (Z : U.left.Opens)
     (hZ : IsClosed Z.carrier) :
     (constantF2 X).obj.map (supportLevelHom Z hZ 1).op (characteristicSection Z hZ) =
-      (constantF2ToSheafify (supportLevelEtale Z hZ 1)).hom (ULift.up (1 : ZMod 2)) :=
-  sorry
+      (constantF2ToSheafify (supportLevelEtale Z hZ 1)).hom (ULift.up (1 : ZMod 2)) := by
+  have h := (constantF2 X).property.amalgamateOfArrows_map
+    (supportLevelHom Z hZ) (supportLevel_covers Z hZ)
+    (supportLevelFamily Z hZ) (supportLevelFamily_compatible Z hZ) (1 : ZMod 2)
+  change (((constantF2 X).property.amalgamateOfArrows
+    (supportLevelHom Z hZ) (supportLevel_covers Z hZ)
+    (supportLevelFamily Z hZ) (supportLevelFamily_compatible Z hZ)) ≫
+      (constantF2 X).obj.map (supportLevelHom Z hZ 1).op).hom
+        (ULift.up (1 : ZMod 2)) = _
+  rw [h]
+  simp [supportLevelFamily]
 
 /-- Restricting `characteristicSection` to the complement of `Z` yields the constant
 value `0`. -/
 theorem characteristicSection_restrict_zero {U : X.Etale} (Z : U.left.Opens)
     (hZ : IsClosed Z.carrier) :
     (constantF2 X).obj.map (supportLevelHom Z hZ 0).op (characteristicSection Z hZ) =
-      (constantF2ToSheafify (supportLevelEtale Z hZ 0)).hom (ULift.up (0 : ZMod 2)) :=
-  sorry
+      (constantF2ToSheafify (supportLevelEtale Z hZ 0)).hom (ULift.up (0 : ZMod 2)) := by
+  have h := (constantF2 X).property.amalgamateOfArrows_map
+    (supportLevelHom Z hZ) (supportLevel_covers Z hZ)
+    (supportLevelFamily Z hZ) (supportLevelFamily_compatible Z hZ) (0 : ZMod 2)
+  change (((constantF2 X).property.amalgamateOfArrows
+    (supportLevelHom Z hZ) (supportLevel_covers Z hZ)
+    (supportLevelFamily Z hZ) (supportLevelFamily_compatible Z hZ)) ≫
+      (constantF2 X).obj.map (supportLevelHom Z hZ 0).op).hom
+        (ULift.up (1 : ZMod 2)) = _
+  rw [h]
+  simp only [supportLevelFamily, zero_ne_one, if_false, zero_comp]
+  change (0 : _) = (constantF2ToSheafify (supportLevelEtale Z hZ 0)).hom 0
+  exact (map_zero _).symm
 
 /-- The étale support of `characteristicSection Z` is `Z`. -/
 theorem characteristicSection_support {U : X.Etale} (Z : U.left.Opens)
@@ -625,15 +801,31 @@ theorem characteristicSection_support {U : X.Etale} (Z : U.left.Opens)
 /-- Intersection of compactly supported 𝐅₂-supports remains closed. -/
 theorem isClosed_sectionSupport_inter (V : Y.Etale)
     (σ τ : compactSupportSections f (constantF2 X) V) :
-    IsClosed (sectionSupportSet f V σ ∩ sectionSupportSet f V τ) :=
-  sorry
+    IsClosed (sectionSupportSet f V σ ∩ sectionSupportSet f V τ) := by
+  exact (isClosed_abelianSheafSectionSupport (constantF2 X)
+    ((smallEtalePullback f).obj V) _).inter
+    (isClosed_abelianSheafSectionSupport (constantF2 X)
+      ((smallEtalePullback f).obj V) _)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The characteristic section of an intersection of compact supports has proper support. -/
 theorem sectionMul_mem (V : Y.Etale)
     (σ τ : compactSupportSections f (constantF2 X) V) :
     characteristicSection (sectionSupportOpens f V σ ⊓ sectionSupportOpens f V τ)
       (isClosed_sectionSupport_inter f V σ τ) ∈ compactSupportSections f (constantF2 X) V := by
-  sorry
+  letI : LocallyOfFiniteType (pullback.fst V.hom f) :=
+    MorphismProperty.pullback_fst V.hom f (inferInstance : LocallyOfFiniteType f)
+  change HasProperSupport f (constantF2 X) V _
+  change ClosedSubset.IsProperOver (pullback.fst V.hom f) _
+  have hσ : HasProperSupport f (constantF2 X) V
+      ((compactSupportSections f (constantF2 X) V).subtype σ) := σ.property
+  apply @ClosedSubset.IsProperOver.mono _ _ _ _ _ _ _ hσ
+  intro x hx
+  change x ∈ (abelianSheafSectionSupport (constantF2 X) _
+    (characteristicSection (sectionSupportOpens f V σ ⊓ sectionSupportOpens f V τ)
+      (isClosed_sectionSupport_inter f V σ τ))).carrier at hx
+  rw [characteristicSection_support] at hx
+  exact hx.1
 
 /-- Pointwise 𝐅₂-multiplication of compactly supported sections, as the characteristic
 section of the intersection of supports. -/
@@ -664,22 +856,47 @@ theorem sectionMul_pointwise (V : Y.Etale)
       geometricGerm ((smallEtalePullback f).obj V) (constantF2 X)
             ((compactSupportSections f (constantF2 X) V).subtype σ) ū ≠ 0 ∧
         geometricGerm ((smallEtalePullback f).obj V) (constantF2 X)
-            ((compactSupportSections f (constantF2 X) V).subtype τ) ū ≠ 0 :=
-  sorry
+            ((compactSupportSections f (constantF2 X) V).subtype τ) ū ≠ 0 := by
+  have h : sectionSupportSet f V (sectionMul f V σ τ) =
+      sectionSupportSet f V σ ∩ sectionSupportSet f V τ :=
+    characteristicSection_support
+      (sectionSupportOpens f V σ ⊓ sectionSupportOpens f V τ)
+      (isClosed_sectionSupport_inter f V σ τ)
+  have hm := Set.ext_iff.mp h ū.image
+  change ū.image ∈ abelianSheafSectionSupport (constantF2 X) _
+      ((compactSupportSections f (constantF2 X) V).subtype (sectionMul f V σ τ)) ↔
+    ū.image ∈ abelianSheafSectionSupport (constantF2 X) _
+      ((compactSupportSections f (constantF2 X) V).subtype σ) ∧
+    ū.image ∈ abelianSheafSectionSupport (constantF2 X) _
+      ((compactSupportSections f (constantF2 X) V).subtype τ) at hm
+  simpa only [mem_abelianSheafSectionSupport_iff] using hm
 
 /-- The support of `sectionMul σ τ` is the intersection of the two supports. -/
 theorem sectionMul_support (V : Y.Etale)
     (σ τ : compactSupportSections f (constantF2 X) V) :
     sectionSupportSet f V (sectionMul f V σ τ) =
-      sectionSupportSet f V σ ∩ sectionSupportSet f V τ :=
-  sorry
+      sectionSupportSet f V σ ∩ sectionSupportSet f V τ := by
+  exact characteristicSection_support
+    (sectionSupportOpens f V σ ⊓ sectionSupportOpens f V τ)
+    (isClosed_sectionSupport_inter f V σ τ)
 
 omit [LocallyOfFiniteType f] [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}] in
 /-- The scheme-side support of a finite-part pair is closed in the fibre. -/
 theorem isClosed_schemeSupportOpens [AlgebraicGeometry.IsSeparated f] (V : Y.Etale)
     (p : Point (ofSchemeHom f) ((Scheme.Etale.forget Y).obj V)) :
-    IsClosed (schemeSupportOpens f V p).carrier :=
-  sorry
+    IsClosed (schemeSupportOpens f V p).carrier := by
+  have hc := Point.isClosed_inter p p rfl
+  have hcast : (Point.castZ (p := p) (q := p) rfl).carrier = p.Z.carrier := by
+    change Points.map (pullback.congrHom rfl rfl).hom ⁻¹' p.Z.carrier = p.Z.carrier
+    have hid : (pullback.congrHom (f₁ := p.a) (g₁ := ofSchemeHom f) rfl rfl).hom = 𝟙 _ := by
+      apply pullback.hom_ext <;> simp [pullback.congrHom]
+    rw [hid]
+    ext x
+    simp [Points.map_id]
+  rw [hcast, Set.inter_self] at hc
+  exact hc.preimage
+    ((Points.continuous_map (fiberComparisonHom f V p.a)).comp
+      (ofOver.continuous_pointsEquiv (fiberAsOver f V)))
 
 /-- The characteristic section of a finite-part open has proper support. -/
 theorem ofFinitePart_mem [AlgebraicGeometry.IsSeparated f] (V : Y.Etale)
@@ -726,7 +943,28 @@ variable [AlgebraicGeometry.IsSeparated f] [LocallyQuasiFinite f]
 theorem ofSection_ofFinitePart (V : Y.Etale)
     (p : Point (ofSchemeHom f) ((Scheme.Etale.forget Y).obj V)) :
     ofSection f V (ofFinitePart f V p) = p := by
-  sorry
+  have ha : p.a = etaleOverMap V := by
+    apply NatTrans.ext
+    funext T
+    apply ConcreteCategory.hom_ext
+    intro q
+    exact Over.mkIdTerminal.hom_ext _ _
+  rcases p with ⟨a, Z, hfin⟩
+  change a = etaleOverMap V at ha
+  subst a
+  change Point.mk _ _ _ = Point.mk _ _ _
+  congr 1
+  apply TopologicalSpace.Opens.ext
+  have hs : sectionSupportSet f V
+      (ofFinitePart f V ⟨etaleOverMap V, Z, hfin⟩) =
+      (schemeSupportOpens f V ⟨etaleOverMap V, Z, hfin⟩).carrier :=
+    characteristicSection_support (schemeSupportOpens f V ⟨etaleOverMap V, Z, hfin⟩)
+      (isClosed_schemeSupportOpens f V ⟨etaleOverMap V, Z, hfin⟩)
+  change fiberComparisonPointsHomeomorph f V '' _ = Z.carrier
+  rw [hs]
+  change fiberComparisonPointsHomeomorph f V ''
+    (fiberComparisonPointsHomeomorph f V ⁻¹' Z.carrier) = Z.carrier
+  exact Set.image_preimage_eq _ (fiberComparisonPointsHomeomorph f V).surjective
 
 /-- The type equivalence between compactly supported 𝐅₂-sections of `f_!` and
 finite-part pairs over an étale `Y`-scheme. -/

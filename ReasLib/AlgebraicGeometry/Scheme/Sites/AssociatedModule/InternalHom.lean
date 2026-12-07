@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pullback.InternalHom
@@ -27,6 +21,20 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.AssociatedModule
 
+/-- Precomposition by an isomorphism induces an isomorphism on internal Homs,
+for any fixed choices of the two right adjoints. -/
+private theorem isIso_pre_app_of_iso
+    {C : Type*} [Category C] [MonoidalCategory C]
+    {A B : C} [Closed A] [Closed B] (e : A ≅ B) (X : C) :
+    IsIso ((MonoidalClosed.pre e.hom).app X) := by
+  refine ⟨⟨(MonoidalClosed.pre e.inv).app X, ?_, ?_⟩⟩
+  · rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, e.inv_hom_id,
+      MonoidalClosed.pre_id]
+    rfl
+  · rw [← NatTrans.comp_app, ← MonoidalClosed.pre_map, e.hom_inv_id,
+      MonoidalClosed.pre_id]
+    rfl
+
 /-- The internal Hom of quasi-coherent scheme modules, bundled using finite
 presentation of its source. -/
 noncomputable def quasicoherentInternalHom
@@ -40,7 +48,7 @@ scheme-level internal Hom. -/
 theorem quasicoherentInternalHom_obj
     (S : Scheme.{u}) (F G : Scheme.QCoh S) (hF : F.obj.IsFinitePresentation) :
     (quasicoherentInternalHom S F G hF).obj =
-      Scheme.Modules.internalHom F.obj G.obj := sorry
+      Scheme.Modules.internalHom F.obj G.obj := rfl
 
 /-- Evaluation from the tensor product with a scheme-level internal Hom. -/
 noncomputable def internalHomEvaluation
@@ -69,7 +77,8 @@ theorem uncurry_smallInternalHomComparison
     MonoidalClosed.uncurry (smallInternalHomComparison S τ F G hF) =
       smallTensorComparison S τ F (quasicoherentInternalHom S F G hF) ≫
         (smallModuleLift S τ).map
-          ((smallModuleFunctor S τ).map (internalHomEvaluation S F G hF)) := sorry
+          ((smallModuleFunctor S τ).map (internalHomEvaluation S F G hF)) := by
+  exact MonoidalClosed.uncurry_curry _
 
 /-- The comparison from the commutative presentation of a big-site associated
 module of scheme internal Hom to internal Hom of the associated modules. -/
@@ -91,7 +100,8 @@ theorem uncurry_bigInternalHomComparison
     MonoidalClosed.uncurry (bigInternalHomComparison S τ F G hF) =
       bigTensorComparison S τ F (quasicoherentInternalHom S F G hF) ≫
         (bigModuleLift S τ).map
-          ((bigModuleFunctor S τ).map (internalHomEvaluation S F G hF)) := sorry
+          ((bigModuleFunctor S τ).map (internalHomEvaluation S F G hF)) := by
+  exact MonoidalClosed.uncurry_curry _
 
 /-- The internal-Hom comparison for ordinary small-standard-site associated
 modules, displayed after the conservative universe lift. -/
@@ -115,7 +125,11 @@ theorem smallModuleInternalHomComparison_isIso_iff
     (S : Scheme.{u}) (τ : StandardTopology) (F G : Scheme.QCoh S)
     (hF : F.obj.IsFinitePresentation) :
     IsIso (smallModuleInternalHomComparison S τ F G hF) ↔
-      IsIso (smallInternalHomComparison S τ F G hF) := sorry
+      IsIso (smallInternalHomComparison S τ F G hF) := by
+  letI := isIso_pre_app_of_iso (smallModuleLiftIso S τ F)
+    (StandardSmall.comm τ S G.obj)
+  simp only [smallModuleInternalHomComparison, isIso_comp_left_iff,
+    isIso_comp_right_iff]
 
 /-- The internal-Hom comparison for ordinary big-site associated modules,
 displayed after the conservative universe lift. -/
@@ -139,7 +153,10 @@ theorem bigModuleInternalHomComparison_isIso_iff
     (S : Scheme.{u}) (τ : StandardTopology) (F G : Scheme.QCoh S)
     (hF : F.obj.IsFinitePresentation) :
     IsIso (bigModuleInternalHomComparison S τ F G hF) ↔
-      IsIso (bigInternalHomComparison S τ F G hF) := sorry
+      IsIso (bigInternalHomComparison S τ F G hF) := by
+  letI := isIso_pre_app_of_iso (bigModuleLiftIso S τ F) (bigComm τ S G.obj)
+  simp only [bigModuleInternalHomComparison, isIso_comp_left_iff,
+    isIso_comp_right_iff]
 
 /-- Failure of the ordinary big-site internal-Hom comparison is equivalent to
 failure of its commutative presentation. -/
@@ -147,7 +164,8 @@ theorem bigModuleInternalHomComparison_not_isIso_iff
     (S : Scheme.{u}) (τ : StandardTopology) (F G : Scheme.QCoh S)
     (hF : F.obj.IsFinitePresentation) :
     ¬ IsIso (bigModuleInternalHomComparison S τ F G hF) ↔
-      ¬ IsIso (bigInternalHomComparison S τ F G hF) := sorry
+      ¬ IsIso (bigInternalHomComparison S τ F G hF) := by
+  exact not_congr (bigModuleInternalHomComparison_isIso_iff S τ F G hF)
 
 /-- On a small Zariski or étale site, the internal-Hom comparison is invertible
 when the source module is finitely presented. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Ring.Pi
@@ -71,7 +65,7 @@ instance of_isNoetherianRing [IsAdicRing R] [IsNoetherianRing R] :
   obtain ⟨I, hI, _⟩ := IsAdicRing.exists_ideal_isAdicComplete (R := R)
   refine of ⟨I, IsNoetherian.noetherian I, ?_⟩
   exact ⟨by simpa only [pow_one] using (isAdic_iff.mp hI).1 1,
-    (isAdic_iff.mp hI).2⟩
+    (isAdic_iff.mp hI).2, inferInstance, inferInstance⟩
 
 /-- An adic-star ring is countably indexed. -/
 instance instIsCountablyIndexed [IsAdicStarRing R] : IsCountablyIndexed R := by
@@ -133,7 +127,7 @@ private theorem isAdic_of_idealOfDefinition [IsAdicRing R] {I : Ideal R}
   letI : IsTopologicalRing R := IsAdicRing.toIsTopologicalRing
   obtain ⟨J, hJ, _⟩ := IsAdicRing.exists_ideal_isAdicComplete (R := R)
   obtain ⟨m, _, hm⟩ := hJ.hasBasis_nhds_zero.mem_iff.mp (hI.1.mem_nhds I.zero_mem)
-  refine isAdic_iff.mpr ⟨fun n => ?_, hI.2⟩
+  refine isAdic_iff.mpr ⟨fun n => ?_, hI.2.1⟩
   apply (I ^ n).toAddSubgroup.isOpen_of_mem_nhds
   refine Filter.mem_of_superset (hJ.hasBasis_nhds_zero.mem_of_mem (i := m * n) trivial) ?_
   intro x hx
@@ -166,8 +160,7 @@ instance instPi {ι : Type u} [Finite ι] {A : ι → Type u}
           exists_ideal_isAdicComplete :=
             ⟨Ideal.pi I, hPi, hPi.isAdicComplete_iff.mpr ⟨inferInstance, inferInstance⟩⟩ }
       exists_fg_isIdealOfDefinition := ⟨Ideal.pi I, pi_ideal_fg I hfg, ?_⟩ }
-  exact ⟨by simpa only [pow_one] using (isAdic_iff.mp hPi).1 1,
-    (isAdic_iff.mp hPi).2⟩
+  exact Ideal.isIdealOfDefinition_of_isAdic hPi
 
 /-- The weak-ideal completion of an algebra over an adic-star ring is adic-star. -/
 instance instWeakIdealCompletion {A A' : Type u}

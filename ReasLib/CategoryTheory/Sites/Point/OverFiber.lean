@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Point.Over
@@ -41,7 +35,7 @@ computes the original fiber at `p`. -/
 noncomputable def presheafObjIso
     (p : GrothendieckTopology.Point.{w} J) {U : C} (x : p.fiber.obj U) (P : Cᵒᵖ ⥤ A) :
     (p.over x).presheafFiber.obj ((Over.forget U).op ⋙ P) ≅ p.presheafFiber.obj P := by
-  let e := FunctorToTypes.FromOverFunctor.elementsEquivalence p.fiber x
+  let e := FunctorToTypes.fromOverFunctorElementsEquivalence p.fiber x
   let t :=
     (p.presheafFiberCocone P).whisker (Over.forget (p.fiber.elementsMk U x)).op
   have ht : IsColimit t :=
@@ -50,8 +44,10 @@ noncomputable def presheafObjIso
       (p.isColimitPresheafFiberCocone P)
   have ht' : IsColimit (t.whisker e.functor.op) :=
     (Functor.Final.isColimitWhiskerEquiv e.functor.op t).symm ht
+  dsimp only [e] at ht'
+  rw [FunctorToTypes.fromOverFunctorElementsEquivalence_functor] at ht'
   let c := (p.over x).isColimitPresheafFiberCocone ((Over.forget U).op ⋙ P)
-  simpa [e, t, FunctorToTypes.FromOverFunctor.elementsEquivalence] using
+  simpa [t] using
     IsColimit.coconePointUniqueUpToIso c ht'
 
 /-- The localized presheaf-fiber comparison sends each canonical localized generator to the

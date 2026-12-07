@@ -1,16 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Bifunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Opposite
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
+public import Mathlib.CategoryTheory.Abelian.Injective.Ext
 public import ReasLib.CategoryTheory.Homology.DoubleComplex.TotalComparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Koszul.Augmentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.AlternatingCech
@@ -45,14 +41,16 @@ theorem isZero_alternatingCechComplex_extend_of_not_nonneg {U X : AlgebraicSpace
     (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})
     (n : ℤ) (hn : ¬ 0 ≤ n) :
     IsZero (((alternatingCechComplex f F).extend embeddingUpNat).X n) :=
-  sorry
+  isZero_extend_X _ _ _ (by
+    intro i hi
+    exact hn (by rw [← hi]; exact Int.ofNat_zero_le i))
 
 /-- Flipped preadditive Yoneda on abelian étale sheaves preserves zero morphisms. -/
 instance preadditiveYoneda_flip_smallEtale_preservesZeroMorphisms (X : AlgebraicSpace S)
     [Preadditive (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})] :
     ((preadditiveYoneda :
         Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1} ⥤ _).flip).PreservesZeroMorphisms :=
-  sorry
+  inferInstance
 
 /-- Each Hom-functor `Hom(K, -)` on abelian étale sheaves preserves zero morphisms. -/
 instance preadditiveYoneda_flip_obj_smallEtale_preservesZeroMorphisms (X : AlgebraicSpace S)
@@ -60,7 +58,7 @@ instance preadditiveYoneda_flip_obj_smallEtale_preservesZeroMorphisms (X : Algeb
     (K : (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})ᵒᵖ) :
     ((preadditiveYoneda :
         Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1} ⥤ _).flip.obj K).PreservesZeroMorphisms :=
-  sorry
+  inferInstance
 
 /-- The opposite truncated Koszul complex, extended by zero from `ℕ` to `ℤ`. -/
 noncomputable def koszulComplexExtend {U X : AlgebraicSpace S}
@@ -155,7 +153,11 @@ theorem isZero_homBicomplex_zeroRow_of_not_nonneg {U X : AlgebraicSpace S}
     [HasInjectiveResolution F]
     (n : ℤ) (hn : ¬ 0 ≤ n) :
     IsZero (((homBicomplex f F).zeroRow).X n) :=
-  sorry
+  by
+    exact (preadditiveYoneda.obj ((injectiveCocomplexExtend F).X 0)).map_isZero
+      (isZero_extend_X (HomologicalComplex.op (koszulComplex f)) embeddingUpNat n (by
+        intro i hi
+        exact hn (by rw [← hi]; exact Int.ofNat_zero_le i)))
 
 /-- Degreewise identification of the extended alternating Čech complex of `I^0` with the
 zeroth row of `Hom(K^•, I^•)`. -/
@@ -293,7 +295,9 @@ theorem injectiveGammaToZeroColumn_comm {U X : AlgebraicSpace S}
     (i j : ℤ) (hij : (up ℤ).Rel i j) :
     injectiveGammaToZeroColumn_f f F i ≫ ((homBicomplex f F).zeroColumn).d i j =
       (injectiveGammaComplex F).d i j ≫ injectiveGammaToZeroColumn_f f F j :=
-  sorry
+  by
+    exact (preadditiveYoneda.flip.map (koszulAugmentationOp f)).naturality
+      ((injectiveCocomplexExtend F).d i j)
 
 /-- The cochain map `Γ(X, I^•) ⟶ Hom(K^0, I^•)` induced by the truncated Koszul
 augmentation. -/
@@ -307,6 +311,7 @@ noncomputable def injectiveGammaToZeroColumn {U X : AlgebraicSpace S}
   f := injectiveGammaToZeroColumn_f f F
   comm' := injectiveGammaToZeroColumn_comm f F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Components of `injectiveGammaToZeroColumn` land in horizontal cycles of the Hom bicomplex. -/
 theorem injectiveGammaToZeroColumn_cycles {U X : AlgebraicSpace S}
     (f : U ⟶ X) [Etale f] [Surjective f]
@@ -316,7 +321,19 @@ theorem injectiveGammaToZeroColumn_cycles {U X : AlgebraicSpace S}
     [HasInjectiveResolution F]
     (q : ℤ) :
     (injectiveGammaToZeroColumn f F).f q ≫ ((homBicomplex f F).d 0 1).f q = 0 :=
-  sorry
+  by
+    have h : koszulAugmentationOp f ≫ (koszulComplexExtend f).d 0 1 = 0 := by
+      dsimp [koszulAugmentationOp, koszulComplexExtend]
+      rw [extend_d_eq _ embeddingUpNat (i := 0) (j := 1) (i' := 0) (j' := 1) rfl rfl]
+      simp only [Category.assoc, Iso.inv_hom_id_assoc]
+      change (traceKoszulToConstantComponent f).op ≫
+        ((koszulComplex f).d 1 0).op ≫ _ = 0
+      rw [← Category.assoc, ← op_comp, traceKoszulToConstantComponent_comp_d]
+      simp
+    change (preadditiveYoneda.flip.map (koszulAugmentationOp f)).app _ ≫
+      (preadditiveYoneda.flip.map ((koszulComplexExtend f).d 0 1)).app _ = 0
+    rw [← NatTrans.comp_app, ← Functor.map_comp, h, Functor.map_zero]
+    rfl
 
 /-- The comparison `Γ(X, I^•) ⟶ Tot(Hom(K^•, I^•))` from the zeroth column. -/
 noncomputable def injectiveGammaToTotal {U X : AlgebraicSpace S}
@@ -372,6 +389,7 @@ noncomputable def singleToInjectiveCocomplexExtend {X : AlgebraicSpace S}
       injectiveCocomplexExtend F :=
   (singleZeroExtendIso F).inv ≫ injectiveResolution_ι_extend F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison `F[0] ⟶ I^•` is a quasi-isomorphism. -/
 instance singleToInjectiveCocomplexExtend_quasiIso {X : AlgebraicSpace S}
     (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})
@@ -379,9 +397,25 @@ instance singleToInjectiveCocomplexExtend_quasiIso {X : AlgebraicSpace S}
     [CategoryWithHomology (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
     [HasInjectiveResolutions (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
     [HasInjectiveResolution F] :
-    QuasiIso (singleToInjectiveCocomplexExtend F) :=
-  sorry
+    QuasiIso (singleToInjectiveCocomplexExtend F) := by
+  rename_i hAb hHom hAll hF
+  cases hAb
+  rename_i P hM hE hProd hK hC
+  letI := hProd
+  letI : Preadditive (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    Preadditive.fullSubcategory (Presheaf.IsSheaf (smallEtaleTopology X))
+  letI : HasBinaryBiproducts (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    HasBinaryBiproducts.of_hasBinaryProducts
+  have hP : P = Preadditive.fullSubcategory
+      (Presheaf.IsSheaf (smallEtaleTopology X)) := Subsingleton.elim _ _
+  subst P
+  letI : Abelian (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    @Abelian.mk _ _ (Preadditive.fullSubcategory
+      (Presheaf.IsSheaf (smallEtaleTopology X))) hM hE hProd hK hC
+  change QuasiIso (chosenInjectiveResolution F).ι'
+  infer_instance
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The homology of global sections of the extended injective resolution computes sheaf cohomology. -/
 theorem injectiveGammaComplex_homology {X : AlgebraicSpace S}
     (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})
@@ -391,7 +425,36 @@ theorem injectiveGammaComplex_homology {X : AlgebraicSpace S}
     [HasInjectiveResolutions (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
     [HasInjectiveResolution F] (n : ℕ) :
     IsIsomorphic ((injectiveGammaComplex F).homology n)
-      ((Sheaf.functorH (smallEtaleTopology X) n).obj F) := sorry
+      ((Sheaf.functorH (smallEtaleTopology X) n).obj F) := by
+  rename_i hSheaf hExt hAb hAll hF
+  cases hAb
+  rename_i P hM hE hProd hK hC
+  letI := hProd
+  letI : Preadditive (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    Preadditive.fullSubcategory (Presheaf.IsSheaf (smallEtaleTopology X))
+  letI : HasBinaryBiproducts (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    HasBinaryBiproducts.of_hasBinaryProducts
+  have hP : P = Preadditive.fullSubcategory
+      (Presheaf.IsSheaf (smallEtaleTopology X)) := Subsingleton.elim _ _
+  subst P
+  letI : Abelian (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :=
+    @Abelian.mk _ _ (Preadditive.fullSubcategory
+      (Presheaf.IsSheaf (smallEtaleTopology X))) hM hE hProd hK hC
+  let R := chosenInjectiveResolution F
+  let Z := CategoryTheory.constantIntegerSheaf.{u + 1, u, u + 1} (smallEtaleTopology X)
+  let e : injectiveGammaComplex F ≅
+      CochainComplex.HomComplex
+        ((CochainComplex.singleFunctor _ 0).obj Z) R.cochainComplex :=
+    HomologicalComplex.Hom.isoOfComponents
+      (fun i ↦ (CochainComplex.HomComplex.Cochain.fromSingleEquiv
+        (X := Z) (K := R.cochainComplex) (zero_add i)).symm.toAddCommGrpIso)
+      (fun i j _ ↦ by
+        ext g
+        exact CochainComplex.HomComplex.Cochain.δ_fromSingleMk g
+          (zero_add i) j j (zero_add j))
+  exact ⟨HomologicalComplex.homologyMapIso e (n : ℤ) ≪≫
+    ((CochainComplex.HomComplex.homologyAddEquiv _ R.cochainComplex (n : ℤ)).trans
+      (R.extAddEquivCohomologyClass (X := Z) (n := n)).symm).toAddCommGrpIso⟩
 
 /-- The Hom bicomplex of a surjective étale morphism has the first-filtration graded-piece
 comparisons identifying each column with the corresponding signed vertical Hom-complex. -/
@@ -402,6 +465,6 @@ theorem homBicomplex_firstGradedPieceComparisons {U X : AlgebraicSpace S}
     [HasInjectiveResolutions (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
     [HasInjectiveResolution F] :
     First.GradedPiece.Comparisons (homBicomplex f F) :=
-  sorry
+  First.GradedPiece.comparisons (homBicomplex f F)
 
 end AlgebraicGeometry.AlgebraicSpace

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.DerivedTower.Restriction
@@ -41,6 +35,19 @@ variable {ρ : ∀ n, A (n + 1) →+* A n}
 
 namespace Realization
 
+/-- The ordinary limit projection, applied degreewise to a complex of varying-ring modules.
+The target is written as restriction of the evaluated complex, so no derived comparison or
+choice of an inverse is needed. -/
+def cochainLimitProjection
+    (M : CochainComplex (SequentialInverseSystem.SeqRingMod.{u, u} A ρ) ℤ) (n : ℕ) :
+    ((ringedModuleInverseLimitFunctor A ρ).mapHomologicalComplex (.up ℤ)).obj M ⟶
+      ((ModuleCat.restrictScalars (limitProjection A ρ n)).mapHomologicalComplex (.up ℤ)).obj
+        (SequentialInverseSystem.cochainEval
+          (SequentialInverseSystem.sequentialRingSystem A ρ) n M) where
+  f i := limit.π (ringedModuleLimitTower A ρ (M.X i)) (op n)
+  comm' i j _ := by
+    exact (limMap_π ((limitTowerFunctor A ρ).map (M.d i j)) (op n)).symm
+
 /-- Remark 15.88.6 (1): the derived inverse limit of a realization is a derived limit of the
 prescribed tower after restricting every stage to the inverse-limit ring. -/
 @[stacks 07KZ "(1), a realization computes the derived limit"]
@@ -65,12 +72,25 @@ theorem derivedInverseLimitIsomorphic
       ((ringedModuleDerivedInverseLimitFunctor A ρ).obj L) := sorry
 
 /-- Remark 15.88.6 (3): every realization has the Milnor short exact sequence relating the
-cohomology of its derived inverse limit to `lim` and `R¹ lim` of the stage cohomology. -/
+cohomology of its derived inverse limit to `lim` and `R¹ lim` of the stage cohomology.
+The last equation fixes the exit map: its stage components, transported along the realization
+and then the replacement augmentation, are the canonical limit projections.  The evaluated
+augmentation is a quasi-isomorphism, so this characterizes the cohomology-to-limit map without
+selecting an inverse through a deferred exactness proof. -/
 @[stacks 07KZ "(3), Milnor cohomology short exact sequence"]
 theorem cohomologyShortExact
     {T : DerivedTower (SequentialInverseSystem.sequentialRingSystem A ρ)}
     {K : DerivedCategory (SequentialInverseSystem.SeqRingMod.{u, u} A ρ)}
     (hK : T.Realization K) (p : ℤ) :
+    let I := (CochainComplex.KInjectiveResolution.Construction.replacement.{u}
+      (SequentialInverseSystem.SeqRingMod.{u, u} A ρ)).obj hK.representative
+    let α : (ringedModuleInverseLimitFunctor A ρ).mapHomologicalComplex (.up ℤ) ⋙
+        DerivedCategory.Q ⟶ DerivedCategory.Q ⋙ ringedModuleDerivedInverseLimitFunctor A ρ := by
+      -- Both APIs retain the canonical cochain comparison unit.  The second is the
+      -- presentation used by older compiled baselines of the same derived-limit owner.
+      first
+      | exact Functor.KInjectiveModel.unit.{u} (ringedModuleInverseLimitFunctor A ρ)
+      | exact Functor.RightDerived.KInjective.unit (ringedModuleInverseLimitFunctor A ρ)
     ∃ (ι : CategoryTheory.DerivedLimit.R1
         (T.restrict
           (getLimitCone (SequentialInverseSystem.sequentialRingSystem A ρ)).cone ⋙
@@ -87,7 +107,28 @@ theorem cohomologyShortExact
             DerivedCategory.homologyFunctor
               (limitModule A ρ) p))
       (h : ι ≫ π = 0),
-      (ShortComplex.mk ι π h).ShortExact := sorry
+      (ShortComplex.mk ι π h).ShortExact ∧
+        ∀ n : ℕ,
+          (DerivedCategory.homologyFunctor (limitModule A ρ) p).map
+              (α.app I ≫ (ringedModuleDerivedInverseLimitFunctor A ρ).map
+                ((Functor.KInjectiveModel.inputAugmentationIso hK.representative).inv ≫
+                  hK.objectIso.hom)) ≫
+            π ≫ limit.π (T.restrict
+              (getLimitCone (SequentialInverseSystem.sequentialRingSystem A ρ)).cone ⋙
+                DerivedCategory.homologyFunctor (limitModule A ρ) p) (op n) ≫
+            (DerivedCategory.homologyFunctor (limitModule A ρ) p).map
+              ((derivedRestrictionOfScalars (limitProjection A ρ n)).map
+                ((hK.stageIso n).inv ≫ DerivedCategory.Q.map
+                  ((SequentialInverseSystem.cochainEvaluation
+                    (SequentialInverseSystem.sequentialRingSystem A ρ) n).map
+                      ((CochainComplex.KInjectiveResolution.Construction.augmentation.{u}
+                        (SequentialInverseSystem.SeqRingMod.{u, u} A ρ)).app
+                          hK.representative)))) =
+            (DerivedCategory.homologyFunctor (limitModule A ρ) p).map
+              (DerivedCategory.Q.map (cochainLimitProjection I n) ≫
+                (ModuleCat.restrictScalars (limitProjection A ρ n)).mapDerivedCategoryFactors.inv.app
+                  (SequentialInverseSystem.cochainEval
+                    (SequentialInverseSystem.sequentialRingSystem A ρ) n I)) := sorry
 
 end Realization
 

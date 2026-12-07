@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.FiniteType
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.DerivedProper
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Torsion
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Etale.Comparison
@@ -45,7 +40,10 @@ variable [∀ {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C),
 ideal of finite type, the corresponding blow-up square yields, for every
 `K ∈ D⁺(X_étale)` with torsion cohomology sheaves, a distinguished triangle
 `K ⟶ Ri_*(K|_Z) ⊕ Rb_*(K|_{X'}) ⟶ Rc_*(K|_E) ⟶ K⟦1⟧` in `D(X_étale)`, where
-`c = i ∘ π = b ∘ j`. -/
+`c = i ∘ π = b ∘ j`.
+
+The proper-base-change input with these same coefficients is
+`Scheme.Hom.derivedBaseChangeHom_isIso_of_isProper`. -/
 theorem distinguishedTriangle {I : X.IdealSheafData} {b : X' ⟶ X} [IsBlowup b I]
     (hI : I.IsFiniteType)
     (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))

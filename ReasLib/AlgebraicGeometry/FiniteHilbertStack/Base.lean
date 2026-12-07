@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Base
@@ -32,9 +26,32 @@ namespace AlgebraicGeometry.FiniteHilbertStack
 
 variable {S : Scheme.{u}}
 
+/-- Lift a base arrow by lifting its domain object and retaining the arrow.
+Cartesian factorization also retains the supplied base arrow, avoiding the
+admitted generic ULift instance. -/
+theorem schemeBaseDown_inGroupoids (S : Scheme.{u}) :
+    Functor.IsFibered.InGroupoids (Cat.ObjULift.down.{u + 1, u, u + 1} (Over S)) := by
+  let p := Cat.ObjULift.down.{u + 1, u, u + 1} (Over S)
+  have hcart {a b : Cat.objULift.{u + 1, u, u + 1} (Over S)} (φ : a ⟶ b) :
+      p.IsStronglyCartesian (p.map φ) φ := by
+    refine { toIsHomLift := IsHomLift.map _, universal_property' := ?_ }
+    intro a' g φ' hφ'
+    refine ⟨g, ⟨IsHomLift.map _, ?_⟩, ?_⟩
+    · exact @IsHomLift.eq_of_isHomLift _ _ _ _ p _ _ (g ≫ p.map φ) φ' hφ'
+    · intro ψ hψ
+      exact (@IsHomLift.eq_of_isHomLift _ _ _ _ p _ _ g ψ hψ.1).symm
+  exact {
+    toIsFibered := IsFibered.of_exists_isStronglyCartesian (fun a R f ↦
+      ⟨ULift.up R, f, hcart (a := ULift.up R) (b := a) f⟩)
+    all_isCartesian := fun φ ↦
+      @IsStronglyCartesian.isCartesian_of_isStronglyCartesian _ _ _ _ p _ _ _ _
+        (p.map φ) φ (hcart φ)
+  }
+
 /-- The identity fibration on `(Sch/S)_fppf`. -/
 abbrev schemeBase (S : Scheme.{u}) : GroupoidsOver S :=
-  base.{u + 1, u, u + 1} (Over S)
+  letI := schemeBaseDown_inGroupoids S
+  ofFunctor (Cat.ObjULift.down.{u + 1, u, u + 1} (Over S))
 
 /-- `schemeBase S` is the universe-resized identity fibration on `Over S`. -/
 theorem schemeBase_eq (S : Scheme.{u}) :
@@ -81,7 +98,7 @@ theorem toSchemeProjection_eq
 
 /-- The canonical section of the identity fibration on `(Sch/S)_fppf`. -/
 abbrev schemeBaseSection (S : Scheme.{u}) : Over S ⥤ (schemeBase S).total :=
-  baseSection.{u + 1, u, u + 1} (Over S)
+  Cat.ObjULift.up.{u + 1, u, u + 1} (Over S)
 
 /-- The canonical fibre object of the identity fibration over a test scheme `U`. -/
 def baseFiber (U : Over S) : (schemeBase S).p.Fiber U :=
@@ -94,13 +111,14 @@ theorem baseFiber_val (U : Over S) :
 
 /-- The structure morphism of the identity fibration lifts along the canonical section. -/
 theorem schemeBaseSection_isHomLift {U Z : Over S} (π : Z ⟶ U) :
-    (schemeBase S).p.IsHomLift π ((schemeBaseSection S).map π) :=
-  sorry
+    (schemeBase S).p.IsHomLift π ((schemeBaseSection S).map π) := by
+  exact IsHomLift.map _
 
 /-- The canonical section morphism is cartesian for the identity fibration. -/
 theorem schemeBaseSection_isCartesian {U Z : Over S} (π : Z ⟶ U) :
-    (schemeBase S).p.IsCartesian π ((schemeBaseSection S).map π) :=
-  sorry
+    (schemeBase S).p.IsCartesian π ((schemeBaseSection S).map π) := by
+  exact @Functor.IsFibered.InGroupoids.all_isCartesian _ _ _ _ (schemeBase S).p
+    (schemeBaseDown_inGroupoids S) _ _ ((schemeBaseSection S).map π)
 
 /-- The cartesian restriction comparison followed by its reverse is the identity. -/
 theorem baseRestrictUnderlyingIso_hom_inv_id {U Z : Over S} (π : Z ⟶ U) :
@@ -110,7 +128,10 @@ theorem baseRestrictUnderlyingIso_hom_inv_id {U Z : Over S} (π : Z ⟶ U) :
       (cartesianMap π (IsPreFibered.pullbackMap (baseFiber U).property π)
       (IsPreFibered.pullbackMap.IsCartesian (baseFiber U).property π)
       ((schemeBaseSection S).map π) (schemeBaseSection_isHomLift π)) = 𝟙 (restrictObj (baseFiber U) π).1 :=
-  sorry
+  (@IsCartesian.domainUniqueUpToIso _ _ _ _ (schemeBase S).p _ _ _ _ π
+    ((schemeBaseSection S).map π) (schemeBaseSection_isCartesian π) _
+    (IsPreFibered.pullbackMap (baseFiber U).property π)
+    (IsPreFibered.pullbackMap.IsCartesian (baseFiber U).property π)).hom_inv_id
 
 /-- The reverse cartesian restriction comparison followed by the forward comparison is the identity. -/
 theorem baseRestrictUnderlyingIso_inv_hom_id {U Z : Over S} (π : Z ⟶ U) :
@@ -120,7 +141,10 @@ theorem baseRestrictUnderlyingIso_inv_hom_id {U Z : Over S} (π : Z ⟶ U) :
       (cartesianMap π ((schemeBaseSection S).map π) (schemeBaseSection_isCartesian π)
       (IsPreFibered.pullbackMap (baseFiber U).property π)
       (IsPreFibered.pullbackMap.IsCartesian (baseFiber U).property π).toIsHomLift) = 𝟙 (baseFiber Z).1 :=
-  sorry
+  (@IsCartesian.domainUniqueUpToIso _ _ _ _ (schemeBase S).p _ _ _ _ π
+    ((schemeBaseSection S).map π) (schemeBaseSection_isCartesian π) _
+    (IsPreFibered.pullbackMap (baseFiber U).property π)
+    (IsPreFibered.pullbackMap.IsCartesian (baseFiber U).property π)).inv_hom_id
 
 /-- The underlying comparison identifying a cartesian restriction of `baseFiber U`
 with `baseFiber Z`. -/
@@ -140,7 +164,9 @@ def baseRestrictUnderlyingIso {U Z : Over S} (π : Z ⟶ U) :
 /-- The forward comparison of `baseRestrictUnderlyingIso` is vertical over `Z`. -/
 theorem baseRestrictUnderlyingIso_isHomLift {U Z : Over S} (π : Z ⟶ U) :
     (schemeBase S).p.IsHomLift (𝟙 Z) (baseRestrictUnderlyingIso π).hom :=
-  sorry
+  cartesianMap_isHomLift π ((schemeBaseSection S).map π) (schemeBaseSection_isCartesian π)
+    (IsPreFibered.pullbackMap (baseFiber U).property π)
+    (IsPreFibered.pullbackMap.IsCartesian (baseFiber U).property π).toIsHomLift
 
 /-- Restriction of the canonical fibre object along `π : Z ⟶ U` recovers `baseFiber Z`. -/
 def baseRestrictIso {U Z : Over S} (π : Z ⟶ U) :

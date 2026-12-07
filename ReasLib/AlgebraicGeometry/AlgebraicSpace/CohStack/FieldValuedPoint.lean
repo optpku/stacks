@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.FieldValuedPoint
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Representable
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
 
@@ -61,13 +56,13 @@ def of (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
 @[simp]
 theorem of_structureHom (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
     (hom : Classifying.slice (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).structureHom = structureHom := sorry
+    (of K structureHom hom).structureHom = structureHom := rfl
 
 /-- The morphism into `X` of `FieldValuedPoint.of` is the given morphism. -/
 @[simp]
 theorem of_hom (K : Type u) [Field K] (structureHom : Spec (.of K) ⟶ S)
     (hom : Classifying.slice (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).hom = hom := sorry
+    (of K structureHom hom).hom = hom := rfl
 
 /-- The scheme over `S` given by the structure morphism of a field-valued point. -/
 abbrev overObj (p : FieldValuedPoint X) : Over S :=
@@ -75,8 +70,7 @@ abbrev overObj (p : FieldValuedPoint X) : Over S :=
 
 /-- The structure morphism of `overObj p` is `p.structureHom`. -/
 @[simp]
-theorem overObj_hom (p : FieldValuedPoint X) : p.overObj.hom = p.structureHom :=
-  sorry
+theorem overObj_hom (p : FieldValuedPoint X) : p.overObj.hom = p.structureHom := rfl
 
 /-- Postcompose a field-valued point with a 1-morphism of groupoid fibrations over
 `S`. -/
@@ -92,13 +86,13 @@ def map {Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S)}
 theorem map_structureHom
     {Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S)}
     (p : FieldValuedPoint X) (f : X ⟶ Y) :
-    (p.map f).structureHom = p.structureHom := sorry
+    (p.map f).structureHom = p.structureHom := rfl
 
 /-- The morphism of a postcomposed field-valued point is the evident composite. -/
 @[simp]
 theorem map_hom {Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S)}
     (p : FieldValuedPoint X) (f : X ⟶ Y) :
-    (p.map f).hom = p.hom ≫ f := sorry
+    (p.map f).hom = p.hom ≫ f := rfl
 
 /-- The field-valued point of `Classifying.toGroupoids F` associated to a
 field-valued point of an algebraic space `F`. -/
@@ -229,6 +223,78 @@ theorem equivalent_iff (p q : FieldValuedPoint X) :
           (Classifying.overMap (Over.homMk a ha : r.overObj ⟶ p.overObj) ≫ p.hom ≅
             Classifying.overMap (Over.homMk b hb : r.overObj ⟶ q.overObj) ≫ q.hom) :=
   sorry
+
+/-- Lift a standard representative by wrapping its total morphisms. Its field and
+structure morphism are retained literally. -/
+def lift {X : GroupoidsOver S} (p : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X) :
+    FieldValuedPoint
+      (FiberedCategoryOver.Groupoids.homULift.{u + 1, u, u + 1, u, u + 1} X) :=
+  of p.K p.structureHom (Classifying.liftFromSlice p.hom)
+
+/-- Lower a lifted representative by unwrapping total morphisms. -/
+def lower {X : GroupoidsOver S}
+    (p : FieldValuedPoint
+      (FiberedCategoryOver.Groupoids.homULift.{u + 1, u, u + 1, u, u + 1} X)) :
+    AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X :=
+  @AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.of _ _ p.K p.field
+    p.structureHom (Classifying.lowerFromSlice p.hom)
+
+/-- The representative comparison uses explicit lift and lower maps. -/
+def homULiftEquiv (X : GroupoidsOver S) :
+    AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X ≃
+      FieldValuedPoint
+        (FiberedCategoryOver.Groupoids.homULift.{u + 1, u, u + 1, u, u + 1} X) where
+  toFun := lift
+  invFun := lower
+  left_inv p := by cases p; rfl
+  right_inv p := by cases p; rfl
+
+/-- Common-extension factorizations lift with their original scheme map and
+componentwise lifted 2-isomorphism. -/
+def Factorization.lift {X : GroupoidsOver S}
+    {p q : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X}
+    (φ : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.Factorization p q) :
+    Factorization (lift p) (lift q) where
+  schemeHom := φ.schemeHom
+  fac_structure := φ.fac_structure
+  fac_iso := Classifying.liftFromSliceIso φ.fac_iso
+
+/-- Common-extension factorizations lower by unwrapping the 2-isomorphism. -/
+def Factorization.lower {X : GroupoidsOver S}
+    {p q : FieldValuedPoint
+      (FiberedCategoryOver.Groupoids.homULift.{u + 1, u, u + 1, u, u + 1} X)}
+    (φ : Factorization p q) :
+    AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.Factorization (lower p) (lower q) where
+  schemeHom := φ.schemeHom
+  fac_structure := φ.fac_structure
+  fac_iso := Classifying.lowerFromSliceIso φ.fac_iso
+
+/-- Common field extensions are unchanged by wrapping the total morphisms. -/
+theorem lift_equivalent_iff {X : GroupoidsOver S}
+    (p q : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X) :
+    Equivalent (lift p) (lift q) ↔
+      AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.Equivalent p q := by
+  constructor
+  · rintro ⟨e⟩
+    have h : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint.Equivalent
+        (lower (lift p)) (lower (lift q)) :=
+      ⟨{ point := lower e.point
+         left := Factorization.lower e.left
+         right := Factorization.lower e.right }⟩
+    have hp : lower (lift p) = p := (homULiftEquiv X).left_inv p
+    have hq : lower (lift q) = q := (homULiftEquiv X).left_inv q
+    rw [hp, hq] at h
+    exact h
+  · rintro ⟨e⟩
+    exact ⟨{ point := lift e.point
+             left := Factorization.lift e.left
+             right := Factorization.lift e.right }⟩
+
+/-- The representative comparison commutes with postcomposition. -/
+@[simp]
+theorem lift_map {X Y : GroupoidsOver S}
+    (p : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X) (f : X ⟶ Y) :
+    lift (p.map f) = (lift p).map (Classifying.homULiftMap f) := rfl
 
 end FieldValuedPoint
 

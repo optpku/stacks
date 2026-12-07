@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.Definedness.Domain
@@ -198,8 +192,7 @@ noncomputable instance pointwiseAt_shift
   ⟨⟨cocone (F := F) (S := S) X n inferInstance,
     cocone_isColimit (F := F) (S := S) X n inferInstance⟩⟩
 
-/-- pointwise right-derived definedness is invariant under integer shifts. -/
-@[stacks 05SU]
+/-- Mathlib's pointwise right-derived existence predicate is invariant under integer shifts. -/
 theorem hasPointwiseAt_iff_shift
     [HasShift D ℤ] [HasShift D' ℤ] [F.CommShift ℤ] [S.IsCompatibleWithShift ℤ]
     (X : D) (n : ℤ) :

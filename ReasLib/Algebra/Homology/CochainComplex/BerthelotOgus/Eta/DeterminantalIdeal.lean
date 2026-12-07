@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
@@ -21,6 +15,7 @@ not depend on private instances or a chosen bridge representation.
 @[expose] public section
 
 open CategoryTheory ComplexShape
+open scoped FittingIdeal
 
 noncomputable section
 
@@ -63,37 +58,50 @@ theorem etaDeterminantalIdeal_baseChange
     etaDeterminantalIdeal (algebraMap A B f)
         (((ModuleCat.extendScalars (algebraMap A B)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
           K) i =
-      Ideal.map (algebraMap A B) (etaDeterminantalIdeal f K i) := sorry
+      Ideal.map (algebraMap A B) (etaDeterminantalIdeal f K i) := by
+  exact HomologicalComplex.ScalarPresentation.fittingIdeal_baseChange f K i (i + 1)
 
 /-- Extension by zero preserves freeness in a displayed nonnegative degree. -/
 noncomputable instance extendModuleFree
     (K : CochainComplex (ModuleCat.{v} A) ℕ) (i : ℕ) [Module.Free A (K.X i)] :
-    Module.Free A ((K.extend embeddingUpNat).X (i : ℤ)) := sorry
+    Module.Free A ((K.extend embeddingUpNat).X (i : ℤ)) :=
+  Module.Free.of_equiv (K.extendXIso embeddingUpNat (by rfl)).toLinearEquiv.symm
 
 /-- Extension by zero preserves freeness at the successor written in integer arithmetic. -/
 noncomputable instance extendModuleFree_succ
     (K : CochainComplex (ModuleCat.{v} A) ℕ) (i : ℕ)
     [Module.Free A (K.X (i + 1))] :
-    Module.Free A ((K.extend embeddingUpNat).X ((i : ℤ) + 1)) := sorry
+    Module.Free A ((K.extend embeddingUpNat).X ((i : ℤ) + 1)) :=
+  Module.Free.of_equiv
+    (K.extendXIso embeddingUpNat (by
+      change ((i + 1 : ℕ) : ℤ) = (i : ℤ) + 1
+      norm_num)).toLinearEquiv.symm
 
 /-- Extension by zero preserves finiteness in a displayed nonnegative degree. -/
 noncomputable instance extendModuleFinite
     (K : CochainComplex (ModuleCat.{v} A) ℕ) (i : ℕ) [Module.Finite A (K.X i)] :
-    Module.Finite A ((K.extend embeddingUpNat).X (i : ℤ)) := sorry
+    Module.Finite A ((K.extend embeddingUpNat).X (i : ℤ)) :=
+  Module.Finite.equiv (K.extendXIso embeddingUpNat (by rfl)).toLinearEquiv.symm
 
 /-- Extension by zero preserves finiteness at the successor written in integer arithmetic. -/
 noncomputable instance extendModuleFinite_succ
     (K : CochainComplex (ModuleCat.{v} A) ℕ) (i : ℕ)
     [Module.Finite A (K.X (i + 1))] :
-    Module.Finite A ((K.extend embeddingUpNat).X ((i : ℤ) + 1)) := sorry
+    Module.Finite A ((K.extend embeddingUpNat).X ((i : ℤ) + 1)) :=
+  Module.Finite.equiv
+      (K.extendXIso embeddingUpNat (by
+        change ((i + 1 : ℕ) : ℤ) = (i : ℤ) + 1
+        norm_num)).toLinearEquiv.symm
 
 /-- The embedding of nonnegative degrees into integer degrees sends `i` to its integer cast. -/
 @[simp]
-theorem embeddingUpNat_apply (i : ℕ) : embeddingUpNat.f i = (i : ℤ) := sorry
+theorem embeddingUpNat_apply (i : ℕ) : embeddingUpNat.f i = (i : ℤ) := by
+  rfl
 
 /-- The embedding of nonnegative degrees into integer degrees preserves successors. -/
 @[simp]
-theorem embeddingUpNat_succ (i : ℕ) : embeddingUpNat.f (i + 1) = (i : ℤ) + 1 := sorry
+theorem embeddingUpNat_succ (i : ℕ) : embeddingUpNat.f (i + 1) = (i : ℤ) + 1 := by
+  norm_num
 
 /-- The two degree components of extension by zero identify the integer presentation target with
 the original nonnegative presentation target. -/
@@ -115,7 +123,8 @@ theorem extendTargetEquiv_apply
     (y : (K.extend embeddingUpNat).X ((i : ℤ) + 1)) :
     extendTargetEquiv K i (x, y) =
       ((K.extendXIso embeddingUpNat (embeddingUpNat_apply i)).hom x,
-        (K.extendXIso embeddingUpNat (embeddingUpNat_succ i)).hom y) := sorry
+        (K.extendXIso embeddingUpNat (embeddingUpNat_succ i)).hom y) := by
+  rfl
 
 /-- The inverse extension target equivalence applies the inverses of the two canonical extension
 component isomorphisms coordinatewise. -/
@@ -125,7 +134,8 @@ theorem extendTargetEquiv_symm_apply
     (x : K.X i) (y : K.X (i + 1)) :
     (extendTargetEquiv K i).symm (x, y) =
       ((K.extendXIso embeddingUpNat (embeddingUpNat_apply i)).inv x,
-        (K.extendXIso embeddingUpNat (embeddingUpNat_succ i)).inv y) := sorry
+        (K.extendXIso embeddingUpNat (embeddingUpNat_succ i)).inv y) := by
+  rfl
 
 /-- The extension-by-zero target equivalence intertwines the integer and nonnegative eta
 presentation maps. -/
@@ -134,7 +144,13 @@ theorem extendTargetEquiv_map
     extendTargetEquiv K i
         (CochainComplex.BerthelotOgus.Int.etaPresentationMap f (K.extend embeddingUpNat) (i : ℤ)
           ((K.extendXIso embeddingUpNat (embeddingUpNat_apply i)).inv x)) =
-      etaPresentationMap f K i x := sorry
+      etaPresentationMap f K i x := by
+  have hd := HomologicalComplex.extend_d_eq (K := K) (e := embeddingUpNat)
+    (hi := embeddingUpNat_apply i) (hj := embeddingUpNat_succ i)
+  simp [extendTargetEquiv, etaPresentationMap,
+    CochainComplex.BerthelotOgus.Int.etaPresentationMap,
+    HomologicalComplex.ScalarPresentation.map_apply,
+    hd, CategoryTheory.comp_apply]
 
 /-- The extension-by-zero target equivalence carries the integer presentation range onto the
 nonnegative presentation range. -/
@@ -144,7 +160,19 @@ theorem extendTargetEquiv_range
         (CochainComplex.BerthelotOgus.Int.etaPresentationMap f
           (K.extend embeddingUpNat) (i : ℤ))).map
         (extendTargetEquiv K i).toLinearMap =
-      LinearMap.range (etaPresentationMap f K i) := sorry
+      LinearMap.range (etaPresentationMap f K i) := by
+  ext y
+  constructor
+  · rintro ⟨z, ⟨x, rfl⟩, rfl⟩
+    let xn := (K.extendXIso embeddingUpNat (embeddingUpNat_apply i)).hom x
+    refine ⟨xn, ?_⟩
+    rw [← extendTargetEquiv_map f K i xn]
+    simp [xn]
+  · rintro ⟨x, rfl⟩
+    let q := (K.extendXIso embeddingUpNat (embeddingUpNat_apply i)).inv x
+    refine ⟨CochainComplex.BerthelotOgus.Int.etaPresentationMap f
+      (K.extend embeddingUpNat) (i : ℤ) q, ⟨q, rfl⟩, ?_⟩
+    exact extendTargetEquiv_map f K i x
 
 /-- The eta presentation quotient of a nonnegative complex agrees with that of its extension by
 zero. -/
@@ -169,7 +197,8 @@ theorem quotientExtendIso_mk
     (x : (K.extend embeddingUpNat).X (i : ℤ) ×
       (K.extend embeddingUpNat).X ((i : ℤ) + 1)) :
     quotientExtendIso f K i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (extendTargetEquiv K i x) := sorry
+      Submodule.Quotient.mk (extendTargetEquiv K i x) := by
+  rfl
 
 /-- The inverse extension comparison acts on representatives through the inverse component
 isomorphisms. -/
@@ -178,7 +207,8 @@ theorem quotientExtendIso_symm_mk
     (f : A) (K : CochainComplex (ModuleCat.{v} A) ℕ) (i : ℕ)
     (x : K.X i × K.X (i + 1)) :
     (quotientExtendIso f K i).symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((extendTargetEquiv K i).symm x) := sorry
+      Submodule.Quotient.mk ((extendTargetEquiv K i).symm x) := by
+  rfl
 
 /-- The direct nonnegative eta determinantal ideal agrees with the integer owner after extension
 by zero. -/
@@ -187,6 +217,20 @@ theorem etaDeterminantalIdeal_extend
     [Module.Finite A (K.X i)]
     [Module.Free A (K.X (i + 1))] [Module.Finite A (K.X (i + 1))] :
     CochainComplex.BerthelotOgus.Int.etaDeterminantalIdeal f (K.extend embeddingUpNat) (i : ℤ) =
-      etaDeterminantalIdeal f K i := sorry
+      etaDeterminantalIdeal f K i := by
+  let k := Module.finrank A ((K.extend embeddingUpNat).X ((i : ℤ) + 1))
+  let k' := Module.finrank A (K.X (i + 1))
+  change Fit[A]_(k)(CochainComplex.BerthelotOgus.Int.etaPresentationQuotient f
+        (K.extend embeddingUpNat) (i : ℤ)) =
+    Fit[A]_(k')(etaPresentationQuotient f K i)
+  have hdim : Module.finrank A ((K.extend embeddingUpNat).X ((i : ℤ) + 1)) =
+      Module.finrank A (K.X (i + 1)) :=
+    (K.extendXIso embeddingUpNat (embeddingUpNat_succ i)).toLinearEquiv.finrank_eq
+  have hk : k = k' := by simpa [k, k'] using hdim
+  rw [hk]
+  exact fittingIdeal_eq_of_linearEquiv_of_finite (R := A)
+    (M := CochainComplex.BerthelotOgus.Int.etaPresentationQuotient f
+      (K.extend embeddingUpNat) (i : ℤ)) k'
+    (quotientExtendIso f K i)
 
 end CochainComplex.BerthelotOgus.Nat

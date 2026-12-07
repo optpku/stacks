@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Setoids.Objects.Construction
@@ -36,34 +30,34 @@ construction. -/
 @[simp, stacks 034I "relative inertia setoid-fibration owner computation"]
 theorem relativeInertia.toBasedCategory (F : X ⟶ Y) :
     (relativeInertia F).toBasedCategory =
-      BasedCategory.relativeInertia (toBasedFunctor F) := sorry
+      BasedCategory.relativeInertia (toBasedFunctor F) := rfl
 
 /-- The total category of setoid-fibred relative inertia is the neutral relative-inertia
 category. -/
 @[simp, stacks 034I "relative inertia setoid-fibration total category"]
 theorem relativeInertia.total (F : X ⟶ Y) :
     (relativeInertia F).total =
-      CategoryTheory.RelativeInertia (toFunctor F) := sorry
+      CategoryTheory.RelativeInertia (toFunctor F) := rfl
 
 /-- The projection of setoid-fibred relative inertia is the neutral relative-inertia
 projection. -/
 @[simp, stacks 034I "relative inertia setoid-fibration projection"]
 theorem relativeInertia.p (F : X ⟶ Y) :
     (relativeInertia F).p =
-      CategoryTheory.RelativeInertia.projection (toFunctor F) X.p := sorry
+      CategoryTheory.RelativeInertia.projection (toFunctor F) X.p := rfl
 
 /-- The setoid-fibred relative-inertia projection sends an object to the base of its underlying
 object. -/
 @[simp, stacks 034I "relative inertia setoid-fibration projection on objects"]
 theorem relativeInertia.p.obj (F : X ⟶ Y) (A : (relativeInertia F).total) :
-    (relativeInertia F).p.obj A = X.p.obj A.obj := sorry
+    (relativeInertia F).p.obj A = X.p.obj A.obj := rfl
 
 /-- The setoid-fibred relative-inertia projection sends an arrow to the base of its underlying
 inertia arrow. -/
 @[simp, stacks 034I "relative inertia setoid-fibration projection on arrows"]
 theorem relativeInertia.p.map (F : X ⟶ Y)
     {A B : (relativeInertia F).total} (φ : A ⟶ B) :
-    (relativeInertia F).p.map φ = X.p.map (CategoryTheory.RelativeInertia.hom φ) := sorry
+    (relativeInertia F).p.map φ = X.p.map (CategoryTheory.RelativeInertia.hom φ) := rfl
 
 /-- Forgetting the setoid-fibre refinement from relative inertia recovers the general fibred
 relative-inertia owner applied to the forgotten morphism. -/
@@ -71,7 +65,7 @@ relative-inertia owner applied to the forgotten morphism. -/
 theorem relativeInertia.toFibered (F : X ⟶ Y) :
     (FiberedCategoryOver.Setoids.toFibered C).obj (relativeInertia F) =
       FiberedCategoryOver.relativeInertia
-        ((FiberedCategoryOver.Setoids.toFibered C).map F) := sorry
+        ((FiberedCategoryOver.Setoids.toFibered C).map F) := rfl
 
 /-- Forgetting the setoid-fibration owner from absolute inertia recovers neutral based
 inertia. -/
@@ -79,14 +73,14 @@ inertia. -/
 theorem inertia.toBasedCategory
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C) :
     (inertia X).toBasedCategory =
-      BasedCategory.inertia X.toBasedCategory := sorry
+      BasedCategory.inertia X.toBasedCategory := rfl
 
 /-- The total category of setoid-fibred absolute inertia is the category of vertical
 automorphisms in the source. -/
 @[simp, stacks 034I "absolute inertia setoid-fibration total category"]
 theorem inertia.total
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C) :
-    (inertia X).total = CategoryTheory.RelativeInertia X.p := sorry
+    (inertia X).total = CategoryTheory.RelativeInertia X.p := rfl
 
 /-- The projection of setoid-fibred absolute inertia is the neutral self-relative-inertia
 projection. -/
@@ -94,7 +88,7 @@ projection. -/
 theorem inertia.p
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C) :
     (inertia X).p =
-      CategoryTheory.RelativeInertia.projection X.p X.p := sorry
+      CategoryTheory.RelativeInertia.projection X.p X.p := rfl
 
 /-- The setoid-fibred absolute-inertia projection sends an object to the base of its underlying
 object. -/
@@ -102,7 +96,7 @@ object. -/
 theorem inertia.p.obj
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C)
     (A : (inertia X).total) :
-    (inertia X).p.obj A = X.p.obj A.obj := sorry
+    (inertia X).p.obj A = X.p.obj A.obj := rfl
 
 /-- The setoid-fibred absolute-inertia projection sends an arrow to the base of its underlying
 inertia arrow. -/
@@ -110,7 +104,7 @@ inertia arrow. -/
 theorem inertia.p.map
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C)
     {A B : (inertia X).total} (φ : A ⟶ B) :
-    (inertia X).p.map φ = X.p.map (CategoryTheory.RelativeInertia.hom φ) := sorry
+    (inertia X).p.map φ = X.p.map (CategoryTheory.RelativeInertia.hom φ) := rfl
 
 /-- Forgetting the setoid-fibre refinement from absolute inertia recovers the general fibred
 absolute-inertia owner. -/
@@ -119,7 +113,7 @@ theorem inertia.toFibered
     (X : FiberedCategoryOver.Setoids.{u, v, w, vS} C) :
     (FiberedCategoryOver.Setoids.toFibered C).obj (inertia X) =
       FiberedCategoryOver.inertia
-        ((FiberedCategoryOver.Setoids.toFibered C).obj X) := sorry
+        ((FiberedCategoryOver.Setoids.toFibered C).obj X) := rfl
 
 end FiberedCategoryOver.Setoids
 

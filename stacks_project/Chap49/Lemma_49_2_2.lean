@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.RelativeDualizing.Comparison
@@ -29,12 +23,13 @@ common finite-open refinement to those of the original finite-open models are bi
     (h_open₀ : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap B₀ B))))
     (h_open₁ : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap B₁ B))))
     (h_openC : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap C B))))
+    (h_injC : Function.Injective (algebraMap C B))
     (i₀ : B₀ →ₐ[A] C) (i₁ : B₁ →ₐ[A] C)
     (h_triangle₀ : (algebraMap C B).comp i₀.toRingHom = algebraMap B₀ B)
     (h_triangle₁ : (algebraMap C B).comp i₁.toRingHom = algebraMap B₁ B),
     Function.Bijective
         (Algebra.RelativeDualizingModule.comparison A B₀ C B h_quasiFinite
-          h_open₀ h_openC i₀ h_triangle₀).hom ∧
+          h_open₀ h_openC h_injC i₀ h_triangle₀).hom ∧
       Function.Bijective
         (Algebra.RelativeDualizingModule.comparison A B₁ C B h_quasiFinite
-          h_open₁ h_openC i₁ h_triangle₁).hom)
+          h_open₁ h_openC h_injC i₁ h_triangle₁).hom)

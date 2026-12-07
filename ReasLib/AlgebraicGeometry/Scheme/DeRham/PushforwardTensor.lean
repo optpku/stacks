@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CoefficientTensor
@@ -83,20 +77,10 @@ abbrev pushforwardCommShift : (pushforward sq).CommShift ℤ :=
 /-- The monoidal structure of underived coefficient pullback comes from pullback of
 modules over the actual commutative structure sheaves. -/
 abbrev underivedPullbackMonoidal :
-    (RingedSite.Hom.modulePullback.{u} (Cohomology.coefficientHom sq)).Monoidal :=
-  @RingedSite.Hom.commRingModulePullbackMonoidal
-    _ _ _ _ (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
-    _ _ (RingedSpace.DeRham.coefficients p.toLRSHom.toShHom)
-    (RingedSpace.DeRham.coefficients q.toLRSHom.toShHom)
-    _ _ _ _ (Cohomology.coefficientHom sq)
-    (by
-      change RepresentablyFlat (TopologicalSpace.Opens.map f.toLRSHom.toShHom.hom.base)
-      infer_instance)
-    (by
-      change (PresheafOfModules.pushforward.{u}
-        (F := TopologicalSpace.Opens.map f.toLRSHom.toShHom.hom.base)
-        (Cohomology.coefficientHom sq).structureSheafMap.hom).IsRightAdjoint
-      infer_instance)
+    (RingedSite.Hom.modulePullback.{u} (Cohomology.coefficientHom sq)).Monoidal := by
+  -- Pin the site-morphism certificate to this coefficient map for instance search.
+  letI := (Cohomology.coefficientHom sq).isMorphismOfSites
+  infer_instance
 
 -- Local instance justification (defeq pin): descend the tensor comparison of this concrete module pullback to homotopy objects, using its canonical invertibility theorem.
 attribute [local instance] underivedPullbackMonoidal
@@ -177,6 +161,39 @@ def pushforwardTensorator
   (adjunction sq).homEquiv _ _
     ((pullbackTensorComparison sq).app ((pushforward sq).obj K, (pushforward sq).obj L) ≫
       (tensor p).map (Prod.mkHom ((adjunction sq).counit.app K) ((adjunction sq).counit.app L)))
+
+/-- The projection formula map with the base factor first. This is the mate of
+pullback tensor comparison followed by tensoring with the adjunction counit.
+No tensor comparison isomorphism is supplied by the caller. -/
+def projectionFormulaMap
+    (K : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite q.toLRSHom.toShHom))
+    (E : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom)) :
+    (tensor q).obj (K, (pushforward sq).obj E) ⟶
+      (pushforward sq).obj ((tensor p).obj ((pullback sq).obj K, E)) :=
+  (adjunction sq).homEquiv _ _
+    ((pullbackTensorComparison sq).app (K, (pushforward sq).obj E) ≫
+      (tensor p).map (Prod.mkHom (𝟙 _) ((adjunction sq).counit.app E)))
+
+/-- Transposing the projection formula map recovers its specified counit composite. -/
+@[simp]
+theorem projectionFormulaMap_mate
+    (K : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite q.toLRSHom.toShHom))
+    (E : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom)) :
+    ((adjunction sq).homEquiv _ _).symm (projectionFormulaMap sq K E) =
+      (pullbackTensorComparison sq).app (K, (pushforward sq).obj E) ≫
+        (tensor p).map (Prod.mkHom (𝟙 _) ((adjunction sq).counit.app E)) :=
+  (Equiv.symm_apply_apply _ _)
+
+/-- The projection formula as unit followed by direct image of the counit composite. -/
+theorem projectionFormulaMap_eq
+    (K : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite q.toLRSHom.toShHom))
+    (E : ModuleDerived.{u} (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom)) :
+    projectionFormulaMap sq K E =
+      (adjunction sq).unit.app ((tensor q).obj (K, (pushforward sq).obj E)) ≫
+        (pushforward sq).map
+          ((pullbackTensorComparison sq).app (K, (pushforward sq).obj E) ≫
+            (tensor p).map (Prod.mkHom (𝟙 _) ((adjunction sq).counit.app E))) :=
+  (adjunction sq).homEquiv_apply _ _ _
 
 /-- Relative derived cup multiplication is the direct-image tensorator followed
 by direct image of the counit-and-wedge multiplication. -/

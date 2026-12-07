@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Module.Internal.ChangeOfRings
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Internal
 public import ReasLib.CategoryTheory.Sites.Topos.InternalRing
 public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -45,6 +41,29 @@ noncomputable def fromInternalUnderlyingIso (R : Sheaf J RingCat.{w}) :
       (ModuleObjects.forget R)).symm ≪≫
     Functor.isoWhiskerRight (fromToIso R) (ModuleObjects.forget R) ≪≫
     Functor.leftUnitor (ModuleObjects.forget R)
+
+/-- The underlying sheaf functor preserves finite limits. -/
+theorem underlying_preservesFiniteLimits (R : Sheaf J RingCat.{w}) :
+    Limits.PreservesFiniteLimits (ToInternal.underlying R) := by
+  letI : Limits.PreservesFiniteLimits
+      (sheafCompose J (forget AddCommGrpCat.{w}) ⋙ sheafToPresheaf J (Type w)) :=
+    Limits.comp_preservesFiniteLimits (sheafToPresheaf J AddCommGrpCat.{w})
+      ((Functor.whiskeringRight Cᵒᵖ AddCommGrpCat.{w} (Type w)).obj
+        (forget AddCommGrpCat.{w}))
+  letI := Limits.preservesFiniteLimits_of_reflects_of_preserves
+    (sheafCompose J (forget AddCommGrpCat.{w})) (sheafToPresheaf J (Type w))
+  change Limits.PreservesFiniteLimits
+    (SheafOfModules.toSheaf R ⋙ sheafCompose J (forget AddCommGrpCat.{w}))
+  exact Limits.comp_preservesFiniteLimits _ _
+
+/-- The underlying sheaf detects isomorphisms through the internal-module equivalence. -/
+theorem underlying_reflectsIsomorphisms (R : Sheaf J RingCat.{w}) :
+    (ToInternal.underlying R).ReflectsIsomorphisms := by
+  letI : (toInternal R).IsEquivalence := (equivalence R).isEquivalence_functor
+  letI : (ModuleObjects.forget R).ReflectsIsomorphisms := by
+    dsimp [ModuleObjects.forget]
+    infer_instance
+  exact reflectsIsomorphisms_of_iso (toInternalForgetIso R)
 
 end CategoryTheory.Sheaf.InternalModule
 
@@ -149,7 +168,7 @@ inverse image. -/
 theorem moduleInverseImageRingIso_hom
     (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
     (R : Sheaf J₀ RingCat.{w}) :
-    (f.moduleInverseImageRingIso R).hom = f.moduleInverseImageRingComparison R := sorry
+    (f.moduleInverseImageRingIso R).hom = f.moduleInverseImageRingComparison R := rfl
 
 /-- The internal-ring comparison used by module inverse image is natural in the coefficient
 ring sheaf. -/
@@ -159,7 +178,8 @@ theorem moduleInverseImageRingComparison_naturality
     toInternal.map (f.ringInverseImage.map α) ≫
         f.moduleInverseImageRingComparison S =
       f.moduleInverseImageRingComparison R ≫
-        f.internalRingInverseImage.map (toInternal.map α) := sorry
+        f.internalRingInverseImage.map (toInternal.map α) :=
+  fromToIso.hom.naturality (f.internalRingInverseImage.map (toInternal.map α))
 
 /-- The internal-ring comparison for the identity morphism is compatible with the identity
 comparisons for ring-valued and internal-ring inverse image. -/
@@ -225,6 +245,23 @@ noncomputable def moduleInverseImageForgetIso
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (Sheaf.InternalModule.toInternalForgetIso R) f.inverseImage
 
+/-- Geometric inverse image of modules preserves finite limits, as can be checked on the
+underlying type-valued sheaves. -/
+theorem moduleInverseImage_preservesFiniteLimits
+    (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
+    (R : Sheaf J₀ RingCat.{w}) :
+    Limits.PreservesFiniteLimits (f.moduleInverseImage R) := by
+  letI := Sheaf.InternalModule.underlying_preservesFiniteLimits R
+  letI := Sheaf.InternalModule.underlying_preservesFiniteLimits (f.ringInverseImage.obj R)
+  letI := Sheaf.InternalModule.underlying_reflectsIsomorphisms (f.ringInverseImage.obj R)
+  letI := LeftExactAdjunction.inverseImagePreservesFiniteLimits f
+  letI := Limits.comp_preservesFiniteLimits (Sheaf.InternalModule.ToInternal.underlying R)
+    f.inverseImage
+  letI := Limits.preservesFiniteLimits_of_natIso (f.moduleInverseImageForgetIso R).symm
+  exact Limits.preservesFiniteLimits_of_reflects_of_preserves
+    (f.moduleInverseImage R)
+    (Sheaf.InternalModule.ToInternal.underlying (f.ringInverseImage.obj R))
+
 /-- The underlying-sheaf comparison for module inverse image is natural in a module
 morphism. -/
 theorem moduleInverseImageForgetIso_naturality
@@ -234,7 +271,8 @@ theorem moduleInverseImageForgetIso_naturality
           ((f.moduleInverseImage R).map g) ≫
         (f.moduleInverseImageForgetIso R).hom.app N =
       (f.moduleInverseImageForgetIso R).hom.app M ≫
-        f.inverseImage.map ((Sheaf.InternalModule.ToInternal.underlying R).map g) := sorry
+        f.inverseImage.map ((Sheaf.InternalModule.ToInternal.underlying R).map g) :=
+  (f.moduleInverseImageForgetIso R).hom.naturality g
 
 /-- The internal-ring comparison from the internal ring underlying the canonical ring-valued
 direct image to the internal-ring direct image. -/
@@ -268,7 +306,7 @@ morphism. -/
 theorem moduleDirectImageRingIso_hom
     (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
     (R : Sheaf J₁ RingCat.{w}) :
-    (f.moduleDirectImageRingIso R).hom = f.moduleDirectImageRingComparison R := sorry
+    (f.moduleDirectImageRingIso R).hom = f.moduleDirectImageRingComparison R := rfl
 
 /-- The internal-ring comparison used by module direct image is natural in the coefficient
 ring sheaf. -/
@@ -331,13 +369,63 @@ theorem moduleDirectImageForgetIso_naturality
           ((f.moduleDirectImage R).map g) ≫
         (f.moduleDirectImageForgetIso R).hom.app N =
       (f.moduleDirectImageForgetIso R).hom.app M ≫
-        f.pushforward.map ((Sheaf.InternalModule.ToInternal.underlying R).map g) := sorry
+        f.pushforward.map ((Sheaf.InternalModule.ToInternal.underlying R).map g) :=
+  (f.moduleDirectImageForgetIso R).hom.naturality g
+
+/-- Direct image preserves sums of module morphisms: the sum is the composite of a
+pairing with internal addition, and the product comparison transports that composite. -/
+theorem moduleDirectImage_additive
+    (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
+    (R : Sheaf J₁ RingCat.{w}) :
+    (f.moduleDirectImage R).Additive := by
+  letI := LeftExactAdjunction.pushforwardPreservesFiniteProducts f
+  letI hF : f.pushforward.Monoidal := Functor.Monoidal.ofChosenFiniteProducts f.pushforward
+  have hLift {A B D : Sheaf J₁ (Type w)} (a : A ⟶ B) (b : A ⟶ D) :
+      CartesianMonoidalCategory.lift (f.pushforward.map a) (f.pushforward.map b) ≫
+          Functor.LaxMonoidal.μ f.pushforward B D =
+        f.pushforward.map (CartesianMonoidalCategory.lift a b) :=
+    @Functor.Monoidal.lift_μ (Sheaf J₁ (Type w)) _ _ (Sheaf J₀ (Type w)) _ _
+      f.pushforward A B D hF a b
+  constructor
+  intro M N g h
+  have hadd : ToInternal.carrierMap R (g + h) =
+      CartesianMonoidalCategory.lift (ToInternal.carrierMap R g)
+        (ToInternal.carrierMap R h) ≫ ToInternal.add R N := by
+    ext U x
+    rfl
+  have hmap : f.pushforward.map (ToInternal.carrierMap R (g + h)) =
+      CartesianMonoidalCategory.lift
+          (f.pushforward.map (ToInternal.carrierMap R g))
+          (f.pushforward.map (ToInternal.carrierMap R h)) ≫
+        Functor.LaxMonoidal.μ f.pushforward (ToInternal.carrier R N)
+          (ToInternal.carrier R N) ≫ f.pushforward.map (ToInternal.add R N) := by
+    calc
+      _ = f.pushforward.map
+          (CartesianMonoidalCategory.lift (ToInternal.carrierMap R g)
+            (ToInternal.carrierMap R h) ≫ ToInternal.add R N) :=
+        congrArg (fun k : ToInternal.carrier R M ⟶ ToInternal.carrier R N ↦
+          f.pushforward.map k) hadd
+      _ = f.pushforward.map
+          (CartesianMonoidalCategory.lift (ToInternal.carrierMap R g)
+            (ToInternal.carrierMap R h)) ≫ f.pushforward.map (ToInternal.add R N) :=
+        f.pushforward.map_comp _ _
+      _ = _ := (congrArg (fun k ↦ k ≫ f.pushforward.map (ToInternal.add R N))
+        (hLift (ToInternal.carrierMap R g) (ToInternal.carrierMap R h)).symm).trans
+          (Category.assoc _ _ _)
+  ext U x
+  exact congrArg (fun k : f.pushforward.obj (ToInternal.carrier R M) ⟶
+      f.pushforward.obj (ToInternal.carrier R N) ↦ k.hom.app U x) hmap
 
 /-- Inverse image of modules along a morphism of topoi preserves additive structure. -/
 theorem moduleInverseImage_additive
     (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
     (R : Sheaf J₀ RingCat.{w}) :
-    (f.moduleInverseImage R).Additive :=
-  sorry
+    (f.moduleInverseImage R).Additive := by
+  letI : Limits.HasZeroObject (SheafOfModules.{w} R) :=
+    Limits.hasZeroObject_of_hasTerminal_object
+  letI : Limits.HasZeroObject (SheafOfModules.{w} (f.ringInverseImage.obj R)) :=
+    Limits.hasZeroObject_of_hasTerminal_object
+  letI := f.moduleInverseImage_preservesFiniteLimits R
+  exact Functor.additive_of_preserves_binary_products _
 
 end CategoryTheory.MorphismOfTopoiIn

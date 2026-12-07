@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
@@ -45,13 +39,13 @@ namespace toUnbounded
 /-- The underlying derived object of the bounded-below inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded-below cohomology-in inclusion object"]
 theorem obj_obj (P : ObjectProperty A) (X : DerivedCategory.Plus.CohomologyIn P) :
-    ((toUnbounded P).obj X).obj = DerivedCategory.Plus.ι.obj X.obj := sorry
+    ((toUnbounded P).obj X).obj = DerivedCategory.Plus.ι.obj X.obj := rfl
 
 /-- The underlying morphism of the bounded-below inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded-below cohomology-in inclusion morphism"]
 theorem map_hom (P : ObjectProperty A) {X Y : DerivedCategory.Plus.CohomologyIn P}
     (f : X ⟶ Y) :
-    ((toUnbounded P).map f).hom = DerivedCategory.Plus.ι.map f.hom := sorry
+    ((toUnbounded P).map f).hom = DerivedCategory.Plus.ι.map f.hom := rfl
 
 /-- Forgetting the bounded-below cohomology-in inclusion recovers its ambient inclusion. -/
 @[stacks 06UQ "bounded-below cohomology-in ambient comparison"]
@@ -63,12 +57,12 @@ def compιIso (P : ObjectProperty A) :
 /-- The forward ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded-below cohomology-in ambient comparison component"]
 theorem compιIso_hom_app (P : ObjectProperty A) (X : DerivedCategory.Plus.CohomologyIn P) :
-    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Plus.ι.obj X.obj) := sorry
+    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Plus.ι.obj X.obj) := rfl
 
 /-- The inverse ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded-below cohomology-in inverse ambient comparison component"]
 theorem compιIso_inv_app (P : ObjectProperty A) (X : DerivedCategory.Plus.CohomologyIn P) :
-    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Plus.ι.obj X.obj) := sorry
+    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Plus.ι.obj X.obj) := rfl
 
 end toUnbounded
 
@@ -87,13 +81,13 @@ namespace toUnbounded
 /-- The underlying derived object of the bounded-above inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded-above cohomology-in inclusion object"]
 theorem obj_obj (P : ObjectProperty A) (X : DerivedCategory.Minus.CohomologyIn P) :
-    ((toUnbounded P).obj X).obj = DerivedCategory.Minus.ι.obj X.obj := sorry
+    ((toUnbounded P).obj X).obj = DerivedCategory.Minus.ι.obj X.obj := rfl
 
 /-- The underlying morphism of the bounded-above inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded-above cohomology-in inclusion morphism"]
 theorem map_hom (P : ObjectProperty A) {X Y : DerivedCategory.Minus.CohomologyIn P}
     (f : X ⟶ Y) :
-    ((toUnbounded P).map f).hom = DerivedCategory.Minus.ι.map f.hom := sorry
+    ((toUnbounded P).map f).hom = DerivedCategory.Minus.ι.map f.hom := rfl
 
 /-- Forgetting the bounded-above cohomology-in inclusion recovers its ambient inclusion. -/
 @[stacks 06UQ "bounded-above cohomology-in ambient comparison"]
@@ -105,12 +99,12 @@ def compιIso (P : ObjectProperty A) :
 /-- The forward ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded-above cohomology-in ambient comparison component"]
 theorem compιIso_hom_app (P : ObjectProperty A) (X : DerivedCategory.Minus.CohomologyIn P) :
-    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Minus.ι.obj X.obj) := sorry
+    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Minus.ι.obj X.obj) := rfl
 
 /-- The inverse ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded-above cohomology-in inverse ambient comparison component"]
 theorem compιIso_inv_app (P : ObjectProperty A) (X : DerivedCategory.Minus.CohomologyIn P) :
-    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Minus.ι.obj X.obj) := sorry
+    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Minus.ι.obj X.obj) := rfl
 
 end toUnbounded
 
@@ -129,13 +123,13 @@ namespace toUnbounded
 /-- The underlying derived object of the bounded inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded cohomology-in inclusion object"]
 theorem obj_obj (P : ObjectProperty A) (X : DerivedCategory.Bounded.CohomologyIn P) :
-    ((toUnbounded P).obj X).obj = DerivedCategory.Bounded.ι.obj X.obj := sorry
+    ((toUnbounded P).obj X).obj = DerivedCategory.Bounded.ι.obj X.obj := rfl
 
 /-- The underlying morphism of the bounded inclusion is the ambient inclusion. -/
 @[simp, stacks 06UQ "bounded cohomology-in inclusion morphism"]
 theorem map_hom (P : ObjectProperty A) {X Y : DerivedCategory.Bounded.CohomologyIn P}
     (f : X ⟶ Y) :
-    ((toUnbounded P).map f).hom = DerivedCategory.Bounded.ι.map f.hom := sorry
+    ((toUnbounded P).map f).hom = DerivedCategory.Bounded.ι.map f.hom := rfl
 
 /-- Forgetting the bounded cohomology-in inclusion recovers its ambient inclusion. -/
 @[stacks 06UQ "bounded cohomology-in ambient comparison"]
@@ -147,12 +141,12 @@ def compιIso (P : ObjectProperty A) :
 /-- The forward ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded cohomology-in ambient comparison component"]
 theorem compιIso_hom_app (P : ObjectProperty A) (X : DerivedCategory.Bounded.CohomologyIn P) :
-    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Bounded.ι.obj X.obj) := sorry
+    (compιIso P).hom.app X = 𝟙 (DerivedCategory.Bounded.ι.obj X.obj) := rfl
 
 /-- The inverse ambient comparison is componentwise the identity. -/
 @[simp, stacks 06UQ "bounded cohomology-in inverse ambient comparison component"]
 theorem compιIso_inv_app (P : ObjectProperty A) (X : DerivedCategory.Bounded.CohomologyIn P) :
-    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Bounded.ι.obj X.obj) := sorry
+    (compιIso P).inv.app X = 𝟙 (DerivedCategory.Bounded.ι.obj X.obj) := rfl
 
 end toUnbounded
 

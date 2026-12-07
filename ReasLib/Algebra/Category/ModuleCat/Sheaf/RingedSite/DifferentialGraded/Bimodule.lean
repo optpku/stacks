@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module
@@ -126,12 +120,12 @@ instance instCoeFun (𝒜 𝒝 : DGA(𝒪)) :
 /-- The underlying cochain complex evaluates to the degree-`n` component of the bimodule sheaf. -/
 @[simp]
 theorem toComplex_X {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) (n : ℤ) :
-    M.toComplex.X n = M n := sorry
+    M.toComplex.X n = M n := rfl
 
 /-- Coercion of a differential graded bimodule sheaf recovers its degree-`n` component. -/
 @[simp]
 theorem coe_apply {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) (n : ℤ) :
-    M n = M.toComplex.X n := sorry
+    M n = M.toComplex.X n := rfl
 
 /-- A homomorphism of differential graded `(𝒜, 𝒝)`-bimodule
 sheaves is a homomorphism of right differential graded `𝒝`-modules compatible with the left
@@ -151,37 +145,62 @@ namespace Hom
 /-- The identity homomorphism of a differential graded bimodule sheaf. -/
 def id {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) : Hom M M where
   toRightHom := DifferentialGradedModule.Hom.id M.toRightModule
-  comm_leftMul := sorry
+  comm_leftMul := by
+    intro n m
+    change M.leftMul n m ≫ HomologicalComplex.Hom.f
+        (𝟙 M.toRightModule.toComplex) (n + m) =
+      (𝒜.toComplex.X n ◁ HomologicalComplex.Hom.f
+        (𝟙 M.toRightModule.toComplex) m) ≫ M.leftMul n m
+    rw [HomologicalComplex.id_f, HomologicalComplex.id_f]
+    rw [MonoidalCategory.whiskerLeft_id, Category.comp_id, Category.id_comp]
 
 /-- The composite of differential graded bimodule homomorphisms. -/
 def comp {𝒜 𝒝 : DGA(𝒪)} {M N P : Mod(𝒜, 𝒝, d)}
     (f : Hom M N) (g : Hom N P) : Hom M P where
   toRightHom := DifferentialGradedModule.Hom.comp f.toRightHom g.toRightHom
-  comm_leftMul := sorry
+  comm_leftMul := by
+    intro n m
+    change M.leftMul n m ≫ (f.toRightHom (n + m) ≫ g.toRightHom (n + m)) =
+      (𝒜.toComplex.X n ◁ (f.toRightHom m ≫ g.toRightHom m)) ≫ P.leftMul n m
+    rw [← Category.assoc, f.comm_leftMul, Category.assoc, g.comm_leftMul,
+      MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 /-- The underlying right-module map of the identity bimodule homomorphism is the identity. -/
 @[simp]
 theorem id_toRightHom {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) :
-    (id M).toRightHom = DifferentialGradedModule.Hom.id M.toRightModule := sorry
+    (id M).toRightHom = DifferentialGradedModule.Hom.id M.toRightModule := rfl
 
 /-- The underlying right-module map of a composite is the composite of right-module maps. -/
 @[simp]
 theorem comp_toRightHom {𝒜 𝒝 : DGA(𝒪)} {M N P : Mod(𝒜, 𝒝, d)}
     (f : Hom M N) (g : Hom N P) :
-    (comp f g).toRightHom = DifferentialGradedModule.Hom.comp f.toRightHom g.toRightHom := sorry
+    (comp f g).toRightHom = DifferentialGradedModule.Hom.comp f.toRightHom g.toRightHom := rfl
 
 /-- Composing the identity bimodule homomorphism on the left leaves a homomorphism unchanged. -/
 theorem id_comp {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f : Hom M N) :
-    comp (id M) f = f := sorry
+    comp (id M) f = f := by
+  cases f with
+  | mk f hf =>
+    congr 1
 
 /-- Composing the identity bimodule homomorphism on the right leaves a homomorphism unchanged. -/
 theorem comp_id {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f : Hom M N) :
-    comp f (id N) = f := sorry
+    comp f (id N) = f := by
+  cases f with
+  | mk f hf =>
+    congr 1
 
 /-- Composition of differential graded bimodule homomorphisms is associative. -/
 theorem assoc {𝒜 𝒝 : DGA(𝒪)} {M N P Q : Mod(𝒜, 𝒝, d)}
     (f : Hom M N) (g : Hom N P) (h : Hom P Q) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      cases h with
+      | mk h hh =>
+        rfl
 
 end Hom
 
@@ -198,31 +217,44 @@ instance instCoeFunHom {𝒜 𝒝 : DGA(𝒪)} (M N : Mod(𝒜, 𝒝, d)) :
 /-- Coercion of a differential graded bimodule homomorphism recovers its degree-`n` component. -/
 @[simp]
 theorem hom_coe_apply {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f : Hom M N) (n : ℤ) :
-    f n = f.toRightHom n := sorry
+    f n = f.toRightHom n := rfl
 
 /-- Two differential graded bimodule homomorphisms are equal when their degreewise components
 agree. -/
 @[ext]
 theorem hom_ext {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f g : Hom M N)
-    (h : ∀ n : ℤ, f n = g n) : f = g := sorry
+    (h : ∀ n : ℤ, f n = g n) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      congr 1
+      apply DifferentialGradedModule.toCochainMap_injective
+      apply HomologicalComplex.hom_ext
+      intro n
+      exact h n
 
 /-- The underlying right-module homomorphism determines a differential graded bimodule
 homomorphism. -/
 theorem toRightHom_injective {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} :
     Function.Injective
       (fun f : Hom M N ↦
-        (f.toRightHom : DifferentialGradedModule.Hom M.toRightModule N.toRightModule)) := sorry
+        (f.toRightHom : DifferentialGradedModule.Hom M.toRightModule N.toRightModule)) := by
+  intro f g hfg
+  apply hom_ext f g
+  intro n
+  exact congrArg (fun k => k n) hfg
 
 /-- The degree-`n` component of the identity bimodule homomorphism is the identity. -/
 @[simp]
 theorem id_hom {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) (n : ℤ) :
-    Hom.id M n = 𝟙 (M n) := sorry
+    Hom.id M n = 𝟙 (M n) := DifferentialGradedModule.Hom.id_apply M.toRightModule n
 
 /-- The degree-`n` component of a composite is the composite of degree-`n` components. -/
 @[simp]
 theorem comp_hom {𝒜 𝒝 : DGA(𝒪)} {M N P : Mod(𝒜, 𝒝, d)}
     (f : Hom M N) (g : Hom N P) (n : ℤ) :
-    Hom.comp f g n = f n ≫ g n := sorry
+    Hom.comp f g n = f n ≫ g n := by rfl
 
 /-- Compatible right-module maps make differential graded bimodule sheaves into a category. -/
 instance instCategory (𝒜 𝒝 : DGA(𝒪)) : Category (Mod(𝒜, 𝒝, d)) where
@@ -243,17 +275,22 @@ def forgetToRightModule (𝒜 𝒝 : DGA(𝒪)) : Mod(𝒜, 𝒝, d) ⥤ Mod(�
 /-- Forgetting a bimodule sheaf to right modules recovers its stored right module sheaf. -/
 @[simp]
 theorem forgetToRightModule_obj {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) :
-    (forgetToRightModule 𝒜 𝒝).obj M = M.toRightModule := sorry
+    (forgetToRightModule 𝒜 𝒝).obj M = M.toRightModule := rfl
 
 /-- Forgetting a bimodule map to right modules recovers its underlying right-module map. -/
 @[simp]
 theorem forgetToRightModule_map {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f : M ⟶ N) :
-    (forgetToRightModule 𝒜 𝒝).map f = f.toRightHom := sorry
+    (forgetToRightModule 𝒜 𝒝).map f = f.toRightHom := rfl
 
 /-- Forgetting to the underlying right differential graded module is faithful. -/
 instance forgetToRightModule_faithful (𝒜 𝒝 : DGA(𝒪)) :
     Functor.Faithful (forgetToRightModule 𝒜 𝒝) where
-  map_injective := sorry
+  map_injective := by
+    intro M N f g h
+    apply hom_ext
+    intro n
+    exact congrArg
+      (fun k : DifferentialGradedModule.Hom M.toRightModule N.toRightModule => k n) h
 
 /-- Forget all bimodule structure while retaining the underlying cochain complex. -/
 abbrev forgetToComplex (𝒜 𝒝 : DGA(𝒪)) :
@@ -263,28 +300,32 @@ abbrev forgetToComplex (𝒜 𝒝 : DGA(𝒪)) :
 /-- The bimodule-to-complex forgetful functor factors through the right-module forgetful functor. -/
 theorem forgetToComplex_def (𝒜 𝒝 : DGA(𝒪)) :
     forgetToComplex 𝒜 𝒝 =
-      forgetToRightModule 𝒜 𝒝 ⋙ DifferentialGradedModule.forgetToComplex 𝒝 := sorry
+      forgetToRightModule 𝒜 𝒝 ⋙ DifferentialGradedModule.forgetToComplex 𝒝 := rfl
 
 /-- Forgetting a bimodule sheaf to cochain complexes recovers its underlying cochain complex. -/
 @[simp]
 theorem forgetToComplex_obj {𝒜 𝒝 : DGA(𝒪)} (M : Mod(𝒜, 𝒝, d)) :
-    (forgetToComplex 𝒜 𝒝).obj M = M.toComplex := sorry
+    (forgetToComplex 𝒜 𝒝).obj M = M.toComplex := rfl
 
 /-- Forgetting a bimodule map to cochain complexes recovers its underlying cochain map. -/
 @[simp]
 theorem forgetToComplex_map {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)} (f : M ⟶ N) :
-    (forgetToComplex 𝒜 𝒝).map f = f.toRightHom.toCochainMap := sorry
+    (forgetToComplex 𝒜 𝒝).map f = f.toRightHom.toCochainMap := rfl
 
 /-- The degree-`n` component of a forgotten bimodule map is its original degree-`n` component. -/
 @[simp]
 theorem forgetToComplex_map_f {𝒜 𝒝 : DGA(𝒪)} {M N : Mod(𝒜, 𝒝, d)}
     (f : M ⟶ N) (n : ℤ) :
-    ((forgetToComplex 𝒜 𝒝).map f).f n = f.toRightHom n := sorry
+    ((forgetToComplex 𝒜 𝒝).map f).f n = f.toRightHom n := rfl
 
 /-- Forgetting to cochain complexes is faithful. -/
 instance forgetToComplex_faithful (𝒜 𝒝 : DGA(𝒪)) :
     Functor.Faithful (forgetToComplex 𝒜 𝒝) where
-  map_injective := sorry
+  map_injective := by
+    intro M N f g h
+    apply hom_ext
+    intro n
+    exact congrArg (fun k => k.f n) h
 
 end DifferentialGradedBimodule
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.ClosedMap
@@ -106,7 +100,7 @@ theorem liftToCompatibleOpen_comp {Z X Z' X' : AlgebraicSpace S}
     {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
     [IsImmersion i] [IsImmersion i'] (sq : CommSq f i i' g) :
     liftToCompatibleOpen sq ≫ (compatibleOpen i i' g).ι = i :=
-  sorry
+  OpenSubspace.Construction.lift_ι _ _
 
 /-- The compatible-open lift of an immersion is a closed immersion. -/
 instance instIsClosedImmersion_liftToCompatibleOpen {Z X Z' X' : AlgebraicSpace S}
@@ -181,7 +175,7 @@ theorem restrictToCompatibleOpen_comp {Z X Z' X' : AlgebraicSpace S}
     (i : Z ⟶ X) (i' : Z' ⟶ X') (g : X ⟶ X') [IsImmersion i] [IsImmersion i'] :
     restrictToCompatibleOpen i i' g ≫ (IsImmersion.coborderRange i').ι =
       (compatibleOpen i i' g).ι ≫ g :=
-  sorry
+  OpenSubspace.Construction.lift_ι _ _
 
 /-- After restriction to the compatible open, the original square remains
 commutative. -/
@@ -376,7 +370,7 @@ theorem map_spec {Z X Z' X' : AlgebraicSpace S}
     {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
     [IsImmersion i] [IsImmersion i'] (sq : CommSq f i i' g) :
     IsMap sq (map sq) :=
-  sorry
+  rfl
 
 end Hom.Conormal
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Tower
@@ -37,7 +31,11 @@ instance residueInclusion_isLocalHom :
 theorem residueInclusion_residue_compat :
     residueCompat (A := residue Λ k) (B := dualNumber Λ k)
         ((inlAlgHom k k k).restrictScalars Λ) (residueInclusion_isLocalHom Λ k) =
-      residueIsoHom (residue Λ k) := sorry
+      residueIsoHom (residue Λ k) := by
+  apply AlgHom.ext
+  intro x
+  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
+  rfl
 
 /-- The constant-coefficient inclusion from the residue-field object to the dual numbers. -/
 def residueToDualNumber : residue Λ k ⟶ dualNumber Λ k :=

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.LocallyOfType
@@ -199,6 +193,8 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedImmersion.Schem
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.QuasiAffine
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedSubset
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedSubset.Derived.Tensor.Bifunctor
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedSubset.Derived.Sections.OverGlobal.CupProduct
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Coherent
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Derivation
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic

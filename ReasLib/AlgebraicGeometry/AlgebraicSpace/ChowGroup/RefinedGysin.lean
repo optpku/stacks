@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.FirstChernCycle
@@ -58,6 +52,34 @@ variable {S : Scheme.{u}} {B X : AlgebraicSpace S}
   (δ : Points B → ℤ) [IsDimensionFunction δ] (k : ℤ)
   (L : X.Modules) [isInvertibleObject L] (s : L.sections)
 
+omit [UniversallyCatenary B] [IsDimensionFunction δ] in
+/-- Both the residue degree and dimension filter in proper pushforward are
+one along a closed immersion over the base. -/
+theorem closedImmersion_mapCoeff_eq_one {Y Z : AlgebraicSpace S}
+    (pY : Y ⟶ B) [QuasiSeparated pY] [LocallyOfFiniteType pY]
+    (pZ : Z ⟶ B) [QuasiSeparated pZ] [LocallyOfFiniteType pZ]
+    (i : Y ⟶ Z) [IsClosedImmersion i] (hi : i ≫ pZ = pY)
+    (y : Points Y) : mapCoeff pY pZ δ i y = 1 := by
+  rw [mapCoeff, if_pos (closedImmersion_relativeDimensionFunction δ pY pZ i hi y)]
+  letI : IsQuasiSeparated Y := IsQuasiSeparated.of_quasiSeparated pY
+  letI : IsQuasiSeparated Z := IsQuasiSeparated.of_quasiSeparated pZ
+  unfold residueDegreeAlong
+  exact residueDegree_eq_one_of_mono i y
+
+/-- Weight-one pushforward agrees coefficientwise with residue-degree proper
+pushforward on all locally finite cycles, without a degree restriction. -/
+theorem closedImmersionCyclePushforward_eq_properPushforwardCycle
+    {Y Z : AlgebraicSpace S}
+    (pY : Y ⟶ B) [QuasiSeparated pY] [LocallyOfFiniteType pY]
+    (pZ : Z ⟶ B) [QuasiSeparated pZ] [LocallyOfFiniteType pZ]
+    (i : Y ⟶ Z) [IsClosedImmersion i] (hi : i ≫ pZ = pY)
+    (α : Function.locallyFinsupp (Points Y) ℤ) :
+    closedImmersionCyclePushforward i α = properPushforwardCycle pY pZ δ i hi α := by
+  ext z
+  change (∑ᶠ y ∈ Points.map i ⁻¹' {z}, α y) =
+    ∑ᶠ y ∈ Points.map i ⁻¹' {z}, (mapCoeff pY pZ δ i y : ℤ) * α y
+  simp only [closedImmersion_mapCoeff_eq_one δ pY pZ i hi, Nat.cast_one, one_mul]
+
 /-- The associated cycle of the scheme-theoretic intersection of a point
 closure with the zero scheme, including its intersection multiplicities. -/
 def gysinIntersectionCycle (x : Points X) :
@@ -108,7 +130,12 @@ as its image in the ambient space. -/
 theorem generic_degree (k : ℤ) (x : Points X)
     (hx : Hom.relativeDimensionFunction pX δ x = k + 1) :
     Hom.relativeDimensionFunction (PointClosure.ι x ≫ pX) δ
-      (PointClosure.generic x) = k + 1 := sorry
+      (PointClosure.generic x) = k + 1 := by
+  letI := Hom.closure_locallyOfFiniteType pX x
+  rw [Hom.closedImmersion_relativeDimensionFunction δ
+    (PointClosure.ι x ≫ pX) pX (PointClosure.ι x) rfl,
+    PointClosure.generic_maps_to_original]
+  exact hx
 
 /-- The fundamental cycle of the reduced integral closure of a point. -/
 def fundamental (k : ℤ) (x : Points X)
@@ -240,7 +267,7 @@ def gysin (k : ℤ) :
 /-- Refined Gysin sends the class of a cycle to the class of its refined intersection. -/
 theorem gysin_mk (k : ℤ) (α : Hom.cycleGroup pX δ (k + 1)) :
     gysin pX δ L s k (Hom.chowMk pX δ (k + 1) α) =
-      Hom.chowMk (zeroSchemeι L s ≫ pX) δ k (cycleHom pX δ L s k α) := sorry
+      Hom.chowMk (zeroSchemeι L s ≫ pX) δ k (cycleHom pX δ L s k α) := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.ChowGroup.RefinedGysin
 
@@ -282,6 +309,12 @@ theorem gysin_apply (α : cycleGroup f δ (k + 1)) :
       chowMk (zeroSchemeι L s ≫ f) δ k (ChowGroup.RefinedGysin.cycleHom f δ L s k α) :=
   rfl
 
+/-- The cycle-level source interface is the canonical Chow Gysin evaluated
+on the class of that cycle. -/
+theorem gysin_eq_refinedGysin_mk (α : cycleGroup f δ (k + 1)) :
+    gysin f δ k L s α =
+      ChowGroup.RefinedGysin.gysin f δ L s k (chowMk f δ (k + 1) α) := rfl
+
 /-- The Gysin value of a point outside the zero scheme is the class of its
 multiplicity-weighted intersection cycle. -/
 theorem gysin_point_of_not_mem (x : Points X)
@@ -312,7 +345,19 @@ theorem gysin_point_eq_pushforward_firstChern (x : Points X)
           (closure_locallyOfFiniteType f x) δ inferInstance
           ((Modules.pullback (PointClosure.ι x)).obj L)
           (Modules.isInvertibleObject_pullback (PointClosure.ι x) L) k
-          (ChowGroup.RefinedGysin.fundamental f δ k x hx)) := sorry
+          (ChowGroup.RefinedGysin.fundamental f δ k x hx)) := by
+  rw [firstChernClassCap_apply, ChowGroup.properPushforward_chowMk]
+  change chowMk (zeroSchemeι L s ≫ f) δ k _ =
+    chowMk (zeroSchemeι L s ≫ f) δ k _
+  congr 1
+  apply Subtype.ext
+  change ChowGroup.RefinedGysin.cycle f δ L s k (pointCycle x) = _
+  rw [ChowGroup.RefinedGysin.cycle_pointCycle f δ L s k x hx,
+    ChowGroup.RefinedGysin.generator_of_mem f δ L s k x hmem]
+  exact closedImmersionCyclePushforward_eq_properPushforwardCycle δ
+    (PointClosure.ι x ≫ f) (zeroSchemeι L s ≫ f)
+    (gysinContainedImmersion L s x hmem)
+    (by rw [← Category.assoc, gysinContainedImmersion_comp]) _
 
 /-- Intersection with an effective Cartier zero divisor is the closed
 pushforward of its refined Gysin homomorphism. -/

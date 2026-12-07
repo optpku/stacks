@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Degree.One
@@ -46,7 +40,7 @@ variable (sectionRestrict_spec :
         ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom)
           ((model U' d).symm x)) =
       (sectionRestrict h).gradedAddHom d x)
-variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec)
 variable (F₁ : Scheme.RelativeProjDegreeFunctor S 𝒜 1)
 variable (hF₁ : F₁.IsAssociatedToQuadruples)
@@ -60,7 +54,7 @@ degree-one-generated graded algebra represents the degree-one functor of inverti
 quadruples modulo strict equivalence. -/
 @[stacks 01O4] #check
   (AlgebraicGeometry.Scheme.RelativeProjDegreeFunctor.exists_isRepresentedBy_of_generatedByDegreeOne
-    𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
+    𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
       R F₁ hF₁ hgenerated :
     ∃ x : F₁.toFunctor.obj (Opposite.op R.Y),
       F₁.toFunctor.IsRepresentedBy x ∧

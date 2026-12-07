@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.Map.TotalFunctor
@@ -40,13 +34,16 @@ Cartan--Eilenberg augmentation. -/
 @[simp, stacks 015J "bounded-below Cartan-Eilenberg total augmentation"]
 theorem augmentationApp_hom (X : Bundled A) :
     (augmentationApp X).hom =
-      CartanEilenbergResolution.Total.augmentation X.resolution := sorry
+      CartanEilenbergResolution.Total.augmentation X.resolution := by
+  rfl
 
 /-- Naturality of the bounded-below Cartan--Eilenberg augmentation. -/
 @[reassoc, stacks 015J "naturality of the bounded-below Cartan-Eilenberg total augmentation"]
 theorem augmentation_naturality {X Y : Bundled A} (f : X ⟶ Y) :
     (source A).map f ≫ augmentationApp Y =
-      augmentationApp X ≫ totalPlus.map f := sorry
+      augmentationApp X ≫ totalPlus.map f := by
+  apply (CochainComplex.Plus.fullyFaithfulι A).map_injective
+  exact (Map.totalAugmentation_naturality f).symm
 
 /-- The bounded-below Cartan--Eilenberg augmentation as a natural transformation. -/
 @[stacks 015J "bounded-below Cartan-Eilenberg total augmentation"]
@@ -58,7 +55,8 @@ noncomputable def augmentation : source A ⟶ totalPlus where
 Cartan--Eilenberg augmentation. -/
 @[simp, stacks 015J "bounded-below Cartan-Eilenberg total augmentation"]
 theorem augmentation_app (X : Bundled A) :
-    augmentation.app X = augmentationApp X := sorry
+    augmentation.app X = augmentationApp X := by
+  rfl
 
 /-- Forget bounded-below structure on source complexes. -/
 noncomputable abbrev sourceComplex : Bundled A ⥤ CochainComplex A ℤ :=
@@ -67,12 +65,14 @@ noncomputable abbrev sourceComplex : Bundled A ⥤ CochainComplex A ℤ :=
 /-- The raw augmentation source-complex functor returns the stored source complex. -/
 @[simp, stacks 015J "object computation for the raw augmentation source functor"]
 theorem sourceComplex_obj (X : Bundled A) :
-    sourceComplex.obj X = X.base.obj := sorry
+    sourceComplex.obj X = X.base.obj := by
+  rfl
 
 /-- The raw augmentation source-complex functor returns the underlying source map. -/
 @[simp, stacks 015J "map computation for the raw augmentation source functor"]
 theorem sourceComplex_map {X Y : Bundled A} (f : X ⟶ Y) :
-    sourceComplex.map f = f.base.hom := sorry
+    sourceComplex.map f = f.base.hom := by
+  rfl
 
 /-- Naturality of the raw Cartan--Eilenberg total augmentation. -/
 @[reassoc, stacks 015J "naturality of the Cartan-Eilenberg total augmentation"]
@@ -81,7 +81,8 @@ theorem underlyingAugmentation_naturality {X Y : Bundled A} (f : X ⟶ Y) :
         CartanEilenbergResolution.Total.augmentation Y.resolution =
       CartanEilenbergResolution.Total.augmentation X.resolution ≫
         (CochainComplex.CartanEilenbergResolution.Bundled.total :
-          Bundled A ⥤ CochainComplex A ℤ).map f := sorry
+          Bundled A ⥤ CochainComplex A ℤ).map f := by
+  exact (Map.totalAugmentation_naturality f).symm
 
 /-- The raw Cartan--Eilenberg total augmentation as a natural transformation. -/
 @[stacks 015J "Cartan-Eilenberg total augmentation"]
@@ -96,7 +97,8 @@ noncomputable def underlyingAugmentation :
 @[simp, stacks 015J "Cartan-Eilenberg total augmentation"]
 theorem underlyingAugmentation_app (X : Bundled A) :
     underlyingAugmentation.app X =
-      CartanEilenbergResolution.Total.augmentation X.resolution := sorry
+      CartanEilenbergResolution.Total.augmentation X.resolution := by
+  rfl
 
 end Total
 
@@ -113,14 +115,16 @@ noncomputable abbrev sourceComplex (F : A ⥤ B) [F.Additive] :
 @[simp, stacks 015J "object computation for the mapped augmentation source functor"]
 theorem sourceComplex_obj (F : A ⥤ B) [F.Additive] (X : Bundled A) :
     (sourceComplex F).obj X =
-      (F.mapHomologicalComplex (up ℤ)).obj X.base.obj := sorry
+      (F.mapHomologicalComplex (up ℤ)).obj X.base.obj := by
+  rfl
 
 /-- The mapped augmentation source-complex functor returns the termwise image of the source map. -/
 @[simp, stacks 015J "map computation for the mapped augmentation source functor"]
 theorem sourceComplex_map (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f : X ⟶ Y) :
     (sourceComplex F).map f =
-      (F.mapHomologicalComplex (up ℤ)).map f.base.hom := sorry
+      (F.mapHomologicalComplex (up ℤ)).map f.base.hom := by
+  rfl
 
 /-- Naturality of the mapped Cartan--Eilenberg augmentation. -/
 @[reassoc, stacks 015J "naturality of the mapped Cartan-Eilenberg total augmentation"]
@@ -129,7 +133,8 @@ theorem augmentation_naturality (F : A ⥤ B) [F.Additive]
     (sourceComplex F).map f ≫
         CartanEilenbergResolution.MappedTotal.augmentation Y.resolution F =
       CartanEilenbergResolution.MappedTotal.augmentation X.resolution F ≫
-        (mappedTotal F).map f := sorry
+        (mappedTotal F).map f := by
+  exact (Map.mappedAugmentation_naturality f F).symm
 
 /-- The mapped Cartan--Eilenberg augmentation as a natural transformation. -/
 @[stacks 015J "mapped Cartan-Eilenberg total augmentation"]
@@ -143,7 +148,8 @@ augmentation. -/
 @[simp, stacks 015J "mapped Cartan-Eilenberg total augmentation"]
 theorem augmentation_app (F : A ⥤ B) [F.Additive] (X : Bundled A) :
     (augmentation F).app X =
-      CartanEilenbergResolution.MappedTotal.augmentation X.resolution F := sorry
+      CartanEilenbergResolution.MappedTotal.augmentation X.resolution F := by
+  rfl
 
 end MappedTotal
 

@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Algebra.Algebra.Shrink
+public import Mathlib.RingTheory.Finiteness.Small
 public import ReasLib.RingTheory.Spectrum.Prime.RegularLocus
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -25,7 +21,7 @@ the hidden base ring.
 open PrimeSpectrum
 open scoped PrimeSpectrum
 
-universe u v
+universe u v w
 
 /-- A ring is `J-0` when it is Noetherian and its regular locus contains a nonempty open set. -/
 @[stacks 07P7 "(1), J-0 rings"]
@@ -68,11 +64,38 @@ theorem isJ1Ring_iff_regularLocus_isOpen
     {R : Type u} [CommRing R] [IsNoetherianRing R] :
     IsJ1Ring R ↔ IsOpen (Reg(Spec R)) := sorry
 
+namespace IsJ1Ring
+
+/-- The `J-1` property is invariant under ring isomorphisms, including across universes. -/
+theorem of_ringEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (e : R ≃+* S) [IsJ1Ring R] : IsJ1Ring S := by
+  haveI := isNoetherianRing_of_ringEquiv R e
+  have h : Reg(Spec S) = (PrimeSpectrum.comap e.toRingHom) ⁻¹' Reg(Spec R) := by
+    ext p
+    change IsRegularLocalRing (Localization.AtPrime p.asIdeal) ↔
+      IsRegularLocalRing (Localization.AtPrime (p.asIdeal.comap e.toRingHom))
+    let l := Localization.localRingEquiv (p.asIdeal.comap e.toRingHom) p.asIdeal e rfl
+    constructor
+    · intro hp
+      letI := hp
+      exact IsRegularLocalRing.of_ringEquiv l.symm
+    · intro hp
+      letI := hp
+      exact IsRegularLocalRing.of_ringEquiv l
+  constructor
+  rw [h]
+  exact (IsJ1Ring.regularLocus_isOpen (R := R)).preimage
+    (PrimeSpectrum.continuous_comap e.toRingHom)
+
+end IsJ1Ring
+
 /-- A ring is `J-2` when it is Noetherian and every finite type algebra over it is `J-1`. -/
 @[stacks 07P7 "(3), J-2 rings"]
 class IsJ2Ring (R : Type u) [CommRing R] : Prop extends IsNoetherianRing R where
-  /-- Every finite type algebra over the base ring is `J-1`. -/
-  isJ1Ring_of_finiteType {A : Type v} [CommRing A] [Algebra R A]
+  /-- Every finite type algebra over the base ring is `J-1`.
+  The test universe contains the base universe, so the condition cannot become vacuous by
+  choosing a universe too small to contain a nonzero algebra over the base ring. -/
+  isJ1Ring_of_finiteType {A : Type (max u v)} [CommRing A] [Algebra R A]
       [Algebra.FiniteType R A] : IsJ1Ring A
 
 /-- A Noetherian ring is `J-2` exactly when every finite type algebra over it is `J-1`. -/
@@ -80,4 +103,46 @@ class IsJ2Ring (R : Type u) [CommRing R] : Prop extends IsNoetherianRing R where
 theorem isJ2Ring_iff_forall_finiteType_isJ1
     {R : Type u} [CommRing R] [IsNoetherianRing R] :
     IsJ2Ring.{u, v} R ↔
-      ∀ (A : Type v) [CommRing A] [Algebra R A] [Algebra.FiniteType R A], IsJ1Ring A := sorry
+      ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] [Algebra.FiniteType R A],
+        IsJ1Ring A := by
+  constructor
+  · intro h A _ _ _
+    exact h.isJ1Ring_of_finiteType
+  · intro h
+    exact ⟨fun {A} _ _ _ => h A⟩
+
+namespace IsJ2Ring
+
+/-- A finite type algebra over a `J-2` ring is `J-1`, in any universe.
+Finite type algebras are small in the base universe; `Shrink` then puts a copy in the
+test universe of the owner class. -/
+theorem isJ1Ring_of_finiteType_anyUniverse
+    {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
+    [IsJ2Ring.{u, w} R] [Algebra.FiniteType R A] : IsJ1Ring A := by
+  letI : Small.{max u w} A := Algebra.FiniteType.small (R := R)
+  letI : Algebra.FiniteType R (Shrink.{max u w} A) :=
+    Algebra.FiniteType.equiv (inferInstance : Algebra.FiniteType R A)
+      (Shrink.algEquiv R A).symm
+  letI : IsJ1Ring (Shrink.{max u w} A) := IsJ2Ring.isJ1Ring_of_finiteType (R := R)
+  exact IsJ1Ring.of_ringEquiv (Shrink.ringEquiv A)
+
+/-- The auxiliary test universe does not change the `J-2` property. -/
+theorem of_universe {R : Type u} [CommRing R] [IsJ2Ring.{u, v} R] :
+    IsJ2Ring.{u, w} R := by
+  exact ⟨fun {A} _ _ _ => isJ1Ring_of_finiteType_anyUniverse (R := R)⟩
+
+end IsJ2Ring
+
+/-- Testing finite type algebras in the base universe suffices for `J-2`. -/
+theorem isJ2Ring_iff_forall_finiteType_isJ1_baseUniverse
+    {R : Type u} [CommRing R] [IsNoetherianRing R] :
+    IsJ2Ring.{u, v} R ↔
+      ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra.FiniteType R A],
+        IsJ1Ring A := by
+  constructor
+  · intro h A _ _ _
+    letI := h
+    exact IsJ2Ring.isJ1Ring_of_finiteType_anyUniverse (R := R)
+  · intro h
+    letI : IsJ2Ring.{u, u} R := ⟨fun {A} _ _ _ => h A⟩
+    exact IsJ2Ring.of_universe

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.Effective
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.Principal
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.FunctionField
@@ -15,8 +10,14 @@ public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve.ClosedPoint
 /-!
 # Classical Riemann–Roch spaces of Weil divisors
 
-The spaces `L(D)` and dimensions `l(D)` of rational functions with `(f) + D`
-effective, assuming DVR stalks at prime divisors. On a general singular curve,
+The spaces `L(D)` of rational functions with `(f) + D` effective, assuming DVR
+stalks at prime divisors. Their general dimension is `riemannRochRank`, a
+cardinal. The classical natural number `l(D)` is `riemannRochFiniteDim`, which
+requires finite-dimensionality of `L(D)` itself. The compatibility helper
+`riemannRochDim` is totalized `finrank`: it returns zero in infinite dimension.
+DVR stalks alone do not imply finite-dimensionality: on the normal affine line,
+`L(0) = k[t]` has infinite dimension, although its totalized `finrank` is zero.
+On a general singular curve,
 the length-order constraint only defines `riemannRochOrderSet`: it need not be
 closed under addition. No span is used to enlarge this set.
 -/
@@ -170,16 +171,62 @@ theorem mem_riemannRochSubmodule {k : Type u} [Field k] (X : SchemeOverField k) 
       f = 0 ∨ ∃ hf : f ≠ 0,
         WeilDivisor.IsEffective (principalWeilDivisor X.left (Units.mk0 f hf) + D) := Iff.rfl
 
-/-- The dimension `l(D)` of the Riemann–Roch space as a `k`-vector space. -/
+/-- The cardinal dimension of `L(D)`, including infinite-dimensional spaces.
+Unlike `riemannRochDim`, this distinguishes infinite dimension from dimension zero. -/
+def riemannRochRank {k : Type u} [Field k] (X : SchemeOverField k) [Variety X]
+    [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) : Cardinal :=
+  Module.rank k (riemannRochSubmodule X D)
+
+/-- Totalized natural-number `finrank` of `L(D)`, retained as a compatibility helper.
+It is the classical `l(D)` only when `L(D)` is finite-dimensional. In infinite
+dimension it returns zero by the `Cardinal.toNat` convention; that zero does not
+assert that `L(D)` is the zero space. Use `riemannRochRank` in general or
+`riemannRochFiniteDim` with finite-dimensionality evidence. -/
 def riemannRochDim {k : Type u} [Field k] (X : SchemeOverField k) [Variety X]
     [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
     (D : Div(X.left)) : ℕ :=
   Module.finrank k (riemannRochSubmodule X D)
 
-/-- `l(D)` is the `k`-dimension of `L(D)` itself. -/
+/-- Unfold the totalized `finrank` helper. No finite-dimensionality is asserted. -/
 theorem riemannRochDim_eq_finrank {k : Type u} [Field k] (X : SchemeOverField k)
     [Variety X] [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
     (D : Div(X.left)) :
     riemannRochDim X D = Module.finrank k (riemannRochSubmodule X D) := rfl
+
+/-- The totalized helper is the natural-number truncation of the cardinal rank. -/
+theorem riemannRochDim_eq_toNat_rank {k : Type u} [Field k] (X : SchemeOverField k)
+    [Variety X] [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) :
+    riemannRochDim X D = (riemannRochRank X D).toNat := rfl
+
+/-- A zero totalized `finrank` can mean either dimension zero or infinite dimension. -/
+theorem riemannRochDim_eq_zero_iff {k : Type u} [Field k] (X : SchemeOverField k)
+    [Variety X] [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) :
+    riemannRochDim X D = 0 ↔
+      riemannRochRank X D = 0 ∨ Cardinal.aleph0 ≤ riemannRochRank X D :=
+  Cardinal.toNat_eq_zero
+
+/-- The classical natural-number dimension `l(D)`, restricted to finite-dimensional
+`L(D)`. The hypothesis concerns the actual order-constraint submodule. -/
+def riemannRochFiniteDim {k : Type u} [Field k] (X : SchemeOverField k) [Variety X]
+    [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) [FiniteDimensional k (riemannRochSubmodule X D)] : ℕ :=
+  Module.finrank k (riemannRochSubmodule X D)
+
+/-- With finite-dimensionality evidence, the classical dimension agrees with the
+compatibility helper. -/
+theorem riemannRochFiniteDim_eq_dim {k : Type u} [Field k] (X : SchemeOverField k)
+    [Variety X] [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) [FiniteDimensional k (riemannRochSubmodule X D)] :
+    riemannRochFiniteDim X D = riemannRochDim X D := rfl
+
+/-- In finite dimension the classical natural number represents the full cardinal rank. -/
+theorem riemannRochFiniteDim_eq_rank {k : Type u} [Field k] (X : SchemeOverField k)
+    [Variety X] [IsLocallyNoetherian X.left] [PrimeDivisorDiscreteValuationRings X.left]
+    (D : Div(X.left)) [FiniteDimensional k (riemannRochSubmodule X D)] :
+    (riemannRochFiniteDim X D : Cardinal) = riemannRochRank X D :=
+  Module.finrank_eq_rank' k (riemannRochSubmodule X D)
 
 end AlgebraicGeometry.Scheme

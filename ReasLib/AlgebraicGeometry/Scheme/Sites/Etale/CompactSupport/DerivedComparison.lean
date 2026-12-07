@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Grp.ULiftIntModule
@@ -49,6 +43,37 @@ theorem etaleAbelianToIntModuleSheaf_obj
     etaleAbelianToIntModuleSheaf F =
       (sheafCompose Y.smallEtaleTopology AddCommGrpCat.toULiftIntModule).obj F :=
   sorry
+
+/-- Forgetting the converted coefficients preserves local torsion, via the counit of the
+integer-module equivalence. -/
+theorem etaleAbelianToIntModuleSheaf_forget_isLocallyTorsion
+    [Y.smallEtaleTopology.HasSheafCompose
+      (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})]
+    (F : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})
+    (hF : IsLocallyTorsion F) :
+    IsLocallyTorsion
+      ((sheafCompose Y.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})).obj
+          (etaleAbelianToIntModuleSheaf F)) := by
+  let e := (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso
+  intro U s
+  obtain ⟨T, hT⟩ := hF U ((e.hom.app (F.obj.obj (op U))).hom s)
+  refine ⟨T, fun I ↦ ?_⟩
+  have h := ((e.inv.app (F.obj.obj (op I.Y))).hom).isOfFinAddOrder (hT I)
+  have hn := congrArg (fun f => f.hom ((e.hom.app (F.obj.obj (op U))).hom s))
+    (e.inv.naturality (F.obj.map I.f.op))
+  have h' := (congrArg IsOfFinAddOrder hn).mp h
+  have he := congrArg (fun f => f.hom s) (Iso.hom_inv_id (e.app (F.obj.obj (op U))))
+  change (e.inv.app (F.obj.obj (op U))).hom
+    ((e.hom.app (F.obj.obj (op U))).hom s) = s at he
+  change IsOfFinAddOrder
+    ((((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.inverse ⋙
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.functor).map
+        (F.obj.map I.f.op)).hom
+          ((e.inv.app (F.obj.obj (op U))).hom
+            ((e.hom.app (F.obj.obj (op U))).hom s))) at h'
+  rw [he] at h'
+  exact h'
 
 end CoefficientSheaf
 
@@ -260,6 +285,67 @@ theorem etaleDerivedCohomologyCompactSupportZero_bijective
     Function.Bijective (etaleDerivedCohomologyCompactSupportZeroAddHom P F) :=
   sorry
 
+/-- The canonical degree-zero comparison is an isomorphism in `ModuleCat`. -/
+theorem etaleDerivedCohomologyCompactSupportFromGlobal_isIso
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
+    (hF :
+      IsLocallyTorsion
+        ((sheafCompose X.left.smallEtaleTopology
+            (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})).obj F)) :
+    IsIso (etaleDerivedCohomologyCompactSupportFromGlobal P F) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  exact etaleDerivedCohomologyCompactSupportZero_bijective P F hF
+
+def etaleDerivedCohomologyCompactSupportZeroEquiv_inv
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
+    (hF :
+      IsLocallyTorsion
+        ((sheafCompose X.left.smallEtaleTopology
+            (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})).obj F)) :
+    etaleDerivedCohomologyCompactSupport P 0
+        ((DerivedCategory.singleFunctor
+            (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
+            (0 : ℤ)).obj F) →+
+      ((etaleExtensionByZero (Compactification.Of.ι P)
+          (ModuleCat.{u} (ULift.{u} ℤ))).obj F).obj.obj
+        (op (globalEtale P.obj.right.left)) := by
+  letI := etaleDerivedCohomologyCompactSupportFromGlobal_isIso P F hF
+  exact (asIso (etaleDerivedCohomologyCompactSupportFromGlobal P F)).inv.hom.toAddMonoidHom
+
+theorem etaleDerivedCohomologyCompactSupportZeroEquiv_leftInverse
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
+    (hF :
+      IsLocallyTorsion
+        ((sheafCompose X.left.smallEtaleTopology
+            (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})).obj F)) :
+    Function.LeftInverse
+      (etaleDerivedCohomologyCompactSupportZeroEquiv_inv P F hF)
+      (etaleDerivedCohomologyCompactSupportZeroAddHom P F) :=
+  by
+  letI := etaleDerivedCohomologyCompactSupportFromGlobal_isIso P F hF
+  intro x
+  change (asIso (etaleDerivedCohomologyCompactSupportFromGlobal P F)).inv.hom
+      ((etaleDerivedCohomologyCompactSupportFromGlobal P F).hom x) = x
+  simpa using congrArg (fun f => f.hom x)
+    (Iso.inv_hom_id (asIso (etaleDerivedCohomologyCompactSupportFromGlobal P F)))
+
+theorem etaleDerivedCohomologyCompactSupportZeroEquiv_rightInverse
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
+    (hF :
+      IsLocallyTorsion
+        ((sheafCompose X.left.smallEtaleTopology
+            (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})).obj F)) :
+    Function.RightInverse
+      (etaleDerivedCohomologyCompactSupportZeroEquiv_inv P F hF)
+      (etaleDerivedCohomologyCompactSupportZeroAddHom P F) :=
+  by
+  letI := etaleDerivedCohomologyCompactSupportFromGlobal_isIso P F hF
+  intro y
+  change (etaleDerivedCohomologyCompactSupportFromGlobal P F).hom
+      ((asIso (etaleDerivedCohomologyCompactSupportFromGlobal P F)).inv.hom y) = y
+  simpa using congrArg (fun f => f.hom y)
+    (Iso.hom_inv_id (asIso (etaleDerivedCohomologyCompactSupportFromGlobal P F)))
+
 /-- Additive equivalence `Γ(X̄, j_! F) ≃+ derived H^0_c(X, F[0])`. -/
 def etaleDerivedCohomologyCompactSupportZeroEquiv
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
@@ -274,10 +360,11 @@ def etaleDerivedCohomologyCompactSupportZeroEquiv
         ((DerivedCategory.singleFunctor
             (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))
             (0 : ℤ)).obj F) :=
+  letI := etaleDerivedCohomologyCompactSupportFromGlobal_isIso P F hF
   { toFun := etaleDerivedCohomologyCompactSupportZeroAddHom P F
-    invFun := Function.invFun (etaleDerivedCohomologyCompactSupportZeroAddHom P F)
-    left_inv := Function.leftInverse_invFun (etaleDerivedCohomologyCompactSupportZero_bijective P F hF).injective
-    right_inv := Function.rightInverse_invFun (etaleDerivedCohomologyCompactSupportZero_bijective P F hF).surjective
+    invFun := etaleDerivedCohomologyCompactSupportZeroEquiv_inv P F hF
+    left_inv := etaleDerivedCohomologyCompactSupportZeroEquiv_leftInverse P F hF
+    right_inv := etaleDerivedCohomologyCompactSupportZeroEquiv_rightInverse P F hF
     map_add' := (etaleDerivedCohomologyCompactSupportZeroAddHom P F).map_add }
 
 /-- The degree-zero comparison equivalence acts by the canonical additive comparison on global
@@ -352,6 +439,62 @@ theorem etaleExtensionByZeroConverterSections_bijective
     Function.Bijective (etaleExtensionByZeroConverterSections P F) :=
   sorry
 
+/-- The canonical coefficient mate is an isomorphism on each global-section object. -/
+theorem etaleExtensionByZeroConverterSections_isIso
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
+    IsIso (((etaleExtensionByZeroConverter P).app F).hom.app
+      (op (globalEtale P.obj.right.left))) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  exact etaleExtensionByZeroConverterSections_bijective P F
+
+def etaleExtensionByZeroConverterSectionsEquiv_inv
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
+    ((sheafCompose P.obj.right.left.smallEtaleTopology
+            AddCommGrpCat.toULiftIntModule).obj
+        ((abelianExtensionByZero (Compactification.Of.ι P)).obj F)).obj.obj
+        (op (globalEtale P.obj.right.left)) →+
+      ((etaleExtensionByZero (Compactification.Of.ι P)
+          (ModuleCat.{u} (ULift.{u} ℤ))).obj
+        (etaleAbelianToIntModuleSheaf F)).obj.obj
+        (op (globalEtale P.obj.right.left)) := by
+  letI := etaleExtensionByZeroConverterSections_isIso P F
+  exact (asIso (((etaleExtensionByZeroConverter P).app F).hom.app
+    (op (globalEtale P.obj.right.left)))).inv.hom.toAddMonoidHom
+
+theorem etaleExtensionByZeroConverterSectionsEquiv_leftInverse
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
+    Function.LeftInverse
+      (etaleExtensionByZeroConverterSectionsEquiv_inv P F)
+      (etaleExtensionByZeroConverterSections P F) :=
+  by
+  letI := etaleExtensionByZeroConverterSections_isIso P F
+  intro x
+  apply (etaleExtensionByZeroConverterSections_bijective P F).injective
+  change (((etaleExtensionByZeroConverter P).app F).hom.app
+      (op (globalEtale P.obj.right.left))).hom.toAddMonoidHom
+      ((asIso (((etaleExtensionByZeroConverter P).app F).hom.app
+        (op (globalEtale P.obj.right.left)))).inv.hom.toAddMonoidHom
+        ((((etaleExtensionByZeroConverter P).app F).hom.app
+          (op (globalEtale P.obj.right.left))).hom.toAddMonoidHom x)) =
+      (((etaleExtensionByZeroConverter P).app F).hom.app
+        (op (globalEtale P.obj.right.left))).hom.toAddMonoidHom x
+  exact congrArg (fun q => q.hom.toAddMonoidHom
+      ((((etaleExtensionByZeroConverter P).app F).hom.app
+        (op (globalEtale P.obj.right.left))).hom.toAddMonoidHom x))
+    (Iso.inv_hom_id (asIso (((etaleExtensionByZeroConverter P).app F).hom.app
+      (op (globalEtale P.obj.right.left)))))
+
+theorem etaleExtensionByZeroConverterSectionsEquiv_rightInverse
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
+    Function.RightInverse
+      (etaleExtensionByZeroConverterSectionsEquiv_inv P F)
+      (etaleExtensionByZeroConverterSections P F) :=
+  by
+  letI := etaleExtensionByZeroConverterSections_isIso P F
+  intro y
+  obtain ⟨x, rfl⟩ := (etaleExtensionByZeroConverterSections_bijective P F).surjective y
+  rw [etaleExtensionByZeroConverterSectionsEquiv_leftInverse P F x]
+
 /-- Additive equivalence between global sections of `j_! F_ℤ` and of the
 coefficient conversion of `j_! F`. -/
 def etaleExtensionByZeroConverterSectionsEquiv
@@ -364,10 +507,11 @@ def etaleExtensionByZeroConverterSectionsEquiv
             AddCommGrpCat.toULiftIntModule).obj
         ((abelianExtensionByZero (Compactification.Of.ι P)).obj F)).obj.obj
         (op (globalEtale P.obj.right.left)) :=
+  letI := etaleExtensionByZeroConverterSections_isIso P F
   { toFun := etaleExtensionByZeroConverterSections P F
-    invFun := Function.invFun (etaleExtensionByZeroConverterSections P F)
-    left_inv := Function.leftInverse_invFun (etaleExtensionByZeroConverterSections_bijective P F).injective
-    right_inv := Function.rightInverse_invFun (etaleExtensionByZeroConverterSections_bijective P F).surjective
+    invFun := etaleExtensionByZeroConverterSectionsEquiv_inv P F
+    left_inv := etaleExtensionByZeroConverterSectionsEquiv_leftInverse P F
+    right_inv := etaleExtensionByZeroConverterSectionsEquiv_rightInverse P F
     map_add' := (etaleExtensionByZeroConverterSections P F).map_add }
 
 /-- Coefficient conversion on the abelian global-section group of `j_! F`. -/
@@ -392,6 +536,20 @@ theorem etaleExtensionByZeroAbelianToConvertedSections_eq
         (((abelianExtensionByZero (Compactification.Of.ι P)).obj F).obj.obj
           (op (globalEtale P.obj.right.left))) :=
   sorry
+
+/-- The coefficient conversion equivalence uses the inverse counit in the forward direction
+and the counit itself in the reverse direction. -/
+def etaleExtensionByZeroAbelianToConvertedSectionsEquiv
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
+    ((abelianExtensionByZero (Compactification.Of.ι P)).obj F).obj.obj
+        (op (globalEtale P.obj.right.left)) ≃+
+      ((sheafCompose P.obj.right.left.smallEtaleTopology
+            AddCommGrpCat.toULiftIntModule).obj
+        ((abelianExtensionByZero (Compactification.Of.ι P)).obj F)).obj.obj
+        (op (globalEtale P.obj.right.left)) :=
+  (((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso.app
+    (((abelianExtensionByZero (Compactification.Of.ι P)).obj F).obj.obj
+      (op (globalEtale P.obj.right.left)))).symm).addCommGroupIsoToAddEquiv
 
 /-- Additive conversion from abelian global sections of `j_! F` to global
 sections of `j_!` of the associated `ULift ℤ`-module sheaf. -/
@@ -444,14 +602,7 @@ theorem globalSectionsCompactSupportDerivedHom_comp
         ((etaleExtensionByZeroAbelianToModuleSections P F).comp
           (globalSectionsCompactSupportCompactifyGlobalEquiv
         { P.obj.hom with left := Compactification.Of.ι P } F).toAddMonoidHom) :=
-  sorry
-
-/-- The composite comparison `H^0_c(X, F) →+ derived H^0_c` is bijective. -/
-theorem globalSectionsCompactSupportDerivedHom_bijective
-    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
-    (hF : IsLocallyTorsion F) :
-    Function.Bijective (globalSectionsCompactSupportDerivedHom P F hF) :=
-  sorry
+  rfl
 
 /-- For a locally torsion abelian étale sheaf on a separated finite-type scheme over a field,
 compactly supported global sections are canonically additively equivalent to degree-zero
@@ -464,11 +615,20 @@ def globalSectionsCompactSupportDerivedEquiv
         ((DerivedCategory.singleFunctor
             (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) (0 : ℤ)).obj
           (etaleAbelianToIntModuleSheaf F)) :=
-  { toFun := globalSectionsCompactSupportDerivedHom P F hF
-    invFun := Function.invFun (globalSectionsCompactSupportDerivedHom P F hF)
-    left_inv := Function.leftInverse_invFun (globalSectionsCompactSupportDerivedHom_bijective P F hF).injective
-    right_inv := Function.rightInverse_invFun (globalSectionsCompactSupportDerivedHom_bijective P F hF).surjective
-    map_add' := (globalSectionsCompactSupportDerivedHom P F hF).map_add }
+  (globalSectionsCompactSupportCompactifyGlobalEquiv
+      { P.obj.hom with left := Compactification.Of.ι P } F).trans
+    ((etaleExtensionByZeroAbelianToConvertedSectionsEquiv P F).trans
+      ((etaleExtensionByZeroConverterSectionsEquiv P F).symm.trans
+        (etaleDerivedCohomologyCompactSupportZeroEquiv P
+          (etaleAbelianToIntModuleSheaf F)
+          (etaleAbelianToIntModuleSheaf_forget_isLocallyTorsion F hF))))
+
+/-- The composite comparison is bijective because each of its four factors is an equivalence. -/
+theorem globalSectionsCompactSupportDerivedHom_bijective
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
+    (hF : IsLocallyTorsion F) :
+    Function.Bijective (globalSectionsCompactSupportDerivedHom P F hF) :=
+  (globalSectionsCompactSupportDerivedEquiv P F hF).bijective
 
 /-- The compact-support equivalence acts by the canonical composite from compactly supported
 global sections to degree-zero derived cohomology. -/
@@ -478,7 +638,27 @@ theorem globalSectionsCompactSupportDerivedEquiv_apply
     (σ : globalSectionsCompactSupportSubgroup X F) :
     globalSectionsCompactSupportDerivedEquiv P F hF σ =
       globalSectionsCompactSupportDerivedHom P F hF σ :=
-  sorry
+  rfl
+
+/-- The inverse comparison follows the four comparison maps in reverse order. -/
+theorem globalSectionsCompactSupportDerivedEquiv_symm_apply
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
+    (hF : IsLocallyTorsion F)
+    (σ : etaleDerivedCohomologyCompactSupport P 0
+      ((DerivedCategory.singleFunctor
+        (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) (0 : ℤ)).obj
+          (etaleAbelianToIntModuleSheaf F))) :
+    (globalSectionsCompactSupportDerivedEquiv P F hF).symm σ =
+      (globalSectionsCompactSupportCompactifyGlobalEquiv
+        { P.obj.hom with left := Compactification.Of.ι P } F).symm
+        (((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso.hom.app
+          (((abelianExtensionByZero (Compactification.Of.ι P)).obj F).obj.obj
+            (op (globalEtale P.obj.right.left)))).hom
+          (etaleExtensionByZeroConverterSectionsEquiv P F
+            ((etaleDerivedCohomologyCompactSupportZeroEquiv P
+              (etaleAbelianToIntModuleSheaf F)
+              (etaleAbelianToIntModuleSheaf_forget_isLocallyTorsion F hF)).symm σ))) :=
+  rfl
 
 /-- The identification of underived and derived `H^0_c` is the compactification
 comparison, followed by coefficient conversion of `j_! F`
@@ -492,7 +672,7 @@ theorem globalSectionsCompactSupportDerivedEquiv_comp
         ((etaleExtensionByZeroAbelianToModuleSections P F).comp
           (globalSectionsCompactSupportCompactifyGlobalEquiv
         { P.obj.hom with left := Compactification.Of.ι P } F).toAddMonoidHom) :=
-  sorry
+  rfl
 
 /-- A torsion abelian sheaf remains torsion after conversion to a sheaf of
 `ℤ`-modules and placement in degree zero in the derived category. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.GradedPiece
@@ -27,7 +21,7 @@ noncomputable section
 universe v u
 
 namespace CategoryTheory
-namespace FilteredObject
+namespace DecreasingFilteredObject
 namespace GradedPiece
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasCokernels C]
@@ -35,7 +29,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasCokernels C]
 /-- The map out of a graded piece induced by a morphism from its filtration stage that kills the
 next stage. -/
 @[stacks 0121 "graded-piece quotient descent"]
-noncomputable def desc (F : FilteredObject C) (p : ℤ) {X : C}
+noncomputable def desc (F : DecreasingFilteredObject C) (p : ℤ) {X : C}
     (projection : F.stage p ⟶ X)
     (h_zero : F.succInclusion p ≫ projection = 0) :
     F.gradedPiece p ⟶ X :=
@@ -44,7 +38,7 @@ noncomputable def desc (F : FilteredObject C) (p : ℤ) {X : C}
 /-- A comparison between a graded piece and an object, stated through its stage projection and
 two-sided inverse data. -/
 @[stacks 0121 "graded-piece comparison"]
-structure Comparison (F : FilteredObject C) (p : ℤ) {X : C}
+structure Comparison (F : DecreasingFilteredObject C) (p : ℤ) {X : C}
     (projection : F.stage p ⟶ X) (hom : F.gradedPiece p ⟶ X)
     (toQuotient : X ⟶ F.gradedPiece p) : Prop where
   /-- The forward comparison has the prescribed composite with the quotient projection. -/
@@ -58,10 +52,10 @@ namespace Comparison
 
 /-- The isomorphism encoded by a graded-piece comparison. -/
 @[stacks 0121 "graded-piece comparison isomorphism"]
-noncomputable def isoOf {F : FilteredObject C} {p : ℤ} {X : C}
+noncomputable def isoOf {F : DecreasingFilteredObject C} {p : ℤ} {X : C}
     {projection : F.stage p ⟶ X} {hom : F.gradedPiece p ⟶ X}
     {toQuotient : X ⟶ F.gradedPiece p}
-    (h : FilteredObject.GradedPiece.Comparison F p projection hom toQuotient) :
+    (h : DecreasingFilteredObject.GradedPiece.Comparison F p projection hom toQuotient) :
     F.gradedPiece p ≅ X where
   hom := hom
   inv := toQuotient
@@ -71,15 +65,15 @@ noncomputable def isoOf {F : FilteredObject C} {p : ℤ} {X : C}
 /-- The forward map in a graded-piece comparison is the universal cokernel descent when the
 given stage projection is known to kill the next stage. -/
 @[stacks 0121 "graded-piece comparison descent"]
-theorem hom_eq_desc {F : FilteredObject C} {p : ℤ} {X : C}
+theorem hom_eq_desc {F : DecreasingFilteredObject C} {p : ℤ} {X : C}
     {projection : F.stage p ⟶ X} {hom : F.gradedPiece p ⟶ X}
     {toQuotient : X ⟶ F.gradedPiece p}
-    (h : FilteredObject.GradedPiece.Comparison F p projection hom toQuotient)
+    (h : DecreasingFilteredObject.GradedPiece.Comparison F p projection hom toQuotient)
     (h_zero : F.succInclusion p ≫ projection = 0) :
     hom = desc F p projection h_zero := sorry
 
 end Comparison
 
 end GradedPiece
-end FilteredObject
+end DecreasingFilteredObject
 end CategoryTheory

@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.AddCommGrp.Monoidal
 public import ReasLib.CategoryTheory.Sites.ConstantSheaf.Integer
 public import Mathlib.CategoryTheory.Sites.Monoidal
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
+public import Mathlib.CategoryTheory.Monoidal.Closed.Transport
+public import Mathlib.CategoryTheory.Monoidal.Braided.Transport
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Sites.Abelian
 
@@ -23,6 +20,32 @@ universe u v w
 namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+-- These structures use the very same integer-module equivalence as the tensor owner.
+-- Keep them local: this file does not install a second global closed or braided structure.
+private local instance abelianTensorClosed : MonoidalClosed AddCommGrpCat.{w} :=
+  inferInstanceAs (MonoidalClosed (Monoidal.Transported AddCommGrpCat.integerModuleEquivalence))
+
+private local instance abelianTensorSymmetric : SymmetricCategory AddCommGrpCat.{w} :=
+  inferInstanceAs (SymmetricCategory (Monoidal.Transported AddCommGrpCat.integerModuleEquivalence))
+
+private theorem abelianTensorIsMonoidal_smallSite
+    {D : Type w} [Category.{w} D] (K : GrothendieckTopology D) :
+    (K.W (A := AddCommGrpCat.{w})).IsMonoidal := by
+  exact GrothendieckTopology.W.monoidal (J := K)
+
+/-- Integer tensor preserves sheafification equivalences on an essentially small site.
+The proof transports along the existing small-model equivalence; it does not require a
+choice of sheafification or a locally-bijective characterization of its weak equivalences. -/
+theorem abelianTensorIsMonoidal_of_essentiallySmall [EssentiallySmall.{w} C] :
+    (J.W (A := AddCommGrpCat.{w})).IsMonoidal := by
+  let K := (equivSmallModel.{w} C).inverse.inducedTopology J
+  letI : (K.W (A := AddCommGrpCat.{w})).IsMonoidal := abelianTensorIsMonoidal_smallSite K
+  letI : ((equivSmallModel C).inverse.sheafPushforwardContinuous AddCommGrpCat K J).EssSurj := by
+    change ((equivSmallModel C).sheafCongr J K AddCommGrpCat).functor.EssSurj
+    infer_instance
+  exact GrothendieckTopology.W.transport_isMonoidal J AddCommGrpCat K
+    (equivSmallModel C).inverse
+
 variable [HasWeakSheafify J AddCommGrpCat.{w}]
 
 /-- Sheafification equivalences of abelian presheaves are stable under integer tensor. -/

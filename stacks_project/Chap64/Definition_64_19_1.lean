@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.LinearAlgebra.Determinant.EulerFactor
@@ -51,9 +45,7 @@ where `|X|` is the set of closed points of `X`, `deg x = [κ(x) : k]`, and
   ∀ (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom],
     Nat.Coprime (Nat.card Λ) p →
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) →
-    Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F →
+    Sheaf.IsConstructibleEtaleModule F →
     [IsFlat F] → PowerSeries Λ)
 
 variable [∀ {Y : Scheme.{u}} (U : Y.Etale),

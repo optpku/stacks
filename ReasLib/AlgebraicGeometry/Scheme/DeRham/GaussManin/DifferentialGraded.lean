@@ -1,14 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CupProduct
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Algebra
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DeRham
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.DifferentialGradedAlgebra
 
 @[expose] public section
 
@@ -30,36 +22,23 @@ theorem gaussManinDeRhamOneSection_naturality {Y S : Scheme.{u}}
           (fun k ↦ Fin.elim0 k)) =
       RingedSite.DeRham.basic
         (RingedSpace.DeRham.structureMap b.toLRSHom.toShHom) 0 V 1
-        (fun k ↦ Fin.elim0 k) := sorry
+        (fun k ↦ Fin.elim0 k) :=
+  deRhamOneSection_naturality b i
 
 /-- The canonical global unit section of the relative de Rham DGA. -/
-noncomputable def gaussManinDeRhamOneSection {Y S : Scheme.{u}}
-    (b : Y ⟶ S) :
-    (RingedSpace.DeRham.term b.toLRSHom.toShHom 0).val.sections :=
-  PresheafOfModules.sectionsMk
-    (fun U ↦ RingedSite.DeRham.basic
-      (RingedSpace.DeRham.structureMap b.toLRSHom.toShHom) 0 U 1
-      (fun k ↦ Fin.elim0 k))
-    (fun {_ _} i ↦ gaussManinDeRhamOneSection_naturality b i)
+noncomputable abbrev gaussManinDeRhamOneSection {Y S : Scheme.{u}}
+    (b : Y ⟶ S) :=
+  deRhamOneSection b
 
 /-- The unit of the integer-extended relative de Rham complex. -/
-noncomputable def gaussManinDeRhamOne {Y S : Scheme.{u}}
-    (b : Y ⟶ S) :
-    𝟙_ (RingedSite.ModuleCat.{u, u, u, u}
-        (RingedSpace.DeRham.coefficientSite b.toLRSHom.toShHom)) ⟶
-      (extendedDeRhamComplex b).X 0 :=
-  (tensorUnitToUnitModule.{u, u, u} :
-      𝟙_ (RingedSite.ModuleCat.{u, u, u, u}
-        (RingedSpace.DeRham.coefficientSite b.toLRSHom.toShHom)) ⟶ _) ≫
-    (RingedSpace.DeRham.term b.toLRSHom.toShHom 0).unitHomEquiv.symm
-      (gaussManinDeRhamOneSection b) ≫
-    eqToHom (RingedSpace.DeRham.complex_X b.toLRSHom.toShHom 0).symm ≫
-    ((deRhamComplex b).extendXIso embeddingUpNat rfl).inv
+noncomputable abbrev gaussManinDeRhamOne {Y S : Scheme.{u}}
+    (b : Y ⟶ S) :=
+  deRhamOne b
 
 /-- Homogeneous multiplication on the extended relative de Rham complex. -/
 noncomputable abbrev gaussManinDeRhamMul {Y S : Scheme.{u}}
     (b : Y ⟶ S) (n m : ℤ) :=
-  HomologicalComplex.Monoidal.tensorHomComponent (extendedWedge b) n m
+  deRhamMul b n m
 
 /-- Associativity of the homogeneous relative de Rham multiplication. -/
 theorem gaussManinDeRhamMul_assoc {Y S : Scheme.{u}}
@@ -70,7 +49,8 @@ theorem gaussManinDeRhamMul_assoc {Y S : Scheme.{u}}
         gaussManinDeRhamMul b n (m + k) =
       (gaussManinDeRhamMul b n m ▷ (extendedDeRhamComplex b).X k) ≫
         gaussManinDeRhamMul b (n + m) k ≫
-        eqToHom (congrArg (extendedDeRhamComplex b).X (Int.add_assoc n m k)) := sorry
+        eqToHom (congrArg (extendedDeRhamComplex b).X (Int.add_assoc n m k)) :=
+  deRhamMul_assoc b n m k
 
 /-- The relative de Rham unit is a left identity. -/
 theorem gaussManinDeRhamOne_mul {Y S : Scheme.{u}}
@@ -78,7 +58,8 @@ theorem gaussManinDeRhamOne_mul {Y S : Scheme.{u}}
     (λ_ ((extendedDeRhamComplex b).X n)).hom =
       (gaussManinDeRhamOne b ▷ (extendedDeRhamComplex b).X n) ≫
         gaussManinDeRhamMul b 0 n ≫
-        eqToHom (congrArg (extendedDeRhamComplex b).X (zero_add n)) := sorry
+        eqToHom (congrArg (extendedDeRhamComplex b).X (zero_add n)) :=
+  deRhamOne_mul b n
 
 /-- The relative de Rham unit is a right identity. -/
 theorem gaussManinDeRhamMul_one {Y S : Scheme.{u}}
@@ -86,7 +67,8 @@ theorem gaussManinDeRhamMul_one {Y S : Scheme.{u}}
     (ρ_ ((extendedDeRhamComplex b).X n)).hom =
       ((extendedDeRhamComplex b).X n ◁ gaussManinDeRhamOne b) ≫
         gaussManinDeRhamMul b n 0 ≫
-        eqToHom (congrArg (extendedDeRhamComplex b).X (add_zero n)) := sorry
+        eqToHom (congrArg (extendedDeRhamComplex b).X (add_zero n)) :=
+  deRhamMul_one b n
 
 /-- The relative de Rham differential satisfies the graded Leibniz rule. -/
 theorem gaussManinDeRham_d_mul {Y S : Scheme.{u}}
@@ -105,23 +87,17 @@ theorem gaussManinDeRham_d_mul {Y S : Scheme.{u}}
               (extendedDeRhamComplex b).d m (m + 1)) ≫
             gaussManinDeRhamMul b n (m + 1) ≫
             eqToHom (congrArg (extendedDeRhamComplex b).X
-              (Int.add_assoc n m 1).symm)) := sorry
+              (Int.add_assoc n m 1).symm)) :=
+  deRham_d_mul b n m
 
 /-- The canonical relative de Rham DGA used by the Gauss–Manin construction. -/
-noncomputable def gaussManinDeRhamDGA {Y S : Scheme.{u}} (b : Y ⟶ S) :
-    @DifferentialGradedAlgebra.{u, u, u} _ _ (Opens.grothendieckTopology Y)
-      _ _ _ (RingedSpace.DeRham.coefficients b.toLRSHom.toShHom) where
-  toComplex := extendedDeRhamComplex b
-  mul := gaussManinDeRhamMul b
-  one := gaussManinDeRhamOne b
-  mul_assoc := gaussManinDeRhamMul_assoc b
-  one_mul := gaussManinDeRhamOne_mul b
-  mul_one := gaussManinDeRhamMul_one b
-  d_mul := gaussManinDeRham_d_mul b
+noncomputable abbrev gaussManinDeRhamDGA {Y S : Scheme.{u}} (b : Y ⟶ S) :=
+  deRhamDGA b
 
 /-- The relative de Rham DGA has the extended de Rham complex as carrier. -/
 theorem gaussManinDeRhamDGA_toComplex {Y S : Scheme.{u}} (b : Y ⟶ S) :
-    (gaussManinDeRhamDGA b).toComplex = extendedDeRhamComplex b := sorry
+    (gaussManinDeRhamDGA b).toComplex = extendedDeRhamComplex b :=
+  deRhamDGA_toComplex b
 
 end AlgebraicGeometry.Scheme.DeRham
 

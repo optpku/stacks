@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -74,6 +68,10 @@ theorem ι_koszulBraiding_hom (V W : GradedObject ℤ (ModuleCat R))
     (p q n : ℤ) (h : p + q = n) :
     ιTensorObj V W p q n h ≫ (koszulBraiding V W).hom n =
       koszulBraidingComponent V W p q ≫
-        ιTensorObj W V q p n (Eq.trans (add_comm q p) h) := sorry
+        ιTensorObj W V q p n (Eq.trans (add_comm q p) h) := by
+  change ιTensorObj V W p q n h ≫
+    tensorObjDesc (fun a b hab => koszulBraidingComponent V W a b ≫
+      ιTensorObj W V b a n (Eq.trans (add_comm b a) hab)) = _
+  exact ι_tensorObjDesc _ p q h
 
 end CategoryTheory.GradedObject.Monoidal

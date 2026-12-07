@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.ProperSupport
@@ -44,7 +38,7 @@ def toFpSpacePoint {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules}
 /-- `toFpSpacePoint` keeps the same underlying space-level quotient point. -/
 theorem toFpSpacePoint_spec {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules}
     {h : T ⟶ B} [FinitePresentation f] (Q : QuotSpacePoint f F h) :
-    Q.toFpSpacePoint.point = Q.point := sorry
+    Q.toFpSpacePoint.point = Q.point := rfl
 
 end QuotSpacePoint
 

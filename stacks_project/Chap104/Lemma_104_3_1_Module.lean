@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedLowerShriek
@@ -78,10 +72,41 @@ abbrev flatFppfModuleInverseImageDerived (X : GroupoidsOver S)
 
 variable (X : GroupoidsOver S) [AlgebraicStack X] [UnivLE.{u + 1, z}]
 
+section LisseModuleCertificates
+variable [hLX : Functor.HasLeftDerivedFunctor
+  (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+    (J := lisseEtaleTopology X) (K := X.etaleTopology)
+    (lisseEtaleInclusion X) (etaleStructureSheaf X))
+  (RingedSite.Hom.ModuleQis
+    (RingedSite.Cocontinuous.moduleInverseImage.source
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+variable [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+  (J := lisseEtaleTopology X) (K := X.etaleTopology)
+  (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+
+
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleInclusionDerivedLowerShriek.adjunction X :
   lisseEtaleInclusionDerivedLowerShriek.{u, z} X ⊣ lisseEtaleInclusionDerivedInverseImage X)
 
+end LisseModuleCertificates
+
+section FlatModuleCertificates
+variable [hLXf : Functor.HasLeftDerivedFunctor
+  (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+    (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+    (flatFppfInclusion X) (structureSheaf X))
+  (RingedSite.Hom.ModuleQis
+    (RingedSite.Cocontinuous.moduleInverseImage.source
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)))]
+variable [hPXf : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+  (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+  (flatFppfInclusion X) (structureSheaf X)]
+
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfInclusionDerivedLowerShriek.adjunction X :
   flatFppfInclusionDerivedLowerShriek.{u, z} X ⊣ flatFppfInclusionDerivedInverseImage X)
+
+end FlatModuleCertificates
 
 end AlgebraicGeometry.AlgebraicStack

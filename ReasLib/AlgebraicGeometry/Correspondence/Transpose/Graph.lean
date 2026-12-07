@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.Graph
@@ -142,7 +136,7 @@ noncomputable def graphClass {k : Type u} [Field k]
   let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
     @UniversallyCatenary.toIsLocallyNoetherian _
       (@instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _))
+        (@instUniversallyCatenaryRingOfField.{u} k _))
   let hProduct : IsLocallyNoetherian (X ⨯ Y).left :=
     @LocallyOfFiniteType.isLocallyNoetherian _ _ (X ⨯ Y).hom inferInstance hBase
   @chowClass (X ⨯ Y).left hProduct
@@ -170,7 +164,7 @@ noncomputable def transposedGraphClass {k : Type u} [Field k]
   let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
     @UniversallyCatenary.toIsLocallyNoetherian _
       (@instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _))
+        (@instUniversallyCatenaryRingOfField.{u} k _))
   let hProduct : IsLocallyNoetherian (Y ⨯ X).left :=
     @LocallyOfFiniteType.isLocallyNoetherian _ _ (Y ⨯ X).hom inferInstance hBase
   @chowClass (Y ⨯ X).left hProduct
@@ -199,14 +193,14 @@ noncomputable def graphClass {k : Type u} [Field k]
     [LocallyOfFiniteType Y.hom] [IsSeparated X.hom] [EquidimensionalSpace Y.left]
     (e : ℕ) (hYdim : topologicalKrullDim Y.left = (e : WithBot ℕ∞)) (f : Y ⟶ X) :
     RationalChowRealization X Y e 0 :=
-  (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.graphClass.{u, u} e hYdim f
+  (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.graphClass.{u} e hYdim f
 
 /-- The rational graph class is the pure tensor of its integral Chow class. -/
 theorem graphClass_def {k : Type u} [Field k]
     {X Y : SchemeOverField k} [LocallyOfFiniteType X.hom]
     [LocallyOfFiniteType Y.hom] [IsSeparated X.hom] [EquidimensionalSpace Y.left]
     (e : ℕ) (hYdim : topologicalKrullDim Y.left = (e : WithBot ℕ∞)) (f : Y ⟶ X) :
-    graphClass e hYdim f = (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.graphClass.{u, u} e hYdim f := sorry
+    graphClass e hYdim f = (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.graphClass.{u} e hYdim f := sorry
 
 /-- The rational Chow realization class represented by the transposed graph. -/
 noncomputable def transposedGraphClass {k : Type u} [Field k]
@@ -214,7 +208,7 @@ noncomputable def transposedGraphClass {k : Type u} [Field k]
     [LocallyOfFiniteType Y.hom] [IsSeparated X.hom] [EquidimensionalSpace Y.left]
     (d e : ℕ) (hYdim : topologicalKrullDim Y.left = (e : WithBot ℕ∞)) (f : Y ⟶ X) :
     RationalChowRealization Y X d ((d : ℤ) - (e : ℤ) + 0) :=
-  (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.transposedGraphClass.{u, u} d e hYdim f
+  (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.transposedGraphClass.{u} d e hYdim f
 
 /-- The rational transposed-graph class is the pure tensor of its integral Chow class. -/
 theorem transposedGraphClass_def {k : Type u} [Field k]
@@ -222,7 +216,7 @@ theorem transposedGraphClass_def {k : Type u} [Field k]
     [LocallyOfFiniteType Y.hom] [IsSeparated X.hom] [EquidimensionalSpace Y.left]
     (d e : ℕ) (hYdim : topologicalKrullDim Y.left = (e : WithBot ℕ∞)) (f : Y ⟶ X) :
     transposedGraphClass d e hYdim f =
-      (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.transposedGraphClass.{u, u} d e hYdim f := sorry
+      (1 : ℚ) ⊗ₜ[ℤ] ChowGroup.transposedGraphClass.{u} d e hYdim f := sorry
 
 /-- Realization-level transpose sends the rational graph class to the rational class of the
 transposed graph. -/

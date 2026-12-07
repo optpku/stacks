@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Tensor
@@ -39,7 +33,7 @@ def crystallineDifferentialsIdent
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (h_T_quasiCoherent : T.obj.1.ideal.toModule.IsQuasicoherent)
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (D_T : DividedPowerScheme.RelativeDifferentials
       (CrystallineObject.toDividedPowerScheme T.obj.1 h_T_quasiCoherent)
       S T.obj.1.thickeningToBase) :
@@ -61,7 +55,7 @@ theorem crystallineDifferentialsIdent_eq
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (h_T_quasiCoherent : T.obj.1.ideal.toModule.IsQuasicoherent)
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (D_T : DividedPowerScheme.RelativeDifferentials
       (CrystallineObject.toDividedPowerScheme T.obj.1 h_T_quasiCoherent)
       S T.obj.1.thickeningToBase) :
@@ -74,22 +68,14 @@ theorem crystallineDifferentialsIdent_eq
 the full divided-power de Rham complex for derived cohomology. -/
 noncomputable def crystallineDeRham
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
-    {p : ℕ} [Fact (Nat.Prime p)]
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p) :
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀) :
     CrisModuleSheaf S I γ h_compatible X x₀ :=
   crystallineTensor F (restrictCrystallineModule Ω_XS.module)
 
 /-- The crystalline de Rham sheaf evaluates to `F.obj T ⊗ Ω_{X/S}|_T`. -/
 theorem crystallineDeRham_obj
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
-    {p : ℕ} [Fact (Nat.Prime p)]
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) :
     (crystallineDeRham F Ω_XS).obj T =
       SheafOfModules.RingedSite.moduleTensor (𝒪 := T.obj.1.thickening.𝒪)
@@ -136,7 +122,7 @@ noncomputable def crystallineRestriction_differentialsIdent
     [F.IsCrystal] [F.IsLocallyQuasiCoherent]
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (h_T_quasiCoherent : T.obj.1.ideal.toModule.IsQuasicoherent)
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (D_T : DividedPowerScheme.RelativeDifferentials
       (CrystallineObject.toDividedPowerScheme T.obj.1 h_T_quasiCoherent)
       S T.obj.1.thickeningToBase)
@@ -171,7 +157,7 @@ noncomputable def crystallineRestriction
     [F.IsCrystal] [F.IsLocallyQuasiCoherent]
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (h_T_quasiCoherent : T.obj.1.ideal.toModule.IsQuasicoherent)
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (D_T : DividedPowerScheme.RelativeDifferentials
       (CrystallineObject.toDividedPowerScheme T.obj.1 h_T_quasiCoherent)
       S T.obj.1.thickeningToBase)
@@ -208,7 +194,7 @@ theorem crystallineRestriction_spec
     [F.IsCrystal] [F.IsLocallyQuasiCoherent]
     (T : smallCrystallineSite S I γ h_compatible X x₀)
     (h_T_quasiCoherent : T.obj.1.ideal.toModule.IsQuasicoherent)
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (D_T : DividedPowerScheme.RelativeDifferentials
       (CrystallineObject.toDividedPowerScheme T.obj.1 h_T_quasiCoherent)
       S T.obj.1.thickeningToBase)

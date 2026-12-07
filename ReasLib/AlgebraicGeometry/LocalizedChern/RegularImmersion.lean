@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocalizedChern.Classes
@@ -64,7 +58,7 @@ theorem chernClass_pushforwardStructureSheaf_eq_zero
 
 /-- The degree-`r` localized Chern class of `i_* 𝒪_Z` is
 `(-1)^(r - 1) * (r - 1)!` times the normal-sheaf bivariant class. -/
-theorem chernClass_pushforwardStructureSheaf_eq_normalClass
+theorem chernClass_pushforwardStructureSheaf_eq_normalClassWithDeformation
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [hclosed : IsClosedImmersion i]
@@ -87,7 +81,7 @@ theorem chernClass_pushforwardStructureSheaf_eq_normalClass
         (@Situation.finiteness (S := S) (δ := delta) (X := Over.mk p)
           (Z := Z) (i := i) (E := E) (p := r) (mode := .rankBound) _ _ _ hclosed setup) =
       BivariantClass.pointwiseZsmul delta (overHom (i ≫ p) p i rfl) (r : ℤ)
-        (normalClass delta p i r e D)
+        (normalClassWithDeformation delta p i r e D)
         (((-1 : ℤ) ^ (r - 1)) * (Nat.factorial (r - 1) : ℤ)) := sorry
 
 end AlgebraicGeometry.LocalizedChern

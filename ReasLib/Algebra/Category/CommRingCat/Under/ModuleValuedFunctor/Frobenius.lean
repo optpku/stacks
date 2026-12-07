@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.RightExact
@@ -20,7 +14,8 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- The prime `p` vanishes in every commutative algebra over `ZMod p`. -/
 theorem primeCast_eq_zero (B : Under (CommRingCat.of (ZMod p))) :
-    (p : B.right) = 0 := sorry
+    (p : B.right) = 0 := by
+  rw [← map_natCast B.hom.hom p, CharP.cast_eq_zero, map_zero]
 
 /-- The Frobenius endomorphism of a commutative `ZMod p`-algebra. -/
 def ringHom (B : Under (CommRingCat.of (ZMod p))) : B.right →+* B.right :=
@@ -28,18 +23,21 @@ def ringHom (B : Under (CommRingCat.of (ZMod p))) : B.right →+* B.right :=
 
 /-- The Frobenius endomorphism sends `b` to `b ^ p`. -/
 theorem ringHom_apply (B : Under (CommRingCat.of (ZMod p))) (b : B.right) :
-    ringHom p B b = b ^ p := sorry
+    ringHom p B b = b ^ p := by
+  rfl
 
 /-- A morphism of `ZMod p`-algebras is additive on the Frobenius-twisted regular modules. -/
 theorem transition_add {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶ B')
     (x y : B.right) :
-    f.right.hom (x + y) = f.right.hom x + f.right.hom y := sorry
+    f.right.hom (x + y) = f.right.hom x + f.right.hom y := by
+  exact map_add f.right.hom x y
 
 /-- A morphism of `ZMod p`-algebras is linear between the Frobenius-twisted regular modules. -/
 theorem transition_smul {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶ B')
     (b x : B.right) :
     f.right.hom (ringHom p B b * x) =
-      ringHom p B' (f.right.hom b) * f.right.hom x := sorry
+      ringHom p B' (f.right.hom b) * f.right.hom x := by
+  rw [ringHom_apply, ringHom_apply, map_mul, map_pow]
 
 /-- The additive transition map intertwines the two bundled scalar actions. -/
 theorem transition_smul_naturality {B B' : Under (CommRingCat.of (ZMod p))}
@@ -50,7 +48,11 @@ theorem transition_smul_naturality {B B' : Under (CommRingCat.of (ZMod p))}
             (ModuleCat.of B'.right B'.right))).smul b =
       ((ModuleCat.restrictScalars (ringHom p B)).obj
           (ModuleCat.of B.right B.right)).smul b ≫
-        AddCommGrpCat.ofHom (RingHom.toAddMonoidHom f.right.hom) := sorry
+        AddCommGrpCat.ofHom (RingHom.toAddMonoidHom f.right.hom) := by
+  ext x
+  change ringHom p B' (f.right.hom b) * f.right.hom x =
+    f.right.hom (ringHom p B b * x)
+  exact (transition_smul p f b x).symm
 
 /-- The transition map between Frobenius-twisted regular modules. -/
 noncomputable def transition {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶ B') :
@@ -63,16 +65,21 @@ noncomputable def transition {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶
 /-- The transition map has underlying function `f.right.hom`. -/
 theorem transition_apply {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶ B')
     (x : B.right) :
-    transition p f x = f.right.hom x := sorry
+    transition p f x = f.right.hom x := by
+  rfl
 
 /-- Frobenius transition along an identity is the identity on elements. -/
 theorem transition_id (B : Under (CommRingCat.of (ZMod p))) (x : B.right) :
-    transition p (𝟙 B) x = x := sorry
+    transition p (𝟙 B) x = x := by
+  rw [transition_apply]
+  rfl
 
 /-- Frobenius transitions respect composition. -/
 theorem transition_comp {B B' B'' : Under (CommRingCat.of (ZMod p))}
     (f : B ⟶ B') (g : B' ⟶ B'') (x : B.right) :
-    transition p (f ≫ g) x = transition p g (transition p f x) := sorry
+    transition p (f ≫ g) x = transition p g (transition p f x) := by
+  rw [transition_apply, transition_apply, transition_apply]
+  rfl
 
 /-- The module-valued functor whose value on `B` is its regular module with scalar
 action `b • x = b ^ p * x`. -/
@@ -85,22 +92,28 @@ noncomputable def functor : ModuleValuedFunctor (CommRingCat.of (ZMod p)) where
 /-- Scalar multiplication in the value of the Frobenius functor is the twisted action. -/
 theorem obj_smul (B : Under (CommRingCat.of (ZMod p))) (b : B.right)
     (x : (functor p).obj B) :
-    b • x = ((ModuleCat.of B.right B.right).smul (b ^ p)).hom x := sorry
+    b • x = ((ModuleCat.of B.right B.right).smul (b ^ p)).hom x := by
+  rfl
 
 /-- The Frobenius functor sends a morphism to its underlying ring homomorphism. -/
 theorem map_apply {B B' : Under (CommRingCat.of (ZMod p))} (f : B ⟶ B')
     (x : (functor p).obj B) :
-    (functor p).map f x = f.right.hom x := sorry
+    (functor p).map f x = f.right.hom x := by
+  rfl
 
 /-- Reading the square-zero coordinate from a tangent vector is additive. -/
 theorem tangentHom_add (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (x y : (functor p).tangentObj B N) :
     ((functor p).tangentι B N (x + y)).2 =
-      ((functor p).tangentι B N x).2 + ((functor p).tangentι B N y).2 := sorry
+      ((functor p).tangentι B N x).2 + ((functor p).tangentι B N y).2 := by
+  rw [map_add]
+  exact TrivSqZeroExt.snd_add _ _
 
 /-- Reading the square-zero coordinate from the zero tangent vector gives zero. -/
 theorem tangentHom_zero (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right) :
-    ((functor p).tangentι B N 0).2 = 0 := sorry
+    ((functor p).tangentι B N 0).2 = 0 := by
+  rw [map_zero]
+  exact TrivSqZeroExt.snd_zero
 
 /-- The additive map underlying the Frobenius-twisted tangent-coordinate map. -/
 noncomputable def tangentAddHom (B : Under (CommRingCat.of (ZMod p)))
@@ -116,7 +129,8 @@ noncomputable def tangentAddHom (B : Under (CommRingCat.of (ZMod p)))
 /-- The underlying additive tangent-coordinate map reads the square-zero coordinate. -/
 theorem tangentAddHom_apply (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) (x : (functor p).tangentObj B N) :
-    tangentAddHom p B N x = ((functor p).tangentι B N x).2 := sorry
+    tangentAddHom p B N x = ((functor p).tangentι B N x).2 := by
+  rfl
 
 /-- The additive tangent-coordinate map intertwines the two bundled scalar actions. -/
 theorem tangentAddHom_smul_naturality (B : Under (CommRingCat.of (ZMod p)))
@@ -134,12 +148,17 @@ noncomputable def tangentHom (B : Under (CommRingCat.of (ZMod p)))
 /-- The tangent coordinate map reads the second square-zero coordinate. -/
 theorem tangentHom_apply (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (x : (functor p).tangentObj B N) :
-    tangentHom p B N x = ((functor p).tangentι B N x).2 := sorry
+    tangentHom p B N x = ((functor p).tangentι B N x).2 := by
+  rfl
 
 /-- The pure square-zero element `TrivSqZeroExt.inr n` lies in the tangent kernel. -/
 theorem tangentInv_mem (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (n : N) :
-    TrivSqZeroExt.inr n ∈ ((functor p).tangentAugmentation B N).hom.ker := sorry
+    TrivSqZeroExt.inr n ∈ ((functor p).tangentAugmentation B N).hom.ker := by
+  change (functor p).tangentAugmentation B N (TrivSqZeroExt.inr n) = 0
+  rw [ModuleValuedFunctor.tangentAugmentation_apply]
+  change (functor p).map (ModulePair.projection B N) (TrivSqZeroExt.inr n) = 0
+  rfl
 
 /-- The tangent vector represented by the pure square-zero element `TrivSqZeroExt.inr n`. -/
 noncomputable def tangentInvValue (B : Under (CommRingCat.of (ZMod p)))
@@ -149,17 +168,22 @@ noncomputable def tangentInvValue (B : Under (CommRingCat.of (ZMod p)))
 /-- The kernel inclusion sends `tangentInvValue n` to `TrivSqZeroExt.inr n`. -/
 theorem tangentInvValue_ι (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (n : N) :
-    (functor p).tangentι B N (tangentInvValue p B N n) = TrivSqZeroExt.inr n := sorry
+    (functor p).tangentι B N (tangentInvValue p B N n) = TrivSqZeroExt.inr n := by
+  rfl
 
 /-- Pure square-zero tangent vectors preserve addition. -/
 theorem tangentInv_add (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (x y : N) :
     tangentInvValue p B N (x + y) =
-      tangentInvValue p B N x + tangentInvValue p B N y := sorry
+      tangentInvValue p B N x + tangentInvValue p B N y := by
+  apply Subtype.ext
+  exact TrivSqZeroExt.inr_add B.right x y
 
 /-- Pure square-zero insertion sends zero to the zero tangent vector. -/
 theorem tangentInv_zero (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right) :
-    tangentInvValue p B N 0 = 0 := sorry
+    tangentInvValue p B N 0 = 0 := by
+  apply Subtype.ext
+  exact TrivSqZeroExt.inr_zero B.right
 
 /-- The additive map underlying insertion of pure square-zero tangent vectors. -/
 noncomputable def tangentInvAddHom (B : Under (CommRingCat.of (ZMod p)))
@@ -175,7 +199,8 @@ noncomputable def tangentInvAddHom (B : Under (CommRingCat.of (ZMod p)))
 /-- The underlying additive insertion map sends `n` to its pure square-zero vector. -/
 theorem tangentInvAddHom_apply (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) (n : N) :
-    tangentInvAddHom p B N n = tangentInvValue p B N n := sorry
+    tangentInvAddHom p B N n = tangentInvValue p B N n := by
+  rfl
 
 /-- The additive pure square-zero insertion intertwines the bundled scalar actions. -/
 theorem tangentInvAddHom_smul_naturality (B : Under (CommRingCat.of (ZMod p)))
@@ -193,7 +218,8 @@ noncomputable def tangentInv (B : Under (CommRingCat.of (ZMod p)))
 /-- The inverse tangent-coordinate map sends `n` to its pure square-zero tangent vector. -/
 theorem tangentInv_apply (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (n : N) :
-    tangentInv p B N n = tangentInvValue p B N n := sorry
+    tangentInv p B N n = tangentInvValue p B N n := by
+  rfl
 
 /-- The tangent-coordinate map followed by its inverse is the identity. -/
 theorem tangentHom_comp_tangentInv (B : Under (CommRingCat.of (ZMod p)))
@@ -203,7 +229,11 @@ theorem tangentHom_comp_tangentInv (B : Under (CommRingCat.of (ZMod p)))
 /-- The inverse tangent-coordinate map followed by the coordinate map is the identity. -/
 theorem tangentInv_comp_tangentHom (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) :
-    tangentInv p B N ≫ tangentHom p B N = 𝟙 _ := sorry
+    tangentInv p B N ≫ tangentHom p B N = 𝟙 _ := by
+  ext x
+  change tangentHom p B N (tangentInvValue p B N x) = x
+  rw [tangentHom_apply, tangentInvValue_ι]
+  rfl
 
 /-- The componentwise identification of the tangent module with Frobenius restriction. -/
 noncomputable def tangentIsoApp (B : Under (CommRingCat.of (ZMod p)))
@@ -217,13 +247,16 @@ noncomputable def tangentIsoApp (B : Under (CommRingCat.of (ZMod p)))
 /-- The hom of `tangentIsoApp` is the tangent-coordinate map. -/
 theorem tangentIsoApp_hom (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) :
-    (tangentIsoApp p B N).hom = tangentHom p B N := sorry
+    (tangentIsoApp p B N).hom = tangentHom p B N := by
+  rfl
 
 /-- The tangent components commute with maps of modules. -/
 theorem tangentIso_naturality (B : Under (CommRingCat.of (ZMod p)))
     {N N' : ModuleCat B.right} (f : N ⟶ N') :
     ((functor p).tangent.fixedBase B).map f ≫ (tangentIsoApp p B N').hom =
-      (tangentIsoApp p B N).hom ≫ (ModuleCat.restrictScalars (ringHom p B)).map f := sorry
+      (tangentIsoApp p B N).hom ≫ (ModuleCat.restrictScalars (ringHom p B)).map f := by
+  ext x
+  rfl
 
 /-- The fixed-base tangent functor is naturally isomorphic to restriction of scalars
 along Frobenius. -/
@@ -234,17 +267,22 @@ noncomputable def tangentIso (B : Under (CommRingCat.of (ZMod p))) :
 /-- The hom component of `tangentIso` reads the second square-zero coordinate. -/
 theorem tangentIso_hom_app (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (x : (functor p).tangentObj B N) :
-    (tangentIso p B).hom.app N x = ((functor p).tangentι B N x).2 := sorry
+    (tangentIso p B).hom.app N x = ((functor p).tangentι B N x).2 := by
+  rfl
 
 /-- The inverse component of `tangentIso` inserts a pure square-zero element. -/
 theorem tangentIso_inv_app (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (n : N) :
-    (tangentIso p B).inv.app N n = tangentInvValue p B N n := sorry
+    (tangentIso p B).inv.app N n = tangentInvValue p B N n := by
+  rfl
 
 /-- The Frobenius tangent functor is right exact at every base algebra. -/
 theorem tangentRightExact (B : Under (CommRingCat.of (ZMod p))) :
     rightExactFunctor (ModuleCat B.right) (ModuleCat B.right)
-      ((functor p).tangent.fixedBase B) := sorry
+      ((functor p).tangent.fixedBase B) := by
+  change PreservesFiniteColimits ((functor p).tangent.fixedBase B)
+  letI : PreservesFiniteColimits (ModuleCat.restrictScalars (ringHom p B)) := inferInstance
+  exact preservesFiniteColimits_of_natIso (tangentIso p B).symm
 
 /-- The canonical carrier identification from the argument-induced tangent object. -/
 noncomputable def argumentToTangent (B : Under (CommRingCat.of (ZMod p)))
@@ -262,13 +300,15 @@ noncomputable def tangentToArgument (B : Under (CommRingCat.of (ZMod p)))
 /-- The two canonical carrier identifications are inverse in the tangent direction. -/
 theorem argumentToTangent_tangentToArgument (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) (x : (functor p).tangentObj B N) :
-    argumentToTangent p B N (tangentToArgument p B N x) = x := sorry
+    argumentToTangent p B N (tangentToArgument p B N x) = x := by
+  simp [argumentToTangent, tangentToArgument]
 
 /-- The two canonical carrier identifications are inverse in the argument direction. -/
 theorem tangentToArgument_argumentToTangent (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right)
     (x : ((functor p).tangentArgument (tangentRightExact p) B).obj N) :
-    tangentToArgument p B N (argumentToTangent p B N x) = x := sorry
+    tangentToArgument p B N (argumentToTangent p B N x) = x := by
+  simp [argumentToTangent, tangentToArgument]
 
 /-- The coordinate map is additive on the argument-induced tangent module. -/
 theorem argumentHom_add (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
@@ -296,7 +336,8 @@ noncomputable def argumentHom (B : Under (CommRingCat.of (ZMod p)))
 /-- The argument-coordinate map has the same underlying function as `tangentHom`. -/
 theorem argumentHom_apply (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (x : ((functor p).tangentArgument (tangentRightExact p) B).obj N) :
-    argumentHom p B N x = tangentHom p B N (argumentToTangent p B N x) := sorry
+    argumentHom p B N x = tangentHom p B N (argumentToTangent p B N x) := by
+  rfl
 
 /-- Pure square-zero insertion is additive for the ordinary and argument-induced actions. -/
 theorem argumentInv_add (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
@@ -324,7 +365,8 @@ noncomputable def argumentInv (B : Under (CommRingCat.of (ZMod p)))
 /-- The inverse argument-coordinate map inserts a pure square-zero tangent vector. -/
 theorem argumentInv_apply (B : Under (CommRingCat.of (ZMod p))) (N : ModuleCat B.right)
     (n : N) :
-    argumentInv p B N n = tangentToArgument p B N (tangentInvValue p B N n) := sorry
+    argumentInv p B N n = tangentToArgument p B N (tangentInvValue p B N n) := by
+  rfl
 
 /-- The argument-coordinate map followed by its inverse is the identity. -/
 theorem argumentHom_comp_argumentInv (B : Under (CommRingCat.of (ZMod p)))
@@ -334,7 +376,14 @@ theorem argumentHom_comp_argumentInv (B : Under (CommRingCat.of (ZMod p)))
 /-- The inverse argument-coordinate map followed by the coordinate map is the identity. -/
 theorem argumentInv_comp_argumentHom (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) :
-    argumentInv p B N ≫ argumentHom p B N = 𝟙 _ := sorry
+    argumentInv p B N ≫ argumentHom p B N = 𝟙 _ := by
+  ext n
+  change tangentHom p B N
+      (argumentToTangent p B N
+        (tangentToArgument p B N (tangentInvValue p B N n))) = n
+  rw [argumentToTangent_tangentToArgument p B N, tangentHom_apply,
+    tangentInvValue_ι]
+  rfl
 
 /-- The componentwise identification of the argument-induced action with the ordinary one. -/
 noncomputable def argumentIsoApp (B : Under (CommRingCat.of (ZMod p)))
@@ -348,14 +397,22 @@ noncomputable def argumentIsoApp (B : Under (CommRingCat.of (ZMod p)))
 /-- The hom of `argumentIsoApp` is the ordinary tangent-coordinate map. -/
 theorem argumentIsoApp_hom (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) :
-    (argumentIsoApp p B N).hom = argumentHom p B N := sorry
+    (argumentIsoApp p B N).hom = argumentHom p B N := by
+  rfl
 
 /-- The argument-action components commute with maps of modules. -/
 theorem argumentIso_naturality (B : Under (CommRingCat.of (ZMod p)))
     {N N' : ModuleCat B.right} (f : N ⟶ N') :
     ((functor p).tangentArgument (tangentRightExact p) B).map f ≫
         (argumentIsoApp p B N').hom =
-      (argumentIsoApp p B N).hom ≫ (𝟭 (ModuleCat B.right)).map f := sorry
+      (argumentIsoApp p B N).hom ≫ (𝟭 (ModuleCat B.right)).map f := by
+  ext x
+  change tangentHom p B N' (argumentToTangent p B N'
+      (((functor p).tangentArgument (tangentRightExact p) B).map f x)) =
+    f (tangentHom p B N (argumentToTangent p B N x))
+  unfold argumentToTangent
+  rw [ModuleValuedFunctor.tangentArgument_map_apply]
+  rfl
 
 /-- The scalar action induced by functoriality in the module argument is naturally
 isomorphic to the ordinary `B`-module structure. -/
@@ -368,13 +425,15 @@ theorem argumentIso_hom_app (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right)
     (x : ((functor p).tangentArgument (tangentRightExact p) B).obj N) :
     (argumentIso p B).hom.app N x =
-      tangentHom p B N (argumentToTangent p B N x) := sorry
+      tangentHom p B N (argumentToTangent p B N x) := by
+  rfl
 
 /-- The inverse component of `argumentIso` inserts a pure square-zero element. -/
 theorem argumentIso_inv_app (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) (n : N) :
     (argumentIso p B).inv.app N n =
-      tangentToArgument p B N (tangentInvValue p B N n) := sorry
+      tangentToArgument p B N (tangentInvValue p B N n) := by
+  rfl
 
 /-- The Frobenius-twisted and ordinary module actions need not agree for commutative
 `ZMod p`-algebras and their modules. -/
@@ -385,7 +444,22 @@ theorem actionsDiffer :
 /-- A pure square-zero element has zero `p`-th power. -/
 theorem squareZeroInr_pow (B : Under (CommRingCat.of (ZMod p)))
     (N : ModuleCat B.right) (n : N) :
-    (TrivSqZeroExt.inr n : TrivSqZeroExt B.right N) ^ p = 0 := sorry
+    (TrivSqZeroExt.inr n : TrivSqZeroExt B.right N) ^ p = 0 := by
+  have hpow : ∀ k : ℕ, 2 ≤ k →
+      (TrivSqZeroExt.inr n : TrivSqZeroExt B.right N) ^ k = 0 := by
+    intro k
+    induction k with
+    | zero =>
+        intro hk
+        omega
+    | succ k ih =>
+        intro hk
+        by_cases hk' : 2 ≤ k
+        · rw [pow_succ, ih hk', zero_mul]
+        · have hk1 : k = 1 := by omega
+          subst k
+          simp [pow_two, TrivSqZeroExt.inr_mul_inr]
+  exact hpow p (Nat.Prime.two_le (Fact.out : p.Prime))
 
 /-- The canonical tensor-to-tangent map for the argument-induced module structure is zero. -/
 theorem tensorComparison_eq_zero (B : Under (CommRingCat.of (ZMod p)))

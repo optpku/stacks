@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Arrow
@@ -37,27 +31,27 @@ namespace opFunctor
 
 /-- Reversing an arrow exchanges its source with the opposite of its target. -/
 @[simp] theorem obj_left (f : (Arrow C)ᵒᵖ) :
-    ((opFunctor C).obj f).left = op f.unop.right := sorry
+    ((opFunctor C).obj f).left = op f.unop.right := rfl
 
 /-- Reversing an arrow exchanges its target with the opposite of its source. -/
 @[simp] theorem obj_right (f : (Arrow C)ᵒᵖ) :
-    ((opFunctor C).obj f).right = op f.unop.left := sorry
+    ((opFunctor C).obj f).right = op f.unop.left := rfl
 
 /-- The underlying morphism of the reversed arrow is the opposite morphism. -/
 @[simp] theorem obj_hom (f : (Arrow C)ᵒᵖ) :
-    ((opFunctor C).obj f).hom = f.unop.hom.op := sorry
+    ((opFunctor C).obj f).hom = f.unop.hom.op := rfl
 
 /-- On an explicitly presented arrow, `opFunctor` is the arrow built from the opposite map. -/
 @[simp] theorem obj_mk {X Y : C} (f : X ⟶ Y) :
-    (opFunctor C).obj (op (Arrow.mk f)) = Arrow.mk f.op := sorry
+    (opFunctor C).obj (op (Arrow.mk f)) = Arrow.mk f.op := rfl
 
 /-- On squares, the left component is the opposite of the original right component. -/
 @[simp] theorem map_left {f g : (Arrow C)ᵒᵖ} (α : f ⟶ g) :
-    ((opFunctor C).map α).left = α.unop.right.op := sorry
+    ((opFunctor C).map α).left = α.unop.right.op := rfl
 
 /-- On squares, the right component is the opposite of the original left component. -/
 @[simp] theorem map_right {f g : (Arrow C)ᵒᵖ} (α : f ⟶ g) :
-    ((opFunctor C).map α).right = α.unop.left.op := sorry
+    ((opFunctor C).map α).right = α.unop.left.op := rfl
 
 end opFunctor
 
@@ -71,28 +65,28 @@ namespace unopFunctor
 
 /-- Unopposing a reversed arrow recovers the original target as its source. -/
 @[simp] theorem obj_left (f : Arrow Cᵒᵖ) :
-    ((unopFunctor C).obj f).unop.left = f.right.unop := sorry
+    ((unopFunctor C).obj f).unop.left = f.right.unop := rfl
 
 /-- Unopposing a reversed arrow recovers the original source as its target. -/
 @[simp] theorem obj_right (f : Arrow Cᵒᵖ) :
-    ((unopFunctor C).obj f).unop.right = f.left.unop := sorry
+    ((unopFunctor C).obj f).unop.right = f.left.unop := rfl
 
 /-- The underlying map of an unopposed arrow is the unopposite morphism. -/
 @[simp] theorem obj_hom (f : Arrow Cᵒᵖ) :
-    ((unopFunctor C).obj f).unop.hom = f.hom.unop := sorry
+    ((unopFunctor C).obj f).unop.hom = f.hom.unop := rfl
 
 /-- On an explicitly presented opposite arrow, `unopFunctor` is the arrow built from the
 unopposite map. -/
 @[simp] theorem obj_mk {X Y : Cᵒᵖ} (f : X ⟶ Y) :
-    ((unopFunctor C).obj (Arrow.mk f)).unop = Arrow.mk f.unop := sorry
+    ((unopFunctor C).obj (Arrow.mk f)).unop = Arrow.mk f.unop := rfl
 
 /-- On squares, unopposing exchanges the right component with the underlying left component. -/
 @[simp] theorem map_left {f g : Arrow Cᵒᵖ} (α : f ⟶ g) :
-    ((unopFunctor C).map α).unop.left = α.right.unop := sorry
+    ((unopFunctor C).map α).unop.left = α.right.unop := rfl
 
 /-- On squares, unopposing exchanges the left component with the underlying right component. -/
 @[simp] theorem map_right {f g : Arrow Cᵒᵖ} (α : f ⟶ g) :
-    ((unopFunctor C).map α).unop.right = α.left.unop := sorry
+    ((unopFunctor C).map α).unop.right = α.left.unop := rfl
 
 end unopFunctor
 
@@ -104,24 +98,26 @@ def opEquivalence : (Arrow C)ᵒᵖ ≌ Arrow Cᵒᵖ :=
 namespace opEquivalence
 
 /-- The forward functor of the opposite-arrow equivalence is `Arrow.opFunctor`. -/
-@[simp] theorem functor_eq : (opEquivalence C).functor = opFunctor C := sorry
+@[simp] theorem functor_eq : (opEquivalence C).functor = opFunctor C := rfl
 
 /-- The inverse functor of the opposite-arrow equivalence is `Arrow.unopFunctor`. -/
-@[simp] theorem inverse_eq : (opEquivalence C).inverse = unopFunctor C := sorry
+@[simp] theorem inverse_eq : (opEquivalence C).inverse = unopFunctor C := rfl
 
 end opEquivalence
 
 namespace opFunctor
 
 /-- Reversing commutative squares is an equivalence of arrow categories. -/
-instance isEquivalence : (opFunctor C).IsEquivalence := sorry
+instance isEquivalence : (opFunctor C).IsEquivalence :=
+  (opEquivalence C).isEquivalence_functor
 
 end opFunctor
 
 namespace unopFunctor
 
 /-- Unopposing commutative squares is an equivalence of arrow categories. -/
-instance isEquivalence : (unopFunctor C).IsEquivalence := sorry
+instance isEquivalence : (unopFunctor C).IsEquivalence :=
+  (opEquivalence C).isEquivalence_inverse
 
 end unopFunctor
 

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GeometricDiagonal
 public import ReasLib.AlgebraicGeometry.Scheme.FieldExtension.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
 import Mathlib.FieldTheory.Galois.Basic
@@ -58,11 +53,31 @@ theorem integral_one_eq_finrank_of_galois
     {pointCycle : CHgrade point 0} {H Picard : V → Type x}
     [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
     (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (C : @SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+      T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+    (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+    (hCartier : T.HasGeometricCartierFirstChern c1)
+    (hA1 : T.HasGeometricClopenInjectivity)
+    (hA4 : T.HasGeometricCartierVanishing c1)
+    (hA7 : T.HasGeometricBlowupInjectivity)
+    (hC : @SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+    (hCgrade : @SchemeChowComparison.RespectsGradedPushforward k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
+    (hCdiagonal : T.HasGeometricDiagonal C)
+    (hpointUnit : T.cycleClass point (1 : CH point) = 1)
     {X : V} (eX : T.scheme.obj X ≅ Over.mk (FieldExtension.specMap k k')) :
     T.integral (T.fieldSpectrum_isNonemptyEquidimensional eX) 1 =
       (Module.finrank k k' : F) := by
-  have hdiagonal : T.HasDiagonalClassRelation := inferInstance
+  letI : T.HasDiagonalClassRelation :=
+    T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+      hC hCgrade hCdiagonal hpointUnit
   sorry
 
 end WeilCohomology.SchemePreWeilTheory

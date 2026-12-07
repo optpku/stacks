@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -318,7 +312,12 @@ noncomputable def awaySection {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
 
 /-- The standard-open fraction section associated to zero is zero. -/
 theorem awaySection_zero {d : ℕ} (f : 𝒜 d) (hd : 0 < d) :
-    awaySection 𝒜 ℳ f hd 0 = 0 := sorry
+    awaySection 𝒜 ℳ f hd 0 = 0 := by
+  apply Subtype.ext
+  funext x
+  apply Subtype.ext
+  exact (LocalizedModule.liftOfLE (Submonoid.powers (f : A))
+    x.1.asHomogeneousIdeal.toIdeal.primeCompl (Submonoid.powers_le.mpr x.2)).map_zero
 
 /-- The standard-open fraction-section construction preserves addition. -/
 theorem awaySection_add {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
@@ -336,13 +335,65 @@ theorem awaySection_add {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
   exact (LocalizedModule.liftOfLE (Submonoid.powers (f : A))
     z.1.asHomogeneousIdeal.toIdeal.primeCompl (Submonoid.powers_le.mpr z.2)).map_add x.1 y.1
 
+omit [Algebra R A] in
+/-- Enlarging denominators preserves the homogeneous scalar action. This is
+computed on ordinary localization representatives, without a section comparison inverse. -/
+theorem awayToPoint_smul {d : ℕ} (f : 𝒜 d) (x : AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A))
+    (r : HomogeneousLocalization.Away 𝒜 (f : A)) (z : away 𝒜 ℳ f) :
+    awayToPoint 𝒜 ℳ f x (r • z) =
+      HomogeneousLocalization.mapId 𝒜 (Q := x.1.asHomogeneousIdeal.toIdeal.primeCompl)
+        (Submonoid.powers_le.mpr x.2) r •
+        awayToPoint 𝒜 ℳ f x z := by
+  apply Subtype.ext
+  obtain ⟨r, rfl⟩ := HomogeneousLocalization.mk_surjective r
+  let P := x.1.asHomogeneousIdeal.toIdeal.primeCompl
+  let hP : Submonoid.powers (f : A) ≤ P := Submonoid.powers_le.mpr x.2
+  change LocalizedModule.liftOfLE (Submonoid.powers (f : A)) P hP
+    ((HomogeneousLocalization.mk r).val • z.val) =
+      (HomogeneousLocalization.mapId 𝒜 hP (HomogeneousLocalization.mk r)).val •
+        LocalizedModule.liftOfLE (Submonoid.powers (f : A)) P hP z.val
+  have lift_mk (m : M) (s : Submonoid.powers (f : A)) :
+      LocalizedModule.liftOfLE (Submonoid.powers (f : A)) P hP
+        (LocalizedModule.mk m s) = LocalizedModule.mk m ⟨(s : A), hP s.property⟩ := by
+    simpa only [← IsLocalizedModule.mk_eq_mk'] using
+      IsLocalizedModule.liftOfLE_mk' (Submonoid.powers (f : A)) P hP
+        (LocalizedModule.mkLinearMap (Submonoid.powers (f : A)) M)
+        (LocalizedModule.mkLinearMap P M) m s
+  rw [HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk,
+    HomogeneousLocalization.val_mk]
+  induction z.val using LocalizedModule.induction_on with
+  | h m s =>
+    rw [LocalizedModule.mk_smul_mk, lift_mk, lift_mk, LocalizedModule.mk_smul_mk]
+    rfl
+
 /-- The standard-open fraction-section construction is linear over the canonical chart
 identification. -/
 theorem awaySection_smul {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (r : HomogeneousLocalization.Away 𝒜 (f : A)) (x : away 𝒜 ℳ f) :
     awaySection 𝒜 ℳ f hd (r • x) =
       (AlgebraicGeometry.Proj.basicOpenIsoAway 𝒜 (f : A) f.2 hd).hom r •
-        awaySection 𝒜 ℳ f hd x := sorry
+        awaySection 𝒜 ℳ f hd x := by
+  apply Subtype.ext
+  funext y
+  have hr := congrArg (fun g => g.hom r)
+    (ProjectiveSpectrum.Proj.awayToSection_germ 𝒜 (f : A) y.1 y.2)
+  change ((AlgebraicGeometry.Proj 𝒜).presheaf.germ _ y.1 y.2).hom
+      ((AlgebraicGeometry.Proj.awayToSection 𝒜 (f : A)).hom r) =
+    (AlgebraicGeometry.Proj.stalkIso 𝒜 y.1).inv.hom
+      (HomogeneousLocalization.mapId 𝒜 (Submonoid.powers_le.mpr y.2) r) at hr
+  have hr' := congrArg (fun t => (AlgebraicGeometry.Proj.stalkIso 𝒜 y.1).hom t) hr
+  change (AlgebraicGeometry.Proj.stalkIso 𝒜 y.1).hom.hom
+      (((AlgebraicGeometry.Proj 𝒜).presheaf.germ _ y.1 y.2).hom
+        ((AlgebraicGeometry.Proj.awayToSection 𝒜 (f : A)).hom r)) = _ at hr'
+  simp only [Iso.inv_hom_id_apply] at hr'
+  change awayToPoint 𝒜 ℳ f y (r • x) =
+    (AlgebraicGeometry.Proj.stalkIso 𝒜 y.1).hom.hom
+      (((AlgebraicGeometry.Proj 𝒜).presheaf.germ _ y.1 y.2).hom
+        ((AlgebraicGeometry.Proj.basicOpenIsoAway 𝒜 (f : A) f.2 hd).hom r)) •
+      awayToPoint 𝒜 ℳ f y x
+  rw [AlgebraicGeometry.Proj.basicOpenIsoAway_hom]
+  rw [hr']
+  exact awayToPoint_smul 𝒜 ℳ f y r x
 
 /-- The canonical linear map from degree-zero homogeneous fractions to sections on a positive
 standard open. -/
@@ -357,7 +408,8 @@ noncomputable def awaySectionLinearMap {d : ℕ} (f : 𝒜 d) (hd : 0 < d) :
 
 /-- On every positive-degree standard open, the canonical fraction-to-section linear map is
 bijective. -/
-theorem awaySectionLinearMap_bijective {d : ℕ} (f : 𝒜 d) (hd : 0 < d) :
+theorem awaySectionLinearMap_bijective {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
+    (hℳ : iSupIndep ℳ) :
     Function.Bijective (awaySectionLinearMap 𝒜 ℳ f hd) := sorry
 
 /-- Restriction of a standard-open fraction section agrees with the canonical map between the
@@ -369,7 +421,35 @@ theorem awaySectionLinearMap_restriction
     restrict 𝒜 ℳ hgf (awaySection 𝒜 ℳ f hd z) =
       awaySection 𝒜 ℳ g he
         (homogeneousLocalizationAwayToAwayDegreeZeroModuleMap 𝒜
-          (nonnegativeGrading ℳ) f.2 hd g.2 he hgf z) := sorry
+          (nonnegativeGrading ℳ) f.2 hd g.2 he hgf z) := by
+  apply Subtype.ext
+  funext x
+  apply Subtype.ext
+  let P := x.1.asHomogeneousIdeal.toIdeal.primeCompl
+  let hfP : Submonoid.powers (f : A) ≤ P := Submonoid.powers_le.mpr (hgf x.2)
+  let hgP : Submonoid.powers (g : A) ≤ P := Submonoid.powers_le.mpr x.2
+  let F := LocalizedModule.liftOfLE (M := M) (Submonoid.powers (f : A)) P hfP
+  let G := (LocalizedModule.liftOfLE (M := M) (Submonoid.powers (g : A)) P hgP).comp
+    (LocalizedModule.Away.mapOfIsUnit (M := M) (f : A) (g : A)
+      (isUnit_localizationAway_of_basicOpen_le 𝒜 f.2 hd g.2 he hgf))
+  have hGF : G = F := by
+    apply IsLocalizedModule.ext (Submonoid.powers (f : A))
+      (LocalizedModule.mkLinearMap (Submonoid.powers (f : A)) M)
+      (fun s ↦ IsLocalizedModule.map_units (LocalizedModule.mkLinearMap P M)
+        ⟨s.val, hfP s.property⟩)
+    ext m
+    change LocalizedModule.liftOfLE (Submonoid.powers (g : A)) P hgP
+      (localizationAwayToAwayModuleMap 𝒜 f.2 hd g.2 he hgf
+        (LocalizedModule.mkLinearMap (Submonoid.powers (f : A)) M m)) =
+      LocalizedModule.liftOfLE (Submonoid.powers (f : A)) P hfP
+        (LocalizedModule.mkLinearMap (Submonoid.powers (f : A)) M m)
+    rw [localizationAwayToAwayModuleMap_mkLinearMap]
+    simp only [LocalizedModule.liftOfLE, IsLocalizedModule.liftOfLE_apply]
+  change F z.val = LocalizedModule.liftOfLE (Submonoid.powers (g : A)) P hgP
+    (homogeneousLocalizationAwayToAwayDegreeZeroModuleMap 𝒜
+      (nonnegativeGrading ℳ) f.2 hd g.2 he hgf z).val
+  rw [homogeneousLocalizationAwayToAwayDegreeZeroModuleMap_val]
+  exact (congrArg (fun H ↦ H z.val) hGF).symm
 
 /-- The canonical ring map from the degree-zero ring to global functions on the projective
 spectrum. -/

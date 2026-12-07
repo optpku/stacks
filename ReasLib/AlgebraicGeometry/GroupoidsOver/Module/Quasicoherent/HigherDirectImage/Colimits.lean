@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.HigherDirectImage
@@ -32,6 +26,7 @@ ambient universe. -/
 instance preservesCoproducts {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     (i : ℕ) (I : Type u) :
     PreservesColimitsOfShape (Discrete I) (qCohHigherDirectImageFunctor f i) := sorry
 
@@ -41,6 +36,7 @@ with `[Category.{u} J]`. -/
 instance preservesFilteredColimits {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     (i : ℕ) :
     PreservesFilteredColimitsOfSize.{u, u} (qCohHigherDirectImageFunctor f i) := sorry
 

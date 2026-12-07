@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -14,6 +8,7 @@ public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.CategoryTheory.Sites.Whiskering
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain.ExactFirst
+public import ReasLib.Algebra.Homology.CochainComplex.KInjective.Adjunction
 public import ReasLib.CategoryTheory.Sites.Derived.Sections
 public import ReasLib.AlgebraicGeometry.Scheme.Etale.StalkGaloisModule
 public import ReasLib.AlgebraicGeometry.Scheme.Etale.GaloisInvariants
@@ -95,6 +90,14 @@ private theorem etaleAbelianSectionsToGaloisInvariants_bijective
     [HasSheafify (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}] :
     Function.Bijective (etaleAbelianSectionsToGaloisInvariants K s F).hom := sorry
 
+/-- The fixed germ morphism is an isomorphism in `AddCommGrpCat`; this is the
+categorical form of the preceding named bijectivity theorem. -/
+private theorem etaleAbelianSectionsToGaloisInvariants_isIso
+    [HasSheafify (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}] :
+    IsIso (etaleAbelianSectionsToGaloisInvariants K s F) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).2
+  exact etaleAbelianSectionsToGaloisInvariants_bijective K s F
+
 /-- Global abelian sections are additively isomorphic to the invariant stalk elements. -/
 private def etaleAbelianSectionsIsoGaloisInvariants
     [HasSheafify (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}] :
@@ -102,8 +105,8 @@ private def etaleAbelianSectionsIsoGaloisInvariants
         (globalEtale (Spec (.of K)))).obj F ≅
       (DiscreteModuleCat.invariantsFunctor s.absoluteGaloisGroup).obj
         ((stalkGaloisModule K s).obj F) :=
-  (AddEquiv.ofBijective (etaleAbelianSectionsToGaloisInvariants K s F).hom
-    (etaleAbelianSectionsToGaloisInvariants_bijective K s F)).toAddCommGrpIso
+  letI := etaleAbelianSectionsToGaloisInvariants_isIso K s F
+  asIso (etaleAbelianSectionsToGaloisInvariants K s F)
 
 /-- Restriction of abelian sections to invariant stalk elements commutes with sheaf morphisms. -/
 private theorem etaleAbelianSectionsToGaloisInvariants_natural
@@ -189,6 +192,31 @@ private def etaleDerivedSectionsIsoComposite
       ((DerivedCategory.singleFunctor
           (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) 0).obj F)
 
+/-- The stalk equivalence sends K-injective complexes to K-injective complexes. The
+inverse equivalence is used only in this property proof; the derived comparison below is
+constructed from the specified cochain units. -/
+private theorem stalkGaloisModule_preservesKInjectives
+    [HasSheafify (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}]
+    (I : CochainComplex (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) ℤ)
+    [I.IsKInjective] :
+    CochainComplex.IsKInjective
+      (((stalkGaloisModule K s).mapHomologicalComplex (ComplexShape.up ℤ)).obj I) := by
+  let e := (stalkGaloisModule K s).asEquivalence
+  letI : e.symm.inverse.Additive := inferInstanceAs (stalkGaloisModule K s).Additive
+  apply CochainComplex.IsKInjective.mapHomologicalComplex_of_exactLeftAdjoint I
+    e.symm.toAdjunction
+  exact ⟨show PreservesFiniteLimits e.symm.functor from inferInstance,
+    show PreservesFiniteColimits e.symm.functor from inferInstance⟩
+
+/-- The intermediate Galois-module category has the Grothendieck structure transported
+from abelian étale sheaves. This is a property proof, not a new derived-category model. -/
+private theorem galoisModulesGrothendieck
+    [HasSheafify (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}]
+    [IsGrothendieckAbelian.{u + 1, u + 1, u + 1}
+      (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u})] :
+    IsGrothendieckAbelian.{u + 1} (DiscreteModuleCat ℤ s.absoluteGaloisGroup) :=
+  IsGrothendieckAbelian.of_equivalence (stalkGaloisModule K s).asEquivalence
+
 /-- Total right derivation of invariants after stalk extraction agrees with derived
 invariants of the stalk concentrated in degree zero. -/
 private def etaleDerivedCompositeIsoDerivedInvariants
@@ -218,9 +246,13 @@ private def etaleDerivedCompositeIsoDerivedInvariants
       ((DerivedCategory.singleFunctor
           (DiscreteModuleCat ℤ s.absoluteGaloisGroup) 0).obj
         ((stalkGaloisModule K s).obj F)) :=
-  (Cochain.ExactFirst.iso
+  letI := galoisModulesGrothendieck K s
+  (Cochain.ExactFirst.isoOfPreservesKInjectives
       (dsimp% [ExactFunctor.of] (ExactFunctor.of (stalkGaloisModule K s)))
-      (DiscreteModuleCat.invariantsFunctor s.absoluteGaloisGroup)).symm.app
+      (DiscreteModuleCat.invariantsFunctor s.absoluteGaloisGroup)
+      (fun I hI => by
+        letI := hI
+        exact stalkGaloisModule_preservesKInjectives K s I)).symm.app
     ((DerivedCategory.singleFunctor
         (Sheaf (Spec (.of K)).smallEtaleTopology AddCommGrpCat.{u}) 0).obj F) ≪≫
     (DiscreteModuleCat.derivedInvariants s.absoluteGaloisGroup).mapIso

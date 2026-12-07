@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRing.Sheaf.Pullback
@@ -62,7 +56,14 @@ private theorem antidiagonalSection_condition (U : Cᵒᵖ) (m : F.val.obj U) :
     (TrivSqZeroExt.fst B H).hom.app U (inr B H (c.val.app U m)) =
       S.proj.hom.app U (- KernelIdeal.ιApp S.proj U
         ((S.proj_squareZero.targetModuleForgetIso S.proj_quotient_isIso).hom.hom.app U
-          (S.kernelIso.inv.val.app U m))) := sorry
+          (S.kernelIso.inv.val.app U m))) := by
+  change 0 = S.proj.hom.app U (- _)
+  rw [map_neg]
+  rw [show S.proj.hom.app U
+      (KernelIdeal.ιApp S.proj U
+        ((S.proj_squareZero.targetModuleForgetIso S.proj_quotient_isIso).hom.hom.app U
+          (S.kernelIso.inv.val.app U m))) = 0 from
+    KernelIdeal.ιApp_mem_sectionIdeal S.proj U _, neg_zero]
 
 /-- The pair consisting of a coefficient image and the negative original kernel section. -/
 private def antidiagonalSection (U : Cᵒᵖ) (m : F.val.obj U) :
@@ -99,7 +100,17 @@ private def antidiagonal : Subobject (unitModule J (product c S)) :=
 
 /-- The antidiagonal ideal is killed by the common quotient projection. -/
 private theorem antidiagonal_le_ker :
-    antidiagonal c S ≤ KernelIdeal.subobject (projection c S) := sorry
+    antidiagonal c S ≤ KernelIdeal.subobject (projection c S) := by
+  have hz : antidiagonalHom c S ≫ KernelIdeal.map (projection c S) = 0 := by
+    apply SheafOfModules.hom_ext
+    ext U m
+    change (TrivSqZeroExt.fst B H).hom.app U
+      ((fst c S).hom.app U (antidiagonalSection c S U m)) = 0
+    exact congrArg
+      ((TrivSqZeroExt.fst B H).hom.app U)
+      (pullbackSectionMk_fst (TrivSqZeroExt.fst B H) S.proj U _ _ _)
+  exact imageSubobject_le (antidiagonalHom c S)
+    (factorThruKernelSubobject _ _ hz) (by simp)
 
 /-- The coefficient pushout ring is the quotient by the antidiagonal ideal. -/
 def middle : Sheaf J CommRingCat.{u} :=
@@ -116,7 +127,18 @@ private theorem fromBase_condition (c : F ⟶ H)
     (f ≫ inl B H) ≫ TrivSqZeroExt.fst B H = S.structureMap ≫ S.proj ∧
     (S.proj ≫ inl B H) ≫ TrivSqZeroExt.fst B H = (𝟙 S.middle) ≫ S.proj ∧
     (∀ U (n : H.val.obj U),
-      (TrivSqZeroExt.fst B H).hom.app U (inr B H n) = S.proj.hom.app U 0) := sorry
+      (TrivSqZeroExt.fst B H).hom.app U (inr B H n) = S.proj.hom.app U 0) := by
+  constructor
+  · exact (Category.assoc _ _ _).trans
+      ((congrArg (fun h ↦ f ≫ h) (TrivSqZeroExt.fst_comp_inl B H)).trans
+        ((Category.comp_id _).trans S.commutes.symm))
+  constructor
+  · exact (Category.assoc _ _ _).trans
+      ((congrArg (fun h ↦ S.proj ≫ h) (TrivSqZeroExt.fst_comp_inl B H)).trans
+        ((Category.comp_id _).trans (Category.id_comp _).symm))
+  · intro U n
+    change 0 = S.proj.hom.app U 0
+    exact (map_zero _).symm
 
 /-- The base-algebra map into the coefficient pushout. -/
 def fromBase : A ⟶ middle c S :=
@@ -128,6 +150,16 @@ def fromMiddle : S.middle ⟶ middle c S :=
   Limits.pullback.lift (S.proj ≫ inl B H) (𝟙 S.middle)
     (fromBase_condition c S).2.1 ≫ IdealSheaf.Quotient.projection (antidiagonal c S)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The original extension map commutes with the quotient projection. -/
+private theorem fromMiddle_toTarget : fromMiddle c S ≫ toTarget c S = S.proj := by
+  dsimp only [fromMiddle, toTarget]
+  rw [Category.assoc, IdealSheaf.Quotient.projection_comp_lift]
+  change Limits.pullback.lift (S.proj ≫ inl B H) (𝟙 S.middle) _ ≫
+    (Limits.pullback.fst (TrivSqZeroExt.fst B H) S.proj ≫ TrivSqZeroExt.fst B H) = _
+  rw [← Category.assoc, Limits.pullback.lift_fst, Category.assoc,
+    TrivSqZeroExt.fst_comp_inl, Category.comp_id]
+
 /-- A coefficient section determines the quotient class of its split inclusion. -/
 private def inrSection (U : Cᵒᵖ) (n : H.val.obj U) : (middle c S).obj.obj U :=
   (IdealSheaf.Quotient.projection (antidiagonal c S)).hom.app U
@@ -135,7 +167,10 @@ private def inrSection (U : Cᵒᵖ) (n : H.val.obj U) : (middle c S).obj.obj U 
       ((fromBase_condition c S).2.2 U n))
 
 /-- The coefficient-pushout projection is locally surjective. -/
-private theorem proj_isLocallySurjective : Sheaf.IsLocallySurjective (toTarget c S) := sorry
+private theorem proj_isLocallySurjective : Sheaf.IsLocallySurjective (toTarget c S) := by
+  letI := S.proj_locallySurjective
+  exact Presheaf.isLocallySurjective_of_isLocallySurjective_fac J
+    (congrArg (fun k : S.middle ⟶ B ↦ k.hom) (fromMiddle_toTarget c S))
 
 /-- The coefficient-pushout projection has square-zero kernel. -/
 private theorem proj_isSquareZero : KernelIdeal.IsSquareZero (toTarget c S) := sorry
@@ -147,7 +182,18 @@ private def quotientIsIso : IsIso (KernelIdeal.quotientComparison (toTarget c S)
 
 /-- The split coefficient inclusion is annihilated by the pushout projection. -/
 private theorem inrSection_mem_kernel (U : Cᵒᵖ) (n : H.val.obj U) :
-    inrSection c S U n ∈ KernelIdeal.sectionIdeal (toTarget c S) U := sorry
+    inrSection c S U n ∈ KernelIdeal.sectionIdeal (toTarget c S) U := by
+  change (IdealSheaf.Quotient.projection (antidiagonal c S) ≫
+    IdealSheaf.Quotient.lift (antidiagonal c S)
+      (projection c S) (antidiagonal_le_ker c S)).hom.app U _ = 0
+  rw [IdealSheaf.Quotient.projection_comp_lift
+    (antidiagonal c S) (projection c S) (antidiagonal_le_ker c S)]
+  change (TrivSqZeroExt.fst B H).hom.app U
+    ((fst c S).hom.app U
+      (pullbackSectionMk _ _ U _ _ _)) = 0
+  exact congrArg
+    ((TrivSqZeroExt.fst B H).hom.app U)
+    (pullbackSectionMk_fst _ _ _ _ _ _)
 
 /-- The coefficient inclusion into the descended kernel, on local sections. -/
 private def kernelInclusionApp (U : Cᵒᵖ) (n : H.val.obj U) :
@@ -185,15 +231,43 @@ def kernelIso : (proj_isSquareZero c S).targetModule (quotientIsIso c S) ≅ H :
 
 /-- The inverse kernel identification includes a coefficient by its split quotient class. -/
 private theorem kernelIso_inv_apply (U : Cᵒᵖ) (n : H.val.obj U) :
-    (kernelIso c S).inv.val.app U n = kernelInclusionApp c S U n := sorry
+    (kernelIso c S).inv.val.app U n = kernelInclusionApp c S U n := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pushout structure maps commute and induce the zero map from the base kernel. -/
 private theorem pushoutAlong_laws :
     (fromBase c S ≫ toTarget c S = 𝟙 A ≫ f) ∧
     (∀ h : fromBase c S ≫ toTarget c S = 𝟙 A ≫ f,
       kernelMapOf (𝟙 A) (isSquareZero_id A) f (toTarget c S)
           (proj_isSquareZero c S) (quotientIsIso c S) (fromBase c S) h ≫
-        (restrictionAlong f).map (kernelIso c S).hom = zeroKernelMap f H) := sorry
+        (restrictionAlong f).map (kernelIso c S).hom = zeroKernelMap f H) := by
+  constructor
+  · simp only [fromBase, toTarget, Category.assoc,
+      IdealSheaf.Quotient.projection_comp_lift]
+    change Limits.pullback.lift _ _ _ ≫
+      (Limits.pullback.fst _ _ ≫ TrivSqZeroExt.fst B H) = _
+    rw [← Category.assoc, Limits.pullback.lift_fst, Category.assoc,
+      TrivSqZeroExt.fst_comp_inl, Category.comp_id, Category.id_comp]
+  · intro h
+    apply SheafOfModules.hom_ext
+    ext U x
+    let e := (isSquareZero_id A).targetModuleForgetIso
+      (KernelIdeal.quotientComparison_isIso (𝟙 A))
+    have hk := KernelIdeal.ιApp_mem_sectionIdeal (𝟙 A) U (e.hom.hom.app U x)
+    change KernelIdeal.ιApp (𝟙 A) U (e.hom.hom.app U x) = 0 at hk
+    have he : e.hom.hom.app U x = 0 :=
+      KernelIdeal.ιApp_injective (𝟙 A) U
+        (hk.trans (((KernelIdeal.ι (𝟙 A)).val.app U).hom.map_zero).symm)
+    have hx := congrArg (e.inv.hom.app U) he
+    have hi := congrArg (fun f ↦ f.hom.app U x) e.hom_inv_id
+    change e.inv.hom.app U (e.hom.hom.app U x) = x at hi
+    rw [hi, map_zero] at hx
+    change ((kernelMapOf (𝟙 A) (isSquareZero_id A) f (toTarget c S)
+        (proj_isSquareZero c S) (quotientIsIso c S) (fromBase c S) h ≫
+        (restrictionAlong f).map (kernelIso c S).hom).val.app U).hom x = 0
+    rw [hx]
+    exact map_zero _
 
 end Pushout
 
@@ -210,14 +284,14 @@ def pushoutAlong : Solution (𝟙 A) (isSquareZero_id A) f H (zeroKernelMap f H)
   induces_c := (Pushout.pushoutAlong_laws c S).2 _
 
 /-- The middle ring of coefficient pushout is the antidiagonal quotient. -/
-theorem pushoutAlong_middle : (pushoutAlong c S).middle = Pushout.middle c S := sorry
+theorem pushoutAlong_middle : (pushoutAlong c S).middle = Pushout.middle c S := rfl
 
 /-- The projection of coefficient pushout is the quotient-induced projection. -/
-theorem pushoutAlong_proj : (pushoutAlong c S).proj = Pushout.toTarget c S := sorry
+theorem pushoutAlong_proj : (pushoutAlong c S).proj = Pushout.toTarget c S := rfl
 
 /-- The algebra structure of coefficient pushout is the quotient-induced base map. -/
 theorem pushoutAlong_structureMap :
-    (pushoutAlong c S).structureMap = Pushout.fromBase c S := sorry
+    (pushoutAlong c S).structureMap = Pushout.fromBase c S := rfl
 
 /-- Coefficient pushout preserves the quotient and base maps and induces the prescribed
 map on identified coefficient kernels. -/

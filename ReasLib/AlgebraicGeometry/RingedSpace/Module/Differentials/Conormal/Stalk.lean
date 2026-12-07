@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Differentials.Conormal
@@ -124,7 +118,9 @@ omit [(Opens.grothendieckTopology X).HasSheafCompose
 identity. -/
 @[simp]
 theorem algebraicComparison_hom_inv_id (α : O₂ ⟶ O₃) (x : X) :
-    algebraicComparison α x ≫ algebraicComparisonInv α x = 𝟙 _ := sorry
+    algebraicComparison α x ≫ algebraicComparisonInv α x = 𝟙 _ := by
+  exact ((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (PresheafOfModules.KernelCotangent.Stalk.comparisonIso α.hom x)).hom_inv_id
 
 omit [(Opens.grothendieckTopology X).HasSheafCompose
     (forget₂ CommRingCat RingCat.{u})]
@@ -134,7 +130,9 @@ omit [(Opens.grothendieckTopology X).HasSheafCompose
 identity. -/
 @[simp]
 theorem algebraicComparison_inv_hom_id (α : O₂ ⟶ O₃) (x : X) :
-    algebraicComparisonInv α x ≫ algebraicComparison α x = 𝟙 _ := sorry
+    algebraicComparisonInv α x ≫ algebraicComparison α x = 𝟙 _ := by
+  exact ((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (PresheafOfModules.KernelCotangent.Stalk.comparisonIso α.hom x)).inv_hom_id
 
 omit [(Opens.grothendieckTopology X).HasSheafCompose
     (forget₂ CommRingCat RingCat.{u})]
@@ -168,7 +166,7 @@ omit [(Opens.grothendieckTopology X).HasSheafCompose
 /-- The forward map of `algebraicComparisonIso` is the canonical algebraic comparison. -/
 @[stacks 0D09 "scalar-extended algebraic conormal stalk isomorphism hom", simp]
 theorem algebraicComparisonIso_hom (α : O₂ ⟶ O₃) (x : X) :
-    (algebraicComparisonIso α x).hom = algebraicComparison α x := sorry
+    (algebraicComparisonIso α x).hom = algebraicComparison α x := rfl
 
 omit [(Opens.grothendieckTopology X).HasSheafCompose
     (forget₂ CommRingCat RingCat.{u})]
@@ -178,19 +176,27 @@ omit [(Opens.grothendieckTopology X).HasSheafCompose
 scalar extension of the presheaf-level inverse. -/
 @[stacks 0D09 "scalar-extended algebraic conormal stalk isomorphism inverse", simp]
 theorem algebraicComparisonIso_inv (α : O₂ ⟶ O₃) (x : X) :
-    (algebraicComparisonIso α x).inv = algebraicComparisonInv α x := sorry
+    (algebraicComparisonIso α x).inv = algebraicComparisonInv α x := rfl
 
 /-- The conormal presheaf-to-sheaf comparison followed by its explicit inverse is the
 identity. -/
 @[simp]
 theorem sheafComparison_hom_inv_id (α : O₂ ⟶ O₃) (x : X) :
-    sheafComparison α x ≫ sheafComparisonInv α x = 𝟙 _ := sorry
+    sheafComparison α x ≫ sheafComparisonInv α x = 𝟙 _ := by
+  exact (((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (TopCat.Sheaf.moduleSheafificationStalkIso O₂ (conormalPresheaf α) x)) ≪≫
+    TopCat.Sheaf.ChangeOfRings.Stalk.comparisonIso α x
+      (conormalSourceOverSource α)).hom_inv_id
 
 /-- The explicit conormal sheaf inverse followed by the presheaf-to-sheaf comparison is the
 identity. -/
 @[simp]
 theorem sheafComparison_inv_hom_id (α : O₂ ⟶ O₃) (x : X) :
-    sheafComparisonInv α x ≫ sheafComparison α x = 𝟙 _ := sorry
+    sheafComparisonInv α x ≫ sheafComparison α x = 𝟙 _ := by
+  exact (((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (TopCat.Sheaf.moduleSheafificationStalkIso O₂ (conormalPresheaf α) x)) ≪≫
+    TopCat.Sheaf.ChangeOfRings.Stalk.comparisonIso α x
+      (conormalSourceOverSource α)).inv_hom_id
 
 /-- The comparison from the scalar-extended presheaf stalk to the conormal sheaf stalk, built
 from module sheafification and the natural change-of-rings stalk isomorphism. -/
@@ -211,13 +217,13 @@ instance sheafComparison_isIso (α : O₂ ⟶ O₃) (x : X) :
 /-- The forward map of `sheafComparisonIso` is the canonical presheaf-to-sheaf comparison. -/
 @[stacks 0D09 "conormal presheaf-to-sheaf stalk isomorphism hom", simp]
 theorem sheafComparisonIso_hom (α : O₂ ⟶ O₃) (x : X) :
-    (sheafComparisonIso α x).hom = sheafComparison α x := sorry
+    (sheafComparisonIso α x).hom = sheafComparison α x := rfl
 
 /-- The inverse map of the conormal presheaf-to-sheaf stalk isomorphism is the explicit
 change-of-rings and sheafification inverse. -/
 @[stacks 0D09 "conormal presheaf-to-sheaf stalk isomorphism inverse", simp]
 theorem sheafComparisonIso_inv (α : O₂ ⟶ O₃) (x : X) :
-    (sheafComparisonIso α x).inv = sheafComparisonInv α x := sorry
+    (sheafComparisonIso α x).inv = sheafComparisonInv α x := rfl
 
 /-- The canonical isomorphism from the stalk of the scalar-extended conormal sheaf to the
 scalar-extended kernel-cotangent module of the induced stalk-ring morphism. -/
@@ -231,14 +237,14 @@ the algebraic conormal comparison. -/
 @[stacks 0D09 "conormal sheaf stalk identification hom", simp]
 theorem sheafStalkIso_hom (α : O₂ ⟶ O₃) (x : X) :
     (sheafStalkIso α x).hom =
-      sheafComparisonInv α x ≫ algebraicComparison α x := sorry
+      sheafComparisonInv α x ≫ algebraicComparison α x := rfl
 
 /-- The inverse of `sheafStalkIso` first applies the inverse algebraic comparison and then the
 canonical comparison to the conormal sheaf stalk. -/
 @[stacks 0D09 "conormal sheaf stalk identification inverse", simp]
 theorem sheafStalkIso_inv (α : O₂ ⟶ O₃) (x : X) :
     (sheafStalkIso α x).inv =
-      algebraicComparisonInv α x ≫ sheafComparison α x := sorry
+      algebraicComparisonInv α x ≫ sheafComparison α x := rfl
 
 /-- The stalk-ring differential module for `φ`, extended along the induced morphism from the
 middle stalk ring to the target stalk ring. -/
@@ -282,14 +288,22 @@ identity. -/
 @[simp]
 theorem tensorComparison_hom_inv_id {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    tensorComparison φ α x ≫ tensorComparisonInv φ α x = 𝟙 _ := sorry
+    tensorComparison φ α x ≫ tensorComparisonInv φ α x = 𝟙 _ := by
+  exact (((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (TopCat.Sheaf.RelativeDifferentials.Stalk.iso φ x).symm) ≪≫
+    TopCat.Sheaf.ChangeOfRings.Stalk.comparisonIso α x
+      (TopCat.Sheaf.relativeDifferentials φ)).hom_inv_id
 
 /-- The explicit base-changed differentials inverse followed by the comparison is the
 identity. -/
 @[simp]
 theorem tensorComparison_inv_hom_id {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    tensorComparisonInv φ α x ≫ tensorComparison φ α x = 𝟙 _ := sorry
+    tensorComparisonInv φ α x ≫ tensorComparison φ α x = 𝟙 _ := by
+  exact (((ModuleCat.extendScalars (ringMap α x).hom).mapIso
+    (TopCat.Sheaf.RelativeDifferentials.Stalk.iso φ x).symm) ≪≫
+    TopCat.Sheaf.ChangeOfRings.Stalk.comparisonIso α x
+      (TopCat.Sheaf.relativeDifferentials φ)).inv_hom_id
 
 /-- The base-changed-differentials stalk comparison, built from the relative-differentials
 stalk isomorphism and the natural change-of-rings stalk isomorphism. -/
@@ -314,14 +328,14 @@ comparison. -/
 @[stacks 0D09 "base-changed differentials stalk comparison isomorphism hom", simp]
 theorem tensorComparisonIso_hom {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    (tensorComparisonIso φ α x).hom = tensorComparison φ α x := sorry
+    (tensorComparisonIso φ α x).hom = tensorComparison φ α x := rfl
 
 /-- The inverse map of the base-changed-differentials comparison is the explicit reverse
 composite. -/
 @[stacks 0D09 "base-changed differentials stalk comparison isomorphism inverse", simp]
 theorem tensorComparisonIso_inv {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    (tensorComparisonIso φ α x).inv = tensorComparisonInv φ α x := sorry
+    (tensorComparisonIso φ α x).inv = tensorComparisonInv φ α x := rfl
 
 /-- The canonical isomorphism from the stalk of the sheaf-level scalar-extended
 relative-differentials term to scalar extension of differentials of the stalk rings. -/
@@ -336,13 +350,13 @@ comparison. -/
 @[stacks 0D09 "base-changed differentials stalk identification hom", simp]
 theorem tensorStalkIso_hom {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    (tensorStalkIso φ α x).hom = tensorComparisonInv φ α x := sorry
+    (tensorStalkIso φ α x).hom = tensorComparisonInv φ α x := rfl
 
 /-- The inverse of `tensorStalkIso` is the canonical base-changed-differentials comparison. -/
 @[stacks 0D09 "base-changed differentials stalk identification inverse", simp]
 theorem tensorStalkIso_inv {O₁ : X.Sheaf CommRingCat.{u}}
     (φ : O₁ ⟶ O₂) (α : O₂ ⟶ O₃) (x : X) :
-    (tensorStalkIso φ α x).inv = tensorComparison φ α x := sorry
+    (tensorStalkIso φ α x).inv = tensorComparison φ α x := rfl
 
 end TopCat.Sheaf.Conormal.Stalk
 
@@ -382,7 +396,8 @@ theorem comparison_evaluation
     (x : X) :
     TopCat.Sheaf.FreeAlgebra.Stalk.comparison A E x ≫
         sheafEvaluation B E assign x =
-      algebraicEvaluation B E assign x := sorry
+      algebraicEvaluation B E assign x := by
+  exact TopCat.Sheaf.FreeAlgebra.Stalk.comparison_evaluation B E assign x
 
 /-- The kernel ideal of the free-algebra evaluation formed after taking stalks. -/
 noncomputable abbrev algebraicIdeal
@@ -435,7 +450,7 @@ theorem comparison_generator
           CommRingCat.Cotangent.ker_le_comap
             (TopCat.Sheaf.FreeAlgebra.Stalk.comparison A E x)
             (algebraicEvaluation B E assign x) (sheafEvaluation B E assign x)
-            (comparison_evaluation B E assign x) z.2⟩ := sorry
+            (comparison_evaluation B E assign x) z.2⟩ := rfl
 
 /-- The canonical forward conormal comparison is an isomorphism after restriction of scalars. -/
 @[stacks 0D09 "free-algebra conormal stalk comparison is an isomorphism", instance]
@@ -444,7 +459,9 @@ instance comparison_isIso
     (assign : E ⟶
       (CategoryTheory.sheafForget (Opens.grothendieckTopology X)).obj B.right)
     (x : X) :
-    IsIso (comparison B E assign x) := sorry
+    IsIso (comparison B E assign x) := by
+  dsimp only [comparison]
+  infer_instance
 
 end TopCat.Sheaf.FreeAlgebra.Conormal.Stalk
 

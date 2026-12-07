@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -147,10 +141,14 @@ theorem invariantSpectrumQuotientMap_left {S : Scheme.{u}} (G : GroupoidScheme S
     (invariantSpectrumQuotientMap G tSharp eU h_effective h_respects).left =
       invariantSpectrumMap G tSharp eU := sorry
 
-/-- The invariant-spectrum quotient morphism equalizes the target and source maps. -/
+/-- In a presentation compatible with both endpoint maps, the invariant-spectrum quotient
+morphism equalizes the target and source maps. -/
 theorem invariantSpectrumQuotientMap_equalizes {S : Scheme.{u}} (G : GroupoidScheme S)
     {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] (tSharp : A →+* B)
-    (eU : Spec (CommRingCat.of A) ≅ G.U.left)
+    (eU : Spec (CommRingCat.of A) ≅ G.U.left) (eR : Spec (CommRingCat.of B) ≅ G.R.left)
+    (h_source : eR.hom ≫ G.s.left =
+      Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ eU.hom)
+    (h_target : eR.hom ≫ G.t.left = Spec.map (CommRingCat.ofHom tSharp) ≫ eU.hom)
     (h_effective : EffectiveEpi (invariantSpectrumMap G tSharp eU))
     (h_respects : ∀ {T : Scheme.{u}} (f g : T ⟶ G.U.left),
       f ≫ invariantSpectrumMap G tSharp eU =
@@ -159,7 +157,16 @@ theorem invariantSpectrumQuotientMap_equalizes {S : Scheme.{u}} (G : GroupoidSch
     G.toPreRelation.t ≫
         invariantSpectrumQuotientMap G tSharp eU h_effective h_respects =
       G.toPreRelation.s ≫
-        invariantSpectrumQuotientMap G tSharp eU h_effective h_respects := sorry
+        invariantSpectrumQuotientMap G tSharp eU h_effective h_respects := by
+  have ht : G.toPreRelation.t = G.t := by
+    exact prod.lift_fst G.t G.s
+  have hs : G.toPreRelation.s = G.s := by
+    exact prod.lift_snd G.t G.s
+  rw [ht, hs]
+  apply Over.OverMorphism.ext
+  change G.t.left ≫ invariantSpectrumMap G tSharp eU =
+    G.s.left ≫ invariantSpectrumMap G tSharp eU
+  exact invariantSpectrumMap_eq G tSharp eU eR h_source h_target
 
 section KernelPair
 
@@ -186,7 +193,7 @@ abbrev invariantSpectrumQuotient :
 theorem invariantKernelPairComparison_flat :
     Flat (G.toPreRelation.kernelPairLift
       (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-      (invariantSpectrumQuotientMap_equalizes G tSharp eU
+      (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))).left := sorry
 
@@ -194,7 +201,7 @@ theorem invariantKernelPairComparison_flat :
 theorem invariantKernelPairComparison_surjective :
     Surjective (G.toPreRelation.kernelPairLift
       (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-      (invariantSpectrumQuotientMap_equalizes G tSharp eU
+      (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))).left := sorry
 
@@ -202,7 +209,7 @@ theorem invariantKernelPairComparison_surjective :
 theorem invariantKernelPairComparison_mono :
     Mono (G.toPreRelation.kernelPairLift
       (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-      (invariantSpectrumQuotientMap_equalizes G tSharp eU
+      (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))).left := sorry
 
@@ -214,7 +221,7 @@ def invariantKernelPairIso :
       (invariantSpectrumQuotient G tSharp eU eR h_source h_target) :=
   let q := invariantSpectrumQuotient G tSharp eU eR h_source h_target
   let comparison := G.toPreRelation.kernelPairLift q
-    (invariantSpectrumQuotientMap_equalizes G tSharp eU
+    (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
       (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
       (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
   let objectAffine := IsAffine.of_isIso eU.inv
@@ -246,7 +253,7 @@ theorem invariantKernelPairIso_hom :
     (invariantKernelPairIso G tSharp eU eR h_source h_target).hom =
       G.toPreRelation.kernelPairLift
         (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-        (invariantSpectrumQuotientMap_equalizes G tSharp eU
+        (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target)) := rfl
 
@@ -279,7 +286,7 @@ theorem invariantKernelPairComparison_isIso {S : Scheme.{u}} (G : GroupoidScheme
       (invariantSpectrumQuotientMap G tSharp eU
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
-      (invariantSpectrumQuotientMap_equalizes G tSharp eU
+      (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))) :=
   (invariantKernelPairIso G tSharp eU eR h_source h_target).isIso_hom
@@ -349,7 +356,7 @@ def invariantQuotientSheafIso :
   @Scheme.PreRelation.quotientSheafIsoOfCover _ _ _ (StandardTopology.fppf.overTopology S)
     (StandardTopology.overTopologySubcanonical StandardTopology.fppf S) G.toPreRelation
     (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-    (invariantSpectrumQuotientMap_equalizes G tSharp eU
+    (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
       (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
       (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
     (invariantSpectrumQuotient_generate_mem_fppf G tSharp eU eR h_source h_target)
@@ -363,7 +370,7 @@ theorem invariantQuotientSheafIso_hom :
         (StandardTopology.fppf.overTopology S)
         (StandardTopology.overTopologySubcanonical StandardTopology.fppf S)
         (invariantSpectrumQuotient G tSharp eU eR h_source h_target)
-        (invariantSpectrumQuotientMap_equalizes G tSharp eU
+        (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target)) :=
   rfl
@@ -393,7 +400,7 @@ theorem invariantQuotientComparison_fppf_isIso {S : Scheme.{u}} (G : GroupoidSch
       (invariantSpectrumQuotientMap G tSharp eU
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
-      (invariantSpectrumQuotientMap_equalizes G tSharp eU
+      (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
         (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
         (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))) :=
   (invariantQuotientSheafIso G tSharp eU eR h_source h_target).isIso_hom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
@@ -47,7 +41,11 @@ noncomputable def degreeZeroC (σ : Type u) (R : Type v) [CommRing R] (r : R) :
 graded piece. -/
 theorem degreeZero_leftInverse (σ : Type u) (R : Type v) [CommRing R] :
     Function.LeftInverse (degreeZeroC σ R)
-      (fun p : standardGrading σ R 0 ↦ MvPolynomial.constantCoeff p.1) := sorry
+      (fun p : standardGrading σ R 0 ↦ MvPolynomial.constantCoeff p.1) := by
+  intro p
+  apply Subtype.ext
+  exact (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
+    ((MvPolynomial.totalDegree_zero_iff_isHomogeneous _).mpr p.2)).symm
 
 /-- The degree-zero piece of the standard grading is canonically equivalent to the coefficient
 ring. -/

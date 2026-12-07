@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Subset
@@ -11,6 +5,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous.Restri
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
 public import ReasLib.Topology.Sheaves.Ring.Pullback
+public import ReasLib.Topology.Sheaves.Stalks.Pullback
 public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -48,6 +43,12 @@ pulling back the ambient commutative-ring sheaf. -/
 @[stacks 0G75 "ringed subspace on a closed subset"]
 noncomputable def ringedSpace (X : RingedSpace.{u}) (Z : Closeds X) : RingedSpace.{u} :=
   ((TopCat.Sheaf.pullback CommRingCat.{u} (TopCat.subsetInclusion Z)).obj X.sheaf).toRingedSpace
+
+/-- The canonical coefficient-ring identification on a closed subspace. -/
+noncomputable def stalkRingIso (X : RingedSpace.{u}) (Z : Closeds X)
+    (z : ringedSpace X Z) :
+    X.presheaf.stalk z.1 ≅ (ringedSpace X Z).presheaf.stalk z :=
+  TopCat.Sheaf.stalkPullbackIso (TopCat.subsetInclusion (Z : Set X)) X.sheaf z
 
 /-- The canonical morphism from the ringed subspace on a closed subset to its ambient ringed
 space. -/
@@ -166,6 +167,12 @@ noncomputable abbrev pushforward (X : RingedSpace.{u}) (Z : Set X) :
 noncomputable instance pushforward_additive (X : RingedSpace.{u}) (Z : Set X) :
     (pushforward X Z).Additive := inferInstance
 
+/-- A closed-subset pushforward has zero additive stalk away from the closed support. -/
+theorem pushforwardStalk_isZero_of_not_mem
+    (X : RingedSpace.{u}) (Z : Closeds X)
+    (F : Modules X (Z : Set X)) (x : X) (hx : x ∉ (Z : Set X)) :
+    IsZero (TopCat.Presheaf.stalk ((pushforward X (Z : Set X)).obj F).val.presheaf x) := sorry
+
 namespace Inclusion
 
 variable (X : RingedSpace.{u}) (Z : Closeds X)
@@ -179,7 +186,9 @@ theorem structureMap_hom :
     RingedSpace.Hom.toRingCatSheafHom (inclusionHom X Z) ≫
         (TopCat.Sheaf.pushforward RingCat.{u} (inclusion X Z)).map
           (ringCatSheafIso X Z).hom =
-      structureSheafHom X Z := sorry
+      structureSheafHom X Z := by
+  exact TopCat.Sheaf.ringSheafOfCommPullbackIso_unit
+    (TopCat.subsetInclusion (Z : Set X)) X.sheaf
 
 /-- Intrinsic pullback to a closed ringed subspace agrees with restriction to the underlying
 closed subset after the canonical change of rings. -/
@@ -203,6 +212,87 @@ noncomputable def pushforwardIso :
     (SheafOfModules.restrictPushforwardIso (ringCatSheafIso X Z).hom
       (RingedSpace.Hom.toRingCatSheafHom (inclusionHom X Z))
       (structureSheafHom X Z) (structureMap_hom X Z))).symm
+
+/-- The canonical additive comparison from a closed-subspace pushforward stalk to the original
+stalk. -/
+noncomputable def pushforwardStalkComparison
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z)) :
+    TopCat.Presheaf.stalk
+        ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F).val.presheaf
+        ((inclusionHom X Z).hom.base z) ⟶
+      TopCat.Presheaf.stalk F.val.presheaf z :=
+  TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u}
+    (inclusionHom X Z).hom.base F.val.presheaf z
+
+/-- The closed-subspace stalk comparison computes germs by restriction to the subspace. -/
+@[reassoc]
+theorem germ_pushforwardStalkComparison
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z))
+    (U : Opens X) (hz : (inclusionHom X Z).hom.base z ∈ U) :
+    TopCat.Presheaf.germ
+        ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F).val.presheaf
+        U ((inclusionHom X Z).hom.base z) hz ≫
+        pushforwardStalkComparison X Z F z =
+      TopCat.Presheaf.germ F.val.presheaf
+        ((Opens.map (inclusionHom X Z).hom.base).obj U) z hz := by
+  exact TopCat.Presheaf.stalkPushforward_germ AddCommGrpCat.{u}
+    (inclusionHom X Z).hom.base F.val.presheaf U z hz
+
+/-- The additive stalk comparison is invertible because the inclusion is inducing. -/
+theorem pushforwardStalkComparison_isIso
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z)) :
+    IsIso (pushforwardStalkComparison X Z F z) := by
+  exact TopCat.Presheaf.stalkPushforward.stalkPushforward_iso_of_isInducing AddCommGrpCat.{u}
+    (show Topology.IsInducing (inclusionHom X Z).hom.base from
+      Topology.IsEmbedding.subtypeVal.isInducing) F.val.presheaf z
+
+/-- The additive stalk comparison is semilinear for the canonical stalk-ring identification. -/
+theorem pushforwardStalkComparison_smul
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z))
+    (r : X.presheaf.stalk z.1)
+    (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+      ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F).val.presheaf z.1) :
+    pushforwardStalkComparison X Z F z (r • m) =
+      (stalkRingIso X Z z).hom.hom r • pushforwardStalkComparison X Z F z m := sorry
+
+/-- The stalk comparison is natural in module morphisms, on underlying elements. -/
+theorem pushforwardStalkComparison_naturality
+    {F G : (ringedSpace X Z).Modules} (φ : F ⟶ G) (z : (ringedSpace X Z))
+    (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+      ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F).val.presheaf z.1) :
+    pushforwardStalkComparison X Z G z
+        (moduleStalkMap ((inclusionHom X Z).hom.base z)
+          ((RingedSpace.Hom.pushforward (inclusionHom X Z)).map φ) m) =
+      moduleStalkMap z φ (pushforwardStalkComparison X Z F z m) := sorry
+
+/-- The stalk comparison regarded as a morphism of modules after restricting scalars along the
+canonical stalk-ring isomorphism. -/
+noncomputable def pushforwardStalkLinearComparison
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z)) :
+    stalkModuleCat ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F) z.1 ⟶
+      (ModuleCat.restrictScalars (stalkRingIso X Z z).hom.hom).obj
+        (stalkModuleCat F z) :=
+  (ModuleCat.semilinearMapAddEquiv (stalkRingIso X Z z).hom.hom
+    (stalkModuleCat ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F) z.1)
+    (stalkModuleCat F z))
+    { toFun := pushforwardStalkComparison X Z F z
+      map_add' := (pushforwardStalkComparison X Z F z).hom.map_add
+      map_smul' := pushforwardStalkComparison_smul X Z F z }
+
+/-- The canonical additive stalk isomorphism, with inverse supplied by the specified comparison. -/
+noncomputable def pushforwardStalkIso
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z)) :
+    TopCat.Presheaf.stalk
+        ((RingedSpace.Hom.pushforward (inclusionHom X Z)).obj F).val.presheaf
+        ((inclusionHom X Z).hom.base z) ≅
+      TopCat.Presheaf.stalk F.val.presheaf z := by
+  letI := pushforwardStalkComparison_isIso X Z F z
+  exact asIso (pushforwardStalkComparison X Z F z)
+
+@[simp]
+theorem pushforwardStalkIso_hom
+    (F : (ringedSpace X Z).Modules) (z : (ringedSpace X Z)) :
+    (pushforwardStalkIso X Z F z).hom = pushforwardStalkComparison X Z F z := rfl
 
 end Inclusion
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.BaseChange
@@ -102,20 +96,21 @@ theorem liftCoborder_ι_comp :
 /-- The canonical conormal map of an étale base change of an immersion is invertible. -/
 instance instIsIso_restrictEtaleMap :
     IsIso (map (IsPullback.of_hasPullback i φ).toCommSq) :=
-  map_isIso_of_isPullback_of_flat (IsPullback.of_hasPullback i φ)
+  (mapEtaleIso_hom (IsPullback.of_hasPullback i φ)) ▸
+    (mapEtaleIso (IsPullback.of_hasPullback i φ)).isIso_hom
 
 /-- Pullback along an étale scheme chart canonically identifies the conormal sheaf
 of an immersion with the conormal sheaf of its base change. -/
 noncomputable def restrictEtale :
     (Modules.pullback (toZ i φ)).obj (conormalSheaf i) ≅ conormalSheaf (ι i φ) :=
-  asIso (map (IsPullback.of_hasPullback i φ).toCommSq)
+  mapEtaleIso (IsPullback.of_hasPullback i φ)
 
 /-- The étale conormal comparison has the canonical pullback-square conormal map
 as its forward morphism. -/
 @[simp]
 theorem restrictEtale_hom :
     (restrictEtale i φ).hom = map (IsPullback.of_hasPullback i φ).toCommSq :=
-  asIso_hom (map (IsPullback.of_hasPullback i φ).toCommSq)
+  mapEtaleIso_hom (IsPullback.of_hasPullback i φ)
 
 /-- The pullback of an immersion along an étale scheme chart is a scheme. -/
 instance instIsScheme_space {S : Scheme.{u}} {Z X : AlgebraicSpace S}
@@ -133,7 +128,7 @@ noncomputable def spaceMap {V : Over S} (ψ : ofOver V ⟶ X) [Etale ψ] (f : of
 /-- `spaceMap` commutes with restriction to `Z`. -/
 theorem spaceMap_comp_toZ {V : Over S} (ψ : ofOver V ⟶ X) [Etale ψ] (f : ofOver U ⟶ ofOver V)
     (hf : f ≫ ψ = φ) : spaceMap i φ ψ f hf ≫ toZ i ψ = toZ i φ :=
-  sorry
+  by simp only [spaceMap, toZ, pullback.map, pullback.lift_fst, Category.comp_id]
 
 /-- `spaceMap` commutes with the locally closed immersions into the étale charts. -/
 theorem spaceMap_comp_ι {V : Over S} (ψ : ofOver V ⟶ X) [Etale ψ] (f : ofOver U ⟶ ofOver V)

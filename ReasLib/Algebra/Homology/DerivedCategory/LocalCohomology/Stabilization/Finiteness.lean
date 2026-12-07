@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.Stabilization
@@ -18,7 +12,7 @@ universe u
 
 namespace Ideal.LocalCohomology
 
-/-- For a finite module over a Noetherian ring admitting a dualizing complex,
+/-- For a finite module over a Noetherian ring admitting a canonical dualizing complex,
 localized depth and quotient-dimension bounds produce an ideal `J₀ ≤ J` preserving
 `V(J) ∩ V(I)` whose supported cohomology stabilizes under further refinements
 through degree `s` and is annihilated by a power of `J₀ * I`. An additional strict
@@ -27,12 +21,12 @@ supported cohomology of this same ideal is finite through degree `s`. -/
 theorem exists_stabilizingIdeal_with_finiteCohomology
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ)
+    (s d : ℤ) (hd : 0 ≤ d)
     (h_dimension : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         p ∈ PrimeSpectrum.associatedSubset I J →
@@ -98,7 +92,7 @@ theorem exists_stabilizingIdeal_with_finiteCohomology
             (PrimeSpectrum.zeroLocus (J₀ : Set A))
             (ModuleCat.single0 (ModuleCat.of A M)) i) := sorry
 
-/-- For a finite module over a Noetherian local ring admitting a dualizing
+/-- For a finite module over a Noetherian local ring admitting a canonical dualizing
 complex, dimension and depth bounds outside `V(I)`, together with a strict
 depth-plus-dimension bound on `V(I)` away from the closed point, yield an ideal
 `J₀` whose zero locus meets `V(I)` only at the closed point. For every smaller
@@ -108,9 +102,9 @@ of this same `J₀` is finite through degree `s`. -/
 theorem exists_stabilizingIdeal_of_localRing_cohomology_finite
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (hI : I ≠ ⊤) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
     (s d : ℤ)

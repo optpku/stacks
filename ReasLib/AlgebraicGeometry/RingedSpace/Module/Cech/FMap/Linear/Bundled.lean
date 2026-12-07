@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Cech.FMap.Linear
 public import ReasLib.Topology.OpenCover.Refinement
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Sections.Pushforward
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -38,7 +33,14 @@ predicate used by the unbundled Cech-map core. -/
 theorem toIsRefinement (f : X ⟶ Y)
     (𝒰 : OpenCover.{u} X.carrier) (𝒱 : OpenCover.{u} Y.carrier)
     (r : OpenCover.Refinement (𝒱.comap f.hom.base.hom) 𝒰) :
-    IsRefinement (fun j ↦ preimageOpen f (𝒱 j)) 𝒰 r.indexMap := sorry
+    IsRefinement (fun j ↦ preimageOpen f (𝒱 j)) 𝒰 r.indexMap :=
+  fun i ↦ r.le i
+
+-- Use the actual restriction-of-scalars additive structure in the extension bridge.
+local instance restriction_additive (f : X ⟶ Y) :
+    (moduleSectionsRestrictionFunctor f ⊤ :
+      ModuleCat.{u} (globalSectionsRing X) ⥤ ModuleCat.{u} (globalSectionsRing Y)).Additive :=
+  inferInstanceAs (ModuleCat.restrictScalars (sectionsMapOnOpen f ⊤).hom).Additive
 
 /-- The module-valued Cech source associated with a bundled cover of `Y`. -/
 @[stacks 01FD "bundled module-linear Cech f-map source"]
@@ -82,7 +84,7 @@ the target comparison in a change-of-space square genuinely natural in the modul
 abbrev targetSource (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier) :
     X.Modules ⥤ CochainComplex (ModuleCat (globalSectionsRing Y)) ℕ :=
   ModuleCech.complex (⊤ : Opens X.carrier)
-      (Opens.Cover.overFamily ⊤ 𝒰 𝒰.isCover.iSup_eq_top) ⋙
+      (fun i ↦ Over.mk (Opens.leTop (𝒰 i))) ⋙
     (moduleSectionsRestrictionFunctor f ⊤).mapHomologicalComplex
       (ComplexShape.up ℕ)
 
@@ -93,6 +95,55 @@ abbrev derivedTargetFunctor (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier) :
   targetSource f 𝒰 ⋙
     CochainComplex.Plus.extendNat (ModuleCat (globalSectionsRing Y)) ⋙
     DerivedCategory.Plus.Q
+
+/-- The actual nonnegative-extension bridge for the target Čech complex. This uses the
+componentwise extension comparison, including its zero objects in negative degrees. -/
+noncomputable def targetExtensionIso (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier) :
+    targetSource f 𝒰 ⋙ CochainComplex.Plus.extendNat (ModuleCat (globalSectionsRing Y)) ≅
+      (ModuleCech.complex (⊤ : Opens X.carrier)
+        (fun i ↦ Over.mk (Opens.leTop (𝒰 i))) ⋙
+          CochainComplex.Plus.extendNat (ModuleCat (globalSectionsRing X))) ⋙
+        (moduleSectionsRestrictionFunctor f ⊤).mapCochainComplexPlus :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _
+      (CochainComplex.Plus.mapExtendNatIso (moduleSectionsRestrictionFunctor f ⊤)) ≪≫
+    (Functor.associator _ _ _).symm
+
+/-- The target Čech realization is the localized scalar restriction of the very same
+nonnegative Čech complex on `X`. This bridge contains no comparison-map choices. -/
+noncomputable def targetDerivedSourceIso (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier) :
+    derivedTargetFunctor f 𝒰 ≅
+      (ModuleCech.complex (⊤ : Opens X.carrier)
+        (fun i ↦ Over.mk (Opens.leTop (𝒰 i))) ⋙
+          CochainComplex.Plus.extendNat (ModuleCat (globalSectionsRing X))) ⋙
+        ((moduleSectionsRestrictionFunctor f ⊤).mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (targetExtensionIso f 𝒰) DerivedCategory.Plus.Q ≪≫
+    Functor.associator _ _ _
+
+-- Use the proved existence certificate of the same restriction functor in the target type.
+local instance restriction_hasRightDerivedFunctor (f : X ⟶ Y) :
+    (moduleSectionsRestrictionFunctor f ⊤ :
+      ModuleCat.{u} (globalSectionsRing X) ⥤
+        ModuleCat.{u} (globalSectionsRing Y)).toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso (ModuleCat.{u} (globalSectionsRing X))) :=
+  Module.Derived.Sections.Pushforward.restriction_hasRightDerivedFunctor f ⊤
+
+/-- Scalar restriction of the Čech realization, expressed using the same right derived
+restriction as the derived-global-sections square. -/
+noncomputable def targetDerivedRestrictionIso (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier) :
+    derivedTargetFunctor f 𝒰 ≅
+      (ModuleCech.derivedSource (⊤ : Opens X.carrier)
+        (fun i ↦ Over.mk (Opens.leTop (𝒰 i)))) ⋙
+        (@Functor.RightDerived.Bounded.functor.{u+1,u+1}
+          _ _ _ _ _ _ _ _
+          (moduleSectionsRestrictionFunctor f ⊤ :
+            ModuleCat.{u} (globalSectionsRing X) ⥤ ModuleCat.{u} (globalSectionsRing Y))
+          (restriction_additive f) (restriction_hasRightDerivedFunctor f)) :=
+  targetDerivedSourceIso f 𝒰 ≪≫
+    Functor.isoWhiskerLeft _
+      (Module.Derived.Sections.Pushforward.restrictionLocalizationIso f ⊤) ≪≫
+    (Functor.associator _ _ _).symm
 
 @[simp]
 theorem derivedTargetFunctor_obj (f : X ⟶ Y) (𝒰 : OpenCover.{u} X.carrier)

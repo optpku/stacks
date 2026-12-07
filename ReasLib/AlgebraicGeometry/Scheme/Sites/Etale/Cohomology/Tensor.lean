@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Pullback
@@ -11,6 +5,8 @@ public import ReasLib.CategoryTheory.Sites.Derived.Sections
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Grothendieck
+public import ReasLib.CategoryTheory.Sites.AbelianTensor
+public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
@@ -34,13 +30,33 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
 
+/-- Integer tensor preserves étale sheafification equivalences.  The affine étale
+site is essentially small, and its inclusion is the canonical dense subsite. -/
+theorem smallEtaleTensorIsMonoidal (X : Scheme.{u}) :
+    (X.smallEtaleTopology.W (A := AddCommGrpCat.{u})).IsMonoidal := by
+  letI : ((AffineEtale.topology X).W (A := AddCommGrpCat.{u})).IsMonoidal :=
+    abelianTensorIsMonoidal_of_essentiallySmall.{u + 1, u, u} (AffineEtale.topology X)
+  exact GrothendieckTopology.W.transport_isMonoidal X.smallEtaleTopology AddCommGrpCat
+    (AffineEtale.topology X) (AffineEtale.Spec X)
+
+attribute [local instance] smallEtaleTensorIsMonoidal
+
+-- Use the assumed exact sheafification directly when constructing the tensor.
+attribute [local instance] HasSheafify.isRightAdjoint
+
+/-- The existing sheaf tensor specialized using the proved étale certificate.
+This local instance calls Mathlib's canonical owner directly, so the derived tensor
+in this file does not use the unrestricted, unproved generic certificate. -/
+local instance smallEtaleTensorMonoidalCategory
+    (X : Scheme.{u}) [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}] :
+    MonoidalCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :=
+  Sheaf.monoidalCategory X.smallEtaleTopology AddCommGrpCat.{u}
+
 variable {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
 variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
 variable [IsGrothendieckAbelian.{u + 1, u + 1, u + 1}
     (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [MonoidalCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
 variable [MonoidalPreadditive (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
-variable [MonoidalCategory AddCommGrpCat.{u}]
 variable [∀ (K L : CochainComplex (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) ℤ),
     HomologicalComplex.HasMapBifunctor K L
       (curriedTensor (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})) (ComplexShape.up ℤ)]
@@ -76,7 +92,8 @@ noncomputable def underlineDerived
     (DerivedCategory.Plus.ι.obj K)
 
 /-- Derived étale global sections commute with tensoring by the derived constant
-sheaf of a bounded-below complex of abelian groups. -/
+sheaf of a bounded-below complex of abelian groups, for the canonical integer
+tensor on `AddCommGrpCat` and the sheaf tensor induced by canonical sheafification. -/
 theorem rGamma_tensor_constant
     (E : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))
     (K : DerivedCategory.Plus AddCommGrpCat.{u}) :

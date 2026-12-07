@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ExtensionByZero.Comparison
@@ -31,6 +25,9 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek
+
+-- Use the existing K-injective instance before generic right-derived searches.
+attribute [local instance 2000] instHasRightDerived_sheafPushforwardContinuous
 
 variable {Y : Scheme.{u}} (X : Over Y) {Λ : Type u} [CommRing Λ]
 variable [IsSeparated X.hom] [Scheme.Hom.FiniteType X.hom]
@@ -76,7 +73,7 @@ def toPushforward_congr :
     (RightDerived.Cochain.unit (etaleModulePushforward X.hom Λ))
     (isoWhiskerRight
       (NatIso.mapHomologicalComplex
-        (etaleModulePushforwardCongr (Λ := Λ) (Over.w P.obj.hom))
+        (etaleModulePushforwardCongr.{u} (Λ := Λ) (Over.w P.obj.hom))
         (ComplexShape.up ℤ))
       (DerivedCategory.Q :
         CochainComplex (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ ⥤

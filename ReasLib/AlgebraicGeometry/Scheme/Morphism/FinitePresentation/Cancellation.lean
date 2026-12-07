@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FinitePresentation
@@ -73,14 +67,19 @@ quasi-separated, then `f` is of finite presentation. -/
 theorem of_comp
     {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     [FinitePresentation (f ≫ g)] [LocallyOfFiniteType g] [QuasiSeparated g] :
-    FinitePresentation f := sorry
+    FinitePresentation f := by
+  letI : LocallyOfFinitePresentation f := LocallyOfFinitePresentation.of_comp f g
+  letI : QuasiCompact f := QuasiCompact.of_comp f g
+  letI : QuasiSeparated f := QuasiSeparated.of_comp f g
+  infer_instance
 
 /-- If `f ≫ g` is of finite presentation, `g` is locally of finite type, and `Y` is
 quasi-separated, then `f` is of finite presentation. -/
 theorem of_comp_of_quasiSeparatedSpace
     {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     [FinitePresentation (f ≫ g)] [LocallyOfFiniteType g] [QuasiSeparatedSpace Y] :
-    FinitePresentation f := sorry
+    FinitePresentation f := by
+  exact of_comp f g
 
 end Scheme.Hom.FinitePresentation
 end AlgebraicGeometry

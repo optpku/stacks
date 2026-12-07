@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
@@ -97,8 +91,14 @@ def inverseImageStructureSheafStalkTypeIso {X Y : AlgebraicSpace S} (f : X ⟶ Y
           (typeInverseImageStalkInv f xbar).app (forgetRingSheaf (structureSheaf Y))
         invFun :=
           (typeInverseImageStalkHom f xbar).app (forgetRingSheaf (structureSheaf Y))
-        left_inv := sorry
-        right_inv := sorry } ≪≫
+        left_inv := fun a ↦ by
+          exact congrArg
+            (fun k ↦ k.app (forgetRingSheaf (structureSheaf Y)) a)
+            (typeInverseImageStalkInv_hom f xbar)
+        right_inv := fun a ↦ by
+          exact congrArg
+            (fun k ↦ k.app (forgetRingSheaf (structureSheaf Y)) a)
+            (typeInverseImageStalkHom_inv f xbar) } ≪≫
     ((toSmallEtalePoint xbar).sheafFiber.mapIso
       (inverseImageStructureSheaf_forgetIso f).symm) ≪≫
     forgetRingSheaf_stalkIso xbar (inverseImageStructureSheaf f)
@@ -107,23 +107,52 @@ def inverseImageStructureSheafStalkTypeIso {X Y : AlgebraicSpace S} (f : X ⟶ Y
 def inverseImageStructureSheafStalkIso {X Y : AlgebraicSpace S} (f : X ⟶ Y)
     (xbar : GeometricPoint X) :
     ((toSmallEtalePoint (xbar.map f)).presheafFiber).obj (structureSheaf Y).obj ≅
-      inverseImageEtaleLocalRingCat f xbar where
-  hom :=
+      inverseImageEtaleLocalRingCat f xbar := by
+  let hom :
+      ((toSmallEtalePoint (xbar.map f)).presheafFiber).obj (structureSheaf Y).obj ⟶
+        inverseImageEtaleLocalRingCat f xbar :=
     RingCat.ofHom
       { toFun := (inverseImageStructureSheafStalkTypeIso f xbar).hom
         map_zero' := sorry
         map_one' := sorry
         map_add' := sorry
         map_mul' := sorry }
-  inv :=
-    RingCat.ofHom
-      { toFun := (inverseImageStructureSheafStalkTypeIso f xbar).inv
-        map_zero' := sorry
-        map_one' := sorry
-        map_add' := sorry
-        map_mul' := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  have hom_inv (a) :
+      (inverseImageStructureSheafStalkTypeIso f xbar).inv (hom.hom a) = a :=
+    congrArg (fun k ↦ k a) (inverseImageStructureSheafStalkTypeIso f xbar).hom_inv_id
+  have inv_hom (a) :
+      hom.hom ((inverseImageStructureSheafStalkTypeIso f xbar).inv a) = a :=
+    congrArg (fun k ↦ k a) (inverseImageStructureSheafStalkTypeIso f xbar).inv_hom_id
+  have hom_injective : Function.Injective hom.hom :=
+    Function.LeftInverse.injective hom_inv
+  exact
+    { hom := hom
+      inv := RingCat.ofHom
+        { toFun := (inverseImageStructureSheafStalkTypeIso f xbar).inv
+          map_zero' := by
+            apply hom_injective
+            exact (inv_hom 0).trans (map_zero hom.hom).symm
+          map_one' := by
+            apply hom_injective
+            exact (inv_hom 1).trans (map_one hom.hom).symm
+          map_add' := by
+            intro a b
+            apply hom_injective
+            exact (inv_hom (a + b)).trans
+              ((map_add hom.hom _ _).trans
+                (congrArg₂ (· + ·) (inv_hom a) (inv_hom b))).symm
+          map_mul' := by
+            intro a b
+            apply hom_injective
+            exact (inv_hom (a * b)).trans
+              ((map_mul hom.hom _ _).trans
+                (congrArg₂ (· * ·) (inv_hom a) (inv_hom b))).symm }
+      hom_inv_id := by
+        apply (forget RingCat).map_injective
+        exact (inverseImageStructureSheafStalkTypeIso f xbar).hom_inv_id
+      inv_hom_id := by
+        apply (forget RingCat).map_injective
+        exact (inverseImageStructureSheafStalkTypeIso f xbar).inv_hom_id }
 
 /-- The local ring map `𝒪_{Y, ȳ} →+* 𝒪_{X, x̄}` associated to a morphism of algebraic spaces,
 where `ȳ = xbar.map f`. -/

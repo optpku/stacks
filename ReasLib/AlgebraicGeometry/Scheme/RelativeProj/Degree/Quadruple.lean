@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.TensorPower.Graded
@@ -41,13 +35,14 @@ variable (d : ℕ)
 theorem RelativeProjDegreeQuadruple.sourceZeroSectionEq
     (U : S.Opens) (d : ℕ) :
     (Γ(𝒜 (Int.ofNat 0), U) : Type u) =
-      (Γ(𝒜 (Int.ofNat (0 * d)), U) : Type u) := sorry
+      (Γ(𝒜 (Int.ofNat (0 * d)), U) : Type u) := by simp
 
 /-- Multiplication of Veronese pieces of indices `i` and `j` lands in index `i + j`. -/
 theorem RelativeProjDegreeQuadruple.sourceMulSectionEq
     (U : S.Opens) (i j d : ℕ) :
     (Γ(𝒜 (Int.ofNat (i * d) + Int.ofNat (j * d)), U) : Type u) =
-      (Γ(𝒜 (Int.ofNat ((i + j) * d)), U) : Type u) := sorry
+      (Γ(𝒜 (Int.ofNat ((i + j) * d)), U) : Type u) := by
+  simp [Nat.add_mul]
 
 /-- A fixed-degree relative projective quadruple over a test scheme. -/
 structure RelativeProjDegreeQuadruple
@@ -157,7 +152,9 @@ theorem conditions_spec {T : Scheme.{u}} (q : RelativeProjDegreeQuadruple 𝒜 d
       (((Scheme.Modules.pullbackPushforwardAdjunction q.morphism).homEquiv
           (𝒜 (Int.ofNat (1 * d)))
           (RingedSpace.TensorPower.sheaf q.lineBundle 1)).toFun q.degreeOneMap = q.psi 1) ∧
-      Epi q.degreeOneMap := sorry
+      Epi q.degreeOneMap :=
+  ⟨q.lineBundle_invertible, q.psi_map_one, q.psi_map_mul,
+    q.degreeOneMap_spec, q.degreeOne_surjective⟩
 
 /-- The degree-one epimorphism carried by a fixed-degree quadruple. -/
 def degreeMap {T : Scheme.{u}} (q : RelativeProjDegreeQuadruple 𝒜 d T) :
@@ -193,7 +190,7 @@ theorem pullbackTensorPowerIsoOf_hom
           T.Modules T'.Modules _ _ _ _ (Scheme.Modules.pullback g)
           (Scheme.Modules.pullbackMonoidalOf g core) lineBundle n).inv ≫
           (monoidalComparison.iso
-            ((Scheme.Modules.pullback g).obj lineBundle) n).hom := sorry
+            ((Scheme.Modules.pullback g).obj lineBundle) n).hom := rfl
 
 /-- Two fixed-degree quadruples are strictly equivalent when their structure morphisms agree and
 an isomorphism of line bundles intertwines every homogeneous component. -/
@@ -206,6 +203,22 @@ def StrictlyEquivalent
           (q.psi n ≫ (Scheme.Modules.pushforward q.morphism).map
             (RingedSpace.TensorPower.mapIso lineBundleIso n).hom)
           (q'.psi n)
+
+/-- The identity line comparison preserves every homogeneous map. -/
+theorem StrictlyEquivalent.refl {T : Scheme.{u}}
+    (q : RelativeProjDegreeQuadruple 𝒜 d T) : StrictlyEquivalent 𝒜 d q q := by
+  refine ⟨rfl, Iso.refl _, ?_⟩
+  intro n
+  apply heq_of_eq
+  change q.psi n ≫ (Scheme.Modules.pushforward q.morphism).map
+    ((RingedSpace.TensorPower.functor T.toRingedSpace n).map (𝟙 q.lineBundle)) = q.psi n
+  calc
+    _ = q.psi n ≫ (Scheme.Modules.pushforward q.morphism).map (𝟙 _) :=
+      congrArg (fun f ↦ q.psi n ≫ (Scheme.Modules.pushforward q.morphism).map f)
+        ((RingedSpace.TensorPower.functor T.toRingedSpace n).map_id q.lineBundle)
+    _ = q.psi n ≫ 𝟙 _ := congrArg (fun f ↦ q.psi n ≫ f)
+      ((Scheme.Modules.pushforward q.morphism).map_id _)
+    _ = q.psi n := Category.comp_id _
 
 /-- A quadruple is a pullback along `g` when its structure morphism and all adjoint homogeneous
 maps agree with the explicit monoidal pullback construction. -/
@@ -257,14 +270,18 @@ structure IsAssociatedToQuadruples
   associated :
     ∀ T : Scheme.{u},
       F_d.toFunctor.obj (op T) → RelativeProjDegreeQuadruple 𝒜 d T → Prop
-  /-- Every functor point has a representative quadruple. -/
-  exists_quadruple :
-    ∀ (T : Scheme.{u}) (x : F_d.toFunctor.obj (op T)),
-      ∃ q : RelativeProjDegreeQuadruple 𝒜 d T, associated T x q
-  /-- Every quadruple represents a functor point. -/
-  exists_point :
-    ∀ (T : Scheme.{u}) (q : RelativeProjDegreeQuadruple 𝒜 d T),
-      ∃ x : F_d.toFunctor.obj (op T), associated T x q
+  /-- The specified representative; no existence theorem is used to select data. -/
+  quadrupleOf : ∀ (T : Scheme.{u}),
+    F_d.toFunctor.obj (op T) → RelativeProjDegreeQuadruple 𝒜 d T
+  /-- The representative satisfies the classification relation. -/
+  quadrupleOf_spec : ∀ (T : Scheme.{u}) (x : F_d.toFunctor.obj (op T)),
+    associated T x (quadrupleOf T x)
+  /-- The specified classifier of an arbitrary quadruple. -/
+  classify : ∀ (T : Scheme.{u}),
+    RelativeProjDegreeQuadruple 𝒜 d T → F_d.toFunctor.obj (op T)
+  /-- The classifier represents the input quadruple. -/
+  classify_spec : ∀ (T : Scheme.{u}) (q : RelativeProjDegreeQuadruple 𝒜 d T),
+    associated T (classify T q) q
   /-- The structure morphism of a representative is its image in the base functor. -/
   base_eq :
     ∀ (T : Scheme.{u}) (x : F_d.toFunctor.obj (op T))
@@ -311,6 +328,22 @@ structure IsAssociatedToQuadruples
 
 namespace IsAssociatedToQuadruples
 
+/-- The specified representative witnesses existence without choosing data. -/
+theorem exists_quadruple {𝒜 : GradedAlgebraSheaf.{u, u} S.sheaf} {d : ℕ}
+    {F_d : Scheme.RelativeProjDegreeFunctor S 𝒜 d}
+    (h : F_d.IsAssociatedToQuadruples) (T : Scheme.{u})
+    (x : F_d.toFunctor.obj (op T)) :
+    ∃ q : RelativeProjDegreeQuadruple 𝒜 d T, h.associated T x q :=
+  ⟨h.quadrupleOf T x, h.quadrupleOf_spec T x⟩
+
+/-- The specified classifier witnesses existence without choosing a point. -/
+theorem exists_point {𝒜 : GradedAlgebraSheaf.{u, u} S.sheaf} {d : ℕ}
+    {F_d : Scheme.RelativeProjDegreeFunctor S 𝒜 d}
+    (h : F_d.IsAssociatedToQuadruples) (T : Scheme.{u})
+    (q : RelativeProjDegreeQuadruple 𝒜 d T) :
+    ∃ x : F_d.toFunctor.obj (op T), h.associated T x q :=
+  ⟨h.classify T q, h.classify_spec T q⟩
+
 /-- Pull back a representative quadruple using its associated functor data. -/
 def pullback {F_d : Scheme.RelativeProjDegreeFunctor S 𝒜 d}
     (h : F_d.IsAssociatedToQuadruples)
@@ -340,7 +373,9 @@ theorem conditions_spec {F_d : Scheme.RelativeProjDegreeFunctor S 𝒜 d}
     (∀ (T T' : Scheme.{u}) (g : T' ⟶ T) (x : F_d.toFunctor.obj (op T))
       (q : RelativeProjDegreeQuadruple 𝒜 d T),
       h.associated T x q →
-        h.associated T' (F_d.toFunctor.map (op g) x) (pullback 𝒜 d h T T' g q)) := sorry
+        h.associated T' (F_d.toFunctor.map (op g) x) (pullback 𝒜 d h T T' g q)) :=
+  ⟨h.exists_quadruple, h.exists_point, h.base_eq, h.eq_iff,
+    h.pullback_spec, h.associated_pullback⟩
 
 end IsAssociatedToQuadruples
 

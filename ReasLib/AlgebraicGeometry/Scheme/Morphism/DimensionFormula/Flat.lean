@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -27,6 +21,54 @@ open CategoryTheory TopologicalSpace
 universe u
 
 namespace AlgebraicGeometry.Scheme.Hom.DimensionFormula
+
+/-- A flat morphism sends a point of codimension at most one to a point of
+codimension at most one. This only uses lifting of generalizations, so no
+Noetherian, finite-type, or relative-dimension hypothesis is needed. -/
+theorem coheight_image_le_one
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
+    (x : X) (hx : Order.coheight x ≤ 1) :
+    Order.coheight (f x) ≤ 1 := by
+  refine (Order.coheight_le_coe_iff (n := 1)).mpr ?_
+  intro y hy
+  obtain ⟨z, hz, hfz⟩ := Flat.generalizingMap f hy.le
+  have hxz : x < z := by
+    refine lt_iff_le_not_ge.mpr ⟨hz, ?_⟩
+    intro hzx
+    exact hy.not_ge (by
+      simpa only [hfz] using f.continuous.specialization_monotone hzx)
+  have hzmax : IsMax z := Order.coheight_eq_zero.mp
+    (Order.lt_one_iff.mp ((Order.coheight_le_coe_iff (n := 1)).mp hx z hxz))
+  have hymax : IsMax y := by
+    intro y' hyy'
+    change y' ⤳ y at hyy'
+    have hspec : y' ⤳ f z := by rw [hfz]; exact hyy'
+    obtain ⟨z', hzz', hfz'⟩ := Flat.generalizingMap f hspec
+    simpa only [hfz, hfz'] using f.continuous.specialization_monotone (hzmax hzz')
+  rw [Order.coheight_eq_zero.mpr hymax]
+  exact zero_lt_one
+
+/-- The two image branches needed for flat pullback of principal divisors:
+a codimension-one point maps either to the generic point of the irreducible
+target or to a codimension-one point. In particular this applies under the
+original hypotheses of `AlgebraicCycle.flatPullback_principal`. -/
+theorem image_eq_genericPoint_or_coheight_eq_one
+    {X Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) [Flat f]
+    (x : X) (hx : Order.coheight x = 1) :
+    f x = genericPoint Y ∨ Order.coheight (f x) = 1 := by
+  rcases Order.le_one_iff.mp (coheight_image_le_one f x hx.le) with h | h
+  · have hspec : f x ⤳ genericPoint Y :=
+      (Order.coheight_eq_zero.mp h) (genericPoint_specializes (f x))
+    exact Or.inl (hspec.antisymm (genericPoint_specializes (f x))).eq
+  · exact Or.inr h
+
+/-- In the nongeneric image branch, a codimension-one point under a flat
+morphism to an irreducible scheme has codimension-one image. -/
+theorem coheight_image_eq_one_of_ne_genericPoint
+    {X Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) [Flat f]
+    (x : X) (hx : Order.coheight x = 1) (hy : f x ≠ genericPoint Y) :
+    Order.coheight (f x) = 1 :=
+  (image_eq_genericPoint_or_coheight_eq_one f x hx).resolve_left hy
 
 /-- Every irreducible component of the inverse image of an irreducible closed subset under a
 flat morphism of constant relative dimension dominates that subset. -/

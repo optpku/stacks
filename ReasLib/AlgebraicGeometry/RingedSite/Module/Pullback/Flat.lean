@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -25,21 +19,22 @@ open CategoryTheory
 
 noncomputable section
 
-universe u v
+universe uX vX uY vY w
 
 namespace SheafOfModules.RingedSite.IsFlat
 
-variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+variable {C : Type uX} [Category.{vX} C] {D : Type uY} [Category.{vY} D]
 variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
-variable [JC.HasSheafCompose (forget₂ CommRingCat RingCat)]
-variable [JD.HasSheafCompose (forget₂ CommRingCat RingCat)]
-variable [HasWeakSheafify JC AddCommGrpCat.{max u v}]
-variable [JC.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
-variable [HasWeakSheafify JD AddCommGrpCat.{max u v}]
-variable [JD.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
-variable {𝒪C : Sheaf JC CommRingCat.{max u v}}
-variable {𝒪D : Sheaf JD CommRingCat.{max u v}}
-variable (f : RingedSite.ofCommRingSheaf JC 𝒪C ⟶ RingedSite.ofCommRingSheaf JD 𝒪D)
+variable [JC.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JD.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [HasWeakSheafify JC AddCommGrpCat.{w}]
+variable [JC.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify JD AddCommGrpCat.{w}]
+variable [JD.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable {𝒪C : Sheaf JC CommRingCat.{w}}
+variable {𝒪D : Sheaf JD CommRingCat.{w}}
+variable (f : RingedSite.Hom (RingedSite.ofCommRingSheaf JC 𝒪C)
+  (RingedSite.ofCommRingSheaf JD 𝒪D))
 variable [(RingedSite.Hom.modulePushforward f).IsRightAdjoint]
 
 /-- Lemma 18.39.1 (05VD): pullback along an arbitrary morphism of ringed sites preserves flat
@@ -52,15 +47,16 @@ end SheafOfModules.RingedSite.IsFlat
 
 namespace RingedSite.Hom
 
-variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+variable {C : Type uX} [Category.{vX} C] {D : Type uY} [Category.{vY} D]
 variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
-variable [JC.HasSheafCompose (forget₂ CommRingCat RingCat)]
-variable [JD.HasSheafCompose (forget₂ CommRingCat RingCat)]
-variable [HasWeakSheafify JD AddCommGrpCat.{max u v}]
-variable [JD.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
-variable {𝒪C : Sheaf JC CommRingCat.{max u v}}
-variable {𝒪D : Sheaf JD CommRingCat.{max u v}}
-variable (f : RingedSite.ofCommRingSheaf JC 𝒪C ⟶ RingedSite.ofCommRingSheaf JD 𝒪D)
+variable [JC.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [JD.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [HasWeakSheafify JD AddCommGrpCat.{w}]
+variable [JD.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable {𝒪C : Sheaf JC CommRingCat.{w}}
+variable {𝒪D : Sheaf JD CommRingCat.{w}}
+variable (f : RingedSite.Hom (RingedSite.ofCommRingSheaf JC 𝒪C)
+  (RingedSite.ofCommRingSheaf JD 𝒪D))
 variable [(RingedSite.Hom.modulePushforward f).IsRightAdjoint]
 
 /-- Lemma 18.39.4 (0G6R): module pullback preserves a short exact sequence whose quotient term

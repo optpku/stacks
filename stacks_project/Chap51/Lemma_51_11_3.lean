@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.AdicCompletion.Depth
@@ -22,9 +16,8 @@ original ring, completion does not decrease the depth of the localized finite mo
 #check (AdicCompletion.moduleDepth_atPrime_le :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       {M : Type v} [AddCommGroup M] [Module A M] [Module.Finite A M]
-      (I : Ideal A) [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+      (I : Ideal A)
+      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizing)
       (p q : PrimeSpectrum A) (p' q' : PrimeSpectrum (AdicCompletion I A))
       (h_pq : p.asIdeal ≤ q.asIdeal) (h_pq' : p'.asIdeal ≤ q'.asIdeal)
       (h_closed : I.map (algebraMap A (AdicCompletion I A)) ≤ q'.asIdeal)
@@ -41,9 +34,8 @@ quotient at the larger prime is unchanged by adic completion. -/
 #check (AdicCompletion.moduleDepth_atPrime_add_quotientDim_eq :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       {M : Type v} [AddCommGroup M] [Module A M] [Module.Finite A M]
-      (I : Ideal A) [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+      (I : Ideal A)
+      (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizing)
       (p q : PrimeSpectrum A) (p' q' : PrimeSpectrum (AdicCompletion I A))
       (h_pq : p.asIdeal ≤ q.asIdeal) (h_pq' : p'.asIdeal ≤ q'.asIdeal)
       (h_closed : I.map (algebraMap A (AdicCompletion I A)) ≤ q'.asIdeal)

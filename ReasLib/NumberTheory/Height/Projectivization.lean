@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.NumberTheory.Height.NumberField
@@ -15,8 +9,8 @@ universe u
 
 namespace Projectivization
 
-/-- The usual logarithmic height on rational projective space. -/
-noncomputable def rationalLogHeight (n : ℕ)
+/-- Compatibility abbreviation for `Projectivization.logHeight` on rational projective space. -/
+noncomputable abbrev rationalLogHeight (n : ℕ)
     (p : Projectivization ℚ (Fin (n + 1) → ℚ)) : ℝ := logHeight p
 
 end Projectivization

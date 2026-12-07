@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
@@ -49,7 +43,8 @@ variable {C : Type u} [Category.{v} C] [HasFunctorialInjectives C]
 
 /-- The chosen natural embedding into injective targets is a monomorphism. -/
 @[stacks 0139 "natural injective embedding is monomorphic"]
-instance mono_ι : Mono (HasFunctorialInjectives.ι (C := C)) := sorry
+instance mono_ι : Mono (HasFunctorialInjectives.ι (C := C)) :=
+  NatTrans.mono_of_mono_app _
 
 /-- The chosen injective object associated to `A`. -/
 @[stacks 0139 "chosen functorial injective target"]
@@ -66,27 +61,27 @@ noncomputable def arrowFunctor : C ⥤ Arrow C :=
 
 /-- The source functor of the derived arrow functor is the identity. -/
 @[simp, stacks 0139 "source of the injective-embedding arrow functor"]
-theorem arrowFunctor.comp.left : arrowFunctor ⋙ Arrow.leftFunc = 𝟭 C := sorry
+theorem arrowFunctor.comp.left : arrowFunctor ⋙ Arrow.leftFunc = 𝟭 C := rfl
 
 /-- The source of the chosen arrow `arrowFunctor.obj A` is `A`. -/
 @[simp, stacks 0139 "source of a chosen injective-embedding arrow"]
-theorem arrowFunctor.obj.left (A : C) : (arrowFunctor.obj A).left = A := sorry
+theorem arrowFunctor.obj.left (A : C) : (arrowFunctor.obj A).left = A := rfl
 
 /-- The target of the chosen arrow `arrowFunctor.obj A` is the chosen injective object under
 `A`. -/
 @[simp, stacks 0139 "target of a chosen injective-embedding arrow"]
-theorem arrowFunctor.obj.right (A : C) : (arrowFunctor.obj A).right = obj A := sorry
+theorem arrowFunctor.obj.right (A : C) : (arrowFunctor.obj A).right = obj A := rfl
 
 /-- The morphism of `arrowFunctor.obj A` is the chosen embedding of `A`. -/
 @[simp, stacks 0139 "morphism of a chosen injective-embedding arrow"]
 theorem arrowFunctor.obj.hom (A : C) :
-    (arrowFunctor.obj A).hom = HasFunctorialInjectives.ι.app A := sorry
+    (arrowFunctor.obj A).hom = HasFunctorialInjectives.ι.app A := rfl
 
 /-- The right-hand map of the square `arrowFunctor.map f` is the functorially induced target
 map. -/
 @[simp, stacks 0139 "target map of the injective-embedding arrow functor"]
 theorem arrowFunctor.map.right {A B : C} (f : A ⟶ B) :
-    (arrowFunctor.map f).right = map f := sorry
+    (arrowFunctor.map f).right = map f := rfl
 
 /-- The canonical injective presentation determined by the chosen functorial injective embedding
 of `A`. -/
@@ -101,13 +96,15 @@ def presentation (A : C) : InjectivePresentation A where
 @[stacks 0139 "naturality square of chosen injective embeddings"]
 theorem ι.commSq {A B : C} (f : A ⟶ B) :
     CommSq f (HasFunctorialInjectives.ι.app A)
-      (HasFunctorialInjectives.ι.app B) (map f) := sorry
+      (HasFunctorialInjectives.ι.app B) (map f) :=
+  ⟨HasFunctorialInjectives.ι.naturality f⟩
 
 /-- Equality form of `HasFunctorialInjectives.ι.commSq`. -/
 @[reassoc (attr := simp), stacks 0139 "naturality of chosen injective embeddings"]
 theorem ι.naturality {A B : C} (f : A ⟶ B) :
     f ≫ HasFunctorialInjectives.ι.app B =
-      HasFunctorialInjectives.ι.app A ≫ map f := sorry
+      HasFunctorialInjectives.ι.app A ≫ map f :=
+  NatTrans.naturality (HasFunctorialInjectives.ι (C := C)) f
 
 end
 
@@ -119,7 +116,8 @@ variable {C : Type u} [Category.{v} C]
 identity. -/
 @[stacks 0139 "source object of a compatible arrow functor"]
 theorem sourceObj_eq (J : C ⥤ Arrow C) (hJ : J ⋙ Arrow.leftFunc = 𝟭 C) (A : C) :
-    (J.obj A).left = A := sorry
+    (J.obj A).left = A := by
+  exact congrArg (fun F : C ⥤ C => F.obj A) hJ
 
 /-- Compatibility constructor from the former arrow-functor presentation of functorial injective
 embeddings. New constructions should provide `functor` and `ι` directly. -/
@@ -134,7 +132,19 @@ noncomputable def ofArrowFunctor
     { app := fun A =>
         eqToHom (congrArg (fun F : C ⥤ C => F.obj A) hJ).symm ≫ (J.obj A).hom
       naturality := fun _ _ _ => sorry }
-  mono_app := fun _ => sorry
+  mono_app := fun A => by
+    dsimp
+    let eA := congrArg (fun F : C ⥤ C => F.obj A) hJ
+    change Mono (eqToHom eA.symm ≫ (J.obj A).hom)
+    constructor
+    intro Z g h w
+    have w' : (g ≫ eqToHom eA.symm) ≫ (J.obj A).hom =
+        (h ≫ eqToHom eA.symm) ≫ (J.obj A).hom := by
+      simpa [Category.assoc] using w
+    have w'' : g ≫ eqToHom eA.symm = h ≫ eqToHom eA.symm :=
+      (cancel_mono ((J.obj A).hom)).1 w'
+    simpa [Category.assoc, IsIso.hom_inv_id_assoc] using
+      congrArg (fun k => k ≫ inv (eqToHom eA.symm)) w''
   injective_obj := injective_obj
 
 end ArrowCompatibility

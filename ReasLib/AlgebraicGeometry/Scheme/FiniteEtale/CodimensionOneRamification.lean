@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FiniteEtale
@@ -206,7 +200,7 @@ theorem IsUnramifiedInCodimensionOne.isTamelyRamified
   letI := BoundaryFiber.Branch.baseAlgebra Y Z m
   letI := BoundaryFiber.Branch.fractionAlgebra Y Z m
   letI := BoundaryFiber.Branch.isScalarTower Y Z m
-  refine ⟨?_, ?_⟩
+  refine ⟨(hY Z hZ m).finiteDimensional, (hY Z hZ m).isSeparable, ?_, ?_⟩
   · intro P hP hOver
     exact (hY Z hZ m).residueField_separable P
   · intro q hq hChar P hP hOver

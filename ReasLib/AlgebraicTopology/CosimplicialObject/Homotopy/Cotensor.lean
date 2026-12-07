@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Cotensor.Object
@@ -56,7 +50,11 @@ namespace Homotopy
 /-- Two cotensor-valued homotopies with the same underlying morphism are equal. -/
 @[ext, stacks 019W "cosimplicial homotopy extensionality"]
 theorem ext {a b : U ⟶ V} {H K : Homotopy a b}
-    (h : H.hom = K.hom) : H = K := sorry
+    (h : H.hom = K.hom) : H = K := by
+  cases H
+  cases K
+  cases h
+  rfl
 
 /-- Evaluating a cosimplicial homotopy at a simplex of `Δ[1]` gives the corresponding
 degreewise component map `U.obj n ⟶ V.obj n`. -/
@@ -79,19 +77,31 @@ namespace refl
 theorem naturality (a : U ⟶ V) {m n : SimplexCategory} (f : m ⟶ n) :
     U.map f ≫ Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op n) ↦ a.app n) =
       Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op m) ↦ a.app m) ≫
-        (cotensor (Δ[1] : SSet.{0}) V).map f := sorry
+        (cotensor (Δ[1] : SSet.{0}) V).map f := by
+  apply Pi.hom_ext
+  intro i
+  change (U.map f ≫ Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op n) ↦ a.app n)) ≫
+      Pi.π (fun _ ↦ V.obj n) i =
+    (Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op m) ↦ a.app m) ≫
+      Pi.map' ((Δ[1] : SSet.{0}).map f.op) (fun _ ↦ V.map f)) ≫
+      Pi.π (fun _ ↦ V.obj n) i
+  simp only [Category.assoc, Pi.lift_π, Pi.map'_comp_π]
+  rw [← Category.assoc, Pi.lift_π]
+  exact a.naturality f
 
 /-- The zero endpoint of the constant cotensor-valued morphism is the original morphism. -/
 @[stacks 019W "constant cosimplicial homotopy zero endpoint"]
 theorem zero_endpoint (a : U ⟶ V) (n : SimplexCategory) :
     Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op n) ↦ a.app n) ≫
-      Pi.π (fun _ ↦ V.obj n) (SSet.deltaOne.endpoint 0 (op n)) = a.app n := sorry
+      Pi.π (fun _ ↦ V.obj n) (SSet.deltaOne.endpoint 0 (op n)) = a.app n := by
+  exact Pi.lift_π _ _
 
 /-- The one endpoint of the constant cotensor-valued morphism is the original morphism. -/
 @[stacks 019W "constant cosimplicial homotopy one endpoint"]
 theorem one_endpoint (a : U ⟶ V) (n : SimplexCategory) :
     Pi.lift (fun _ : (Δ[1] : SSet.{0}).obj (op n) ↦ a.app n) ≫
-      Pi.π (fun _ ↦ V.obj n) (SSet.deltaOne.endpoint 1 (op n)) = a.app n := sorry
+      Pi.π (fun _ ↦ V.obj n) (SSet.deltaOne.endpoint 1 (op n)) = a.app n := by
+  exact Pi.lift_π _ _
 
 end refl
 
@@ -108,7 +118,8 @@ def refl (a : U ⟶ V) : Homotopy a a where
 @[simp, stacks 019W "constant cosimplicial homotopy evaluation"]
 theorem refl.app (a : U ⟶ V) {n : SimplexCategory}
     (i : (Δ[1] : SSet.{0}).obj (op n)) :
-    (refl a).app i = a.app n := sorry
+    (refl a).app i = a.app n := by
+  exact Pi.lift_π _ _
 
 /-- Transport the constant cotensor-valued homotopy along an equality of morphisms. -/
 @[stacks 019W "equality transport for cotensor-valued cosimplicial homotopy"]
@@ -119,7 +130,9 @@ def ofEq {a b : U ⟶ V} (h : a = b) : Homotopy a b :=
 @[simp, stacks 019W "equality-transport homotopy evaluation"]
 theorem ofEq.app {a b : U ⟶ V} (h : a = b) {n : SimplexCategory}
     (i : (Δ[1] : SSet.{0}).obj (op n)) :
-    (ofEq h).app i = a.app n := sorry
+    (ofEq h).app i = a.app n := by
+  cases h
+  exact refl.app a i
 
 /-- Transport a cotensor-valued cosimplicial homotopy along endpoint equalities. -/
 @[stacks 019W "endpoint transport for cosimplicial homotopies"]
@@ -132,7 +145,10 @@ def cast {a b a' b' : U ⟶ V}
 theorem cast.app {a b a' b' : U ⟶ V}
     (ha : a = a') (hb : b = b') (H : Homotopy a b)
     {n : SimplexCategory} (i : (Δ[1] : SSet.{0}).obj (op n)) :
-    (cast ha hb H).app i = H.app i := sorry
+    (cast ha hb H).app i = H.app i := by
+  cases ha
+  cases hb
+  rfl
 
 /-- A cosimplicial homotopy is determined by its degreewise evaluations at all simplices of
 `Δ[1]`. -/
@@ -140,23 +156,29 @@ theorem cast.app {a b a' b' : U ⟶ V}
 theorem ext_app {a b : U ⟶ V} {H K : Homotopy a b}
     (h : ∀ (n : SimplexCategory) (α : (Δ[1] : SSet.{0}).obj (op n)),
       H.app (n := n) α = K.app (n := n) α) :
-    H = K := sorry
+    H = K := by
+  apply ext
+  apply Functor.indexedProd.op.hom_ext (Δ[1] : SSet.{0}) V
+  exact h
 
 /-- Evaluation at the constant zero simplex recovers the source endpoint. -/
 @[simp, stacks 019W "cosimplicial homotopy zero endpoint evaluation"]
 theorem app.zero {a b : U ⟶ V} (H : Homotopy a b) (n : SimplexCategory) :
-    H (SSet.deltaOne.endpoint 0 (op n)) = a.app n := sorry
+    H (SSet.deltaOne.endpoint 0 (op n)) = a.app n := by
+  exact H.zero_endpoint n
 
 /-- Evaluation at the constant one simplex recovers the target endpoint. -/
 @[simp, stacks 019W "cosimplicial homotopy one endpoint evaluation"]
 theorem app.one {a b : U ⟶ V} (H : Homotopy a b) (n : SimplexCategory) :
-    H (SSet.deltaOne.endpoint 1 (op n)) = b.app n := sorry
+    H (SSet.deltaOne.endpoint 1 (op n)) = b.app n := by
+  exact H.one_endpoint n
 
 /-- Naturality: evaluating at a simplex commutes with the cosimplicial structure. -/
 @[stacks 019W "Equation 14.28.1.1"]
 theorem naturality {a b : U ⟶ V} (H : Homotopy a b)
     {m n : SimplexCategory} (f : n ⟶ m) (α : (Δ[1] : SSet.{0}).obj (op m)) :
-    CommSq (U.map f) (H ((Δ[1] : SSet.{0}).map f.op α)) (H α) (V.map f) := sorry
+    CommSq (U.map f) (H ((Δ[1] : SSet.{0}).map f.op α)) (H α) (V.map f) := by
+  exact Functor.indexedProd.op.hom_naturality (Δ[1] : SSet.{0}) V H.hom f α
 
 end Homotopy
 

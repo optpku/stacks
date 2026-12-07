@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.GlobalSections
+public import Mathlib.Algebra.Homology.DerivedCategory.DerivabilityStructureInjectives
 public import ReasLib.Algebra.Homology.DerivedCategory.AddCommGrpCat
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Canonical
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Additive
@@ -51,20 +46,20 @@ sections functor on abelian sheaves. -/
 instance hasGlobalSectionsFunctor_spacesEtaleTotalTopology
     (U : SimplicialObject (AlgebraicSpace S)) :
     HasGlobalSectionsFunctor (spacesEtaleTotalTopology U) AddCommGrpCat.{u + 1} :=
-  sorry
+  hasGlobalSectionsFunctor_of_hasLimitsOfShape _ _
 
 /-- The total spaces-étale site admits global sections of type-valued sheaves. -/
 instance hasGlobalSectionsFunctor_spacesEtaleTotalTopology_types
     (U : SimplicialObject (AlgebraicSpace S)) :
     HasGlobalSectionsFunctor (spacesEtaleTotalTopology U) (Type (u + 1)) :=
-  sorry
+  hasGlobalSectionsFunctor_of_hasLimitsOfShape _ _
 
 /-- The bounded-below right-derived functor of global sections on `X_étale` exists. -/
 instance plusGlobalSections_hasRightDerivedFunctor (X : AlgebraicSpace S) :
     (Sheaf.Γ (spacesEtaleTopology X) AddCommGrpCat.{u + 1}).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
         (Sheaf (spacesEtaleTopology X) AddCommGrpCat.{u + 1})) :=
-  sorry
+  Functor.hasRightDerivedFunctor_of_hasPointwiseRightDerivedFunctor _ _
 
 /-- The bounded-below right-derived functor of global sections on `U_étale` exists. -/
 instance plusGlobalSectionsTotal_hasRightDerivedFunctor
@@ -72,7 +67,7 @@ instance plusGlobalSectionsTotal_hasRightDerivedFunctor
     (Sheaf.Γ (spacesEtaleTotalTopology U) AddCommGrpCat.{u + 1}).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
         (Sheaf (spacesEtaleTotalTopology U) AddCommGrpCat.{u + 1})) :=
-  sorry
+  Functor.hasRightDerivedFunctor_of_hasPointwiseRightDerivedFunctor _ _
 
 /-- Bounded-below derived global sections `RΓ(X_étale, -)` on `D⁺`. -/
 def plusGlobalSections (X : AlgebraicSpace S) :

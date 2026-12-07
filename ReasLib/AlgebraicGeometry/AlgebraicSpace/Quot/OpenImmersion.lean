@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.ProperSupport
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Affine.Qcqs
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType.Immersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite.Immersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 
@@ -66,11 +61,23 @@ theorem openFiberComparison_spec (j : X ⟶ Y) (y : Y ⟶ B) (σ : SchemeOver B)
     (openFiberComparison_snd j y σ).trans
       (Category.comp_id (pullback.snd (j ≫ y) σ.hom))⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The fibre comparison of an open immersion is an open immersion. -/
 instance instIsOpenImmersion_openFiberComparison (j : X ⟶ Y) (y : Y ⟶ B)
     (σ : SchemeOver B) [IsOpenImmersion j] :
-    IsOpenImmersion (openFiberComparison j y σ) :=
-  sorry
+    IsOpenImmersion (openFiberComparison j y σ) := by
+  have sq : IsPullback (pullback.fst (j ≫ y) σ.hom)
+      (openFiberComparison j y σ) j (pullback.fst y σ.hom) := by
+    apply IsPullback.of_bot (v₂₁ := pullback.snd y σ.hom) (v₂₂ := y)
+      _ (openFiberComparison_fst j y σ).symm (IsPullback.of_hasPullback y σ.hom)
+    rw [(openFiberComparison_spec j y σ).2]
+    exact IsPullback.of_hasPullback (j ≫ y) σ.hom
+  constructor
+  exact (MorphismProperty.relative_isStableUnderBaseChange
+    (MorphismProperty.over (@AlgebraicGeometry.IsOpenImmersion))).of_isPullback
+      (sq.map (smallSheafFunctor ⋙
+        sheafToPresheaf (Scheme.fppfTopology.over S) (Type u)))
+      (IsOpenImmersion.presheaf (f := j))
 
 /-- The identification `F_T ≅ j_T^* G_T` for `F = j^* G`. -/
 def fiberPullbackIso (j : X ⟶ Y) (y : Y ⟶ B) (G : Y.Modules)
@@ -178,7 +185,7 @@ theorem QuotPoint.openPushforward_module (j : X ⟶ Y) (y : Y ⟶ B) {σ : Schem
     (Q : QuotPoint (j ≫ y) ((Modules.pullback j).obj G) σ) :
     (QuotPoint.openPushforward j y Q).point.module =
       (Modules.pushforward (openFiberComparison j y σ)).obj Q.point.module :=
-  sorry
+  rfl
 
 /-- The quotient map of a pushed Quot-point is the adjunction unit
 `G_T ⟶ j_{T,*} j_T^* G_T` followed by `j_{T,*} (j_T^* G_T ⟶ Q)`. -/
@@ -192,7 +199,7 @@ theorem QuotPoint.openPushforward_map (j : X ⟶ Y) (y : Y ⟶ B) {σ : SchemeOv
           (openFiberComparison j y σ)).unit.app (fiberF y G σ) ≫
         (Modules.pushforward (openFiberComparison j y σ)).map
           ((fiberPullbackIso j y G σ).inv ≫ Q.point.map) :=
-  sorry
+  rfl
 
 /-- A pushed Quot-point is the epimorphism `G_T ⟶ j_{T,*} Q` obtained from
 `F_T ⟶ Q` by the unit of `j_T^* ⊣ j_{T,*}` and `j_{T,*}`. -/
@@ -208,8 +215,9 @@ theorem QuotPoint.openPushforward_spec (j : X ⟶ Y) (y : Y ⟶ B) {σ : SchemeO
             (openFiberComparison j y σ)).unit.app (fiberF y G σ) ≫
           (Modules.pushforward (openFiberComparison j y σ)).map
             ((fiberPullbackIso j y G σ).inv ≫ Q.point.map) :=
-  sorry
+  ⟨rfl, rfl⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Kernel identification is preserved by fibrewise pushforward of Quot-points
 along an open immersion. -/
 theorem rel_openPushforward (j : X ⟶ Y) (y : Y ⟶ B) (G : Y.Modules)
@@ -219,8 +227,17 @@ theorem rel_openPushforward (j : X ⟶ Y) (y : Y ⟶ B) (G : Y.Modules)
     ∀ (Q₁ Q₂ : QuotPoint (j ≫ y) ((Modules.pullback j).obj G) σ),
       (quotSetoid (j ≫ y) ((Modules.pullback j).obj G) σ).r Q₁ Q₂ →
         (quotSetoid y G σ).r (QuotPoint.openPushforward j y Q₁)
-          (QuotPoint.openPushforward j y Q₂) :=
-  sorry
+          (QuotPoint.openPushforward j y Q₂) := by
+  intro Q₁ Q₂ hQ
+  let e := Point.relIso hQ
+  have he : Q₁.point.map ≫ e.hom = Q₂.point.map := Point.relIso_hom_comp hQ
+  apply (rel_iso_iff _ _).2
+  refine ⟨(Modules.pushforward (openFiberComparison j y σ)).mapIso e, ?_⟩
+  change QuotPoint.openPushforwardMap j y Q₁ ≫
+    (Modules.pushforward (openFiberComparison j y σ)).map e.hom =
+      QuotPoint.openPushforwardMap j y Q₂
+  unfold QuotPoint.openPushforwardMap
+  rw [Category.assoc, ← Functor.map_comp, Category.assoc, he]
 
 /-- Fibrewise pushforward along an open immersion induces a map on
 kernel-identified Quot classes at each test scheme. -/
@@ -264,7 +281,7 @@ theorem openMap_app (j : X ⟶ Y) (y : Y ⟶ B) (G : Y.Modules)
           (fun Q : QuotPoint (j ≫ y) ((Modules.pullback j).obj G) σ.unop ↦
             QuotPoint.openPushforward j y Q)
           (rel_openPushforward j y G σ.unop)) :=
-  sorry
+  rfl
 
 /-- A morphism of `Type (u + 1)` functors on schemes over `B` is an open
 immersion when it is relatively representable with respect to `uliftYoneda` and
@@ -285,7 +302,7 @@ theorem isOpenImmersionOnSchemesOver_iff {F G : (SchemeOver B)ᵒᵖ ⥤ Type (u
           (fst : uliftYoneda.{u + 1}.obj τ ⟶ F) (snd : τ ⟶ σ),
           IsPullback fst (uliftYoneda.{u + 1}.map snd) φ ξ →
             AlgebraicGeometry.IsOpenImmersion snd.left.left :=
-  sorry
+  Iff.rfl
 
 /-- An open immersion between separated algebraic spaces of finite presentation
 over `B` induces an open immersion from the Quot functor of the pulled-back

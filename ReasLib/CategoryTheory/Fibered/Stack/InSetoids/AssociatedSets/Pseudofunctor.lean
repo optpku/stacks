@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InSetoids.AssociatedSets.Functor
@@ -92,16 +86,19 @@ theorem pseudofunctor.isLocallyEquivalence (J : GrothendieckTopology C) :
     (pseudofunctor J).IsLocallyEquivalence := sorry
 
 /-- Every stack in sets lies in the bicategorical essential image of the associated-sets
-pseudofunctor. -/
+pseudofunctor. Its generated source is
+`StackOver.Setoids.{uC, vC, max uC vC, max vS vC}`, so the final carrier universe is
+explicitly raised to contain the target set universe. -/
 @[stacks 0432 "associated stacks are essentially surjective"]
 theorem pseudofunctor.essSurj (J : GrothendieckTopology C) :
-    (pseudofunctor J).EssSurj := sorry
+    (pseudofunctor.{uC, vC, max vS vC} J).EssSurj := sorry
 
 /-- The associated-sets pseudofunctor is a biequivalence from stacks in setoids to the locally
-discrete bicategory of stacks in sets. -/
+discrete bicategory of stacks in sets. It uses the same explicitly raised source carrier
+universe as `essSurj`; the total-category Hom universe already contains the base Hom universe. -/
 @[stacks 0432 "associated-stacks biequivalence"]
 instance pseudofunctor.isBiequivalence (J : GrothendieckTopology C) :
-    (pseudofunctor J).IsBiequivalence := sorry
+    (pseudofunctor.{uC, vC, max vS vC} J).IsBiequivalence := sorry
 
 end associatedSets
 

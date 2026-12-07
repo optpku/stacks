@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
@@ -30,6 +24,14 @@ noncomputable section
 
 universe u v
 
+/-- A module-finite algebra over a commutative ring of dimension at most one has
+localizations at maximal ideals of dimension at most one. The base, finite algebra
+structure and dimension bound are explicit parameters of this statement. -/
+theorem MaximalSpectrum.krullDimLE_one_localizationAtPrime_of_moduleFinite
+    (A : Type u) {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
+    [Module.Finite A B] [Ring.KrullDimLE 1 A] (m : MaximalSpectrum B) :
+    Ring.KrullDimLE 1 (Localization.AtPrime m.asIdeal) := sorry
+
 section
 
 variable {A : Type u} {B : Type v}
@@ -43,12 +45,6 @@ variable [IsScalarTower A (FractionRing A) (FractionRing B)]
 -- lifts pin the finite-extension tower used by the source statement; they are
 -- not canonical global instances for arbitrary fraction-field maps.
 attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_liftAlgebra
-
-/-- A module-finite extension of a local domain of dimension at most one has
-localizations at maximal ideals of dimension at most one. -/
-theorem MaximalSpectrum.krullDimLE_one_localizationAtPrime_of_moduleFinite
-    (m : MaximalSpectrum B) :
-    Ring.KrullDimLE 1 (Localization.AtPrime m.asIdeal) := sorry
 
 -- Local declaration justification (source-local notation): `κA` abbreviates
 -- the base residue field in the weighted sum and is not a new public object.
@@ -88,7 +84,7 @@ theorem ordFrac_norm_eq_sum_residueFieldDegree_mul_local_ordFrac
           IsLocalization.isNoetherianRing m.asIdeal.primeCompl
             (Localization.AtPrime m.asIdeal) inferInstance
       let _ : ∀ m : MaximalSpectrum B, Ring.KrullDimLE 1 (Localization.AtPrime m.asIdeal) :=
-        fun m ↦ MaximalSpectrum.krullDimLE_one_localizationAtPrime_of_moduleFinite (B := B) m
+        fun m ↦ MaximalSpectrum.krullDimLE_one_localizationAtPrime_of_moduleFinite A (B := B) m
       ∑ m : MaximalSpectrum B,
         (Module.finrank κA (Ideal.ResidueField m.asIdeal) : ℤ) *
           WithZero.log

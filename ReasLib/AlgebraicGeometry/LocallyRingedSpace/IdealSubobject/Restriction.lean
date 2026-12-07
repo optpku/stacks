@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.IdealSubobject.Kernel
@@ -11,6 +5,7 @@ public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.IdealSubobject.Pullba
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.OpenRestriction
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace.Restriction
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Site
 
 /-!
 # Restriction of kernel ideal sheaves
@@ -37,22 +32,32 @@ noncomputable abbrev toStructureSheaf
         (RingedSpace.ringCatSheaf (X.restrict U.isOpenEmbedding).toRingedSpace) :=
   (kernelIdealSubobject i).pullbackMap (X.ofRestrict U.isOpenEmbedding)
 
-/-- The pulled-back kernel-ideal inclusion factors through the kernel ideal of the restricted
-morphism. -/
-@[stacks 01IN "restriction kernel-ideal factorization"]
-theorem toStructureSheaf_factors
-    {X Z : LocallyRingedSpace.{u}} (i : Z ⟶ X) (U : Opens X)
-    {iU : Z.restrict (i.preimageOpen U).isOpenEmbedding ⟶
-      X.restrict U.isOpenEmbedding}
-    (hiU : i.IsOpenRestriction (i.preimageOpen U) U iU) :
-    (kernelIdealSubobject iU).Factors
-      (toStructureSheaf i U) := sorry
-
 /-- The pulled-back kernel-ideal inclusion is a monomorphism. -/
 @[stacks 01IN "restriction kernel-ideal monomorphism", instance]
 instance toStructureSheaf_mono
     {X Z : LocallyRingedSpace.{u}} (i : Z ⟶ X) (U : Opens X) :
-    Mono (toStructureSheaf i U) := sorry
+    Mono (toStructureSheaf i U) := by
+  haveI : CategoryTheory.Limits.PreservesFiniteLimits
+      (RingedSpace.Hom.pullback (X.ofRestrict U.isOpenEmbedding).toShHom) := by
+    change CategoryTheory.Limits.PreservesFiniteLimits
+      (RingedSpace.moduleRestrictionToOpen X.toRingedSpace U)
+    exact RingedSpace.OpenSubspace.Restriction.preservesFiniteLimits X.toRingedSpace U
+  letI := RingedSpace.Hom.opensMap_isContinuous (X.ofRestrict U.isOpenEmbedding).toShHom
+  letI := RingedSpace.Hom.opensMap_final (X.ofRestrict U.isOpenEmbedding).toShHom
+  haveI : Mono
+      ((RingedSpace.Hom.pullback (X.ofRestrict U.isOpenEmbedding).toShHom).map
+        (kernelIdealSubobject i).arrow) :=
+    CategoryTheory.preserves_mono_of_preservesLimit _ _
+  haveI : IsIso
+      (SheafOfModules.pullbackObjUnitToUnit
+        (RingedSpace.Hom.toRingCatSheafHom (X.ofRestrict U.isOpenEmbedding).toShHom)) :=
+    inferInstance
+  change Mono
+    ((RingedSpace.Hom.pullback (X.ofRestrict U.isOpenEmbedding).toShHom).map
+        (kernelIdealSubobject i).arrow ≫
+      SheafOfModules.pullbackObjUnitToUnit
+        (RingedSpace.Hom.toRingCatSheafHom (X.ofRestrict U.isOpenEmbedding).toShHom))
+  infer_instance
 
 /-- The pulled-back kernel inclusion and the kernel inclusion of the restricted morphism represent
 the same ideal subobject. -/
@@ -66,6 +71,23 @@ theorem mk_eq
       Subobject.mk
         (RingedSpace.Hom.kernelIdealι iU.toShHom) := sorry
 
+/-- The pulled-back kernel-ideal inclusion factors through the kernel ideal of the restricted
+morphism. -/
+@[stacks 01IN "restriction kernel-ideal factorization"]
+theorem toStructureSheaf_factors
+    {X Z : LocallyRingedSpace.{u}} (i : Z ⟶ X) (U : Opens X)
+    {iU : Z.restrict (i.preimageOpen U).isOpenEmbedding ⟶
+      X.restrict U.isOpenEmbedding}
+    (hiU : i.IsOpenRestriction (i.preimageOpen U) U iU) :
+    (kernelIdealSubobject iU).Factors
+      (toStructureSheaf i U) := by
+  have h := mk_eq i U hiU
+  change Subobject.mk (toStructureSheaf i U) =
+    Subobject.mk (kernelIdealSubobject iU).arrow at h
+  rw [Subobject.mk_arrow] at h
+  rw [← h]
+  exact Subobject.mk_factors_self _
+
 /-- The pulled-back kernel inclusion and the kernel inclusion of the canonical inverse-image
 restriction represent the same ideal subobject. -/
 @[stacks 01IN "canonical restriction kernel-ideal subobject equality"]
@@ -74,7 +96,8 @@ theorem mk_eq_preimage
     Subobject.mk (toStructureSheaf i U) =
       Subobject.mk
         (RingedSpace.Hom.kernelIdealι
-          (i.restrictToPreimageOpen U).toShHom) := sorry
+          (i.restrictToPreimageOpen U).toShHom) := by
+  exact mk_eq i U (restrictToPreimageOpen.isOpenRestriction i U)
 
 /-- The canonical isomorphism from the pullback of a kernel ideal sheaf to the kernel ideal
 sheaf of an explicit restriction morphism.  The subobject equality is an explicit certificate so
@@ -111,7 +134,8 @@ theorem iso_preimage_hom
     (iso_preimage i U).hom =
       Subobject.ofMkLEMk (toStructureSheaf i U)
         (RingedSpace.Hom.kernelIdealι
-          (i.restrictToPreimageOpen U).toShHom) (mk_eq_preimage i U).le := sorry
+        (i.restrictToPreimageOpen U).toShHom) (mk_eq_preimage i U).le := by
+  rfl
 
 /-- The canonical inverse-image restriction isomorphism identifies the pulled-back kernel
 inclusion with the restricted kernel inclusion. -/
@@ -120,7 +144,8 @@ theorem iso_preimage_hom_kernelIdealι
     {X Z : LocallyRingedSpace.{u}} (i : Z ⟶ X) (U : Opens X) :
     (iso_preimage i U).hom ≫
         RingedSpace.Hom.kernelIdealι (i.restrictToPreimageOpen U).toShHom =
-      toStructureSheaf i U := sorry
+      toStructureSheaf i U := by
+  exact Subobject.ofMkLEMk_comp (mk_eq_preimage i U).le
 
 /-- The hom of the restriction isomorphism is the canonical comparison induced by equality of
 the two represented subobjects. -/
@@ -133,7 +158,8 @@ theorem iso_hom
       Subobject.mk (RingedSpace.Hom.kernelIdealι iU.toShHom)) :
     (iso i U hEq).hom =
       Subobject.ofMkLEMk (toStructureSheaf i U)
-        (RingedSpace.Hom.kernelIdealι iU.toShHom) hEq.le := sorry
+        (RingedSpace.Hom.kernelIdealι iU.toShHom) hEq.le := by
+  rfl
 
 /-- The canonical restriction isomorphism identifies the pulled-back kernel inclusion with the
 kernel inclusion of the restricted morphism. -/
@@ -145,6 +171,7 @@ theorem iso_hom_kernelIdealι
     (hEq : Subobject.mk (toStructureSheaf i U) =
       Subobject.mk (RingedSpace.Hom.kernelIdealι iU.toShHom)) :
     (iso i U hEq).hom ≫ RingedSpace.Hom.kernelIdealι iU.toShHom =
-      toStructureSheaf i U := sorry
+      toStructureSheaf i U := by
+  exact Subobject.ofMkLEMk_comp hEq.le
 
 end AlgebraicGeometry.LocallyRingedSpace.Hom.KernelIdealRestriction

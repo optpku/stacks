@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.GradedPieceColumn
@@ -38,10 +32,6 @@ noncomputable instance map_f_isIso {K L : FilteredComplex C} (f : K ⟶ L) (p q 
 @[stacks 012M "isomorphism of graded-piece column maps"]
 noncomputable instance map_isIso {K L : FilteredComplex C} (f : K ⟶ L) (p : ℤ)
     [IsIso f] : IsIso (map f p) := sorry
-
-variable {K L : FilteredComplex C} (f : K ⟶ L) [IsIso f]
-#synth IsIso (map f 0)
-#synth IsIso ((map f 0).f 0)
 
 end GradedPiece.Column
 

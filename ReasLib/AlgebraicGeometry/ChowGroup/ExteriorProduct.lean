@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Total
@@ -58,7 +52,7 @@ theorem exteriorProductClassRight_apply (X Y : SchemeOverField k)
       @chowClass (X ⨯ Y).left
         (LocallyOfFiniteType.isLocallyNoetherian (X ⨯ Y).hom)
         ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m)
-        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := sorry
+        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := rfl
 
 /-- For a fixed left cycle, the exterior product kills rational boundaries in the right
 variable. -/
@@ -94,7 +88,7 @@ noncomputable def exteriorProductRight (X Y : SchemeOverField k)
           (CommRingCat.of k) PrincipalIdealRing.isNoetherianRing))
       (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m)
     (exteriorProductClassRight X Y n m alpha)
-    (boundaries_le_ker_exteriorProductClassRight.{u, u} X Y n m alpha)
+    (boundaries_le_ker_exteriorProductClassRight X Y n m alpha)
 
 /-- The right-descended exterior product evaluates on a cycle class by the cycle pairing. -/
 theorem exteriorProductRight_chowClass (X Y : SchemeOverField k)
@@ -108,13 +102,20 @@ theorem exteriorProductRight_chowClass (X Y : SchemeOverField k)
       @chowClass (X ⨯ Y).left
         (LocallyOfFiniteType.isLocallyNoetherian (X ⨯ Y).hom)
         ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m)
-        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := sorry
+        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := by
+  rfl
 
 /-- The right-descended exterior product vanishes at a zero left cycle. -/
 theorem exteriorProductRight_zero (X Y : SchemeOverField k)
     [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
     (n m : ℤ) :
-    exteriorProductRight X Y n m 0 = 0 := sorry
+    exteriorProductRight X Y n m 0 = 0 := by
+  ext beta
+  change exteriorProductRight X Y n m 0
+      (@chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+        (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m beta) = 0
+  rw [exteriorProductRight_chowClass]
+  simp [CycleGroup.exteriorProductPairing, CycleGroup.exteriorProductRight_zero]
 
 /-- The right-descended exterior product is additive in its left cycle. -/
 theorem exteriorProductRight_add (X Y : SchemeOverField k)
@@ -123,7 +124,21 @@ theorem exteriorProductRight_add (X Y : SchemeOverField k)
     (alpha beta : CycleGroup X.left
       (X.hom.relativeDimensionFunction (fun _ ↦ 0)) n) :
     exteriorProductRight X Y n m (alpha + beta) =
-      exteriorProductRight X Y n m alpha + exteriorProductRight X Y n m beta := sorry
+      exteriorProductRight X Y n m alpha + exteriorProductRight X Y n m beta := by
+  ext gamma
+  change exteriorProductRight X Y n m (alpha + beta)
+      (@chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+        (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m gamma) =
+    (exteriorProductRight X Y n m alpha + exteriorProductRight X Y n m beta)
+      (@chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+        (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m gamma)
+  rw [AddMonoidHom.add_apply]
+  rw [exteriorProductRight_chowClass, exteriorProductRight_chowClass,
+    exteriorProductRight_chowClass]
+  rw [← map_add]
+  congr 1
+  simpa [CycleGroup.exteriorProductPairing] using
+    congrArg (fun f => f gamma) (CycleGroup.exteriorProductRight_add X Y n m alpha beta)
 
 /-- Exterior product after descent in the right variable, as an additive map of left cycles. -/
 noncomputable def exteriorProductFromCycles (X Y : SchemeOverField k)
@@ -179,7 +194,7 @@ noncomputable def exteriorProductPairing (X Y : SchemeOverField k)
           (CommRingCat.of k) PrincipalIdealRing.isNoetherianRing))
       (X.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance n)
     (exteriorProductFromCycles X Y n m)
-    (boundaries_le_ker_exteriorProductFromCycles.{u, u} X Y n m)
+    (boundaries_le_ker_exteriorProductFromCycles X Y n m)
 
 /-- The Chow exterior pairing on two represented classes is represented by the cycle
 exterior product. -/
@@ -196,7 +211,8 @@ theorem exteriorProductPairing_chowClass (X Y : SchemeOverField k)
       @chowClass (X ⨯ Y).left
         (LocallyOfFiniteType.isLocallyNoetherian (X ⨯ Y).hom)
         ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m)
-        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := sorry
+        (CycleGroup.exteriorProductPairing X Y n m alpha beta) := by
+  rfl
 
 /-- The Chow exterior pairing is balanced over `ℤ`. -/
 theorem exteriorProductPairing_zsmul (X Y : SchemeOverField k)
@@ -207,7 +223,35 @@ theorem exteriorProductPairing_zsmul (X Y : SchemeOverField k)
     (beta : @ChowGroup Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
       (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m) :
     exteriorProductPairing X Y n m (r • alpha) beta =
-      exteriorProductPairing X Y n m alpha (r • beta) := sorry
+      exteriorProductPairing X Y n m alpha (r • beta) := by
+  induction alpha using QuotientAddGroup.induction_on with
+  | H alpha =>
+    induction beta using QuotientAddGroup.induction_on with
+    | H beta =>
+      change exteriorProductPairing X Y n m (r •
+          (@chowClass X.left (LocallyOfFiniteType.isLocallyNoetherian X.hom)
+            (X.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance n alpha))
+          (@chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+            (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m beta) = _
+      change exteriorProductPairing X Y n m (r •
+          (@chowClass X.left (LocallyOfFiniteType.isLocallyNoetherian X.hom)
+            (X.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance n alpha))
+          (@chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+            (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m beta) =
+        exteriorProductPairing X Y n m
+          (@chowClass X.left (LocallyOfFiniteType.isLocallyNoetherian X.hom)
+            (X.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance n alpha)
+          (r • @chowClass Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
+            (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m beta)
+      conv_lhs => rw [← map_zsmul]
+      conv_rhs => rw [← map_zsmul]
+      rw [exteriorProductPairing_chowClass, exteriorProductPairing_chowClass]
+      simpa [CycleGroup.exteriorProductPairing] using
+        congrArg
+          (fun q ↦ @chowClass (X ⨯ Y).left
+            (LocallyOfFiniteType.isLocallyNoetherian (X ⨯ Y).hom)
+            ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m) q)
+          (CycleGroup.exteriorProductPairing_zsmul X Y n m r alpha beta)
 
 /-- The canonical degreewise exterior-product homomorphism on Chow groups over a field. -/
 noncomputable def exteriorProduct (X Y : SchemeOverField k)
@@ -230,7 +274,7 @@ noncomputable def exteriorProduct (X Y : SchemeOverField k)
             (CommRingCat.of k) PrincipalIdealRing.isNoetherianRing))
         ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m) :=
   TensorProduct.liftAddHom (exteriorProductPairing X Y n m)
-    (exteriorProductPairing_zsmul.{u, u, u} X Y n m)
+    (exteriorProductPairing_zsmul X Y n m)
 
 /-- The Chow exterior product evaluates on a pure tensor by the descended pairing. -/
 theorem exteriorProduct_tmul (X Y : SchemeOverField k)
@@ -241,7 +285,8 @@ theorem exteriorProduct_tmul (X Y : SchemeOverField k)
     (beta : @ChowGroup Y.left (LocallyOfFiniteType.isLocallyNoetherian Y.hom)
       (Y.hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance m) :
     exteriorProduct X Y n m (alpha ⊗ₜ[ℤ] beta) =
-      exteriorProductPairing X Y n m alpha beta := sorry
+      exteriorProductPairing X Y n m alpha beta := by
+  rfl
 
 /-- The Chow exterior-product homomorphism is determined by its values on pure tensors. -/
 theorem exteriorProduct_unique (X Y : SchemeOverField k)
@@ -256,7 +301,15 @@ theorem exteriorProduct_unique (X Y : SchemeOverField k)
           ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance (n + m))
     (h : ∀ alpha beta, f (alpha ⊗ₜ[ℤ] beta) =
       exteriorProductPairing X Y n m alpha beta) :
-    f = exteriorProduct X Y n m := sorry
+    f = exteriorProduct X Y n m := by
+  apply AddMonoidHom.ext
+  intro t
+  induction t using TensorProduct.induction_on with
+  | zero => simp
+  | tmul alpha beta =>
+      rw [h, exteriorProduct_tmul]
+  | add a b ha hb =>
+      simp [ha, hb]
 
 namespace Total
 
@@ -296,7 +349,8 @@ theorem exteriorProduct_of (X Y : SchemeOverField k)
       DirectSum.of (fun d : ℤ ↦
         @ChowGroup (X ⨯ Y).left (LocallyOfFiniteType.isLocallyNoetherian (X ⨯ Y).hom)
           ((X ⨯ Y).hom.relativeDimensionFunction (fun _ ↦ 0)) inferInstance d) (n + m)
-            (ChowGroup.exteriorProductPairing X Y n m alpha beta) := sorry
+            (ChowGroup.exteriorProductPairing X Y n m alpha beta) := by
+  simp [exteriorProduct, DirectSum.toAddMonoid_of]
 
 /-- Passage from total cycles to total Chow classes commutes with the exterior product. -/
 theorem exteriorProduct_chowClass (X Y : SchemeOverField k)
@@ -306,7 +360,18 @@ theorem exteriorProduct_chowClass (X Y : SchemeOverField k)
     chowClass (fun _ ↦ 0) (X ⨯ Y)
         (CycleGroup.Total.exteriorProduct X Y alpha beta) =
       exteriorProduct X Y (chowClass (fun _ ↦ 0) X alpha)
-        (chowClass (fun _ ↦ 0) Y beta) := sorry
+        (chowClass (fun _ ↦ 0) Y beta) := by
+  induction alpha using DirectSum.induction_on with
+  | zero => simp
+  | of n a =>
+      induction beta using DirectSum.induction_on with
+      | zero => simp
+      | of m b =>
+          simp only [Total.chowClass, DirectSum.map_of]
+          rw [CycleGroup.Total.exteriorProduct_of, exteriorProduct_of]
+          rw [DirectSum.map_of, exteriorProductPairing_chowClass]
+      | add b₁ b₂ hb₁ hb₂ => simp [hb₁, hb₂]
+  | add a₁ a₂ ha₁ ha₂ => simp [ha₁, ha₂]
 
 end Total
 
@@ -339,7 +404,32 @@ theorem exteriorProduct_assoc_of_cycle
     (gamma : ChowGroup.Total delta Z) :
     Total.map delta (Limits.prod.associator X Y Z).hom
         (exteriorProduct (exteriorProduct alpha beta) gamma) =
-      exteriorProduct alpha (exteriorProduct beta gamma) := sorry
+      exteriorProduct alpha (exteriorProduct beta gamma) := by
+  obtain ⟨a, rfl⟩ := Total.chowClass_surjective delta X alpha
+  obtain ⟨b, rfl⟩ := Total.chowClass_surjective delta Y beta
+  obtain ⟨c, rfl⟩ := Total.chowClass_surjective delta Z gamma
+  calc
+    Total.map delta (Limits.prod.associator X Y Z).hom
+        (exteriorProduct (exteriorProduct (Total.chowClass delta X a)
+          (Total.chowClass delta Y b)) (Total.chowClass delta Z c)) =
+      Total.map delta (Limits.prod.associator X Y Z).hom
+        (exteriorProduct (Total.chowClass delta (X ⨯ Y) (cycleExteriorProduct a b))
+          (Total.chowClass delta Z c)) := by
+            rw [← h_product a b]
+    _ = Total.map delta (Limits.prod.associator X Y Z).hom
+        (Total.chowClass delta ((X ⨯ Y) ⨯ Z)
+          (cycleExteriorProduct (cycleExteriorProduct a b) c)) := by
+          rw [← h_product (cycleExteriorProduct a b) c]
+    _ = Total.chowClass delta (X ⨯ (Y ⨯ Z))
+        (CycleGroup.Total.map delta (Limits.prod.associator X Y Z).hom
+          (cycleExteriorProduct (cycleExteriorProduct a b) c)) := by
+          rw [Total.map_chowClass]
+    _ = Total.chowClass delta (X ⨯ (Y ⨯ Z))
+        (cycleExteriorProduct a (cycleExteriorProduct b c)) := by
+          rw [h_cycle_assoc]
+    _ = exteriorProduct (Total.chowClass delta X a)
+        (exteriorProduct (Total.chowClass delta Y b) (Total.chowClass delta Z c)) := by
+          rw [h_product a (cycleExteriorProduct b c), h_product b c]
 
 namespace Total
 
@@ -352,7 +442,14 @@ theorem exteriorProduct_assoc {X Y Z : SchemeOverField k}
     (gamma : Total (fun _ ↦ 0) Z) :
     map (fun _ ↦ 0) (Limits.prod.associator X Y Z).hom
         (exteriorProduct (X ⨯ Y) Z (exteriorProduct X Y alpha beta) gamma) =
-      exteriorProduct X (Y ⨯ Z) alpha (exteriorProduct Y Z beta gamma) := sorry
+      exteriorProduct X (Y ⨯ Z) alpha (exteriorProduct Y Z beta gamma) := by
+  obtain ⟨a, rfl⟩ := chowClass_surjective (fun _ ↦ 0) X alpha
+  obtain ⟨b, rfl⟩ := chowClass_surjective (fun _ ↦ 0) Y beta
+  obtain ⟨c, rfl⟩ := chowClass_surjective (fun _ ↦ 0) Z gamma
+  rw [← exteriorProduct_chowClass, ← exteriorProduct_chowClass,
+    ← exteriorProduct_chowClass, ← exteriorProduct_chowClass]
+  rw [map_chowClass]
+  rw [CycleGroup.Total.exteriorProduct_assoc]
 
 end Total
 

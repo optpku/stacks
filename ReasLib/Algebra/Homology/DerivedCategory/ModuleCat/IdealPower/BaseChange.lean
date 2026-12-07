@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
@@ -75,7 +69,8 @@ abbrev quotientRing (I : Ideal A) (n : ℕ) : Type u :=
 theorem quotientRing_eq_stageRing (I : Ideal A) (n : ℕ) :
     quotientRing (A := A) (B := B) I n =
       IadicFiniteModuleSystem.stageRing B (mappedIdeal (A := A) (B := B) I)
-        (Nat.succPNat n) := sorry
+        (Nat.succPNat n) := by
+  rfl
 
 /-- The transition ring map from stage `n + 1` to stage `n`. -/
 @[stacks 0EH0 "positive ideal-power base-change ring transition"]
@@ -109,14 +104,19 @@ abbrev quotientBaseMap (I : Ideal A) (n : ℕ) :
 theorem quotientBaseMap_compatibility (I : Ideal A) (n : ℕ) :
     quotientBaseMap (A := A) (B := B) I n =
       ((quotientRingSystem (A := A) (B := B) I).stepMap n).hom.comp
-        (quotientBaseMap (A := A) (B := B) I (n + 1)) := sorry
+        (quotientBaseMap (A := A) (B := B) I (n + 1)) := by
+  exact congrArg CommRingCat.Hom.hom
+    ((quotientCone (A := A) (B := B) I).π.naturality
+      (homOfLE (Nat.le_add_right n 1)).op) 
 
 /-- The base map to a quotient stage is the composite of `A ⟶ B` with the quotient map. -/
 @[stacks 0EH0 "factorization of the base map to an ideal-power quotient"]
 theorem quotientBaseMap_factor (I : Ideal A) (n : ℕ) :
     quotientBaseMap (A := A) (B := B) I n =
       (Ideal.Quotient.mk (mappedIdeal (A := A) (B := B) I ^ (n + 1))).comp
-        (algebraMap A B) := sorry
+        (algebraMap A B) := by
+  ext x
+  rfl
 
 /-- The `A`-module tower of ambient Ext groups modulo `(I B)^(n + 1)`. -/
 @[stacks 0EH0 "ambient Ext quotient tower under flat base change"]
@@ -181,7 +181,8 @@ abbrev stageIdeal (I : Ideal A) (n : ℕ) : Ideal B :=
 @[stacks 0EH0 "ideal-power extension at a base-change stage"]
 theorem stageIdeal_eq_map_pow (I : Ideal A) (n : ℕ) :
     stageIdeal (A := A) (B := B) I n =
-      Ideal.map (algebraMap A B) (I ^ (n + 1)) := sorry
+      Ideal.map (algebraMap A B) (I ^ (n + 1)) := by
+  rw [Ideal.map_pow]
 
 /-- The module-valued Hom complex of the chosen finite free resolution against `N`. -/
 @[stacks 0EH0 "Hom complex of a chosen finite free resolution"]
@@ -217,7 +218,8 @@ noncomputable instance finiteX₃ (N : ModuleCat.{v} B) [Module.Finite B N] (i :
 instances.  This is the preferred input to finite-window comparison APIs. -/
 @[stacks 0EH0 "finite terms of a finite-resolution Hom window"]
 theorem finiteTerms (N : ModuleCat.{v} B) [Module.Finite B N] (i : ℕ) :
-    CategoryTheory.ShortComplex.IdealPower.FiniteTerms (homWindow π N i) := sorry
+    CategoryTheory.ShortComplex.IdealPower.FiniteTerms (homWindow π N i) := by
+  exact CategoryTheory.ShortComplex.IdealPower.finiteTerms_of_instances _
 
 end HomWindow
 
@@ -406,7 +408,8 @@ theorem towerComparison_app (I : Ideal A) (N : ModuleCat.{v} B) (i n : ℕ) :
         (ModuleCat.restrictScalars (algebraMap A B)).map
           (CategoryTheory.ShortComplex.IdealPower.comparisonApp (homWindow π N i)
             (mappedIdeal (A := A) (B := B) I) n) ≫
-        (reducedTowerIso π I N i).hom.app (Opposite.op n) := sorry
+        (reducedTowerIso π I N i).hom.app (Opposite.op n) := by
+  rfl
 
 /-- The canonical map on inverse limits induced by the Ext base-change tower comparison. -/
 @[stacks 0EH0 "canonical inverse-limit map for Ext under ideal-power base change"]
@@ -449,7 +452,9 @@ an isomorphism.  This is the finite-three-term comparison of `0EGU` applied to t
 @[stacks 0EH0 "canonical inverse-limit comparison is an isomorphism"]
 noncomputable instance limitComparison_isIso [IsNoetherianRing B]
     (I : Ideal A) (N : ModuleCat.{v} B) [Module.Finite B N] (i : ℕ) :
-    IsIso (limitComparison π I N i) := sorry
+    IsIso (limitComparison π I N i) := by
+  rw [← limitIsoOfFiniteTerms_hom π I N i (HomWindow.finiteTerms π N i)]
+  infer_instance
 
 /-- The canonical inverse-limit isomorphism induced by `towerComparison`. -/
 @[stacks 0EH0 "canonical inverse-limit isomorphism for Ext base change"]
@@ -464,7 +469,8 @@ noncomputable def limitIso [IsNoetherianRing B]
 @[stacks 0EH0 "forward map of the finite-target Ext limit isomorphism"]
 theorem limitIso_hom [IsNoetherianRing B]
     (I : Ideal A) (N : ModuleCat.{v} B) [Module.Finite B N] (i : ℕ) :
-    (limitIso π I N i).hom = limitComparison π I N i := sorry
+    (limitIso π I N i).hom = limitComparison π I N i := by
+  exact limitIsoOfFiniteTerms_hom π I N i (HomWindow.finiteTerms π N i)
 
 /-- The chosen resolving complex after quotienting every term by the stage ideal. -/
 @[stacks 0EH0 "stagewise quotient of a chosen resolution"]
@@ -483,7 +489,19 @@ def reducedAugmentationZero (I : Ideal A) (n : ℕ) :
 /-- The degree-zero reduced augmentation annihilates the incoming differential. -/
 @[stacks 0EH0 "chain condition for the stagewise reduced augmentation"]
 theorem reducedAugmentationZero_condition (I : Ideal A) (n : ℕ) :
-    (reducedComplex (F := F) I n).d 1 0 ≫ reducedAugmentationZero (π := π) I n = 0 := sorry
+    (reducedComplex (F := F) I n).d 1 0 ≫ reducedAugmentationZero (π := π) I n = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk (π.f 0 (F.d 1 0 x)) = 0
+  have h := congrArg (fun q => q.hom x) (π.comm' 1 0 (by rfl))
+  have h' : (F.d 1 0 ≫ π.f 0).hom x = 0 := by
+    rw [← h]
+    rfl
+  change Submodule.Quotient.mk ((F.d 1 0 ≫ π.f 0).hom x) = 0
+  rw [h']
+  rfl
 
 /-- The termwise quotient of the chosen augmentation. -/
 @[stacks 0EH0 "augmentation of the stagewise reduced resolution"]
@@ -614,7 +632,10 @@ noncomputable abbrev limitComparison (C : ResolutionComparison I M N i π) :
 The concrete isomorphism itself is the `limitIso` field. -/
 @[stacks 0EH0 "inverse-limit isomorphism of resolution-indexed comparison data"]
 theorem limitComparisonIsIso (C : ResolutionComparison I M N i π) :
-    IsIso C.limitComparison := sorry
+    IsIso C.limitComparison := by
+  change IsIso (Limits.lim.map C.towerComparison)
+  rw [← C.limitIso_hom]
+  infer_instance
 
 /-- Construct comparison data from a chosen finite free resolution and an explicit finite
 Hom-window hypothesis.  This is the general constructor; finiteness of `N` is only a convenient
@@ -666,7 +687,12 @@ theorem existsReductionTowerComparison
         ∃ e : limit (quotientExtTower I M N i) ≅ limit (reductionTowerOverA I T),
           (∀ n : ℕ,
             IsIsomorphic ((reductionEvaluation I n).obj T) (reductionExtStage I M N i n)) ∧
-          e.hom = Limits.lim.map α := sorry
+          e.hom = Limits.lim.map α := by
+  obtain ⟨F, π, hπ⟩ := ChainComplex.exists_finiteFreeResolution (R := B) (M := M)
+  letI : ChainComplex.IsFiniteFreeResolution π := hπ
+  let C := ResolutionComparison.ofResolution I N hBflat hMflat i π
+  exact ⟨C.reducedTower, C.towerComparison, C.limitIso,
+    (fun n ↦ C.stageIsomorphic n), C.limitIso_hom⟩
 
 end IadicFiniteModuleSystem.Ext.BaseChange
 

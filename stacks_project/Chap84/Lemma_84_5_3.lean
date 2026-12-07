@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Over.Derived.BaseChange
@@ -42,6 +36,14 @@ universe u
     IsIsomorphic ((Derived.relocalization (𝟙 X)).obj ((Derived.bigDirectImage f).obj K))
       ((Derived.directImage f).obj ((Derived.relocalization (𝟙 Y)).obj K)))
 
+/- The comparison in (1) is the explicit 0DG9-derived natural transformation. -/
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Derived.directImageRestrictComparison
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Derived.directImageRestrictComparison_spec
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Derived.directImageRestrictComparison_isIso
+
 /- Lemma 84.5.3 (2) -/
 @[stacks 0DGA] #check (AlgebraicGeometry.AlgebraicSpace.Etale.Module.Derived.directImageRestrict :
   ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : Y ⟶ X)
@@ -57,6 +59,14 @@ universe u
     (K : ModuleDerived.{u + 1} (Big.ringedSite Y)),
     IsIsomorphic ((relocalizationModuleDerived (𝟙 X)).obj ((Module.Derived.bigDirectImage f).obj K))
       ((Module.Derived.smallDirectImage f).obj ((relocalizationModuleDerived (𝟙 Y)).obj K)))
+
+/- The module comparison and its 0DG9 unit normalization are public facade data. -/
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Module.Derived.directImageRestrictComparison
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Module.Derived.directImageRestrictComparison_spec
+@[stacks 0DGA] #check
+  @AlgebraicGeometry.AlgebraicSpace.Etale.Module.Derived.directImageRestrictComparison_isIso
 
 /- Lemma 84.5.3 (3) -/
 @[stacks 0DGA] #check (AlgebraicGeometry.AlgebraicSpace.Etale.Derived.directImageRelocalization :

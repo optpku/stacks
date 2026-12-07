@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Flat.Projective
@@ -18,9 +12,9 @@ open scoped Manifold ContDiff
 
 /- Remark 111.5.4 (1): a finitely presented flat module over a commutative ring is projective. -/
 @[stacks 02CT]
- #check (Module.FinitePresentation.projective_of_flat :
+ #check (Module.Flat.projective_of_finitePresentation :
   ∀ {A : Type u} {M : Type v} [CommRing A] [AddCommGroup M] [Module A M],
-    Module.FinitePresentation A M → Module.Flat A M → Module.Projective A M)
+    [Module.Flat A M] → [Module.FinitePresentation A M] → Module.Projective A M)
 
 /- Remark 111.5.4 (2): a finite flat non-projective module forces the coefficient ring to be
 non-Noetherian. -/

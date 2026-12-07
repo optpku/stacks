@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.Adequacy.Derived
@@ -24,13 +18,13 @@ namespace ModuleValuedFunctor.TensorAdequate
       {F : ModuleValuedFunctor.bundled.{u, u} A}, TensorAdequate F →
       ∀ (p : ℕ), 0 < p →
         IsZero
-          ((((ObjectProperty.ι (TensorAdequate (A := A))).rightAdjoint).rightDerived p).obj F))
+          (((coreflector A).rightDerived p).obj F))
 
 #check
   (coreflectorVanishesAboveZero :
     ∀ (A : CommRingCat.{u})
       {F : ModuleValuedFunctor.bundled.{u, u} A}, TensorAdequate F →
       Vanishes.aboveZero
-        (ObjectProperty.ι (TensorAdequate (A := A))).rightAdjoint F)
+        (coreflector A) F)
 
 end ModuleValuedFunctor.TensorAdequate

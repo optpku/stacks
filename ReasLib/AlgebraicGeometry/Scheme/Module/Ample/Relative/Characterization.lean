@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -79,7 +73,7 @@ def HasRelativeProjSectionMapWith
               ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom) ((model U' d).symm x)) =
             (sectionRestrict h).gradedAddHom d x)
       (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
-        twistPresentation sectionRestrict sectionRestrict_spec)
+        sectionRestrict sectionRestrict_spec)
       (presentation : Scheme.RelativeProjTwist.Presentation 𝒜 A σ sectionGrading
         twistPresentation (fun U d ↦ (model U d).toEquiv) (Scheme.relativeProjπ R))
       (ψ : Scheme.RelativeProjTwist.Hom 𝒜 f
@@ -120,7 +114,7 @@ def HasRelativeProjSectionMapWith
               ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom) ((model U' d).symm x)) =
             (sectionRestrict h).gradedAddHom d x)
       (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
-        twistPresentation sectionRestrict sectionRestrict_spec)
+        sectionRestrict sectionRestrict_spec)
       (presentation : Scheme.RelativeProjTwist.Presentation 𝒜 A σ sectionGrading
         twistPresentation (fun U d ↦ (model U d).toEquiv) (Scheme.relativeProjπ R))
       (ψ : Scheme.RelativeProjTwist.Hom 𝒜 f

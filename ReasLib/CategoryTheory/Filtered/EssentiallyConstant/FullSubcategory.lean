@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -37,7 +31,10 @@ whenever every object of the diagram does. -/
 theorem pt_mem (P : ObjectProperty C) [P.IsStableUnderRetracts]
     {M : I ⥤ C} {c : Cocone M} (hc : c.IsEssentiallyConstant)
     (hM : ∀ i : I, P (M.obj i)) :
-    P c.pt := sorry
+    P c.pt := by
+  obtain ⟨i, σ, _⟩ := hc
+  exact P.prop_of_retract
+    { i := σ.section_, r := c.ι.app i, retract := σ.id } (hM i)
 
 end Limits.Cocone.IsEssentiallyConstant
 
@@ -48,7 +45,10 @@ whenever every object of the diagram does. -/
 theorem pt_mem (P : ObjectProperty C) [P.IsStableUnderRetracts]
     {M : I ⥤ C} {c : Cone M} (hc : c.IsEssentiallyConstant)
     (hM : ∀ i : I, P (M.obj i)) :
-    P c.pt := sorry
+    P c.pt := by
+  obtain ⟨i, σ, _⟩ := hc
+  exact P.prop_of_retract
+    { i := c.π.app i, r := σ.retraction, retract := σ.id } (hM i)
 
 end Limits.Cone.IsEssentiallyConstant
 
@@ -63,7 +63,9 @@ theorem naturality (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
         (Y := ⟨c.pt, hc⟩) (c.ι.app j) =
       ObjectProperty.homMk (P := P) (X := M.obj i)
           (Y := ⟨c.pt, hc⟩) (c.ι.app i) ≫
-        ((Functor.const I).obj (⟨c.pt, hc⟩ : P.FullSubcategory)).map f := sorry
+        ((Functor.const I).obj (⟨c.pt, hc⟩ : P.FullSubcategory)).map f := by
+  apply ObjectProperty.hom_ext
+  exact c.ι.naturality f
 
 end liftFullSubcategory
 
@@ -82,12 +84,12 @@ namespace liftFullSubcategory
 /-- The lifted cocone has the prescribed ambient vertex. -/
 theorem pt_obj (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
     (c : Cocone (M ⋙ P.ι)) (hc : P c.pt) :
-    (liftFullSubcategory P c hc).pt.obj = c.pt := sorry
+    (liftFullSubcategory P c hc).pt.obj = c.pt := rfl
 
 /-- Each lifted cocone leg is the corresponding ambient cocone leg. -/
 theorem ι_app_hom (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
     (c : Cocone (M ⋙ P.ι)) (hc : P c.pt) (i : I) :
-    ((liftFullSubcategory P c hc).ι.app i).hom = c.ι.app i := sorry
+    ((liftFullSubcategory P c hc).ι.app i).hom = c.ι.app i := rfl
 
 end liftFullSubcategory
 
@@ -104,7 +106,9 @@ theorem naturality (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
         ObjectProperty.homMk (P := P) (X := ⟨c.pt, hc⟩)
           (Y := M.obj j) (c.π.app j) =
       ObjectProperty.homMk (P := P) (X := ⟨c.pt, hc⟩)
-          (Y := M.obj i) (c.π.app i) ≫ M.map f := sorry
+          (Y := M.obj i) (c.π.app i) ≫ M.map f := by
+  apply ObjectProperty.hom_ext
+  exact c.π.naturality f
 
 end liftFullSubcategory
 
@@ -123,12 +127,12 @@ namespace liftFullSubcategory
 /-- The lifted cone has the prescribed ambient vertex. -/
 theorem pt_obj (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
     (c : Cone (M ⋙ P.ι)) (hc : P c.pt) :
-    (liftFullSubcategory P c hc).pt.obj = c.pt := sorry
+    (liftFullSubcategory P c hc).pt.obj = c.pt := rfl
 
 /-- Each lifted cone leg is the corresponding ambient cone leg. -/
 theorem π_app_hom (P : ObjectProperty C) {M : I ⥤ P.FullSubcategory}
     (c : Cone (M ⋙ P.ι)) (hc : P c.pt) (i : I) :
-    ((liftFullSubcategory P c hc).π.app i).hom = c.π.app i := sorry
+    ((liftFullSubcategory P c hc).π.app i).hom = c.π.app i := rfl
 
 end liftFullSubcategory
 
@@ -140,7 +144,19 @@ namespace IsFiltered.IsEssentiallyConstant.FullSubcategory
 theorem of_comp_ι (P : ObjectProperty C) [P.IsStableUnderRetracts]
     {M : I ⥤ P.FullSubcategory}
     (hM : IsFiltered.IsEssentiallyConstant (M ⋙ P.ι)) :
-    IsFiltered.IsEssentiallyConstant M := sorry
+    IsFiltered.IsEssentiallyConstant M := by
+  obtain ⟨c, hc⟩ := hM
+  have hpt : P c.pt := hc.pt_mem P (fun i ↦ (M.obj i).property)
+  obtain ⟨i, σ, hσ⟩ := hc
+  refine ⟨Cocone.liftFullSubcategory P c hpt, i,
+    { section_ := ObjectProperty.homMk σ.section_, id := ?_ }, ?_⟩
+  · apply ObjectProperty.hom_ext
+    exact σ.id
+  · intro j
+    obtain ⟨k, ik, jk, h⟩ := hσ j
+    refine ⟨k, ik, jk, ?_⟩
+    apply ObjectProperty.hom_ext
+    exact h
 
 /-- A filtered-oriented diagram in a retract-closed full subcategory is essentially constant
 exactly when its underlying ambient diagram is. -/
@@ -148,7 +164,8 @@ exactly when its underlying ambient diagram is. -/
 theorem comp_ι_iff (P : ObjectProperty C) [P.IsStableUnderRetracts]
     (M : I ⥤ P.FullSubcategory) :
     IsFiltered.IsEssentiallyConstant (M ⋙ P.ι) ↔
-      IsFiltered.IsEssentiallyConstant M := sorry
+      IsFiltered.IsEssentiallyConstant M :=
+  ⟨of_comp_ι P, fun hM ↦ hM.map P.ι⟩
 
 /-- Compare essential constancy across final reindexing and a retract-closed full-subcategory
 inclusion in a single reusable step. -/
@@ -157,7 +174,9 @@ theorem iff_of_final {J : Type uJ} [Category.{vJ} J] [IsFiltered I]
     (M : J ⥤ C) (N : I ⥤ P.FullSubcategory)
     (e : H ⋙ M ≅ N ⋙ P.ι) :
     IsFiltered.IsEssentiallyConstant M ↔
-      IsFiltered.IsEssentiallyConstant N := sorry
+      IsFiltered.IsEssentiallyConstant N :=
+  (IsFiltered.IsEssentiallyConstant.whiskerFinal_iff H M).trans
+    ((IsFiltered.IsEssentiallyConstant.iff_of_iso e).trans (comp_ι_iff P N))
 
 end IsFiltered.IsEssentiallyConstant.FullSubcategory
 
@@ -168,7 +187,19 @@ subcategory. -/
 theorem of_comp_ι (P : ObjectProperty C) [P.IsStableUnderRetracts]
     {M : I ⥤ P.FullSubcategory}
     (hM : IsCofiltered.IsEssentiallyConstant (M ⋙ P.ι)) :
-    IsCofiltered.IsEssentiallyConstant M := sorry
+    IsCofiltered.IsEssentiallyConstant M := by
+  obtain ⟨c, hc⟩ := hM
+  have hpt : P c.pt := hc.pt_mem P (fun i ↦ (M.obj i).property)
+  obtain ⟨i, σ, hσ⟩ := hc
+  refine ⟨Cone.liftFullSubcategory P c hpt, i,
+    { retraction := ObjectProperty.homMk σ.retraction, id := ?_ }, ?_⟩
+  · apply ObjectProperty.hom_ext
+    exact σ.id
+  · intro j
+    obtain ⟨k, ki, kj, h⟩ := hσ j
+    refine ⟨k, ki, kj, ?_⟩
+    apply ObjectProperty.hom_ext
+    exact h
 
 /-- A cofiltered-oriented diagram in a retract-closed full subcategory is essentially constant
 exactly when its underlying ambient diagram is. -/
@@ -176,7 +207,8 @@ exactly when its underlying ambient diagram is. -/
 theorem comp_ι_iff (P : ObjectProperty C) [P.IsStableUnderRetracts]
     (M : I ⥤ P.FullSubcategory) :
     IsCofiltered.IsEssentiallyConstant (M ⋙ P.ι) ↔
-      IsCofiltered.IsEssentiallyConstant M := sorry
+      IsCofiltered.IsEssentiallyConstant M :=
+  ⟨of_comp_ι P, fun hM ↦ hM.map P.ι⟩
 
 /-- Compare cofiltered essential constancy across initial reindexing and a retract-closed
 full-subcategory inclusion in a single reusable step. -/
@@ -185,7 +217,9 @@ theorem iff_of_initial {J : Type uJ} [Category.{vJ} J] [IsCofiltered I]
     (M : J ⥤ C) (N : I ⥤ P.FullSubcategory)
     (e : H ⋙ M ≅ N ⋙ P.ι) :
     IsCofiltered.IsEssentiallyConstant M ↔
-      IsCofiltered.IsEssentiallyConstant N := sorry
+      IsCofiltered.IsEssentiallyConstant N :=
+  (IsCofiltered.IsEssentiallyConstant.whiskerInitial_iff H M).trans
+    ((IsCofiltered.IsEssentiallyConstant.iff_of_iso e).trans (comp_ι_iff P N))
 
 end IsCofiltered.IsEssentiallyConstant.FullSubcategory
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Family.FormalCoproduct
@@ -39,8 +33,8 @@ def toOverFamilyObj (K : Over.{w} X) : OverFamily.{v, u, w} X where
 /-- Map an indexed-family morphism to the corresponding formal-coproduct morphism. -/
 def toOverFamilyMap {K L : Over.{w} X} (f : K ⟶ L) :
     toOverFamilyObj K ⟶ toOverFamilyObj L where
-  f := f.α
-  φ := f.f
+  f := f.f
+  φ := f.φ
 
 /-- The formal-coproduct comparison preserves identity morphisms. -/
 theorem toOverFamilyMap_id (K : Over.{w} X) :
@@ -64,14 +58,14 @@ namespace OverFamily
 
 /-- Forget the formal-coproduct packaging of a fixed-target family. -/
 def toIndexedFamilyObj (K : OverFamily.{v, u, w} X) : Over.{w} X where
-  index := K.index
+  I := K.index
   obj := K.obj
 
 /-- Forget the formal-coproduct packaging of a fixed-target family morphism. -/
 def toIndexedFamilyMap {K L : OverFamily.{v, u, w} X} (f : K ⟶ L) :
     toIndexedFamilyObj K ⟶ toIndexedFamilyObj L where
-  α := f.f
-  f := f.φ
+  f := f.f
+  φ := f.φ
 
 /-- Forgetting formal-coproduct packaging preserves identity morphisms. -/
 theorem toIndexedFamilyMap_id (K : OverFamily.{v, u, w} X) :
@@ -96,12 +90,12 @@ namespace Over.toOverFamily
 /-- The forward component of the indexed-family round-trip comparison. -/
 def roundTripHom (K : Over.{w} X) :
     (Over.toOverFamily ⋙ OverFamily.toIndexedFamily).obj K ⟶ K :=
-  { α := id, f := fun _ ↦ 𝟙 _ }
+  { f := id, φ := fun _ ↦ 𝟙 _ }
 
 /-- The inverse component of the indexed-family round-trip comparison. -/
 def roundTripInv (K : Over.{w} X) :
     K ⟶ (Over.toOverFamily ⋙ OverFamily.toIndexedFamily).obj K :=
-  { α := id, f := fun _ ↦ 𝟙 _ }
+  { f := id, φ := fun _ ↦ 𝟙 _ }
 
 /-- The indexed-family round-trip comparison satisfies the forward inverse law. -/
 theorem roundTrip_hom_inv_id (K : Over.{w} X) :

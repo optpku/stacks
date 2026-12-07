@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.Scheme.DualNumber.Ideal
@@ -395,13 +389,53 @@ def extZeroLinearEquivHomOmega (X : Scheme.{u})
     (α : Ω[hX.toShHom] ⟶ SheafOfModules.unit X.toRingedSpace.ringCatSheaf) :
     (extZeroLinearEquivHomOmega k X hX).symm α = homOmegaToExtZeroOfUnit k X hX α := rfl
 
+private theorem residueHom_eq {A : ArtinianLocalAlgCat Λ k} (a b : A ⟶ residue Λ k) :
+    a = b := by
+  have hab : a.hom = b.hom := by
+    apply AlgHom.ext
+    intro x
+    have ha := congrArg
+      (fun g : IsLocalRing.ResidueField A.carrier →ₐ[Λ] k ↦
+        g (IsLocalRing.residue A.carrier x)) a.residue_compat
+    have hb := congrArg
+      (fun g : IsLocalRing.ResidueField A.carrier →ₐ[Λ] k ↦
+        g (IsLocalRing.residue A.carrier x)) b.residue_compat
+    change (residue Λ k).residueFieldIso
+      (IsLocalRing.residue k (a.hom x)) = _ at ha
+    change (residue Λ k).residueFieldIso
+      (IsLocalRing.residue k (b.hom x)) = _ at hb
+    exact (IsLocalRing.residue k).injective
+      ((residue Λ k).residueFieldIso.injective (ha.trans hb.symm))
+  cases a
+  cases b
+  cases hab
+  rename_i ha hb
+  cases ha
+  cases hb
+  rfl
+
+private theorem specMap_eqToHom {A B : ArtinianLocalAlgCat Λ k} (e : A = B) :
+    specMap (eqToHom e) = eqToHom
+      (congrArg (fun A : ArtinianLocalAlgCat Λ k ↦ Spec (CommRingCat.of A.carrier)) e).symm := by
+  subst e
+  exact specMap_id _
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The slice arrow gives the closed-fibre cartesian square after transporting the base. -/
 theorem flatLiftOfFiber_isPullback (X : Scheme.{u})
     (hX : X ⟶ Spec (CommRingCat.of k))
     (y : (deformationForget Λ k X hX).Fiber (dualNumber Λ k)) :
     IsPullback hX y.1.hom.schemeHom (specMap (dualNumberToResidue Λ k))
       (y.1.left.structureHom ≫ eqToHom
-        (congrArg (fun A : ArtinianLocalAlgCat Λ k ↦ Spec (CommRingCat.of A.carrier)) y.2)) := sorry
+        (congrArg (fun A : ArtinianLocalAlgCat Λ k ↦ Spec (CommRingCat.of A.carrier)) y.2)) := by
+  have hbase : y.1.hom.baseHom =
+      eqToHom y.2 ≫ dualNumberToResidue Λ k := residueHom_eq Λ k _ _
+  have hsq := y.1.hom.isPullback.flip
+  rw [hbase, specMap_comp] at hsq
+  rw [specMap_eqToHom] at hsq
+  exact hsq.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (eqToIso
+    (congrArg (fun A : ArtinianLocalAlgCat Λ k ↦ Spec (CommRingCat.of A.carrier)) y.2))
+    (by rfl) (by simp) (by simp) (by simp)
 
 /-- A dual-number fibre object supplies a flat lift: its ambient morphism is transported
 along the stored equality of base algebras, and its closed-fibre map is the slice arrow. -/
@@ -417,13 +451,44 @@ def flatLiftOfFiber (X : Scheme.{u}) (hX : X ⟶ Spec (CommRingCat.of k))
   i := y.1.hom.schemeHom
   isPullback := flatLiftOfFiber_isPullback Λ k X hX y
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Isomorphic dual-number fibre objects define the same flat-lift class. -/
 theorem flatLiftOfFiber_congr (X : Scheme.{u})
     (hX : X ⟶ Spec (CommRingCat.of k))
     (y z : (deformationForget Λ k X hX).Fiber (dualNumber Λ k))
     (h : Nonempty (y ≅ z)) :
     isoClassMk (flatLiftOfFiber Λ k X hX y) =
-      isoClassMk (flatLiftOfFiber Λ k X hX z) := sorry
+      isoClassMk (flatLiftOfFiber Λ k X hX z) := by
+  obtain ⟨e⟩ := h
+  let E := (fiberInclusion : (deformationForget Λ k X hX).Fiber (dualNumber Λ k) ⥤ _).mapIso e
+  let a := E.inv.left
+  let b := E.hom.left
+  have hab : a ≫ b = 𝟙 z.1.left := Over.inv_left_hom_left E
+  have hba : b ≫ a = 𝟙 y.1.left := Over.hom_left_inv_left E
+  let es : y.1.left.scheme ≅ z.1.left.scheme :=
+    { hom := a.schemeHom
+      inv := b.schemeHom
+      hom_inv_id := congrArg Hom.schemeHom hba
+      inv_hom_id := congrArg Hom.schemeHom hab }
+  apply isoClassMk_eq_mk_of_hom
+  refine {
+    hom := es.hom
+    over := ?_
+    restrict := ?_
+    isIso := ⟨⟨es.inv, es.hom_inv_id, es.inv_hom_id⟩⟩ }
+  · change a.schemeHom ≫ (z.1.left.structureHom ≫ _) = y.1.left.structureHom ≫ _
+    rw [← Category.assoc]
+    erw [a.isPullback.w]
+    rw [Category.assoc]
+    have ha : a.baseHom = eqToHom z.2 ≫ eqToHom y.2.symm := by
+      have hh := IsHomLift.fac' (deformationForget Λ k X hX) (𝟙 (dualNumber Λ k))
+        (fiberInclusion.map e.inv)
+      change a.baseHom = eqToHom z.2 ≫ 𝟙 _ ≫ eqToHom y.2.symm at hh
+      simpa only [Category.id_comp] using hh
+    erw [ha, specMap_comp, specMap_eqToHom, specMap_eqToHom]
+    simp
+    rfl
+  · exact congrArg Hom.schemeHom (Over.w E.inv)
 
 /-- Recover the flat-lift class of a tangent vector by descending its fibre object.
 No representative is chosen from a bijectivity assertion. -/
@@ -432,6 +497,33 @@ def tangentToIsoClass (X : Scheme.{u}) (hX : X ⟶ Spec (CommRingCat.of k)) :
       IsoClass (S := Spec (CommRingCat.of k)) (specMap (dualNumberToResidue Λ k)) hX :=
   Quotient.lift (fun y ↦ isoClassMk (flatLiftOfFiber Λ k X hX y))
     (flatLiftOfFiber_congr Λ k X hX)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Passing a flat lift through the dual-number fibre recovers the same lift. -/
+@[simp] theorem flatLiftOfFiber_ofFlatLift (X : Scheme.{u})
+    (hX : X ⟶ Spec (CommRingCat.of k))
+    (L : FlatLift (S := Spec (CommRingCat.of k)) (specMap (dualNumberToResidue Λ k)) hX) :
+    flatLiftOfFiber Λ k X hX (ofFlatLift Λ k X hX L) = L := by
+  cases L
+  simp [flatLiftOfFiber, ofFlatLift, FlatLift.of, Fiber.mk, fiberInclusion,
+    Over.mk, of, Object.of, structureHom, scheme, Hom.of, Hom.schemeHom, Arrow.of]
+
+/-- The inverse flat-lift comparison computes on a represented tangent vector. -/
+@[simp] theorem tangentToIsoClass_mk (X : Scheme.{u})
+    (hX : X ⟶ Spec (CommRingCat.of k))
+    (y : (deformationForget Λ k X hX).Fiber (dualNumber Λ k)) :
+    tangentToIsoClass Λ k X hX
+      (Functor.tangentSpaceAt.mk (forget Λ k) (residueObj Λ k X hX) y) =
+        isoClassMk (flatLiftOfFiber Λ k X hX y) := rfl
+
+/-- The inverse flat-lift comparison recovers a lift from its fibre representative. -/
+@[simp] theorem tangentToIsoClass_mk_ofFlatLift (X : Scheme.{u})
+    (hX : X ⟶ Spec (CommRingCat.of k))
+    (L : FlatLift (S := Spec (CommRingCat.of k)) (specMap (dualNumberToResidue Λ k)) hX) :
+    tangentToIsoClass Λ k X hX
+      (Functor.tangentSpaceAt.mk (forget Λ k) (residueObj Λ k X hX)
+        (ofFlatLift Λ k X hX L)) = isoClassMk L := by
+  rw [tangentToIsoClass_mk, flatLiftOfFiber_ofFlatLift]
 
 /-- The inverse comparison is the obstruction from the trivial lift, transported by
 `f^* 𝒞 ≅ 𝒪_X`. It uses the actual fibre object and torsor subtraction. -/

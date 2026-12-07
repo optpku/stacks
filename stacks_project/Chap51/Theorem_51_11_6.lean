@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.FormalFibers
@@ -23,7 +17,7 @@ all its local rings are Cohen--Macaulay, then the local cohomology of a finite
 `A`-module supported on `V(I)` is finite in every degree below its natural cutoff. -/
 @[stacks 0BJV] #check
   (Module.LocalCohomology.cohomology_finite_of_lt_cutoff_of_formalFibers :
-    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M],
       (∀ p : PrimeSpectrum A,
         FieldAlgebraProperty.cohenMacaulay.HoldsOnFormalFibers
@@ -39,7 +33,7 @@ formal-fiber assumptions, local cohomology supported on `V(I)` is not finite in
 the natural degree realizing the cutoff. -/
 @[stacks 0BJV] #check
   (Module.LocalCohomology.cohomology_not_finite_of_cutoff_of_formalFibers :
-    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
       (s : ℕ), cutoff I M = (.some (s : ℕ∞) : WithBot ℕ∞) →
       (∀ p : PrimeSpectrum A,

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -24,8 +18,24 @@ finite-presentation instance construction.
 /- Lemma 10.137.18, tag 02UQ: for a finite-type `k`-algebra `S`, a field
 extension `K / k`, and `qK : Spec(K ⊗[k] S)`, smoothness at the contraction of
 `qK` is equivalent to smoothness at `qK`. -/
+open scoped TensorProduct
+
+universe u v w
+
 @[stacks 02UQ "smoothness at a prime under field extension"]
-#check @Algebra.SmoothAtPrime.iff_tensorProduct_fieldExtension
+#check (@Algebra.SmoothAtPrime.iff_tensorProduct_fieldExtension :
+  ∀ {k : Type u} {K : Type v} {S : Type w} [Field k] [Field K] [CommRing S]
+    [Algebra k K] [Algebra k S] [Algebra.FiniteType k S]
+    (qK : PrimeSpectrum (K ⊗[k] S)),
+    let q := PrimeSpectrum.comap
+      (Algebra.TensorProduct.includeRight : S →ₐ[k] K ⊗[k] S).toRingHom qK
+    Algebra.SmoothAtPrime k S q ↔ Algebra.SmoothAtPrime K (K ⊗[k] S) qK)
 
 @[stacks 02UQ "canonical IsSmoothAt field-extension criterion"]
-#check @Algebra.IsSmoothAt.iff_tensorProduct_fieldExtension
+#check (@Algebra.IsSmoothAt.iff_tensorProduct_fieldExtension :
+  ∀ {k : Type u} {K : Type v} {S : Type w} [Field k] [Field K] [CommRing S]
+    [Algebra k K] [Algebra k S] [Algebra.FiniteType k S]
+    (qK : PrimeSpectrum (K ⊗[k] S)),
+    let q := PrimeSpectrum.comap
+      (Algebra.TensorProduct.includeRight : S →ₐ[k] K ⊗[k] S).toRingHom qK
+    Algebra.IsSmoothAt k q.asIdeal ↔ Algebra.IsSmoothAt K qK.asIdeal)

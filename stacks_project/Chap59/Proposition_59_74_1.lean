@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Closure
@@ -29,11 +23,7 @@ sets on `Xₑₜ` is constructible. -/
   (CategoryTheory.Sheaf.constructibleEtaleSet_isClosedUnderSubobjects (X := X) :
     IsClosedUnderSubobjects
       (fun F : Sheaf X.smallEtaleTopology (Type (u + 1)) ↦
-        IsConstructibleEtaleSet
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteLocallyConstant G) F))
+        IsConstructibleEtaleSet F))
 
 /- Proposition 59.74.1 (2): on a Noetherian scheme, any quotient sheaf of a constructible sheaf
 of sets on `Xₑₜ` is constructible. -/
@@ -42,11 +32,7 @@ of sets on `Xₑₜ` is constructible. -/
   (CategoryTheory.Sheaf.constructibleEtaleSet_isClosedUnderQuotients (X := X) :
     IsClosedUnderQuotients
       (fun F : Sheaf X.smallEtaleTopology (Type (u + 1)) ↦
-        IsConstructibleEtaleSet
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteLocallyConstant G) F))
+        IsConstructibleEtaleSet F))
 
 end SetValued
 
@@ -62,11 +48,7 @@ give the corresponding constructibility statements. -/
   (CategoryTheory.Sheaf.constructibleEtaleAddCommGrp_isSerreClass (X := X) :
     IsSerreClass
       (fun F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1} ↦
-        IsConstructibleEtaleAddCommGrp
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F))
+        IsConstructibleEtaleAddCommGrp F))
 
 end AbelianGroups
 
@@ -88,12 +70,7 @@ subobject and quotient closure give the corresponding constructibility statement
   (CategoryTheory.Sheaf.constructibleEtaleModule_isSerreClass (X := X) :
     IsSerreClass
       (fun F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ) ↦
-        IsConstructibleEtaleModule
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-            IsFiniteTypeLocallyConstantModule G) F))
+        IsConstructibleEtaleModule F))
 
 end Modules
 

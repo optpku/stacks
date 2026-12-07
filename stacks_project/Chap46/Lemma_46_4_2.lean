@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.Adequacy.Injectives
@@ -52,9 +46,7 @@ adjoint to the inclusion of adequate module-valued functors. -/
 @[stacks 06Z7] #check
   (ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A :
     ObjectProperty.ι (ModuleValuedFunctor.TensorAdequate (A := A)) ⊣
-      @Functor.rightAdjoint _ _ _ _
-        (ObjectProperty.ι (ModuleValuedFunctor.TensorAdequate (A := A)))
-        (ModuleValuedFunctor.TensorAdequate.inclusion_isLeftAdjoint A))
+      ModuleValuedFunctor.TensorAdequate.coreflector A)
 
 /- Lemma 46.4.2 (6): the right adjoint `Q` to the inclusion of adequate
 module-valued functors is left exact. -/
@@ -62,17 +54,13 @@ module-valued functors is left exact. -/
   (ModuleValuedFunctor.TensorAdequate.coreflector_leftExact A :
     leftExactFunctor (ModuleValuedFunctor.bundled.{u, u} A)
       (ModuleValuedFunctor.TensorAdeq A)
-      (@Functor.rightAdjoint _ _ _ _
-        (ObjectProperty.ι (ModuleValuedFunctor.TensorAdequate (A := A)))
-        (ModuleValuedFunctor.TensorAdequate.inclusion_isLeftAdjoint A)))
+      (ModuleValuedFunctor.TensorAdequate.coreflector A))
 
 /- Lemma 46.4.2 (7): the right adjoint `Q` to the inclusion of adequate
 module-valued functors preserves injective objects. -/
 @[stacks 06Z7] #check
   (ModuleValuedFunctor.TensorAdequate.coreflector_preservesInjectives A :
-    (@Functor.rightAdjoint _ _ _ _
-      (ObjectProperty.ι (ModuleValuedFunctor.TensorAdequate (A := A)))
-      (ModuleValuedFunctor.TensorAdequate.inclusion_isLeftAdjoint A)).PreservesInjectiveObjects)
+    (ModuleValuedFunctor.TensorAdequate.coreflector A).PreservesInjectiveObjects)
 
 /- Lemma 46.4.2 (8): the category of adequate module-valued functors on
 `Alg_A` has enough injective objects. -/

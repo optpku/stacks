@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -51,9 +45,9 @@ theorem injective_iff_fullRank_and_one_le_depth
     [IsNoetherianRing R] (φ : (Fin m → R) →ₗ[R] (Fin n → R)) :
     Function.Injective φ ↔
       LinearMap.exteriorRank φ = m ∧
-        (1 : WithTop ℕ) ≤ (I(φ)).depth R := sorry
+        (1 : WithTop ℕ) ≤ (I(φ)).regularSequenceDepth R := sorry
 -- Proof strategy: rewrite with `injective_iff_fullRank_and_annihilator_eq_bot`; in a Noetherian
--- local ring prove `I.annihilator = ⊥ ↔ 1 ≤ I.depth R` using the associated-prime criterion for a
+-- local ring prove `I.annihilator = ⊥ ↔ 1 ≤ I.regularSequenceDepth R` using the associated-prime criterion for a
 -- regular element and `Ideal.natCast_le_depth_self_iff` from
 -- `ReasLib.RingTheory.Depth.RegularSequence`.
 
@@ -67,7 +61,7 @@ theorem injective_iff_fullRank_and_eq_top_or_exists_isRegular
       LinearMap.exteriorRank φ = m ∧
         (I(φ) = ⊤ ∨ ∃ x ∈ I(φ), IsRegular x) := sorry
 -- Proof strategy: combine `injective_iff_fullRank_and_one_le_depth` with the length-one case of
--- `Ideal.natCast_le_depth_self_iff`, which identifies `1 ≤ I.depth R` with either `I = ⊤` or a
+-- `Ideal.natCast_le_depth_self_iff`, which identifies `1 ≤ I.regularSequenceDepth R` with either `I = ⊤` or a
 -- one-element regular sequence, and unpack that sequence as an element `x ∈ I` with
 -- `IsRegular x`.
 

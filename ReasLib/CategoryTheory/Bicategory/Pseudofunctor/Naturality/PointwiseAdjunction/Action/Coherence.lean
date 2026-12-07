@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -43,7 +37,8 @@ private theorem mapAdj.idIso.appIso.conjugate
         ((StrongTrans.id F.mapAdj).app a).adj
         (((id F).mapAdj).app a).adj
         (𝟙 _) =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  exact Bicategory.conjugateEquiv_id _
 
 /-- The component comparison from the action of the pointwise identity adjunction to the
 identity action. -/
@@ -59,25 +54,29 @@ def mapAdj.idIso.appIso
 @[simp]
 theorem mapAdj.idIso.appIso.hom.τl
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
-    (mapAdj.idIso.appIso F a).hom.τl = 𝟙 _ := sorry
+    (mapAdj.idIso.appIso F a).hom.τl = 𝟙 _ := by
+  rfl
 
 /-- The forward right-adjoint component of the pointwise identity comparison. -/
 @[simp]
 theorem mapAdj.idIso.appIso.hom.τr
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
-    (mapAdj.idIso.appIso F a).hom.τr = 𝟙 _ := sorry
+    (mapAdj.idIso.appIso F a).hom.τr = 𝟙 _ := by
+  rfl
 
 /-- The inverse left-adjoint component of the pointwise identity comparison. -/
 @[simp]
 theorem mapAdj.idIso.appIso.inv.τl
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
-    (mapAdj.idIso.appIso F a).inv.τl = 𝟙 _ := sorry
+    (mapAdj.idIso.appIso F a).inv.τl = 𝟙 _ := by
+  rfl
 
 /-- The inverse right-adjoint component of the pointwise identity comparison. -/
 @[simp]
 theorem mapAdj.idIso.appIso.inv.τr
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
-    (mapAdj.idIso.appIso F a).inv.τr = 𝟙 _ := sorry
+    (mapAdj.idIso.appIso F a).inv.τr = 𝟙 _ := by
+  rfl
 
 /-- The pointwise identity comparisons satisfy modification naturality. -/
 theorem mapAdj.idIso.naturality
@@ -85,7 +84,14 @@ theorem mapAdj.idIso.naturality
     F.mapAdj.map f ◁ (mapAdj.idIso.appIso F b).hom ≫
           ((StrongTrans.id F.mapAdj).naturality f).hom =
       (((id F).mapAdj).naturality f).hom ≫
-        (mapAdj.idIso.appIso F a).hom ▷ F.mapAdj.map f := sorry
+        (mapAdj.idIso.appIso F a).hom ▷ F.mapAdj.map f := by
+  apply Bicategory.Adj.hom₂_ext
+  change F.map f.l ◁ 𝟙 _ ≫
+      ((ρ_ (F.map f.l)).hom ≫ (λ_ (F.map f.l)).inv) =
+    ((ρ_ (F.map f.l)).hom ≫ (λ_ (F.map f.l)).inv) ≫
+      𝟙 _ ▷ F.map f.l
+  simp only [Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp, Category.comp_id]
 
 /-- The action of the canonical pointwise identity adjunction is isomorphic to the identity
 strong transformation. -/
@@ -101,7 +107,8 @@ def mapAdj.idIso (F : Pseudofunctor B D) :
 theorem mapAdj.idIso.hom.app
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
     (mapAdj.idIso F).hom.as.app a =
-      (mapAdj.idIso.appIso F a).hom := sorry
+      (mapAdj.idIso.appIso F a).hom := by
+  rfl
 
 /-- The inverse component of the identity comparison is its inverse pointwise mate
 comparison. -/
@@ -109,7 +116,8 @@ comparison. -/
 theorem mapAdj.idIso.inv.app
     (F : Pseudofunctor B D) (a : Bicategory.Adj B) :
     (mapAdj.idIso F).inv.as.app a =
-      (mapAdj.idIso.appIso F a).inv := sorry
+      (mapAdj.idIso.appIso F a).inv := by
+  rfl
 
 /-- The composition comparison has identity mate components. -/
 private theorem mapAdj.compIso.appIso.conjugate
@@ -120,7 +128,8 @@ private theorem mapAdj.compIso.appIso.conjugate
         ((StrongTrans.vcomp hη.mapAdj hθ.mapAdj).app a).adj
         (((comp hη hθ).mapAdj).app a).adj
         (𝟙 _) =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  exact Bicategory.conjugateEquiv_id _
 
 /-- The component comparison from the action of a composite pointwise adjunction to the
 composite of the induced actions. -/
@@ -140,7 +149,8 @@ theorem mapAdj.compIso.appIso.hom.τl
     {η : F ⟶ G} {θ : G ⟶ H}
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
-    (mapAdj.compIso.appIso hη hθ a).hom.τl = 𝟙 _ := sorry
+    (mapAdj.compIso.appIso hη hθ a).hom.τl = 𝟙 _ := by
+  rfl
 
 /-- The forward right-adjoint component of the pointwise composition comparison. -/
 @[simp]
@@ -148,7 +158,8 @@ theorem mapAdj.compIso.appIso.hom.τr
     {η : F ⟶ G} {θ : G ⟶ H}
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
-    (mapAdj.compIso.appIso hη hθ a).hom.τr = 𝟙 _ := sorry
+    (mapAdj.compIso.appIso hη hθ a).hom.τr = 𝟙 _ := by
+  rfl
 
 /-- The inverse left-adjoint component of the pointwise composition comparison. -/
 @[simp]
@@ -156,7 +167,8 @@ theorem mapAdj.compIso.appIso.inv.τl
     {η : F ⟶ G} {θ : G ⟶ H}
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
-    (mapAdj.compIso.appIso hη hθ a).inv.τl = 𝟙 _ := sorry
+    (mapAdj.compIso.appIso hη hθ a).inv.τl = 𝟙 _ := by
+  rfl
 
 /-- The inverse right-adjoint component of the pointwise composition comparison. -/
 @[simp]
@@ -164,7 +176,8 @@ theorem mapAdj.compIso.appIso.inv.τr
     {η : F ⟶ G} {θ : G ⟶ H}
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
-    (mapAdj.compIso.appIso hη hθ a).inv.τr = 𝟙 _ := sorry
+    (mapAdj.compIso.appIso hη hθ a).inv.τr = 𝟙 _ := by
+  rfl
 
 /-- The pointwise composition comparisons satisfy modification naturality. -/
 theorem mapAdj.compIso.naturality
@@ -176,7 +189,12 @@ theorem mapAdj.compIso.naturality
         ((StrongTrans.vcomp hη.mapAdj hθ.mapAdj).naturality f).hom =
       (((comp hη hθ).mapAdj).naturality f).hom ≫
         (mapAdj.compIso.appIso hη hθ a).hom ▷
-          H.mapAdj.map f := sorry
+          H.mapAdj.map f := by
+  apply Bicategory.Adj.hom₂_ext
+  change F.map f.l ◁ 𝟙 _ ≫ ((η ≫ θ).naturality f.l).hom =
+    ((η ≫ θ).naturality f.l).hom ≫ 𝟙 _ ▷ H.map f.l
+  simp only [Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp, Category.comp_id]
 
 /-- The action of a composite pointwise adjunction is isomorphic to the composite of its
 two induced actions. -/
@@ -197,7 +215,8 @@ theorem mapAdj.compIso.hom.app
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
     (mapAdj.compIso hη hθ).hom.as.app a =
-      (mapAdj.compIso.appIso hη hθ a).hom := sorry
+      (mapAdj.compIso.appIso hη hθ a).hom := by
+  rfl
 
 /-- The inverse component of the composition comparison is its inverse pointwise mate
 comparison. -/
@@ -207,11 +226,13 @@ theorem mapAdj.compIso.inv.app
     (hη : PointwiseAdjunction η) (hθ : PointwiseAdjunction θ)
     (a : Bicategory.Adj B) :
     (mapAdj.compIso hη hθ).inv.as.app a =
-      (mapAdj.compIso.appIso hη hθ a).inv := sorry
+      (mapAdj.compIso.appIso hη hθ a).inv := by
+  rfl
 
 /- Data audit (mathlib 4.32): both comparison isomorphisms are assembled
-from explicit identity mate components; `sorryAx` occurs only in mate and
-modification coherence fields. -/
+from explicit identity mate components, with their mate compatibility and
+modification naturality proved above. Any inherited `sorryAx` belongs to
+imported pointwise-action coherence. -/
 
 end Pseudofunctor.StrongTrans.PointwiseAdjunction
 

@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Proper.Mapping
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.CompactSupport
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ExtensionByZero
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek.OpenImmersion
+import all ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.LowerShriek.OpenImmersion
 
 /-!
 # Covariance of compactly supported global étale sections along open immersions
@@ -34,6 +31,8 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
+
+set_option backward.isDefEq.respectTransparency false
 
 variable {k : Type u} [Field k]
 
@@ -82,7 +81,17 @@ private theorem isClosedImmersion_support_globalOpenImmersion {X X' : SchemeOver
     IsClosedImmersion
       ((globalCompactSupportSectionStructure j F σ).ι ≫
         (globalEtaleOpenImmersion j).left) :=
-  sorry
+  by
+    let T := globalCompactSupportSectionStructure j F σ
+    letI : IsClosedImmersion T.ι :=
+      isClosedImmersion_globalCompactSupportSectionStructure_ι j F σ
+    letI : IsProper (T.ι ≫ X'.hom) := σ.property
+    have he : (T.ι ≫ j.left) ≫ X.hom = T.ι ≫ X'.hom := by
+      exact (Category.assoc _ _ _).trans (congrArg (fun f => T.ι ≫ f) j.w)
+    letI : IsProper ((T.ι ≫ j.left) ≫ X.hom) := by rw [he]; infer_instance
+    letI : IsProper (T.ι ≫ j.left) := IsProper.of_comp _ X.hom
+    exact IsClosedImmersion.of_isPreimmersion (T.ι ≫ j.left)
+      (T.ι ≫ j.left).isClosedMap.isClosed_range
 
 /-- A compactly supported global section of `F|_{X'}` is supported in the image
 of its reduced support subscheme, as a section of `F` on the image of `X'` in
@@ -97,7 +106,13 @@ private theorem globalCompactSupportSections_mem_supportedIn {X X' : SchemeOverF
       abelianSheafSectionsSupportedIn F
         ((etaleRestriction j.left).obj (globalEtale X'.left))
         (Set.range (globalCompactSupportSectionStructure j F σ).ι) :=
-  sorry
+  by
+    apply (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mpr
+    rw [show Set.range (globalCompactSupportSectionStructure j F σ).ι = _ from
+      (Scheme.IdealSheafData.range_subschemeι _).trans
+        (congrArg (fun Z : TopologicalSpace.Closeds X'.left => (Z : Set X'.left))
+          (globalCompactSupportSectionStructure j F σ).support_eq)]
+    exact Set.Subset.rfl
 
 /-- The unique extension of a compactly supported global section of `F|_{X'}` to
 a global section of `F` on `X`, via `extendSupportedAlongOpen`. -/
@@ -116,6 +131,25 @@ def extendGlobalCompactSupportSection {X X' : SchemeOverField k}
             ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)).subtype σ,
         globalCompactSupportSections_mem_supportedIn j F σ⟩).val
 
+/-- The extended section is supported inside the open image. -/
+private theorem extendGlobalCompactSupportSection_mem_image {X X' : SchemeOverField k}
+    [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
+    [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
+    [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
+    (σ : globalSectionsCompactSupportSubgroup X'
+      ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
+    extendGlobalCompactSupportSection j F σ ∈
+      abelianSheafSectionsSupportedIn F (globalEtale X.left) (Set.range j.left) := by
+  have hp := (@extendSupportedAlongOpen _ F _ _ (globalEtaleOpenImmersion j) _
+      (globalCompactSupportSectionStructure j F σ).ι
+      (isClosedImmersion_globalCompactSupportSectionStructure_ι j F σ)
+      (isClosedImmersion_support_globalOpenImmersion j F σ)
+      ⟨σ.val, globalCompactSupportSections_mem_supportedIn j F σ⟩).property
+  apply (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mpr
+  intro x hx
+  obtain ⟨z, rfl⟩ := (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mp hp hx
+  exact ⟨(globalCompactSupportSectionStructure j F σ).ι z, rfl⟩
+
 /-- The unique extension of a compactly supported global section along an open
 immersion still has compact support. -/
 theorem hasCompactSupport_extendGlobalCompactSupportSection {X X' : SchemeOverField k}
@@ -125,7 +159,50 @@ theorem hasCompactSupport_extendGlobalCompactSupportSection {X X' : SchemeOverFi
     (σ : globalSectionsCompactSupportSubgroup X'
       ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
     HasCompactSupport F (extendGlobalCompactSupportSection j F σ) :=
-  sorry
+  by
+    let Z : TopologicalSpace.Closeds X'.left := abelianSheafSectionSupport
+      ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)
+      (globalEtale X'.left) σ.val
+    letI : ClosedSubset.IsProperOver X'.hom Z := σ.property
+    have hp := ClosedSubset.IsProperOver.image_of_isSeparated
+      X'.hom X.hom j.left j.w Z
+    letI := hp
+    apply ClosedSubset.IsProperOver.mono (Z :=
+      ⟨j.left '' (Z : Set X'.left),
+        ClosedSubset.image_isClosed_of_isSeparated X'.hom X.hom j.left j.w Z⟩)
+    have hs := (@extendSupportedAlongOpen _ F _ _ (globalEtaleOpenImmersion j) _
+      (globalCompactSupportSectionStructure j F σ).ι
+      (isClosedImmersion_globalCompactSupportSectionStructure_ι j F σ)
+      (isClosedImmersion_support_globalOpenImmersion j F σ)
+      ⟨σ.val, globalCompactSupportSections_mem_supportedIn j F σ⟩).property
+    intro x hx
+    obtain ⟨z, rfl⟩ := (mem_abelianSheafSectionsSupportedIn_iff F _ _ _).mp hs hx
+    refine ⟨(globalCompactSupportSectionStructure j F σ).ι z, ?_, rfl⟩
+    exact ((Scheme.IdealSheafData.range_subschemeι _).trans
+      (congrArg (fun Z : TopologicalSpace.Closeds X'.left => (Z : Set X'.left))
+        (globalCompactSupportSectionStructure j F σ).support_eq)).le ⟨z, rfl⟩
+
+/-- Restriction of the extended global section along the open immersion recovers
+the original compactly supported section. -/
+theorem globalSectionsCompactSupportOpenImmersion_restrict {X X' : SchemeOverField k}
+    [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
+    [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
+    [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
+    (σ : globalSectionsCompactSupportSubgroup X'
+      ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
+    F.obj.map (globalEtaleOpenImmersion j).op
+        (extendGlobalCompactSupportSection j F σ) =
+      (globalSectionsCompactSupportSubgroup X'
+          ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)).subtype σ :=
+  by
+    letI := isClosedImmersion_globalCompactSupportSectionStructure_ι j F σ
+    apply extendSupportedAlongOpen_restrict
+    ext x
+    constructor
+    · rintro ⟨z, hz⟩
+      exact ⟨z, j.left.isOpenEmbedding.injective hz⟩
+    · rintro ⟨z, rfl⟩
+      exact ⟨z, rfl⟩
 
 /-- Extension by zero sends the zero compactly supported section to zero. -/
 private theorem extendGlobalCompactSupportSection_zero {X X' : SchemeOverField k}
@@ -133,7 +210,13 @@ private theorem extendGlobalCompactSupportSection_zero {X X' : SchemeOverField k
     [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
     [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
     extendGlobalCompactSupportSection j F 0 = 0 := by
-  sorry
+  letI : IsOpenImmersion (globalEtaleOpenImmersion j).left :=
+    inferInstanceAs (IsOpenImmersion j.left)
+  apply supportedSection_ext_of_isOpenImmersion F (globalEtaleOpenImmersion j)
+    _ _ (extendGlobalCompactSupportSection_mem_image j F 0)
+    (abelianSheafSectionsSupportedIn F _ _).zero_mem
+  rw [globalSectionsCompactSupportOpenImmersion_restrict]
+  exact (map_zero (F.1.map (globalEtaleOpenImmersion j).op).hom).symm
 
 /-- Extension by zero preserves addition of compactly supported sections. -/
 private theorem extendGlobalCompactSupportSection_add {X X' : SchemeOverField k}
@@ -144,7 +227,17 @@ private theorem extendGlobalCompactSupportSection_add {X X' : SchemeOverField k}
       ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
     extendGlobalCompactSupportSection j F (σ + τ) =
       extendGlobalCompactSupportSection j F σ + extendGlobalCompactSupportSection j F τ := by
-  sorry
+  letI : IsOpenImmersion (globalEtaleOpenImmersion j).left :=
+    inferInstanceAs (IsOpenImmersion j.left)
+  apply supportedSection_ext_of_isOpenImmersion F (globalEtaleOpenImmersion j)
+    _ _ (extendGlobalCompactSupportSection_mem_image j F (σ + τ))
+    ((abelianSheafSectionsSupportedIn F _ _).add_mem
+      (extendGlobalCompactSupportSection_mem_image j F σ)
+      (extendGlobalCompactSupportSection_mem_image j F τ))
+  rw [_root_.map_add, globalSectionsCompactSupportOpenImmersion_restrict,
+    globalSectionsCompactSupportOpenImmersion_restrict,
+    globalSectionsCompactSupportOpenImmersion_restrict]
+  rfl
 
 /-- Canonical covariance `H^0_c(X', F|_{X'}) →+ H^0_c(X, F)` along an open
 immersion of separated locally finite-type `k`-schemes. -/
@@ -176,27 +269,36 @@ theorem globalSectionsCompactSupportOpenImmersion_apply {X X' : SchemeOverField 
       extendGlobalCompactSupportSection j F σ :=
   rfl
 
+/-- Extension of a compactly supported global section is supported in the
+open image. This is the support property of the actual unique extension. -/
+theorem globalSectionsCompactSupportOpenImmersion_mem_image {X X' : SchemeOverField k}
+    [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
+    [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
+    [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
+    (σ : globalSectionsCompactSupportSubgroup X'
+      ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
+    (globalSectionsCompactSupportOpenImmersion j F σ).val ∈
+      abelianSheafSectionsSupportedIn F (globalEtale X.left) (Set.range j.left) := by
+  exact extendGlobalCompactSupportSection_mem_image j F σ
+
 /-- The covariance map `H^0_c(X', F|_{X'}) ⟶ H^0_c(X, F)` is injective. -/
 theorem globalSectionsCompactSupportOpenImmersion_injective {X X' : SchemeOverField k}
     [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
     [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
     [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
     Function.Injective (globalSectionsCompactSupportOpenImmersion j F) :=
-  sorry
-
-/-- Restriction of the extended global section along the open immersion recovers
-the original compactly supported section. -/
-theorem globalSectionsCompactSupportOpenImmersion_restrict {X X' : SchemeOverField k}
-    [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
-    [IsSeparated X'.hom] [LocallyOfFiniteType X'.hom] (j : X' ⟶ X)
-    [IsOpenImmersion j.left] (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
-    (σ : globalSectionsCompactSupportSubgroup X'
-      ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)) :
-    F.obj.map (globalEtaleOpenImmersion j).op
+  by
+    intro σ τ h
+    apply Subtype.ext
+    have hv := congrArg (fun s => F.obj.map (globalEtaleOpenImmersion j).op s.val) h
+    change F.obj.map (globalEtaleOpenImmersion j).op
         (extendGlobalCompactSupportSection j F σ) =
-      (globalSectionsCompactSupportSubgroup X'
-          ((etaleRestrictionSheaf j.left AddCommGrpCat.{u}).obj F)).subtype σ :=
-  sorry
+      F.obj.map (globalEtaleOpenImmersion j).op
+        (extendGlobalCompactSupportSection j F τ) at hv
+    rw [globalSectionsCompactSupportOpenImmersion_restrict,
+      globalSectionsCompactSupportOpenImmersion_restrict] at hv
+    change σ.val = τ.val at hv
+    exact hv
 
 /-- Covariance along the identity open immersion is the identity. -/
 theorem globalSectionsCompactSupportOpenImmersion_id (X : SchemeOverField k)
@@ -204,7 +306,19 @@ theorem globalSectionsCompactSupportOpenImmersion_id (X : SchemeOverField k)
     (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u}) :
     globalSectionsCompactSupportOpenImmersion (𝟙 X) F =
       AddMonoidHom.id (globalSectionsCompactSupportSubgroup X F) :=
-  sorry
+  by
+    apply AddMonoidHom.ext
+    intro σ
+    apply Subtype.ext
+    change extendGlobalCompactSupportSection (𝟙 X) F σ = σ.val
+    have h := globalSectionsCompactSupportOpenImmersion_restrict (𝟙 X) F σ
+    have he : globalEtaleOpenImmersion (𝟙 X) = 𝟙 (globalEtale X.left) := by
+      apply MorphismProperty.Over.Hom.ext
+      rfl
+    rw [he] at h
+    have hi := ConcreteCategory.congr_hom (F.obj.map_id (op (globalEtale X.left)))
+      (extendGlobalCompactSupportSection (𝟙 X) F σ)
+    exact hi.symm.trans h
 
 /-- Restriction of abelian small-étale sheaves along equal étale morphisms is
 isomorphic. -/
@@ -274,6 +388,43 @@ abbrev globalSectionsCompactSupportOpens {X : SchemeOverField k}
       globalSectionsCompactSupportSubgroup X F :=
   globalSectionsCompactSupportOpenImmersion (SchemeOverField.restrictOpenι X U) F
 
+set_option maxHeartbeats 2000000 in
+/-- Identity covariance is compatible with the canonical transport of restriction
+along a morphism equal to the identity. -/
+private theorem compactSupport_identity_restriction_transport
+    (Y : Scheme.{u}) (Z : SchemeOverField k)
+    [IsSeparated Z.hom] [LocallyOfFiniteType Z.hom]
+    (i : Z.left ⟶ Y) [IsOpenImmersion i]
+    (F : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})
+    (j : Z ⟶ Z) [IsOpenImmersion j.left]
+    (hj : j = 𝟙 Z) (hi : j.left ≫ i = i) :
+    (globalSectionsCompactSupportOpenImmersion j
+        ((etaleRestrictionSheaf i AddCommGrpCat.{u}).obj F)).comp
+      (globalSectionsCompactSupportMapIso Z
+        ((etaleRestrictionSheafCongr hi.symm).app F ≪≫
+          (etaleAbelianRestrictionSheafCompIso i j.left).symm.app F)) =
+      AddMonoidHom.id (globalSectionsCompactSupportSubgroup Z
+        ((etaleRestrictionSheaf i AddCommGrpCat.{u}).obj F)) := by
+  subst j
+  have hm : globalSectionsCompactSupportMapIso Z
+      ((etaleRestrictionSheafCongr hi.symm).app F ≪≫
+        (etaleAbelianRestrictionSheafCompIso i (𝟙 Z.left)).symm.app F) =
+      AddMonoidHom.id (globalSectionsCompactSupportSubgroup Z
+        ((etaleRestrictionSheaf i AddCommGrpCat.{u}).obj F)) := by
+    apply AddMonoidHom.ext
+    intro σ
+    apply Subtype.ext
+    change F.obj.map (𝟙 (op ((etaleRestriction i).obj (globalEtale Z.left)))) σ.val = σ.val
+    exact ConcreteCategory.congr_hom
+      (F.obj.map_id (op ((etaleRestriction i).obj (globalEtale Z.left)))) σ.val
+  have hc := congrArg
+    (fun f => (globalSectionsCompactSupportOpenImmersion (𝟙 Z)
+      ((etaleRestrictionSheaf i AddCommGrpCat.{u}).obj F)).comp f) hm
+  exact hc.trans ((AddMonoidHom.comp_id _).trans
+    (globalSectionsCompactSupportOpenImmersion_id Z
+      ((etaleRestrictionSheaf i AddCommGrpCat.{u}).obj F)))
+
+
 /-- Covariance for the identity inclusion of a Zariski open is the identity. -/
 private theorem globalSectionsCompactSupportOpensHom_id {X : SchemeOverField k}
     [IsSeparated X.hom] [LocallyOfFiniteType X.hom]
@@ -282,7 +433,13 @@ private theorem globalSectionsCompactSupportOpensHom_id {X : SchemeOverField k}
     globalSectionsCompactSupportOpensHom F (show U ≤ U from le_rfl) =
       AddMonoidHom.id (globalSectionsCompactSupportSubgroup (SchemeOverField.restrictOpen X U)
         ((etaleRestrictionSheaf U.ι AddCommGrpCat.{u}).obj F)) := by
-  sorry
+  exact compactSupport_identity_restriction_transport X.left
+    (SchemeOverField.restrictOpen X U) U.ι F
+    (SchemeOverField.restrictOpenHom X (show U ≤ U from le_rfl))
+    (by
+      apply CategoryTheory.Over.OverMorphism.ext
+      exact Scheme.homOfLE_rfl _ _)
+    (X.left.homOfLE_ι (show U ≤ U from le_rfl))
 
 /-- Covariance for a composite inclusion of Zariski opens is the composite map. -/
 private theorem globalSectionsCompactSupportOpensHom_comp {X : SchemeOverField k}

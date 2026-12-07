@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ProEtale.Constructible
@@ -19,7 +13,7 @@ open AlgebraicGeometry.Scheme
 open TopologicalSpace
 open Topology
 
-universe u w
+universe u w z
 
 namespace CategoryTheory.Sheaf
 
@@ -27,12 +21,12 @@ variable {X : Scheme.{u}}
 
 /- Definition 61.27.1 -/
 @[stacks 09AJ] #check (CategoryTheory.Sheaf.IsConstructibleProEtaleModule :
-  ∀ {X : Scheme.{u}} {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ],
-    (∀ {Y : Scheme.{u}} (_ : Y ⟶ X),
-      Sheaf (ProEt.topology X) (ModuleCat.{w} Λ) →
-        Sheaf (ProEt.topology Y) (ModuleCat.{w} Λ)) →
-    (∀ {Y : Scheme.{u}},
-      Sheaf (ProEt.topology Y) (ModuleCat.{w} Λ) → Prop) →
-    Sheaf (ProEt.topology X) (ModuleCat.{w} Λ) → Prop)
+  ∀ {X : Scheme.{u}} {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ]
+    [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{z} Λ)]
+    [∀ (Y : Scheme.{u}) (U : Y.ProEt),
+      HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{z} Λ)]
+    [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ),
+      (ProEt.baseChange f).op.HasLeftKanExtension P],
+    Sheaf (ProEt.topology X) (ModuleCat.{z} Λ) → Prop)
 
 end CategoryTheory.Sheaf

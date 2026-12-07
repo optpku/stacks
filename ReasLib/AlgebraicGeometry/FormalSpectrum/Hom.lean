@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.GlobalSections
@@ -71,9 +65,9 @@ theorem isIdealOfDefinition_sourceIdeal (φ : A →+* B) (hφ : Continuous φ) {
     TopologicalRing.Ideal.IsIdealOfDefinition (sourceIdeal φ J) := by
   have hI :=
     (TopologicalRing.IsPreadmissibleRing.exists_ideal_isIdealOfDefinition (R := A)).choose_spec
-  refine ⟨hI.1.inter (hJ.1.preimage hφ), ?_⟩
+  refine ⟨hI.1.inter (hJ.1.preimage hφ), ?_, hI.2.2.1, hI.2.2.2⟩
   intro U hU
-  obtain ⟨n, hn⟩ := hI.2 U hU
+  obtain ⟨n, hn⟩ := hI.2.1 U hU
   have hpow : sourceIdeal φ J ^ n ≤
       (TopologicalRing.IsPreadmissibleRing.exists_ideal_isIdealOfDefinition (R := A)).choose ^ n :=
     pow_le_pow_left' inf_le_left n
@@ -95,9 +89,9 @@ private theorem isIdealOfDefinition_inf {I K : Ideal A}
     (hI : TopologicalRing.Ideal.IsIdealOfDefinition I)
     (hK : TopologicalRing.Ideal.IsIdealOfDefinition K) :
     TopologicalRing.Ideal.IsIdealOfDefinition (I ⊓ K) := by
-  refine ⟨hI.1.inter hK.1, ?_⟩
+  refine ⟨hI.1.inter hK.1, ?_, hI.2.2.1, hI.2.2.2⟩
   intro U hU
-  obtain ⟨n, hn⟩ := hI.2 U hU
+  obtain ⟨n, hn⟩ := hI.2.1 U hU
   have hpow : (I ⊓ K) ^ n ≤ I ^ n := pow_le_pow_left' inf_le_left n
   exact ⟨n, fun x hx => hn (hpow hx)⟩
 

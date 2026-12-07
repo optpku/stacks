@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -12,6 +6,7 @@ public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized.Dual
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.DualizingModule.Cohomology
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingModule
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Pushforward.RightAdjoint.PlusModel
 
 @[expose] public section
 
@@ -46,26 +41,36 @@ namespace AlgebraicGeometry.Scheme.ExceptionalInverseImage
 
 /-- Under the proper local-Noetherian dimension hypotheses, the dualizing module represents
 the functor taking a coherent module to maps from its top closed-fibre cohomology into the
-base dualizing module. -/
+base dualizing module.  The input `a` is a bounded-below quasi-coherent model of the proper
+right adjoint. In Stacks, the restriction of this proper right adjoint is `f!`;
+no such identification is made for non-proper maps. -/
 theorem representsCohomologyDual
     {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A] {X : Scheme.{u}}
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (HA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (ωA : DerivedCategory (ModuleCat.{u} A))
-    (hωA : ωA.IsNormalizedDualizingComplex HA)
-    (ωS : RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace)
-    (hωS : IsIsomorphic ωS ((ModuleDerived.InternalHom.affineTildeDerived A).obj ωA))
+    (hωA : ωA.IsCanonicalNormalizedDualizingComplex HA)
+    (ωS : DerivedCategory.Plus.CohomologyIn
+      (RingedSpace.quasiCoherentModuleProperty
+        (Spec (CommRingCat.of A)).toRingedSpace))
+    (hωS : IsIsomorphic
+      ((DerivedCategory.Plus.CohomologyIn.ambient
+        (RingedSpace.quasiCoherentModuleProperty
+          (Spec (CommRingCat.of A)).toRingedSpace)).obj ωS)
+      ((ModuleDerived.InternalHom.affineTildeDerived A).obj ωA))
     (f : X ⟶ Spec (CommRingCat.of A)) [IsProper f]
-    (fShriek : Scheme.ExceptionalInverseImage f)
+    (a : Scheme.DerivedQCoh.PlusRightAdjoint f)
     (d n : ℕ)
     (h_closed : topologicalKrullDim (f.fiber (IsLocalRing.closedPoint A)) = d)
     (h_total : topologicalKrullDim X = n)
     (h_add : topologicalKrullDim X = (d : WithBot ℕ∞) + ringKrullDim A)
     (ωX : X.Modules)
     (hωX : RingedSpace.ModuleDerived.IsDualizingModule
-      (fShriek.functor.obj ωS) HX (-(n : ℤ)) ωX) :
+      ((DerivedCategory.Plus.CohomologyIn.ambient
+        (RingedSpace.quasiCoherentModuleProperty X.toRingedSpace)).obj
+        (a.plus.obj ωS)) HX (-(n : ℤ)) ωX) :
     Nonempty ((Scheme.Hom.cohomologyDualFunctor f d
       (DerivedCategory.IsNormalizedDualizingComplex.dualizingModule HA ωA hωA)).RepresentableBy
         hωX.toCoh) := sorry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Criteria
@@ -329,15 +323,23 @@ theorem comparisonUnique
 
 attribute [stacks 02ZP "uniqueness of stackification in groupoids"] comparisonUnique
 
-/- Data audit: `Functor.IsFibered.Stackification.presentation` uses the actual
-canonical target and comparison. `ComparisonChoice.of` and `ComparisonChoice.ofLiftChoice`
-package supplied data, and `ComparisonChoice.ofExists` eliminates an explicitly supplied
-existence witness. The unconditional `comparisonChoice` and `ComparisonChoice.comparisonIso`
-no longer use separate comparison factories: their functor and isomorphism data are exactly the
-fields of the canonical heterogeneous lift owner `IsStackification.liftChoice` and
-`IsStackification.LiftChoice.comparisonIso` (`0435`/`04W9`). Those owners still select from
-admitted lift existence/uniqueness statements; their actual construction is RL-0881, on which
-RL-0843 depends. Only the equivalence proof `LiftChoice.isEquivalence` is Prop proof debt here. -/
+/- Data audit (scoped to the uniqueness endpoints): the old comparison-existence and
+unique-isomorphism witness factories were already removed in the baseline. `comparisonChoice`
+uses `liftChoice hG₁ G₂`; `ComparisonChoice.comparisonIso` glues the actual local comparison and
+inverse families of the supplied lifts. The conditional `ofExists` conversions still eliminate
+caller-supplied witnesses. Both original stackification premises and the compatible 2-cell
+uniqueness statements remain in the public API.
+
+The descent objects come from the original target stack's native effective-descent equivalence;
+local models come from membership in the original essential-image sieve, and Hom maps are glued
+from images of actual local preimages. The Hom sheaf instances are direct projections
+`OnSite.toIsStack.toIsPrestack`, rather than the admitted projection-level bridge. This revision
+binds the cartesian law to `descentLiftBasedFunctor hi F` and names the seven other specific
+compatibility/naturality obligations. These eight laws remain Prop proof debt, as do existing
+functor, descent-datum and isomorphism proof fields and `LiftChoice.isEquivalence`. In particular,
+this audit does not claim that the full dependency graph is free of admitted proofs, nor that the native
+APIs' own existing certificates have been proved here. No new comparison data or arbitrary
+functor/family compatibility premise is supplied by callers. -/
 
 end CartesianBasedFunctor.IsStackification
 

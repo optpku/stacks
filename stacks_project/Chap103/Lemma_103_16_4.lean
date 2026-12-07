@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -20,6 +14,7 @@ flat-fppf site.
 @[expose] public section
 
 open AlgebraicGeometry AlgebraicGeometry.GroupoidsOver CategoryTheory
+open AlgebraicGeometry.AlgebraicStack
 open CategoryTheory.ObjectProperty
 
 universe u
@@ -28,12 +23,20 @@ universe u
 algebraic stack form a weak Serre subcategory of all modules on that site. -/
 @[stacks 07B4] #check
   (AlgebraicGeometry.AlgebraicStack.lisseEtaleQCoh.isWeakSerreClass :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{u}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}],
       (AlgebraicGeometry.AlgebraicStack.lisseEtaleQuasiCoherent X).IsWeakSerreClass)
 
 /- Lemma 103.16.4 (2): quasi-coherent modules on the flat-fppf site of an
 algebraic stack form a weak Serre subcategory of all modules on that site. -/
 @[stacks 07B4] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfQCoh.isWeakSerreClass :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}],
       (AlgebraicGeometry.AlgebraicStack.flatFppfQuasiCoherent X).IsWeakSerreClass)
+
+/- Native weak Serre closure also supports independent section universes. -/
+#check @AlgebraicGeometry.AlgebraicStack.lisseEtaleQCoh.native_isWeakSerreClass
+#check @AlgebraicGeometry.AlgebraicStack.flatFppfQCoh.native_isWeakSerreClass

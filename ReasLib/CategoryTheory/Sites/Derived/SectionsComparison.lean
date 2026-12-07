@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Derived.Sections
@@ -187,7 +181,7 @@ noncomputable def derivedGlobalSectionsIso
       (Sheaf.Γ JD AddCommGrpCat.{w}).rightDerived p :=
   NatIso.rightDerived (globalSectionsIso u eC hC huC) p
 
-/-- If inverse image preserves injective abelian sheaves, derived sections
+/-- If inverse image preserves K-injective complexes, derived sections
 after derived inverse image are naturally isomorphic to derived sections over the image object. -/
 @[stacks 03YU "functorial derived inverse image and sections"]
 noncomputable def inverseImageNatIsoOfPreservesInjectives
@@ -196,14 +190,17 @@ noncomputable def inverseImageNatIsoOfPreservesInjectives
     [HasSheafify JD AddCommGrpCat.{w}]
     [IsGrothendieckAbelian (Sheaf JC AddCommGrpCat.{w})]
     [IsGrothendieckAbelian (Sheaf JD AddCommGrpCat.{w})]
-    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).PreservesInjectiveObjects]
+    (hK : ∀ I : CochainComplex (Sheaf JD AddCommGrpCat.{w}) ℤ,
+      I.IsKInjective → CochainComplex.IsKInjective
+        (((u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj I))
     (U : C) :
     siteAbelianInverseImageDerived JC JD u ⋙ siteAbelianSectionsDerived JC U ≅
       siteAbelianSectionsDerived JD (u.obj U) :=
-  Functor.RightDerived.Cochain.ExactFirst.iso
+  Functor.RightDerived.Cochain.ExactFirst.isoOfPreservesKInjectives
       (A := Sheaf JD AddCommGrpCat.{w}) (B := Sheaf JC AddCommGrpCat.{w})
       (C := AddCommGrpCat.{w})
-      (siteAbelianInverseImageExact JC JD u) (siteAbelianSectionsFunctor JC U) ≪≫
+      (siteAbelianInverseImageExact JC JD u) (siteAbelianSectionsFunctor JC U) hK ≪≫
     derivedSectionsNatIso u U
 
 /-- The component of `inverseImageNatIsoOfPreservesInjectives` at one derived coefficient
@@ -215,15 +212,24 @@ noncomputable abbrev inverseImageObjIsoOfPreservesInjectives
     [HasSheafify JD AddCommGrpCat.{w}]
     [IsGrothendieckAbelian (Sheaf JC AddCommGrpCat.{w})]
     [IsGrothendieckAbelian (Sheaf JD AddCommGrpCat.{w})]
-    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).PreservesInjectiveObjects]
+    (hK : ∀ I : CochainComplex (Sheaf JD AddCommGrpCat.{w}) ℤ,
+      I.IsKInjective → CochainComplex.IsKInjective
+        (((u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj I))
     (U : C) (M : DerivedCategory (Sheaf JD AddCommGrpCat.{w})) :
     (siteAbelianSectionsDerived JC U).obj
         ((siteAbelianInverseImageDerived JC JD u).obj M) ≅
       (siteAbelianSectionsDerived JD (u.obj U)).obj M :=
-  (inverseImageNatIsoOfPreservesInjectives u U).app M
+  (inverseImageNatIsoOfPreservesInjectives u hK U).app M
 
-/-- Derived abelian sections over `U` commute with inverse image when the
-continuous inverse-image presentation preserves injective objects. -/
+/-- Stacks 0DD8 (1): derived abelian sections over `U` commute with inverse image for
+any continuous and cocontinuous functor of sites.
+
+Inverse image need not preserve injective objects. In the bounded-below case, the source proof
+uses acyclicity for sections of inverse images of injectives; in the unbounded case it reduces
+to modules over the constant integer sheaf and the derived lower-shriek adjunction. The explicit
+construction `inverseImageNatIsoOfPreservesInjectives` above requires preservation of
+K-injective complexes for its unbounded computation. -/
 @[stacks 0DD8 "abelian inverse image and sections"]
 theorem inverseImageIso
     (u : C ⥤ D) [Functor.IsContinuous u JC JD] [Functor.IsCocontinuous u JC JD]
@@ -231,15 +237,14 @@ theorem inverseImageIso
     [HasSheafify JD AddCommGrpCat.{w}]
     [IsGrothendieckAbelian (Sheaf JC AddCommGrpCat.{w})]
     [IsGrothendieckAbelian (Sheaf JD AddCommGrpCat.{w})]
-    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).PreservesInjectiveObjects]
     (U : C) (M : DerivedCategory (Sheaf JD AddCommGrpCat.{w})) :
     IsIsomorphic
       ((siteAbelianSectionsDerived JC U).obj
         ((siteAbelianInverseImageDerived JC JD u).obj M))
       ((siteAbelianSectionsDerived JD (u.obj U)).obj M) := sorry
 
-/-- Bounded-below derived sections commute with exact inverse image when its continuous
-presentation preserves injective objects. -/
+/-- The bounded-below form of Stacks 0DD8 (1), for any continuous and cocontinuous
+functor of sites. -/
 @[stacks 0DD8 "bounded-below inverse image and sections"]
 theorem boundedBelowIso
     (u : C ⥤ D) [Functor.IsContinuous u JC JD] [Functor.IsCocontinuous u JC JD]
@@ -247,7 +252,6 @@ theorem boundedBelowIso
     [HasSheafify JD AddCommGrpCat.{w}]
     [IsGrothendieckAbelian (Sheaf JC AddCommGrpCat.{w})]
     [IsGrothendieckAbelian (Sheaf JD AddCommGrpCat.{w})]
-    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).PreservesInjectiveObjects]
     (U : C) (L : DerivedCategory.Plus (Sheaf JD AddCommGrpCat.{w})) :
     IsIsomorphic
       ((siteAbelianSectionsBoundedBelowDerived JC U).obj
@@ -257,9 +261,8 @@ theorem boundedBelowIso
 /- The bounded-below source view is a degreewise projection of the canonical unbounded
 comparison above.  Keeping this as a separate theorem avoids making a particular
 `DerivedCategory.homologyFunctor` degree part of the core sections functor. -/
-/-- Derived sections after inverse image agree degreewise for a bounded-below object when the
-continuous inverse-image presentation preserves injectives. The sections are evaluated at `U`
-and `u.obj U`. -/
+/-- Derived sections after inverse image agree degreewise for a bounded-below object under
+a continuous and cocontinuous functor of sites. The sections are evaluated at `U` and `u.obj U`. -/
 @[stacks 0DD8 "bounded-below derived sections comparison"]
 theorem homologyIso
     (u : C ⥤ D) [Functor.IsContinuous u JC JD] [Functor.IsCocontinuous u JC JD]
@@ -267,7 +270,6 @@ theorem homologyIso
     [HasSheafify JD AddCommGrpCat.{w}]
     [IsGrothendieckAbelian (Sheaf JC AddCommGrpCat.{w})]
     [IsGrothendieckAbelian (Sheaf JD AddCommGrpCat.{w})]
-    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} JC JD).PreservesInjectiveObjects]
     (U : C) (L : DerivedCategory.Plus (Sheaf JD AddCommGrpCat.{w})) (n : ℤ) :
     IsIsomorphic
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{w} n).obj

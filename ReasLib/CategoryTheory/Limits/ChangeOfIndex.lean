@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -45,7 +39,8 @@ noncomputable def colimitComparison (t : M ⟶ H ⋙ N) :
 @[simp]
 theorem colimitComparison.ι (t : M ⟶ H ⋙ N) (i : I) :
     colimit.ι M i ≫ colimitComparison t =
-      t.app i ≫ colimit.ι N (H.obj i) := sorry
+      t.app i ≫ colimit.ι N (H.obj i) := by
+  exact colimit.ι_desc _ i
 
 /-- A colimit comparison is the unique morphism satisfying its coprojection
 equations. -/
@@ -53,18 +48,47 @@ equations. -/
 theorem colimitComparison.existsUnique (t : M ⟶ H ⋙ N) :
     ∃! θ : colimit M ⟶ colimit N,
       ∀ i : I, colimit.ι M i ≫ θ =
-        t.app i ≫ colimit.ι N (H.obj i) := sorry
+        t.app i ≫ colimit.ι N (H.obj i) := by
+  refine ⟨colimitComparison t, colimitComparison.ι t, ?_⟩
+  intro θ hθ
+  apply colimit.hom_ext
+  intro i
+  exact (hθ i).trans (colimitComparison.ι t i).symm
 
 /-- Colimit comparison is natural in the source diagram. -/
 theorem colimitComparison.pre
     {M' : I ⥤ C} [HasColimit M'] (r : M' ⟶ M) (t : M ⟶ H ⋙ N) :
-    colimitComparison (r ≫ t) = colimMap r ≫ colimitComparison t := sorry
+    colimitComparison (r ≫ t) = colimMap r ≫ colimitComparison t := by
+  apply colimit.hom_ext
+  intro i
+  calc
+    colimit.ι M' i ≫ colimitComparison (r ≫ t) =
+        (r.app i ≫ t.app i) ≫ colimit.ι N (H.obj i) := colimitComparison.ι _ i
+    _ = r.app i ≫ (t.app i ≫ colimit.ι N (H.obj i)) := Category.assoc _ _ _
+    _ = r.app i ≫ (colimit.ι M i ≫ colimitComparison t) :=
+      congrArg (fun f ↦ r.app i ≫ f) (colimitComparison.ι t i).symm
+    _ = (r.app i ≫ colimit.ι M i) ≫ colimitComparison t := (Category.assoc _ _ _).symm
+    _ = (colimit.ι M' i ≫ colimMap r) ≫ colimitComparison t :=
+      congrArg (fun f ↦ f ≫ colimitComparison t) (ι_colimMap r i).symm
+    _ = colimit.ι M' i ≫ (colimMap r ≫ colimitComparison t) := Category.assoc _ _ _
 
 /-- Colimit comparison is natural in the target diagram. -/
 theorem colimitComparison.post
     {N' : J ⥤ C} [HasColimit N'] (t : M ⟶ H ⋙ N) (s : N ⟶ N') :
     colimitComparison (t ≫ Functor.whiskerLeft H s) =
-      colimitComparison t ≫ colimMap s := sorry
+      colimitComparison t ≫ colimMap s := by
+  apply colimit.hom_ext
+  intro i
+  calc
+    colimit.ι M i ≫ colimitComparison (t ≫ Functor.whiskerLeft H s) =
+        (t.app i ≫ s.app (H.obj i)) ≫ colimit.ι N' (H.obj i) := colimitComparison.ι _ i
+    _ = t.app i ≫ (s.app (H.obj i) ≫ colimit.ι N' (H.obj i)) := Category.assoc _ _ _
+    _ = t.app i ≫ (colimit.ι N (H.obj i) ≫ colimMap s) :=
+      congrArg (fun f ↦ t.app i ≫ f) (ι_colimMap s (H.obj i)).symm
+    _ = (t.app i ≫ colimit.ι N (H.obj i)) ≫ colimMap s := (Category.assoc _ _ _).symm
+    _ = (colimit.ι M i ≫ colimitComparison t) ≫ colimMap s :=
+      congrArg (fun f ↦ f ≫ colimMap s) (colimitComparison.ι t i).symm
+    _ = colimit.ι M i ≫ (colimitComparison t ≫ colimMap s) := Category.assoc _ _ _
 
 end Colimits
 
@@ -83,7 +107,8 @@ noncomputable def limitComparison (t : H ⋙ N ⟶ M) :
 @[simp]
 theorem limitComparison.π (t : H ⋙ N ⟶ M) (i : I) :
     limitComparison t ≫ limit.π M i =
-      limit.π N (H.obj i) ≫ t.app i := sorry
+      limit.π N (H.obj i) ≫ t.app i := by
+  exact (limit.isLimit M).map_π ((limit.cone N).whisker H) t i
 
 /-- A limit comparison is the unique morphism satisfying its projection
 equations. -/
@@ -91,18 +116,48 @@ equations. -/
 theorem limitComparison.existsUnique (t : H ⋙ N ⟶ M) :
     ∃! θ : limit N ⟶ limit M,
       ∀ i : I, θ ≫ limit.π M i =
-        limit.π N (H.obj i) ≫ t.app i := sorry
+        limit.π N (H.obj i) ≫ t.app i := by
+  refine ⟨limitComparison t, limitComparison.π t, ?_⟩
+  intro θ hθ
+  apply limit.hom_ext
+  intro i
+  exact (hθ i).trans (limitComparison.π t i).symm
 
 /-- Limit comparison is natural in the target diagram. -/
 theorem limitComparison.post
     {M' : I ⥤ C} [HasLimit M'] (t : H ⋙ N ⟶ M) (s : M ⟶ M') :
-    limitComparison (t ≫ s) = limitComparison t ≫ limMap s := sorry
+    limitComparison (t ≫ s) = limitComparison t ≫ limMap s := by
+  apply limit.hom_ext
+  intro i
+  calc
+    limitComparison (t ≫ s) ≫ limit.π M' i =
+        limit.π N (H.obj i) ≫ (t.app i ≫ s.app i) := limitComparison.π _ i
+    _ = (limit.π N (H.obj i) ≫ t.app i) ≫ s.app i := (Category.assoc _ _ _).symm
+    _ = (limitComparison t ≫ limit.π M i) ≫ s.app i :=
+      congrArg (fun f ↦ f ≫ s.app i) (limitComparison.π t i).symm
+    _ = limitComparison t ≫ (limit.π M i ≫ s.app i) := Category.assoc _ _ _
+    _ = limitComparison t ≫ (limMap s ≫ limit.π M' i) :=
+      congrArg (fun f ↦ limitComparison t ≫ f) (limMap_π s i).symm
+    _ = (limitComparison t ≫ limMap s) ≫ limit.π M' i := (Category.assoc _ _ _).symm
 
 /-- Limit comparison is natural in the source diagram. -/
 theorem limitComparison.pre
     {N' : J ⥤ C} [HasLimit N'] (r : N' ⟶ N) (t : H ⋙ N ⟶ M) :
     limitComparison (Functor.whiskerLeft H r ≫ t) =
-      limMap r ≫ limitComparison t := sorry
+      limMap r ≫ limitComparison t := by
+  apply limit.hom_ext
+  intro i
+  calc
+    limitComparison (Functor.whiskerLeft H r ≫ t) ≫ limit.π M i =
+        limit.π N' (H.obj i) ≫ (r.app (H.obj i) ≫ t.app i) := limitComparison.π _ i
+    _ = (limit.π N' (H.obj i) ≫ r.app (H.obj i)) ≫ t.app i :=
+      (Category.assoc _ _ _).symm
+    _ = (limMap r ≫ limit.π N (H.obj i)) ≫ t.app i :=
+      congrArg (fun f ↦ f ≫ t.app i) (limMap_π r (H.obj i)).symm
+    _ = limMap r ≫ (limit.π N (H.obj i) ≫ t.app i) := Category.assoc _ _ _
+    _ = limMap r ≫ (limitComparison t ≫ limit.π M i) :=
+      congrArg (fun f ↦ limMap r ≫ f) (limitComparison.π t i).symm
+    _ = (limMap r ≫ limitComparison t) ≫ limit.π M i := (Category.assoc _ _ _).symm
 
 end Limits
 
@@ -117,19 +172,23 @@ noncomputable def colimitPreNat (H : I ⥤ J)
       (colim : (J ⥤ C) ⥤ C) :=
   NatTrans.mk
     (fun N ↦ colimit.pre N H)
-    sorry
+    (by
+      intro N N' s
+      exact (colimit.pre_map s H).symm)
 
 /-- The component of `colimitPreNat` is the standard comparison map `colimit.pre`. -/
 @[simp]
 theorem colimitPreNat.app (H : I ⥤ J)
     [HasColimitsOfShape I C] [HasColimitsOfShape J C] (N : J ⥤ C) :
-    (colimitPreNat H).app N = colimit.pre N H := sorry
+    (colimitPreNat H).app N = colimit.pre N H := by
+  rfl
 
 /-- Restriction along the identity indexing functor agrees with the map induced by the left
 unitor of the diagram. -/
 theorem colimitPreNat.id_app [HasColimitsOfShape I C] (M : I ⥤ C) :
     (colimitPreNat (𝟭 I)).app M =
-      colim.map (Functor.leftUnitor M).hom := sorry
+      colim.map (Functor.leftUnitor M).hom := by
+  exact colimit.pre_id M
 
 /-- Restriction of colimits along a composite indexing functor is the composite of the two
 restriction maps. -/
@@ -138,7 +197,8 @@ theorem colimitPreNat.comp_app
     [HasColimitsOfShape I C] [HasColimitsOfShape J C]
     [HasColimitsOfShape K C] (N : K ⥤ C) :
     (colimitPreNat H).app (G ⋙ N) ≫ (colimitPreNat G).app N =
-      (colimitPreNat (H ⋙ G)).app N := sorry
+      (colimitPreNat (H ⋙ G)).app N := by
+  exact colimit.pre_pre N G H
 
 end ColimitFunctors
 
@@ -153,19 +213,23 @@ noncomputable def limitPreNat (H : I ⥤ J)
         (lim : (I ⥤ C) ⥤ C) :=
   NatTrans.mk
     (fun N ↦ limit.pre N H)
-    sorry
+    (by
+      intro N N' s
+      exact limit.map_pre s H)
 
 /-- The component of `limitPreNat` is the standard comparison map `limit.pre`. -/
 @[simp]
 theorem limitPreNat.app (H : I ⥤ J)
     [HasLimitsOfShape I C] [HasLimitsOfShape J C] (N : J ⥤ C) :
-    (limitPreNat H).app N = limit.pre N H := sorry
+    (limitPreNat H).app N = limit.pre N H := by
+  rfl
 
 /-- Restriction along the identity indexing functor agrees with the map induced by the inverse
 left unitor of the diagram. -/
 theorem limitPreNat.id_app [HasLimitsOfShape I C] (M : I ⥤ C) :
     (limitPreNat (𝟭 I)).app M =
-      lim.map (Functor.leftUnitor M).inv := sorry
+      lim.map (Functor.leftUnitor M).inv := by
+  exact limit.id_pre M
 
 /-- Restriction of limits along a composite indexing functor is the composite of the two
 restriction maps. -/
@@ -174,7 +238,8 @@ theorem limitPreNat.comp_app
     [HasLimitsOfShape I C] [HasLimitsOfShape J C]
     [HasLimitsOfShape K C] (N : K ⥤ C) :
     (limitPreNat G).app N ≫ (limitPreNat H).app (G ⋙ N) =
-      (limitPreNat (H ⋙ G)).app N := sorry
+      (limitPreNat (H ⋙ G)).app N := by
+  exact limit.pre_pre N G H
 
 end LimitFunctors
 

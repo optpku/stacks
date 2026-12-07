@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.FlatOver
-public import ReasLib.AlgebraicGeometry.Scheme.Module.DifferentialOperator.Derived.GlobalCupProduct
+public import ReasLib.AlgebraicGeometry.Scheme.Module.DifferentialOperator.Derived.GlobalCupProduct.Standard
 
 @[expose] public section
 
@@ -44,11 +38,11 @@ variable
     (RingedSite.Hom.modulePullbackToDerived.{u} (coefficientPushforwardHom b))
     (RingedSite.Hom.ModuleQis.{u}
       (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
-  [Functor.HasLeftDerivedFunctor
+  [fiberPullbackHasLeftDerived : Functor.HasLeftDerivedFunctor
     (RingedSite.Hom.modulePullbackToDerived.{u} (fiberCoefficientHom a b))
     (RingedSite.Hom.ModuleQis.{u}
       (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
-  [Functor.HasLeftDerivedFunctor
+  [rightFiberPullbackHasLeftDerived : Functor.HasLeftDerivedFunctor
     (RingedSite.Hom.modulePullbackToDerived.{u} (rightFiberCoefficientHom a b))
     (RingedSite.Hom.ModuleQis.{u}
       (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace)))]
@@ -80,18 +74,12 @@ variable
     _ _ _ (leftCoefficientHom a b) (coefficientPushforwardHom a)
     inferInstance inferInstance inferInstance inferInstance inferInstance
     inferInstance inferInstance
-    (inferInstanceAs (Functor.HasLeftDerivedFunctor
-      (RingedSite.Hom.modulePullbackToDerived.{u} (fiberCoefficientHom a b))
-      (RingedSite.Hom.ModuleQis.{u}
-        (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace))))))]
+    fiberPullbackHasLeftDerived)]
   [IsIso (@RingedSite.Hom.modulePullbackDerived.compComparison.{u}
     _ _ _ (rightCoefficientHom a b) (coefficientPushforwardHom b)
     inferInstance inferInstance inferInstance inferInstance inferInstance
     inferInstance inferInstance
-    (inferInstanceAs (Functor.HasLeftDerivedFunctor
-      (RingedSite.Hom.modulePullbackToDerived.{u} (rightFiberCoefficientHom a b))
-      (RingedSite.Hom.ModuleQis.{u}
-        (RingedSpace.DeRham.coefficientSite (𝟙 S.toRingedSpace))))))]
+    rightFiberPullbackHasLeftDerived)]
   [∀ K L : GradedObject ℤ
     (RingedSite.ModuleCat.{u} (coefficientSite (𝟙 S))), GradedObject.HasTensor K L]
   [∀ K L M : GradedObject ℤ
@@ -149,7 +137,8 @@ variable
 
 /-- Over an affine base, the canonical global cup product of a bounded complex and a
 bounded-below complex of relatively flat terms is an isomorphism when both source schemes
-are compact with affine diagonal. -/
+are compact with affine diagonal. The morphism is written using the fixed actual derived
+sections and standard tensor model, followed by the canonical relative cup product. -/
 theorem canonicalGlobalCupProductIsIso
     [IsAffine S] [CompactSpace X] [CompactSpace Y]
     [IsAffineHom (prod.lift (𝟙 X) (𝟙 X))]
@@ -162,20 +151,67 @@ theorem canonicalGlobalCupProductIsIso
     (F : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat a) ℤ)
     (G : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat b) ℤ)
     [HomologicalComplex.HasMapBifunctor F G T (up ℤ)]
-    (globalSections : CoefficientGlobalSections S) [globalSections.IsEquivalence]
-    (model : CoefficientGlobalTensorModel S globalSections
-      (RelativeCupProduct.coefficientDerivedTensor (𝟙 S)))
     [Fact (CochainComplex.bounded _ F)] [Fact (CochainComplex.plus _ G)]
     [∀ n, SheafOfModules.IsFlatOver
       (Hom.FiniteOrderDifferentialOperatorCat.underlying a (F.X n)) a.toShHom]
     [∀ n, SheafOfModules.IsFlatOver
       (Hom.FiniteOrderDifferentialOperatorCat.underlying b (G.X n)) b.toShHom] :
-    IsIso (@canonicalGlobalCupProduct S X Y a b
+    IsIso (globalCupProduct a b T hT F G
+      (coefficientDerivedGlobalSections S)
+      (RelativeCupProduct.coefficientDerivedTensor (𝟙 S))
+      (standardCoefficientGlobalTensorModel S)
+      (@RelativeCupProduct.map S X Y a b
       _ _ _ _ _ _ _ _ _ _ _ _
       _ _ _ _ _ _ _ _ _ _ _ _
       _ _ pullbackMonoidal baseTensorDescends fiberTensorDescends
       baseBifunctorHas fiberBifunctorHas pullbackTensorTargetIsLeftDerived
-      T hT _ _ F G _ globalSections model) := sorry
+      T hT _ _ F G _)) := sorry
+
+/-- The affine isomorphism theorem for the product formed with the displayed witness. -/
+theorem canonicalGlobalCupProductIsIsoOf
+    (w :
+      (Functor.Homotopy.toDerived (ModuleCat.extendScalars.{u, u, u}
+        (coefficientGlobalSectionsScalarMap S))).HasLeftDerivedFunctor
+          (HomotopyCategory.quasiIso
+            (ModuleCat.{u} (Scheme.globalSectionsRing S)) (ComplexShape.up ℤ)))
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends
+      (DeRham.coefficientRingedSpace (𝟙 S))]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends
+      (DeRham.coefficientRingedSpace (𝟙 S))]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization
+      (DeRham.coefficientRingedSpace (𝟙 S))]
+    [RingedSpace.ModuleDerived.Tensor.Has (DeRham.coefficientRingedSpace (𝟙 S))]
+    [IsAffine S] [CompactSpace X] [CompactSpace Y]
+    [IsAffineHom (prod.lift (𝟙 X) (𝟙 X))]
+    [IsAffineHom (prod.lift (𝟙 Y) (𝟙 Y))]
+    (T : Hom.FiniteOrderDifferentialOperatorCat a ⥤
+      Hom.FiniteOrderDifferentialOperatorCat b ⥤
+        Hom.FiniteOrderDifferentialOperatorCat (pullback.fst a b ≫ a))
+    (hT : Hom.IsExternalTensorProductFunctor a b (Functor.uncurry.obj T))
+    [T.PreservesZeroMorphisms] [∀ M, (T.obj M).PreservesZeroMorphisms]
+    (F : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat a) ℤ)
+    (G : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat b) ℤ)
+    [HomologicalComplex.HasMapBifunctor F G T (up ℤ)]
+    [Fact (CochainComplex.bounded _ F)] [Fact (CochainComplex.plus _ G)]
+    [∀ n, SheafOfModules.IsFlatOver
+      (Hom.FiniteOrderDifferentialOperatorCat.underlying a (F.X n)) a.toShHom]
+    [∀ n, SheafOfModules.IsFlatOver
+      (Hom.FiniteOrderDifferentialOperatorCat.underlying b (G.X n)) b.toShHom] :
+    IsIso (coefficientGlobalCupProductOf S w
+      ((RingedSite.Hom.modulePushforwardDerived (coefficientPushforwardHom a)).obj
+        (coefficientObject a F))
+      ((RingedSite.Hom.modulePushforwardDerived (coefficientPushforwardHom b)).obj
+        (coefficientObject b G))
+      ((RingedSite.Hom.modulePushforwardDerived (fiberCoefficientHom a b)).obj
+        (externalTotal a b T hT F G))
+      (@RelativeCupProduct.map S X Y a b
+      _ _ _ _ _ _ _ _ _ _ _ _
+      _ _ _ _ _ _ _ _ _ _ _ _
+      _ _ pullbackMonoidal baseTensorDescends fiberTensorDescends
+      baseBifunctorHas fiberBifunctorHas pullbackTensorTargetIsLeftDerived
+      T hT _ _ F G _)) := by
+  rw [coefficientGlobalCupProductOf_eq]
+  exact canonicalGlobalCupProductIsIso a b T hT F G
 
 end AlgebraicGeometry.Scheme.Modules.Kunneth
 

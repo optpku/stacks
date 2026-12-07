@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.ChowMotive.ProjectiveLine
 
@@ -40,11 +36,13 @@ Literature names L, ℒ, Q(-1), h²(ℙ¹_k) and L⁻¹, ℒ⁻¹, T, Q(1) are n
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1),
     ChowMotive.ProjectiveLine.tateProjectorMotive x ⊗
         ChowMotive.tateTwist (SchemeOverField.point k) 1 ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)))
+      𝟙_ (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)))
 
 #check (ChowMotive.ProjectiveLine.tateTensorLefschetzIso :
   ∀ {k : Type u} [Field k]
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1),
     ChowMotive.tateTwist (SchemeOverField.point k) 1 ⊗
         ChowMotive.ProjectiveLine.tateProjectorMotive x ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)))
+      𝟙_ (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)))

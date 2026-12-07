@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Reindex.Chosen.Construction
@@ -95,7 +89,8 @@ theorem iso.eqExplicit
       BasedCategory.PseudoPullback.Fiber.reindex.iso
         (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
         (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
-        X.chosenCleavage Y.chosenCleavage S.chosenCleavage f := sorry
+        X.chosenCleavage Y.chosenCleavage S.chosenCleavage f := by
+  rfl
 
 namespace iso
 
@@ -107,7 +102,8 @@ theorem hom.fst
       (BasedCategory.PseudoPullback
         (toBasedFunctor F) (toBasedFunctor G)).p U) :
     ((iso F G f).hom.app P).fst =
-      (fstIso F G f).hom.app P := sorry
+      (fstIso F G f).hom.app P := by
+  rfl
 
 /-- The second component of the forward selected actual-to-modeled reindexing comparison. -/
 @[simp]
@@ -117,7 +113,8 @@ theorem hom.snd
       (BasedCategory.PseudoPullback
         (toBasedFunctor F) (toBasedFunctor G)).p U) :
     ((iso F G f).hom.app P).snd =
-      (sndIso F G f).hom.app P := sorry
+      (sndIso F G f).hom.app P := by
+  rfl
 
 /-- The first component of the inverse selected actual-to-modeled reindexing comparison. -/
 @[simp]
@@ -127,7 +124,8 @@ theorem inv.fst
       (BasedCategory.PseudoPullback
         (toBasedFunctor F) (toBasedFunctor G)).p U) :
     ((iso F G f).inv.app P).fst =
-      (fstIso F G f).inv.app P := sorry
+      (fstIso F G f).inv.app P := by
+  rfl
 
 /-- The second component of the inverse selected actual-to-modeled reindexing comparison. -/
 @[simp]
@@ -137,7 +135,8 @@ theorem inv.snd
       (BasedCategory.PseudoPullback
         (toBasedFunctor F) (toBasedFunctor G)).p U) :
     ((iso F G f).inv.app P).snd =
-      (sndIso F G f).inv.app P := sorry
+      (sndIso F G f).inv.app P := by
+  rfl
 
 /-- Compatibility of the forward selected actual-to-modeled comparison with composition of base
 arrows. -/
@@ -161,7 +160,11 @@ theorem mapComp.hom
             (BasedCategory.PseudoPullback
               (toBasedFunctor F) (toBasedFunctor G)).p f).obj P) ≫
         (functor F G g).map
-          ((iso F G f).hom.app P) := sorry
+          ((iso F G f).hom.app P) := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.iso.mapComp.hom
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage f g P
 
 /-- Compatibility of the inverse selected actual-to-modeled comparison with composition of base
 arrows. -/
@@ -185,7 +188,11 @@ theorem mapComp.inv
           (toBasedFunctor F) (toBasedFunctor G) W).map
           (Functor.Chosen.Reindex.compIsoApp
             (BasedCategory.PseudoPullback
-              (toBasedFunctor F) (toBasedFunctor G)).p f g P).inv := sorry
+              (toBasedFunctor F) (toBasedFunctor G)).p f g P).inv := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.iso.mapComp.inv
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage f g P
 
 /-- Compatibility of the forward selected actual-to-modeled comparison with identity
 reindexing. -/
@@ -202,7 +209,11 @@ theorem mapId.hom
         (iso F G (𝟙 U)).hom.app P =
       (idIso F G U).hom.app
         ((BasedCategory.PseudoPullback.Fiber.comparison
-          (toBasedFunctor F) (toBasedFunctor G) U).obj P) := sorry
+          (toBasedFunctor F) (toBasedFunctor G) U).obj P) := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.iso.mapId.hom
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage P
 
 /-- Compatibility of the inverse selected actual-to-modeled comparison with identity
 reindexing. -/
@@ -219,7 +230,11 @@ theorem mapId.inv
           (toBasedFunctor F) (toBasedFunctor G) U).map
           (Functor.Chosen.Reindex.idIsoApp
             (BasedCategory.PseudoPullback
-              (toBasedFunctor F) (toBasedFunctor G)).p U P).inv := sorry
+              (toBasedFunctor F) (toBasedFunctor G)).p U P).inv := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.iso.mapId.inv
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage P
 
 end iso
 

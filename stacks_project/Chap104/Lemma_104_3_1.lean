@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedLowerShriek
@@ -53,6 +47,19 @@ satisfies g⁻¹ Lg_! = id. -/
   lisseEtaleAbelianLowerShriekDerived X ⋙ siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (lisseEtaleTopology X) (X.etaleTopology) (lisseEtaleInclusion X) ≅ 𝟭 (DerivedCategory (Sheaf (lisseEtaleTopology X) AddCommGrpCat.{z})))
 
+section LisseModuleCertificates
+variable [hLX : Functor.HasLeftDerivedFunctor
+  (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+    (J := lisseEtaleTopology X) (K := X.etaleTopology)
+    (lisseEtaleInclusion X) (etaleStructureSheaf X))
+  (RingedSite.Hom.ModuleQis
+    (RingedSite.Cocontinuous.moduleInverseImage.source
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+variable [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+  (J := lisseEtaleTopology X) (K := X.etaleTopology)
+  (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+
 /- Lemma 104.3.1 (2): the functor g_! on modules of the lisse-étale site has an
 unbounded left derived functor
 Lg_! : D(𝒪_{X_lisse,étale}) ⥤ D(X_étale, 𝒪_X) which is left adjoint to g^*
@@ -72,6 +79,8 @@ and satisfies g^* Lg_! = id. -/
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriekDerived_comp_inverseImage X :
   lisseEtaleInclusionDerivedLowerShriek X ⋙ lisseEtaleInclusionDerivedInverseImage X ≅ 𝟭 (RingedSite.Hom.ModuleDerived.{z} (lisseEtaleRingedSite X)))
+
+end LisseModuleCertificates
 
 /- Lemma 104.3.1 (3): the functor g_! on abelian sheaves of the flat-fppf site
 has an unbounded left derived functor
@@ -94,6 +103,19 @@ satisfies g⁻¹ Lg_! = id. -/
   flatFppfAbelianLowerShriekDerived X ⋙ siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X) ≅ 𝟭 (DerivedCategory (Sheaf (flatFppfTopology X) AddCommGrpCat.{z})))
 
+section FlatModuleCertificates
+variable [hLX : Functor.HasLeftDerivedFunctor
+  (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+    (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+    (flatFppfInclusion X) (structureSheaf X))
+  (RingedSite.Hom.ModuleQis
+    (RingedSite.Cocontinuous.moduleInverseImage.source
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)))]
+variable [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+  (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+  (flatFppfInclusion X) (structureSheaf X)]
+
 /- Lemma 104.3.1 (4): the functor g_! on modules of the flat-fppf site has an
 unbounded left derived functor
 Lg_! : D(𝒪_{X_flat,fppf}) ⥤ D(𝒪_X) which is left adjoint to g^* and
@@ -113,6 +135,8 @@ satisfies g^* Lg_! = id. -/
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriekDerived_comp_inverseImage X :
   flatFppfInclusionDerivedLowerShriek X ⋙ flatFppfInclusionDerivedInverseImage X ≅ 𝟭 (RingedSite.Hom.ModuleDerived.{z} (flatFppfRingedSite X)))
+
+end FlatModuleCertificates
 
 /- Warning: it is not a priori clear that Lg_! on modules agrees with Lg_! on
 abelian sheaves; the only canonical comparison is the derived underlying mate

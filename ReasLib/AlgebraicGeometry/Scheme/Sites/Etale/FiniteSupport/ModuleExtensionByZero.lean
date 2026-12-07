@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteSupport.ExtensionByZero
@@ -111,7 +105,15 @@ set_option backward.privateInPublic true in
 /-- The graph comparison followed by its inverse is the identity. -/
 private theorem moduleExtensionByZeroHom_inv
     (F : Sheaf U.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    moduleExtensionByZeroHom j Λ F ≫ moduleExtensionByZeroInv j Λ F = 𝟙 _ := sorry
+    moduleExtensionByZeroHom j Λ F ≫ moduleExtensionByZeroInv j Λ F = 𝟙 _ := by
+  apply (sheafCompose X.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  simpa only [Functor.map_comp, moduleExtensionByZeroHom,
+    moduleExtensionByZeroInv, sheafCompose_map_liftModuleSheafHom] using
+    ((moduleExtensionByZeroUnderlyingIso j Λ F).hom_inv_id.trans
+      ((sheafCompose X.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_id
+          ((etaleExtensionByZero j (ModuleCat.{u} Λ)).obj F)).symm)
 
 -- Local declaration justification (metaprogramming implementation): retain private
 -- comparison maps and laws in the exposed module implementation.
@@ -119,7 +121,15 @@ set_option backward.privateInPublic true in
 /-- The inverse graph comparison followed by the graph comparison is the identity. -/
 private theorem moduleExtensionByZeroInv_hom
     (F : Sheaf U.smallEtaleTopology (ModuleCat.{u} Λ)) :
-    moduleExtensionByZeroInv j Λ F ≫ moduleExtensionByZeroHom j Λ F = 𝟙 _ := sorry
+    moduleExtensionByZeroInv j Λ F ≫ moduleExtensionByZeroHom j Λ F = 𝟙 _ := by
+  apply (sheafCompose X.smallEtaleTopology
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_injective
+  simpa only [Functor.map_comp, moduleExtensionByZeroHom,
+    moduleExtensionByZeroInv, sheafCompose_map_liftModuleSheafHom] using
+    ((moduleExtensionByZeroUnderlyingIso j Λ F).inv_hom_id.trans
+      ((sheafCompose X.smallEtaleTopology
+        (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).map_id
+          ((lowerShriekModule j Λ).obj F)).symm)
 
 -- Local declaration justification (metaprogramming implementation): retain private
 -- comparison maps and laws in the exposed module implementation.

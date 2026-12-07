@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -59,7 +53,7 @@ theorem correspondsTo_iff {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
         (_ : CommRing A) (_ : TopologicalSpace A) (_ : IsAdicStarRing A)
         (_ : CommRing B) (_ : TopologicalSpace B) (_ : IsAdicStarRing B)
         (φ : B →+* A) (_ : Continuous φ) (I : Ideal A) (J : Ideal B),
-        P φ ∧ IsColimitMapOf φ I J f := sorry
+        P φ ∧ IsColimitMapOf φ I J f := by rfl
 
 namespace correspondsTo
 
@@ -73,7 +67,9 @@ theorem of {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))} {f : U ⟶ V}
     [CommRing B] [TopologicalSpace B] [IsAdicStarRing B]
     (φ : B →+* A) (hφ : Continuous φ) (I : Ideal A) (J : Ideal B)
     (hPφ : P φ) (hinduces : IsColimitMapOf φ I J f) :
-    correspondsTo P f := sorry
+    correspondsTo P f := by
+  exact ⟨A, B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, φ, hφ, I, J, hPφ, hinduces⟩
 
 /-- `correspondsTo P f` supplies adic* presentations and a continuous ring map
 `φ` with `P φ` inducing `f`. -/
@@ -83,7 +79,8 @@ theorem spec {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))} {f : U ⟶ V}
       (_ : CommRing A) (_ : TopologicalSpace A) (_ : IsAdicStarRing A)
       (_ : CommRing B) (_ : TopologicalSpace B) (_ : IsAdicStarRing B)
       (φ : B →+* A) (_ : Continuous φ) (I : Ideal A) (J : Ideal B),
-      P φ ∧ IsColimitMapOf φ I J f := sorry
+      P φ ∧ IsColimitMapOf φ I J f := by
+  exact h
 
 end correspondsTo
 
@@ -120,7 +117,7 @@ theorem etaleAffineLocally_iff : etaleAffineLocally P f ↔
       [IsAffineFormalAlgebraicSpace U] [IsAffineFormalAlgebraicSpace V],
       ChosenBigFppfSite.etale pU →
         ChosenBigFppfSite.etale pV →
-        CommSq q pU pV f → correspondsTo P q := sorry
+        CommSq q pU pV f → correspondsTo P q := by rfl
 
 namespace etaleAffineLocally
 
@@ -132,7 +129,8 @@ theorem of (h : ∀ {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
     ChosenBigFppfSite.etale pU →
       ChosenBigFppfSite.etale pV →
       CommSq q pU pV f → correspondsTo P q) :
-    etaleAffineLocally P f := sorry
+    etaleAffineLocally P f := by
+  exact h
 
 /-- `etaleAffineLocally P f` tests `P` on the top arrow of every étale affine
 chart square over `f`. -/
@@ -143,7 +141,8 @@ theorem spec (h : etaleAffineLocally P f)
     (hEtU : ChosenBigFppfSite.etale pU)
     (hEtV : ChosenBigFppfSite.etale pV)
     (sq : CommSq q pU pV f) :
-    correspondsTo P q := sorry
+    correspondsTo P q := by
+  exact h pU q pV hEtU hEtV sq
 
 end etaleAffineLocally
 
@@ -171,8 +170,7 @@ theorem existsCoverOnTarget_iff : existsCoverOnTarget P f ↔
         ∀ j, ∃ (ι' : Type (max u v))
           (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
           (σ : ∀ k, X_ k ⟶ pullback (π j) f),
-          IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) :=
-  sorry
+          IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) := by rfl
 
 namespace existsCoverOnTarget
 
@@ -187,7 +185,8 @@ theorem of {ι : Type (max u v)}
       (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
       (σ : ∀ k, X_ k ⟶ pullback (π j) f),
       IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f)) :
-    existsCoverOnTarget P f := sorry
+    existsCoverOnTarget P f := by
+  exact ⟨ι, Y_, π, hY, hX⟩
 
 /-- `existsCoverOnTarget P f` supplies an affine étale covering of `Y`
 and compatible affine étale coverings of the fibre products with `X`. -/
@@ -198,8 +197,8 @@ theorem spec (h : existsCoverOnTarget P f) :
         ∀ j, ∃ (ι' : Type (max u v))
           (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
           (σ : ∀ k, X_ k ⟶ pullback (π j) f),
-          IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) :=
-  sorry
+          IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) := by
+  exact h
 
 end existsCoverOnTarget
 
@@ -228,7 +227,7 @@ theorem existsCoverOnSource_iff : existsCoverOnSource P f ↔
           (q : X_ i ⟶ Y_i) (p : Y_i ⟶ Y),
           IsAffineFormalAlgebraicSpace Y_i ∧
             ChosenBigFppfSite.etale p ∧
-              π i ≫ f = q ≫ p ∧ correspondsTo P q := sorry
+              π i ≫ f = q ≫ p ∧ correspondsTo P q := by rfl
 
 namespace existsCoverOnSource
 
@@ -243,7 +242,8 @@ theorem of {ι : Type (max u v)}
       IsAffineFormalAlgebraicSpace Y_i ∧
         ChosenBigFppfSite.etale p ∧
           π i ≫ f = q ≫ p ∧ correspondsTo P q) :
-    existsCoverOnSource P f := sorry
+    existsCoverOnSource P f := by
+  exact ⟨ι, X_, π, hX, hFac⟩
 
 /-- `existsCoverOnSource P f` supplies an affine étale covering of `X`
 and affine étale factorizations through `Y`. -/
@@ -255,7 +255,8 @@ theorem spec (h : existsCoverOnSource P f) :
           (q : X_ i ⟶ Y_i) (p : Y_i ⟶ Y),
           IsAffineFormalAlgebraicSpace Y_i ∧
             ChosenBigFppfSite.etale p ∧
-              π i ≫ f = q ≫ p ∧ correspondsTo P q := sorry
+              π i ≫ f = q ≫ p ∧ correspondsTo P q := by
+  exact h
 
 end existsCoverOnSource
 
@@ -286,13 +287,15 @@ cover of the target and affine étale covers of its pullbacks to the source. -/
 theorem etaleAffineLocally_iff_existsCoverOnTarget
     (h𝒮 : ChosenBigSite.IsSizeClosed 𝒮)
     (hP : IsAdicStarRing.IsLocalMorphismProperty P) :
-    etaleAffineLocally P f ↔ existsCoverOnTarget P f := sorry
+    etaleAffineLocally P f ↔ existsCoverOnTarget P f := by
+  simpa using (tfae (P := P) (f := f) h𝒮 hP).out 0 1
 
 /-- Universal affine étale testing is equivalent to testing on an affine étale
 cover of the source factoring through affine étale charts of the target. -/
 theorem etaleAffineLocally_iff_existsCoverOnSource
     (h𝒮 : ChosenBigSite.IsSizeClosed 𝒮)
     (hP : IsAdicStarRing.IsLocalMorphismProperty P) :
-    etaleAffineLocally P f ↔ existsCoverOnSource P f := sorry
+    etaleAffineLocally P f ↔ existsCoverOnSource P f := by
+  simpa using (tfae (P := P) (f := f) h𝒮 hP).out 0 2
 
 end AlgebraicGeometry.IsLocallyAdicStar

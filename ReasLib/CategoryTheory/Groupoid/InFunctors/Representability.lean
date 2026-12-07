@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Groupoid.InFunctors.Iso
@@ -303,6 +297,22 @@ theorem coyonedaComp_def {objU objR : C} (src tgt : objU ⟶ objR) [HasPushout s
       (pullbackCoyonedaIso src tgt).hom ≫ coyoneda.map (op comp) :=
   rfl
 
+/-- The left pushout inclusion induces the first pullback projection. -/
+theorem coyonedaComp_inl {U R : C} (s t : U ⟶ R) [HasPushout s t] :
+    coyonedaComp s t (pushout.inl s t) =
+      pullback.fst (coyoneda.map (op s)) (coyoneda.map (op t)) := by
+  ext T x
+  change pushout.inl s t ≫ pullbackCoyonedaHomApp s t T x = _
+  exact pullbackCoyonedaHomApp_inl s t T x
+
+/-- The right pushout inclusion induces the second pullback projection. -/
+theorem coyonedaComp_inr {U R : C} (s t : U ⟶ R) [HasPushout s t] :
+    coyonedaComp s t (pushout.inr s t) =
+      pullback.snd (coyoneda.map (op s)) (coyoneda.map (op t)) := by
+  ext T x
+  change pushout.inr s t ≫ pullbackCoyonedaHomApp s t T x = _
+  exact pullbackCoyonedaHomApp_inr s t T x
+
 /-- Morphisms into the pushout correspond bijectively to natural transformations from
 the pullback of the coyoneda source and target maps to the arrow functor. -/
 theorem coyonedaComp_bijective {U R : C} (s t : U ⟶ R) [HasPushout s t] :
@@ -514,6 +524,40 @@ def ofCoyoneda {objU objR : C} (src tgt : objU ⟶ objR) [HasPushout src tgt]
   left_identity := laws.left_identity
   inverse_comp := laws.inverse_comp
   comp_inverse := laws.comp_inverse
+
+/-- Pointwise composition of a coyoneda presentation is induced by pushout descent. -/
+theorem ofCoyoneda_composePoints {U R : C} (s t : U ⟶ R) [HasPushout s t]
+    (c : R ⟶ pushout s t)
+    (e : coyoneda.obj (op U) ⟶ coyoneda.obj (op R))
+    (i : coyoneda.obj (op R) ⟶ coyoneda.obj (op R))
+    (laws : CoyonedaGroupoidLaws s t c e i)
+    (T : C) (a b : R ⟶ T) (h : s ≫ a = t ≫ b) :
+    (ofCoyoneda s t c e i laws).composePoints T a b h = c ≫ pushout.desc a b h := by
+  let p : (pullback (coyoneda.map (op s)) (coyoneda.map (op t))).obj T :=
+    (pullbackObjIso (coyoneda.map (op s)) (coyoneda.map (op t)) T).inv
+      ((Types.pullbackIsoPullback
+        ((coyoneda.map (op s)).app T) ((coyoneda.map (op t)).app T)).inv
+          ⟨⟨a, b⟩, h⟩)
+  have hp : (pullback.fst (coyoneda.map (op s)) (coyoneda.map (op t))).app T p = a := by
+    dsimp only [p]
+    rw [← CategoryTheory.comp_apply, pullbackObjIso_inv_comp_fst,
+      ← CategoryTheory.comp_apply, Types.pullbackIsoPullback_inv_fst]
+    rfl
+  have hq : (pullback.snd (coyoneda.map (op s)) (coyoneda.map (op t))).app T p = b := by
+    dsimp only [p]
+    rw [← CategoryTheory.comp_apply, pullbackObjIso_inv_comp_snd,
+      ← CategoryTheory.comp_apply, Types.pullbackIsoPullback_inv_snd]
+    rfl
+  have heq : p = pullbackCoyonedaInvApp s t T (pushout.desc a b h) := by
+    apply pullbackCoyoneda_point_ext s t T
+    · rw [pullbackCoyonedaInvApp_fst, pushout.inl_desc]
+      exact hp
+    · rw [pullbackCoyonedaInvApp_snd, pushout.inr_desc]
+      exact hq
+  change c ≫ pullbackCoyonedaHomApp s t T p = c ≫ pushout.desc a b h
+  rw [heq]
+  exact congrArg (fun k => c ≫ k)
+    (congrArg (fun k => k (pushout.desc a b h)) (pullbackCoyonedaInvApp_hom s t T))
 
 /-- The object functor of a coyoneda presentation is `coyoneda.obj (op U)`. -/
 theorem ofCoyoneda_U {objU objR : C} (src tgt : objU ⟶ objR) [HasPushout src tgt]

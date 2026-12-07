@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Presentation
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.BasicOpen
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.RatioOpen
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Sections.Open
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.NonvanishingOpen
 
@@ -67,12 +62,15 @@ noncomputable def twistSectionOnOpen
   (Scheme.Modules.globalSectionsRestrict W (twistingSheaf 𝒜 (n : ℤ))).hom
     (twistSection 𝒜 f)
 
-/-- On an open where a positive canonical twist is invertible, the nonvanishing open of the
-restricted canonical section is the inverse image of its projective basic open. -/
+/-- On an open contained in the ratio open of positive degree `d`, the nonvanishing open of
+the canonical section of a positive multiple of `d` is the inverse image of its projective
+basic open. This is Stacks 01MV restricted to an open subset of `W_d`; invertibility of the
+single twist alone does not suffice. -/
 theorem sectionNonvanishingOpen_twistSectionOnOpen
-    (W : (Proj 𝒜).Opens) {n : ℕ} (hn : 0 < n) (f : 𝒜 n)
+    (W : (Proj 𝒜).Opens) {d n : ℕ} (hd : 0 < d) (hn : 0 < n)
+    (hW : W ≤ projTwistRatioOpen 𝒜 d) (f : 𝒜 (n * d))
     (hL : Scheme.Modules.Invertible
-      ((Scheme.Modules.restrictFunctor W.ι).obj (twistingSheaf 𝒜 (n : ℤ)))) :
+      ((Scheme.Modules.restrictFunctor W.ι).obj (twistingSheaf 𝒜 ((n * d : ℕ) : ℤ)))) :
     hL.sectionNonvanishingOpen (twistSectionOnOpen 𝒜 W f) =
       W.ι ⁻¹ᵁ Proj.basicOpen 𝒜 (f : A) := sorry
 

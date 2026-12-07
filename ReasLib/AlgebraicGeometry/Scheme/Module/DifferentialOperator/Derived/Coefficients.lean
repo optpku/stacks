@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -38,7 +32,8 @@ noncomputable def toCoefficientModules :
 
 /-- The coefficient-module realization preserves zero morphisms. -/
 instance toCoefficientModules_preservesZeroMorphisms :
-    (toCoefficientModules a).PreservesZeroMorphisms := sorry
+    (toCoefficientModules a).PreservesZeroMorphisms where
+  map_zero _ _ := homToHom_zero a
 
 /-- Apply the coefficient-module realization degreewise to a relative
 finite-order differential-operator complex. -/
@@ -51,7 +46,7 @@ noncomputable abbrev toCoefficientComplex :
 theorem toCoefficientComplex_X
     (F : CochainComplex (FiniteOrderDifferentialOperatorCat a) ℤ) (n : ℤ) :
     ((toCoefficientComplex a).obj F).X n =
-      (restrictionAlong (coefficientMap a)).obj (underlying a (F.X n)) := sorry
+      (restrictionAlong (coefficientMap a)).obj (underlying a (F.X n)) := rfl
 
 end AlgebraicGeometry.Scheme.Hom.FiniteOrderDifferentialOperatorCat
 
@@ -77,12 +72,13 @@ abbrev coefficientObject {X S : Scheme.{u}} (a : X ⟶ S)
 
 /-- Commutativity of the tautological coefficient square associated to `a`. -/
 theorem coefficientPushforwardSquare_comm {X S : Scheme.{u}} (a : X ⟶ S) :
-    a.toShHom ≫ 𝟙 S.toRingedSpace = a.toShHom ≫ 𝟙 S.toRingedSpace := sorry
+    a.toShHom ≫ 𝟙 S.toRingedSpace = a.toShHom ≫ 𝟙 S.toRingedSpace := rfl
 
 /-- The tautological square presenting direct image from the coefficient site of `a`
 to the coefficient site of `𝟙 S`. -/
 theorem coefficientPushforwardSquare {X S : Scheme.{u}} (a : X ⟶ S) :
-    CommSq a.toShHom a.toShHom (𝟙 S.toRingedSpace) (𝟙 S.toRingedSpace) := sorry
+    CommSq a.toShHom a.toShHom (𝟙 S.toRingedSpace) (𝟙 S.toRingedSpace) :=
+  CommSq.mk (coefficientPushforwardSquare_comm a)
 
 /-- The coefficient-site morphism whose derived direct image realizes `R(a)_*`. -/
 noncomputable abbrev coefficientPushforwardHom {X S : Scheme.{u}} (a : X ⟶ S) :=
@@ -91,22 +87,27 @@ noncomputable abbrev coefficientPushforwardHom {X S : Scheme.{u}} (a : X ⟶ S) 
 /-- Commutativity of the coefficient square associated to the first fiber-product projection. -/
 theorem leftCoefficientSquare_comm {S X Y : Scheme.{u}} (a : X ⟶ S) (b : Y ⟶ S) :
     (pullback.fst a b).toShHom ≫ a.toShHom =
-      (pullback.fst a b ≫ a).toShHom ≫ 𝟙 S.toRingedSpace := sorry
+      (pullback.fst a b ≫ a).toShHom ≫ 𝟙 S.toRingedSpace := by
+  rw [Category.comp_id]
+  rfl
 
 /-- The pullback square from `X ×_S Y` to `X`, with base map `𝟙 S`. -/
 theorem leftCoefficientSquare {S X Y : Scheme.{u}} (a : X ⟶ S) (b : Y ⟶ S) :
     CommSq (pullback.fst a b).toShHom (pullback.fst a b ≫ a).toShHom
-      a.toShHom (𝟙 S.toRingedSpace) := sorry
+      a.toShHom (𝟙 S.toRingedSpace) := CommSq.mk (leftCoefficientSquare_comm a b)
 
 /-- Commutativity of the coefficient square associated to the second fiber-product projection. -/
 theorem rightCoefficientSquare_comm {S X Y : Scheme.{u}} (a : X ⟶ S) (b : Y ⟶ S) :
     (pullback.snd a b).toShHom ≫ b.toShHom =
-      (pullback.fst a b ≫ a).toShHom ≫ 𝟙 S.toRingedSpace := sorry
+      (pullback.fst a b ≫ a).toShHom ≫ 𝟙 S.toRingedSpace := by
+  rw [Category.comp_id]
+  change (pullback.snd a b ≫ b).toShHom = (pullback.fst a b ≫ a).toShHom
+  rw [pullback.condition]
 
 /-- The pullback square from `X ×_S Y` to `Y`, with base map `𝟙 S`. -/
 theorem rightCoefficientSquare {S X Y : Scheme.{u}} (a : X ⟶ S) (b : Y ⟶ S) :
     CommSq (pullback.snd a b).toShHom (pullback.fst a b ≫ a).toShHom
-      b.toShHom (𝟙 S.toRingedSpace) := sorry
+      b.toShHom (𝟙 S.toRingedSpace) := CommSq.mk (rightCoefficientSquare_comm a b)
 
 /-- The coefficient-site inverse-image morphism associated to the first fiber-product
 projection. -/
@@ -235,7 +236,8 @@ theorem coefficientTensorComplex_hasTotal {S X Y : Scheme.{u}}
     HomologicalComplex.HasMapBifunctor (leftPullbackComplex a b F)
       (rightPullbackComplex a b G)
       (MonoidalCategory.curriedTensor (RingedSpace.DeRham.Modules
-        (pullback.fst a b ≫ a).toShHom)) (up ℤ) := sorry
+        (pullback.fst a b ≫ a).toShHom)) (up ℤ) := by
+  infer_instance
 
 /-- The derived object represented by the intermediate coefficient tensor complex. -/
 noncomputable abbrev coefficientTensor {S X Y : Scheme.{u}}
@@ -258,7 +260,7 @@ theorem coefficientTensor_def {S X Y : Scheme.{u}}
     coefficientTensor a b F G =
       (RingedSite.Hom.moduleLocalization (coefficientSite (pullback.fst a b ≫ a))).obj
         ((HomotopyCategory.quotient _ (up ℤ)).obj
-          (coefficientTensorComplex a b F G)) := sorry
+          (coefficientTensorComplex a b F G)) := rfl
 
 end AlgebraicGeometry.Scheme.Modules.Kunneth
 

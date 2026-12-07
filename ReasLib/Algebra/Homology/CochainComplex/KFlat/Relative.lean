@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomologicalComplex.KFlat.Relative
+public import Mathlib.Algebra.Homology.HomotopyCategory.Acyclic
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -43,7 +38,7 @@ lemma IsKFlatFor.acyclic_mapBifunctor {K : CochainComplex C₂ ℤ}
     {M : CochainComplex C₁ ℤ}
     [HomologicalComplex.HasMapBifunctor M K F (ComplexShape.up ℤ)]
     (hM : M.Acyclic) :
-    (HomologicalComplex.mapBifunctor M K F (ComplexShape.up ℤ)).Acyclic := sorry
+    (HomologicalComplex.mapBifunctor M K F (ComplexShape.up ℤ)).Acyclic := hK hM
 
 /-- Relative K-flatness of a cochain complex is preservation of acyclicity by the associated
 totalized bifunctor. -/
@@ -53,6 +48,24 @@ theorem isKFlatFor_iff (K : CochainComplex C₂ ℤ) (F : C₁ ⥤ C₂ ⥤ D)
       ∀ ⦃M : CochainComplex C₁ ℤ⦄
         [HomologicalComplex.HasMapBifunctor M K F (ComplexShape.up ℤ)],
           M.Acyclic →
-            (HomologicalComplex.mapBifunctor M K F (ComplexShape.up ℤ)).Acyclic := sorry
+            (HomologicalComplex.mapBifunctor M K F (ComplexShape.up ℤ)).Acyclic := Iff.rfl
 
 end CochainComplex
+
+namespace CochainComplex.IsKFlatFor
+
+/-- The acyclic-cone criterion used by relative tensor arguments. It only requires an
+abelian category, and in particular does not assume a commutative tensor structure. -/
+theorem quasiIso_iff_acyclic_mappingCone
+    {C : Type*} [Category* C] [Abelian C] [CategoryWithHomology C]
+    {K L : CochainComplex C ℤ} (f : K ⟶ L) :
+    QuasiIso f ↔ (CochainComplex.mappingCone f).Acyclic := by
+  rw [← HomologicalComplex.mem_quasiIso_iff,
+    ← HomotopyCategory.quotient_map_mem_quasiIso_iff,
+    HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  exact ((HomotopyCategory.subcategoryAcyclic C).trW_iff_of_distinguished
+    (CochainComplex.mappingCone.triangleh f)
+    (HomotopyCategory.mappingCone_triangleh_distinguished f)).trans
+      (HomotopyCategory.quotient_obj_mem_subcategoryAcyclic_iff_acyclic _)
+
+end CochainComplex.IsKFlatFor

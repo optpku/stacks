@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -141,10 +135,11 @@ theorem HasLengthLE.ofFiniteProjectiveResolution
 to the existence of a bounded finite free resolution.
 
 This combines the Noetherian finite-projective-resolution criterion with the local-ring
-finite-projective-to-finite-free conversion. -/
+finite-projective-to-finite-free conversion. The smallness hypothesis keeps the finite free
+resolution in the universe of the target module. -/
 @[stacks 0CXF "projective dimension and finite free resolutions over local rings"]
 theorem hasProjectiveDimensionLE_iff_hasLengthLE
-    [IsNoetherianRing R] [Module.Finite R M] (d : ℕ) :
+    [Small.{v} R] [IsNoetherianRing R] [Module.Finite R M] (d : ℕ) :
     HasProjectiveDimensionLE (ModuleCat.of R M) d ↔ HasLengthLE R M d := by
   constructor
   · intro hM

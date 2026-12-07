@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
+public import Mathlib.CategoryTheory.MorphismProperty.CommaSites
 public import ReasLib.CategoryTheory.Adjunction.BaseChange
 public import ReasLib.CategoryTheory.Adjunction.Derived.Bounded
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.Square
@@ -45,7 +40,65 @@ variable {S : Scheme.{u}}
 /-- Forgetting étale from the spaces étale site of `X` to `Over X` is continuous. -/
 instance spacesEtaleForget_isContinuous (X : AlgebraicSpace S) :
     (MorphismProperty.Over.forget (@Etale S) ⊤ X).IsContinuous
-      (spacesEtaleTopology X) (overEtaleTopology X) := sorry
+      (spacesEtaleTopology X) (overEtaleTopology X) := by
+  let F := MorphismProperty.Over.forget (@Etale S) ⊤ X
+  letI : MorphismProperty.IsMultiplicative (@Etale S) :=
+    { toContainsIdentities := ⟨fun _ ↦ inferInstance⟩
+      toIsStableUnderComposition := inferInstance }
+  letI : RepresentablyFlat F := flat_of_preservesFiniteLimits F
+  letI : Precoverage.HasIsos (etalePrecoverage : Precoverage (AlgebraicSpace S)) := by
+    change Precoverage.HasIsos (Types.jointlySurjectivePrecoverage.comap pointsFunctor ⊓
+      MorphismProperty.precoverage (@Etale S))
+    infer_instance
+  letI : Precoverage.IsStableUnderComposition
+      (etalePrecoverage : Precoverage (AlgebraicSpace S)) := by
+    change Precoverage.IsStableUnderComposition
+      (Types.jointlySurjectivePrecoverage.comap pointsFunctor ⊓
+        MorphismProperty.precoverage (@Etale S))
+    infer_instance
+  letI : Precoverage.IsStableUnderBaseChange
+      (etalePrecoverage : Precoverage (AlgebraicSpace S)) :=
+    { mem_coverings_of_isPullback {ι} T U f hf V g W p₁ p₂ h := by
+        change (_ ∈ jointlySurjectivePrecoverage S _ ∧
+          _ ∈ MorphismProperty.precoverage (@Etale S) _) at hf ⊢
+        constructor
+        · have hsurj :=
+            (Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff pointsFunctor).mp hf.1
+          apply (Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff pointsFunctor).mpr
+          intro x
+          obtain ⟨i, y, hy⟩ := hsurj (Points.map g x)
+          obtain ⟨p, hp, _⟩ := Points.exists_of_map_eq (h i) x y hy.symm
+          exact ⟨i, p, hp⟩
+        · exact Precoverage.mem_coverings_of_isPullback f hf.2 g p₁ p₂ h }
+  letI : F.LocallyCoverDense (overEtaleTopology X) :=
+    MorphismProperty.locallyCoverDense_forget_of_le
+      (P := @Etale S) (S := X) etalePrecoverage inf_le_right
+  apply Functor.isContinuous_of_coverPreserving
+    (compatiblePreservingOfFlat (overEtaleTopology X) F)
+  have hle : spacesEtaleTopology X ≤ F.restrictedTopology (overEtaleTopology X) := by
+    apply Precoverage.toGrothendieck_le_iff_le_toPrecoverage.mpr
+    intro U R hR
+    apply Functor.mem_restrictedTopology_iff.mpr
+    obtain ⟨I, _, V, f, rfl, hcover⟩ := hR
+    rw [GrothendieckTopology.mem_over_iff]
+    change ((Sieve.generate (Presieve.ofArrows V f)).functorPushforward F).functorPushforward
+      (Over.forget X) ∈ etaleTopology U.left
+    rw [← Sieve.functorPushforward_comp, ← Sieve.generate_map_eq_functorPushforward,
+      Presieve.map_ofArrows]
+    apply Precoverage.generate_mem_toGrothendieck
+    change _ ∈ precoverage (@Etale S) U.left
+    constructor
+    · apply (Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff pointsFunctor).mpr
+      intro x
+      have hx : x ∈ ⋃ i, Set.range (Points.map (f i).left) := by
+        rw [hcover]
+        trivial
+      exact Set.mem_iUnion.mp hx
+    · apply (MorphismProperty.ofArrows_mem_precoverage (P := @Etale S)).mpr
+      intro i
+      exact @Etale.of_comp_eq S (V i).left U.left X
+        (V i).hom U.hom (f i).left (V i).prop U.prop (f i).w
+  exact ⟨fun hR ↦ Functor.mem_restrictedTopology_iff.mp (hle _ hR)⟩
 
 /-- Relocalization of `𝟙 Y` composed with slice pullback along `f` is continuous. -/
 instance relocalization_comp_overPullback_isContinuous {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
@@ -152,14 +205,59 @@ def inclusionRestrictExtendIso (X : AlgebraicSpace S) :
             (smallEtaleToSpaces X).op ⋙ F.obj :=
         { hom := (adj.counit.app (restrict.obj F)).hom
           inv := (restrict.map (adj.unit.app F)).hom
-          hom_inv_id := sorry
-          inv_hom_id := sorry }
+          hom_inv_id := by
+            have h : adj.counit.app (restrict.obj F) ≫
+                restrict.map (adj.unit.app F) = 𝟙 _ := by
+              rw [← adj.inv_map_unit]
+              change inv (restrict.map (adj.unit.app F)) ≫
+                restrict.map (adj.unit.app F) = 𝟙 _
+              exact IsIso.inv_hom_id _
+            exact congrArg (sheafToPresheaf (smallEtaleTopology X)
+              AddCommGrpCat.{u + 1}).map h
+          inv_hom_id := by
+            exact congrArg (sheafToPresheaf (smallEtaleTopology X)
+              AddCommGrpCat.{u + 1}).map (adj.left_triangle_components F) }
       (fullyFaithfulSheafToPresheaf (spacesEtaleTopology X) AddCommGrpCat.{u + 1}).preimageIso
         { hom := Functor.IsCoverDense.sheafHom i.hom
           inv := Functor.IsCoverDense.sheafHom i.inv
-          hom_inv_id := sorry
-          inv_hom_id := sorry })
-    sorry
+          hom_inv_id := by
+            apply (Functor.IsCoverDense.restrictHomEquivHom
+              (G := smallEtaleToSpaces X)).symm.injective
+            change whiskerLeft (smallEtaleToSpaces X).op _ =
+              whiskerLeft (smallEtaleToSpaces X).op (𝟙 _)
+            erw [Functor.whiskerLeft_comp,
+              Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := F) i.hom,
+              Functor.IsCoverDense.sheafHom_restrict_eq
+                (ℱ' := (restrict ⋙ extend).obj F) i.inv,
+              Functor.whiskerLeft_id']
+            exact i.hom_inv_id
+          inv_hom_id := by
+            apply (Functor.IsCoverDense.restrictHomEquivHom
+              (G := smallEtaleToSpaces X)).symm.injective
+            change whiskerLeft (smallEtaleToSpaces X).op _ =
+              whiskerLeft (smallEtaleToSpaces X).op (𝟙 _)
+            erw [Functor.whiskerLeft_comp,
+              Functor.IsCoverDense.sheafHom_restrict_eq
+                (ℱ' := (restrict ⋙ extend).obj F) i.inv,
+              Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := F) i.hom,
+              Functor.whiskerLeft_id']
+            exact i.inv_hom_id })
+    (by
+      intro F G α
+      apply restrict.map_injective
+      apply Sheaf.hom_ext
+      change whiskerLeft (smallEtaleToSpaces X).op
+          ((extend.map (restrict.map α)).hom ≫ Functor.IsCoverDense.sheafHom
+            (G := smallEtaleToSpaces X) (ℱ' := G)
+            (adj.counit.app (restrict.obj G)).hom) =
+        whiskerLeft (smallEtaleToSpaces X).op
+          (Functor.IsCoverDense.sheafHom (G := smallEtaleToSpaces X) (ℱ' := F)
+            (adj.counit.app (restrict.obj F)).hom ≫ α.hom)
+      erw [Functor.whiskerLeft_comp, Functor.whiskerLeft_comp,
+        Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := G),
+        Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := F)]
+      exact congrArg (sheafToPresheaf (smallEtaleTopology X)
+        AddCommGrpCat.{u + 1}).map (adj.counit.naturality (restrict.map α)))
 
 /-- Restricting `inclusionRestrictExtendIso` to the small étale site recovers the
 adjunction counit. -/
@@ -171,7 +269,15 @@ theorem inclusionRestrictExtendIso_restrict (X : AlgebraicSpace S)
       ((smallEtaleToSpaces X).sheafAdjunctionCocontinuous AddCommGrpCat.{u + 1}
           (smallEtaleTopology X) (spacesEtaleTopology X)).counit.app
         (((smallEtaleToSpaces X).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
-            (smallEtaleTopology X) (spacesEtaleTopology X)).obj F) := sorry
+            (smallEtaleTopology X) (spacesEtaleTopology X)).obj F) := by
+  apply Sheaf.hom_ext
+  change whiskerLeft (smallEtaleToSpaces X).op
+    (Functor.IsCoverDense.sheafHom (G := smallEtaleToSpaces X) (ℱ' := F)
+      (((smallEtaleToSpaces X).sheafAdjunctionCocontinuous AddCommGrpCat.{u + 1}
+        (smallEtaleTopology X) (spacesEtaleTopology X)).counit.app
+          (((smallEtaleToSpaces X).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+            (smallEtaleTopology X) (spacesEtaleTopology X)).obj F)).hom) = _
+  exact Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := F) _
 
 /-- The direct-image identification `π_{X,*} ⋙ f_small,* ≅ f_big,étale,* ⋙ π_{Y,*}`
 induced by `relocalizationPullbackIso`, `etalePiPushforwardIso`, and

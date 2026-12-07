@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -29,8 +23,11 @@ universe u
     [AlgebraicGeometry.CohenMacaulay f.hom.left]
     [Scheme.Hom.RelativeDimension f.hom.left d]
     (E : Scheme.UpperShriekAssignment S)
-    [MonoidalCategory (ModuleDerived (X.obj.left).toRingedSpace)]
+    [KFlat.HomotopyTensorDescends (X.obj.left).toRingedSpace]
+    [KFlat.TensorDescends (X.obj.left).toRingedSpace]
+    [KFlat.IsLocalization (X.obj.left).toRingedSpace]
     (K : DerivedQCoh.Plus Y.obj.left),
+    letI := ModuleDerived.monoidalCategory (X.obj.left).toRingedSpace
     let ωXY := cohomologySheaf
       (((E.map f).obj (DerivedQCoh.structureSheafPlus Y.obj.left)).obj.obj) (-(d : ℤ))
     IsIsomorphic ((E.map f).obj K).obj.obj

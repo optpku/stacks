@@ -1,20 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LeftExact
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Injective
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Additive
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.Derived
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.PresentationInclusion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.InverseImage.Exact
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Relocalization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Fppf.Topology
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.Flat
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Derived.Adjunction
 
 /-!
@@ -42,7 +38,16 @@ variable {S : Scheme.{u}}
 
 /-- Every étale covering of algebraic spaces over `S` is an fppf covering. -/
 theorem etale_le_fppf :
-    (etaleTopology : GrothendieckTopology (AlgebraicSpace S)) ≤ fppfTopology S := sorry
+    (etaleTopology : GrothendieckTopology (AlgebraicSpace S)) ≤ fppfTopology S := by
+  apply Precoverage.toGrothendieck_mono
+  intro X R hR
+  change R ∈ (jointlySurjectivePrecoverage S ⊓
+    MorphismProperty.precoverage (@Etale S)) X at hR
+  refine ⟨?_, ?_⟩
+  · intro Y f hf
+    letI : Etale f := hR.2 hf
+    exact ⟨inferInstance, inferInstance⟩
+  · exact (Presieve.mem_comap_jointlySurjectivePrecoverage_iff pointsFunctor).mp hR.1
 
 
 
@@ -50,7 +55,10 @@ theorem etale_le_fppf :
 /-- Identity-base étale relocalization admits left Kan extensions on abelian presheaves. -/
 instance relocalizationFunctor_id_op_hasLeftKanExtension
     (X : AlgebraicSpace S) (P : (smallEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
-    (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P := sorry
+    (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P := by
+  letI : (relocalizationFunctor (𝟙 X)).op.HasPointwiseLeftKanExtension P :=
+    fun _ ↦ inferInstance
+  infer_instance
 
 /-- Identity-base étale relocalization left Kan extensions preserve finite limits. -/
 instance relocalizationFunctor_id_op_lan_preservesFiniteLimits (X : AlgebraicSpace S) :
@@ -63,7 +71,9 @@ instance relocalizationFunctor_id_op_lan_preservesFiniteLimits (X : AlgebraicSpa
 presheaves at the topology-comparison coefficient universe. -/
 instance overMap_op_hasPointwiseRightKanExtension_addCommGrp
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) (P : (Over X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
-    (Over.map f).op.HasPointwiseRightKanExtension P := sorry
+    (Over.map f).op.HasPointwiseRightKanExtension P := by
+  intro U
+  infer_instance
 
 /-- Inverse image `ε_X⁻¹` on abelian sheaves from the big étale slice to the big fppf slice. -/
 abbrev epsilonPullback (X : AlgebraicSpace S) :
@@ -145,39 +155,45 @@ theorem sheafPushforwardAdjunction_eq {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
 topology-comparison coefficient universe. -/
 instance smallEtale_hasInjectiveResolutions_addCommGrp (X : AlgebraicSpace S) :
     HasInjectiveResolutions
-      (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) := sorry
+      (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) := by
+  infer_instance
 
 /-- Abelian sheaves on big fppf slices have injective resolutions at the
 topology-comparison coefficient universe. -/
 instance fppfOver_hasInjectiveResolutions (X : AlgebraicSpace S) :
     HasInjectiveResolutions
-      (Sheaf ((fppfTopology S).over X) AddCommGrpCat.{u + 1}) := sorry
+      (Sheaf ((fppfTopology S).over X) AddCommGrpCat.{u + 1}) := by
+  infer_instance
 
 /-- Abelian sheaves on big étale slices have injective resolutions at the
 topology-comparison coefficient universe. -/
 instance etaleOver_hasInjectiveResolutions (X : AlgebraicSpace S) :
     HasInjectiveResolutions
-      (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) := sorry
+      (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) := by
+  infer_instance
 
 /-- The bounded-below right-derived functor of small étale direct image exists. -/
 instance smallPushforward_hasRightDerivedFunctor {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
     (sheafPushforward AddCommGrpCat.{u + 1} f).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})) := by
+  exact Functor.RightDerived.Bounded.hasDerived _
 
 /-- The bounded-below right-derived functor of big fppf direct image exists. -/
 instance fppfPushforward_hasRightDerivedFunctor {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
     ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
         ((fppfTopology S).over X) ((fppfTopology S).over Y)).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf ((fppfTopology S).over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf ((fppfTopology S).over X) AddCommGrpCat.{u + 1})) := by
+  exact Functor.RightDerived.Bounded.hasDerived _
 
 /-- The bounded-below right-derived functor of big étale direct image exists. -/
 instance etaleOverPushforward_hasRightDerivedFunctor {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
     ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
         (overEtaleTopology X) (overEtaleTopology Y)).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})) := by
+  exact Functor.RightDerived.Bounded.hasDerived _
 
 end AlgebraicGeometry.AlgebraicSpace.FppfEtale
 

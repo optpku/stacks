@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.RelativeDualizing.Pairing
@@ -53,7 +47,7 @@ pairing after derived pushforward. -/
           ((RingedSpace.moduleDerivedPushforward f.toShHom).obj K.obj)
           ((RingedSpace.moduleDerivedPushforward f.toShHom).obj M.obj)
           (structureSheaf Y).obj
-          (@RingedSite.Hom.modulePushforwardDerived.cupProduct _ _
+          (@RingedSite.Hom.modulePushforwardDerived.genericCupProduct _ _
               (RingedSpace.opensRingedSiteHom f.toShHom) _ _ _ _ _ _ _ _
               (Functor.Monoidal.toOplaxMonoidal
                 (F := RingedSpace.modulePullbackDerived f.toShHom)) K.obj M.obj ≫

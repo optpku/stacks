@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Flasque
@@ -34,17 +28,23 @@ variable {X : RingedSpace.{u}}
 /-- 20.12.2 / 09SX: an injective module sheaf belongs to the flasque module-sheaf property. -/
 @[stacks 09SX "injective module sheaves are flasque"]
 theorem flasque_of_injective (ℐ : X.Modules) (hℐ : Injective ℐ) :
-    flasque X ℐ := sorry
+    flasque X ℐ := by
+  constructor
+  intro U V a
+  apply (AddCommGrpCat.epi_iff_surjective _).2
+  exact SheafOfModules.restriction_surjective_of_injective a.unop ℐ hℐ
 
 /-- 20.12.2 / 09SX: the underlying additive sheaf of an injective module sheaf is flasque. -/
 @[stacks 09SX "underlying additive sheaf"]
 theorem underlying_isFlasque_of_injective (ℐ : X.Modules) (hℐ : Injective ℐ) :
-    TopCat.Sheaf.IsFlasque ((moduleUnderlyingSheaf X).obj ℐ) := sorry
+    TopCat.Sheaf.IsFlasque ((moduleUnderlyingSheaf X).obj ℐ) :=
+  flasque_of_injective ℐ hℐ
 
 /-- The canonical flasque instance on the underlying additive sheaf of an injective module
 sheaf.  No auxiliary `Fact` wrapper is needed because `Injective ℐ` is already a typeclass. -/
 @[stacks 09SX "injective underlying sheaf instance", instance]
 theorem underlyingIsFlasque (ℐ : X.Modules) [Injective ℐ] :
-    TopCat.Sheaf.IsFlasque ((moduleUnderlyingSheaf X).obj ℐ) := sorry
+    TopCat.Sheaf.IsFlasque ((moduleUnderlyingSheaf X).obj ℐ) :=
+  underlying_isFlasque_of_injective ℐ inferInstance
 
 end AlgebraicGeometry.RingedSpace.Modules

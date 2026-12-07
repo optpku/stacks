@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.FieldTheory.SeparableClosure
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.FunctionField.Affine
 public import ReasLib.AlgebraicGeometry.Scheme.FundamentalGroup.FunctionField
 public import ReasLib.AlgebraicGeometry.Scheme.FundamentalGroup.UnramifiedExtension
@@ -40,7 +35,8 @@ noncomputable instance algebraSeparableClosure :
 /-- The canonical maps through the function field form a scalar tower with its separable closure. -/
 instance isScalarTowerSeparableClosure :
     IsScalarTower A (Spec (CommRingCat.of A)).functionField
-      (SeparableClosure (Spec (CommRingCat.of A)).functionField) := sorry
+      (SeparableClosure (Spec (CommRingCat.of A)).functionField) :=
+  IsScalarTower.of_algebraMap_eq (fun _ ↦ rfl)
 
 variable (K : Type u) [Field K] [Algebra A K] [IsFractionRing A K]
 variable {Ksep : Type u} [Field Ksep] [Algebra A Ksep] [Algebra K Ksep]
@@ -131,6 +127,9 @@ theorem residueGaloisHom_surjective
     Function.Surjective
       (residueGaloisHom (Spec (CommRingCat.of A)).functionField m) := sorry
 
+-- base-5 repair: a failing `SMul L ↥(integralClosure A L)` search inside this statement exceeds the
+-- default 20000 heartbeats since RL-1911's new imports; with more it elaborates (no missing instance).
+set_option synthInstance.maxHeartbeats 80000 in
 /-- In the normal-local function-field setting, the residue-action kernel is inertia. -/
 theorem residueGaloisHom_ker
     {A : Type u} [CommRing A] [IsDomain A] [IsLocalRing A]
@@ -250,6 +249,34 @@ noncomputable def inertiaToResidueTrivial (m : Ideal (integralClosure A Ksep)) [
       map_mul' := sorry
       continuous_toFun := sorry }
 
+-- The stabilizer action needs the same search budget as `residueGaloisHom_ker`.
+set_option synthInstance.maxHeartbeats 80000 in
+set_option maxHeartbeats 1600000 in
+/-- The residue-action kernel is killed by restriction to the maximal unramified extension. -/
+theorem residueGaloisHom_ker_le_restrictUnramified
+    {A : Type u} [CommRing A] [IsDomain A] [IsLocalRing A]
+    [IsIntegral (Spec (CommRingCat.of A))]
+    [IsIntegrallyClosed A]
+    (hX : (Spec (CommRingCat.of A)).isNormal)
+    (m : Ideal
+      (integralClosure A (SeparableClosure (Spec (CommRingCat.of A)).functionField)))
+    [m.IsMaximal] [m.LiesOver (maximalIdeal A)] :
+    (residueGaloisHom (Spec (CommRingCat.of A)).functionField m).ker ≤
+      ((restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
+          (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)).comp
+        (MulAction.stabilizer
+          (SeparableClosure (Spec (CommRingCat.of A)).functionField ≃ₐ[
+            (Spec (CommRingCat.of A)).functionField]
+            SeparableClosure (Spec (CommRingCat.of A)).functionField) m).subtype).ker := by
+  intro τ hτ
+  rw [residueGaloisHom_ker m] at hτ
+  change τ.val ∈ (restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
+    (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)).ker
+  rw [restrictUnramifiedHom_ker hX m]
+  exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hτ)
+
+set_option synthInstance.maxHeartbeats 80000 in
+set_option maxHeartbeats 1600000 in
 /-- The residue Galois group maps to the Galois group of the maximal unramified extension. -/
 noncomputable def residueToUnramifiedHom
     {A : Type u} [CommRing A] [IsDomain A] [IsLocalRing A]
@@ -262,14 +289,17 @@ noncomputable def residueToUnramifiedHom
     Gal(separableClosure (maximalIdeal A).ResidueField m.ResidueField /
         (maximalIdeal A).ResidueField) →*
       Gal(maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX /
-        (Spec (CommRingCat.of A)).functionField) where
-  toFun σ :=
-    restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
-      (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)
-      (Function.invFun
-        (residueGaloisHom (Spec (CommRingCat.of A)).functionField m) σ).val
-  map_one' := sorry
-  map_mul' := sorry
+        (Spec (CommRingCat.of A)).functionField) :=
+  (QuotientGroup.lift _
+    ((restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
+      (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)).comp
+        (MulAction.stabilizer
+          (SeparableClosure (Spec (CommRingCat.of A)).functionField ≃ₐ[
+            (Spec (CommRingCat.of A)).functionField]
+            SeparableClosure (Spec (CommRingCat.of A)).functionField) m).subtype)
+    (residueGaloisHom_ker_le_restrictUnramified hX m)).comp
+      (QuotientGroup.quotientKerEquivOfSurjective _
+        (residueGaloisHom_surjective m)).symm.toMonoidHom
 
 /-- The residue-to-unramified homomorphism as a continuous homomorphism. -/
 noncomputable def residueToUnramifiedContinuousHom
@@ -304,7 +334,9 @@ noncomputable def residueToUnramifiedHomProfinite
         (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX) :=
   ProfiniteGrp.ofHom (residueToUnramifiedContinuousHom hX m)
 
-/-- Applying the residue-to-unramified map is restriction of a residue lift. -/
+set_option synthInstance.maxHeartbeats 80000 in
+set_option maxHeartbeats 1600000 in
+/-- The residue-to-unramified map descends restriction along the residue action. -/
 theorem residueToUnramifiedHom_apply
     {A : Type u} [CommRing A] [IsDomain A] [IsLocalRing A]
     [IsIntegral (Spec (CommRingCat.of A))]
@@ -313,12 +345,26 @@ theorem residueToUnramifiedHom_apply
     (m : Ideal
       (integralClosure A (SeparableClosure (Spec (CommRingCat.of A)).functionField)))
     [m.IsMaximal] [m.LiesOver (maximalIdeal A)]
-    (σ : Gal(separableClosure (maximalIdeal A).ResidueField m.ResidueField/(maximalIdeal A).ResidueField)) :
-    residueToUnramifiedHom hX m σ =
+    (τ : MulAction.stabilizer
+      (SeparableClosure (Spec (CommRingCat.of A)).functionField ≃ₐ[
+        (Spec (CommRingCat.of A)).functionField]
+        SeparableClosure (Spec (CommRingCat.of A)).functionField) m) :
+    residueToUnramifiedHom hX m
+        (residueGaloisHom (Spec (CommRingCat.of A)).functionField m τ) =
       restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
-        (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)
-        (Function.invFun
-          (residueGaloisHom (Spec (CommRingCat.of A)).functionField m) σ).val := sorry
+        (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX) τ.val := by
+  let f := residueGaloisHom (Spec (CommRingCat.of A)).functionField m
+  let g := (restrictUnramifiedHom (Spec (CommRingCat.of A)).functionField
+    (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX)).comp
+      (MulAction.stabilizer
+        (SeparableClosure (Spec (CommRingCat.of A)).functionField ≃ₐ[
+          (Spec (CommRingCat.of A)).functionField]
+          SeparableClosure (Spec (CommRingCat.of A)).functionField) m).subtype
+  let e := QuotientGroup.quotientKerEquivOfSurjective f (residueGaloisHom_surjective m)
+  change QuotientGroup.lift f.ker g (residueGaloisHom_ker_le_restrictUnramified hX m)
+    (e.symm (e (QuotientGroup.mk τ))) = _
+  rw [e.symm_apply_apply]
+  exact QuotientGroup.lift_mk f.ker (residueGaloisHom_ker_le_restrictUnramified hX m) τ
 
 /-- The bottom arrow factors the residue action through restriction. -/
 theorem residueToUnramifiedHom_comp
@@ -333,7 +379,11 @@ theorem residueToUnramifiedHom_comp
         residueToUnramifiedHomProfinite hX m =
       decompositionToGal (Spec (CommRingCat.of A)).functionField m ≫
         restrictUnramifiedHomProfinite (Spec (CommRingCat.of A)).functionField
-          (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX) := sorry
+          (maximalUnramifiedExtension (Spec (CommRingCat.of A)) hX) := by
+  apply ProfiniteGrp.hom_ext
+  apply ContinuousMonoidHom.ext
+  intro τ
+  exact residueToUnramifiedHom_apply hX m τ
 
 /-- The profinite Galois inertia diagram associated with a normal local scheme. -/
 noncomputable def galoisInertiaDiagram

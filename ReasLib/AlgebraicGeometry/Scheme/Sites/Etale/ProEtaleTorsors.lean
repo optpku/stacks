@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -47,25 +41,74 @@ private instance forgetGrp_preservesFilteredColimitsSmallHoms {I : Type (u + 1)}
   preservesColimitsOfShape_of_equiv
     (ULiftHom.equiv : I ≌ ULiftHom.{u + 1} I).symm _
 
+private instance etaleToProEt_representablyFlat (X : Scheme.{u}) :
+    RepresentablyFlat (etaleToProEt X) := by
+  letI : PreservesFiniteLimits (etaleToProEt X ⋙ ProEt.forget X) :=
+    inferInstanceAs (PreservesFiniteLimits (Etale.forget X))
+  letI : PreservesFiniteLimits (etaleToProEt X) :=
+    preservesFiniteLimits_of_reflects_of_preserves (etaleToProEt X) (ProEt.forget X)
+  exact flat_of_preservesFiniteLimits (etaleToProEt X)
+
 /-- The opposite comma categories of the étale-to-pro-étale inclusion are filtered. -/
 private instance (X : Scheme.{u}) (U : X.ProEtᵒᵖ) :
     IsFiltered (CostructuredArrow (etaleToProEt X).op U) :=
-  IsFiltered.of_equivalence (structuredArrowOpEquivalence (etaleToProEt X) U.unop)
+  by
+    simpa only [Opposite.op_unop] using
+      (IsFiltered.of_equivalence (structuredArrowOpEquivalence (etaleToProEt X) U.unop))
 
 /-- Group-valued presheaves have pointwise left Kan extension along the inclusion of sites. -/
 private instance groupPointwiseKanExtension (X : Scheme.{u})
     (F : X.Etaleᵒᵖ ⥤ GrpCat.{u + 1}) :
     (etaleToProEt X).op.HasPointwiseLeftKanExtension F :=
-  fun _ ↦ inferInstance
+  fun Y ↦ by
+    change HasColimit (CostructuredArrow.proj (etaleToProEt X).op Y ⋙ F)
+    letI : HasColimitsOfShape (CostructuredArrow (etaleToProEt X).op Y)
+        GrpCat.{u + 1} := filteredGroupColimitsSmallHoms
+    exact HasColimitsOfShape.has_colimit _
 
 /-- Group-valued presheaves have left Kan extension along the étale-to-pro-étale inclusion. -/
 instance etaleToProEt_groupLeftKanExtension (X : Scheme.{u})
     (F : X.Etaleᵒᵖ ⥤ GrpCat.{u + 1}) :
     (etaleToProEt X).op.HasLeftKanExtension F := by infer_instance
 
+/-- Cover refinements form a small filtered diagram of groups. -/
+private instance proEtale_coverGroupColimits (X : Scheme.{u}) (U : X.ProEt) :
+    HasColimitsOfShape ((ProEt.topology X).Cover U)ᵒᵖ GrpCat.{u + 1} := by
+  letI : IsFiltered ((ProEt.topology X).Cover U)ᵒᵖ :=
+    @isFiltered_op_of_isCofiltered _ _
+      (isCofiltered_of_semilatticeInf_nonempty ((ProEt.topology X).Cover U))
+  exact filteredGroupColimits
+
+/-- The comma diagrams are small enough for colimits of sets. -/
+private instance typeCommaColimits (X : Scheme.{u}) (Y : X.ProEtᵒᵖ) :
+    HasColimitsOfShape (CostructuredArrow (etaleToProEt X).op Y) (Type (u + 1)) :=
+  @Types.hasColimitsOfShape _ _ (small_self _)
+
+private instance typePointwiseKanExtension (X : Scheme.{u})
+    (F : X.Etaleᵒᵖ ⥤ Type (u + 1)) :
+    (etaleToProEt X).op.HasPointwiseLeftKanExtension F :=
+  fun _ ↦ HasColimitsOfShape.has_colimit _
+
+/-- Forgetting groups preserves colimits over cover refinements. -/
+private instance proEtale_coverForget_preservesColimits (X : Scheme.{u}) (U : X.ProEt) :
+    PreservesColimitsOfShape ((ProEt.topology X).Cover U)ᵒᵖ
+      (CategoryTheory.forget GrpCat.{u + 1}) :=
+  @PreservesFilteredColimitsOfSize.preserves_filtered_colimits _ _ _ _
+    (CategoryTheory.forget GrpCat.{u + 1})
+    GrpCat.FilteredColimits.forget_preservesFilteredColimits
+    ((ProEt.topology X).Cover U)ᵒᵖ inferInstance
+    (@isFiltered_op_of_isCofiltered _ _
+      (isCofiltered_of_semilatticeInf_nonempty ((ProEt.topology X).Cover U)))
+
 /-- Group-valued presheaves on the small pro-étale site have left exact sheafification. -/
 instance proEtale_groupHasSheafify (X : Scheme.{u}) :
-    HasSheafify (ProEt.topology X) GrpCat.{u + 1} := by infer_instance
+    HasSheafify (ProEt.topology X) GrpCat.{u + 1} :=
+  @instHasSheafifyOfPreservesLimitsForgetOfHasFiniteLimitsOfSmallOppositeCover
+    X.ProEt inferInstance (ProEt.topology X) GrpCat.{u + 1} inferInstance
+    (fun _ _ _ ↦ inferInstance) (fun U ↦ proEtale_coverGroupColimits X U)
+    _ _ inferInstance inferInstance
+    (fun U ↦ proEtale_coverForget_preservesColimits X U) inferInstance
+    (fun {_} _ ↦ inferInstance) inferInstance inferInstance (fun _ ↦ small_self _)
 
 /-- Forgetting groups preserves sheafification on the small pro-étale site. -/
 instance proEtale_forgetGrp_preservesSheafification (X : Scheme.{u}) :
@@ -124,23 +167,55 @@ private instance typeLan_preservesFiniteLimits (X : Scheme.{u}) :
   intro I _ _
   apply preservesLimitsOfShape_of_evaluation _ I
   intro Y
+  letI : Small.{u + 1} (CostructuredArrow (etaleToProEt X).op Y) := small_self _
+  letI : PreservesFiniteLimits
+      (colim : (CostructuredArrow (etaleToProEt X).op Y ⥤ Type (u + 1)) ⥤ _) :=
+    filtered_colim_preservesFiniteLimits_of_types
+  letI : PreservesLimitsOfShape I
+      (colim : (CostructuredArrow (etaleToProEt X).op Y ⥤ Type (u + 1)) ⥤ _) :=
+    preservesLimitsOfShapeOfPreservesFiniteLimits _ I
+  letI := comp_preservesLimitsOfShape (J := I)
+    ((Functor.whiskeringLeft _ _ (Type (u + 1))).obj
+      (CostructuredArrow.proj (etaleToProEt X).op Y))
+    (colim : (CostructuredArrow (etaleToProEt X).op Y ⥤ Type (u + 1)) ⥤ _)
   exact preservesLimitsOfShape_of_natIso (typeLanEvaluationIso X Y).symm
 
 /-- Inverse image of sheaves of sets along the comparison of small sites is left exact. -/
 instance etaleToProEtPullback_type_preservesFiniteLimits (X : Scheme.{u}) :
-    PreservesFiniteLimits (etaleToProEtPullback X (Type (u + 1))) := by
+    PreservesFiniteLimits
+      (@etaleToProEtPullback X (Type (u + 1)) inferInstance
+        (fun F ↦ @Functor.hasLeftKanExtension_type_of_site_univLE _ _ _ _
+          (etaleToProEt X) UnivLE.self F) inferInstance) := by
+  letI : ∀ F : X.Etaleᵒᵖ ⥤ Type (u + 1),
+      (etaleToProEt X).op.HasLeftKanExtension F :=
+    fun F ↦ @Functor.hasLeftKanExtension_type_of_site_univLE _ _ _ _
+      (etaleToProEt X) UnivLE.self F
   exact Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _
 
 /-- Inverse image induces a map from étale torsor classes to pro-étale torsor classes. -/
 def etaleToProEt_torsorIsoClasses (X : Scheme.{u})
     (G : Sheaf X.smallEtaleTopology GrpCat.{u + 1}) :
     Torsor.IsoClasses G →
-      Torsor.IsoClasses ((etaleToProEtPullback X GrpCat.{u + 1}).obj G) :=
-  Torsor.pullbackIsoClasses (ProEt.topology X) (etaleToProEt X) G
+      Torsor.IsoClasses ((@etaleToProEtPullback X GrpCat.{u + 1} inferInstance
+        (etaleToProEt_groupLeftKanExtension X)
+        (proEtale_groupHasSheafify X).isRightAdjoint).obj G) := by
+  letI : ∀ F : X.Etaleᵒᵖ ⥤ Type (u + 1),
+      (etaleToProEt X).op.HasLeftKanExtension F :=
+    fun F ↦ @Functor.hasLeftKanExtension_type_of_site_univLE _ _ _ _
+      (etaleToProEt X) UnivLE.self F
+  letI : HasWeakSheafify (ProEt.topology X) GrpCat.{u + 1} :=
+    (proEtale_groupHasSheafify X).isRightAdjoint
+  exact Torsor.pullbackIsoClasses (ProEt.topology X) (etaleToProEt X) G
 
 /-- The étale-to-pro-étale comparison sends the class of a torsor to its inverse-image class. -/
 theorem etaleToProEt_torsorIsoClasses_mk (X : Scheme.{u})
     (G : Sheaf X.smallEtaleTopology GrpCat.{u + 1}) (P : Torsor G) :
+    letI : ∀ F : X.Etaleᵒᵖ ⥤ Type (u + 1),
+        (etaleToProEt X).op.HasLeftKanExtension F :=
+      fun F ↦ @Functor.hasLeftKanExtension_type_of_site_univLE _ _ _ _
+        (etaleToProEt X) UnivLE.self F
+    letI : HasWeakSheafify (ProEt.topology X) GrpCat.{u + 1} :=
+      (proEtale_groupHasSheafify X).isRightAdjoint
     etaleToProEt_torsorIsoClasses X G (_root_.Quotient.mk'' P) =
       _root_.Quotient.mk'' (Torsor.pullback (ProEt.topology X) (etaleToProEt X) G P) := rfl
 

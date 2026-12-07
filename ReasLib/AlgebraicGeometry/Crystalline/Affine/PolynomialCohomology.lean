@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Cech.Cover.Affine
 public import ReasLib.AlgebraicGeometry.Crystalline.Cech.Comparison
+public import ReasLib.AlgebraicGeometry.Crystalline.Cohomology.AffineBase
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 
 @[expose] public section
@@ -73,7 +68,42 @@ theorem sectionsComplex_computes
       ((DerivedCategory.Q).obj
         ((ComplexShape.embeddingUpNat.extendFunctor AddCommGrpCat.{u + 1}).obj
           ((AddCommGrpCat.uliftFunctor.{u + 1, u}.mapHomologicalComplex
-            (ComplexShape.up ℕ)).obj (E.cechCrisComplex s h_p hI hγ F)))) := sorry
+            (ComplexShape.up ℕ)).obj (E.cechCrisComplex s h_p hI hγ F)))) := by
+  exact CechCrisEnvelope.computes_of_epi p IA γA _ s h_p E hI hγ F hF h_epi
+
+/-- The affine computation retains the actual base action in `D(A)` for
+locally quasi-coherent crystalline sheaves with epimorphic closed-immersion
+comparisons. No crystal condition is needed. -/
+theorem sectionsComplex_computes_module
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible (Spec (.of C)) x₀)
+    [ModuleSheaf.IsLocallyQuasiCoherent F]
+    (hF : IsCrisSheaf p s h_p F)
+    (h_epi : comparison_epi_of_closedImmersion
+      (Spec (.of A)) I γS h_compatible (Spec (.of C)) x₀ F)
+    [IsGrothendieckAbelian (RingedSite.ModuleCat.{u + 1}
+      (CrystallineCoefficients.liftedRingedSite I γS h_compatible x₀ p s h_p))] :
+    IsIsomorphic
+      (derivedGlobalSectionsOfCrisSheaf I γS h_compatible x₀ s h_p F hF)
+      ((DerivedCategory.Q).obj
+        ((ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{u + 1} A)).obj
+          (((ModuleCat.uliftFunctor.{u + 1, u} A).mapHomologicalComplex
+            (ComplexShape.up ℕ)).obj (E.cechAModuleComplex s h_p hI hγ F)))) := sorry
+
+/-- Forgetting the base action recovers the additive derived sections used
+in `sectionsComplex_computes`. -/
+theorem sectionsComplex_computes_module_forget
+    (F : CrisModuleSheaf (Spec (.of A)) I γS h_compatible (Spec (.of C)) x₀)
+    [ModuleSheaf.IsLocallyQuasiCoherent F]
+    (hF : IsCrisSheaf p s h_p F)
+    (h_epi : comparison_epi_of_closedImmersion
+      (Spec (.of A)) I γS h_compatible (Spec (.of C)) x₀ F)
+    [IsGrothendieckAbelian (RingedSite.ModuleCat.{u + 1}
+      (CrystallineCoefficients.liftedRingedSite I γS h_compatible x₀ p s h_p))] :
+    IsIsomorphic
+      ((ModuleCat.forgetDerived A).obj
+        (derivedGlobalSectionsOfCrisSheaf I γS h_compatible x₀ s h_p F hF))
+      (CrystallineModuleSheaf.derivedGlobalSections p (Spec (.of A)) I γS h_compatible s
+        (Spec (.of C)) x₀ h_p F) := sorry
 
 /-- Crystalline cohomology of a locally quasi-coherent module sheaf with
 epimorphic closed-immersion comparisons is the homology of the universe-raised

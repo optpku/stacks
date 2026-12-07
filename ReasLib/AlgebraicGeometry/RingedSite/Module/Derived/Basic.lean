@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -15,6 +9,7 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.Localization
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Induced
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
+public import ReasLib.CategoryTheory.Functor.Derived.Model
 
 @[expose] public section
 
@@ -143,6 +138,54 @@ noncomputable abbrev modulePushforwardDerived.{z, uX, vX, uY, vY, w}
     ModuleDerived.{z} X ⥤ ModuleDerived.{z} Y :=
   Functor.totalRightDerived (modulePushforwardToDerived.{z} f)
     (moduleLocalization.{z} X) (ModuleQis.{z} X)
+
+section KInjectiveModel
+
+universe z uX vX uY vY w
+
+variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}} (f : Hom X Y)
+variable [UnivLE.{max uX vX, z}] [UnivLE.{max uY vY, z}]
+variable [IsGrothendieckAbelian (ModuleCat.{z} X)]
+
+/-- The specified K-injective model of module direct image, with its actual descended
+augmentation. Its functor is constructed from K-injective replacement, rather than selected
+from `HasRightDerivedFunctor`. -/
+noncomputable def modulePushforwardKInjectiveModel :
+    Functor.RightDerived.Model (modulePushforwardToDerived.{z} f)
+      (moduleLocalization.{z} X) (ModuleQis.{z} X) where
+  functor := Functor.KInjectiveModel.derived (modulePushforward.{z} f)
+  unit := Functor.KInjectiveModel.Homotopy.unit (modulePushforward.{z} f)
+  isRightDerived := Functor.KInjectiveModel.Homotopy.isRightDerived _
+
+/-- The selected total right derived functor comes from the specified K-injective model.
+The comparison is determined by the two universal properties and their structure maps. -/
+noncomputable def modulePushforwardDerivedIsoKInjective
+    [Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{z} f) (ModuleQis.{z} X)] :
+    modulePushforwardDerived.{z} f ≅ (modulePushforwardKInjectiveModel.{z} f).functor :=
+  Functor.RightDerived.Model.iso
+    ⟨modulePushforwardDerived.{z} f,
+      (modulePushforwardToDerived.{z} f).totalRightDerivedUnit
+        (moduleLocalization.{z} X) (ModuleQis.{z} X), inferInstance⟩
+    (modulePushforwardKInjectiveModel.{z} f)
+
+/-- The K-injective comparison carries the selected derived unit to the actual augmentation. -/
+@[reassoc]
+theorem modulePushforwardDerivedIsoKInjective_unit
+    [Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{z} f) (ModuleQis.{z} X)] :
+    (modulePushforwardToDerived.{z} f).totalRightDerivedUnit
+        (moduleLocalization.{z} X) (ModuleQis.{z} X) ≫
+      Functor.whiskerLeft (moduleLocalization.{z} X)
+        (modulePushforwardDerivedIsoKInjective.{z} f).hom =
+      (modulePushforwardKInjectiveModel.{z} f).unit :=
+  Functor.RightDerived.Model.unit_iso_hom
+    ⟨modulePushforwardDerived.{z} f,
+      (modulePushforwardToDerived.{z} f).totalRightDerivedUnit
+        (moduleLocalization.{z} X) (ModuleQis.{z} X), inferInstance⟩
+    (modulePushforwardKInjectiveModel.{z} f)
+
+end KInjectiveModel
 
 /-- The homotopy-to-derived functor induced by inverse image on module sheaves. -/
 abbrev modulePullbackToDerived.{z, uX, vX, uY, vY, w}

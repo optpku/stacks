@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
@@ -56,7 +50,7 @@ theorem derivedSlice_obj
     (K : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) (U : X.ProEt) :
     derivedSlice K U =
       ((topology X).overPullback (ModuleCat.{w} Λ) U).mapDerivedCategory.obj K :=
-  sorry
+  rfl
 
 /-- Two derived objects are locally isomorphic when a cover of the terminal object
 has slicewise derived isomorphisms. -/
@@ -73,26 +67,39 @@ theorem isLocallyIsomorphic_iff
     IsLocallyIsomorphic K L ↔
       ∃ T : (topology X).Cover (⊤_ X.ProEt),
         ∀ i : T.Arrow, Nonempty (derivedSlice K i.Y ≅ derivedSlice L i.Y) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact h.existsCover
+    · intro h
+      exact ⟨h⟩
 
 /-- Local isomorphism of derived objects is reflexive. -/
 instance instIsLocallyIsomorphic_self
     (K : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) :
     IsLocallyIsomorphic K K :=
-  sorry
+  by
+    refine ⟨⟨⊤, ?_⟩⟩
+    intro i
+    exact ⟨Iso.refl _⟩
 
 /-- Local isomorphism is invariant under replacing the first object by an isomorphic object. -/
 theorem isLocallyIsomorphic_of_iso
     {K K' L : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))}
     (e : K ≅ K') (h : IsLocallyIsomorphic K L) : IsLocallyIsomorphic K' L :=
-  sorry
+  by
+    rcases h.existsCover with ⟨T, hT⟩
+    refine ⟨⟨T, ?_⟩⟩
+    intro i
+    rcases hT i with ⟨e'⟩
+    exact ⟨(((topology X).overPullback (ModuleCat.{w} Λ) i.Y).mapDerivedCategory.mapIso e).symm ≪≫ e'⟩
 
 variable (I : Ideal Λ)
 
 /-- The completed-constant functor preserves zero morphisms in the derived setting. -/
 instance constantAdicCompletionFunctor_preservesZeroMorphisms_preadditive :
     (constantAdicCompletionFunctor (topology X) I).PreservesZeroMorphisms :=
-  sorry
+  inferInstance
 
 /-- The derived object represented by a completed constant complex. -/
 def ofConstantAdicCompletionComplex
@@ -109,7 +116,7 @@ theorem ofConstantAdicCompletionComplex_obj
       DerivedCategory.Q.obj
         (((constantAdicCompletionFunctor (topology X) I).mapHomologicalComplex
             (ComplexShape.up ℤ)).obj M) :=
-  sorry
+  rfl
 
 /-- An object is adic lisse when it is locally isomorphic to a completed constant
 complex of finite projective `Λ^∧`-modules. -/
@@ -132,7 +139,12 @@ theorem isAdicLisse_iff
       ∃ M : CochainComplex (ModuleCat.{w} (AdicCompletion I Λ)) ℤ,
         M.IsBoundedFiniteProjective ∧
           IsLocallyIsomorphic K (ofConstantAdicCompletionComplex I M) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact h.existsModel
+    · intro h
+      exact ⟨h⟩
 
 /-- The defining conditions of an adic lisse derived object. -/
 theorem IsAdicLisse.spec
@@ -141,13 +153,15 @@ theorem IsAdicLisse.spec
     ∃ M : CochainComplex (ModuleCat.{w} (AdicCompletion I Λ)) ℤ,
       M.IsBoundedFiniteProjective ∧
         IsLocallyIsomorphic K (ofConstantAdicCompletionComplex I M) :=
-  sorry
+  IsAdicLisse.existsModel
 
 /-- Adic lisseness is invariant under derived isomorphism. -/
 theorem isAdicLisse_of_iso
     {K L : DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))}
     (e : K ≅ L) [IsAdicLisse I K] : IsAdicLisse I L :=
-  sorry
+  by
+    rcases IsAdicLisse.existsModel (I := I) (K := K) with ⟨M, hM, hloc⟩
+    exact ⟨⟨M, hM, isLocallyIsomorphic_of_iso e hloc⟩⟩
 
 /-- A completed constant finite-projective complex is adic lisse. -/
 instance instIsAdicLisse_constantAdicCompletionComplex
@@ -156,7 +170,8 @@ instance instIsAdicLisse_constantAdicCompletionComplex
     IsAdicLisse I
       (ofConstantAdicCompletionComplex I M :
         DerivedCategory (Sheaf (topology X) (ModuleCat.{w} Λ))) :=
-  sorry
+  by
+    exact ⟨⟨M, inferInstance, inferInstance⟩⟩
 
 end Lisse
 
@@ -208,7 +223,12 @@ theorem isAdicConstructible_iff
                 ⟨(s : Set U.toScheme), Q.locallyClosed_of_mem s.property⟩
               IsAdicLisse I
                 ((restrictDerived (LocallyClosedReduction.ι T ≫ U.ι)).obj K) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact h.existsAffineStrata
+    · intro h
+      exact ⟨h⟩
 
 /-- The defining affine-stratum conditions of an adic constructible derived object. -/
 theorem IsAdicConstructible.spec
@@ -222,7 +242,7 @@ theorem IsAdicConstructible.spec
               ⟨(s : Set U.toScheme), Q.locallyClosed_of_mem s.property⟩
             IsAdicLisse I
               ((restrictDerived (LocallyClosedReduction.ι T ≫ U.ι)).obj K) :=
-  sorry
+  IsAdicConstructible.existsAffineStrata
 
 /-- An adic lisse derived object is adic constructible. -/
 instance instIsAdicConstructible_of_isAdicLisse

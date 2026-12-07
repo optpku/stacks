@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Quotient.Map
@@ -25,7 +19,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCokernels C]
 
@@ -34,6 +28,4 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCokernels C]
 noncomputable instance quotientFunctor_additive (p : ℤ) :
     (quotientFunctor (C := C) p).Additive := sorry
 
-#synth (quotientFunctor (C := C) 0).Additive
-
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

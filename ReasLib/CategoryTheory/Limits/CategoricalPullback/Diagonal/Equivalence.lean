@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Diagonal.Comparison
@@ -75,7 +69,7 @@ projected outer isomorphisms. -/
     (X : (toDiagonal F G H) ⊡ (Δₚ H)) :
     (recoveredIso F G H X).hom =
       (targetLeftIso F G H X).hom ≫
-        (targetRightIso F G H X).inv := sorry
+        (targetRightIso F G H X).inv := by rfl
 /- Proof strategy: unfold `recoveredIso`; the hom of a composite isomorphism is the composite
 of the first hom with the second inverse. -/
 
@@ -86,7 +80,8 @@ private theorem targetLeftNaturality
     {X Y : (toDiagonal F G H) ⊡ (Δₚ H)}
     (f : X ⟶ Y) :
     F.map f.fst.fst ≫ (targetLeftIso F G H Y).hom =
-      (targetLeftIso F G H X).hom ≫ f.snd := sorry
+      (targetLeftIso F G H X).hom ≫ f.snd := by
+  exact congrArg CategoricalPullback.Hom.fst f.w
 /- Proof strategy: unfold `targetLeftIso`, project the outer pullback compatibility equation
 `f.w` to its first component with `CategoricalPullback.Hom.fst`, and simplify. -/
 
@@ -97,7 +92,8 @@ private theorem targetRightNaturality
     {X Y : (toDiagonal F G H) ⊡ (Δₚ H)}
     (f : X ⟶ Y) :
     G.map f.fst.snd ≫ (targetRightIso F G H Y).hom =
-      (targetRightIso F G H X).hom ≫ f.snd := sorry
+      (targetRightIso F G H X).hom ≫ f.snd := by
+  exact congrArg CategoricalPullback.Hom.snd f.w
 /- Proof strategy: unfold `targetRightIso`, project the outer pullback compatibility equation
 `f.w` to its second component with `CategoricalPullback.Hom.snd`, and simplify. -/
 
@@ -110,7 +106,9 @@ cancel the identity and inverse factors. -/
     (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D) (X : F ⊡ G) :
     (recoveredIso F G H
         ((diagonalComparison F G H).obj X)).hom =
-      X.iso.hom := sorry
+      X.iso.hom := by
+  change 𝟙 _ ≫ X.iso.hom = X.iso.hom
+  simp
 /- Proof strategy: unfold `recoveredIso`, use `obj.iso.hom.fst` and `obj.iso.hom.snd`, then
 normalize the identity and inverse factors. -/
 
@@ -124,7 +122,13 @@ private theorem recoveredIso_naturality
     {X Y : (toDiagonal F G H) ⊡ (Δₚ H)}
     (f : X ⟶ Y) :
     F.map f.fst.fst ≫ (recoveredIso F G H Y).hom =
-      (recoveredIso F G H X).hom ≫ G.map f.fst.snd := sorry
+    (recoveredIso F G H X).hom ≫ G.map f.fst.snd := by
+  have hright : f.snd ≫ (targetRightIso F G H Y).inv =
+      (targetRightIso F G H X).inv ≫ G.map f.fst.snd := by
+    rw [Iso.comp_inv_eq, Category.assoc, eq_comm, Iso.inv_comp_eq]
+    exact targetRightNaturality F G H f
+  rw [recoveredIso_hom, recoveredIso_hom, ← Category.assoc,
+    targetLeftNaturality F G H f, Category.assoc, hright, Category.assoc]
 /- Proof strategy: unfold `recoveredIso`, compose `targetLeftNaturality` with the inverse form of
 `targetRightNaturality`, and reassociate. -/
 
@@ -163,7 +167,10 @@ private theorem inverseMapId
     (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D)
     (X : Target(F, G, H)) :
     inverseMap F G H (𝟙 X) =
-      𝟙 (inverseObj F G H X) := sorry
+      𝟙 (inverseObj F G H X) := by
+  apply CategoricalPullback.hom_ext
+  · rfl
+  · rfl
 /- Proof strategy: apply `CategoricalPullback.hom_ext`; both visible components are identities. -/
 
 /-- `inverseMap` preserves composition.
@@ -175,7 +182,10 @@ private theorem inverseMapComp
     {X Y Z : Target(F, G, H)} (f : X ⟶ Y) (g : Y ⟶ Z) :
     inverseMap F G H (f ≫ g) =
       inverseMap F G H f ≫
-        inverseMap F G H g := sorry
+        inverseMap F G H g := by
+  apply CategoricalPullback.hom_ext
+  · rfl
+  · rfl
 /- Proof strategy: apply `CategoricalPullback.hom_ext`; both components reduce to composition in
 `A` and `B`. -/
 
@@ -214,7 +224,14 @@ private theorem unitCoherence
             (CatCommSq.iso (π₁ F G) (π₂ F G) F G).hom ≫
           (associator _ _ _).inv ≫
           whiskerRight
-            (Iso.refl (𝟭 (F ⊡ G) ⋙ π₂ F G)).hom G := sorry
+            (Iso.refl (𝟭 (F ⊡ G) ⋙ π₂ F G)).hom G := by
+  apply NatTrans.ext
+  funext X
+  change F.map (𝟙 X.fst) ≫ (𝟙 _ ≫
+      (recoveredIso F G H ((diagonalComparison F G H).obj X)).hom ≫ 𝟙 _) =
+    𝟙 _ ≫ (X.iso.hom ≫ (𝟙 _ ≫ G.map (𝟙 X.snd)))
+  simp only [Functor.map_id, Category.id_comp, Category.comp_id,
+    recoveredIso_comparison_hom]
 /- Proof strategy: unfold `diagonalComparison` and `inverse`; the two projection isomorphisms
 are reflexive. Evaluate componentwise, use `recoveredIso_comparison_hom`, and normalize
 associators and unitors. -/
@@ -252,7 +269,20 @@ private theorem counitFstComponentFac
     (X : Target(F, G, H)) :
     (F ⋙ H).map (𝟙 X.fst.fst) ≫ X.fst.iso.hom =
       ((counitSourceFunctor F G H).obj X).fst.iso.hom ≫
-        (G ⋙ H).map (𝟙 X.fst.snd) := sorry
+        (G ⋙ H).map (𝟙 X.fst.snd) := by
+  have h := X.iso.hom.w
+  -- The seven factors are the associators and comparison cells in the cospan action.
+  change H.map (targetLeftIso F G H X).hom ≫ 𝟙 _ =
+    (𝟙 _ ≫ (𝟙 _ ≫ (𝟙 _ ≫ (X.fst.iso.hom ≫
+      (𝟙 _ ≫ (𝟙 _ ≫ 𝟙 _)))))) ≫
+      H.map (targetRightIso F G H X).hom at h
+  simp only [Category.id_comp, Category.comp_id] at h
+  change H.map (F.map (𝟙 X.fst.fst)) ≫ X.fst.iso.hom =
+    (𝟙 _ ≫ (𝟙 _ ≫ (𝟙 _ ≫ (H.map (recoveredIso F G H X).hom ≫
+      (𝟙 _ ≫ (𝟙 _ ≫ 𝟙 _)))))) ≫ H.map (G.map (𝟙 X.fst.snd))
+  simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+  rw [recoveredIso_hom, H.map_comp]
+  exact (Iso.eq_comp_inv (H.mapIso (targetRightIso F G H X))).2 h.symm
 /- Proof strategy: unfold `recoveredIso` and `counitSourceFunctor`; use the outer pullback
 relation and cancel the right projection isomorphism. -/
 
@@ -277,7 +307,17 @@ private theorem counitComponentFac
           (counitFstComponentIso F G H X).hom ≫
         X.iso.hom =
       ((counitSourceFunctor F G H).obj X).iso.hom ≫
-        (Δₚ H).map (targetLeftIso F G H X).hom := sorry
+        (Δₚ H).map (targetLeftIso F G H X).hom := by
+  apply CategoricalPullback.hom_ext
+  · change F.map (𝟙 X.fst.fst) ≫ (targetLeftIso F G H X).hom =
+      𝟙 _ ≫ (targetLeftIso F G H X).hom
+    simp
+  · change G.map (𝟙 X.fst.snd) ≫ (targetRightIso F G H X).hom =
+      (recoveredIso F G H X).inv ≫ (targetLeftIso F G H X).hom
+    change G.map (𝟙 X.fst.snd) ≫ (targetRightIso F G H X).hom =
+      ((targetRightIso F G H X).hom ≫
+        (targetLeftIso F G H X).inv) ≫ (targetLeftIso F G H X).hom
+    simp
 /- Proof strategy: project `X.iso` to both components; the first gives `targetLeftIso`, while the
 second combines with `recoveredIso` to give `counitFstComponentIso`. -/
 
@@ -300,7 +340,14 @@ private theorem counitNaturality
     {X Y : Target(F, G, H)} (f : X ⟶ Y) :
     (counitSourceFunctor F G H).map f ≫
         (counitComponentIso F G H Y).hom =
-      (counitComponentIso F G H X).hom ≫ f := sorry
+      (counitComponentIso F G H X).hom ≫ f := by
+  apply CategoricalPullback.hom_ext
+  · apply CategoricalPullback.hom_ext
+    · change f.fst.fst ≫ 𝟙 _ = 𝟙 _ ≫ f.fst.fst
+      simp
+    · change f.fst.snd ≫ 𝟙 _ = 𝟙 _ ≫ f.fst.snd
+      simp
+  · exact targetLeftNaturality F G H f
 /- Proof strategy: apply nested `CategoricalPullback.hom_ext`; the inner components are
 identities and the outer component is `targetLeftNaturality`. -/
 
@@ -327,7 +374,15 @@ private theorem triangle
           ((unitIso F G H).hom.app X) ≫
         (counitIso F G H).hom.app
           ((diagonalComparison F G H).obj X) =
-      𝟙 ((diagonalComparison F G H).obj X) := sorry
+      𝟙 ((diagonalComparison F G H).obj X) := by
+  apply CategoricalPullback.hom_ext
+  · apply CategoricalPullback.hom_ext
+    · change 𝟙 _ ≫ 𝟙 _ = 𝟙 X.fst
+      simp
+    · change 𝟙 _ ≫ 𝟙 _ = 𝟙 X.snd
+      simp
+  · change F.map (𝟙 X.fst) ≫ 𝟙 _ = 𝟙 _
+    simp
 /- Proof strategy: evaluate at `X` and apply nested `CategoricalPullback.hom_ext`; both visible
 components reduce to identities. -/
 
@@ -357,7 +412,7 @@ comparison. -/
 theorem equivalence.functor
     (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D) :
     (equivalence F G H).functor =
-      diagonalComparison F G H := sorry
+      diagonalComparison F G H := rfl
 
 /-- The inverse equivalence functor forgets to the nested left projection on its first leg. -/
 noncomputable def inverseFstIso (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D) :
@@ -376,7 +431,8 @@ noncomputable def inverseSndIso (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D) :
 Proof strategy: use the forward functor of `DiagonalComparison.equivalence`. -/
 instance isEquivalence
     (F : A ⥤ C) (G : B ⥤ C) (H : C ⥤ D) :
-    (diagonalComparison F G H).IsEquivalence := sorry
+    (diagonalComparison F G H).IsEquivalence :=
+  (equivalence F G H).isEquivalence_functor
 /- Proof strategy: transfer the canonical instance on the forward functor of
 `DiagonalComparison.equivalence F G H`, which is definitionally `diagonalComparison F G H`. -/
 

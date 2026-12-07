@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective
@@ -37,11 +31,11 @@ namespace FilteredInjectivePlus
 objects. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 structure Horseshoe
-    (S : ShortComplex (FilteredObject.Finite.category C))
+    (S : ShortComplex (DecreasingFilteredObject.Finite.category C))
     {I J : FilteredInjectivePlus C}
-    (a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    (a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I)
-    (c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    (c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J) where
   /-- The middle bounded-below complex of filtered-injective objects. -/
   middle : FilteredInjectivePlus C
@@ -54,13 +48,13 @@ structure Horseshoe
   /-- The lower horseshoe row is a complex. -/
   zero : i ≫ p = 0
   /-- The comparison from the degree-zero short complex to the lower horseshoe row. -/
-  comparison : S.map (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)) ⟶
+  comparison : S.map (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)) ⟶
     (ShortComplex.mk i p zero).map (FilteredInjectivePlus.ι C)
   /-- Each degree of the lower row is split. -/
   splitting : ∀ n : ℤ,
     ((ShortComplex.mk i p zero).map
       (FilteredInjectivePlus.ι C ⋙
-        HomologicalComplex.eval (FilteredObject.Finite.category C) (ComplexShape.up ℤ) n)).Splitting
+        HomologicalComplex.eval (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ) n)).Splitting
   /-- The left component of the comparison is the prescribed one. -/
   comparison_left : comparison.τ₁ = a
   /-- The right component of the comparison is the prescribed one. -/
@@ -71,17 +65,17 @@ outer terms of a short exact sequence of finite filtered objects. Exactness here
 measured on associated graded objects, as stipulated in the source's exact-category convention. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 theorem exists_horseshoe [EnoughInjectives C]
-    (S : ShortComplex (FilteredObject.Finite.category C))
-    (hS : (S.map (FilteredObject.Finite.AssociatedGraded.functor C)).ShortExact)
+    (S : ShortComplex (DecreasingFilteredObject.Finite.category C))
+    (hS : (S.map (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)).ShortExact)
     {I J : FilteredInjectivePlus C}
-    (a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    (a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I)
-    (c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    (c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J)
     (hI : ((FilteredInjectivePlus.ι C).obj I).IsStrictlyGE 0)
     (hJ : ((FilteredInjectivePlus.ι C).obj J).IsStrictlyGE 0)
-    (ha : FilteredObject.Finite.CochainComplex.quasiIso C a)
-    (hc : FilteredObject.Finite.CochainComplex.quasiIso C c) :
+    (ha : DecreasingFilteredObject.Finite.CochainComplex.quasiIso C a)
+    (hc : DecreasingFilteredObject.Finite.CochainComplex.quasiIso C c) :
     Nonempty (Horseshoe S a c) := sorry
 
 namespace Horseshoe
@@ -89,11 +83,11 @@ namespace Horseshoe
 /-- The short resolving row of a filtered-injective horseshoe. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 abbrev row
-    {S : ShortComplex (FilteredObject.Finite.category C)}
+    {S : ShortComplex (DecreasingFilteredObject.Finite.category C)}
     {I J : FilteredInjectivePlus C}
-    {a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    {a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I}
-    {c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    {c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J}
     (H : Horseshoe S a c) : ShortComplex (FilteredInjectivePlus C) :=
   ShortComplex.mk H.i H.p H.zero
@@ -101,14 +95,14 @@ abbrev row
 /-- The middle component of a filtered-injective horseshoe comparison. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 abbrev middleComparison
-    {S : ShortComplex (FilteredObject.Finite.category C)}
+    {S : ShortComplex (DecreasingFilteredObject.Finite.category C)}
     {I J : FilteredInjectivePlus C}
-    {a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    {a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I}
-    {c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    {c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J}
     (H : Horseshoe S a c) :
-    (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₂ ⟶
+    (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₂ ⟶
       (FilteredInjectivePlus.ι C).obj H.middle :=
   H.comparison.τ₂
 
@@ -116,30 +110,30 @@ abbrev middleComparison
 finite associated-graded cochain functor. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 def HasQuasiIso
-    {S : ShortComplex (FilteredObject.Finite.category C)}
+    {S : ShortComplex (DecreasingFilteredObject.Finite.category C)}
     {I J : FilteredInjectivePlus C}
-    {a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    {a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I}
-    {c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    {c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J}
     (H : Horseshoe S a c) : Prop :=
-  FilteredObject.Finite.CochainComplex.quasiIso C H.middleComparison
+  DecreasingFilteredObject.Finite.CochainComplex.quasiIso C H.middleComparison
 
 /-- The horseshoe can be chosen with a quasi-isomorphic middle comparison whenever its outer
 comparison maps are associated-graded quasi-isomorphisms. -/
 @[stacks 05TV "filtered-injective horseshoe"]
 theorem exists_withQuasiIso [EnoughInjectives C]
-    (S : ShortComplex (FilteredObject.Finite.category C))
-    (hS : (S.map (FilteredObject.Finite.AssociatedGraded.functor C)).ShortExact)
+    (S : ShortComplex (DecreasingFilteredObject.Finite.category C))
+    (hS : (S.map (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)).ShortExact)
     {I J : FilteredInjectivePlus C}
-    (a : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
+    (a : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₁ ⟶
       (FilteredInjectivePlus.ι C).obj I)
-    (c : (CochainComplex.singleFunctor (FilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
+    (c : (CochainComplex.singleFunctor (DecreasingFilteredObject.Finite.category C) (0 : ℤ)).obj S.X₃ ⟶
       (FilteredInjectivePlus.ι C).obj J)
     (hI : ((FilteredInjectivePlus.ι C).obj I).IsStrictlyGE 0)
     (hJ : ((FilteredInjectivePlus.ι C).obj J).IsStrictlyGE 0)
-    (ha : FilteredObject.Finite.CochainComplex.quasiIso C a)
-    (hc : FilteredObject.Finite.CochainComplex.quasiIso C c) :
+    (ha : DecreasingFilteredObject.Finite.CochainComplex.quasiIso C a)
+    (hc : DecreasingFilteredObject.Finite.CochainComplex.quasiIso C c) :
     ∃ H : Horseshoe S a c, H.HasQuasiIso := sorry
 
 end Horseshoe

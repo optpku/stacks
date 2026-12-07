@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomologicalComplex.KFlat.Relative
@@ -39,11 +33,23 @@ variable {F : C₁ ⥤ C₂ ⥤ D} [F.PreservesZeroMorphisms]
 /-- Relative K-flatness transports from the source to the target of an isomorphism of
 homological complexes. -/
 theorem of_iso {K L : HomologicalComplex C₂ c₂} (hK : K.IsKFlatFor F c₁ c) (e : K ≅ L) :
-    L.IsKFlatFor F c₁ c := sorry
+    L.IsKFlatFor F c₁ c := by
+  intro M inst hM
+  letI := inst
+  letI : HasMapBifunctor M K F c :=
+    HomologicalComplex₂.hasTotal_of_iso
+      (((F.mapBifunctorHomologicalComplex c₁ c₂).obj M).mapIso e).symm c
+  let E := HomologicalComplex₂.total.mapIso
+    (((F.mapBifunctorHomologicalComplex c₁ c₂).obj M).mapIso e) c
+  intro i
+  exact (hK hM i).of_iso E
 
 /-- Isomorphic homological complexes are simultaneously K-flat for a fixed bifunctor. -/
 @[stacks 06XZ "isomorphism invariance of bifunctor-relative K-flatness"]
 theorem iff_of_iso {K L : HomologicalComplex C₂ c₂} (e : K ≅ L) :
-    K.IsKFlatFor F c₁ c ↔ L.IsKFlatFor F c₁ c := sorry
+    K.IsKFlatFor F c₁ c ↔ L.IsKFlatFor F c₁ c := by
+  constructor
+  · exact fun hK => hK.of_iso e
+  · exact fun hL => hL.of_iso e.symm
 
 end HomologicalComplex.IsKFlatFor

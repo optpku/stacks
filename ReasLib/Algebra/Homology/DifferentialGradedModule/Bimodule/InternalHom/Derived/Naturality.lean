@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.InternalHom.Derived
@@ -91,10 +85,13 @@ theorem derivedSourceIso_hom (e : T ≅ T') :
 theorem derivedSourceIso_inv (e : T ≅ T') :
     (derivedSourceIso e).inv = derivedSourceMap e.inv := sorry
 
+variable [∀ n : ℤ, Small.{v} (B.X n)]
+
 /-- Lemma 22.31.3 (1) (0BYV): a bimodule morphism acts contravariantly on total
 right-derived internal-Hom functors. -/
 @[stacks 0BYV "contravariant naturality of derived internal Hom"]
-noncomputable def derivedNatTrans (f : T ⟶ T') :
+noncomputable abbrev derivedNatTrans (f : T ⟶ T')
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     derivedFunctor T' ⟶ derivedFunctor T :=
   Functor.RightDerived.mapNatTrans (DifferentialGradedModule.Derived.Q B)
     (DifferentialGradedModule.quasiIso B) (derivedSourceMap f)
@@ -136,7 +133,8 @@ theorem derivedNatTrans_smul (r : R) (f : T ⟶ T') :
 /-- Total derived internal Hom is a functor contravariant in its bimodule source. -/
 @[stacks 0BYV "derived internal Hom as a functor of the bimodule"]
 noncomputable def derivedBimoduleFunctor
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (DifferentialGradedBimodule.{u, v, w, x} A B)ᵒᵖ ⥤
       (DifferentialGradedModule.Derived.Category.{u, v} B ⥤
         DifferentialGradedModule.Derived.Category.{u, v} A) where
@@ -199,7 +197,8 @@ theorem derivedNatTrans_isIso_of_quasiIso (f : T ⟶ T')
 quasi-isomorphisms. -/
 @[stacks 0BYV "derived internal Hom descends along bimodule quasi-isomorphisms"]
 theorem derivedBimoduleFunctor_inverts
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (DifferentialGradedBimodule.quasiIso A B).op.IsInvertedBy
       (derivedBimoduleFunctor A B) := sorry
 

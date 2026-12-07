@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
@@ -87,32 +81,59 @@ def sheafCoprodSummandPointsOpen
   is_open' := by
     sorry
 
-/-- The open subspace cut out by the summand point image has the summand sheaf as carrier. -/
-theorem sheafCoprodSummandOpenSpace_functorOfPoints
+/-- The actual atlas section obtained by reading the specified atlas of `X`. -/
+def sheafCoprodSummandAtlasSection
     {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
     {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
-    {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) :
-    (OpenSubspace.Construction.space X (sheafCoprodSummandPointsOpen hc e i)).functorOfPoints =
-      (F i).obj := by
-  sorry
+    {c : Cofan F} (e : X.functorOfPoints ≅ c.pt.obj) :
+    yoneda.obj (AtlasInput.scheme X) ⟶ c.pt.obj :=
+  AtlasInput.map X ≫ e.hom
 
-/-- The atlas scheme of a sheaf coproduct summand: the stored atlas of `X` restricted to the
-explicit open-and-closed point image of the summand (Stacks 02WP). -/
+/-- The atlas scheme of a sheaf coproduct summand: the component of the actual atlas section
+through the specified summand (Stacks 02WP). -/
 def sheafCoprodSummandAtlasScheme
     {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
     {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
     {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) : Over S :=
-  OpenSubspace.Construction.atlas X (sheafCoprodSummandPointsOpen hc e i)
+  AlgebraicGeometry.SheafCoprodSummand.component
+    (sheafCoprodSummandAtlasSection e) i
 
-/-- The atlas map of a sheaf coproduct summand: the restricted stored atlas map transported to the
-summand sheaf by its carrier identification. -/
+/-- The atlas map of a sheaf coproduct summand: the genuine glued projection on that component. -/
 def sheafCoprodSummandAtlas
     {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
     {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
     {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) :
     yoneda.obj (sheafCoprodSummandAtlasScheme hc e i) ⟶ (F i).obj :=
-  OpenSubspace.Construction.atlasMap X (sheafCoprodSummandPointsOpen hc e i) ≫
-    eqToHom (sheafCoprodSummandOpenSpace_functorOfPoints hc e i)
+  AlgebraicGeometry.SheafCoprodSummand.projection hc
+    (sheafCoprodSummandAtlasSection e) i
+
+theorem sheafCoprodSummandAtlas_comp_inclusion
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
+    {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
+    {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) :
+    sheafCoprodSummandAtlas hc e i ≫ (c.inj i).hom ≫ e.inv =
+      yoneda.map (AlgebraicGeometry.SheafCoprodSummand.inclusion
+        (sheafCoprodSummandAtlasSection e) i) ≫
+        AtlasInput.map X := by
+  change (AlgebraicGeometry.SheafCoprodSummand.projection hc
+      (sheafCoprodSummandAtlasSection e) i ≫ (c.inj i).hom) ≫ e.inv = _
+  calc
+    _ = (yoneda.map (AlgebraicGeometry.SheafCoprodSummand.inclusion
+        (sheafCoprodSummandAtlasSection e) i) ≫
+        sheafCoprodSummandAtlasSection e) ≫ e.inv := by
+      rw [AlgebraicGeometry.SheafCoprodSummand.projection_comp_inj]
+    _ = _ := by simp [sheafCoprodSummandAtlasSection]
+
+theorem sheafCoprodSummandAtlas_isPullback
+    {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
+    {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
+    {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) :
+    IsPullback (sheafCoprodSummandAtlas hc e i)
+      (yoneda.map (AlgebraicGeometry.SheafCoprodSummand.inclusion
+        (sheafCoprodSummandAtlasSection e) i))
+      ((c.inj i).hom) (sheafCoprodSummandAtlasSection e) :=
+  AlgebraicGeometry.SheafCoprodSummand.isPullback hc
+    (sheafCoprodSummandAtlasSection e) i
 
 /-- The base-changed atlas of a sheaf coproduct summand is representable étale and locally
 surjective, being a base change of the étale surjective atlas of `X`. -/
@@ -124,17 +145,19 @@ theorem sheafCoprodSummandAtlas_spec
       Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S)
         (sheafCoprodSummandAtlas hc e i) := sorry
 
-/-- Construct the algebraic space represented by a sheaf coproduct summand. Its atlas is the stored
-atlas of `X` restricted to the explicit summand point image (Stacks 02WP). -/
+/-- Construct the algebraic space represented by a sheaf coproduct summand, retaining its explicit
+component atlas (Stacks 02WP). -/
 def ofSheafCoprodSummand
     {S : Scheme.{u}} {X : AlgebraicSpace S} {I : Type v}
     {F : I → Sheaf (Scheme.fppfTopology.over S) (Type u)}
     {c : Cofan F} (hc : IsColimit c) (e : X.functorOfPoints ≅ c.pt.obj) (i : I) :
     AlgebraicSpace S :=
-  ofFunctor (F i).obj (F i).property
+  AlgebraicSpace.ofFunctorWithAtlas (F i).obj (F i).property
     (sheafCoprodSummand_representableDiagonal hc e i)
-    ⟨sheafCoprodSummandAtlasScheme hc e i, sheafCoprodSummandAtlas hc e i,
-      sheafCoprodSummandAtlas_spec hc e i⟩
+    { scheme := sheafCoprodSummandAtlasScheme hc e i
+      map := sheafCoprodSummandAtlas hc e i
+      representableEtale := (sheafCoprodSummandAtlas_spec hc e i).1
+      locallySurjective := (sheafCoprodSummandAtlas_spec hc e i).2 }
 
 /-- The functor of points of the constructed summand is its underlying sheaf. -/
 @[simp]

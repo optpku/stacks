@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -140,7 +134,7 @@ theorem locallyQuasiFinite_diagonal {S : Scheme.{u}} {X Y : AlgebraicSpace S}
 instance instIsClosedImmersion_pullbackDiagonal {S : Scheme.{u}}
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Separated f] :
     IsClosedImmersion (pullback.diagonal f) := by
-  let sq := ReasLibPullback.isPullback f f
+  let sq := AlgebraicGeometry.AlgebraicSpace.isPullback f f
   let e : (pullback f f).functorOfPoints ≅
       pullback (C := (Over S)ᵒᵖ ⥤ Type u) f f :=
     { hom := sq.isoPullback.inv

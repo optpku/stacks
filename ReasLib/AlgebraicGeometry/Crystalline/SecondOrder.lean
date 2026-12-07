@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.SecondOrderDifferential
@@ -70,15 +64,45 @@ def mapFun {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) : ring T U �
 
 /-- Restriction preserves zero extension sections. -/
 theorem mapFun_zero {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
-    mapFun T ρ 0 = 0 := sorry
+    mapFun T ρ 0 = 0 := by
+  change ((T.obj.1.thickening.presheaf.map ρ) (0),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0)),
+      ((twoForms T).val.map ρ) (0)) = (0,
+      (0,
+      0),
+      0)
+  simp only [map_zero]
 
 /-- Restriction preserves the unit extension section. -/
 theorem mapFun_one {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
-    mapFun T ρ 1 = 1 := sorry
+    mapFun T ρ 1 = 1 := by
+  change ((T.obj.1.thickening.presheaf.map ρ) (1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0)),
+      ((twoForms T).val.map ρ) (0)) = (1,
+      (0,
+      0),
+      0)
+  simp only [map_zero, map_one]
 
 /-- Restriction preserves addition of extension sections. -/
 theorem mapFun_add {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V)
-    (a b : ring T U) : mapFun T ρ (a + b) = mapFun T ρ a + mapFun T ρ b := sorry
+    (a b : ring T U) : mapFun T ρ (a + b) = mapFun T ρ a + mapFun T ρ b := by
+  change ((T.obj.1.thickening.presheaf.map ρ) (a.1 + b.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (a.2.1.1 + b.2.1.1),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (a.2.1.2 + b.2.1.2)),
+      ((twoForms T).val.map ρ) (a.2.2 + b.2.2)) = ((T.obj.1.thickening.presheaf.map ρ) (a.1) + (T.obj.1.thickening.presheaf.map ρ) (b.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (a.2.1.1) + ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (b.2.1.1),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (a.2.1.2) + ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (b.2.1.2)),
+      ((twoForms T).val.map ρ) (a.2.2) + ((twoForms T).val.map ρ) (b.2.2))
+  apply Prod.ext
+  · exact (T.obj.1.thickening.presheaf.map ρ).hom.map_add _ _
+  · apply Prod.ext
+    · exact Prod.ext
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ).hom.map_add _ _)
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ).hom.map_add _ _)
+    · exact ((twoForms T).val.map ρ).hom.map_add _ _
 
 /-- Restriction preserves the cross-wedge multiplication of extension sections. -/
 theorem mapFun_mul {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V)
@@ -93,12 +117,43 @@ def map {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) : ring T U ⟶ r
       map_add' := mapFun_add T ρ
       map_mul' := mapFun_mul T ρ }
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Identity restrictions are identity ring homomorphisms. -/
-theorem map_id (U : (Opens T.obj.1.thickening)ᵒᵖ) : map T (𝟙 U) = 𝟙 _ := sorry
+theorem map_id (U : (Opens T.obj.1.thickening)ᵒᵖ) : map T (𝟙 U) = 𝟙 _ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro z
+  change ((T.obj.1.thickening.presheaf.map (𝟙 U)) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map (𝟙 U)) (z.2.1.1),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map (𝟙 U)) (z.2.1.2)),
+      ((twoForms T).val.map (𝟙 U)) (z.2.2)) = z
+  have hM (m : (DividedPowerFirstOrderThickening.differentials T).module.val.obj U) :
+      (DividedPowerFirstOrderThickening.differentials T).module.val.map (𝟙 U) m = m := by
+    change ((DividedPowerFirstOrderThickening.differentials T).module.val.presheaf.map
+      (𝟙 U)) m = m
+    exact ConcreteCategory.congr_hom
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.presheaf.map_id U) m
+  have hN (n : (twoForms T).val.obj U) : (twoForms T).val.map (𝟙 U) n = n := by
+    change ((twoForms T).val.presheaf.map (𝟙 U)) n = n
+    exact ConcreteCategory.congr_hom ((twoForms T).val.presheaf.map_id U) n
+  simp only [CategoryTheory.Functor.map_id, hM, hN]
+  rfl
 
 /-- Restriction homomorphisms respect composition. -/
 theorem map_comp {U V W : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) (σ : V ⟶ W) :
-    map T (ρ ≫ σ) = map T ρ ≫ map T σ := sorry
+    map T (ρ ≫ σ) = map T ρ ≫ map T σ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro z
+  change ((T.obj.1.thickening.presheaf.map (ρ ≫ σ)) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map (ρ ≫ σ)) (z.2.1.1),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map (ρ ≫ σ)) (z.2.1.2)),
+      ((twoForms T).val.map (ρ ≫ σ)) (z.2.2)) = ((T.obj.1.thickening.presheaf.map σ) ((T.obj.1.thickening.presheaf.map ρ) (z.1)),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map σ) (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2.1.1)),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map σ) (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2.1.2))),
+      ((twoForms T).val.map σ) (((twoForms T).val.map ρ) (z.2.2)))
+  simp only [Functor.map_comp, PresheafOfModules.map_comp_apply]
+  rfl
 
 /-- The presheaf of two-direction extension rings. -/
 def presheaf : (Opens T.obj.1.thickening)ᵒᵖ ⥤ CommRingCat.{u} where
@@ -123,7 +178,11 @@ def projectionApp (V : (Opens T.obj.1.thickening)ᵒᵖ) :
 /-- Projection to functions commutes with restriction. -/
 theorem projection_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     (sheaf T).obj.map ρ ≫ projectionApp T V =
-      projectionApp T U ≫ T.obj.1.thickening.presheaf.map ρ := sorry
+      projectionApp T U ≫ T.obj.1.thickening.presheaf.map ρ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro z
+  rfl
 
 /-- The function-coordinate projection of ring sheaves. -/
 def projection : sheaf T ⟶ T.obj.1.thickening.sheaf :=
@@ -324,7 +383,18 @@ def q2App (V : (Opens T.obj.1.thickening)ᵒᵖ) :
 /-- The coordinate map q0 commutes with restriction of sections. -/
 theorem q0_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     T.obj.1.thickening.sheaf.obj.map ρ ≫ q0App T V =
-      q0App T U ≫ (sheaf T).obj.map ρ := sorry
+      q0App T U ≫ (sheaf T).obj.map ρ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro a
+  change ((T.obj.1.thickening.presheaf.map ρ) (a),
+      (0,
+      0),
+      0) = ((T.obj.1.thickening.presheaf.map ρ) (a),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0)),
+      ((twoForms T).val.map ρ) (0))
+  simp only [map_zero]
 
 /-- The coordinate map q0 as a morphism of ring sheaves. -/
 def q0 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
@@ -335,7 +405,31 @@ def q0 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
 /-- The coordinate map q1 commutes with restriction of sections. -/
 theorem q1_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     T.obj.1.thickening.sheaf.obj.map ρ ≫ q1App T V =
-      q1App T U ≫ (sheaf T).obj.map ρ := sorry
+      q1App T U ≫ (sheaf T).obj.map ρ := by
+  have hcoord : (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ ≫ q01App T V =
+      q01App T U ≫ (sheaf T).obj.map ρ := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro z
+    change ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+        0),
+        0) = ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+        ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0)),
+        ((twoForms T).val.map ρ) (0))
+    simp only [map_zero]
+  have hd := (DividedPowerFirstOrderThickening.differentialLift T).hom.naturality ρ
+  change T.obj.1.thickening.presheaf.map ρ ≫
+      DividedPowerFirstOrderThickening.differentialLiftApp T V =
+    DividedPowerFirstOrderThickening.differentialLiftApp T U ≫
+      (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ at hd
+  change T.obj.1.thickening.presheaf.map ρ ≫
+      (DividedPowerFirstOrderThickening.differentialLiftApp T V ≫ q01App T V) =
+    (DividedPowerFirstOrderThickening.differentialLiftApp T U ≫ q01App T U) ≫
+      (sheaf T).obj.map ρ
+  rw [← Category.assoc, hd, Category.assoc, hcoord, Category.assoc]
+  rfl
 
 /-- The coordinate map q1 as a morphism of ring sheaves. -/
 def q1 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
@@ -346,7 +440,31 @@ def q1 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
 /-- The coordinate map q2 commutes with restriction of sections. -/
 theorem q2_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     T.obj.1.thickening.sheaf.obj.map ρ ≫ q2App T V =
-      q2App T U ≫ (sheaf T).obj.map ρ := sorry
+      q2App T U ≫ (sheaf T).obj.map ρ := by
+  have hcoord : (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ ≫ q02App T V =
+      q02App T U ≫ (sheaf T).obj.map ρ := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro z
+    change ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+        ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2)),
+        0) = ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+        (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+        ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2)),
+        ((twoForms T).val.map ρ) (0))
+    simp only [map_zero]
+  have hd := (DividedPowerFirstOrderThickening.differentialLift T).hom.naturality ρ
+  change T.obj.1.thickening.presheaf.map ρ ≫
+      DividedPowerFirstOrderThickening.differentialLiftApp T V =
+    DividedPowerFirstOrderThickening.differentialLiftApp T U ≫
+      (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ at hd
+  change T.obj.1.thickening.presheaf.map ρ ≫
+      (DividedPowerFirstOrderThickening.differentialLiftApp T V ≫ q02App T V) =
+    (DividedPowerFirstOrderThickening.differentialLiftApp T U ≫ q02App T U) ≫
+      (sheaf T).obj.map ρ
+  rw [← Category.assoc, hd, Category.assoc, hcoord, Category.assoc]
+  rfl
 
 /-- The coordinate map q2 as a morphism of ring sheaves. -/
 def q2 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
@@ -357,7 +475,18 @@ def q2 : T.obj.1.thickening.sheaf ⟶ sheaf T :=
 /-- The coordinate map q01 commutes with restriction of sections. -/
 theorem q01_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ ≫ q01App T V =
-      q01App T U ≫ (sheaf T).obj.map ρ := sorry
+      q01App T U ≫ (sheaf T).obj.map ρ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro z
+  change ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+      0),
+      0) = ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (0)),
+      ((twoForms T).val.map ρ) (0))
+  simp only [map_zero]
 
 /-- The coordinate map q01 as a morphism of ring sheaves. -/
 def q01 : (DividedPowerFirstOrderThickening.sheaf T) ⟶ sheaf T :=
@@ -379,7 +508,18 @@ def q12 : (DividedPowerFirstOrderThickening.sheaf T) ⟶ sheaf T :=
 /-- The coordinate map q02 commutes with restriction of sections. -/
 theorem q02_naturality {U V : (Opens T.obj.1.thickening)ᵒᵖ} (ρ : U ⟶ V) :
     (DividedPowerFirstOrderThickening.sheaf T).obj.map ρ ≫ q02App T V =
-      q02App T U ≫ (sheaf T).obj.map ρ := sorry
+      q02App T U ≫ (sheaf T).obj.map ρ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro z
+  change ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2)),
+      0) = ((T.obj.1.thickening.presheaf.map ρ) (z.1),
+      (((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2),
+      ((DividedPowerFirstOrderThickening.differentials T).module.val.map ρ) (z.2)),
+      ((twoForms T).val.map ρ) (0))
+  simp only [map_zero]
 
 /-- The coordinate map q02 as a morphism of ring sheaves. -/
 def q02 : (DividedPowerFirstOrderThickening.sheaf T) ⟶ sheaf T :=
@@ -541,7 +681,7 @@ def crystallineObject : CRIS S I γ h_compatible X x₀ :=
     (scheme T) (q0Scheme T ≫ T.obj.1.thickeningToBase)
     (T.obj.1.inclusion ≫ schemeInclusion T)
     (ideal T) (dividedPowers T) (dividedPowers_compatible T)
-    (isDividedPowerThickening T) (inclusion_spec T).1 (inclusion_spec T).2 (source_comm T)
+    (inclusion_spec T).1 (inclusion_spec T).2 (source_comm T)
 
 /-- The second-order crystalline object is compatible with the base divided powers. -/
 theorem crystallineObject_baseCompatible :
@@ -565,7 +705,7 @@ theorem q0_source_comm :
 
 /-- The constant retraction commutes with the morphism to the base. -/
 theorem q0_base_comm : q0Scheme T ≫ T.obj.1.thickeningToBase =
-    (crystallineObject I γ h_compatible x₀ T).thickeningToBase := sorry
+    (crystallineObject I γ h_compatible x₀ T).thickeningToBase := rfl
 
 /-- The constant retraction preserves the defining ideals. -/
 theorem q0_ideal_compatible : T.obj.1.ideal.comap (q0Scheme T) ≤ ideal T := sorry

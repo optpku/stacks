@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.ClosedImmersion
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GeometricDiagonal
 import StacksCheckRecall
 
 @[expose] public section
@@ -32,12 +27,34 @@ variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Pica
 
 /- Lemma 45.14.11: data (D0), (D1), and (D2') satisfying axioms (A1)–(A7),
 compatibility of the cycle-class map with pushforward follows from the identity
-/- 抽象层对角类 mixin：待 RL-2194 完成锚定后移除。 -/
 i_*(1) = γ([Z]) for every closed immersion of nonempty equidimensional objects. -/
 @[stacks 0FIP] #check
-  (WeilCohomology.SchemePreWeilTheory.cycleClass_pushforward_of_closedImmersion :
-    ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+  ((by
+    intro T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit
+    letI : T.HasDiagonalClassRelation :=
+      T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+        hC hCgrade hCdiagonal hpointUnit
+    exact WeilCohomology.SchemePreWeilTheory.cycleClass_pushforward_of_closedImmersion T C hC hCgrade) :
+  ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1)
       (h_closed : ∀ {Z X : V} {d e : ℕ}
         (hZ : T.IsNonemptyEquidimensional Z d)
         (hX : T.IsNonemptyEquidimensional X e) (i : Z ⟶ X)

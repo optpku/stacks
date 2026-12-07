@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Cohomology
@@ -32,6 +26,36 @@ namespace CategoryTheory
 namespace FilteredComplex
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
+
+namespace Association
+
+/-- The actual infinity page expressed as the quotient of the inverse images of its selected
+limit stages under the association's fixed first-page representative projection. -/
+def limitCoverIso {K : FilteredComplex C} {E : CohomologicalSpectralSequence C 0}
+    (A : Association K E)
+    (L : SpectralSequence.LimitStages (CohomologicalSpectralSequence.Page.One.ofZero E))
+    (n p : ℤ) :
+    Subobject.intersectionQuotient
+        ((Subobject.pullback (A.firstPageCover n p)).obj ((L (p, n - p)).boundary))
+        ((Subobject.pullback (A.firstPageCover n p)).obj ((L (p, n - p)).cycle)) ≅
+      (L (p, n - p)).infinityPage :=
+  HomologyPageTower.LimitStages.coverIso (L (p, n - p)) (A.firstPageCover n p)
+
+/-- The same first-page projection specifies the comparison on quotient representatives. -/
+@[reassoc]
+theorem limitCoverIso_π {K : FilteredComplex C} {E : CohomologicalSpectralSequence C 0}
+    (A : Association K E)
+    (L : SpectralSequence.LimitStages (CohomologicalSpectralSequence.Page.One.ofZero E))
+    (n p : ℤ) :
+    Subobject.IntersectionQuotient.π
+        ((Subobject.pullback (A.firstPageCover n p)).obj ((L (p, n - p)).boundary))
+        ((Subobject.pullback (A.firstPageCover n p)).obj ((L (p, n - p)).cycle)) ≫
+        (A.limitCoverIso L n p).hom =
+      HomologyPageTower.LimitStages.coverCycleMap (L (p, n - p)) (A.firstPageCover n p) ≫
+        HomologyPageTower.LimitStages.InfinityPage.π (L (p, n - p)) :=
+  HomologyPageTower.LimitStages.coverIso_π (L (p, n - p)) (A.firstPageCover n p)
+
+end Association
 
 namespace Cohomology
 

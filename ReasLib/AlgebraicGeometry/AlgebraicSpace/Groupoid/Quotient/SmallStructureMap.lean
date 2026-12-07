@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Elements
@@ -50,7 +44,30 @@ namespace AlgebraicGeometry.GroupoidAlgebraicSpace.SmallQuotient
 private theorem preQuotientToBaseMap_compatible {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) {x y : (preQuotient G).total} (f : x ⟶ y) :
     B.functorOfPoints.map f.base.op (G.U.hom.app (op y.base) y.fiber) =
-      G.U.hom.app (op x.base) x.fiber := sorry
+      G.U.hom.app (op x.base) x.fiber := by
+  have h := ConcreteCategory.congr_hom (G.U.hom.naturality f.base.op) y.fiber
+  change G.U.hom.app (op x.base)
+      (G.U.left.functorOfPoints.map f.base.op y.fiber) =
+    B.functorOfPoints.map f.base.op (G.U.hom.app (op y.base) y.fiber) at h
+  have ht := f.fiber.target
+  change G.t.left.app (op x.base) f.fiber.arrow =
+    G.U.left.functorOfPoints.map f.base.op y.fiber at ht
+  have hs := congrArg (fun k => k.app (op x.base) f.fiber.arrow) (Over.w G.s)
+  have htg := congrArg (fun k => k.app (op x.base) f.fiber.arrow) (Over.w G.t)
+  change G.U.hom.app (op x.base) (G.s.left.app (op x.base) f.fiber.arrow) =
+    G.R.hom.app (op x.base) f.fiber.arrow at hs
+  change G.U.hom.app (op x.base) (G.t.left.app (op x.base) f.fiber.arrow) =
+    G.R.hom.app (op x.base) f.fiber.arrow at htg
+  calc
+    B.functorOfPoints.map f.base.op (G.U.hom.app (op y.base) y.fiber) =
+        G.U.hom.app (op x.base)
+          (G.U.left.functorOfPoints.map f.base.op y.fiber) := h.symm
+    _ = G.U.hom.app (op x.base) (G.t.left.app (op x.base) f.fiber.arrow) := by rw [ht]
+    _ = G.R.hom.app (op x.base) f.fiber.arrow := by simpa only [Category.assoc] using htg
+    _ = G.U.hom.app (op x.base) (G.s.left.app (op x.base) f.fiber.arrow) := by
+      symm
+      simpa only [Category.assoc] using hs
+    _ = G.U.hom.app (op x.base) x.fiber := by rw [f.fiber.source]
 
 /-- An arrow of the groupoid prestack maps to the arrow of base-valued points
 with its underlying base morphism. -/
@@ -66,14 +83,16 @@ private def preQuotientToBaseMap {S : Scheme.{u}} {B : AlgebraicSpace S}
 private theorem preQuotientToBaseMap_id {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (x : (preQuotient G).total) :
     preQuotientToBaseMap G (𝟙 x) =
-      𝟙 (op ⟨op x.base, G.U.hom.app (op x.base) x.fiber⟩ : B.toGroupoids.total) := sorry
+      𝟙 (op ⟨op x.base, G.U.hom.app (op x.base) x.fiber⟩ : B.toGroupoids.total) := by
+  rfl
 
 /-- The arrow assignment to base-valued points preserves composition. -/
 private theorem preQuotientToBaseMap_comp {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) {x y z : (preQuotient G).total}
     (f : x ⟶ y) (g : y ⟶ z) :
     preQuotientToBaseMap G (f ≫ g) =
-      preQuotientToBaseMap G f ≫ preQuotientToBaseMap G g := sorry
+      preQuotientToBaseMap G f ≫ preQuotientToBaseMap G g := by
+  rfl
 
 /-- The total functor from the groupoid prestack to the base-space fibration
 applies the structure morphism on objects and preserves the underlying base maps. -/
@@ -89,12 +108,13 @@ def preQuotientToBaseFunctor {S : Scheme.{u}} {B : AlgebraicSpace S}
 theorem preQuotientToBaseFunctor_obj {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (x : (preQuotient G).total) :
     (preQuotientToBaseFunctor G).obj x =
-      op ⟨op x.base, G.U.hom.app (op x.base) x.fiber⟩ := sorry
+      op ⟨op x.base, G.U.hom.app (op x.base) x.fiber⟩ := rfl
 
 /-- The functor from the groupoid prestack to the base commutes with projection to schemes. -/
 private theorem preQuotientToBaseFunctor_over {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
-    preQuotientToBaseFunctor G ⋙ B.toGroupoids.p = (preQuotient G).p := sorry
+    preQuotientToBaseFunctor G ⋙ B.toGroupoids.p = (preQuotient G).p := by
+  rfl
 
 /-- The canonical `1`-morphism `[U /ₚ R] ⟶ 𝒮_B`. -/
 def preQuotientToBase {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -106,7 +126,8 @@ def preQuotientToBase {S : Scheme.{u}} {B : AlgebraicSpace S}
 theorem preQuotientToBase_toFunctor {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     FiberedCategoryOver.Groupoids.toFunctor (preQuotientToBase G) =
-      preQuotientToBaseFunctor G := sorry
+      preQuotientToBaseFunctor G := by
+  rfl
 
 /-- The selected stackification lift of `preQuotientToBase` through
 `[U /ₚ R] ⟶ [U / R]`. -/
@@ -128,7 +149,8 @@ def toBase {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraicSpace B
 theorem toBase_spec {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     FiberedCategoryOver.Groupoids.toFunctor (toBase G) ⋙ B.toGroupoids.p =
-      (quotientStack G).p := sorry
+      (quotientStack G).p := by
+  exact (toBaseLift G).lift.toBasedFunctor.w
 
 /-- The images of mutually inverse based natural transformations compose to the identity. -/
 private theorem ofBasedNatTransIso_hom_inv_id {S : Scheme.{u}}
@@ -136,7 +158,10 @@ private theorem ofBasedNatTransIso_hom_inv_id {S : Scheme.{u}}
     (e : FiberedCategoryOver.Groupoids.toBasedFunctor F ≅
       FiberedCategoryOver.Groupoids.toBasedFunctor G) :
     FiberedCategoryOver.Groupoids.ofBasedNatTrans e.hom ≫
-      FiberedCategoryOver.Groupoids.ofBasedNatTrans e.inv = 𝟙 F := sorry
+      FiberedCategoryOver.Groupoids.ofBasedNatTrans e.inv = 𝟙 F := by
+  apply Bicategory.InducedBicategory.hom₂_ext
+  change e.hom ≫ e.inv = 𝟙 _
+  exact e.hom_inv_id
 
 /-- The images of inverse based natural transformations compose in reverse order to the identity. -/
 private theorem ofBasedNatTransIso_inv_hom_id {S : Scheme.{u}}
@@ -144,7 +169,10 @@ private theorem ofBasedNatTransIso_inv_hom_id {S : Scheme.{u}}
     (e : FiberedCategoryOver.Groupoids.toBasedFunctor F ≅
       FiberedCategoryOver.Groupoids.toBasedFunctor G) :
     FiberedCategoryOver.Groupoids.ofBasedNatTrans e.inv ≫
-      FiberedCategoryOver.Groupoids.ofBasedNatTrans e.hom = 𝟙 G := sorry
+      FiberedCategoryOver.Groupoids.ofBasedNatTrans e.hom = 𝟙 G := by
+  apply Bicategory.InducedBicategory.hom₂_ext
+  change e.inv ≫ e.hom = 𝟙 _
+  exact e.inv_hom_id
 
 /-- Reconstruct a `2`-isomorphism of groupoid-fibred morphisms from an isomorphism of
 underlying based functors. -/
@@ -162,14 +190,16 @@ theorem stackificationHom_comp_toBase_toBasedFunctor {S : Scheme.{u}} {B : Algeb
     FiberedCategoryOver.Groupoids.toBasedFunctor ((stackificationHom G) ≫ (toBase G)) =
       ((CartesianBasedFunctor.precomp B.toGroupoids.p
           (stackificationPresentation G).comparison).obj
-        (toBaseLift G).lift).toBasedFunctor := sorry
+        (toBaseLift G).lift).toBasedFunctor := by
+  rfl
 
 /-- The based functor of `preQuotientToBase` is that of its cartesian view. -/
 theorem preQuotientToBase_toBasedFunctor {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     FiberedCategoryOver.Groupoids.toBasedFunctor (preQuotientToBase G) =
       (FiberedCategoryOver.Groupoids.toCartesianBasedFunctor
-        (preQuotientToBase G)).toBasedFunctor := sorry
+        (preQuotientToBase G)).toBasedFunctor := by
+  rfl
 
 /-- Precomposing `toBase` with stackification recovers `preQuotientToBase`. -/
 def stackificationHom_comp_toBase {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -185,13 +215,16 @@ def stackificationHom_comp_toBase {S : Scheme.{u}} {B : AlgebraicSpace S}
 private theorem atlas_comp_toBase_assoc {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     (atlas G) ≫ (toBase G) =
-      (atlasToPreQuotient G) ≫ ((stackificationHom G) ≫ (toBase G)) := sorry
+      (atlasToPreQuotient G) ≫ ((stackificationHom G) ≫ (toBase G)) := by
+  rw [atlas]
+  simp only [Category.assoc]
 
 /-- Before stackification, the atlas composite is the `1`-morphism associated to `U ⟶ B`. -/
 theorem atlasToPreQuotient_comp_preQuotientToBase {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) :
     (atlasToPreQuotient G) ≫ preQuotientToBase G =
-      AlgebraicSpace.toGroupoids.map G.U.hom := sorry
+      AlgebraicSpace.toGroupoids.map G.U.hom := by
+  rfl
 
 /-- The composite `𝒮_U ⟶ [U / R] ⟶ 𝒮_B` is identified with the `1`-morphism associated
 to the structure morphism `U ⟶ B`. -/

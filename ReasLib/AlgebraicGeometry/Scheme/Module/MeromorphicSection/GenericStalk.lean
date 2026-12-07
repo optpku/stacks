@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FunctionField.Meromorphic
@@ -61,6 +55,17 @@ theorem meromorphicSectionGenericGerm_bijective (ℱ : X.Modules) [ℱ.IsQuasico
       exact ⟨ev.symm m, (he (ev.symm m)).symm.trans (ev.apply_symm_apply m)⟩
   exact (meromorphicSectionSheaf_genericGerm_bijective ℱ).comp hev
 
+/-- The canonical inverse of the generic germ map.  The inverse is obtained from the
+bijectivity of the displayed canonical map, so it is independent of any choice of an
+isomorphism. -/
+noncomputable def meromorphicSectionGenericGermEquiv (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
+    X.toLocallyRingedSpace.meromorphicSections ℱ ≃
+      (SheafOfModules.stalkFunctorOfCommRing
+        X.toLocallyRingedSpace.meromorphicFunctionSheaf (genericPoint X)).obj
+          (X.toLocallyRingedSpace.meromorphicSectionSheaf ℱ) :=
+  Equiv.ofBijective (X.meromorphicSectionGenericGerm ℱ)
+    (X.meromorphicSectionGenericGerm_bijective ℱ)
+
 /-- Scalar extension to meromorphic sections is injective on the generic stalk. -/
 theorem meromorphicSectionStalkMap_generic_injective (ℱ : X.Modules)
     [ℱ.IsQuasicoherent] :
@@ -72,7 +77,7 @@ inverting the generic germ map after meromorphic scalar extension. -/
 def meromorphicSectionOfGenericStalk (ℱ : X.Modules) [ℱ.IsQuasicoherent]
     (v : RingedSpace.stalkModuleCat ℱ (genericPoint X)) :
     X.toLocallyRingedSpace.meromorphicSections ℱ :=
-  Function.invFun (X.meromorphicSectionGenericGerm ℱ)
+  (X.meromorphicSectionGenericGermEquiv ℱ).symm
     (X.toLocallyRingedSpace.meromorphicSectionStalkMap ℱ (genericPoint X) v)
 
 /-- The meromorphic extension of a generic vector has its prescribed generic germ. -/
@@ -81,7 +86,7 @@ theorem meromorphicSectionOfGenericStalk_germ (ℱ : X.Modules) [ℱ.IsQuasicohe
     SheafOfModules.sectionGermOfCommRing (X.meromorphicSectionOfGenericStalk ℱ v)
         (genericPoint X) =
       X.toLocallyRingedSpace.meromorphicSectionStalkMap ℱ (genericPoint X) v :=
-  Function.rightInverse_invFun (X.meromorphicSectionGenericGerm_bijective ℱ).surjective _
+  (X.meromorphicSectionGenericGermEquiv ℱ).apply_symm_apply _
 
 /-- A meromorphic section with the prescribed generic germ is the extension of that vector. -/
 theorem meromorphicSectionOfGenericStalk_unique (ℱ : X.Modules) [ℱ.IsQuasicoherent]

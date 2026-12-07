@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+public import Mathlib.CategoryTheory.Triangulated.Opposite.Pretriangulated
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -52,7 +48,7 @@ theorem coproductTriangle.mor₁ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] :
     (coproductTriangle T).mor₁ =
-      Sigma.desc (fun i ↦ (T i).mor₁ ≫ Sigma.ι (fun j ↦ (T j).obj₂) i) := sorry
+      Sigma.desc (fun i ↦ (T i).mor₁ ≫ Sigma.ι (fun j ↦ (T j).obj₂) i) := rfl
 
 /-- The second morphism of the objectwise coproduct triangle is the coproduct
 descent of the second morphisms. -/
@@ -61,7 +57,7 @@ theorem coproductTriangle.mor₂ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] :
     (coproductTriangle T).mor₂ =
-      Sigma.desc (fun i ↦ (T i).mor₂ ≫ Sigma.ι (fun j ↦ (T j).obj₃) i) := sorry
+      Sigma.desc (fun i ↦ (T i).mor₂ ≫ Sigma.ι (fun j ↦ (T j).obj₃) i) := rfl
 
 /-- The third morphism of the objectwise coproduct triangle is the coproduct
 descent of the shifted third morphisms. -/
@@ -71,7 +67,7 @@ theorem coproductTriangle.mor₃ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₃)] :
     (coproductTriangle T).mor₃ =
       Sigma.desc
-        (fun i ↦ (T i).mor₃ ≫ (Sigma.ι (fun j ↦ (T j).obj₁) i)⟦(1 : ℤ)⟧') := sorry
+        (fun i ↦ (T i).mor₃ ≫ (Sigma.ι (fun j ↦ (T j).obj₁) i)⟦(1 : ℤ)⟧') := rfl
 
 /-- The first compatibility square for the canonical inclusion of a triangle
 into its objectwise coproduct. -/
@@ -80,7 +76,9 @@ theorem coproductTriangle.ι_comm₁ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
     (T i).mor₁ ≫ Sigma.ι (fun j ↦ (T j).obj₂) i =
-      Sigma.ι (fun j ↦ (T j).obj₁) i ≫ (coproductTriangle T).mor₁ := sorry
+      Sigma.ι (fun j ↦ (T j).obj₁) i ≫ (coproductTriangle T).mor₁ := by
+  exact (Sigma.ι_desc
+    (fun j ↦ (T j).mor₁ ≫ Sigma.ι (fun j ↦ (T j).obj₂) j) i).symm
 
 /-- The second compatibility square for the canonical inclusion of a triangle
 into its objectwise coproduct. -/
@@ -89,7 +87,9 @@ theorem coproductTriangle.ι_comm₂ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
     (T i).mor₂ ≫ Sigma.ι (fun j ↦ (T j).obj₃) i =
-      Sigma.ι (fun j ↦ (T j).obj₂) i ≫ (coproductTriangle T).mor₂ := sorry
+      Sigma.ι (fun j ↦ (T j).obj₂) i ≫ (coproductTriangle T).mor₂ := by
+  exact (Sigma.ι_desc
+    (fun j ↦ (T j).mor₂ ≫ Sigma.ι (fun j ↦ (T j).obj₃) j) i).symm
 
 /-- The third compatibility square for the canonical inclusion of a triangle
 into its objectwise coproduct. -/
@@ -98,7 +98,9 @@ theorem coproductTriangle.ι_comm₃ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
     (T i).mor₃ ≫ (Sigma.ι (fun j ↦ (T j).obj₁) i)⟦(1 : ℤ)⟧' =
-      Sigma.ι (fun j ↦ (T j).obj₃) i ≫ (coproductTriangle T).mor₃ := sorry
+      Sigma.ι (fun j ↦ (T j).obj₃) i ≫ (coproductTriangle T).mor₃ := by
+  exact (Sigma.ι_desc
+    (fun j ↦ (T j).mor₃ ≫ (Sigma.ι (fun j ↦ (T j).obj₁) j)⟦(1 : ℤ)⟧') i).symm
 
 /-- The canonical inclusion of the `i`th triangle into the objectwise
 coproduct triangle. -/
@@ -120,21 +122,21 @@ def coproductTriangle.ι (T : I → Triangle D)
 theorem coproductTriangle.ι_hom₁ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
-    (coproductTriangle.ι T i).hom₁ = Sigma.ι (fun j ↦ (T j).obj₁) i := sorry
+    (coproductTriangle.ι T i).hom₁ = Sigma.ι (fun j ↦ (T j).obj₁) i := rfl
 
 /-- The second component of `coproductTriangle.ι`. -/
 @[simp]
 theorem coproductTriangle.ι_hom₂ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
-    (coproductTriangle.ι T i).hom₂ = Sigma.ι (fun j ↦ (T j).obj₂) i := sorry
+    (coproductTriangle.ι T i).hom₂ = Sigma.ι (fun j ↦ (T j).obj₂) i := rfl
 
 /-- The third component of `coproductTriangle.ι`. -/
 @[simp]
 theorem coproductTriangle.ι_hom₃ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (i : I) :
-    (coproductTriangle.ι T i).hom₃ = Sigma.ι (fun j ↦ (T j).obj₃) i := sorry
+    (coproductTriangle.ι T i).hom₃ = Sigma.ι (fun j ↦ (T j).obj₃) i := rfl
 
 /-- The first compatibility square for the coproduct descent of a family of
 triangle morphisms. -/
@@ -143,7 +145,11 @@ theorem coproductTriangle.desc_comm₁ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
     (coproductTriangle T).mor₁ ≫ Sigma.desc (fun i ↦ (φ i).hom₂) =
-      Sigma.desc (fun i ↦ (φ i).hom₁) ≫ S.mor₁ := sorry
+      Sigma.desc (fun i ↦ (φ i).hom₁) ≫ S.mor₁ := by
+  apply Sigma.hom_ext
+  intro i
+  simpa only [coproductTriangle, Triangle.mk, Sigma.ι_desc_assoc,
+    Category.assoc, Sigma.ι_desc] using (φ i).comm₁
 
 /-- The second compatibility square for the coproduct descent of a family of
 triangle morphisms. -/
@@ -152,7 +158,11 @@ theorem coproductTriangle.desc_comm₂ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
     (coproductTriangle T).mor₂ ≫ Sigma.desc (fun i ↦ (φ i).hom₃) =
-      Sigma.desc (fun i ↦ (φ i).hom₂) ≫ S.mor₂ := sorry
+      Sigma.desc (fun i ↦ (φ i).hom₂) ≫ S.mor₂ := by
+  apply Sigma.hom_ext
+  intro i
+  simpa only [coproductTriangle, Triangle.mk, Sigma.ι_desc_assoc,
+    Category.assoc, Sigma.ι_desc] using (φ i).comm₂
 
 /-- The third compatibility square for the coproduct descent of a family of
 triangle morphisms. -/
@@ -161,7 +171,11 @@ theorem coproductTriangle.desc_comm₃ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
     (coproductTriangle T).mor₃ ≫ (Sigma.desc (fun i ↦ (φ i).hom₁))⟦(1 : ℤ)⟧' =
-      Sigma.desc (fun i ↦ (φ i).hom₃) ≫ S.mor₃ := sorry
+      Sigma.desc (fun i ↦ (φ i).hom₃) ≫ S.mor₃ := by
+  apply Sigma.hom_ext
+  intro i
+  simpa only [coproductTriangle, Triangle.mk, Sigma.ι_desc_assoc,
+    Category.assoc, ← Functor.map_comp, Sigma.ι_desc] using (φ i).comm₃
 
 /-- The coproduct descent of a family of triangle morphisms with common target. -/
 @[stacks 0CRG]
@@ -182,21 +196,21 @@ def coproductTriangle.desc (T : I → Triangle D)
 theorem coproductTriangle.desc_hom₁ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
-    (coproductTriangle.desc T φ).hom₁ = Sigma.desc (fun i ↦ (φ i).hom₁) := sorry
+    (coproductTriangle.desc T φ).hom₁ = Sigma.desc (fun i ↦ (φ i).hom₁) := rfl
 
 /-- The second component of `coproductTriangle.desc`. -/
 @[simp]
 theorem coproductTriangle.desc_hom₂ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
-    (coproductTriangle.desc T φ).hom₂ = Sigma.desc (fun i ↦ (φ i).hom₂) := sorry
+    (coproductTriangle.desc T φ).hom₂ = Sigma.desc (fun i ↦ (φ i).hom₂) := rfl
 
 /-- The third component of `coproductTriangle.desc`. -/
 @[simp]
 theorem coproductTriangle.desc_hom₃ (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) :
-    (coproductTriangle.desc T φ).hom₃ = Sigma.desc (fun i ↦ (φ i).hom₃) := sorry
+    (coproductTriangle.desc T φ).hom₃ = Sigma.desc (fun i ↦ (φ i).hom₃) := rfl
 
 /-- A coproduct inclusion followed by the corresponding triangle-level descent
 recovers the supplied triangle morphism. -/
@@ -204,7 +218,9 @@ recovers the supplied triangle morphism. -/
 theorem coproductTriangle.ι_desc (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D} (φ : ∀ i, T i ⟶ S) (i : I) :
-    coproductTriangle.ι T i ≫ coproductTriangle.desc T φ = φ i := sorry
+    coproductTriangle.ι T i ≫ coproductTriangle.desc T φ = φ i := by
+  apply Triangle.hom_ext
+  all_goals exact Sigma.ι_desc _ i
 
 /-- Morphisms out of an objectwise coproduct triangle are determined by their
 composites with all canonical inclusions. -/
@@ -213,7 +229,11 @@ theorem coproductTriangle.hom_ext (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] {S : Triangle D}
     (f g : coproductTriangle T ⟶ S)
-    (h : ∀ i, coproductTriangle.ι T i ≫ f = coproductTriangle.ι T i ≫ g) : f = g := sorry
+    (h : ∀ i, coproductTriangle.ι T i ≫ f = coproductTriangle.ι T i ≫ g) : f = g := by
+  apply Triangle.hom_ext
+  · exact Sigma.hom_ext _ _ (fun i ↦ congrArg TriangleMorphism.hom₁ (h i))
+  · exact Sigma.hom_ext _ _ (fun i ↦ congrArg TriangleMorphism.hom₂ (h i))
+  · exact Sigma.hom_ext _ _ (fun i ↦ congrArg TriangleMorphism.hom₃ (h i))
 
 /-- The cofan of triangles whose point is `coproductTriangle T`. -/
 @[stacks 0CRG]
@@ -227,14 +247,18 @@ def coproductTriangle.cofan (T : I → Triangle D)
 theorem coproductTriangle.cofan_fac (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (S : Cofan T) (i : I) :
-    (coproductTriangle.cofan T).inj i ≫ coproductTriangle.desc T S.inj = S.inj i := sorry
+    (coproductTriangle.cofan T).inj i ≫ coproductTriangle.desc T S.inj = S.inj i := by
+  exact coproductTriangle.ι_desc T S.inj i
 
 /-- The uniqueness formula for `coproductTriangle.cofan`. -/
 theorem coproductTriangle.cofan_uniq (T : I → Triangle D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] (S : Cofan T) (f : coproductTriangle T ⟶ S.pt)
     (h : ∀ i, (coproductTriangle.cofan T).inj i ≫ f = S.inj i) :
-    f = coproductTriangle.desc T S.inj := sorry
+    f = coproductTriangle.desc T S.inj := by
+  apply coproductTriangle.hom_ext
+  intro i
+  exact (h i).trans (coproductTriangle.ι_desc T S.inj i).symm
 
 /-- The objectwise coproduct triangle is the coproduct of the family `T` in
 the category of triangles. -/
@@ -282,6 +306,8 @@ theorem coproductTriangle.ι_iso_inv (T : I → Triangle D)
 
 section Distinguished
 
+open CategoryTheory.Pretriangulated.Opposite
+
 variable [HasZeroObject D] [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive]
   [Pretriangulated D]
 
@@ -292,7 +318,29 @@ theorem coproductTriangle_distinguished (T : I → Triangle D)
     (hT : ∀ i, T i ∈ distTriang D)
     [HasCoproduct (fun i ↦ (T i).obj₁)] [HasCoproduct (fun i ↦ (T i).obj₂)]
     [HasCoproduct (fun i ↦ (T i).obj₃)] :
-    coproductTriangle T ∈ distTriang D := sorry
+    coproductTriangle T ∈ distTriang D := by
+  -- The opposite of the coproduct cofan is a product fan.  The triangle
+  -- anti-equivalence preserves this limit, so its point is isomorphic to
+  -- mathlib's product of the opposite distinguished triangles.
+  let F := (triangleOpEquivalence D).functor
+  let T' : I → Triangle Dᵒᵖ := fun i ↦ F.obj (Opposite.op (T i))
+  letI : HasProduct (fun i ↦ (T' i).obj₁) :=
+    inferInstanceAs (HasProduct (fun i ↦ Opposite.op (T i).obj₃))
+  letI : HasProduct (fun i ↦ (T' i).obj₂) :=
+    inferInstanceAs (HasProduct (fun i ↦ Opposite.op (T i).obj₂))
+  letI : HasProduct (fun i ↦ (T' i).obj₃) :=
+    inferInstanceAs (HasProduct (fun i ↦ Opposite.op (T i).obj₁))
+  letI : HasProduct (fun i ↦ (T' i).obj₁⟦(1 : ℤ)⟧) :=
+    ⟨_, isLimitFanMkObjOfIsLimit (shiftFunctor Dᵒᵖ (1 : ℤ)) _ _
+      (productIsProduct (fun i ↦ (T' i).obj₁))⟩
+  let h := isLimitFanMkObjOfIsLimit F (fun i ↦ Opposite.op (T i)) _
+    (Cofan.IsColimit.op (coproductTriangle.isColimitCofan T))
+  let e := h.conePointUniqueUpToIso (productTriangle.isLimitFan T')
+  have hd : F.obj (Opposite.op (coproductTriangle T)) ∈ distTriang Dᵒᵖ :=
+    isomorphic_distinguished _
+      (productTriangle_distinguished T' (fun i ↦ op_distinguished (T i) (hT i))) _ e
+  exact isomorphic_distinguished _ (unop_distinguished _ hd) _
+    ((triangleOpEquivalence D).unitIso.app (Opposite.op (coproductTriangle T))).unop.symm
 
 end Distinguished
 

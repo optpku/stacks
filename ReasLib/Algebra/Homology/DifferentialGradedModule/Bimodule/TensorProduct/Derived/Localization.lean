@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.PropertyP
@@ -40,9 +34,11 @@ counit is an isomorphism of functors. -/
 @[stacks 09LS "derived tensor counit for a localizing source"]
 theorem derivedCounit_isIso_of_inverts
     {N : DifferentialGradedBimodule.{u, w, x, y} A B}
-    (hN : (DifferentialGradedModule.quasiIso.{u, v, x} A).IsInvertedBy
-      (derivedSourceFunctor.{u, v, w, x, y} N)) :
-    IsIso (derivedCounit.{u, v, w, x, y} N) := sorry
+    (hN : (DifferentialGradedModule.quasiIso.{u, max v w x, x} A).IsInvertedBy
+      (derivedSourceFunctor.{u, max v w x, w, x, y} N)) :
+    IsIso (derivedCounit.{u, max v w x, w, x, y} N) := by
+  exact Functor.isIso_of_isLeftDerivedFunctor_of_inverts
+    (derivedFunctor.{u, max v w x, w, x, y} N) (derivedCounit.{u, max v w x, w, x, y} N) hN
 
 end General
 
@@ -69,7 +65,9 @@ theorem computesAt_of_hasLeftPropertyP
     (hN : HasLeftPropertyP A B N)
     (M : K R (DifferentialGradedModule.{u, x} A)) :
     Functor.LeftDerived.ComputesAt (derivedSourceFunctor.{u, x, v, v, y} N)
-      (DifferentialGradedModule.quasiIso.{u, x, v} A) M := sorry
+      (DifferentialGradedModule.quasiIso.{u, x, v} A) M := by
+  exact Functor.LeftDerived.ComputesAt.of_isInvertedBy _ _
+    (derivedSourceFunctor_isInvertedBy_of_hasLeftPropertyP hN) M
 
 /-- Lemma 22.33.4 (0GZ2): if the left differential graded `A`-module underlying `N` has
 property P, ordinary tensoring computes `- ⊗_Aᴸ N` on every object; equivalently, the canonical
@@ -79,7 +77,9 @@ comparison from derived tensoring to ordinary tensoring is an isomorphism of fun
 theorem derivedCounit_isIso_of_hasLeftPropertyP
     {N : DifferentialGradedBimodule.{u, v, v, y} A B}
     (hN : HasLeftPropertyP A B N) :
-    IsIso (derivedCounit.{u, x, v, v, y} N) := sorry
+    IsIso (derivedCounit.{u, max x v, v, v, y} N) := by
+  exact derivedCounit_isIso_of_inverts
+    (derivedSourceFunctor_isInvertedBy_of_hasLeftPropertyP.{u, v, max x v, y} hN)
 
 /-- The derived-to-ordinary tensor comparison is invertible at each object when the left module
 underlying the tensor bimodule has property P. -/
@@ -87,8 +87,10 @@ underlying the tensor bimodule has property P. -/
 theorem derivedCounit_app_isIso_of_hasLeftPropertyP
     {N : DifferentialGradedBimodule.{u, v, v, y} A B}
     (hN : HasLeftPropertyP A B N)
-    (M : K R (DifferentialGradedModule.{u, x} A)) :
-    IsIso ((derivedCounit.{u, x, v, v, y} N).app M) := sorry
+    (M : K R (DifferentialGradedModule.{u, max x v} A)) :
+    IsIso ((derivedCounit.{u, max x v, v, v, y} N).app M) := by
+  letI := derivedCounit_isIso_of_hasLeftPropertyP.{u, v, x, y} hN
+  infer_instance
 
 end LeftCarrier
 

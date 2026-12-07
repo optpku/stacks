@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
@@ -58,18 +52,59 @@ variable [PreservesColimitsOfShape I (forgetToGradedRight A)]
 variable [∀ N : LeftModule ((CochainComplex.forgetToGraded C).mapMon.obj A),
   PreservesColimitsOfShape I (LeftModule.tensorFunctor N)]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An exact colimit of graded-flat right modules over a cochain monoid is graded-flat. -/
 @[stacks 0FSD "generic graded-flat exact colimits"]
 theorem colimit_of_exact (F : I ⥤ RightModule A)
     (hF : ∀ i, IsGradedFlat (F.obj i)) :
-    IsGradedFlat (colimit F) := sorry
+    IsGradedFlat (colimit F) := by
+  let U := forgetToGradedRight A
+  let T : LeftModule ((CochainComplex.forgetToGraded C).mapMon.obj A) ⥤
+      I ⥤ GradedObject ℤ C :=
+    { obj := fun N ↦ F ⋙ U ⋙ LeftModule.tensorFunctor N
+      map := fun {N N'} f ↦
+        { app := fun i ↦ (tensorFunctor (U.obj (F.obj i))).map f
+          naturality := fun i j a ↦
+            congrArg _root_.Bimod.Hom.hom
+              (_root_.Bimod.whisker_exchange_bimod (U.map (F.map a)) f).symm }
+      map_id := fun N ↦ by
+        apply NatTrans.ext
+        funext i
+        exact (tensorFunctor (U.obj (F.obj i))).map_id N
+      map_comp := fun f g ↦ by
+        apply NatTrans.ext
+        funext i
+        exact (tensorFunctor (U.obj (F.obj i))).map_comp f g }
+  haveI : PreservesFiniteLimits T :=
+    preservesFiniteLimits_of_evaluation T (fun i ↦ (hF i).1)
+  haveI : PreservesFiniteColimits T :=
+    preservesFiniteColimits_of_evaluation T (fun i ↦ (hF i).2)
+  let e : T ⋙ colim ≅ tensorFunctor (U.obj (colimit F)) :=
+    NatIso.ofComponents
+      (fun N ↦ (preservesColimitIso (U ⋙ LeftModule.tensorFunctor N) F).symm)
+      (fun {N N'} f ↦ by
+        apply colimit.hom_ext
+        intro i
+        dsimp only [Functor.comp_map, Functor.comp_obj, Iso.symm_hom]
+        rw [colimit.ι_map_assoc (T.map f) i]
+        change (tensorFunctor (U.obj (F.obj i))).map f ≫
+            colimit.ι (F ⋙ (U ⋙ LeftModule.tensorFunctor N')) i ≫
+              (preservesColimitIso (U ⋙ LeftModule.tensorFunctor N') F).inv =
+          colimit.ι (F ⋙ (U ⋙ LeftModule.tensorFunctor N)) i ≫
+            (preservesColimitIso (U ⋙ LeftModule.tensorFunctor N) F).inv ≫
+              (tensorFunctor (U.obj (colimit F))).map f
+        rw [ι_preservesColimitIso_inv, ι_preservesColimitIso_inv_assoc]
+        exact congrArg _root_.Bimod.Hom.hom
+          (_root_.Bimod.whisker_exchange_bimod (U.map (colimit.ι F i)) f))
+  exact ⟨preservesFiniteLimits_of_natIso e, preservesFiniteColimits_of_natIso e⟩
 
 /-- A filtered colimit of graded-flat right modules over a cochain monoid is graded-flat whenever
 the relevant filtered colimits are exact and preserved by the structural functors. -/
 @[stacks 0FSD "generic graded-flat filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ RightModule A)
     (hF : ∀ i, IsGradedFlat (F.obj i)) :
-    IsGradedFlat (colimit F) := sorry
+    IsGradedFlat (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -87,7 +122,8 @@ variable [∀ N : LeftModule ((CochainComplex.forgetToGraded C).mapMon.obj A),
 ambient coproduct is exact and the structural functors preserve it. -/
 @[stacks 0FSD "generic graded-flat coproducts"]
 theorem coproduct (F : I → RightModule A) (hF : ∀ i, IsGradedFlat (F i)) :
-    IsGradedFlat (∐ F) := sorry
+    IsGradedFlat (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 
@@ -108,14 +144,20 @@ K-flat. -/
 @[stacks 0FSD "generic K-flat exact colimits"]
 theorem colimit_of_exact (F : I ⥤ RightModule A)
     (hF : ∀ i, IsKFlat (F.obj i)) :
-    IsKFlat (colimit F) := sorry
+    IsKFlat (colimit F) := by
+  intro N hN
+  have hc := HomologicalComplex.Acyclic.colimit_of_exact
+    (F ⋙ LeftModule.tensorFunctor N) (fun i ↦ hF i N hN)
+  intro n
+  exact (hc n).of_iso (preservesColimitIso (LeftModule.tensorFunctor N) F).symm
 
 /-- A filtered colimit of relatively K-flat right modules over a cochain monoid is relatively
 K-flat whenever the relevant filtered colimits are exact and preserved by balanced tensoring. -/
 @[stacks 0FSD "generic K-flat filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ RightModule A)
     (hF : ∀ i, IsKFlat (F.obj i)) :
-    IsKFlat (colimit F) := sorry
+    IsKFlat (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -132,7 +174,8 @@ variable [∀ N : LeftModule A,
 whenever ambient coproducts are exact and balanced tensoring preserves them. -/
 @[stacks 0FSD "generic K-flat coproducts"]
 theorem coproduct (F : I → RightModule A) (hF : ∀ i, IsKFlat (F i)) :
-    IsKFlat (∐ F) := sorry
+    IsKFlat (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 
@@ -158,14 +201,17 @@ fixed-base-good. -/
 @[stacks 0FSD "generic fixed-base-good exact colimits"]
 theorem colimit_of_exact (F : I ⥤ RightModule A)
     (hF : ∀ i, IsGoodAtBase (F.obj i)) :
-    IsGoodAtBase (colimit F) := sorry
+    IsGoodAtBase (colimit F) := by
+  exact ⟨IsGradedFlat.colimit_of_exact F (fun i ↦ (hF i).1),
+    IsKFlat.colimit_of_exact F (fun i ↦ (hF i).2)⟩
 
 /-- A filtered colimit of fixed-base-good right modules over a cochain monoid remains
 fixed-base-good whenever both defining flatness conditions commute with that colimit. -/
 @[stacks 0FSD "generic fixed-base-good filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ RightModule A)
     (hF : ∀ i, IsGoodAtBase (F.obj i)) :
-    IsGoodAtBase (colimit F) := sorry
+    IsGoodAtBase (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -187,7 +233,8 @@ variable [∀ N : LeftModule A,
 whenever both ambient coproducts are exact and the structural functors preserve them. -/
 @[stacks 0FSD "generic fixed-base-good coproducts"]
 theorem coproduct (F : I → RightModule A) (hF : ∀ i, IsGoodAtBase (F i)) :
-    IsGoodAtBase (∐ F) := sorry
+    IsGoodAtBase (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 
@@ -207,18 +254,59 @@ variable [PreservesColimitsOfShape I (forgetToGradedLeft A)]
 variable [∀ M : RightModule ((CochainComplex.forgetToGraded C).mapMon.obj A),
   PreservesColimitsOfShape I (CategoryTheory.Bimod.tensorFunctor M)]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An exact colimit of graded-flat left modules over a cochain monoid is graded-flat. -/
 @[stacks 0FSD "generic left graded-flat exact colimits"]
 theorem colimit_of_exact (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsGradedFlat (F.obj i)) :
-    LeftModule.IsGradedFlat (colimit F) := sorry
+    LeftModule.IsGradedFlat (colimit F) := by
+  let U := forgetToGradedLeft A
+  let T : RightModule ((CochainComplex.forgetToGraded C).mapMon.obj A) ⥤
+      I ⥤ GradedObject ℤ C :=
+    { obj := fun M ↦ F ⋙ U ⋙ CategoryTheory.Bimod.tensorFunctor M
+      map := fun {M M'} f ↦
+        { app := fun i ↦ (LeftModule.tensorFunctor (U.obj (F.obj i))).map f
+          naturality := fun i j a ↦
+            congrArg _root_.Bimod.Hom.hom
+              (_root_.Bimod.whisker_exchange_bimod f (U.map (F.map a))) }
+      map_id := fun M ↦ by
+        apply NatTrans.ext
+        funext i
+        exact (LeftModule.tensorFunctor (U.obj (F.obj i))).map_id M
+      map_comp := fun f g ↦ by
+        apply NatTrans.ext
+        funext i
+        exact (LeftModule.tensorFunctor (U.obj (F.obj i))).map_comp f g }
+  haveI : PreservesFiniteLimits T :=
+    preservesFiniteLimits_of_evaluation T (fun i ↦ (hF i).1)
+  haveI : PreservesFiniteColimits T :=
+    preservesFiniteColimits_of_evaluation T (fun i ↦ (hF i).2)
+  let e : T ⋙ colim ≅ LeftModule.tensorFunctor (U.obj (colimit F)) :=
+    NatIso.ofComponents
+      (fun M ↦ (preservesColimitIso (U ⋙ CategoryTheory.Bimod.tensorFunctor M) F).symm)
+      (fun {M M'} f ↦ by
+        apply colimit.hom_ext
+        intro i
+        dsimp only [Functor.comp_map, Functor.comp_obj, Iso.symm_hom]
+        rw [colimit.ι_map_assoc (T.map f) i]
+        change (LeftModule.tensorFunctor (U.obj (F.obj i))).map f ≫
+            colimit.ι (F ⋙ (U ⋙ CategoryTheory.Bimod.tensorFunctor M')) i ≫
+              (preservesColimitIso (U ⋙ CategoryTheory.Bimod.tensorFunctor M') F).inv =
+          colimit.ι (F ⋙ (U ⋙ CategoryTheory.Bimod.tensorFunctor M)) i ≫
+            (preservesColimitIso (U ⋙ CategoryTheory.Bimod.tensorFunctor M) F).inv ≫
+              (LeftModule.tensorFunctor (U.obj (colimit F))).map f
+        rw [ι_preservesColimitIso_inv, ι_preservesColimitIso_inv_assoc]
+        exact congrArg _root_.Bimod.Hom.hom
+          (_root_.Bimod.whisker_exchange_bimod f (U.map (colimit.ι F i))).symm)
+  exact ⟨preservesFiniteLimits_of_natIso e, preservesFiniteColimits_of_natIso e⟩
 
 /-- A filtered colimit of graded-flat left modules over a cochain monoid is graded-flat whenever
 the relevant filtered colimits are exact and preserved by the structural functors. -/
 @[stacks 0FSD "generic left graded-flat filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsGradedFlat (F.obj i)) :
-    LeftModule.IsGradedFlat (colimit F) := sorry
+    LeftModule.IsGradedFlat (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -237,7 +325,8 @@ ambient coproduct is exact and the structural functors preserve it. -/
 @[stacks 0FSD "generic left graded-flat coproducts"]
 theorem coproduct (F : I → LeftModule A)
     (hF : ∀ i, LeftModule.IsGradedFlat (F i)) :
-    LeftModule.IsGradedFlat (∐ F) := sorry
+    LeftModule.IsGradedFlat (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 
@@ -258,14 +347,20 @@ K-flat. -/
 @[stacks 0FSD "generic left K-flat exact colimits"]
 theorem colimit_of_exact (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsKFlat (F.obj i)) :
-    LeftModule.IsKFlat (colimit F) := sorry
+    LeftModule.IsKFlat (colimit F) := by
+  intro M hM
+  have hc := HomologicalComplex.Acyclic.colimit_of_exact
+    (F ⋙ CategoryTheory.Bimod.tensorFunctor M) (fun i ↦ hF i M hM)
+  intro n
+  exact (hc n).of_iso (preservesColimitIso (CategoryTheory.Bimod.tensorFunctor M) F).symm
 
 /-- A filtered colimit of relatively K-flat left modules over a cochain monoid is relatively
 K-flat whenever the relevant filtered colimits are exact and preserved by balanced tensoring. -/
 @[stacks 0FSD "generic left K-flat filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsKFlat (F.obj i)) :
-    LeftModule.IsKFlat (colimit F) := sorry
+    LeftModule.IsKFlat (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -283,7 +378,8 @@ whenever ambient coproducts are exact and balanced tensoring preserves them. -/
 @[stacks 0FSD "generic left K-flat coproducts"]
 theorem coproduct (F : I → LeftModule A)
     (hF : ∀ i, LeftModule.IsKFlat (F i)) :
-    LeftModule.IsKFlat (∐ F) := sorry
+    LeftModule.IsKFlat (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 
@@ -309,14 +405,17 @@ fixed-base-good. -/
 @[stacks 0FSD "generic left fixed-base-good exact colimits"]
 theorem colimit_of_exact (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsGoodAtBase (F.obj i)) :
-    LeftModule.IsGoodAtBase (colimit F) := sorry
+    LeftModule.IsGoodAtBase (colimit F) := by
+  exact ⟨LeftModule.IsGradedFlat.colimit_of_exact F (fun i ↦ (hF i).1),
+    LeftModule.IsKFlat.colimit_of_exact F (fun i ↦ (hF i).2)⟩
 
 /-- A filtered colimit of fixed-base-good left modules over a cochain monoid remains
 fixed-base-good whenever both defining flatness conditions commute with that colimit. -/
 @[stacks 0FSD "generic left fixed-base-good filtered colimits"]
 theorem colimit_of_isFiltered [IsFiltered I] (F : I ⥤ LeftModule A)
     (hF : ∀ i, LeftModule.IsGoodAtBase (F.obj i)) :
-    LeftModule.IsGoodAtBase (colimit F) := sorry
+    LeftModule.IsGoodAtBase (colimit F) := by
+  exact colimit_of_exact F hF
 
 end Colimit
 
@@ -339,7 +438,8 @@ whenever both ambient coproducts are exact and the structural functors preserve 
 @[stacks 0FSD "generic left fixed-base-good coproducts"]
 theorem coproduct (F : I → LeftModule A)
     (hF : ∀ i, LeftModule.IsGoodAtBase (F i)) :
-    LeftModule.IsGoodAtBase (∐ F) := sorry
+    LeftModule.IsGoodAtBase (∐ F) := by
+  exact colimit_of_exact (Discrete.functor F) (fun i ↦ hF i.as)
 
 end Coproduct
 

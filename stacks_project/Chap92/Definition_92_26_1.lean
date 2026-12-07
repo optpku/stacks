@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CotangentComplex.Transitivity
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CotangentComplex.SiteTransport
 import StacksCheckRecall
 
 @[expose] public section
@@ -33,3 +27,33 @@ complex of the morphism of ringed topoi `f_small` between the small étale sites
     AlgebraicGeometry.AlgebraicSpace.Cotangent.cotangentCochain f =
       AlgebraicGeometry.AlgebraicSpace.Cotangent.cotangentCochainObj
         (AlgebraicGeometry.AlgebraicSpace.Cotangent.structureMapLift f))
+
+-- Both endpoints and both transports are checked explicitly: the source is the cotangent
+-- complex of the actual small étale ringed-topos morphism, not just a structure-map alias.
+#check (SiteTransport.nativeCochainIso :
+  ∀ {S : Scheme.{u}} (X : AlgebraicSpace S) {Y : AlgebraicSpace S} (f : X ⟶ Y),
+    ((SheafOfModules.restrictScalars.{u + 1}
+      (SheafOfModules.RingedSite.ringSheafMap.{u + 1, u + 1, u + 1} (SiteTransport.nativeCoefficientIso X).hom)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj
+      (((SheafOfModules.RingedSite.CotangentComplex.UniverseLift.moduleLift.{u, u + 1}
+        (smallEtaleTopology X) (commStructureSheaf X)).mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj (((ringedToposHom f).commRingCotangentComplex.{u + 1, u + 1, u, u, u}
+            (JC := smallEtaleTopology X) (JD := smallEtaleTopology Y)
+          (OC := commStructureSheaf X) (OD := commStructureSheaf Y)))) ≅
+      ((SiteTransport.moduleEquivalence X (commStructureSheafLift X)).functor.mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj (cotangentCochain f))
+
+#check (SiteTransport.nativeDerivedIso :
+  ∀ {S : Scheme.{u}} (X : AlgebraicSpace S) {Y : AlgebraicSpace S} (f : X ⟶ Y),
+    DerivedCategory.Q.obj
+      (((SheafOfModules.restrictScalars.{u + 1}
+        (SheafOfModules.RingedSite.ringSheafMap.{u + 1, u + 1, u + 1} (SiteTransport.nativeCoefficientIso X).hom)).mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj
+        (((SheafOfModules.RingedSite.CotangentComplex.UniverseLift.moduleLift.{u, u + 1}
+          (smallEtaleTopology X) (commStructureSheaf X)).mapHomologicalComplex
+            (ComplexShape.up ℤ)).obj (((ringedToposHom f).commRingCotangentComplex.{u + 1, u + 1, u, u, u}
+            (JC := smallEtaleTopology X) (JD := smallEtaleTopology Y)
+          (OC := commStructureSheaf X) (OD := commStructureSheaf Y))))) ≅
+      DerivedCategory.Q.obj
+        (((SiteTransport.moduleEquivalence X (commStructureSheafLift X)).functor.mapHomologicalComplex
+          (ComplexShape.up ℤ)).obj (cotangentCochain f)))

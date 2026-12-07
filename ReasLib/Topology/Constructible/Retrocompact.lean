@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Constructible
@@ -26,7 +20,7 @@ namespace Topology
 
 variable {X : Type u} [TopologicalSpace X] {E : Set X}
 
-/-- Lemma 5.15.10: every constructible subset is retrocompact. -/
+/-- Every constructible subset is retrocompact. -/
 @[stacks 09YH]
 theorem IsConstructible.isRetrocompact (hE : IsConstructible E) : IsRetrocompact E := sorry
 

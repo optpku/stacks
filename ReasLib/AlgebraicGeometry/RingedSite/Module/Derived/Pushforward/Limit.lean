@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
@@ -38,13 +32,13 @@ namespace RingedSite.Hom.modulePushforwardDerived
 variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
 variable [UnivLE.{max uX vX, z}] [UnivLE.{max uY vY, z}]
 
-/-- Derived direct image preserves sequential derived limits whenever the underived direct image
-preserves countable products and the target module category satisfies countable `AB4*`. -/
+/-- Derived direct image preserves sequential derived limits. This is the ringed-site
+specialization of Stacks 0A07, proved there using composition of derived direct images.
+It requires no exactness of products in the target module category: the products occurring
+in a Milnor triangle are products in the derived category. -/
 @[stacks 0A07 "derived direct image preserves sequential derived limits"]
 theorem preservesDerivedLimit (f : RingedSite.Hom X Y)
-    [PreservesLimitsOfShape (Discrete ℕ) f.modulePushforward]
     [IsGrothendieckAbelian (ModuleCat.{z} X)]
-    [CountableAB4Star (ModuleCat.{z} Y)]
     {Ksys : SequentialInverseSystem (ModuleDerived.{z} X)}
     {K : ModuleDerived.{z} X} (hK : IsDerivedLimit Ksys K) :
     Nonempty

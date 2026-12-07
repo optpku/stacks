@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Compactness.Basic
@@ -21,7 +15,7 @@ quasi-compactness; `isCompact_iff_finite_subcover` gives the stated open-cover p
 /- Definition 111.6.4: a topological space `X` is quasi-compact exactly in the canonical,
 separation-free sense `CompactSpace`; equivalently, every open cover of `X` has a finite subcover. -/
 @[stacks 027B]
-#check (TopologicalSpace.IsQuasiCompact : (X : Type u) → [TopologicalSpace X] → Prop)
+#check (CompactSpace : (X : Type u) → [TopologicalSpace X] → Prop)
 
 /- Companion: the space-level class is equivalent to compactness of `Set.univ`. -/
 #check (isCompact_univ_iff : ∀ {X : Type u} [TopologicalSpace X],

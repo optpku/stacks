@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact
@@ -96,7 +90,12 @@ theorem compFunctorIso_hom_app_Q
     (F : A ⥤ₑ B) (G : B ⥤ₑ C) (K : CochainComplex A ℤ) :
     (compFunctorIso F G).hom.app (DerivedCategory.Q.obj K) =
       (F.comp G).obj.mapDerivedCategoryFactors.hom.app K ≫
-        (compFactors F G).inv.app K := sorry
+        (compFactors F G).inv.app K := by
+  dsimp only [compFunctorIso, Localization.liftNatIso]
+  rw [Localization.liftNatTrans_app]
+  change (F.comp G).obj.mapDerivedCategoryFactors.hom.app K ≫ 𝟙 _ ≫
+    (compFactors F G).inv.app K = _
+  rw [Category.id_comp]
 
 /-- Computation of the inverse composition comparison on an object in the
 image of the localization functor. -/
@@ -104,7 +103,12 @@ theorem compFunctorIso_inv_app_Q
     (F : A ⥤ₑ B) (G : B ⥤ₑ C) (K : CochainComplex A ℤ) :
     (compFunctorIso F G).inv.app (DerivedCategory.Q.obj K) =
       (compFactors F G).hom.app K ≫
-        (F.comp G).obj.mapDerivedCategoryFactors.inv.app K := sorry
+        (F.comp G).obj.mapDerivedCategoryFactors.inv.app K := by
+  dsimp only [compFunctorIso, Localization.liftNatIso]
+  rw [Localization.liftNatTrans_app]
+  change (compFactors F G).hom.app K ≫ 𝟙 _ ≫
+    (F.comp G).obj.mapDerivedCategoryFactors.inv.app K = _
+  rw [Category.id_comp]
 
 /-- Forward naturality of the comparison between passage to the derived
 category and composition of bundled exact functors. -/
@@ -113,7 +117,8 @@ theorem compObjIso_hom_naturality
     (F : A ⥤ₑ B) (G : B ⥤ₑ C) {K L : DerivedCategory A} (f : K ⟶ L) :
     (F.comp G).mapDerivedCategory.map f ≫ (compObjIso F G L).hom =
       (compObjIso F G K).hom ≫
-        (F.mapDerivedCategory ⋙ G.mapDerivedCategory).map f := sorry
+        (F.mapDerivedCategory ⋙ G.mapDerivedCategory).map f :=
+  (compFunctorIso F G).hom.naturality f
 
 /-- Inverse naturality of the comparison between passage to the derived
 category and composition of bundled exact functors. -/
@@ -123,7 +128,8 @@ theorem compObjIso_inv_naturality
     (F.mapDerivedCategory ⋙ G.mapDerivedCategory).map f ≫
         (compObjIso F G L).inv =
       (compObjIso F G K).inv ≫
-        (F.comp G).mapDerivedCategory.map f := sorry
+        (F.comp G).mapDerivedCategory.map f :=
+  (compFunctorIso F G).inv.naturality f
 
 namespace compFunctorIso
 
@@ -131,7 +137,7 @@ namespace compFunctorIso
 comparisons. -/
 @[simp]
 theorem app (F : A ⥤ₑ B) (G : B ⥤ₑ C) (K : DerivedCategory A) :
-    (compFunctorIso F G).app K = compObjIso F G K := sorry
+    (compFunctorIso F G).app K = compObjIso F G K := rfl
 
 end compFunctorIso
 

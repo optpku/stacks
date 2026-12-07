@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -26,8 +20,8 @@ namespace SheafOfModules.Adeq
 /-- A parasitic adequate module sheaf has equivalent vanishing, parasitic, and
   affine-cover formulations. -/
 theorem parasitic_tfae (S : Scheme.{u}) (τ : StandardTopology)
-    (F : SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-      (@SheafOfModules.affineEvaluationUnderlying S τ)) :
+    (F : SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ)) :
     let ℱ := F.obj.val
     List.TFAE [
       IsZero ((zariskiRestriction S τ).obj F),

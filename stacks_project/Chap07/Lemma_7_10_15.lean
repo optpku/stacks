@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import StacksCheckRecall.CommandCrossRef
@@ -40,13 +34,13 @@ Source/core/bridge triage:
 -/
 
 /- Lemma 7.10.15 recalls the owner sheafification functor used to build the exact functor. -/
-@[stacks 00WJ] #check @presheafToSheaf
+#check @presheafToSheaf
 
 /- Lemma 7.10.15: the sheafification functor from set-valued presheaves on `(C, J)` to sheaves of
 sets on `(C, J)` is exact. The canonical bundled exact-functor owner is `ExactFunctor.of`. -/
 #check @ExactFunctor.of
 
 /- Source-facing specialization: the exact sheafification functor for set-valued presheaves. -/
-#check
+@[stacks 00WJ] #check
   (ExactFunctor.of (presheafToSheaf J (Type (max u v))) :
     (Cᵒᵖ ⥤ Type (max u v)) ⥤ₑ Sheaf J (Type (max u v)))

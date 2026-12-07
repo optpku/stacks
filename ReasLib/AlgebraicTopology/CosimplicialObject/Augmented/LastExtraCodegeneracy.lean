@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Augmented.Composition.Pointwise
@@ -18,6 +12,9 @@ homotopical consequences live in the separate `LastExtraCodegeneracy/Homotopy` l
 -/
 
 @[expose] public section
+
+set_option backward.isDefEq.respectTransparency false
+set_option backward.defeqAttrib.useBackward true
 
 open CategoryTheory
 open CategoryTheory.Limits
@@ -67,7 +64,10 @@ variable {D : Type u'} [Category.{v'} D] (F : C ⥤ D)
 theorem η_comp_s' :
     (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).hom.app ⦋0⦌ ≫
         F.map ed.s' =
-      𝟙 (F.obj X.left) := sorry
+      𝟙 (F.obj X.left) := by
+  change (𝟙 _ ≫ F.map (X.hom.app ⦋0⦌)) ≫ F.map ed.s' = _
+  rw [Category.id_comp, ← F.map_comp, ed.η_comp_s']
+  exact F.map_id _
 
 /-- The mapped initial last-codegeneracy relation. -/
 @[stacks 0FKS "mapped initial last-extra-codegeneracy relation"]
@@ -75,14 +75,20 @@ theorem δ₀_comp_s₀ :
     (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.δ 0 ≫
         F.map (ed.s 0) =
       F.map ed.s' ≫
-        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).hom.app ⦋0⦌ := sorry
+        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).hom.app ⦋0⦌ := by
+  change F.map (X.right.δ 0) ≫ F.map (ed.s 0) =
+    F.map ed.s' ≫ (𝟙 _ ≫ F.map (X.hom.app ⦋0⦌))
+  simp only [Category.id_comp, ← F.map_comp, ed.δ₀_comp_s₀]
 
 /-- Mapped last extra codegeneracies still retract the final cofaces. -/
 @[stacks 0FKS "mapped final-coface last-extra-codegeneracy relation"]
 theorem δ_last_comp_s (n : ℕ) :
     (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.δ
           (Fin.last (n + 1)) ≫ F.map (ed.s n) =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  change F.map (X.right.δ (Fin.last (n + 1))) ≫ F.map (ed.s n) = _
+  rw [← F.map_comp, ed.δ_last_comp_s, F.map_id]
+  rfl
 
 /-- Mapped last extra codegeneracies commute with nonfinal cofaces. -/
 @[stacks 0FKS "mapped coface last-extra-codegeneracy relation"]
@@ -90,7 +96,10 @@ theorem δ_comp_s (n : ℕ) (i : Fin (n + 2)) :
     (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.δ i.castSucc ≫
         F.map (ed.s (n + 1)) =
       F.map (ed.s n) ≫
-        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.δ i := sorry
+        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.δ i := by
+  change F.map (X.right.δ i.castSucc) ≫ F.map (ed.s (n + 1)) =
+    F.map (ed.s n) ≫ F.map (X.right.δ i)
+  simp only [← F.map_comp, ed.δ_comp_s]
 
 /-- Mapped last extra codegeneracies commute with ordinary codegeneracies. -/
 @[stacks 0FKS "mapped codegeneracy last-extra-codegeneracy relation"]
@@ -98,7 +107,10 @@ theorem σ_comp_s (n : ℕ) (i : Fin (n + 1)) :
     (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.σ i.castSucc ≫
         F.map (ed.s n) =
       F.map (ed.s (n + 1)) ≫
-        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.σ i := sorry
+        (((CosimplicialObject.Augmented.whiskering C D).obj F).obj X).right.σ i := by
+  change F.map (X.right.σ i.castSucc) ≫ F.map (ed.s n) =
+    F.map (ed.s (n + 1)) ≫ F.map (X.right.σ i)
+  simp only [← F.map_comp, ed.σ_comp_s]
 
 end map
 
@@ -120,13 +132,13 @@ def map {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
 functor. -/
 @[simp, stacks 0FKS "mapped last extra codegeneracy zero-retraction"]
 theorem map_s' {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
-    (ed.map F).s' = F.map ed.s' := sorry
+    (ed.map F).s' = F.map ed.s' := by rfl
 
 /-- The degreewise maps of a mapped last extra codegeneracy are obtained by applying the
 functor. -/
 @[simp, stacks 0FKS "mapped last extra codegeneracy maps"]
 theorem map_s {D : Type u'} [Category.{v'} D] (F : C ⥤ D) (n : ℕ) :
-    (ed.map F).s n = F.map (ed.s n) := sorry
+    (ed.map F).s n = F.map (ed.s n) := by rfl
 
 namespace app
 
@@ -138,20 +150,23 @@ variable (ed : LastExtraCodegeneracy X) (a : A)
 @[stacks 0FKS "evaluated degree-zero last-extra-codegeneracy retraction"]
 theorem η_comp_s' :
     (CosimplicialObject.Augmented.Pointwise.obj X a).hom.app ⦋0⦌ ≫ ed.s'.app a =
-      𝟙 ((CosimplicialObject.Augmented.Pointwise.obj X a).left) := sorry
+      𝟙 ((CosimplicialObject.Augmented.Pointwise.obj X a).left) := by
+  exact congrArg (fun f => f.app a) ed.η_comp_s'
 
 /-- The initial last-codegeneracy relation holds after evaluation. -/
 @[stacks 0FKS "evaluated initial last-extra-codegeneracy relation"]
 theorem δ₀_comp_s₀ :
     (CosimplicialObject.Augmented.Pointwise.obj X a).right.δ 0 ≫ (ed.s 0).app a =
-      ed.s'.app a ≫ (CosimplicialObject.Augmented.Pointwise.obj X a).hom.app ⦋0⦌ := sorry
+      ed.s'.app a ≫ (CosimplicialObject.Augmented.Pointwise.obj X a).hom.app ⦋0⦌ := by
+  exact congrArg (fun f => f.app a) ed.δ₀_comp_s₀
 
 /-- Evaluated last extra codegeneracies still retract the final cofaces. -/
 @[stacks 0FKS "evaluated final-coface last-extra-codegeneracy relation"]
 theorem δ_last_comp_s (n : ℕ) :
     (CosimplicialObject.Augmented.Pointwise.obj X a).right.δ
           (Fin.last (n + 1)) ≫ (ed.s n).app a =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  exact congrArg (fun f => f.app a) (ed.δ_last_comp_s n)
 
 /-- Evaluated last extra codegeneracies commute with nonfinal cofaces. -/
 @[stacks 0FKS "evaluated coface last-extra-codegeneracy relation"]
@@ -159,7 +174,8 @@ theorem δ_comp_s (n : ℕ) (i : Fin (n + 2)) :
     (CosimplicialObject.Augmented.Pointwise.obj X a).right.δ i.castSucc ≫
         (ed.s (n + 1)).app a =
       (ed.s n).app a ≫
-        (CosimplicialObject.Augmented.Pointwise.obj X a).right.δ i := sorry
+        (CosimplicialObject.Augmented.Pointwise.obj X a).right.δ i := by
+  exact congrArg (fun f => f.app a) (ed.δ_comp_s n i)
 
 /-- Evaluated last extra codegeneracies commute with ordinary codegeneracies. -/
 @[stacks 0FKS "evaluated codegeneracy last-extra-codegeneracy relation"]
@@ -167,7 +183,8 @@ theorem σ_comp_s (n : ℕ) (i : Fin (n + 1)) :
     (CosimplicialObject.Augmented.Pointwise.obj X a).right.σ i.castSucc ≫
         (ed.s n).app a =
       (ed.s (n + 1)).app a ≫
-        (CosimplicialObject.Augmented.Pointwise.obj X a).right.σ i := sorry
+        (CosimplicialObject.Augmented.Pointwise.obj X a).right.σ i := by
+  exact congrArg (fun f => f.app a) (ed.σ_comp_s n i)
 
 end app
 
@@ -192,14 +209,14 @@ pointwise. -/
 theorem app_s' {A : Type u'} [Category.{v'} A]
     {X : CosimplicialObject.Augmented (A ⥤ C)}
     (ed : LastExtraCodegeneracy X) (a : A) :
-    (ed.app a).s' = ed.s'.app a := sorry
+    (ed.app a).s' = ed.s'.app a := by rfl
 
 /-- Each map of an evaluated last extra codegeneracy is evaluated pointwise. -/
 @[simp, stacks 0FKS "evaluated last extra codegeneracy maps"]
 theorem app_s {A : Type u'} [Category.{v'} A]
     {X : CosimplicialObject.Augmented (A ⥤ C)}
     (ed : LastExtraCodegeneracy X) (a : A) (n : ℕ) :
-    (ed.app a).s n = (ed.s n).app a := sorry
+    (ed.app a).s n = (ed.s n).app a := by rfl
 
 namespace ofIso
 
@@ -211,7 +228,12 @@ theorem η_comp_s' :
     Y.hom.app ⦋0⦌ ≫
         ((CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋0⦌ ≫ ed.s' ≫
           (CosimplicialObject.Augmented.point.mapIso e).hom) =
-      𝟙 Y.left := sorry
+      𝟙 Y.left := by
+  change Y.hom.app ⦋0⦌ ≫ (e.inv.right.app ⦋0⦌ ≫ ed.s' ≫ e.hom.left) = _
+  rw [← Category.assoc, ← CosimplicialObject.Augmented.w_app,
+    Category.assoc, ed.η_comp_s'_assoc]
+  exact (congrArg (fun f => e.inv.left ≫ f) (Category.id_comp e.hom.left)).trans
+    (congrArg (fun f => f.left) e.inv_hom_id)
 
 /-- The initial last-codegeneracy relation is preserved by transport. -/
 @[stacks 0FKS "transported initial last-extra-codegeneracy relation"]
@@ -221,7 +243,12 @@ theorem δ₀_comp_s₀ :
           (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋0⦌) =
       ((CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋0⦌ ≫ ed.s' ≫
           (CosimplicialObject.Augmented.point.mapIso e).hom) ≫
-        Y.hom.app ⦋0⦌ := sorry
+        Y.hom.app ⦋0⦌ := by
+  change Y.right.δ 0 ≫ (e.inv.right.app ⦋1⦌ ≫ ed.s 0 ≫ e.hom.right.app ⦋0⦌) =
+    (e.inv.right.app ⦋0⦌ ≫ ed.s' ≫ e.hom.left) ≫ Y.hom.app ⦋0⦌
+  rw [← Category.assoc, CosimplicialObject.δ_naturality,
+    Category.assoc, ed.δ₀_comp_s₀_assoc]
+  simp only [Category.assoc, CosimplicialObject.Augmented.w_app]
 
 /-- Transported last extra codegeneracies still retract the final cofaces. -/
 @[stacks 0FKS "transported final-coface last-extra-codegeneracy relation"]
@@ -229,7 +256,12 @@ theorem δ_last_comp_s (n : ℕ) :
     Y.right.δ (Fin.last (n + 1)) ≫
         ((CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋n + 1⦌ ≫ ed.s n ≫
           (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n⦌) =
-      𝟙 _ := sorry
+      𝟙 _ := by
+  change Y.right.δ (Fin.last (n + 1)) ≫
+    (e.inv.right.app ⦋n + 1⦌ ≫ ed.s n ≫ e.hom.right.app ⦋n⦌) = _
+  rw [← Category.assoc, CosimplicialObject.δ_naturality,
+    Category.assoc, ed.δ_last_comp_s_assoc]
+  exact congrArg (fun f => f.right.app ⦋n⦌) e.inv_hom_id
 
 /-- Transported last extra codegeneracies commute with nonfinal cofaces. -/
 @[stacks 0FKS "transported coface last-extra-codegeneracy relation"]
@@ -240,7 +272,13 @@ theorem δ_comp_s (n : ℕ) (i : Fin (n + 2)) :
             (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n + 1⦌) =
       ((CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋n + 1⦌ ≫ ed.s n ≫
           (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n⦌) ≫
-        Y.right.δ i := sorry
+        Y.right.δ i := by
+  change Y.right.δ i.castSucc ≫
+    (e.inv.right.app ⦋n + 2⦌ ≫ ed.s (n + 1) ≫ e.hom.right.app ⦋n + 1⦌) =
+    (e.inv.right.app ⦋n + 1⦌ ≫ ed.s n ≫ e.hom.right.app ⦋n⦌) ≫ Y.right.δ i
+  rw [← Category.assoc, CosimplicialObject.δ_naturality,
+    Category.assoc, ed.δ_comp_s_assoc]
+  simp only [Category.assoc, CosimplicialObject.δ_naturality]
 
 /-- Transported last extra codegeneracies commute with ordinary codegeneracies. -/
 @[stacks 0FKS "transported codegeneracy last-extra-codegeneracy relation"]
@@ -251,7 +289,13 @@ theorem σ_comp_s (n : ℕ) (i : Fin (n + 1)) :
       ((CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋n + 2⦌ ≫
           ed.s (n + 1) ≫
             (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n + 1⦌) ≫
-        Y.right.σ i := sorry
+        Y.right.σ i := by
+  change Y.right.σ i.castSucc ≫
+    (e.inv.right.app ⦋n + 1⦌ ≫ ed.s n ≫ e.hom.right.app ⦋n⦌) =
+    (e.inv.right.app ⦋n + 2⦌ ≫ ed.s (n + 1) ≫ e.hom.right.app ⦋n + 1⦌) ≫ Y.right.σ i
+  rw [← Category.assoc, CosimplicialObject.σ_naturality,
+    Category.assoc, ed.σ_comp_s_assoc]
+  simp only [Category.assoc, CosimplicialObject.σ_naturality]
 
 end ofIso
 
@@ -277,7 +321,7 @@ theorem ofIso_s' {Y : CosimplicialObject.Augmented C} (e : X ≅ Y)
     (ed : LastExtraCodegeneracy X) :
     (ofIso e ed).s' =
       (CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋0⦌ ≫ ed.s' ≫
-        (CosimplicialObject.Augmented.point.mapIso e).hom := sorry
+        (CosimplicialObject.Augmented.point.mapIso e).hom := by rfl
 
 /-- The degreewise maps of a transported last extra codegeneracy are conjugated by the
 cosimplicial isomorphism. -/
@@ -286,18 +330,20 @@ theorem ofIso_s {Y : CosimplicialObject.Augmented C} (e : X ≅ Y)
     (ed : LastExtraCodegeneracy X) (n : ℕ) :
     (ofIso e ed).s n =
       (CosimplicialObject.Augmented.drop.mapIso e).inv.app ⦋n + 1⦌ ≫ ed.s n ≫
-        (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n⦌ := sorry
+        (CosimplicialObject.Augmented.drop.mapIso e).hom.app ⦋n⦌ := by rfl
 
 /-- Transport along the identity isomorphism preserves a last extra codegeneracy. -/
 @[simp, stacks 0FKS "identity transport of a last extra codegeneracy"]
-theorem ofIso_refl : ofIso (Iso.refl X) ed = ed := sorry
+theorem ofIso_refl : ofIso (Iso.refl X) ed = ed := by
+  ext <;> simp [ofIso, drop, point]
 
 /-- Transporting a last extra codegeneracy across two isomorphisms agrees with transport across
 their composite. -/
 @[stacks 0FKS "composition of last extra codegeneracy transports"]
 theorem ofIso_trans {Y Z : CosimplicialObject.Augmented C}
     (e : X ≅ Y) (f : Y ≅ Z) :
-    ofIso (e ≪≫ f) ed = ofIso f (ofIso e ed) := sorry
+    ofIso (e ≪≫ f) ed = ofIso f (ofIso e ed) := by
+  ext <;> simp [ofIso, Category.assoc]
 
 /-- The cosimplicial retraction generated by the degree-zero retraction of a last extra
 codegeneracy. -/
@@ -310,11 +356,14 @@ degree-zero retraction. -/
 @[simp, stacks 0FKS "component of the last-extra-codegeneracy retraction"]
 theorem retraction.app (Δ : SimplexCategory) :
     ed.retraction.app Δ =
-      X.right.map (SimplexCategory.isTerminalZero.from Δ) ≫ ed.s' := sorry
+      X.right.map (SimplexCategory.isTerminalZero.from Δ) ≫ ed.s' := by rfl
 
 /-- The degree-zero component of the cosimplicial retraction is its defining retraction. -/
 @[simp, stacks 0FKS "degree-zero last-extra-codegeneracy retraction"]
-theorem retraction.app_zero : ed.retraction.app ⦋0⦌ = ed.s' := sorry
+theorem retraction.app_zero : ed.retraction.app ⦋0⦌ = ed.s' := by
+  change X.right.map (SimplexCategory.isTerminalZero.from ⦋0⦌) ≫ ed.s' = _
+  rw [show SimplexCategory.isTerminalZero.from ⦋0⦌ = 𝟙 _ from
+    SimplexCategory.isTerminalZero.hom_ext _ _, X.right.map_id, Category.id_comp]
 
 /-- Applying a functor to a last extra codegeneracy commutes with forming the canonical
 retraction. -/
@@ -322,14 +371,21 @@ retraction. -/
 theorem map_retraction {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
     (ed.map F).retraction =
       Functor.whiskerRight ed.retraction F ≫
-        (Functor.constComp SimplexCategory X.left F).hom := sorry
+        (Functor.constComp SimplexCategory X.left F).hom := by
+  ext Δ
+  change F.map (X.right.map (SimplexCategory.isTerminalZero.from Δ)) ≫ F.map ed.s' =
+    F.map (X.right.map (SimplexCategory.isTerminalZero.from Δ) ≫ ed.s') ≫ 𝟙 _
+  rw [F.map_comp, Category.comp_id]
 
 /-- Componentwise, the canonical retraction of a mapped last extra codegeneracy is obtained by
 applying the functor. -/
 @[simp, stacks 0FKS "component of a mapped last-extra-codegeneracy retraction"]
 theorem map_retraction_app {D : Type u'} [Category.{v'} D] (F : C ⥤ D)
     (Δ : SimplexCategory) :
-    (ed.map F).retraction.app Δ = F.map (ed.retraction.app Δ) := sorry
+    (ed.map F).retraction.app Δ = F.map (ed.retraction.app Δ) := by
+  change F.map (X.right.map (SimplexCategory.isTerminalZero.from Δ)) ≫ F.map ed.s' =
+    F.map (X.right.map (SimplexCategory.isTerminalZero.from Δ) ≫ ed.s')
+  exact (F.map_comp _ _).symm
 
 /-- Evaluating a functor-valued last extra codegeneracy commutes with forming the canonical
 retraction. -/
@@ -337,14 +393,16 @@ retraction. -/
 theorem app_retraction {A : Type u'} [Category.{v'} A]
     {X : CosimplicialObject.Augmented (A ⥤ C)}
     (ed : LastExtraCodegeneracy X) (a : A) :
-    (ed.app a).retraction = NatTrans.flipApp ed.retraction a := sorry
+    (ed.app a).retraction = NatTrans.flipApp ed.retraction a := by
+  ext Δ
+  rfl
 
 /-- Components of the canonical retraction evaluate pointwise. -/
 @[simp, stacks 0FKS "component of an evaluated last-extra-codegeneracy retraction"]
 theorem app_retraction_app {A : Type u'} [Category.{v'} A]
     {X : CosimplicialObject.Augmented (A ⥤ C)}
     (ed : LastExtraCodegeneracy X) (a : A) (Δ : SimplexCategory) :
-    (ed.app a).retraction.app Δ = (ed.retraction.app Δ).app a := sorry
+    (ed.app a).retraction.app Δ = (ed.retraction.app Δ).app a := by rfl
 
 /-- Transporting a last extra codegeneracy across an isomorphism conjugates its canonical
 retraction by the induced point and cosimplicial isomorphisms. -/
@@ -353,13 +411,28 @@ theorem ofIso_retraction {Y : CosimplicialObject.Augmented C} (e : X ≅ Y) :
     (ofIso e ed).retraction =
       (CosimplicialObject.Augmented.drop.mapIso e).inv ≫ ed.retraction ≫
         (CosimplicialObject.const C).map
-          (CosimplicialObject.Augmented.point.mapIso e).hom := sorry
+          (CosimplicialObject.Augmented.point.mapIso e).hom := by
+  ext Δ
+  dsimp [ofIso, retraction, IsTerminal.toConst, IsColimit.homEquiv,
+    Cocone.extend, coconeOfDiagramTerminal, drop, point]
+  simp only [Category.assoc]
+  rw [← Category.assoc, e.inv.right.naturality]
+  simp only [Category.assoc]
 
 /-- The coaugmentation followed by the retraction supplied by a last extra codegeneracy is the
 identity of the constant cosimplicial object. -/
 @[simp, stacks 0FKS "coaugmentation-retraction identity"]
 theorem hom_comp_retraction :
-    X.hom ≫ ed.retraction = 𝟙 ((CosimplicialObject.const C).obj X.left) := sorry
+    X.hom ≫ ed.retraction = 𝟙 ((CosimplicialObject.const C).obj X.left) := by
+  ext Δ
+  change X.hom.app Δ ≫
+    (X.right.map (SimplexCategory.isTerminalZero.from Δ) ≫ ed.s') = 𝟙 _
+  have h := X.hom.naturality (SimplexCategory.isTerminalZero.from Δ)
+  change (𝟙 X.left ≫ X.hom.app ⦋0⦌) =
+    X.hom.app Δ ≫ X.right.map (SimplexCategory.isTerminalZero.from Δ) at h
+  rw [Category.id_comp] at h
+  rw [← Category.assoc, ← h, ed.η_comp_s']
+  rfl
 
 /-- A last extra codegeneracy canonically exhibits its coaugmentation as a split monomorphism. -/
 @[stacks 0FKS "split monomorphism from a last extra codegeneracy"]

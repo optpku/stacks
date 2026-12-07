@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.LocallySurjective
@@ -107,32 +101,28 @@ theorem canonicalDualizingPullbackMap_isLocallySurjective
       (RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace))
     (ωS : RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace)
     (hωS : ωS.IsDualizingComplex HS)
-    (hωS_affine : IsIsomorphic ωS
-      ((affineDerivedTilde A).obj ((ModuleCat.single0 ωA)⟦(2 : ℤ)⟧)))
+    (hωS_affine : ωS =
+      (affineDerivedTilde A).obj ((ModuleCat.single0 ωA)⟦(2 : ℤ)⟧))
     [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
     (HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
-    (h_relative : RelativeTo f HS HX ωS hωS
+    (h_relative : RelativeData f HS HX ωS hωS
       (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧))
-    (a : RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace ⥤
-      RingedSpace.ModuleDerived X.toRingedSpace)
-    (aAdjunction : RingedSpace.moduleDerivedPushforward f.toShHom ⊣ a)
-    (e : a.obj ωS ≅ (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧))
-    (sourceComparison : Scheme.Hom.globalSectionsMod f ωX ≅
-      (dualizingGlobalSectionsFunctor A).obj
-        ((RingedSpace.moduleDerivedPushforward f.toShHom).obj
-          (((DerivedCategory.singleFunctor X.Modules 0).obj ωX)⟦(2 : ℤ)⟧)))
+    (a : Scheme.DerivedQCoh.PlusRightAdjoint f)
     (targetComparison : (dualizingGlobalSectionsFunctor A).obj ωS ≅ ωA)
+    (targetComparison_normalized : traceTargetUnit A ωA ≫
+      (dualizingGlobalSectionsFunctor A).map (eqToHom hωS_affine.symm) ≫
+        targetComparison.hom = 𝟙 ωA)
     (traceInverse : ωA ⟶ Scheme.Hom.globalSectionsMod f ωX)
     (traceInverse_hom_id : traceInverse ≫
       (dualizingTrace A f h_normal h_locallyNoetherian ωX hωX HA ωA hωA HS
-        ωS hωS hωS_affine HX h_relative a aAdjunction e sourceComparison targetComparison) = 𝟙 ωA)
+        ωS hωS hωS_affine HX h_relative a targetComparison targetComparison_normalized) = 𝟙 ωA)
     (hom_traceInverse_id :
       (dualizingTrace A f h_normal h_locallyNoetherian ωX hωX HA ωA hωA HS
-        ωS hωS hωS_affine HX h_relative a aAdjunction e sourceComparison targetComparison) ≫ traceInverse =
+        ωS hωS hωS_affine HX h_relative a targetComparison targetComparison_normalized) ≫ traceInverse =
         𝟙 (Scheme.Hom.globalSectionsMod f ωX)) :
     Sheaf.IsLocallySurjective ((SheafOfModules.toSheaf X.ringCatSheaf).map
       (canonicalDualizingPullbackMap A f h_normal h_locallyNoetherian ωX hωX HA ωA hωA HS
-        ωS hωS hωS_affine HX h_relative a aAdjunction e sourceComparison targetComparison
+        ωS hωS hωS_affine HX h_relative a targetComparison targetComparison_normalized
         traceInverse traceInverse_hom_id hom_traceInverse_id)) := sorry
 
 end AlgebraicGeometry.IsBlowup

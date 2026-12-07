@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Homotopy.Equiv
@@ -52,7 +46,7 @@ def component (H : DeltaOneHomotopy a b) {n : ℕ} (i : Fin (n + 1)) :=
 @[simp, stacks 019X "opposite homotopy component formula"] theorem component.apply (H : DeltaOneHomotopy a b)
     {n : ℕ} (i : Fin (n + 1)) :
     component H i =
-      (H.hom (SSet.stdSimplex.objMk₁ i.succ.castSucc) ≫ V.map (SimplexCategory.σ i)).op := sorry
+      (H.hom (SSet.stdSimplex.objMk₁ i.succ.castSucc) ≫ V.map (SimplexCategory.σ i)).op := rfl
 
 namespace component
 
@@ -61,20 +55,112 @@ namespace face
 /-- The zero-face endpoint identity for `component`. -/
 @[stacks 019X "opposite homotopy zero endpoint law"]
 theorem zero_comp (H : DeltaOneHomotopy a b) (n : ℕ) :
-    component H 0 ≫ SimplicialObject.δ U.op 0 = (NatTrans.op b).app (op ⦋n⦌) := sorry
+    component H 0 ≫ SimplicialObject.δ U.op 0 = (NatTrans.op b).app (op ⦋n⦌) := by
+  apply Quiver.Hom.unop_inj
+  change U.map (SimplexCategory.δ (0 : Fin (n + 2))) ≫
+      H.hom (SSet.stdSimplex.objMk₁ ((0 : Fin (n + 1)).succ.castSucc)) ≫
+        V.map (SimplexCategory.σ (0 : Fin (n + 1))) = b.app ⦋n⦌
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.δ (0 : Fin (n + 2))).op
+          (SSet.stdSimplex.objMk₁ ((0 : Fin (n + 1)).succ.castSucc)) =
+        SSet.stdSimplex.objMk₁ (0 : Fin (n + 2)) := by
+    change (Δ[1] : SSet).δ (0 : Fin (n + 2))
+      (SSet.stdSimplex.objMk₁ ((0 : Fin (n + 1)).succ.castSucc)) = _
+    rw [SSet.stdSimplex.δ_objMk₁_of_lt _ _ (by simp)]
+    rfl
+  have h := (H.naturality (SimplexCategory.δ (0 : Fin (n + 2)))
+    (SSet.stdSimplex.objMk₁ ((0 : Fin (n + 1)).succ.castSucc))).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ (0 : Fin (n + 1)))) h
+  have hσ : V.map (SimplexCategory.δ (0 : Fin (n + 2))) ≫
+      V.map (SimplexCategory.σ (0 : Fin (n + 1))) = 𝟙 _ := by
+    simpa [CosimplicialObject.δ, CosimplicialObject.σ] using
+      (V.δ_comp_σ_self (i := (0 : Fin (n + 1))))
+  simp only [Category.assoc] at h'
+  rw [hσ, Category.comp_id] at h'
+  have hzero : SSet.stdSimplex.objMk₁ (0 : Fin (n + 2)) =
+      SSet.deltaOne.endpoint 1 (op ⦋n⦌) := by
+    ext j
+    rfl
+  rw [hzero, H.one_endpoint] at h'
+  simpa using h'
 
 /-- The last-face endpoint identity for `component`. -/
 @[stacks 019X "opposite homotopy last endpoint law"]
 theorem last_comp (H : DeltaOneHomotopy a b) (n : ℕ) :
     component H (Fin.last n) ≫ SimplicialObject.δ U.op (Fin.last (n + 1)) =
-      (NatTrans.op a).app (op ⦋n⦌) := sorry
+      (NatTrans.op a).app (op ⦋n⦌) := by
+  apply Quiver.Hom.unop_inj
+  change U.map (SimplexCategory.δ (Fin.last (n + 1))) ≫
+      H.hom (SSet.stdSimplex.objMk₁ ((Fin.last n).succ.castSucc)) ≫
+        V.map (SimplexCategory.σ (Fin.last n)) = a.app ⦋n⦌
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.δ (Fin.last (n + 1))).op
+          (SSet.stdSimplex.objMk₁ ((Fin.last n).succ.castSucc)) =
+        SSet.stdSimplex.objMk₁ (Fin.last (n + 1)) := by
+    change (Δ[1] : SSet).δ (Fin.last (n + 1))
+      (SSet.stdSimplex.objMk₁ ((Fin.last n).succ.castSucc)) = _
+    rw [SSet.stdSimplex.δ_objMk₁_of_le _ _ (by simp)]
+    rfl
+  have h := (H.naturality (SimplexCategory.δ (Fin.last (n + 1)))
+    (SSet.stdSimplex.objMk₁ ((Fin.last n).succ.castSucc))).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ (Fin.last n))) h
+  have hσ : V.map (SimplexCategory.δ (Fin.last (n + 1))) ≫
+      V.map (SimplexCategory.σ (Fin.last n)) = 𝟙 _ := by
+    have hidx : (Fin.last (n + 1) : Fin (n + 2)) = (Fin.last n).succ := by
+      ext
+      simp
+    change V.δ (Fin.last (n + 1)) ≫ V.σ (Fin.last n) = 𝟙 _
+    rw [hidx]
+    exact V.δ_comp_σ_succ
+  simp only [Category.assoc] at h'
+  rw [hσ, Category.comp_id] at h'
+  have hzero : SSet.stdSimplex.objMk₁ (Fin.last (n + 1)) =
+      SSet.deltaOne.endpoint 0 (op ⦋n⦌) := by
+    ext j
+    simp [SSet.stdSimplex.objMk₁_apply, SSet.deltaOne.endpoint,
+      SSet.stdSimplex.const]
+  rw [hzero, H.zero_endpoint] at h'
+  simpa using h'
 
 /-- The first interior coface identity for `component`. -/
 @[stacks 019X "opposite homotopy coface law one"]
 theorem succ_comp_castSucc_of_lt (H : DeltaOneHomotopy a b)
     {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) (hij : i ≤ j.castSucc) :
     component H j.succ ≫ SimplicialObject.δ U.op i.castSucc =
-      SimplicialObject.δ V.op i ≫ component H j := sorry
+      SimplicialObject.δ V.op i ≫ component H j := by
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.δ i.castSucc).op
+          (SSet.stdSimplex.objMk₁ j.castSucc.succ.succ) =
+        SSet.stdSimplex.objMk₁ j.castSucc.succ := by
+    change (Δ[1] : SSet).δ i.castSucc
+      (SSet.stdSimplex.objMk₁ j.castSucc.succ.succ) = _
+    rw [SSet.stdSimplex.δ_objMk₁_of_lt _ _ (by
+      rw [Fin.castSucc_lt_succ_iff, ← Fin.castSucc_succ]
+      simp only [Fin.castSucc_le_castSucc_iff]
+      exact hij.trans (j.castSucc_le_succ)), Fin.pred_succ]
+  have h := (H.naturality (SimplexCategory.δ i.castSucc)
+    (SSet.stdSimplex.objMk₁ j.castSucc.succ.succ)).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ j.succ)) h
+  have hσ : V.map (SimplexCategory.δ i.castSucc) ≫
+      V.map (SimplexCategory.σ j.succ) =
+      V.map (SimplexCategory.σ j) ≫ V.map (SimplexCategory.δ i) := by
+    change V.δ i.castSucc ≫ V.σ j.succ = V.σ j ≫ V.δ i
+    exact V.δ_comp_σ_of_le hij
+  simp only [Category.assoc] at h'
+  rw [hσ] at h'
+  have hop := congrArg Quiver.Hom.op h'
+  convert hop using 1
+  · simp [Functor.op_obj]
+  · rfl
+  · change ((V.map (SimplexCategory.δ i)).op ≫
+        (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ) ≫
+          V.map (SimplexCategory.σ j)).op) ≍
+      (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ) ≫
+        V.map (SimplexCategory.σ j) ≫ V.map (SimplexCategory.δ i)).op
+    exact heq_of_eq (by simp)
 
 /-- The adjacent coface identity for `component`. -/
 @[stacks 019X "opposite homotopy adjacent coface law"]
@@ -88,7 +174,37 @@ theorem succ_comp_castSucc_succ (H : DeltaOneHomotopy a b)
 theorem castSucc_comp_succ_of_lt (H : DeltaOneHomotopy a b)
     {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) (hji : j.castSucc < i) :
     component H j.castSucc ≫ SimplicialObject.δ U.op i.succ =
-      SimplicialObject.δ V.op i ≫ component H j := sorry
+      SimplicialObject.δ V.op i ≫ component H j := by
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.δ i.succ).op
+          (SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc) =
+        SSet.stdSimplex.objMk₁ j.castSucc.succ := by
+    change (Δ[1] : SSet).δ i.succ
+      (SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc) = _
+    rw [SSet.stdSimplex.δ_objMk₁_of_le _ _ (by
+      simpa using (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_of_lt hji)))]
+    congr 1
+  have h := (H.naturality (SimplexCategory.δ i.succ)
+    (SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc)).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ j.castSucc)) h
+  have hσ : V.map (SimplexCategory.δ i.succ) ≫
+      V.map (SimplexCategory.σ j.castSucc) =
+      V.map (SimplexCategory.σ j) ≫ V.map (SimplexCategory.δ i) := by
+    change V.δ i.succ ≫ V.σ j.castSucc = V.σ j ≫ V.δ i
+    exact V.δ_comp_σ_of_gt hji
+  simp only [Category.assoc] at h'
+  rw [hσ] at h'
+  have hop := congrArg Quiver.Hom.op h'
+  convert hop using 1
+  · simp [Functor.op_obj]
+  · rfl
+  · change ((V.map (SimplexCategory.δ i)).op ≫
+        (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ) ≫
+          V.map (SimplexCategory.σ j)).op) ≍
+      (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ) ≫
+        V.map (SimplexCategory.σ j) ≫ V.map (SimplexCategory.δ i)).op
+    exact heq_of_eq (by simp)
 
 end face
 
@@ -99,14 +215,72 @@ namespace degeneracy
 theorem comp_castSucc_of_le (H : DeltaOneHomotopy a b)
     {n : ℕ} (i j : Fin (n + 1)) (hij : i ≤ j) :
     component H j ≫ SimplicialObject.σ U.op i.castSucc =
-      SimplicialObject.σ V.op i ≫ component H j.succ := sorry
+      SimplicialObject.σ V.op i ≫ component H j.succ := by
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.σ i.castSucc).op
+          (SSet.stdSimplex.objMk₁ j.castSucc.succ) =
+        SSet.stdSimplex.objMk₁ j.castSucc.succ.succ := by
+    change (Δ[1] : SSet).σ i.castSucc
+      (SSet.stdSimplex.objMk₁ j.castSucc.succ) = _
+    rw [SSet.stdSimplex.σ_objMk₁_of_lt _ _ (by
+      simpa using (Fin.castSucc_lt_succ_iff.mpr hij))]
+  have h := (H.naturality (SimplexCategory.σ i.castSucc)
+    (SSet.stdSimplex.objMk₁ j.castSucc.succ)).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ j)) h
+  have hσ : V.map (SimplexCategory.σ i.castSucc) ≫
+      V.map (SimplexCategory.σ j) =
+      V.map (SimplexCategory.σ j.succ) ≫ V.map (SimplexCategory.σ i) := by
+    change V.σ i.castSucc ≫ V.σ j = V.σ j.succ ≫ V.σ i
+    exact V.σ_comp_σ hij
+  simp only [Category.assoc] at h'
+  rw [hσ] at h'
+  have hop := congrArg Quiver.Hom.op h'
+  convert hop using 1
+  · simp [Functor.op_obj]
+  · rfl
+  · change ((V.map (SimplexCategory.σ i)).op ≫
+        (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ.succ) ≫
+          V.map (SimplexCategory.σ j.succ)).op) ≍
+      (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ.succ) ≫
+        V.map (SimplexCategory.σ j.succ) ≫ V.map (SimplexCategory.σ i)).op
+    exact heq_of_eq (by simp)
 
 /-- The second codegeneracy identity for `component`. -/
 @[stacks 019X "opposite homotopy codegeneracy law two"]
 theorem comp_succ_of_lt (H : DeltaOneHomotopy a b)
     {n : ℕ} (i j : Fin (n + 1)) (hji : j ≤ i) :
     component H j ≫ SimplicialObject.σ U.op i.succ =
-      SimplicialObject.σ V.op i ≫ component H j.castSucc := sorry
+      SimplicialObject.σ V.op i ≫ component H j.castSucc := by
+  have hmap :
+      (Δ[1] : SSet).map (SimplexCategory.σ i.succ).op
+          (SSet.stdSimplex.objMk₁ j.castSucc.succ) =
+        SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc := by
+    change (Δ[1] : SSet).σ i.succ
+      (SSet.stdSimplex.objMk₁ j.castSucc.succ) = _
+    rw [SSet.stdSimplex.σ_objMk₁_of_le _ _ (by
+      simpa using (Fin.castSucc_le_castSucc_iff.mpr hji))]
+  have h := (H.naturality (SimplexCategory.σ i.succ)
+    (SSet.stdSimplex.objMk₁ j.castSucc.succ)).w
+  rw [hmap] at h
+  have h' := congrArg (fun k => k ≫ V.map (SimplexCategory.σ j)) h
+  have hσ : V.map (SimplexCategory.σ i.succ) ≫
+      V.map (SimplexCategory.σ j) =
+      V.map (SimplexCategory.σ j.castSucc) ≫ V.map (SimplexCategory.σ i) := by
+    change V.σ i.succ ≫ V.σ j = V.σ j.castSucc ≫ V.σ i
+    exact (V.σ_comp_σ hji).symm
+  simp only [Category.assoc] at h'
+  rw [hσ] at h'
+  have hop := congrArg Quiver.Hom.op h'
+  convert hop using 1
+  · simp [Functor.op_obj]
+  · rfl
+  · change ((V.map (SimplexCategory.σ i)).op ≫
+        (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc) ≫
+          V.map (SimplexCategory.σ j.castSucc)).op) ≍
+      (H.hom (SSet.stdSimplex.objMk₁ j.castSucc.succ.castSucc) ≫
+        V.map (SimplexCategory.σ j.castSucc) ≫ V.map (SimplexCategory.σ i)).op
+    exact heq_of_eq (by simp)
 
 end degeneracy
 
@@ -129,7 +303,7 @@ def toSimplicial (H : DeltaOneHomotopy a b) :
 /-- The component of `toSimplicial` is `component`. -/
 @[simp, stacks 019X "opposite homotopy forward component"] theorem toSimplicial.h (H : DeltaOneHomotopy a b)
     {n : ℕ} (i : Fin (n + 1)) :
-    (toSimplicial H).h i = component H i := sorry
+    (toSimplicial H).h i = component H i := rfl
 
 /-- The degreewise cosimplicial component reconstructed from an arbitrary simplicial homotopy
 valued in an opposite category. -/
@@ -157,7 +331,22 @@ theorem zero_endpoint
     {X' Y' : SimplicialObject Cᵒᵖ} {f g : X' ⟶ Y'}
     (H : SimplicialObject.Homotopy f g) (n : SimplexCategory) :
     unopComponent H (SSet.deltaOne.endpoint 0 (op n)) =
-      (NatTrans.unop f).app n := sorry
+      (NatTrans.unop f).app n := by
+  cases n with
+  | mk n =>
+    have hzero : SSet.deltaOne.endpoint 0 (op ⦋n⦌) =
+        SSet.stdSimplex.objMk₁ (Fin.last (n + 1)) := by
+      ext j
+      simp [SSet.deltaOne.endpoint, SSet.stdSimplex.objMk₁_apply,
+        SSet.stdSimplex.const]
+    rw [hzero]
+    cases n with
+    | zero =>
+      change SSet.stdSimplex.objMk₁Cases
+          ((f.app (op ⦋0⦌)).unop) ((g.app (op ⦋0⦌)).unop)
+          (fun j : Fin 0 ↦ j.elim0) (SSet.stdSimplex.objMk₁ 1) = _
+      exact SSet.stdSimplex.objMk₁Cases.zero _ _ _
+    | succ n => simp [unopComponent]
 
 /-- The reconstructed component at the constant `1` simplex is the second endpoint. -/
 @[simp, stacks 019X "one endpoint of the reconstructed opposite homotopy component"]
@@ -165,7 +354,16 @@ theorem one_endpoint
     {X' Y' : SimplicialObject Cᵒᵖ} {f g : X' ⟶ Y'}
     (H : SimplicialObject.Homotopy f g) (n : SimplexCategory) :
     unopComponent H (SSet.deltaOne.endpoint 1 (op n)) =
-      (NatTrans.unop g).app n := sorry
+      (NatTrans.unop g).app n := by
+  cases n with
+  | mk n =>
+    have hone : SSet.deltaOne.endpoint 1 (op ⦋n⦌) =
+        SSet.stdSimplex.objMk₁ (0 : Fin (n + 2)) := by
+      ext j
+      simp [SSet.deltaOne.endpoint, SSet.stdSimplex.objMk₁_apply,
+        SSet.stdSimplex.const]
+    rw [hone]
+    cases n <;> simp [unopComponent]
 
 /-- An interior simplex selects the corresponding homotopy component followed by the
 relevant coface of the unopposite cosimplicial object. -/
@@ -174,7 +372,13 @@ theorem interior
     {X' Y' : SimplicialObject Cᵒᵖ} {f g : X' ⟶ Y'}
     (H : SimplicialObject.Homotopy f g) {n : ℕ} (i : Fin (n + 1)) :
     unopComponent H (SSet.stdSimplex.objMk₁ i.succ.castSucc) =
-      (H.h i).unop ≫ CosimplicialObject.δ X'.unop i.castSucc := sorry
+      (H.h i).unop ≫ CosimplicialObject.δ X'.unop i.castSucc := by
+  change SSet.stdSimplex.objMk₁Cases
+      ((NatTrans.unop f).app ⦋n + 1⦌)
+      ((NatTrans.unop g).app ⦋n + 1⦌)
+      (fun l ↦ (H.h l).unop ≫ CosimplicialObject.δ X'.unop l.castSucc)
+      (SSet.stdSimplex.objMk₁ i.succ.castSucc) = _
+  exact SSet.stdSimplex.objMk₁Cases.interior _ _ _ i
 
 /-- The reconstructed component family is natural for every simplex operator. -/
 @[stacks 019X "naturality of reconstructed opposite homotopy component"]
@@ -203,7 +407,7 @@ noncomputable def ofSimplicial
 @[simp, stacks 019X "reconstructed homotopy component formula"] theorem ofSimplicial.hom
     (H : SimplicialObject.Homotopy (NatTrans.op a) (NatTrans.op b))
     {n : SimplexCategory} (i : (Δ[1] : SSet).obj (op n)) :
-    (ofSimplicial H).hom i = unopComponent H i := sorry
+    (ofSimplicial H).hom i = unopComponent H i := rfl
 
 namespace equiv
 
@@ -235,13 +439,13 @@ noncomputable def equiv (a b : U ⟶ V) :
 /-- The forward map of the opposite-homotopy equivalence is `toSimplicial`. -/
 @[simp, stacks 019X "forward opposite simplicial homotopy equivalence"]
 theorem equiv.apply (H : DeltaOneHomotopy a b) :
-    equiv a b H = toSimplicial H := sorry
+    equiv a b H = toSimplicial H := rfl
 
 /-- The inverse map of the opposite-homotopy equivalence is `ofSimplicial`. -/
 @[simp, stacks 019X "inverse opposite simplicial homotopy equivalence"]
 theorem equiv.symm_apply
     (H : SimplicialObject.Homotopy (NatTrans.op a) (NatTrans.op b)) :
-    (equiv a b).symm H = ofSimplicial H := sorry
+    (equiv a b).symm H = ofSimplicial H := rfl
 
 end opposite
 
@@ -252,13 +456,43 @@ product-free `Δ[1]`-homotopies. -/
 @[stacks 019X "product-free homotopy passes to opposite simplicial objects"]
 theorem DeltaOneHomotopic.opposite
     (h : DeltaOneHomotopic a b) :
-    SimplicialObject.Homotopic (NatTrans.op a) (NatTrans.op b) := sorry
+    SimplicialObject.Homotopic (NatTrans.op a) (NatTrans.op b) := by
+  induction h with
+  | rel x y hxy =>
+      rcases hxy with ⟨H⟩
+      exact SimplicialObject.Homotopic.of_homotopy
+        (DeltaOneHomotopy.opposite.toSimplicial H)
+  | refl x => exact SimplicialObject.Homotopic.refl (NatTrans.op x)
+  | symm x y hxy ih => exact ih.symm
+  | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
 
 /-- The product-free cosimplicial and opposite-simplicial zigzag homotopy relations agree. -/
 @[stacks 019X "opposite simplicial homotopy relation"]
 theorem DeltaOneHomotopic.iff_op (a b : U ⟶ V) :
     DeltaOneHomotopic a b ↔
-      SimplicialObject.Homotopic (NatTrans.op a) (NatTrans.op b) := sorry
+      SimplicialObject.Homotopic (NatTrans.op a) (NatTrans.op b) := by
+  constructor
+  · exact DeltaOneHomotopic.opposite
+  · intro h
+    have aux : ∀ {x y : V.op ⟶ U.op},
+        SimplicialObject.Homotopic x y →
+          DeltaOneHomotopic (NatTrans.unop x) (NatTrans.unop y) := by
+      intro x y h
+      induction h with
+      | rel x y hxy =>
+          rcases hxy with ⟨H⟩
+          have hx : x = NatTrans.op (NatTrans.unop x) := by
+            ext n
+            exact (Quiver.Hom.op_unop _).symm
+          have hy : y = NatTrans.op (NatTrans.unop y) := by
+            ext n
+            exact (Quiver.Hom.op_unop _).symm
+          exact DeltaOneHomotopic.of_homotopy
+            (DeltaOneHomotopy.opposite.ofSimplicial (H.cast hx hy))
+      | refl x => exact DeltaOneHomotopic.refl (NatTrans.unop x)
+      | symm x y hxy ih => exact ih.symm
+      | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
+    exact aux h
 
 namespace DeltaOneHomotopic
 
@@ -268,7 +502,8 @@ of the induced opposite images. -/
 theorem contravariantMap (h : DeltaOneHomotopic a b) (F : Cᵒᵖ ⥤ D) :
     SimplicialObject.Homotopic
       (Functor.whiskerRight (NatTrans.op a) F)
-      (Functor.whiskerRight (NatTrans.op b) F) := sorry
+      (Functor.whiskerRight (NatTrans.op b) F) := by
+  exact (h.opposite).whiskerRight F
 
 end DeltaOneHomotopic
 
@@ -280,13 +515,19 @@ namespace opposite
 @[stacks 019Y "opposite homotopy equivalence"]
 theorem hom_inv (e : HomotopyEquiv U V) :
     SimplicialObject.Homotopic
-      (NatTrans.op e.hom ≫ NatTrans.op e.inv) (𝟙 V.op) := sorry
+      (NatTrans.op e.hom ≫ NatTrans.op e.inv) (𝟙 V.op) := by
+  rw [← NatTrans.op_id V]
+  rw [← NatTrans.op_comp]
+  exact DeltaOneHomotopic.opposite e.inv_hom_id
 
 /-- The opposite of the second homotopy identity of a cosimplicial homotopy equivalence. -/
 @[stacks 019Y "opposite homotopy equivalence"]
 theorem inv_hom (e : HomotopyEquiv U V) :
     SimplicialObject.Homotopic
-      (NatTrans.op e.inv ≫ NatTrans.op e.hom) (𝟙 U.op) := sorry
+      (NatTrans.op e.inv ≫ NatTrans.op e.hom) (𝟙 U.op) := by
+  rw [← NatTrans.op_id U]
+  rw [← NatTrans.op_comp]
+  exact DeltaOneHomotopic.opposite e.hom_inv_id
 
 /-- A cosimplicial homotopy equivalence gives a simplicial homotopy equivalence between the
 opposite objects. -/
@@ -302,27 +543,61 @@ def toSimplicial (e : HomotopyEquiv U V) :
 original forward morphism. -/
 @[simp, stacks 019Y "forward morphism of an opposite homotopy equivalence"]
 theorem toSimplicial.hom (e : HomotopyEquiv U V) :
-    (toSimplicial e).hom = NatTrans.op e.hom := sorry
+    (toSimplicial e).hom = NatTrans.op e.hom := rfl
 
 /-- The inverse morphism of the opposite simplicial homotopy equivalence is the opposite of the
 original inverse morphism. -/
 @[simp, stacks 019Y "inverse morphism of an opposite homotopy equivalence"]
 theorem toSimplicial.inv (e : HomotopyEquiv U V) :
-    (toSimplicial e).inv = NatTrans.op e.inv := sorry
+    (toSimplicial e).inv = NatTrans.op e.inv := rfl
 
 /-- The first homotopy identity recovered from an opposite simplicial homotopy equivalence. -/
 @[stacks 019Y "recovered opposite homotopy equivalence first law"]
 theorem of_hom_inv
     (e : SimplicialObject.HomotopyEquiv V.op U.op) :
     DeltaOneHomotopic
-      (NatTrans.unop e.hom ≫ NatTrans.unop e.inv) (𝟙 U) := sorry
+      (NatTrans.unop e.hom ≫ NatTrans.unop e.inv) (𝟙 U) := by
+  have aux : ∀ {x y : U.op ⟶ U.op}, SimplicialObject.Homotopic x y →
+      DeltaOneHomotopic (NatTrans.unop x) (NatTrans.unop y) := by
+    intro x y h
+    induction h with
+    | rel x y hxy =>
+        rcases hxy with ⟨H⟩
+        exact DeltaOneHomotopic.of_homotopy
+          (DeltaOneHomotopy.opposite.ofSimplicial H)
+    | refl x => exact DeltaOneHomotopic.refl (NatTrans.unop x)
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
+  have hU : (Functor.op U).unop = U := rfl
+  have hu := aux ((SimplicialObject.homotopyRel_iff _ _).mp e.inv_hom_id)
+  convert hu using 1
+  · rfl
+  · cases hU
+    rfl
 
 /-- The second homotopy identity recovered from an opposite simplicial homotopy equivalence. -/
 @[stacks 019Y "recovered opposite homotopy equivalence second law"]
 theorem of_inv_hom
     (e : SimplicialObject.HomotopyEquiv V.op U.op) :
     DeltaOneHomotopic
-      (NatTrans.unop e.inv ≫ NatTrans.unop e.hom) (𝟙 V) := sorry
+      (NatTrans.unop e.inv ≫ NatTrans.unop e.hom) (𝟙 V) := by
+  have aux : ∀ {x y : V.op ⟶ V.op}, SimplicialObject.Homotopic x y →
+      DeltaOneHomotopic (NatTrans.unop x) (NatTrans.unop y) := by
+    intro x y h
+    induction h with
+    | rel x y hxy =>
+        rcases hxy with ⟨H⟩
+        exact DeltaOneHomotopic.of_homotopy
+          (DeltaOneHomotopy.opposite.ofSimplicial H)
+    | refl x => exact DeltaOneHomotopic.refl (NatTrans.unop x)
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
+  have hV : (Functor.op V).unop = V := rfl
+  have hv := aux ((SimplicialObject.homotopyRel_iff _ _).mp e.hom_inv_id)
+  convert hv using 1
+  · rfl
+  · cases hV
+    rfl
 
 /-- An opposite simplicial homotopy equivalence gives a cosimplicial product-free homotopy
 equivalence. -/
@@ -339,14 +614,14 @@ unopposite forward morphism. -/
 @[simp, stacks 019Y "forward morphism reconstructed from an opposite homotopy equivalence"]
 theorem ofSimplicial.hom
     (e : SimplicialObject.HomotopyEquiv V.op U.op) :
-    (ofSimplicial e).hom = NatTrans.unop e.hom := sorry
+    (ofSimplicial e).hom = NatTrans.unop e.hom := rfl
 
 /-- The inverse morphism reconstructed from an opposite simplicial homotopy equivalence is its
 unopposite inverse morphism. -/
 @[simp, stacks 019Y "inverse morphism reconstructed from an opposite homotopy equivalence"]
 theorem ofSimplicial.inv
     (e : SimplicialObject.HomotopyEquiv V.op U.op) :
-    (ofSimplicial e).inv = NatTrans.unop e.inv := sorry
+    (ofSimplicial e).inv = NatTrans.unop e.inv := rfl
 
 namespace equiv
 
@@ -354,13 +629,19 @@ namespace equiv
 objects recovers the original structured equivalence. -/
 @[stacks 019Y "opposite homotopy equivalence reconstruction"]
 theorem left_inv (e : HomotopyEquiv U V) :
-    ofSimplicial (toSimplicial e) = e := sorry
+    ofSimplicial (toSimplicial e) = e := by
+  ext
+  · exact Quiver.Hom.unop_op _
+  · exact Quiver.Hom.unop_op _
 
 /-- Passing a reconstructed homotopy equivalence back to opposite simplicial objects recovers
 the original structured equivalence. -/
 @[stacks 019Y "opposite homotopy equivalence reconstruction"]
 theorem right_inv (e : SimplicialObject.HomotopyEquiv V.op U.op) :
-    toSimplicial (ofSimplicial e) = e := sorry
+    toSimplicial (ofSimplicial e) = e := by
+  ext
+  · exact Quiver.Hom.op_unop _
+  · exact Quiver.Hom.op_unop _
 
 end equiv
 
@@ -378,13 +659,13 @@ def equiv :
 `toSimplicial`. -/
 @[simp, stacks 019Y "forward bundled opposite homotopy equivalence"]
 theorem equiv.apply (e : HomotopyEquiv U V) :
-    equiv e = toSimplicial e := sorry
+    equiv e = toSimplicial e := rfl
 
 /-- The inverse map of the bundled opposite homotopy-equivalence comparison is
 `ofSimplicial`. -/
 @[simp, stacks 019Y "inverse bundled opposite homotopy equivalence"]
 theorem equiv.symm_apply (e : SimplicialObject.HomotopyEquiv V.op U.op) :
-    equiv.symm e = ofSimplicial e := sorry
+    equiv.symm e = ofSimplicial e := rfl
 
 end opposite
 
@@ -394,7 +675,24 @@ end HomotopyEquiv
 opposite simplicial morphism is a simplicial homotopy equivalence. -/
 @[stacks 019Y "opposite homotopy equivalence criterion"]
 theorem IsHomotopyEquivalence.iff_op (a : U ⟶ V) :
-    IsHomotopyEquivalence a ↔ SimplicialObject.IsHomotopyEquivalence (NatTrans.op a) := sorry
+    IsHomotopyEquivalence a ↔ SimplicialObject.IsHomotopyEquivalence (NatTrans.op a) := by
+  constructor
+  · intro ha
+    rcases (CosimplicialObject.IsHomotopyEquivalence.iff_exists_equiv a).1 ha with
+      ⟨e, he⟩
+    have hs := SimplicialObject.HomotopyEquiv.isHomotopyEquivalence
+      (HomotopyEquiv.opposite.toSimplicial e)
+    simpa [he] using hs
+  · intro hb
+    rcases (SimplicialObject.IsHomotopyEquivalence.iff_exists_equiv (NatTrans.op a)).1 hb with
+      ⟨e, he⟩
+    have hc := CosimplicialObject.HomotopyEquiv.isHomotopyEquivalence
+      (HomotopyEquiv.opposite.ofSimplicial e)
+    have hu : NatTrans.unop e.hom = a := by
+      rw [he]
+      ext n
+      exact Quiver.Hom.unop_op _
+    simpa [hu] using hc
 
 end CategoryTheory.CosimplicialObject
 
@@ -422,7 +720,7 @@ theorem unop.hom (H : SimplicialObject.Homotopy a b)
     {n : SimplexCategory} (i : (Δ[1] : SSet).obj (op n)) :
     (unop H).hom i =
       CosimplicialObject.DeltaOneHomotopy.opposite.unopComponent
-        H i := sorry
+        H i := rfl
 
 end Homotopy
 
@@ -435,7 +733,18 @@ combinatorial simplicial homotopies. -/
 @[stacks 019X "opposite simplicial homotopy returns to cosimplicial objects"]
 theorem unop
     (h : Homotopic (NatTrans.op a) (NatTrans.op b)) :
-    CosimplicialObject.DeltaOneHomotopic a b := sorry
+    CosimplicialObject.DeltaOneHomotopic a b := by
+  have aux : ∀ {x y : V'.op ⟶ U'.op}, Homotopic x y →
+      CosimplicialObject.DeltaOneHomotopic (NatTrans.unop x) (NatTrans.unop y) := by
+    intro x y h
+    induction h with
+    | rel x y hxy =>
+        rcases hxy with ⟨H⟩
+        exact CosimplicialObject.DeltaOneHomotopic.of_homotopy (Homotopy.unop H)
+    | refl x => exact CosimplicialObject.DeltaOneHomotopic.refl (NatTrans.unop x)
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
+  exact aux h
 
 /-- A contravariant functor sends simplicial homotopies to product-free cosimplicial homotopies
 of the induced opposite images. -/
@@ -443,7 +752,23 @@ of the induced opposite images. -/
 theorem contravariantMap (h : Homotopic f g) (F : D ⥤ Cᵒᵖ) :
     CosimplicialObject.DeltaOneHomotopic
       (NatTrans.unop (Functor.whiskerRight f F))
-      (NatTrans.unop (Functor.whiskerRight g F)) := sorry
+      (NatTrans.unop (Functor.whiskerRight g F)) := by
+  have aux : ∀ {x y : X ⟶ Y}, Homotopic x y →
+      CosimplicialObject.DeltaOneHomotopic
+        (NatTrans.unop (Functor.whiskerRight x F))
+        (NatTrans.unop (Functor.whiskerRight y F)) := by
+    intro x y h
+    induction h with
+    | rel x y hxy =>
+        rcases hxy with ⟨H⟩
+        exact CosimplicialObject.DeltaOneHomotopic.of_homotopy
+          (Homotopy.unop (H.whiskerRight F))
+    | refl x =>
+        exact CosimplicialObject.DeltaOneHomotopic.refl
+          (NatTrans.unop (Functor.whiskerRight x F))
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz => exact ihxy.trans ihyz
+  exact aux h
 
 end Homotopic
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Derived.TorDimension
@@ -46,11 +40,7 @@ variable [∀ (Y Z : Scheme.{u}) (f : Y ⟶ Z) (P : Z.Etaleᵒᵖ ⥤ ModuleCat.
 /-- Constructible module sheaves on the small étale site, defined by finite-type local
 constancy on finite constructible locally closed stratifications of affine opens. -/
 def constructibleModule : ObjectProperty (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :=
-  Sheaf.IsConstructibleEtaleModule
-    (fun {Y} f ↦ ((Scheme.smallEtalePullback f).sheafPullback
-      (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-    (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-      Sheaf.IsFiniteTypeLocallyConstantModule G)
+  fun F ↦ Sheaf.IsConstructibleEtaleModule F
 
 variable [Abelian (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))]
 variable [∀ U : X.Etale, Abelian (Sheaf (X.smallEtaleTopology.over U) (ModuleCat.{v} Λ))]

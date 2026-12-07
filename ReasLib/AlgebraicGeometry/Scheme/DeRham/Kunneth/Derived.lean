@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Restriction
@@ -48,7 +42,7 @@ theorem derivedComparison_eq :
     derivedComparison a b T hT =
       (RingedSite.Hom.moduleLocalization
         (Modules.Kunneth.coefficientSite (pullback.fst a b ≫ a))).map
-          ((HomotopyCategory.quotient _ (up ℤ)).map (comparison a b T hT)) := sorry
+          ((HomotopyCategory.quotient _ (up ℤ)).map (comparison a b T hT)) := rfl
 
 /-- The localized de Rham comparison is an isomorphism. -/
 theorem derivedComparison_isIso : IsIso (derivedComparison a b T hT) := sorry
@@ -172,8 +166,8 @@ variable
   [pullbackTensorTargetIsLeftDerived :
     Scheme.RelativeCupProduct.PullbackTensorTargetIsLeftDerived a b]
 
-/-- The global de Rham Künneth morphism: the canonical global cup product followed by the
-localized comparison with the de Rham complex of the fiber product. -/
+/-- The generic de Rham Künneth morphism for a supplied global-sections tensor model,
+followed by the localized comparison with the de Rham complex of the fiber product. -/
 noncomputable def globalComparison
     (globalSections : Modules.Kunneth.CoefficientGlobalSections S)
     (model : Modules.Kunneth.CoefficientGlobalTensorModel S globalSections
@@ -184,36 +178,206 @@ noncomputable def globalComparison
       globalSections.obj
         ((RingedSite.Hom.modulePushforwardDerived
           (Modules.Kunneth.fiberCoefficientHom a b)).obj
-            (Scheme.DeRham.DerivedPushforward.derivedComplex (pullback.fst a b ≫ a))) :=
-  @Modules.Kunneth.canonicalGlobalCupProduct S X Y a b
-      _ _ _ _ _ _ _ _ _ _ _ _
-      _ _ _ _ _ _ _ _ _ _ _ _
-      _ _ pullbackMonoidal baseTensorDescends fiberTensorDescends
-      baseBifunctorHas fiberBifunctorHas pullbackTensorTargetIsLeftDerived
-      T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _
-      globalSections model ≫
+            (Scheme.DeRham.DerivedPushforward.derivedComplex (pullback.fst a b ≫ a))) := by
+  letI := pullbackMonoidal
+  exact @Modules.Kunneth.globalCupProduct S X Y a b
+      (inferInstanceAs ((RingedSite.Hom.modulePushforward
+        (Modules.Kunneth.leftCoefficientHom a b)).IsRightAdjoint))
+      (inferInstanceAs ((RingedSite.Hom.modulePushforward
+        (Modules.Kunneth.rightCoefficientHom a b)).IsRightAdjoint))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.coefficientPushforwardHom a))
+        (RingedSite.Hom.ModuleQis (Modules.Kunneth.coefficientSite a))))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.coefficientPushforwardHom b))
+        (RingedSite.Hom.ModuleQis (Modules.Kunneth.coefficientSite b))))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.fiberCoefficientHom a b))
+        (RingedSite.Hom.ModuleQis
+          (Modules.Kunneth.coefficientSite (pullback.fst a b ≫ a))))) T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _
+      globalSections (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 S)) model
+      ( @Scheme.RelativeCupProduct.map S X Y a b
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      _
+      pullbackMonoidal
+      _ _ _ _ _
+      T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _) ≫
     globalSections.map
       ((RingedSite.Hom.modulePushforwardDerived
         (Modules.Kunneth.fiberCoefficientHom a b)).map (derivedComparison a b T hT))
 
-/-- The global comparison is the canonical global cup product followed by derived global
+/-- The actual de Rham Künneth arrow, using the fixed coefficient RΓ tensor
+model. No realization or tensor comparison is supplied by the caller. -/
+noncomputable def canonicalGlobalComparison :=
+  globalComparison a b T hT (Modules.Kunneth.coefficientDerivedGlobalSections S)
+    (Modules.Kunneth.standardCoefficientGlobalTensorModel S)
+
+/-- The global comparison is the generic global cup product followed by derived global
 sections of the localized de Rham comparison. -/
 theorem globalComparison_eq
     (globalSections : Modules.Kunneth.CoefficientGlobalSections S)
     (model : Modules.Kunneth.CoefficientGlobalTensorModel S globalSections
       (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 S))) :
     globalComparison a b T hT globalSections model =
-      @Modules.Kunneth.canonicalGlobalCupProduct S X Y a b
-          _ _ _ _ _ _ _ _ _ _ _ _
-          _ _ _ _ _ _ _ _ _ _ _ _
-          _ _ pullbackMonoidal baseTensorDescends fiberTensorDescends
-          baseBifunctorHas fiberBifunctorHas pullbackTensorTargetIsLeftDerived
-          T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _
-          globalSections model ≫
+      @Modules.Kunneth.globalCupProduct S X Y a b
+      (inferInstanceAs ((RingedSite.Hom.modulePushforward
+        (Modules.Kunneth.leftCoefficientHom a b)).IsRightAdjoint))
+      (inferInstanceAs ((RingedSite.Hom.modulePushforward
+        (Modules.Kunneth.rightCoefficientHom a b)).IsRightAdjoint))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.coefficientPushforwardHom a))
+        (RingedSite.Hom.ModuleQis (Modules.Kunneth.coefficientSite a))))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.coefficientPushforwardHom b))
+        (RingedSite.Hom.ModuleQis (Modules.Kunneth.coefficientSite b))))
+      (inferInstanceAs (Functor.HasRightDerivedFunctor
+        (RingedSite.Hom.modulePushforwardToDerived
+          (Modules.Kunneth.fiberCoefficientHom a b))
+        (RingedSite.Hom.ModuleQis
+          (Modules.Kunneth.coefficientSite (pullback.fst a b ≫ a)))))
+      T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _
+      globalSections (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 S)) model
+      (@Scheme.RelativeCupProduct.map S X Y a b
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          _
+          pullbackMonoidal
+          _ _ _ _ _
+          T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _) ≫
         globalSections.map
           ((RingedSite.Hom.modulePushforwardDerived
             (Modules.Kunneth.fiberCoefficientHom a b)).map
-              (derivedComparison a b T hT)) := sorry
+              (derivedComparison a b T hT)) := rfl
+
+/-- The fixed comparison specializes the explicit pullback/cup formula
+`globalComparison_eq` to the standard coefficient model. -/
+theorem canonicalGlobalComparison_eq :
+    canonicalGlobalComparison a b T hT =
+      globalComparison a b T hT (Modules.Kunneth.coefficientDerivedGlobalSections S)
+        (Modules.Kunneth.standardCoefficientGlobalTensorModel S) := rfl
+
+/- Full expansion of the fixed arrow.  The relative map is kept under the
+   global-sections functor so that the final localized de Rham comparison is
+   displayed in the same coefficient category as the target. -/
+theorem canonicalGlobalComparison_expanded :
+    letI := pullbackMonoidal
+    canonicalGlobalComparison a b T hT =
+      Modules.Kunneth.coefficientGlobalTensorComparison S
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom a)).obj
+            (Modules.Kunneth.coefficientObject a (extendedOperatorComplex a)))
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom b)).obj
+            (Modules.Kunneth.coefficientObject b (extendedOperatorComplex b))) ≫
+        (Modules.Kunneth.coefficientDerivedGlobalSections S).map
+          ((@Scheme.RelativeCupProduct.map S X Y a b
+            _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            pullbackMonoidal _ _ _ _ _
+            T hT _ _ (extendedOperatorComplex a) (extendedOperatorComplex b) _) ≫
+            (RingedSite.Hom.modulePushforwardDerived
+              (Modules.Kunneth.fiberCoefficientHom a b)).map
+              (derivedComparison a b T hT)) := by
+  rw [canonicalGlobalComparison_eq, globalComparison_eq]
+  rw [Modules.Kunneth.globalCupProduct_eq]
+  simp only [Modules.Kunneth.coefficientGlobalTensorComparison, Functor.map_comp]
+  exact Category.assoc _ _ _
+
+/- The fully expanded public formula.  In particular, the relative map is
+   replaced by its canonical left/right legs, relative cup product, and the
+   derived external-to-total comparison. -/
+theorem canonicalGlobalComparison_fully_expanded :
+    letI := pullbackMonoidal
+    let relativeMap :=
+      ((@CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.functor
+        (RingedSite.ModuleCat.{u} (Modules.Kunneth.coefficientSite (𝟙 S))) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory
+          (Modules.Kunneth.coefficientSite (𝟙 S))) _ _ _ _ _ _ _ _).map
+        (Prod.mkHom
+          (Scheme.RelativeCupProduct.leftLeg a b (extendedOperatorComplex a))
+          (Scheme.RelativeCupProduct.rightLeg a b (extendedOperatorComplex b))) ≫
+      @Scheme.RelativeCupProduct.cupProduct S X Y a b
+        _ _ _ _ _ _ pullbackMonoidal _ _ _ _
+        ((RingedSite.Hom.modulePullbackDerived
+          (Modules.Kunneth.leftCoefficientHom a b)).obj
+          (Modules.Kunneth.coefficientObject a (extendedOperatorComplex a)))
+        ((RingedSite.Hom.modulePullbackDerived
+          (Modules.Kunneth.rightCoefficientHom a b)).obj
+          (Modules.Kunneth.coefficientObject b (extendedOperatorComplex b))) ≫
+      (RingedSite.Hom.modulePushforwardDerived
+        (Modules.Kunneth.fiberCoefficientHom a b)).map
+        (Scheme.RelativeCupProduct.derivedExternalToTotal a b T hT
+          (extendedOperatorComplex a) (extendedOperatorComplex b)))
+    canonicalGlobalComparison a b T hT =
+      Modules.Kunneth.coefficientGlobalTensorComparison S
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom a)).obj
+            (Modules.Kunneth.coefficientObject a (extendedOperatorComplex a)))
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom b)).obj
+            (Modules.Kunneth.coefficientObject b (extendedOperatorComplex b))) ≫
+        (Modules.Kunneth.coefficientDerivedGlobalSections S).map
+          (relativeMap ≫
+          (RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.fiberCoefficientHom a b)).map
+            (derivedComparison a b T hT)) := by
+  dsimp
+  rw [canonicalGlobalComparison_eq, globalComparison_eq]
+  rw [Modules.Kunneth.globalCupProduct_eq]
+  rw [Scheme.RelativeCupProduct.map_eq]
+  simp only [Modules.Kunneth.coefficientGlobalTensorComparison, Functor.map_comp]
+  exact Category.assoc _ _ _
 
 end Global
 
@@ -370,6 +534,17 @@ noncomputable def affineComparison
   (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map
     (globalComparison a b T hT globalSections model)
 
+/-- The fixed de Rham Künneth arrow transported to `D(A)`. -/
+noncomputable def canonicalAffineComparison :=
+  affineComparison a b T hT (Modules.Kunneth.coefficientDerivedGlobalSections (Spec A))
+    (Modules.Kunneth.standardCoefficientGlobalTensorModel (Spec A))
+
+/-- Restriction of scalars of the same fixed global arrow. -/
+theorem canonicalAffineComparison_eq :
+    canonicalAffineComparison a b T hT =
+      (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map
+        (canonicalGlobalComparison a b T hT) := rfl
+
 /-- The affine comparison is restriction of scalars of the intrinsic global comparison. -/
 theorem affineComparison_eq
     (globalSections : Modules.Kunneth.CoefficientGlobalSections (Spec A))
@@ -377,7 +552,59 @@ theorem affineComparison_eq
       (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 (Spec A)))) :
     affineComparison a b T hT globalSections model =
       (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map
-        (globalComparison a b T hT globalSections model) := sorry
+        (globalComparison a b T hT globalSections model) := rfl
+
+/- The affine facade transports the expanded global composite through the
+   canonical restriction-of-scalars functor attached to `Γ(Spec A) ≅ A`. -/
+theorem canonicalAffineComparison_expanded :
+    canonicalAffineComparison a b T hT =
+      (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map
+        (canonicalGlobalComparison a b T hT) := by
+  rw [canonicalAffineComparison_eq, canonicalGlobalComparison_expanded]
+
+/- The affine formula is the same fully expanded composite after applying the
+   canonical restriction of scalars along `Γ(Spec A) ≅ A`. -/
+theorem canonicalAffineComparison_fully_expanded :
+    letI := pullbackMonoidal
+    let relativeMap :=
+      ((@CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.functor
+        (RingedSite.ModuleCat.{u} (Modules.Kunneth.coefficientSite (𝟙 (Spec A))) ) _ _
+        (RingedSite.Hom.moduleCat_hasDerivedCategory
+          (Modules.Kunneth.coefficientSite (𝟙 (Spec A)))) _ _ _ _ _ _ _ _).map
+        (Prod.mkHom
+          (Scheme.RelativeCupProduct.leftLeg a b (extendedOperatorComplex a))
+          (Scheme.RelativeCupProduct.rightLeg a b (extendedOperatorComplex b))) ≫
+      @Scheme.RelativeCupProduct.cupProduct (Spec A) X Y a b
+        _ _ _ _ _ _ pullbackMonoidal _ _ _ _
+        ((RingedSite.Hom.modulePullbackDerived
+          (Modules.Kunneth.leftCoefficientHom a b)).obj
+          (Modules.Kunneth.coefficientObject a (extendedOperatorComplex a)))
+        ((RingedSite.Hom.modulePullbackDerived
+          (Modules.Kunneth.rightCoefficientHom a b)).obj
+          (Modules.Kunneth.coefficientObject b (extendedOperatorComplex b))) ≫
+      (RingedSite.Hom.modulePushforwardDerived
+        (Modules.Kunneth.fiberCoefficientHom a b)).map
+        (Scheme.RelativeCupProduct.derivedExternalToTotal a b T hT
+          (extendedOperatorComplex a) (extendedOperatorComplex b)))
+    canonicalAffineComparison a b T hT =
+      (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map
+        (Modules.Kunneth.coefficientGlobalTensorComparison (Spec A)
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom a)).obj
+            (Modules.Kunneth.coefficientObject a (extendedOperatorComplex a)))
+          ((RingedSite.Hom.modulePushforwardDerived
+            (Modules.Kunneth.coefficientPushforwardHom b)).obj
+            (Modules.Kunneth.coefficientObject b (extendedOperatorComplex b))) ≫
+          (Modules.Kunneth.coefficientDerivedGlobalSections (Spec A)).map
+            (relativeMap ≫
+            (RingedSite.Hom.modulePushforwardDerived
+              (Modules.Kunneth.fiberCoefficientHom a b)).map
+              (derivedComparison a b T hT))) := by
+  rw [canonicalAffineComparison_eq]
+  exact congrArg
+    (fun f =>
+      (ModuleCat.derivedRestrictionOfScalars (Scheme.ΓSpecIso A).inv.hom).map f)
+    (canonicalGlobalComparison_fully_expanded a b T hT)
 
 open DerivedCategory.DerivedTensor RingedSite.Hom
 
@@ -522,5 +749,12 @@ theorem affineComparison_isIso
       (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 (Spec A)))) :
     IsIso (affineComparison a b T hT globalSections model) := sorry
 
-end AlgebraicGeometry.Scheme.DeRham.Kunneth
+/-- The fixed affine Künneth arrow is invertible under the hypotheses of 0FMB.
+No equivalence on the category of all coefficient modules is assumed. -/
+theorem affineComparison_isIso_for_derivedGlobalSections
+    [Smooth a] [Smooth b] [CompactSpace X] [CompactSpace Y]
+    [IsAffineHom (prod.lift (𝟙 X) (𝟙 X))]
+    [IsAffineHom (prod.lift (𝟙 Y) (𝟙 Y))] :
+    IsIso (canonicalAffineComparison a b T hT) := sorry
 
+end AlgebraicGeometry.Scheme.DeRham.Kunneth

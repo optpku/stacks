@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ResidualCompletedTarget
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 
 @[expose] public section
@@ -73,11 +68,42 @@ section GaloisDerived
 variable [HasDerivedCategory (ModuleCat.{u + 1}
     (completedGroupRing Λ Gal(AlgebraicClosure k/k)))]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The resolution comparison in the actual residual Galois category for an
-arbitrary base field. No finite-field identification is used. -/
+arbitrary base field. Its inverse is the reverse resolution lift, and the two
+resolution homotopies prove the inverse identities. No finite-field identification is used. -/
 def nativeGaloisDerivedIso : DerivedCategory.Q.obj (galoisCochain Λ X ηbar K) ≅
     DerivedCategory.Q.obj (ActualResidualCompletedTarget.galoisCochain Λ X ηbar K) :=
-  asIso (DerivedCategory.Q.map (toNative Λ X ηbar K))
+  { hom := DerivedCategory.Q.map (toNative Λ X ηbar K)
+    inv := DerivedCategory.Q.map (HomologicalComplex.extendMap
+      (completedComparison Λ X ηbar K).inv CompactRepresentation.curveDegreeEmbedding)
+    hom_inv_id := by
+      rw [← DerivedCategory.Q.map_comp]
+      change DerivedCategory.Q.map
+        (HomologicalComplex.extendMap _ _ ≫ HomologicalComplex.extendMap _ _) = _
+      rw [← HomologicalComplex.extendMap_comp]
+      exact (DerivedCategory.Q_map_eq_of_homotopy _
+        ((completedComparison Λ X ηbar K).homotopyHomInvId.extend
+          CompactRepresentation.curveDegreeEmbedding)).trans (by simp [galoisCochain])
+    inv_hom_id := by
+      rw [← DerivedCategory.Q.map_comp]
+      change DerivedCategory.Q.map
+        (HomologicalComplex.extendMap _ _ ≫ HomologicalComplex.extendMap _ _) = _
+      rw [← HomologicalComplex.extendMap_comp]
+      exact (DerivedCategory.Q_map_eq_of_homotopy _
+        ((completedComparison Λ X ηbar K).homotopyInvHomId.extend
+          CompactRepresentation.curveDegreeEmbedding)).trans (by simp [ActualResidualCompletedTarget.galoisCochain]) }
+
+/-- The forward derived comparison is the specified extended resolution lift. -/
+@[simp] theorem nativeGaloisDerivedIso_hom :
+    (nativeGaloisDerivedIso Λ X ηbar K).hom =
+      DerivedCategory.Q.map (toNative Λ X ηbar K) := rfl
+
+/-- The inverse is the reverse resolution lift, with the same completed coefficients. -/
+@[simp] theorem nativeGaloisDerivedIso_inv :
+    (nativeGaloisDerivedIso Λ X ηbar K).inv =
+      DerivedCategory.Q.map (HomologicalComplex.extendMap
+        (completedComparison Λ X ηbar K).inv CompactRepresentation.curveDegreeEmbedding) := rfl
 
 /-- Complete target-side composition over the original residual Galois group,
 retaining general k and the explicit inverse-Tate coefficient. -/
@@ -120,10 +146,51 @@ instance toNativeProfiniteInt_quasiIso : QuasiIso (toNativeProfiniteInt Λ X ηb
 variable [HasDerivedCategory (ModuleCat.{u + 1}
     (completedGroupRing Λ (ProfiniteGrp.hatZ.{u} : Type u)))]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Localize the specified transported resolution lift. -/
 def nativeDerivedIso : DerivedCategory.Q.obj (profiniteIntCochain Λ X ηbar K) ≅
     DerivedCategory.Q.obj (ActualResidualCompletedTarget.profiniteIntCochain Λ X ηbar K) :=
-  asIso (DerivedCategory.Q.map (toNativeProfiniteInt Λ X ηbar K))
+  { hom := DerivedCategory.Q.map (toNativeProfiniteInt Λ X ηbar K)
+    inv := DerivedCategory.Q.map
+      (((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map
+        (HomologicalComplex.extendMap (completedComparison Λ X ηbar K).inv
+          CompactRepresentation.curveDegreeEmbedding))
+    hom_inv_id := by
+      rw [← DerivedCategory.Q.map_comp]
+      change DerivedCategory.Q.map
+        (((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map _ ≫
+          ((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map _) = _
+      rw [← Functor.map_comp, toNative, ← HomologicalComplex.extendMap_comp]
+      exact (DerivedCategory.Q_map_eq_of_homotopy _
+        ((ActualFiniteFieldTransport.modules k Λ).mapHomotopy
+          ((completedComparison Λ X ηbar K).homotopyHomInvId.extend
+            CompactRepresentation.curveDegreeEmbedding))).trans (by simp [galoisCochain, profiniteIntCochain,
+              ActualFiniteFieldTransport.cochain])
+    inv_hom_id := by
+      rw [← DerivedCategory.Q.map_comp]
+      change DerivedCategory.Q.map
+        (((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map _ ≫
+          ((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map _) = _
+      rw [← Functor.map_comp, toNative, ← HomologicalComplex.extendMap_comp]
+      exact (DerivedCategory.Q_map_eq_of_homotopy _
+        ((ActualFiniteFieldTransport.modules k Λ).mapHomotopy
+          ((completedComparison Λ X ηbar K).homotopyInvHomId.extend
+            CompactRepresentation.curveDegreeEmbedding))).trans (by simp [ActualResidualCompletedTarget.galoisCochain,
+              ActualResidualCompletedTarget.profiniteIntCochain,
+              ActualFiniteFieldTransport.cochain]) }
+
+/-- Frobenius transport retains the forward resolution lift. -/
+@[simp] theorem nativeDerivedIso_hom :
+    (nativeDerivedIso Λ X ηbar K).hom =
+      DerivedCategory.Q.map (toNativeProfiniteInt Λ X ηbar K) := rfl
+
+/-- Frobenius transport also retains the specified reverse resolution lift. -/
+@[simp] theorem nativeDerivedIso_inv :
+    (nativeDerivedIso Λ X ηbar K).inv =
+      DerivedCategory.Q.map
+        (((ActualFiniteFieldTransport.modules k Λ).mapHomologicalComplex (ComplexShape.up ℤ)).map
+          (HomologicalComplex.extendMap (completedComparison Λ X ηbar K).inv
+            CompactRepresentation.curveDegreeEmbedding)) := rfl
 
 /-- Integrated with the existing finite inverse-Tate input and the actual
 completed tensor target. This is the target-side bridge only: it does not

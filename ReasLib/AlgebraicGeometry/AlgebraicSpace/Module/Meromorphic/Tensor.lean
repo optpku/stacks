@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Localization.Monoidal.Functor
@@ -44,6 +38,7 @@ namespace AlgebraicGeometry.AlgebraicSpace
 
 variable {S : Scheme.{u}} {X : AlgebraicSpace S}
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_right_wd (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (p : (liftModule L).val.obj U × (regularStructureSections X).obj U)
@@ -51,8 +46,21 @@ private theorem meromorphicSectionLocalizedTensor_right_wd (L N : X.Modules)
     (h : q ≈ q') :
     LocalizedModule.mk (RelativeProj.liftModuleTensorSection L N U p.1 q.1) (p.2 * q.2) =
       LocalizedModule.mk (RelativeProj.liftModuleTensorSection L N U p.1 q'.1)
-        (p.2 * q'.2) := sorry
+        (p.2 * q'.2) := by
+  obtain ⟨c, hc⟩ := h
+  apply LocalizedModule.mk_eq.mpr
+  refine ⟨c, ?_⟩
+  have h' := congrArg
+    (fun n ↦ (p.2 : (commStructureSheafLift X).obj.obj U) •
+      RelativeProj.liftModuleTensorApp L N U p.1 n) hc
+  simp only [Submonoid.smul_def, map_smul, RingHom.id_apply] at h'
+  have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+      RelativeProj.liftModuleTensorApp L N U m n =
+        RelativeProj.liftModuleTensorSection L N U m n := rfl
+  simpa only [map_smul, RingHom.id_apply, Submonoid.smul_def,
+    Submonoid.coe_mul, ← mul_smul, mul_comm, mul_left_comm, tensor_apply] using h'
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_left_wd (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (y : LocalizedModule ((regularStructureSections X).obj U) ((liftModule N).val.obj U))
@@ -65,7 +73,22 @@ private theorem meromorphicSectionLocalizedTensor_left_wd (L N : X.Modules)
       LocalizedModule.liftOn y
         (fun q ↦ LocalizedModule.mk
           (RelativeProj.liftModuleTensorSection L N U p'.1 q.1) (p'.2 * q.2))
-        (meromorphicSectionLocalizedTensor_right_wd L N U p') := sorry
+        (meromorphicSectionLocalizedTensor_right_wd L N U p') := by
+  induction y using LocalizedModule.induction_on with
+  | _ n b =>
+    simp only [LocalizedModule.liftOn_mk]
+    obtain ⟨c, hc⟩ := h
+    apply LocalizedModule.mk_eq.mpr
+    refine ⟨c, ?_⟩
+    have h' := congrArg
+      (fun m ↦ (b : (commStructureSheafLift X).obj.obj U) •
+        RelativeProj.liftModuleTensorApp L N U m n) hc
+    have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+        RelativeProj.liftModuleTensorApp L N U m n =
+          RelativeProj.liftModuleTensorSection L N U m n := rfl
+    simpa only [map_smul, LinearMap.smul_apply, RingHom.id_apply,
+      Submonoid.smul_def, Submonoid.coe_mul, ← mul_smul, mul_comm,
+      mul_left_comm, tensor_apply] using h'
 
 /-- The tensor of localized module sections sends `(m/a, n/b)` to `(m ⊗ n)/(ab)`. -/
 def meromorphicSectionLocalizedTensor (L N : X.Modules)
@@ -89,30 +112,95 @@ theorem meromorphicSectionLocalizedTensor_mk (L N : X.Modules)
       LocalizedModule.mk (RelativeProj.liftModuleTensorSection L N U m n) (a * b) := by
   simp only [meromorphicSectionLocalizedTensor, LocalizedModule.liftOn_mk]
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_add_right (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (x : (meromorphicSectionPresheaf X L).obj U) (y z : (meromorphicSectionPresheaf X N).obj U) :
     meromorphicSectionLocalizedTensor L N x (y + z) =
-      meromorphicSectionLocalizedTensor L N x y + meromorphicSectionLocalizedTensor L N x z := sorry
+      meromorphicSectionLocalizedTensor L N x y + meromorphicSectionLocalizedTensor L N x z := by
+  induction x using LocalizedModule.induction_on with
+  | _ m a =>
+    induction y using LocalizedModule.induction_on with
+    | _ n b =>
+      induction z using LocalizedModule.induction_on with
+      | _ p c =>
+        rw (config := { transparency := .all }) [LocalizedModule.mk_add_mk]
+        simp only [meromorphicSectionLocalizedTensor_mk, LocalizedModule.mk_add_mk]
+        have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+            RelativeProj.liftModuleTensorSection L N U m n =
+              RelativeProj.liftModuleTensorApp L N U m n := rfl
+        apply LocalizedModule.mk_eq.mpr
+        refine ⟨1, ?_⟩
+        simp only [tensor_apply, Submonoid.smul_def, Submonoid.coe_mul,
+          one_smul, map_add, map_smul,
+          smul_add, ← mul_smul, mul_comm, mul_left_comm]
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_smul_right (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (r : (regularStructureSections X).localizationPresheaf.obj U) (x : (meromorphicSectionPresheaf X L).obj U) (y : (meromorphicSectionPresheaf X N).obj U) :
     meromorphicSectionLocalizedTensor L N x (r • y) =
-      r • meromorphicSectionLocalizedTensor L N x y := sorry
+      r • meromorphicSectionLocalizedTensor L N x y := by
+  obtain ⟨⟨d, c⟩, rfl⟩ :=
+    IsLocalization.mk'_surjective ((regularStructureSections X).obj U) r
+  induction x using LocalizedModule.induction_on with
+  | _ m a =>
+    induction y using LocalizedModule.induction_on with
+    | _ n b =>
+      rw (config := { transparency := .all }) [LocalizedModule.mk'_smul_mk,
+        meromorphicSectionLocalizedTensor_mk, meromorphicSectionLocalizedTensor_mk,
+        LocalizedModule.mk'_smul_mk]
+      have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+          RelativeProj.liftModuleTensorSection L N U m n =
+            RelativeProj.liftModuleTensorApp L N U m n := rfl
+      simp only [tensor_apply, map_smul, LinearMap.smul_apply, RingHom.id_apply,
+        mul_assoc, mul_left_comm a c]
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_add_left (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (x y : (meromorphicSectionPresheaf X L).obj U) (z : (meromorphicSectionPresheaf X N).obj U) :
     meromorphicSectionLocalizedTensor L N (x + y) z =
-      meromorphicSectionLocalizedTensor L N x z + meromorphicSectionLocalizedTensor L N y z := sorry
+      meromorphicSectionLocalizedTensor L N x z + meromorphicSectionLocalizedTensor L N y z := by
+  induction x using LocalizedModule.induction_on with
+  | _ m a =>
+    induction y using LocalizedModule.induction_on with
+    | _ n b =>
+      induction z using LocalizedModule.induction_on with
+      | _ p c =>
+        rw (config := { transparency := .all }) [LocalizedModule.mk_add_mk]
+        simp only [meromorphicSectionLocalizedTensor_mk, LocalizedModule.mk_add_mk]
+        have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+            RelativeProj.liftModuleTensorSection L N U m n =
+              RelativeProj.liftModuleTensorApp L N U m n := rfl
+        apply LocalizedModule.mk_eq.mpr
+        refine ⟨1, ?_⟩
+        simp only [tensor_apply, Submonoid.smul_def, Submonoid.coe_mul,
+          one_smul, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+          smul_add, ← mul_smul, mul_comm, mul_left_comm]
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionLocalizedTensor_smul_left (L N : X.Modules)
     (U : (smallEtaleSite X)ᵒᵖ)
     (r : (regularStructureSections X).localizationPresheaf.obj U) (x : (meromorphicSectionPresheaf X L).obj U) (y : (meromorphicSectionPresheaf X N).obj U) :
     meromorphicSectionLocalizedTensor L N (r • x) y =
-      r • meromorphicSectionLocalizedTensor L N x y := sorry
+      r • meromorphicSectionLocalizedTensor L N x y := by
+  obtain ⟨⟨d, c⟩, rfl⟩ :=
+    IsLocalization.mk'_surjective ((regularStructureSections X).obj U) r
+  induction x using LocalizedModule.induction_on with
+  | _ m a =>
+    induction y using LocalizedModule.induction_on with
+    | _ n b =>
+      rw (config := { transparency := .all }) [LocalizedModule.mk'_smul_mk,
+        meromorphicSectionLocalizedTensor_mk, meromorphicSectionLocalizedTensor_mk,
+        LocalizedModule.mk'_smul_mk]
+      have tensor_apply (m : (liftModule L).val.obj U) (n : (liftModule N).val.obj U) :
+          RelativeProj.liftModuleTensorSection L N U m n =
+            RelativeProj.liftModuleTensorApp L N U m n := rfl
+      simp only [tensor_apply, map_smul, LinearMap.smul_apply, RingHom.id_apply,
+        mul_assoc, mul_left_comm a c]
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicSectionPresheafTensorBilinear_naturality (L N : X.Modules)
     {U V : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V)
     (x : (meromorphicSectionPresheaf X L).obj U)
@@ -121,7 +209,30 @@ private theorem meromorphicSectionPresheafTensorBilinear_naturality (L N : X.Mod
         (meromorphicSectionLocalizedTensor L N x y) =
       meromorphicSectionLocalizedTensor L N
         ((meromorphicSectionPresheaf X L).map i x)
-        ((meromorphicSectionPresheaf X N).map i y) := sorry
+        ((meromorphicSectionPresheaf X N).map i y) := by
+  induction x using LocalizedModule.induction_on with
+  | _ m a =>
+    induction y using LocalizedModule.induction_on with
+    | _ n b =>
+      change meromorphicSectionRestrict X (L ⊗ N) i
+          (meromorphicSectionLocalizedTensor L N (LocalizedModule.mk m a)
+            (LocalizedModule.mk n b)) =
+        meromorphicSectionLocalizedTensor L N
+          (meromorphicSectionRestrict X L i (LocalizedModule.mk m a))
+          (meromorphicSectionRestrict X N i (LocalizedModule.mk n b))
+      rw [meromorphicSectionLocalizedTensor_mk, meromorphicSectionRestrict_mk,
+        meromorphicSectionRestrict_mk, meromorphicSectionRestrict_mk]
+      unfold meromorphicSectionRestrictRep
+      rw [meromorphicSectionLocalizedTensor_mk]
+      have h := (RelativeProj.liftModuleTensorBilinear L N).naturality i m n
+      change (liftModule (L ⊗ N)).val.map i
+          (RelativeProj.liftModuleTensorSection L N U m n) =
+        RelativeProj.liftModuleTensorSection L N V
+          ((liftModule L).val.map i m) ((liftModule N).val.map i n) at h
+      rw [h]
+      apply congrArg (LocalizedModule.mk _)
+      apply Subtype.ext
+      exact ((commStructureSheafLift X).obj.map i).hom.map_mul a b
 
 /-- Compatible bilinear map of meromorphic-section presheaves. -/
 def meromorphicSectionPresheafTensorBilinear (L N : X.Modules) :
@@ -245,8 +356,10 @@ private theorem meromorphicUnitPresheafHomApp_map_add
     (x y : (𝟙_ (PresheafOfModules
       (ringPresheaf (regularStructureSections X).localizationPresheaf))).obj U) :
     (meromorphicToSheafifyRingHom U).hom (x + y) =
-      (meromorphicToSheafifyRingHom U).hom x + (meromorphicToSheafifyRingHom U).hom y := sorry
+      (meromorphicToSheafifyRingHom U).hom x + (meromorphicToSheafifyRingHom U).hom y := by
+  exact map_add _ x y
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicUnitPresheafHomApp_map_smul
     (U : (smallEtaleSite X)ᵒᵖ)
     (r : (ringPresheaf (regularStructureSections X).localizationPresheaf).obj U)
@@ -254,7 +367,11 @@ private theorem meromorphicUnitPresheafHomApp_map_smul
       (ringPresheaf (regularStructureSections X).localizationPresheaf))).obj U) :
     (meromorphicToSheafifyRingHom U).hom (r • x) =
       r • (show meromorphicRestrictedUnitPresheaf.obj U from
-        (meromorphicToSheafifyRingHom U).hom x) := sorry
+        (meromorphicToSheafifyRingHom U).hom x) := by
+  change (meromorphicToSheafifyRingHom U).hom
+      (r * (show (ringPresheaf (regularStructureSections X).localizationPresheaf).obj U from x)) =
+    (meromorphicToSheafifyRingHom U).hom r * (meromorphicToSheafifyRingHom U).hom x
+  exact map_mul _ r x
 
 /-- Objectwise map sending a localized regular function to the corresponding
 section of `𝒦_X`. -/
@@ -267,6 +384,7 @@ def meromorphicUnitPresheafHomApp (U : (smallEtaleSite X)ᵒᵖ) :
       map_add' := by exact meromorphicUnitPresheafHomApp_map_add U
       map_smul' := by exact meromorphicUnitPresheafHomApp_map_smul U }
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem meromorphicUnitPresheafHom_naturality
     {U V : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V) :
     (𝟙_ (PresheafOfModules
@@ -274,7 +392,13 @@ private theorem meromorphicUnitPresheafHom_naturality
       (ModuleCat.restrictScalars
         ((ringPresheaf (regularStructureSections X).localizationPresheaf).map i).hom).map
           (meromorphicUnitPresheafHomApp V) =
-      meromorphicUnitPresheafHomApp U ≫ meromorphicRestrictedUnitPresheaf.map i := sorry
+      meromorphicUnitPresheafHomApp U ≫ meromorphicRestrictedUnitPresheaf.map i := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  exact congrArg (fun f ↦ f x)
+    ((CategoryTheory.toSheafify (smallEtaleTopology X)
+      (regularStructureSections X).localizationPresheaf).naturality i)
 
 /-- The localization unit of `𝒮⁻¹ 𝒪` maps to the structure `𝒦_X`-module by the
 ring-sheafification unit. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Over
@@ -13,9 +7,8 @@ public import Mathlib.RingTheory.Nilpotent.Lemmas
 # Transporting ideals across ring equivalences
 
 This file records the small compatibility lemmas needed when a ring equivalence intertwines two
-maps from a common base ring. Mathlib's `Ideal.map_isMaximal_of_equiv` remains the canonical
-maximal-ideal transport; `Ideal.IsMaximal.map_ringEquiv` exposes it after coercing the equivalence
-to a `RingHom`.
+maps from a common base ring. Use Mathlib's `Ideal.map_isMaximal_of_equiv` for maximal-ideal
+transport, including when the equivalence is coerced to a `RingHom`.
 -/
 
 @[expose] public section
@@ -26,11 +19,6 @@ namespace Ideal
 
 variable {R : Type u} {S : Type v} {T : Type w}
 variable [CommRing R] [CommRing S] [CommRing T]
-
-/-- Mapping along a ring equivalence preserves maximality when the map is written explicitly as a
-`RingHom`. -/
-theorem IsMaximal.map_ringEquiv (e : S ≃+* T) {q : Ideal S} [q.IsMaximal] :
-    (q.map e.toRingHom).IsMaximal := sorry
 
 /-- Contracting an ideal after mapping it across a compatible ring equivalence agrees with
 contracting the original ideal. -/

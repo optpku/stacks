@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.Envelope.Smooth
@@ -57,7 +51,24 @@ include hDP in
 theorem formsMap_relations :
     -- Local instance justification (noncanonical choice): the relation submodule is relative to the specified source base map.
     letI := fD.toAlgebra
-    dividedPowerRelations fD γD ≤ LinearMap.ker (formsKaehlerMap fD fD' γD' φ hA) := sorry
+    dividedPowerRelations fD γD ≤ LinearMap.ker (formsKaehlerMap fD fD' γD' φ hA) := by
+  letI := fD.toAlgebra
+  letI := fD'.toAlgebra
+  letI := φ.toAlgebra
+  letI : IsScalarTower A D D' := IsScalarTower.of_algebraMap_eq' hA.symm
+  apply Submodule.span_le.mpr
+  rintro ω ⟨n, x, hx, hn, rfl⟩
+  change (dividedPowerRelations fD' γD').mkQ
+    (KaehlerDifferential.map A A D D'
+      (KaehlerDifferential.D A D (γD.dpow n x) -
+        γD.dpow (n - 1) x • KaehlerDifferential.D A D x)) = 0
+  rw [map_sub, map_smul, KaehlerDifferential.map_D, KaehlerDifferential.map_D]
+  change (dividedPowerRelations fD' γD').mkQ
+    (KaehlerDifferential.D A D' (φ (γD.dpow n x)) -
+      φ (γD.dpow (n - 1) x) • KaehlerDifferential.D A D' (φ x)) = 0
+  rw [← hDP.dpow_comp x hx, ← hDP.dpow_comp x hx]
+  exact (Submodule.Quotient.mk_eq_zero _).mpr
+    (Submodule.subset_span ⟨n, φ x, hDP.ideal_comp (Ideal.mem_map_of_mem φ hx), hn, rfl⟩)
 
 /-- The differential homomorphism induced by a compatible divided-power ring homomorphism. -/
 def formsMap : dividedPowerDifferential fD γD →ₗ[D]
@@ -75,14 +86,33 @@ def completedFormsMap (p : ℕ) :
 theorem completedFormsMap_smul (p : ℕ) (r : D)
     (ω : AdicCompletion (Ideal.span {(p : D)}) (dividedPowerDifferential fD γD)) :
     completedFormsMap fD fD' γD γD' φ hA hDP p (r • ω) =
-      φ r • completedFormsMap fD fD' γD γD' φ hA hDP p ω := sorry
+      φ r • completedFormsMap fD fD' γD γD' φ hA hDP p ω := by
+  apply AdicCompletion.ext
+  intro n
+  dsimp only [completedFormsMap, AdicCompletion.completeAddMap,
+    AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  simp only [AdicCompletion.val_smul_apply]
+  induction ω.val n using Quotient.inductionOn' with
+  | h x =>
+    change Submodule.Quotient.mk ((formsMap fD fD' γD γD' φ hA hDP) (r • x)) =
+      Submodule.Quotient.mk (φ r • (formsMap fD fD' γD γD' φ hA hDP) x)
+    exact congrArg Submodule.Quotient.mk ((formsMap fD fD' γD γD' φ hA hDP).map_smul r x)
 
 /-- The completed differential homomorphism intertwines the universal derivatives of coefficients. -/
 theorem completedFormsMap_derivation (p : ℕ) (r : D) :
     completedFormsMap fD fD' γD γD' φ hA hDP p
         (AdicCompletion.of (Ideal.span {(p : D)}) _ (dividedPowerDifferentialDerivation fD γD r)) =
-      AdicCompletion.of (Ideal.span {(p : D')}) _ (dividedPowerDifferentialDerivation fD' γD' (φ r)) := sorry
+      AdicCompletion.of (Ideal.span {(p : D')}) _ (dividedPowerDifferentialDerivation fD' γD' (φ r)) := by
+  letI := fD.toAlgebra
+  letI := fD'.toAlgebra
+  letI := φ.toAlgebra
+  letI : IsScalarTower A D D' := IsScalarTower.of_algebraMap_eq' hA.symm
+  change AdicCompletion.of _ _ ((dividedPowerRelations fD' γD').mkQ
+      (KaehlerDifferential.map A A D D' (KaehlerDifferential.D A D r))) = _
+  rw [KaehlerDifferential.map_D]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Completed differential homomorphisms compose with the underlying divided-power homomorphisms. -/
 theorem completedFormsMap_comp
     {D'' : Type u} [CommRing D''] (fD'' : A →+* D'')
@@ -91,7 +121,63 @@ theorem completedFormsMap_comp
     (hcomp : (ψ.comp φ).comp fD = fD'') (hDPcomp : γD.IsDPMorphism γD'' (ψ.comp φ)) (p : ℕ) :
     (completedFormsMap fD' fD'' γD' γD'' ψ hA' hDP' p).comp
         (completedFormsMap fD fD' γD γD' φ hA hDP p) =
-      completedFormsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp p := sorry
+      completedFormsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp p := by
+  letI := fD.toAlgebra
+  letI := fD'.toAlgebra
+  letI := fD''.toAlgebra
+  letI := φ.toAlgebra
+  letI := ψ.toAlgebra
+  letI := (ψ.comp φ).toAlgebra
+  letI : IsScalarTower A D D' := IsScalarTower.of_algebraMap_eq' hA.symm
+  letI : IsScalarTower A D' D'' := IsScalarTower.of_algebraMap_eq' hA'.symm
+  letI : IsScalarTower A D D'' := IsScalarTower.of_algebraMap_eq' hcomp.symm
+  have hforms : ∀ x : dividedPowerDifferential fD γD,
+      formsMap fD' fD'' γD' γD'' ψ hA' hDP'
+        (formsMap fD fD' γD γD' φ hA hDP x) =
+      formsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp x := by
+    intro x
+    induction x using Quotient.inductionOn' with
+    | h x =>
+      change formsMap fD' fD'' γD' γD'' ψ hA' hDP'
+          (formsMap fD fD' γD γD' φ hA hDP ((dividedPowerRelations fD γD).mkQ x)) =
+        formsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp
+          ((dividedPowerRelations fD γD).mkQ x)
+      have hx : x ∈ Submodule.span D (Set.range (KaehlerDifferential.D A D)) := by
+        erw [KaehlerDifferential.span_range_derivation]
+        trivial
+      induction hx using Submodule.span_induction with
+      | mem x hx =>
+        obtain ⟨r, rfl⟩ := hx
+        change (dividedPowerRelations fD'' γD'').mkQ
+          (KaehlerDifferential.map A A D' D''
+            (KaehlerDifferential.map A A D D' (KaehlerDifferential.D A D r))) =
+          (dividedPowerRelations fD'' γD'').mkQ
+            (KaehlerDifferential.map A A D D'' (KaehlerDifferential.D A D r))
+        simp only [KaehlerDifferential.map_D]
+        rfl
+      | zero =>
+        repeat' erw [map_zero]
+      | add x y hx hy hxy hyy =>
+        repeat' erw [map_add]
+        exact congrArg₂ (· + ·) hxy hyy
+      | smul r x hx ih =>
+        erw [(dividedPowerRelations fD γD).mkQ.map_smul,
+          (formsMap fD fD' γD γD' φ hA hDP).map_smul,
+          (formsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp).map_smul]
+        change formsMap fD' fD'' γD' γD'' ψ hA' hDP'
+            (φ r • formsMap fD fD' γD γD' φ hA hDP ((dividedPowerRelations fD γD).mkQ x)) =
+          ψ (φ r) • formsMap fD fD'' γD γD'' (ψ.comp φ) hcomp hDPcomp
+            ((dividedPowerRelations fD γD).mkQ x)
+        erw [(formsMap fD' fD'' γD' γD'' ψ hA' hDP').map_smul]
+        exact congrArg (fun z : dividedPowerDifferential fD'' γD'' => ψ (φ r) • z) ih
+  apply AddMonoidHom.ext
+  intro ω
+  apply AdicCompletion.ext
+  intro n
+  dsimp only [AddMonoidHom.comp_apply, completedFormsMap, AdicCompletion.completeAddMap,
+    AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  induction ω.val n using Quotient.inductionOn' with
+  | h x => exact congrArg Submodule.Quotient.mk (hforms x)
 
 /-- The completed differential homomorphism bundled after restriction of scalars. -/
 def completedFormsMapLinear (p : ℕ) :
@@ -133,7 +219,24 @@ theorem completedScalarExtensionMap_laws (p : ℕ) :
     (∀ M : ModuleCat.{u} R, completedScalarExtensionMap f p (𝟙 M) = 𝟙 _) ∧
       (∀ {M N P : ModuleCat.{u} R} (g : M ⟶ N) (h : N ⟶ P),
         completedScalarExtensionMap f p (g ≫ h) =
-          completedScalarExtensionMap f p g ≫ completedScalarExtensionMap f p h) := sorry
+          completedScalarExtensionMap f p g ≫ completedScalarExtensionMap f p h) := by
+  constructor
+  · intro M
+    ext x
+    change AdicCompletion.map (Ideal.span {(p : S)})
+      (((ModuleCat.extendScalars f).map (𝟙 M)).hom) x = x
+    erw [(ModuleCat.extendScalars f).map_id]
+    change AdicCompletion.map (Ideal.span {(p : S)}) (LinearMap.id (R := S)) x = x
+    erw [AdicCompletion.map_id]
+    rfl
+  · intro M N P g h
+    ext x
+    change AdicCompletion.map (Ideal.span {(p : S)})
+        (((ModuleCat.extendScalars f).map (g ≫ h)).hom) x =
+      AdicCompletion.map (Ideal.span {(p : S)}) (((ModuleCat.extendScalars f).map h).hom)
+        (AdicCompletion.map (Ideal.span {(p : S)}) (((ModuleCat.extendScalars f).map g).hom) x)
+    erw [(ModuleCat.extendScalars f).map_comp, AdicCompletion.map_comp_apply]
+    rfl
 
 end ScalarExtension
 
@@ -159,6 +262,59 @@ private def imageFormsEquiv :=
     (DividedPowers.PrincipalCompletion.stableOffset p hB)
     (DividedPowers.PrincipalCompletion.stableOffset_pow_le δ p hB) δhat hδhat
 
+/-- The comparison for an image-ideal extension preserves continuous differentiation. -/
+private theorem imageFormsEquiv_derivation (r : completedRingB B p) :
+    imageFormsEquiv fB δ p hB δhat hδhat
+        (AdicCompletion.completeAddMap B B p
+          (dividedPowerDifferentialDerivation fB δ).toAddMonoidHom r) =
+      AdicCompletion.of (Ideal.span {(p : completedRingB B p)}) _
+        (dividedPowerDifferentialDerivation
+          ((algebraMap B (completedRingB B p)).comp fB) δhat r) := by
+  let N := DividedPowers.PrincipalCompletion.stableOffset p hB
+  let hN := DividedPowers.PrincipalCompletion.stableOffset_pow_le δ p hB
+  let R := completedRingB B p
+  let K := RingHom.ker (AdicCompletion.toQuotient (Ideal.span {(p : B)}) JB N hN)
+  let d := AdicCompletion.completeAddMap B B p
+    (dividedPowerDifferentialDerivation fB δ).toAddMonoidHom r
+  let family (L : Ideal R) (η : DividedPowers L) :=
+    DividedPowerDifferential.originalCompletion fB δ p ≃ₗ[R]
+      AdicCompletion (Ideal.span {(p : R)})
+        (dividedPowerDifferential ((algebraMap B R).comp fB) η)
+  let transport (L L' : Ideal R) (h : L = L') (η : DividedPowers L)
+      (η' : DividedPowers L') (he : h ▸ η = η') : family L' η' → family L η :=
+    match h, he with
+    | rfl, rfl => id
+  have ht (L L' : Ideal R) (h : L = L') (η : DividedPowers L)
+      (η' : DividedPowers L') (he : h ▸ η = η') (e : family L' η')
+      (hd : e d = AdicCompletion.of (Ideal.span {(p : R)}) _
+        (dividedPowerDifferentialDerivation ((algebraMap B R).comp fB) η' r)) :
+      transport L L' h η η' he e d = AdicCompletion.of (Ideal.span {(p : R)}) _
+        (dividedPowerDifferentialDerivation ((algebraMap B R).comp fB) η r) := by
+    cases h
+    cases he
+    exact hd
+  have hext (η : DividedPowers K)
+      (hη : δ.IsDPMorphism η (algebraMap B R)) :
+      DividedPowerDifferential.completedFormsEquivOfExtension fB δ p hB N hN η hη d =
+        AdicCompletion.of (Ideal.span {(p : R)}) _
+          (dividedPowerDifferentialDerivation ((algebraMap B R).comp fB) η r) := by
+    exact ht _ _ (DividedPowerDifferential.completionIdeal_eq δ p hB N hN) η _
+      (DividedPowerDifferential.completionDividedPowers_eq δ p hB N hN η hη)
+      (DividedPowerDifferential.completedFormsEquiv fB δ p hB)
+      (DividedPowerDifferential.completedFormsComparison_derivation fB δ p hB r)
+  have himage (L : Ideal R) (h : K = L) (η : DividedPowers L)
+      (hη : δ.IsDPMorphism η (algebraMap B R)) :
+      (Eq.rec (motive := fun L _ ↦ ∀ (η : DividedPowers L),
+          δ.IsDPMorphism η (algebraMap B R) → family L η)
+        (fun η hη ↦ DividedPowerDifferential.completedFormsEquivOfExtension
+          fB δ p hB N hN η hη) h η hη) d =
+        AdicCompletion.of (Ideal.span {(p : R)}) _
+          (dividedPowerDifferentialDerivation ((algebraMap B R).comp fB) η r) := by
+    cases h
+    exact hext η hη
+  exact himage _ (AdicCompletion.map_eq_ker_toQuotient (Ideal.span {(p : B)}) JB
+    (Submodule.fg_span_singleton (p : B)) N hN).symm δhat hδhat
+
 /-- Differential functoriality expressed on the completed forms of the original rings. -/
 private def originalFormsMap :
     DividedPowerDifferential.originalCompletion fB δ p →ₛₗ[φ]
@@ -173,6 +329,23 @@ private def originalFormsMap :
     { __ := completedFormsMap _ _ δhat εhat φ hA hDP p
       map_smul' := completedFormsMap_smul _ _ δhat εhat φ hA hDP p }
   target.symm.toLinearMap.comp (map.comp source.toLinearMap)
+
+/-- Differential base change preserves the derivative of a completed coefficient. -/
+private theorem originalFormsMap_derivation (r : completedRingB B p) :
+    originalFormsMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP
+        (AdicCompletion.completeAddMap B B p
+          (dividedPowerDifferentialDerivation fB δ).toAddMonoidHom r) =
+      AdicCompletion.completeAddMap C C p
+        (dividedPowerDifferentialDerivation fC ε).toAddMonoidHom (φ r) := by
+  apply (imageFormsEquiv fC ε p hC εhat hεhat).injective
+  change (imageFormsEquiv fC ε p hC εhat hεhat)
+      ((imageFormsEquiv fC ε p hC εhat hεhat).symm _) = _
+  rw [LinearEquiv.apply_symm_apply]
+  change completedFormsMap _ _ δhat εhat φ hA hDP p
+      (imageFormsEquiv fB δ p hB δhat hδhat
+        (AdicCompletion.completeAddMap B B p
+          (dividedPowerDifferentialDerivation fB δ).toAddMonoidHom r)) = _
+  rw [imageFormsEquiv_derivation, completedFormsMap_derivation, imageFormsEquiv_derivation]
 
 /-- Inclusion of coefficients in the tensor-product extension as a semilinear homomorphism. -/
 private def coefficientInclude (M : ModuleCat.{u} (completedRingB B p)) :
@@ -195,6 +368,47 @@ private def connectionTensorMap (M : ModuleCat.{u} (completedRingB B p)) :
   AdicCompletion.completeAddMap (completedRingB B p) (completedRingB C p) p
     (TensorProduct.map (completedCoefficientInclude p φ M)
       (originalFormsMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP)).toAddMonoidHom
+
+/-- The induced tensor homomorphism is semilinear on completed tensors. -/
+private theorem connectionTensorMap_smul
+    (M : ModuleCat.{u} (completedRingB B p)) (r : completedRingB B p)
+    (x : completedTensorB (completedRingB B p) p M
+      (DividedPowerDifferential.originalCompletion fB δ p)) :
+    connectionTensorMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M (r • x) =
+      φ r • connectionTensorMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M x := by
+  apply AdicCompletion.ext
+  intro n
+  dsimp only [connectionTensorMap, AdicCompletion.completeAddMap,
+    AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  simp only [AdicCompletion.val_smul_apply]
+  induction x.val n using Quotient.inductionOn' with
+  | h x =>
+    exact congrArg Submodule.Quotient.mk
+      ((TensorProduct.map (completedCoefficientInclude p φ M)
+        (originalFormsMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP)).map_smulₛₗ r x)
+
+/-- The continuous derivative retains its product rule. -/
+private theorem scalarExtension_derivation_mul (s t : completedRingB C p) :
+    AdicCompletion.completeAddMap C C p
+        (dividedPowerDifferentialDerivation fC ε).toAddMonoidHom (s * t) =
+      s • AdicCompletion.completeAddMap C C p
+          (dividedPowerDifferentialDerivation fC ε).toAddMonoidHom t +
+        t • AdicCompletion.completeAddMap C C p
+          (dividedPowerDifferentialDerivation fC ε).toAddMonoidHom s := by
+  letI := fC.toAlgebra
+  apply AdicCompletion.ext
+  intro n
+  simp only [AdicCompletion.completeAddMap, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    AdicCompletion.smul_eval, AdicCompletion.val_add_apply, AdicCompletion.val_mul]
+  induction s.val n, t.val n using Quotient.inductionOn₂' with
+  | h s t =>
+    change (Submodule.Quotient.mk (dividedPowerDifferentialDerivation fC ε (s * t)) :
+      dividedPowerDifferential fC ε ⧸
+        (AdicCompletion.principalIdeal C p ^ n • (⊤ : Submodule C _))) =
+      Submodule.Quotient.mk (s • dividedPowerDifferentialDerivation fC ε t) +
+        Submodule.Quotient.mk (t • dividedPowerDifferentialDerivation fC ε s)
+    rw [Derivation.leibniz]
+    rfl
 
 variable (M : ModuleCat.{u} (completedRingB B p))
 
@@ -220,6 +434,7 @@ variable (conn :
   letI := fB.toAlgebra
   Adic A B δ p M)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Tensor Leibniz values are additive and balanced, hence descend at every finite adic stage. -/
 theorem baseChangeStage_laws :
     let value := scalarExtensionValue fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M conn
@@ -227,7 +442,40 @@ theorem baseChangeStage_laws :
     (∀ s t m, value (s + t) m = value s m + value t m) ∧
     (∀ s, value s 0 = 0) ∧
     (∀ s m n, value s (m + n) = value s m + value s n) ∧
-    (∀ (r : completedRingB B p) s m, value (φ r * s) m = value s (r • m)) := sorry
+    (∀ (r : completedRingB B p) s m, value (φ r * s) m = value s (r • m)) := by
+  letI := fB.toAlgebra
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro m
+    simp [scalarExtensionValue]
+  · intro s t m
+    simp only [scalarExtensionValue, add_smul, map_add, TensorProduct.tmul_add]
+    abel
+  · intro s
+    dsimp only [scalarExtensionValue]
+    erw [conn.toAddMonoidHom.map_zero, map_zero, map_zero,
+      TensorProduct.zero_tmul, map_zero, smul_zero, zero_add]
+  · intro s m n
+    dsimp only [scalarExtensionValue]
+    erw [conn.toAddMonoidHom.map_add, map_add]
+    simp only [map_add, smul_add, TensorProduct.add_tmul]
+    abel
+  · intro r s m
+    dsimp only [scalarExtensionValue]
+    rw [conn.leibniz]
+    erw [map_add, connectionTensorMap_smul]
+    rw [scalarExtension_derivation_mul, TensorProduct.tmul_add, map_add]
+    rw [(completedCoefficientInclude p φ M).map_smulₛₗ]
+    change _ = s • (φ r • _ +
+      AdicCompletion.of _ _
+        (completedCoefficientInclude p φ M m ⊗ₜ[completedRingB C p]
+          originalFormsMap fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP
+            (AdicCompletion.completeAddMap B B p
+              (dividedPowerDifferentialDerivation fB δ).toAddMonoidHom r))) + _
+    rw [originalFormsMap_derivation, smul_add]
+    simp only [TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', map_smul,
+      smul_smul, mul_comm (φ r) s]
+    abel
 
 /-- The additive tensor-product connection obtained by descending its balanced Leibniz values. -/
 private def baseChangeTensor :
@@ -280,7 +528,15 @@ theorem baseChange_tmul (s : completedRingB C p) (m : M) :
     (baseChange fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M conn).toAddMonoidHom
         (AdicCompletion.of (Ideal.span {(p : completedRingB C p)}) _
           (s • coefficientInclude p φ M m)) =
-      scalarExtensionValue fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M conn s m := sorry
+      scalarExtensionValue fB fC δ ε p hB hC δhat εhat hδhat hεhat φ hA hDP M conn s m := by
+  change AdicCompletion.extendCompleteAddMap _ p _ (AdicCompletion.of _ _ _) = _
+  erw [AdicCompletion.extendCompleteAddMap_of]
+  letI := φ.toAlgebra
+  have hunit : coefficientInclude p φ M m = (1 : completedRingB C p) ⊗ₜ[completedRingB B p] m := by
+    exact ModuleCat.extendRestrictScalarsAdj_unit_app_apply φ M m
+  erw [hunit, ModuleCat.ExtendScalars.smul_tmul φ, mul_one]
+  unfold baseChangeTensor
+  exact TensorProduct.liftAddHom_tmul _ _ s m
 
 /-- Intrinsic curvature zero is preserved by completed scalar extension. -/
 theorem baseChange_isIntegrable
@@ -415,7 +671,43 @@ theorem completedScalarExtensionId_laws
         (AdicCompletion.of_bijective_iff.mpr hcomplete)).symm.toLinearMap.comp
           (idForward p M)
     Function.LeftInverse forward (idInverse p M) ∧
-      Function.RightInverse forward (idInverse p M) := sorry
+      Function.RightInverse forward (idInverse p M) := by
+  let I : Ideal R := Ideal.span {(p : R)}
+  let e := LinearEquiv.ofBijective (AdicCompletion.of I M)
+    (AdicCompletion.of_bijective_iff.mpr hcomplete)
+  change Function.LeftInverse (fun x => e.symm (idForward p M x)) (idInverse p M) ∧
+    Function.RightInverse (fun x => e.symm (idForward p M x)) (idInverse p M)
+  have hinv : ((AdicCompletion.map I ((ModuleCat.extendScalarsId R).inv.app M).hom).restrictScalars R).comp
+      (idForward p M) = LinearMap.id := by
+    apply LinearMap.ext
+    intro x
+    change AdicCompletion.map I ((ModuleCat.extendScalarsId R).inv.app M).hom
+      (AdicCompletion.map I ((ModuleCat.extendScalarsId R).hom.app M).hom x) = x
+    rw [AdicCompletion.map_comp_apply]
+    have h : ((ModuleCat.extendScalarsId R).inv.app M).hom.comp
+        ((ModuleCat.extendScalarsId R).hom.app M).hom = LinearMap.id := by
+      exact congrArg ModuleCat.Hom.hom ((ModuleCat.extendScalarsId R).hom_inv_id_app M)
+    rw [h, AdicCompletion.map_id]
+    rfl
+  constructor
+  · intro m
+    apply e.injective
+    change e (e.symm (idForward p M (idInverse p M m))) = e m
+    rw [e.apply_symm_apply]
+    change AdicCompletion.map I ((ModuleCat.extendScalarsId R).hom.app M).hom
+      (AdicCompletion.of I _ (((ModuleCat.extendScalarsId R).inv.app M).hom m)) =
+      AdicCompletion.of I M m
+    rw [AdicCompletion.map_of]
+    congr 1
+    exact ConcreteCategory.congr_hom ((ModuleCat.extendScalarsId R).inv_hom_id_app M) m
+  · intro x
+    have hx := LinearMap.congr_fun hinv x
+    change AdicCompletion.map I ((ModuleCat.extendScalarsId R).inv.app M).hom
+      (AdicCompletion.of I M (e.symm (idForward p M x))) = x
+    change AdicCompletion.map I ((ModuleCat.extendScalarsId R).inv.app M).hom
+      (e (e.symm (idForward p M x))) = x
+    rw [e.apply_symm_apply]
+    exact hx
 
 /-- Identity completed scalar extension of a complete module has its canonical explicit equivalence. -/
 def completedScalarExtensionId

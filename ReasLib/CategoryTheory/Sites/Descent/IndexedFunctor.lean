@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -42,6 +36,8 @@ variable {u : C ⥤ D}
 variable {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{vF, uF}}
 variable {G : LocallyDiscrete Dᵒᵖ ⥤ᵖ Cat.{vG, uG}}
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Transport by an indexed functor commutes with `pullHom` when both mapped composite
 equalities are supplied explicitly. -/
 theorem mapHom_pullHom_of_mapped_eq (H : IndexedFunctor u F G)
@@ -59,7 +55,32 @@ theorem mapHom_pullHom_of_mapped_eq (H : IndexedFunctor u F G)
         (pullHom φ g gf₁ gf₂ hgf₁ hgf₂) =
       pullHom
         (H.mapHom f₁ f₂ φ) (u.map g) (u.map gf₁) (u.map gf₂)
-          hugf₁ hugf₂ := sorry
+          hugf₁ hugf₂ := by
+  subst gf₁
+  subst gf₂
+  dsimp only [mapHom, pullHom]
+  have hF₁ : F.mapComp' f₁.op.toLoc g.op.toLoc (g ≫ f₁).op.toLoc rfl =
+      F.mapComp f₁.op.toLoc g.op.toLoc := F.mapComp'_eq_mapComp _ _
+  have hF₂ : F.mapComp' f₂.op.toLoc g.op.toLoc (g ≫ f₂).op.toLoc rfl =
+      F.mapComp f₂.op.toLoc g.op.toLoc := F.mapComp'_eq_mapComp _ _
+  rw [hF₁, hF₂]
+  apply (cancel_epi ((H.naturality (g ≫ f₁)).hom.app x)).1
+  apply (cancel_mono
+    ((G.mapCompOp' (u.map f₂) (u.map g) (u.map (g ≫ f₂))
+      (u.map_comp g f₂).symm).hom.toNatTrans.app ((H.app U₂).obj y))).1
+  have hc₁ := H.naturality_comp f₁ g x
+  have hc₂ := H.naturality_comp f₂ g y
+  have hn := (H.naturality g).hom.naturality φ
+  dsimp only [Functor.comp_map] at hn
+  have hi : (H.app W).map ((F.mapCompOp f₂ g).inv.toNatTrans.app y) ≫
+      (H.app W).map ((F.mapCompOp f₂ g).hom.toNatTrans.app y) = 𝟙 _ := by
+    rw [← Functor.map_comp, Cat.Hom.inv_hom_id_toNatTrans_app, Functor.map_id]
+  have hj : (G.map (u.map g).op.toLoc).toFunctor.map ((H.naturality f₁).hom.app x) ≫
+      (G.map (u.map g).op.toLoc).toFunctor.map ((H.naturality f₁).inv.app x) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
+  dsimp only [Pseudofunctor.mapCompOp, Pseudofunctor.mapCompOp'] at hc₁ hc₂ hi ⊢
+  simp [Functor.map_comp, Category.assoc, hc₂, reassoc_of% hc₁,
+    reassoc_of% hn, reassoc_of% hi, reassoc_of% hj]
 
 /-- Transport by an indexed functor commutes with `pullHom`.  Mapped composite equalities are
 discharged from the two source equalities by the category tactic, so callers only supply the
@@ -76,7 +97,9 @@ theorem mapHom_pullHom (H : IndexedFunctor u F G)
     H.mapHom gf₁ gf₂
         (pullHom φ g gf₁ gf₂ hgf₁ hgf₂) =
       pullHom
-        (H.mapHom f₁ f₂ φ) (u.map g) (u.map gf₁) (u.map gf₂) := sorry
+        (H.mapHom f₁ f₂ φ) (u.map g) (u.map gf₁) (u.map gf₂) := by
+  exact H.mapHom_pullHom_of_mapped_eq f₁ f₂ g gf₁ gf₂ hgf₁ hgf₂
+    (by rw [← u.map_comp, hgf₁]) (by rw [← u.map_comp, hgf₂]) φ
 
 /-- Literal-composite form of `mapHom_pullHom`; it requires no equality arguments. -/
 theorem mapHom_pullHom_comp (H : IndexedFunctor u F G)
@@ -90,7 +113,8 @@ theorem mapHom_pullHom_comp (H : IndexedFunctor u F G)
         (pullHom φ g (g ≫ f₁) (g ≫ f₂)) =
       pullHom
         (H.mapHom f₁ f₂ φ) (u.map g)
-          (u.map (g ≫ f₁)) (u.map (g ≫ f₂)) := sorry
+          (u.map (g ≫ f₁)) (u.map (g ≫ f₂)) := by
+  exact H.mapHom_pullHom f₁ f₂ g (g ≫ f₁) (g ≫ f₂) rfl rfl φ
 
 /-- Inverse restricted-hom transport commutes with `pullHom` when both mapped composite
 equalities are supplied explicitly.  This is the inverse orientation of
@@ -111,7 +135,17 @@ theorem mapHomEquiv_symm_apply_pullHom_of_mapped_eq
         (pullHom ψ (u.map g) (u.map gf₁) (u.map gf₂)
           hugf₁ hugf₂) =
       pullHom ((H.mapHomEquiv f₁ f₂).symm ψ)
-        g gf₁ gf₂ hgf₁ hgf₂ := sorry
+        g gf₁ gf₂ hgf₁ hgf₂ := by
+  apply (H.mapHomEquiv gf₁ gf₂).injective
+  rw [Equiv.apply_symm_apply]
+  change pullHom ψ (u.map g) (u.map gf₁) (u.map gf₂) hugf₁ hugf₂ =
+    H.mapHom gf₁ gf₂
+      (pullHom ((H.mapHomEquiv f₁ f₂).symm ψ) g gf₁ gf₂ hgf₁ hgf₂)
+  rw [H.mapHom_pullHom_of_mapped_eq f₁ f₂ g gf₁ gf₂ hgf₁ hgf₂ hugf₁ hugf₂]
+  change pullHom ψ (u.map g) (u.map gf₁) (u.map gf₂) hugf₁ hugf₂ =
+    pullHom ((H.mapHomEquiv f₁ f₂) ((H.mapHomEquiv f₁ f₂).symm ψ))
+      (u.map g) (u.map gf₁) (u.map gf₂) hugf₁ hugf₂
+  rw [Equiv.apply_symm_apply]
 
 /-- Inverse restricted-hom transport commutes with `pullHom`.  The mapped composite equalities
 are derived from the source factorization equalities. -/
@@ -128,7 +162,9 @@ theorem mapHomEquiv_symm_apply_pullHom
     (H.mapHomEquiv gf₁ gf₂).symm
         (pullHom ψ (u.map g) (u.map gf₁) (u.map gf₂)) =
       pullHom ((H.mapHomEquiv f₁ f₂).symm ψ)
-        g gf₁ gf₂ hgf₁ hgf₂ := sorry
+        g gf₁ gf₂ hgf₁ hgf₂ := by
+  exact H.mapHomEquiv_symm_apply_pullHom_of_mapped_eq f₁ f₂ g gf₁ gf₂ hgf₁ hgf₂
+    (by rw [← u.map_comp, hgf₁]) (by rw [← u.map_comp, hgf₂]) ψ
 
 /-- Literal-composite form of compatibility between inverse restricted-hom transport and
 `pullHom`; it requires no equality arguments. -/
@@ -144,7 +180,8 @@ theorem mapHomEquiv_symm_apply_pullHom_comp
         (pullHom ψ (u.map g)
           (u.map (g ≫ f₁)) (u.map (g ≫ f₂))) =
       pullHom ((H.mapHomEquiv f₁ f₂).symm ψ)
-        g (g ≫ f₁) (g ≫ f₂) := sorry
+        g (g ≫ f₁) (g ≫ f₂) := by
+  exact H.mapHomEquiv_symm_apply_pullHom f₁ f₂ g (g ≫ f₁) (g ≫ f₂) rfl rfl ψ
 
 namespace HomPresheaf
 
@@ -171,7 +208,7 @@ theorem appEquiv_apply
     {U : C} (x y : F₀.obj (LocallyDiscrete.mk (Opposite.op U)))
     (T : Over U) (φ : (F₀.presheafHom x y).obj (Opposite.op T)) :
     appEquiv H x y T φ =
-      ULift.up (H.mapHom T.hom T.hom φ) := sorry
+      ULift.up (H.mapHom T.hom T.hom φ) := rfl
 
 /-- The inverse objectwise Hom-presheaf equivalence removes the universe lift and applies
 inverse restricted-morphism transport. -/
@@ -184,7 +221,7 @@ theorem appEquiv_symm_apply
       G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y) ⋙
         uliftFunctor.{w}).obj (Opposite.op T))) :
     (appEquiv H x y T).symm ψ =
-      (H.mapHomEquiv T.hom T.hom).symm ψ.down := sorry
+      (H.mapHomEquiv T.hom T.hom).symm ψ.down := rfl
 
 /-- Elementwise naturality of the Hom-presheaf equivalence in `pullHom` normal form.  Removing
 the universe lift after restricting a section is the same as restricting its transported
@@ -199,7 +236,9 @@ theorem appEquiv_pullHom_down
       pullHom (H.mapHom T₁.hom T₁.hom φ)
         (u.map g.left) (u.map T₂.hom) (u.map T₂.hom)
           (Over.post_map_left_comp_hom u g)
-          (Over.post_map_left_comp_hom u g) := sorry
+          (Over.post_map_left_comp_hom u g) := by
+  exact H.mapHom_pullHom T₁.hom T₁.hom g.left T₂.hom T₂.hom
+    (Over.w g) (Over.w g) φ
 
 /-- The objectwise Hom-presheaf equivalences induced by a fiberwise-fully-faithful indexed
 functor are natural in the slice object. -/
@@ -212,7 +251,12 @@ theorem appEquiv_naturality
         (Equiv.toIso (appEquiv H x y T₁.unop)).hom ≫
           (((Over.post u).op ⋙
             G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y) ⋙
-              uliftFunctor.{w}).map α) := sorry
+              uliftFunctor.{w}).map α) := by
+  intro T₁ T₂ α
+  ext φ
+  apply ULift.ext
+  exact H.mapHom_pullHom T₁.unop.hom T₁.unop.hom α.unop.left
+    T₂.unop.hom T₂.unop.hom (Over.w α.unop) (Over.w α.unop) φ
 
 /-- A fiberwise-fully-faithful indexed functor identifies source Hom presheaves with target Hom
 presheaves pulled back along its base functor, after the necessary universe lift. -/
@@ -236,7 +280,7 @@ theorem hom_app
     {U : C} (x y : F₀.obj (LocallyDiscrete.mk (Opposite.op U)))
     (T : (Over U)ᵒᵖ) :
     (HomPresheaf.iso H x y).hom.app T =
-      (Equiv.toIso (HomPresheaf.appEquiv H x y T.unop)).hom := sorry
+      (Equiv.toIso (HomPresheaf.appEquiv H x y T.unop)).hom := rfl
 
 /-- Inverse components of the Hom-presheaf isomorphism are the inverse objectwise Hom
 equivalences. -/
@@ -246,7 +290,7 @@ theorem inv_app
     {U : C} (x y : F₀.obj (LocallyDiscrete.mk (Opposite.op U)))
     (T : (Over U)ᵒᵖ) :
     (HomPresheaf.iso H x y).inv.app T =
-      (Equiv.toIso (HomPresheaf.appEquiv H x y T.unop)).inv := sorry
+      (Equiv.toIso (HomPresheaf.appEquiv H x y T.unop)).inv := rfl
 
 end Iso
 
@@ -260,7 +304,12 @@ theorem isSheaf_iff
     Presheaf.IsSheaf (J.over U) (F₀.presheafHom x y) ↔
       Presheaf.IsSheaf (J.over U)
         ((Over.post u).op ⋙
-          G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y)) := sorry
+          G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y)) := by
+  rw [Presheaf.isSheaf_of_iso_iff (iso H x y)]
+  rw [isSheaf_iff_isSheaf_of_type, isSheaf_iff_isSheaf_of_type]
+  exact Presieve.isSheaf_comp_uliftFunctor_iff (J := J.over U)
+    (P := (Over.post u).op ⋙
+      G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y))
 
 namespace IsPrestack
 
@@ -276,7 +325,8 @@ theorem of_isSheaf_comp
       Presheaf.IsSheaf (J.over U)
         ((Over.post u).op ⋙
           G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y))) :
-    Pseudofunctor.IsPrestack F₀ J := sorry
+    Pseudofunctor.IsPrestack F₀ J := by
+  exact ⟨fun {U} x y ↦ (isSheaf_iff H J x y).2 (h U x y)⟩
 
 /-- A fiberwise-fully-faithful indexed functor transfers the prestack condition along a base
 functor whose induced functor on every slice is continuous. -/
@@ -286,7 +336,13 @@ theorem of_isPrestack
     [Pseudofunctor.IsPrestack G₀ K]
     (h_continuous : ∀ U : C,
       (Over.post u).IsContinuous (J.over U) (K.over (u.obj U))) :
-    Pseudofunctor.IsPrestack F₀ J := sorry
+    Pseudofunctor.IsPrestack F₀ J := by
+  apply of_isSheaf_comp H J
+  intro U x y
+  letI := h_continuous U
+  exact (Over.post u).op_comp_isSheaf_of_isSheaf (J.over U) (K.over (u.obj U))
+    (G₀.presheafHom ((H.app U).obj x) ((H.app U).obj y))
+    (Pseudofunctor.IsPrestack.isSheaf K _ _)
 
 /-- A fiberwise-fully-faithful indexed functor transfers the prestack condition along a
 continuous base functor.  Slice continuity is supplied by
@@ -295,7 +351,8 @@ theorem of_isContinuous
     (H : IndexedFunctor u F₀ G₀) [H.FiberwiseFullyFaithful]
     (J : GrothendieckTopology C) (K : GrothendieckTopology D)
     [Pseudofunctor.IsPrestack G₀ K] [u.IsContinuous J K] :
-    Pseudofunctor.IsPrestack F₀ J := sorry
+    Pseudofunctor.IsPrestack F₀ J := by
+  exact of_isPrestack H J K (fun U ↦ Functor.IsContinuous.overPost u J K U)
 
 end IsPrestack
 

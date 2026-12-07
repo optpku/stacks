@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Abelian.CoimageImage
@@ -29,15 +23,15 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 namespace Graded
 
 /-- A zero composite of ambient morphisms induces a zero composite on graded pieces. -/
 theorem gradedPieceMap_comp_zero_of_hom [HasZeroMorphisms C] [HasCokernels C]
-    {A B D : FilteredObject C}
+    {A B D : DecreasingFilteredObject C}
     (f : A ⟶ B) (g : B ⟶ D) (h : f.hom ≫ g.hom = 0) (p : ℤ) :
     gradedPieceMap f p ≫ gradedPieceMap g p = 0 := by
   have hstage : f.stageMap p ≫ g.stageMap p = 0 := by
@@ -50,7 +44,7 @@ theorem gradedPieceMap_comp_zero_of_hom [HasZeroMorphisms C] [HasCokernels C]
   rw [← Category.assoc, hstage, zero_comp]
 
 variable [Abelian C]
-variable {A B : FilteredObject C}
+variable {A B : DecreasingFilteredObject C}
 
 namespace Kernel
 
@@ -84,7 +78,9 @@ theorem mono (f : A ⟶ B) (p : ℤ) :
 
 /-- The associated-graded map of the canonical filtered kernel inclusion is monic. -/
 theorem associated_mono (f : A ⟶ B) :
-    Mono (associatedGradedMap (kernelι f)) := sorry
+    Mono (associatedGradedMap (kernelι f)) := by
+  letI : ∀ p : ℤ, Mono (associatedGradedMap (kernelι f) p) := fun p => mono f p
+  exact GradedObject.mono_of_mono_apply _
 
 /-- Exactness of the graded kernel row gives the canonical kernel universal property. -/
 noncomputable def isKernel
@@ -123,7 +119,9 @@ theorem epi (f : A ⟶ B) (p : ℤ) :
 
 /-- The associated-graded map of the canonical filtered cokernel projection is epic. -/
 theorem associated_epi (f : A ⟶ B) :
-    Epi (associatedGradedMap (toCokernel f)) := sorry
+    Epi (associatedGradedMap (toCokernel f)) := by
+  letI : ∀ p : ℤ, Epi (associatedGradedMap (toCokernel f) p) := fun p => epi f p
+  exact GradedObject.epi_of_epi_apply _
 
 /-- Exactness of the graded cokernel row gives the canonical cokernel universal property. -/
 noncomputable def isCokernel
@@ -144,10 +142,31 @@ def shortComplex (f : A ⟶ B) (p : ℤ) : ShortComplex C :=
   ShortComplex.mk (gradedPieceMap (kernelι f) p) (gradedPieceMap (toCoimage f) p)
     (gradedPieceMap_comp_zero (kernelι f) (toCoimage f) (kernelι_comp_toCoimage f) p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The associated-graded kernel-coimage row is short exact in every degree. -/
 @[stacks 05SP]
 theorem shortExact (f : A ⟶ B) (p : ℤ) :
-    (shortComplex f p).ShortExact := sorry
+    (shortComplex f p).ShortExact := by
+  let K := kernelSubobject f.hom
+  let e : Limits.cokernel K.arrow ≅ Abelian.coimage f.hom :=
+    Limits.cokernel.mapIso K.arrow (Limits.kernel.ι f.hom) (kernelSubobjectIso f.hom) (Iso.refl _)
+      (by simp [K])
+  have he : Limits.cokernel.π K.arrow ≫ e.hom = Abelian.coimage.π f.hom := by
+    simp [e, Limits.cokernel.mapIso, Limits.cokernel.map]
+  let E := pushforwardIso A (Limits.cokernel.π K.arrow) (Abelian.coimage.π f.hom) e he
+  have hq : DecreasingFilteredObject.Subobject.quotientπ A K ≫ E.hom = toCoimage f := by
+    apply Hom.ext
+    exact he
+  let eq : (DecreasingFilteredObject.Subobject.quotient A K).gradedPiece p ≅ (coimage f).gradedPiece p :=
+    (associatedGradedFunctor ⋙ GradedObject.eval p).mapIso E
+  let φ : DecreasingFilteredObject.Subobject.Graded.shortComplex A K p ≅ shortComplex f p :=
+    ShortComplex.isoMk (Iso.refl _) (Iso.refl _) eq
+      (by simp [DecreasingFilteredObject.Subobject.Graded.shortComplex, shortComplex, kernel, kernelι, K])
+      (by
+        change 𝟙 _ ≫ gradedPieceMap (toCoimage f) p =
+          gradedPieceMap (DecreasingFilteredObject.Subobject.quotientπ A K) p ≫ gradedPieceMap E.hom p
+        rw [Category.id_comp, ← gradedPieceMap_comp, hq])
+  exact ShortComplex.shortExact_of_iso φ (DecreasingFilteredObject.Subobject.Graded.shortExact A K p)
 
 end Coimage
 
@@ -159,15 +178,48 @@ def shortComplex (f : A ⟶ B) (p : ℤ) : ShortComplex C :=
     (gradedPieceMap_comp_zero (imageInclusion f) (toCokernel f)
       (imageInclusion_comp_toCokernel f) p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The associated-graded image-cokernel row is short exact in every degree. -/
 @[stacks 05SP]
 theorem shortExact (f : A ⟶ B) (p : ℤ) :
-    (shortComplex f p).ShortExact := sorry
+    (shortComplex f p).ShortExact := by
+  let I := imageSubobject f.hom
+  let e : Limits.cokernel I.arrow ≅ Limits.cokernel f.hom :=
+    (cokernelEpiComp (factorThruImageSubobject f.hom) I.arrow).symm ≪≫
+      cokernelIsoOfEq (imageSubobject_arrow_comp f.hom)
+  have he : Limits.cokernel.π I.arrow ≫ e.hom = Limits.cokernel.π f.hom := by
+    simp [e, cokernelEpiComp]
+  let E := pushforwardIso B (Limits.cokernel.π I.arrow) (Limits.cokernel.π f.hom) e he
+  have hq : DecreasingFilteredObject.Subobject.quotientπ B I ≫ E.hom = toCokernel f := by
+    apply Hom.ext
+    exact he
+  have hj : (DecreasingFilteredObject.Hom.Image.subobjectIso f).hom ≫ imageInclusion f = B.subobjectι I := by
+    apply Hom.ext
+    let e' := imageSubobjectIso f.hom ≪≫ (Abelian.imageIsoImage f.hom).symm
+    change e'.hom ≫ Abelian.image.ι f.hom = I.arrow
+    have he' : e'.inv ≫ I.arrow = Abelian.image.ι f.hom := by
+      simp only [I, e', Iso.trans_inv, Iso.symm_inv, Category.assoc,
+        imageSubobject_arrow', Abelian.imageIsoImage_hom_comp_image_ι]
+    rw [← he', Iso.hom_inv_id_assoc]
+  let ei := (associatedGradedFunctor ⋙ GradedObject.eval p).mapIso
+    (DecreasingFilteredObject.Hom.Image.subobjectIso f)
+  let eq := (associatedGradedFunctor ⋙ GradedObject.eval p).mapIso E
+  let φ : DecreasingFilteredObject.Subobject.Graded.shortComplex B I p ≅ shortComplex f p :=
+    ShortComplex.isoMk ei (Iso.refl _) eq
+      (by
+        change gradedPieceMap (DecreasingFilteredObject.Hom.Image.subobjectIso f).hom p ≫
+          gradedPieceMap (imageInclusion f) p = gradedPieceMap (B.subobjectι I) p ≫ 𝟙 _
+        rw [Category.comp_id, ← gradedPieceMap_comp, hj])
+      (by
+        change 𝟙 _ ≫ gradedPieceMap (toCokernel f) p =
+          gradedPieceMap (DecreasingFilteredObject.Subobject.quotientπ B I) p ≫ gradedPieceMap E.hom p
+        rw [Category.id_comp, ← gradedPieceMap_comp, hq])
+  exact ShortComplex.shortExact_of_iso φ (DecreasingFilteredObject.Subobject.Graded.shortExact B I p)
 
 end Image
 
 end Graded
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 
 end CategoryTheory

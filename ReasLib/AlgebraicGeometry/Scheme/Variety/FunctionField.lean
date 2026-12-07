@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.FunctionField
@@ -113,31 +107,65 @@ theorem functionFieldFunctor_map {X Y : VarietyDominantRationalMapCat k} (f : X 
     (functionFieldFunctor.map f).unop.hom = functionFieldMap f :=
   rfl
 
-/- The affine-model construction proves essential surjectivity and full faithfulness. -/
-theorem functionFieldFunctor_isEquivalence :
-    (functionFieldFunctor (k := k)).IsEquivalence := sorry
-
-/-- The affine scheme over `k` obtained from the finite-type subalgebra selected inside a
-finitely generated field extension. -/
-noncomputable def affineModel (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k) :
-    SchemeOverField k :=
-  let A : Subalgebra k K.obj :=
-    @Algebra.EssFiniteType.subalgebra k K.obj _ _ _ K.property.2
+/-- An explicit subalgebra gives an affine scheme over `k`. No model is selected
+from the finite-generation proof of `K`. -/
+noncomputable def affineModel (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k)
+    (A : Subalgebra k K.obj) : SchemeOverField k :=
   Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))
 
-/-- The affine model of a finitely generated field extension is a variety over `k`. -/
-theorem affineModel_isVariety (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k) :
-    Variety (affineModel K) := sorry
+/-- A finite-type subalgebra of a field gives a variety over `k`. -/
+theorem affineModel_isVariety (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k)
+    (A : Subalgebra k K.obj) [Algebra.FiniteType k A] :
+    Variety (affineModel K A) := sorry
 
-/-- The affine model, bundled as an object of the dominant rational-map category. -/
-noncomputable def affineModelObject (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k) :
+/-- The affine model of an explicit finite-type subalgebra, bundled as a variety. -/
+noncomputable def affineModelObject (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k)
+    (A : Subalgebra k K.obj) [Algebra.FiniteType k A] :
     VarietyDominantRationalMapCat k :=
-  ⟨affineModel K, affineModel_isVariety K⟩
+  ⟨affineModel K A, affineModel_isVariety K A⟩
 
-/-- The function field of the affine model is isomorphic, as a `k`-algebra, to the given
-finitely generated field extension. -/
-theorem functionField_affineModel_equiv (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k) :
+/-- A finitely generated extension has a finite-type subalgebra whose localization
+at the elements invertible in the extension is the extension. Since `K` is a field
+and `A` embeds in `K`, these are exactly the nonzero elements of `A`, so this is
+its fraction field. The witness is used only in propositions. -/
+theorem exists_affineModel_subalgebra (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k) :
+    ∃ A : Subalgebra k K.obj, Algebra.FiniteType k A ∧
+      IsLocalization ((IsUnit.submonoid K.obj).comap (algebraMap A K.obj)) K.obj := by
+  obtain ⟨s, hs⟩ := K.property.2.cond
+  exact ⟨Algebra.adjoin k (s : Set K.obj),
+    Algebra.FiniteType.adjoin_of_finite s.finite_toSet, hs⟩
+
+/-- If the explicit finite-type subalgebra has fraction field `K`, its affine
+model has function field isomorphic to `K` as a `k`-algebra. -/
+theorem functionField_affineModel_equiv (K : FinitelyGeneratedFieldExtension.Cat.{u, u} k)
+    (A : Subalgebra k K.obj) [Algebra.FiniteType k A]
+    [IsLocalization ((IsUnit.submonoid K.obj).comap (algebraMap A K.obj)) K.obj] :
     Nonempty
-      (SchemeOverField.functionFieldCommAlg (affineModelObject K).obj ≅ K.obj) := sorry
+      (SchemeOverField.functionFieldCommAlg (affineModelObject K A).obj ≅ K.obj) := sorry
+
+/-- Essential surjectivity uses the existence of an affine model only inside Prop. -/
+theorem functionFieldFunctor_essSurj :
+    (functionFieldFunctor (k := k)).EssSurj := by
+  constructor
+  intro K
+  obtain ⟨A, hA, hloc⟩ := exists_affineModel_subalgebra K.unop
+  letI := hA
+  letI := hloc
+  obtain ⟨e⟩ := functionField_affineModel_equiv K.unop A
+  exact ⟨affineModelObject K.unop A, ⟨(ObjectProperty.isoMk (FinitelyGeneratedFieldExtension.property k)
+    (X := functionFieldCatObject (affineModelObject K.unop A)) (Y := K.unop) e).op.symm⟩⟩
+
+/-- Full faithfulness of pullback on function fields. -/
+theorem functionFieldFunctor_full_faithful :
+    (functionFieldFunctor (k := k)).Full ∧
+      (functionFieldFunctor (k := k)).Faithful := sorry
+
+/-- Varieties and dominant rational maps correspond contravariantly to finitely
+ generated field extensions. -/
+theorem functionFieldFunctor_isEquivalence :
+    (functionFieldFunctor (k := k)).IsEquivalence where
+  full := functionFieldFunctor_full_faithful.1
+  faithful := functionFieldFunctor_full_faithful.2
+  essSurj := functionFieldFunctor_essSurj
 
 end AlgebraicGeometry.VarietyDominantRationalMapCat

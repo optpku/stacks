@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.DerivedValue
@@ -28,7 +22,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model.Underlying
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model.Underlying
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -38,7 +32,7 @@ variable {A : Type u₁} {B : Type u₂}
 canonically the pointwise right-derived value of the source underlying complex. -/
 @[stacks 015W "derived comparison for an underlying resolution"]
 noncomputable def derivedIso (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K) :
     T.obj.toBoundedBelowDerived.obj R.underlyingHomotopy ≅ underlying T K :=
   Resolution.Underlying.valueIso T.obj.toBoundedBelowDerived R
@@ -47,7 +41,7 @@ noncomputable def derivedIso (T : A ⥤ₗ B) [EnoughInjectives A]
 pointwise right-derived value of the source underlying complex. -/
 @[stacks 015W "underlying comparison for a finite filtered right-derived model"]
 noncomputable def homologyIso (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K) (n : ℤ) :
     (model T R).underlying.homology n ≅
       (DerivedCategory.Plus.homologyFunctor B n).obj (underlying T K) :=
@@ -58,7 +52,7 @@ noncomputable def homologyIso (T : A ⥤ₗ B) [EnoughInjectives A]
 value and the pointwise derived value. -/
 @[simp, stacks 015W "underlying comparison for a finite filtered right-derived model"]
 theorem homologyIso_hom (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K) (n : ℤ) :
     (homologyIso T R n).hom =
       (Functor.Homotopy.Plus.Homology.homologyIso T.obj R.underlying n).hom ≫
@@ -68,7 +62,7 @@ theorem homologyIso_hom (T : A ⥤ₗ B) [EnoughInjectives A]
 derived value and the bounded homotopy value. -/
 @[simp, stacks 015W "inverse underlying comparison for a finite filtered right-derived model"]
 theorem homologyIso_inv (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K) (n : ℤ) :
     (homologyIso T R n).inv =
       (DerivedCategory.Plus.homologyFunctor B n).map (derivedIso T R).inv ≫
@@ -78,7 +72,7 @@ theorem homologyIso_inv (T : A ⥤ₗ B) [EnoughInjectives A]
 resolutions. -/
 @[reassoc, stacks 015W "naturality of the resolved underlying derived comparison"]
 theorem derivedIso_hom_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     T.obj.toBoundedBelowDerived.map m.underlyingHomotopyMap ≫ (derivedIso T S).hom =
       (derivedIso T R).hom ≫ underlyingMap T f := sorry
@@ -87,7 +81,7 @@ theorem derivedIso_hom_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 filtered-injective resolutions. -/
 @[reassoc, stacks 015W "naturality of the inverse resolved underlying comparison"]
 theorem derivedIso_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     underlyingMap T f ≫ (derivedIso T S).inv =
       (derivedIso T R).inv ≫
@@ -97,7 +91,7 @@ theorem derivedIso_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 filtered-injective resolutions. -/
 @[reassoc, stacks 015W "naturality of the canonical model underlying comparison"]
 theorem homologyIso_hom_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (n : ℤ) :
     HomologicalComplex.homologyMap
           (FilteredComplex.underlyingMap (modelMap T m)) n ≫
@@ -109,7 +103,7 @@ theorem homologyIso_hom_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 filtered-injective resolutions. -/
 @[reassoc, stacks 015W "naturality of the inverse model underlying comparison"]
 theorem homologyIso_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (n : ℤ) :
     (DerivedCategory.Plus.homologyFunctor B n).map (underlyingMap T f) ≫
         (homologyIso T S n).inv =
@@ -121,7 +115,7 @@ theorem homologyIso_inv_naturality (T : A ⥤ₗ B) [EnoughInjectives A]
 of the resolved underlying complex. -/
 @[reassoc, stacks 015W "source-map computation for an underlying derived comparison"]
 theorem derivedIso_source_map (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     (derivedIso T R).hom ≫ underlyingMap T f ≫ (derivedIso T S).inv =
       T.obj.toBoundedBelowDerived.map m.underlyingHomotopyMap := sorry
@@ -130,7 +124,7 @@ theorem derivedIso_source_map (T : A ⥤ₗ B) [EnoughInjectives A]
 pointwise right-derived map. -/
 @[reassoc, stacks 015W "target-map computation for an underlying derived comparison"]
 theorem derivedIso_target_map (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     (derivedIso T R).inv ≫
         T.obj.toBoundedBelowDerived.map m.underlyingHomotopyMap ≫
@@ -140,7 +134,7 @@ theorem derivedIso_target_map (T : A ⥤ₗ B) [EnoughInjectives A]
 the model homology map. -/
 @[reassoc, stacks 015W "source-map computation for underlying homology comparison"]
 theorem homologyIso_source_map (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (n : ℤ) :
     (homologyIso T R n).hom ≫
         (DerivedCategory.Plus.homologyFunctor B n).map (underlyingMap T f) ≫
@@ -152,7 +146,7 @@ theorem homologyIso_source_map (T : A ⥤ₗ B) [EnoughInjectives A]
 pointwise derived homology map. -/
 @[reassoc, stacks 015W "target-map computation for underlying homology comparison"]
 theorem homologyIso_target_map (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (n : ℤ) :
     (homologyIso T R n).inv ≫
         HomologicalComplex.homologyMap
@@ -160,4 +154,4 @@ theorem homologyIso_target_map (T : A ⥤ₗ B) [EnoughInjectives A]
       (homologyIso T S n).hom =
     (DerivedCategory.Plus.homologyFunctor B n).map (underlyingMap T f) := sorry
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model.Underlying
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model.Underlying

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.ExtensionBaseChange
@@ -28,11 +22,30 @@ def interior : geometricBaseChange X ⟶ geometricBaseChange P.obj.right :=
     (Compactification.Of.ι P) (𝟙 _) (𝟙 _)
     (by simpa only [Category.comp_id, Compactification.Of.ι] using P.obj.hom.w.symm) (by simp)
 
-instance interior_open : IsOpenImmersion (interior X P) := sorry
-
 /-- The actual geometric/arithmetic compactification square is cartesian. -/
 theorem cartesian : IsPullback (geometricToArithmeticHom X) (interior X P)
-    (Compactification.Of.ι P) (geometricToArithmeticHom P.obj.right) := sorry
+    (Compactification.Of.ι P) (geometricToArithmeticHom P.obj.right) := by
+  let s := FieldExtension.specMap k (AlgebraicClosure k)
+  have hw : geometricToArithmeticHom X ≫ Compactification.Of.ι P =
+      interior X P ≫ geometricToArithmeticHom P.obj.right := by
+    change pullback.fst X.hom s ≫ Compactification.Of.ι P =
+      pullback.lift _ _ _ ≫ pullback.fst P.obj.right.hom s
+    rw [pullback.lift_fst]
+  apply IsPullback.of_bot (v₂₁ := pullback.snd P.obj.right.hom s)
+    (v₂₂ := P.obj.right.hom) (h₃₁ := s) _ hw
+    (IsPullback.of_hasPullback P.obj.right.hom s)
+  change IsPullback (pullback.fst X.hom s)
+    (interior X P ≫ pullback.snd P.obj.right.hom s)
+    (Compactification.Of.ι P ≫ P.obj.right.hom) s
+  have hsnd : interior X P ≫ pullback.snd P.obj.right.hom s =
+      pullback.snd X.hom s := by
+    change pullback.lift _ _ _ ≫ pullback.snd P.obj.right.hom s = _
+    rw [pullback.lift_snd, Category.comp_id]
+  rw [hsnd, show Compactification.Of.ι P ≫ P.obj.right.hom = X.hom from P.obj.hom.w]
+  exact IsPullback.of_hasPullback X.hom s
+
+instance interior_open : IsOpenImmersion (interior X P) :=
+  MorphismProperty.of_isPullback (cartesian X P) inferInstance
 
 variable (Λ : Type (u + 1)) [CommRing Λ] [Finite Λ]
 variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u + 1} Λ)]

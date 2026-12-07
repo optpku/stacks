@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ChosenPresentation.Standard
@@ -48,7 +42,9 @@ theorem glueIsEquivalence {S : 𝒮.carrier} {I : Type (max u v)}
     (hcover : Sieve.ofArrows Sᵢ p ∈ 𝒮.toGrothendieck S) :
     Functor.IsEquivalence
       (CategoryTheory.GrothendieckTopology.RepresentableDescent.glue
-        𝒮.toGrothendieck p hcover) := sorry
+        𝒮.toGrothendieck p hcover) :=
+  CategoryTheory.GrothendieckTopology.RepresentableDescent.glueIsEquivalence
+    𝒮.toGrothendieck p hcover
 
 /-- The product of a covering representable with a glued sheaf is represented by the
 corresponding local slice object of the descent datum. -/
@@ -72,7 +68,17 @@ theorem productIso_hom {S : 𝒮.carrier} {I : Type (max u v)}
     (D : Over.pseudofunctor.DescentData p) (i : I) :
     (productIso τ 𝒮 p hcover D i).hom =
       CategoryTheory.GrothendieckTopology.RepresentableDescent.productComparisonHom
-        𝒮.toGrothendieck p hcover D i := sorry
+        𝒮.toGrothendieck p hcover D i := rfl
+
+/-- The inverse of the local product isomorphism pairs the structural map with the
+local coequalizer inclusion. -/
+theorem productIso_inv {S : 𝒮.carrier} {I : Type (max u v)}
+    {Sᵢ : I → 𝒮.carrier} (p : ∀ i, Sᵢ i ⟶ S)
+    (hcover : Sieve.ofArrows Sᵢ p ∈ 𝒮.toGrothendieck S)
+    (D : Over.pseudofunctor.DescentData p) (i : I) :
+    (productIso τ 𝒮 p hcover D i).inv =
+      CategoryTheory.GrothendieckTopology.RepresentableDescent.productComparisonInv
+        𝒮.toGrothendieck p D i := rfl
 
 /-- A sheaf glued from slice descent data is representable exactly when the datum is
 effective. -/
@@ -83,7 +89,9 @@ theorem representable_iff_effective {S : 𝒮.carrier} {I : Type (max u v)}
     ((𝒮.toGrothendieck.over S).uliftYoneda.{max u v}).essImage
         ((CategoryTheory.GrothendieckTopology.RepresentableDescent.glue
           𝒮.toGrothendieck p hcover).obj D).obj ↔
-      Over.DescentData.IsEffective Sᵢ p D := sorry
+      Over.DescentData.IsEffective Sᵢ p D :=
+  CategoryTheory.GrothendieckTopology.RepresentableDescent.representable_iff_effective
+    𝒮.toGrothendieck p hcover D
 
 end RepresentableDescent
 

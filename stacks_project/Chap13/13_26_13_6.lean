@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.Injective
@@ -11,7 +5,7 @@ import StacksCheckRecall
 
 @[expose] public section
 
-open CategoryTheory.FilteredObject.FiniteDerived.Plus.FilteredInjective.RightDerived
+open CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.FilteredInjective.RightDerived
 
 /-!
 # Equation 13.26.13.6
@@ -33,7 +27,7 @@ filtered-injective equivalence. -/
 
 /- Under enough injectives, the filtered-injective model equivalence required by the preceding
 comparison is supplied canonically. -/
-#check @CategoryTheory.FilteredObject.FiniteDerived.Plus.FilteredInjective.isEquivalence
+#check @CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.FilteredInjective.isEquivalence
 
 /- The comparison is characterized by its compatibility with the two right-derived
 factorizations, both globally and componentwise. -/

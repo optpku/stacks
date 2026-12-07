@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.ULift
@@ -40,12 +34,12 @@ variable {S : Scheme.{u}} {X B : AlgebraicSpace S}
 
 /-- The base map of an identity coherent-sheaf morphism is the identity over the base. -/
 theorem toSchemesOverMapId {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    (𝟙 x : x ⟶ x).base = 𝟙 x.σ := sorry
+    (𝟙 x : x ⟶ x).base = 𝟙 x.σ := by rfl
 
 /-- The base map of a composite coherent-sheaf morphism is the composite of its base maps. -/
 theorem toSchemesOverMapComp {f : X ⟶ B} [FinitePresentation f] {x y z : Obj f}
     (α : x ⟶ y) (β : y ⟶ z) :
-    (α ≫ β).base = α.base ≫ β.base := sorry
+    (α ≫ β).base = α.base ≫ β.base := by rfl
 
 /-- The projection `(T, g, F) ↦ (T, g)` from the category of coherent sheaves on
 `X / B` to schemes over `B`. -/
@@ -57,15 +51,15 @@ def toSchemesOver (f : X ⟶ B) [FinitePresentation f] : Obj f ⥤ SchemesOver B
 
 /-- The object part of `toSchemesOver` is the test scheme of a coherent sheaf. -/
 theorem toSchemesOver_obj (f : X ⟶ B) [FinitePresentation f] (x : Obj f) :
-    (toSchemesOver f).obj x = x.σ := sorry
+    (toSchemesOver f).obj x = x.σ := by rfl
 
 /-- The morphism part of `toSchemesOver` is the underlying map of schemes over `B`. -/
 theorem toSchemesOver_map {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) :
-    (toSchemesOver f).map α = α.base := sorry
+    (toSchemesOver f).map α = α.base := by rfl
 
 /-- Forgetting the structure map of a scheme over `B` recovers the projection to `Over S`. -/
 theorem toSchemesOver_comp_proj (f : X ⟶ B) [FinitePresentation f] :
-    toSchemesOver f ⋙ CostructuredArrow.proj (ofOverFunctor S) B = p f := sorry
+    toSchemesOver f ⋙ CostructuredArrow.proj (ofOverFunctor S) B = p f := by rfl
 
 /-- The category-of-elements object classified by the structure map of a coherent sheaf. -/
 def toBaseElement {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
@@ -74,17 +68,19 @@ def toBaseElement {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
 
 /-- The first component of `toBaseElement x` is the opposite of the test scheme of `x`. -/
 theorem toBaseElement_fst {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    (toBaseElement x).fst = op x.σ.left := sorry
+    (toBaseElement x).fst = op x.σ.left := by rfl
 
 /-- The second component of `toBaseElement x` is the functor-of-points section of the
 structure map of `x`. -/
 theorem toBaseElement_snd {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    (toBaseElement x).snd = yonedaEquiv (x.σ.hom : yoneda.obj x.σ.left ⟶ B.functorOfPoints) := sorry
+    (toBaseElement x).snd = yonedaEquiv (x.σ.hom : yoneda.obj x.σ.left ⟶ B.functorOfPoints) := by rfl
 
 /-- Compatibility of functor-of-points sections with a morphism of coherent sheaves. -/
 theorem toBaseHom_map_snd {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) :
     B.functorOfPoints.map α.base.left.op (yonedaEquiv (y.σ.hom : yoneda.obj y.σ.left ⟶ B.functorOfPoints)) =
-      yonedaEquiv (x.σ.hom : yoneda.obj x.σ.left ⟶ B.functorOfPoints) := sorry
+      yonedaEquiv (x.σ.hom : yoneda.obj x.σ.left ⟶ B.functorOfPoints) := by
+  rw [yonedaEquiv_naturality]
+  exact congrArg yonedaEquiv (CostructuredArrow.w α.base)
 
 /-- The category-of-elements morphism induced by a morphism of coherent sheaves, pointing
 from the target test scheme to the source so that its opposite lies over `α.base.left`. -/
@@ -95,7 +91,7 @@ def toBaseHom {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) 
 
 /-- The underlying morphism of `toBaseHom α` is the opposite of the test-scheme map of `α`. -/
 theorem toBaseHom_val {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) :
-    (toBaseHom α).val = α.base.left.op := sorry
+    (toBaseHom α).val = α.base.left.op := by rfl
 
 /-- A coherent-sheaf morphism induces the lifted opposite morphism of its structure-map elements. -/
 def toBaseMap {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) :
@@ -106,12 +102,12 @@ def toBaseMap {f : X ⟶ B} [FinitePresentation f] {x y : Obj f} (α : x ⟶ y) 
 
 /-- The lifted structure-map morphism of an identity is the identity. -/
 theorem toBaseMap_id {f : X ⟶ B} [FinitePresentation f] (x : Obj f) :
-    toBaseMap (𝟙 x) = 𝟙 (ULiftHom.objUp (op (toBaseElement x))) := sorry
+    toBaseMap (𝟙 x) = 𝟙 (ULiftHom.objUp (op (toBaseElement x))) := by rfl
 
 /-- Lifted structure-map morphisms preserve composition. -/
 theorem toBaseMap_comp {f : X ⟶ B} [FinitePresentation f] {x y z : Obj f}
     (α : x ⟶ y) (β : y ⟶ z) :
-    toBaseMap (α ≫ β) = toBaseMap α ≫ toBaseMap β := sorry
+    toBaseMap (α ≫ β) = toBaseMap α ≫ toBaseMap β := by rfl
 
 /-- The total functor of the 1-morphism `Coh_{X/B} ⟶ 𝒮_B`, sending a coherent sheaf to the
 universe-lifted functor-of-points element of its structure map. -/
@@ -125,11 +121,11 @@ def toBaseFunctor (f : X ⟶ B) [FinitePresentation f] :
 /-- On objects, `toBaseFunctor` is `ULiftHom.objUp` of the opposite category-of-elements
 object. -/
 theorem toBaseFunctor_obj (f : X ⟶ B) [FinitePresentation f] (x : Obj f) :
-    (toBaseFunctor f).obj x = ULiftHom.objUp (op (toBaseElement x)) := sorry
+    (toBaseFunctor f).obj x = ULiftHom.objUp (op (toBaseElement x)) := by rfl
 
 /-- `toBaseFunctor` lies strictly over `(Sch/S)`. -/
 theorem toBaseFunctor_p (f : X ⟶ B) [FinitePresentation f] :
-    toBaseFunctor f ⋙ Classifying.toGroupoidsProjection B = p f := sorry
+    toBaseFunctor f ⋙ Classifying.toGroupoidsProjection B = p f := by rfl
 
 /-- The 1-morphism `Coh_{X/B} ⟶ 𝒮_B` of stacks in groupoids over `(Sch/S)_fppf`, sending
 `(T, g, F)` to `(T, g)`. The target is the universe-aligned classifying fibration of `B`,
@@ -140,15 +136,15 @@ def toBase (f : X ⟶ B) [FinitePresentation f] :
 
 /-- The total functor of `toBase f` is `toBaseFunctor f`. -/
 theorem toBase_toFunctor (f : X ⟶ B) [FinitePresentation f] :
-    toFunctor (toBase f) = toBaseFunctor f := sorry
+    toFunctor (toBase f) = toBaseFunctor f := by rfl
 
 /-- `toBase f` lies strictly over `(Sch/S)`. -/
 theorem toBase_p (f : X ⟶ B) [FinitePresentation f] :
-    toFunctor (toBase f) ⋙ (Classifying.toGroupoids B).p = p f := sorry
+    toFunctor (toBase f) ⋙ (Classifying.toGroupoids B).p = p f := by rfl
 
 /-- `toBase` forgets the module and records the test scheme of `toSchemesOver`. -/
 theorem toBase_spec (f : X ⟶ B) [FinitePresentation f] (x : Obj f) :
     (Classifying.toGroupoidsProjection B).obj ((toFunctor (toBase f)).obj x) =
-      ((toSchemesOver f).obj x).left := sorry
+      ((toSchemesOver f).obj x).left := by rfl
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

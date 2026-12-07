@@ -1,17 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeOver
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeOver.Fiber
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Abelian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.FlatOver.BaseChange
-public import Mathlib.CategoryTheory.Subobject.Limits
+public import ReasLib.CategoryTheory.Abelian.KernelSubobject.EpiTargetIso
 
 /-!
 # The functor of quotients of a quasi-coherent module
@@ -187,6 +181,21 @@ def Rel {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules} {h : T ⟶ B}
     (Q₁ Q₂ : SpacePoint f F h) : Prop :=
   kernelSubobject Q₁.map = kernelSubobject Q₂.map
 
+/-- The target comparison specified by the quotient-map equation. -/
+def relIso {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules} {h : T ⟶ B}
+    {Q₁ Q₂ : SpacePoint f F h} (hQ : Rel Q₁ Q₂) : Q₁.module ≅ Q₂.module := by
+  letI := Q₁.map_epi
+  letI := Q₂.map_epi
+  exact Abelian.epiTargetIso Q₁.map Q₂.map hQ
+
+@[reassoc (attr := simp)]
+theorem relIso_hom_comp {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules}
+    {h : T ⟶ B} {Q₁ Q₂ : SpacePoint f F h} (hQ : Rel Q₁ Q₂) :
+    Q₁.map ≫ (relIso hQ).hom = Q₂.map := by
+  letI := Q₁.map_epi
+  letI := Q₂.map_epi
+  exact Abelian.epiTargetIso_spec Q₁.map Q₂.map hQ
+
 /-- Kernel equality is an equivalence relation on space-level quotient points. -/
 theorem rel_isEquivalence {T : AlgebraicSpace S} (f : X ⟶ B) (F : X.Modules)
     (h : T ⟶ B) : Equivalence (fun Q₁ Q₂ : SpacePoint f F h ↦ Rel Q₁ Q₂) := sorry
@@ -195,7 +204,13 @@ theorem rel_isEquivalence {T : AlgebraicSpace S} (f : X ⟶ B) (F : X.Modules)
 of targets over `F_T`. -/
 theorem rel_iso_iff {T : AlgebraicSpace S} {f : X ⟶ B} {F : X.Modules} {h : T ⟶ B}
     (Q₁ Q₂ : SpacePoint f F h) :
-    Rel Q₁ Q₂ ↔ ∃ e : Q₁.module ≅ Q₂.module, Q₁.map ≫ e.hom = Q₂.map := sorry
+    Rel Q₁ Q₂ ↔ ∃ e : Q₁.module ≅ Q₂.module, Q₁.map ≫ e.hom = Q₂.map := by
+  constructor
+  · intro hQ
+    exact ⟨relIso hQ, relIso_hom_comp hQ⟩
+  · rintro ⟨e, he⟩
+    change kernelSubobject Q₁.map = kernelSubobject Q₂.map
+    rw [← he, kernelSubobject_comp_mono]
 
 set_option maxHeartbeats 1000000 in
 /-- Base change over `B` preserves kernel identification, via the induced target isomorphism. -/
@@ -215,7 +230,7 @@ end SpacePoint
 
 /-- The base change `X_T = X ×_B T` of `X` along a scheme `T` over `B`. -/
 def fiber (f : X ⟶ B) (σ : SchemeOver B) : AlgebraicSpace S :=
-  pullback f σ.hom
+  SchemeOver.fiber f σ
 
 /-- The pullback `F_T` of a module `F` along the projection `X_T ⟶ X`. -/
 def fiberF (f : X ⟶ B) (F : X.Modules) (σ : SchemeOver B) : (fiber f σ).Modules :=
@@ -224,18 +239,24 @@ def fiberF (f : X ⟶ B) (F : X.Modules) (σ : SchemeOver B) : (fiber f σ).Modu
 /-- The map of fibers induced by a morphism of test schemes over `B`. -/
 def fiberMap (f : X ⟶ B) {σ τ : SchemeOver B} (h : τ ⟶ σ) :
     fiber f τ ⟶ fiber f σ :=
-  spaceFiberMapOver f ((ofOverFunctor S).map h.left) (CostructuredArrow.w h)
+  SchemeOver.fiberMap f h
+
+/-- The common scheme-test map is also the specialization of the map for arbitrary
+algebraic-space tests, so the scheme facade preserves space-level pullback data. -/
+theorem fiberMap_eq_spaceFiberMapOver (f : X ⟶ B) {σ τ : SchemeOver B} (h : τ ⟶ σ) :
+    fiberMap f h =
+      spaceFiberMapOver f ((ofOverFunctor S).map h.left) (CostructuredArrow.w h) := rfl
 
 /-- The map `fiberMap f h` commutes with the projections to `X`. -/
 theorem fiberMap_fst (f : X ⟶ B) {σ τ : SchemeOver B} (h : τ ⟶ σ) :
     fiberMap f h ≫ pullback.fst f σ.hom = pullback.fst f τ.hom :=
-  spaceFiberMapOver_fst f _ (CostructuredArrow.w h)
+  SchemeOver.fiberMap_fst f h
 
 /-- The map `fiberMap f h` commutes with the projections to the varying base. -/
 theorem fiberMap_snd (f : X ⟶ B) {σ τ : SchemeOver B} (h : τ ⟶ σ) :
     fiberMap f h ≫ pullback.snd f σ.hom =
       pullback.snd f τ.hom ≫ (ofOverFunctor S).map h.left :=
-  spaceFiberMapOver_snd f _ (CostructuredArrow.w h)
+  SchemeOver.fiberMap_snd f h
 
 /-- The source-module comparison for a morphism of test schemes over `B`. -/
 def fiberFCompIso (f : X ⟶ B) (F : X.Modules) {σ τ : SchemeOver B} (h : τ ⟶ σ) :
@@ -335,6 +356,21 @@ end Point
 def Rel {f : X ⟶ B} {F : X.Modules} {σ : SchemeOver B} (Q₁ Q₂ : Point f F σ) : Prop :=
   SpacePoint.Rel Q₁.toSpacePoint Q₂.toSpacePoint
 
+namespace Point
+
+/-- The target comparison of quotient points, with no finiteness assumptions. -/
+def relIso {f : X ⟶ B} {F : X.Modules} {σ : SchemeOver B}
+    {Q₁ Q₂ : Point f F σ} (hQ : Rel Q₁ Q₂) : Q₁.module ≅ Q₂.module :=
+  SpacePoint.relIso hQ
+
+@[reassoc (attr := simp)]
+theorem relIso_hom_comp {f : X ⟶ B} {F : X.Modules} {σ : SchemeOver B}
+    {Q₁ Q₂ : Point f F σ} (hQ : Rel Q₁ Q₂) :
+    Q₁.map ≫ (relIso hQ).hom = Q₂.map :=
+  SpacePoint.relIso_hom_comp hQ
+
+end Point
+
 /-- Kernel equality is an equivalence relation on quotient points. -/
 theorem rel_isEquivalence (f : X ⟶ B) (F : X.Modules) (σ : SchemeOver B) :
     Equivalence (@Rel _ _ _ f F σ) := sorry
@@ -342,7 +378,8 @@ theorem rel_isEquivalence (f : X ⟶ B) (F : X.Modules) (σ : SchemeOver B) :
 /-- Kernel identification of quotient points is equivalent to an isomorphism of
 targets over `F_T`. -/
 theorem rel_iso_iff {f : X ⟶ B} {F : X.Modules} {σ : SchemeOver B} (Q₁ Q₂ : Point f F σ) :
-    Rel Q₁ Q₂ ↔ ∃ e : Q₁.module ≅ Q₂.module, Q₁.map ≫ e.hom = Q₂.map := sorry
+    Rel Q₁ Q₂ ↔ ∃ e : Q₁.module ≅ Q₂.module, Q₁.map ≫ e.hom = Q₂.map :=
+  SpacePoint.rel_iso_iff Q₁.toSpacePoint Q₂.toSpacePoint
 
 /-- The setoid of quotient points modulo kernel equality. -/
 def quotientSetoid (f : X ⟶ B) (F : X.Modules) (σ : SchemeOver B) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Equivalences.LeftIdentity.Equivalence
@@ -33,27 +27,27 @@ namespace inverse
 /-- The first coordinate inserted by the left-identity inverse is the image under `G`. -/
 @[simp]
 theorem obj.fst (x : B) :
-    ((LeftIdentity.inverse G).obj x).fst = G.obj x := sorry
+    ((LeftIdentity.inverse G).obj x).fst = G.obj x := by rfl
 
 /-- The left-identity inverse retains its source object as the second coordinate. -/
 @[simp]
 theorem obj.snd (x : B) :
-    ((LeftIdentity.inverse G).obj x).snd = x := sorry
+    ((LeftIdentity.inverse G).obj x).snd = x := by rfl
 
 /-- The structural isomorphism inserted by the left-identity inverse is the identity. -/
 @[simp]
 theorem obj.iso (x : B) :
-    ((LeftIdentity.inverse G).obj x).iso = Iso.refl (G.obj x) := sorry
+    ((LeftIdentity.inverse G).obj x).iso = Iso.refl (G.obj x) := by rfl
 
 /-- On first morphism components, the left-identity inverse applies `G`. -/
 @[simp]
 theorem map.fst {x y : B} (f : x ⟶ y) :
-    ((LeftIdentity.inverse G).map f).fst = G.map f := sorry
+    ((LeftIdentity.inverse G).map f).fst = G.map f := by rfl
 
 /-- On second morphism components, the left-identity inverse retains the supplied morphism. -/
 @[simp]
 theorem map.snd {x y : B} (f : x ⟶ y) :
-    ((LeftIdentity.inverse G).map f).snd = f := sorry
+    ((LeftIdentity.inverse G).map f).snd = f := by rfl
 
 end inverse
 
@@ -62,43 +56,43 @@ namespace equivalence
 /-- The forward functor of the left-identity equivalence is the second projection. -/
 @[simp]
 theorem functor :
-    (LeftIdentity.equivalence G).functor = π₂ (Functor.id C) G := sorry
+    (LeftIdentity.equivalence G).functor = π₂ (Functor.id C) G := by rfl
 
 /-- The inverse functor of the left-identity equivalence is the explicit insertion functor. -/
 @[simp]
 theorem inverse :
-    (LeftIdentity.equivalence G).inverse = LeftIdentity.inverse G := sorry
+    (LeftIdentity.equivalence G).inverse = LeftIdentity.inverse G := by rfl
 
 /-- The first component of the left-identity unit is the pullback structural isomorphism. -/
 @[simp]
 theorem unitIso.hom.app.fst (x : (Functor.id C) ⊡ G) :
-    ((LeftIdentity.equivalence G).unitIso.hom.app x).fst = x.iso.hom := sorry
+    ((LeftIdentity.equivalence G).unitIso.hom.app x).fst = x.iso.hom := by rfl
 
 /-- The second component of the left-identity unit is the identity. -/
 @[simp]
 theorem unitIso.hom.app.snd (x : (Functor.id C) ⊡ G) :
-    ((LeftIdentity.equivalence G).unitIso.hom.app x).snd = 𝟙 x.snd := sorry
+    ((LeftIdentity.equivalence G).unitIso.hom.app x).snd = 𝟙 x.snd := by rfl
 
 /-- The first component of the inverse left-identity unit is the inverse structural
 isomorphism. -/
 @[simp]
 theorem unitIso.inv.app.fst (x : (Functor.id C) ⊡ G) :
-    ((LeftIdentity.equivalence G).unitIso.inv.app x).fst = x.iso.inv := sorry
+    ((LeftIdentity.equivalence G).unitIso.inv.app x).fst = x.iso.inv := by rfl
 
 /-- The second component of the inverse left-identity unit is the identity. -/
 @[simp]
 theorem unitIso.inv.app.snd (x : (Functor.id C) ⊡ G) :
-    ((LeftIdentity.equivalence G).unitIso.inv.app x).snd = 𝟙 x.snd := sorry
+    ((LeftIdentity.equivalence G).unitIso.inv.app x).snd = 𝟙 x.snd := by rfl
 
 /-- The counit of the left-identity equivalence is objectwise the identity. -/
 @[simp]
 theorem counitIso.hom.app (x : B) :
-    (LeftIdentity.equivalence G).counitIso.hom.app x = 𝟙 x := sorry
+    (LeftIdentity.equivalence G).counitIso.hom.app x = 𝟙 x := by rfl
 
 /-- The inverse counit of the left-identity equivalence is objectwise the identity. -/
 @[simp]
 theorem counitIso.inv.app (x : B) :
-    (LeftIdentity.equivalence G).counitIso.inv.app x = 𝟙 x := sorry
+    (LeftIdentity.equivalence G).counitIso.inv.app x = 𝟙 x := by rfl
 
 end equivalence
 

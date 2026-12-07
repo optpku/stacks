@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
@@ -172,6 +166,22 @@ def lisseYonedaFibreProduct.toStructuredArrow (f : X ⟶ Y) [Smooth f]
   map_id q := StructuredArrow.hom_ext _ _ ((lisseYonedaFibreProduct.pr f y).op.map_id q)
   map_comp ψ φ := StructuredArrow.hom_ext _ _ ((lisseYonedaFibreProduct.pr f y).op.map_comp ψ φ)
 
+def lisseYonedaFibreProduct.fromStructuredArrowObj (f : X ⟶ Y) [Smooth f]
+    (y : lisseEtaleSite Y)
+    (a : StructuredArrow (op y) (lisseEtaleMap f).op) :
+    lisseYonedaFibreProduct f y := by
+  let yy : Y.p.Fiber (Y.p.obj y.obj) :=
+    ⟨(lisseEtaleInclusion Y).obj y, rfl⟩
+  let aa : StructuredArrow (op yy.1) (toFunctor f).op :=
+    StructuredArrow.mk
+      (((lisseEtaleMap_comp_ι f).inv.app a.right.unop ≫
+        (lisseEtaleInclusion Y).map a.hom.unop).op)
+  let q := yonedaFibreProduct.fromStructuredArrowObj f yy aa
+  have hq : lisseYonedaFibreProduct.prop f y q := by
+    change isLisse X a.right.unop.obj
+    exact a.right.unop.property
+  exact ⟨q, hq⟩
+
 /-- The comparison arrows commute with morphisms of the primed fibre product. -/
 theorem flatYonedaFibreProduct.arrow_naturality (f : X ⟶ Y) [Flat f]
     (y : flatFppfSite Y) {q q' : flatYonedaFibreProduct f y} (ψ : q ⟶ q') :
@@ -190,6 +200,22 @@ def flatYonedaFibreProduct.toStructuredArrow (f : X ⟶ Y) [Flat f]
       (congrArg Quiver.Hom.op (flatYonedaFibreProduct.arrow_naturality f y ψ.unop))
   map_id q := StructuredArrow.hom_ext _ _ ((flatYonedaFibreProduct.pr f y).op.map_id q)
   map_comp ψ φ := StructuredArrow.hom_ext _ _ ((flatYonedaFibreProduct.pr f y).op.map_comp ψ φ)
+
+def flatYonedaFibreProduct.fromStructuredArrowObj (f : X ⟶ Y) [Flat f]
+    (y : flatFppfSite Y)
+    (a : StructuredArrow (op y) (flatFppfMap f).op) :
+    flatYonedaFibreProduct f y := by
+  let yy : Y.p.Fiber (Y.p.obj y.obj) :=
+    ⟨(flatFppfInclusion Y).obj y, rfl⟩
+  let aa : StructuredArrow (op yy.1) (toFunctor f).op :=
+    StructuredArrow.mk
+      (((flatFppfMap_comp_ι f).inv.app a.right.unop ≫
+        (flatFppfInclusion Y).map a.hom.unop).op)
+  let q := yonedaFibreProduct.fromStructuredArrowObj f yy aa
+  have hq : flatYonedaFibreProduct.prop f y q := by
+    change isFlat X a.right.unop.obj
+    exact a.right.unop.property
+  exact ⟨q, hq⟩
 
 /-- Reindexing the pulled-back sheaf along `toStructuredArrow` does not change
 the existence of its limit. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Model.Comparison.Resolution
@@ -30,7 +24,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -43,7 +37,7 @@ explicit spectral sequence associated to its filtered model.  The model comparis
 canonical `Model.Comparison.ofResolution`. -/
 @[stacks 015W "finite right-derived realization from a strict filtered-injective resolution"]
 noncomputable def ofResolution (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     Realization T K where
@@ -54,7 +48,7 @@ noncomputable def ofResolution (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The resolution retained by `ofResolution` is its input resolution. -/
 @[simp, stacks 015W "resolution of the canonical finite right-derived realization"]
 theorem ofResolution_resolution (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).resolution = R := sorry
@@ -62,7 +56,7 @@ theorem ofResolution_resolution (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The comparison retained by `ofResolution` is the canonical resolution comparison. -/
 @[simp, stacks 015W "comparison of the canonical finite right-derived realization"]
 theorem ofResolution_comparison (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).comparison = Model.Comparison.ofResolution T R := sorry
@@ -70,7 +64,7 @@ theorem ofResolution_comparison (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The associated spectral sequence retained by `ofResolution` is its explicit input. -/
 @[simp, stacks 015W "association data of the canonical finite right-derived realization"]
 theorem ofResolution_associated (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).associated = E := sorry
@@ -78,7 +72,7 @@ theorem ofResolution_associated (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The filtered model underlying `ofResolution` is the model of its input resolution. -/
 @[simp, stacks 015W "filtered model of the canonical finite right-derived realization"]
 theorem ofResolution_filtered (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).filtered = model T R := sorry
@@ -86,7 +80,7 @@ theorem ofResolution_filtered (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The spectral sequence underlying `ofResolution` is the selected associated sequence. -/
 @[simp, stacks 015W "spectral sequence of the canonical finite right-derived realization"]
 theorem ofResolution_sequence (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).sequence = E.sequence := sorry
@@ -94,7 +88,7 @@ theorem ofResolution_sequence (T : A ⥤ₗ B) [EnoughInjectives A]
 /-- The association underlying `ofResolution` is the selected concrete association. -/
 @[simp, stacks 015W "association of the canonical finite right-derived realization"]
 theorem ofResolution_association (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) :
     (ofResolution T R E).association = E.association := sorry
@@ -103,7 +97,7 @@ theorem ofResolution_association (T : A ⥤ₗ B) [EnoughInjectives A]
 canonical graded-piece resolution comparison. -/
 @[simp, stacks 015W "first page of the canonical finite right-derived realization"]
 theorem ofResolution_pageOneIso (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) (p q : ℤ) :
     (ofResolution T R E).pageOneIso p q =
@@ -114,7 +108,7 @@ theorem ofResolution_pageOneIso (T : A ⥤ₗ B) [EnoughInjectives A]
 comparison. -/
 @[simp, stacks 015W "abutment of the canonical finite right-derived realization"]
 theorem ofResolution_targetIso (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K)
     (E : FilteredComplex.AssociatedSpectralSequence (model T R)) (n : ℤ) :
     (ofResolution T R E).targetIso n =
@@ -124,7 +118,7 @@ theorem ofResolution_targetIso (T : A ⥤ₗ B) [EnoughInjectives A]
 the noncanonical choice of an associated spectral sequence. -/
 @[stacks 015W "existence of a finite right-derived realization from a strict resolution"]
 theorem nonemptyOfResolution (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (R : Resolution K) :
     Nonempty (Realization T K) := sorry
 
@@ -135,7 +129,7 @@ association morphism.  Compatibility of the model comparisons is supplied automa
 `Model.Comparison.IsCompatible.ofResolution`. -/
 @[stacks 015W "map between canonical finite right-derived realizations"]
 noncomputable def ofResolution {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     {P : FilteredComplex.AssociatedSpectralSequence (model T R)}
     {Q : FilteredComplex.AssociatedSpectralSequence (model T S)}
@@ -147,7 +141,7 @@ noncomputable def ofResolution {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The resolution-map component of `Map.ofResolution` is its input resolution map. -/
 @[simp, stacks 015W "resolution component of a canonical finite realization map"]
 theorem ofResolution_resolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     {P : FilteredComplex.AssociatedSpectralSequence (model T R)}
     {Q : FilteredComplex.AssociatedSpectralSequence (model T S)}
@@ -158,7 +152,7 @@ theorem ofResolution_resolutionMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The association-map component of `Map.ofResolution` is its input association morphism. -/
 @[simp, stacks 015W "association component of a canonical finite realization map"]
 theorem ofResolution_associationMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     {P : FilteredComplex.AssociatedSpectralSequence (model T R)}
     {Q : FilteredComplex.AssociatedSpectralSequence (model T S)}
@@ -169,7 +163,7 @@ theorem ofResolution_associationMap {T : A ⥤ₗ B} [EnoughInjectives A]
 /-- The filtered-model component of `Map.ofResolution` is induced by its resolution map. -/
 @[simp, stacks 015W "filtered component of a canonical finite realization map"]
 theorem ofResolution_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     {P : FilteredComplex.AssociatedSpectralSequence (model T R)}
     {Q : FilteredComplex.AssociatedSpectralSequence (model T S)}
@@ -181,7 +175,7 @@ theorem ofResolution_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
 association input. -/
 @[simp, stacks 015W "spectral-sequence component of a canonical finite realization map"]
 theorem ofResolution_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     {P : FilteredComplex.AssociatedSpectralSequence (model T R)}
     {Q : FilteredComplex.AssociatedSpectralSequence (model T S)}
@@ -193,7 +187,7 @@ theorem ofResolution_sequenceMap {T : A ⥤ₗ B} [EnoughInjectives A]
 is an existence statement: no association morphism is selected as public data. -/
 @[stacks 015W "existence of a map between canonical finite right-derived realizations"]
 theorem nonemptyOfResolution {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L}
     (P : FilteredComplex.AssociatedSpectralSequence (model T R))
     (Q : FilteredComplex.AssociatedSpectralSequence (model T S))
@@ -204,4 +198,4 @@ end Map
 
 end Realization
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

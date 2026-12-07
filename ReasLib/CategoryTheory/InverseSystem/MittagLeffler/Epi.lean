@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.MittagLeffler
@@ -31,12 +25,14 @@ variable {C : Type u} [Category.{v} C] [HasImages C]
 /-- A sequential inverse system whose long transition maps are all epimorphisms is
 Mittag-Leffler. -/
 theorem of_epi_transitionMap
+    [HasEqualizers C] [Balanced C]
     (F : SequentialInverseSystem C)
     (hF : ∀ {i j : ℕ} (hij : i ≤ j), Epi (F.transitionMap hij)) :
     F.IsMittagLeffler := sorry
 
 /-- Epimorphic successor transitions suffice for the Mittag-Leffler condition. -/
 theorem of_epi_stepMap
+    [HasEqualizers C] [Balanced C]
     (F : SequentialInverseSystem C)
     (hF : ∀ n : ℕ, Epi (F.stepMap n)) :
     F.IsMittagLeffler := sorry

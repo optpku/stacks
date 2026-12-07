@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.OrderOfVanishing
@@ -52,32 +46,6 @@ abbrev primeDivisorDiscreteValuationRing [h : PrimeDivisorDiscreteValuationRings
     (Z : PrimeDivisor X) :
     IsDiscreteValuationRing Z.genericPointStalk :=
   h.isDiscreteValuationRing Z
-
-/-- The coefficient of the principal Weil divisor associated to a function-field unit, expressed
-using discrete valuation rings at prime-divisor generic points. -/
-@[stacks 0BE3]
-def principalWeilDivisorCoeff
-    (hDVR : ∀ Z : PrimeDivisor X, IsDiscreteValuationRing Z.genericPointStalk)
-    (f : X.functionFieldˣ) (Z : PrimeDivisor X) : ℤ :=
-  X.primeDivisorOrder Z f
-
-/-- The coefficient of a principal Weil divisor is its prime-divisor order. -/
-theorem principalWeilDivisorCoeff_def
-    (hDVR : ∀ Z : PrimeDivisor X, IsDiscreteValuationRing Z.genericPointStalk)
-    (f : X.functionFieldˣ) (Z : PrimeDivisor X) :
-    principalWeilDivisorCoeff X hDVR f Z =
-      X.primeDivisorOrder Z f :=
-  rfl
-
-/-- The DVR-based principal-divisor coefficient agrees with the order of vanishing on a locally
-Noetherian integral scheme. -/
-@[simp]
-theorem principalWeilDivisorCoeff_eq_ord
-    (hDVR : ∀ Z : PrimeDivisor X, IsDiscreteValuationRing Z.genericPointStalk)
-    (f : X.functionFieldˣ) (Z : PrimeDivisor X) :
-    principalWeilDivisorCoeff X hDVR f Z =
-      X.ord (f : X.functionField) Z.genericPoint :=
-  rfl
 
 private theorem ord_eq_zero_of_isUnit_stalk (x : X) (a : X.presheaf.stalk x)
     (ha : IsUnit a) :
@@ -131,20 +99,8 @@ theorem locallyFinite_primeDivisors_ord_ne_zero (f : X.functionFieldˣ) :
       exact ord_eq_zero_of_isUnit_stalk X Z.genericPoint a (IsUnit.of_mul_eq_one b hab)
     · exact Or.inl ⟨y, ⟨hf, hyZ⟩, hys⟩
 
-/-- The nonzero discrete-valuation coefficients of a principal Weil divisor are locally finite. -/
-theorem locallyFinite_principalWeilDivisorCoeff_ne_zero
-    (hDVR :
-      ∀ Z : PrimeDivisor X,
-        IsDiscreteValuationRing (X.presheaf.stalk Z.genericPoint))
-    (f : X.functionFieldˣ) :
-    LocallyFinite fun Z : PrimeDivisor X ↦
-      if principalWeilDivisorCoeff X hDVR f Z = 0 then
-        (∅ : Set X)
-      else
-        (Z.support : Set X) := by
-  exact locallyFinite_primeDivisors_ord_ne_zero X f
-
 /-- The principal Weil divisor associated to a function-field unit. -/
+@[stacks 0BE3]
 noncomputable def principalWeilDivisor (f : X.functionFieldˣ) : Div(X) :=
   WeilDivisor.ofCoeff X
     (fun Z ↦ X.ord (f : X.functionField) Z.genericPoint)
@@ -186,6 +142,21 @@ theorem principalWeilDivisor_inv (f : X.functionFieldˣ) :
 end
 
 section
+
+/-- At a codimension-one point of a locally Noetherian integral scheme, the quotient
+of the stalk by any nonzero ideal has finite length. -/
+theorem length_quotient_stalk_ne_top_of_coheight_eq_one {X : Scheme.{u}}
+    [IsLocallyNoetherian X] [IsIntegral X] (x : X) (hx : Order.coheight x = 1)
+    (I : Ideal (X.presheaf.stalk x)) (hI : I ≠ ⊥) :
+    Module.length (X.presheaf.stalk x) ((X.presheaf.stalk x) ⧸ I) ≠ ⊤ := by
+  letI : Ring.KrullDimLE 1 (X.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
+  obtain ⟨a, haI, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+  have hle : Ideal.span {a} ≤ I := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr haI)
+  apply Module.length_ne_top_iff.mpr
+  exact (isFiniteLength_quotient_span_singleton (X.presheaf.stalk x)
+    (mem_nonZeroDivisors_of_ne_zero ha)).of_surjective
+      (f := (Ideal.Quotient.factorₐ (X.presheaf.stalk x) hle).toLinearMap)
+      (Ideal.Quotient.factor_surjective hle)
 
 private theorem primeDivisor_genericPoint_coheight {X : Scheme.{u}}
     (Z : PrimeDivisor X) : Order.coheight Z.genericPoint = 1 := by

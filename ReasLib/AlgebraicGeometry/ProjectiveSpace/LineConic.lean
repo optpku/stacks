@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import Mathlib.Data.Fin.VecNotation
@@ -58,7 +53,12 @@ theorem isLine_iff {k : Type u} [Field k] {Z : Scheme.{u}} (i : Z ⟶ scheme k 3
           (e.hom ≫ i) ≫ toSpec k 3 = toSpec k 1 ∧
             Scheme.Hom.picardPullback (e.hom ≫ i)
               (Scheme.Modules.picardClass (twistingSheaf k 3 1)) =
-            Scheme.Modules.picardClass (twistingSheaf k 1 1) := sorry
+            Scheme.Modules.picardClass (twistingSheaf k 1 1) := by
+  constructor
+  · intro h
+    exact ⟨h.toIsClosedImmersion, h.exists_iso_degree_one⟩
+  · rintro ⟨hi, hex⟩
+    exact { toIsClosedImmersion := hi, exists_iso_degree_one := hex }
 
 /-- The linear substitution sending the four homogeneous coordinates of `ℙ³_k` to
 `(X 0, X 0, 0, X 1)` in the homogeneous coordinate ring of `ℙ¹_k`. -/
@@ -69,7 +69,8 @@ def standardLineCoordinateImage (k : Type u) [Field k] :
 /-- The standard line substitution is the displayed 4-tuple of homogeneous coordinates. -/
 theorem standardLineCoordinateImage_eq (k : Type u) [Field k] :
     standardLineCoordinateImage k =
-      ![MvPolynomial.X 0, MvPolynomial.X 0, 0, MvPolynomial.X 1] := sorry
+      ![MvPolynomial.X 0, MvPolynomial.X 0, 0, MvPolynomial.X 1] := by
+  rfl
 
 /-- The ungraded ring homomorphism `k[T 0, T 1, T 2, T 3] →+* k[X 0, X 1]` extending
 `standardLineCoordinateImage`. -/
@@ -80,12 +81,27 @@ def standardLineRingHom (k : Type u) [Field k] :
 
 /-- `standardLineRingHom` evaluates variables according to `standardLineCoordinateImage`. -/
 theorem standardLineRingHom_X (k : Type u) [Field k] (i : Fin (3 + 1)) :
-    standardLineRingHom k (MvPolynomial.X i) = standardLineCoordinateImage k i := sorry
+    standardLineRingHom k (MvPolynomial.X i) = standardLineCoordinateImage k i := by
+  simp [standardLineRingHom]
 
 /-- `standardLineRingHom` preserves the standard homogeneous grading. -/
 theorem standardLineRingHom_map_mem {k : Type u} [Field k] {d : ℕ}
     {x : MvPolynomial (Fin (3 + 1)) k} (hx : x ∈ grading k 3 d) :
-    standardLineRingHom k x ∈ grading k 1 d := sorry
+    standardLineRingHom k x ∈ grading k 1 d := by
+  change (standardLineRingHom k x).IsHomogeneous d
+  change (MvPolynomial.eval₂Hom (algebraMap k (MvPolynomial (Fin (1 + 1)) k))
+    (standardLineCoordinateImage k) x).IsHomogeneous d
+  have hcoords : ∀ i, (standardLineCoordinateImage k i).IsHomogeneous 1 := by
+    intro i
+    fin_cases i
+    · exact MvPolynomial.isHomogeneous_X k 0
+    · exact MvPolynomial.isHomogeneous_X k 0
+    · exact MvPolynomial.isHomogeneous_zero (Fin (1 + 1)) k 1
+    · exact MvPolynomial.isHomogeneous_X k 1
+  simpa only [MvPolynomial.coe_eval₂Hom, one_mul] using
+    (MvPolynomial.IsHomogeneous.eval₂ hx (algebraMap k (MvPolynomial (Fin (1 + 1)) k))
+      (standardLineCoordinateImage k)
+      (fun r ↦ MvPolynomial.isHomogeneous_C _ _) hcoords)
 
 /-- The graded ring homomorphism inducing the standard line `ℙ¹_k ⟶ ℙ³_k`. -/
 def standardLineGradedHom (k : Type u) [Field k] : grading k 3 →+*ᵍ grading k 1 where
@@ -96,15 +112,57 @@ def standardLineGradedHom (k : Type u) [Field k] : grading k 3 →+*ᵍ grading 
 image of the ambient irrelevant ideal. -/
 theorem standardLineGradedHom_irrelevant (k : Type u) [Field k] :
     HomogeneousIdeal.irrelevant (grading k 1) ≤
-      (HomogeneousIdeal.irrelevant (grading k 3)).map (standardLineGradedHom k) := sorry
+      (HomogeneousIdeal.irrelevant (grading k 3)).map (standardLineGradedHom k) := by
+  apply (HomogeneousIdeal.irrelevant_le _).mpr
+  intro d hd p hp
+  let j : Fin (1 + 1) → Fin (3 + 1) := ![0, 3]
+  have hmem : MvPolynomial.rename j p ∈ HomogeneousIdeal.irrelevant (grading k 3) :=
+    HomogeneousIdeal.mem_irrelevant_of_mem _ hd
+      (MvPolynomial.IsHomogeneous.rename_isHomogeneous hp)
+  have hsection : (standardLineRingHom k).comp (MvPolynomial.rename j).toRingHom =
+      RingHom.id _ := by
+    apply MvPolynomial.ringHom_ext
+    · intro r
+      simp [standardLineRingHom]
+    · intro i
+      fin_cases i <;> simp [j, standardLineRingHom, standardLineCoordinateImage]
+  have heq : standardLineRingHom k (MvPolynomial.rename j p) = p :=
+    RingHom.congr_fun hsection p
+  change p ∈ (HomogeneousIdeal.irrelevant (grading k 3)).toIdeal.map
+    (standardLineRingHom k)
+  rw [← heq]
+  exact Ideal.mem_map_of_mem _ hmem
 
 /-- The scheme morphism `ℙ¹_k ⟶ ℙ³_k` induced by the standard linear coordinate substitution. -/
 def standardLineHom (k : Type u) [Field k] : scheme k 1 ⟶ scheme k 3 :=
   Proj.map (standardLineGradedHom k) (standardLineGradedHom_irrelevant k)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `standardLineHom` is a morphism of schemes over `Spec k`. -/
 theorem standardLineHom_comp_toSpec (k : Type u) [Field k] :
-    standardLineHom k ≫ toSpec k 3 = toSpec k 1 := sorry
+    standardLineHom k ≫ toSpec k 3 = toSpec k 1 := by
+  change Proj.map (standardLineGradedHom k) (standardLineGradedHom_irrelevant k) ≫
+      (Proj.toSpecZero (grading k 3) ≫
+        Spec.map (CommRingCat.ofHom (degreeZeroRingEquiv k 3).symm.toRingHom)) =
+    Proj.toSpecZero (grading k 1) ≫
+      Spec.map (CommRingCat.ofHom (degreeZeroRingEquiv k 1).symm.toRingHom)
+  apply (Proj.mapAffineOpenCover (standardLineGradedHom k)
+    (standardLineGradedHom_irrelevant k)).openCover.hom_ext
+  intro s
+  simp only [Scheme.AffineOpenCover.openCover_f, Proj.mapAffineOpenCover_f]
+  rw [Proj.awayι_comp_map_assoc (standardLineGradedHom k)
+      (standardLineGradedHom_irrelevant k) s.1.2 s.2 s.2.2, Proj.awayι_toSpecZero_assoc,
+    ← Category.assoc, Proj.awayι_toSpecZero_assoc]
+  rw [← Spec.map_comp, ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro r
+  apply HomogeneousLocalization.val_injective
+  simp [HomogeneousLocalization.Away.map, HomogeneousLocalization.fromZeroRingHom,
+    HomogeneousLocalization.map_mk, HomogeneousLocalization.val_mk,
+    degreeZeroRingEquiv, MvPolynomial.standardGrading.degreeZeroC, standardLineGradedHom,
+    standardLineRingHom]
 
 /-- The standard linear embedding `ℙ¹_k ⟶ ℙ³_k` is a line. -/
 instance instIsLine_standardLineHom (k : Type u) [Field k] :
@@ -133,7 +191,12 @@ theorem isNonsingularConic_iff {k : Type u} [Field k] {Z : Scheme.{u}}
       IsClosedImmersion i ∧ Smooth (i ≫ toSpec k 3) ∧
         ∃ ℓ q : MvPolynomial (Fin (3 + 1)) k,
           ℓ ∈ grading k 3 1 ∧ ℓ ≠ 0 ∧ q ∈ grading k 3 2 ∧ q ∉ Ideal.span {ℓ} ∧
-            ClosedSubscheme.coordinateIdeal 3 i.ker = Ideal.span {ℓ, q} := sorry
+            ClosedSubscheme.coordinateIdeal 3 i.ker = Ideal.span {ℓ, q} := by
+  constructor
+  · intro h
+    exact ⟨h.toIsClosedImmersion, h.smooth_over_base, h.exists_equations⟩
+  · rintro ⟨hi, hs, he⟩
+    exact { toIsClosedImmersion := hi, smooth_over_base := hs, exists_equations := he }
 
 /-- The homogeneous ideal of the standard nonsingular conic `X 3 = X 0 * X 2 - X 1 ^ 2 = 0`
 in `ℙ³_k` is generated by those two forms. -/
@@ -142,7 +205,14 @@ theorem standardConicIdeal_isHomogeneous (k : Type u) [Field k] :
         ({MvPolynomial.X 3,
             MvPolynomial.X 0 * MvPolynomial.X 2 - MvPolynomial.X 1 ^ 2} :
           Set (MvPolynomial (Fin (3 + 1)) k))).IsHomogeneous
-      (grading k 3) := sorry
+      (grading k 3) := by
+  apply Ideal.homogeneous_span
+  intro p hp
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
+  rcases hp with (rfl | rfl)
+  · exact ⟨1, MvPolynomial.isHomogeneous_X k 3⟩
+  · exact ⟨2, ((MvPolynomial.isHomogeneous_X k 0).mul (MvPolynomial.isHomogeneous_X k 2)).sub
+      (MvPolynomial.isHomogeneous_X_pow 1 2)⟩
 
 /-- The homogeneous ideal defining the standard nonsingular conic in `ℙ³_k`. -/
 def standardConicIdeal (k : Type u) [Field k] : HomogeneousIdeal (grading k 3) where
@@ -160,7 +230,8 @@ theorem standardConicIdeal_toIdeal (k : Type u) [Field k] :
       Ideal.span
         ({MvPolynomial.X 3,
             MvPolynomial.X 0 * MvPolynomial.X 2 - MvPolynomial.X 1 ^ 2} :
-          Set (MvPolynomial (Fin (3 + 1)) k)) := sorry
+          Set (MvPolynomial (Fin (3 + 1)) k)) := by
+  rfl
 
 /-- The closed immersion of the standard nonsingular conic into `ℙ³_k`. -/
 def standardConicι (k : Type u) [Field k] :=
@@ -168,16 +239,99 @@ def standardConicι (k : Type u) [Field k] :=
 
 /-- `standardConicι` is the projective-spectrum quotient map of `standardConicIdeal`. -/
 theorem standardConicι_eq (k : Type u) [Field k] :
-    standardConicι k = projQuotientMap (grading k 3) (standardConicIdeal k) := sorry
+    standardConicι k = projQuotientMap (grading k 3) (standardConicIdeal k) := by
+  rfl
 
 /-- The standard closed immersion of `X 3 = X 0 * X 2 - X 1 ^ 2 = 0` is a nonsingular
 conic. -/
 instance instIsNonsingularConic_standardConicι (k : Type u) [Field k] :
     IsNonsingularConic (standardConicι k) := sorry
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Compare the explicit glued map with the homogeneous-prime contraction map. -/
+private theorem lineConic_projMapOnTarget_eq_map {A B σ τ : Type u}
+    [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+    [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
+    {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
+    (ψ : 𝒜 →+*ᵍ ℬ) (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map ψ)
+    (hU : projMapDomain ψ = ⊤) :
+    projMapOnTarget ψ (projMapMap ψ) hU = Proj.map ψ hf := by
+  have hmap : (projMapDomain ψ).ι ≫ Proj.map ψ hf = projMapMap ψ := by
+    apply (projMapOpenCover ψ).hom_ext
+    intro f
+    simp only [projMapMap, Scheme.Cover.ι_glueMorphisms]
+    change (Proj ℬ).homOfLE (basicOpen_le_projMapDomain ψ f.degree_pos f.mem_degree) ≫
+      (projMapDomain ψ).ι ≫ Proj.map ψ hf = _
+    rw [Scheme.homOfLE_ι_assoc]
+    apply (cancel_epi (Proj.basicOpenIsoSpec ℬ (ψ f.val)
+      (ψ.map_mem f.mem_degree) f.degree_pos).inv).mp
+    dsimp only [projMapBasicOpenMap]
+    rw [Iso.inv_hom_id_assoc]
+    simpa only [Proj.awayι, Category.assoc] using
+      (Proj.awayι_comp_map ψ hf f.degree_pos f.val f.mem_degree)
+  change projMapDomainTopInclusion ψ hU ≫ projMapMap ψ = _
+  rw [← hmap, ← Category.assoc]
+  have hi : projMapDomainTopInclusion ψ hU ≫ (projMapDomain ψ).ι = 𝟙 (Proj ℬ) := by
+    simp [projMapDomainTopInclusion, Category.assoc]
+  rw [hi, Category.id_comp]
+
 /-- The standard line `(X 0 : X 0 : 0 : X 1)` is disjoint from the standard conic
 `X 3 = X 0 * X 2 - X 1 ^ 2 = 0`. -/
 theorem disjoint_standardLineHom_standardConicι (k : Type u) [Field k] :
-    Disjoint (Set.range (standardLineHom k)) (Set.range (standardConicι k)) := sorry
+    Disjoint (Set.range (standardLineHom k)) (Set.range (standardConicι k)) := by
+  letI := GradedAlgebra.Quotient.gradedAlgebra (grading k 3)
+    (standardConicIdeal k).toIdeal (standardConicIdeal k).isHomogeneous
+  let ψ := projQuotientGradedHom (grading k 3) (standardConicIdeal k)
+  have hψ : HomogeneousIdeal.irrelevant (GradedAlgebra.Quotient.grading (grading k 3)
+      (standardConicIdeal k).toIdeal) ≤ (HomogeneousIdeal.irrelevant (grading k 3)).map ψ := by
+    apply (HomogeneousIdeal.irrelevant_le _).mpr
+    intro d hd p hp
+    obtain ⟨a, ha⟩ := GradedAlgebra.Quotient.componentMap_surjective (grading k 3)
+      (standardConicIdeal k).toIdeal d ⟨p, hp⟩
+    have heq : ψ a = p := congrArg Subtype.val ha
+    change p ∈ (HomogeneousIdeal.irrelevant (grading k 3)).toIdeal.map ψ.toRingHom
+    rw [← heq]
+    exact Ideal.mem_map_of_mem _ (HomogeneousIdeal.mem_irrelevant_of_mem _ hd a.property)
+  have hconic : standardConicι k = Proj.map ψ hψ :=
+    lineConic_projMapOnTarget_eq_map ψ hψ _
+  apply Set.disjoint_left.mpr
+  rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
+  have hmem (f : MvPolynomial (Fin (3 + 1)) k)
+      (hf : f ∈ (standardConicIdeal k).toIdeal) :
+      standardLineRingHom k f ∈ x.asHomogeneousIdeal.toIdeal := by
+    have hquot : ψ f = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hf
+    have hpoint : f ∈ (Proj.map ψ hψ y).asHomogeneousIdeal.toIdeal := by
+      change ψ f ∈ y.asHomogeneousIdeal.toIdeal
+      rw [hquot]
+      exact Ideal.zero_mem _
+    rw [← hconic, hy] at hpoint
+    exact hpoint
+  have h3 := hmem (MvPolynomial.X 3) (Ideal.subset_span (by simp))
+  have hq := hmem (MvPolynomial.X 0 * MvPolynomial.X 2 - MvPolynomial.X 1 ^ 2)
+    (Ideal.subset_span (by simp))
+  have h1 : MvPolynomial.X 1 ∈ x.asHomogeneousIdeal.toIdeal := by
+    simpa [standardLineRingHom, standardLineCoordinateImage] using h3
+  have h0sq : MvPolynomial.X 0 ^ 2 ∈ x.asHomogeneousIdeal.toIdeal := by
+    have hneg : -(MvPolynomial.X 0 ^ 2) ∈ x.asHomogeneousIdeal.toIdeal := by
+      simpa [standardLineRingHom, standardLineCoordinateImage] using hq
+    exact (Ideal.neg_mem_iff _).mp hneg
+  have h0 : MvPolynomial.X 0 ∈ x.asHomogeneousIdeal.toIdeal :=
+    x.isPrime.mem_of_pow_mem 2 h0sq
+  have hvars : MvPolynomial.idealOfVars (Fin (1 + 1)) k ≤ x.asHomogeneousIdeal.toIdeal := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    fin_cases i
+    · exact h0
+    · exact h1
+  apply x.not_irrelevant_le
+  apply (HomogeneousIdeal.irrelevant_le _).mpr
+  intro d hd p hp
+  apply hvars
+  rw [← pow_one (MvPolynomial.idealOfVars (Fin (1 + 1)) k)]
+  apply (MvPolynomial.mem_pow_idealOfVars_iff 1 p).mpr
+  intro m hm
+  change p.IsHomogeneous d at hp
+  rw [Finsupp.degree_eq_weight_one, ← Pi.one_def, hp (MvPolynomial.mem_support_iff.mp hm)]
+  exact hd
 
 end AlgebraicGeometry.ProjectiveSpace

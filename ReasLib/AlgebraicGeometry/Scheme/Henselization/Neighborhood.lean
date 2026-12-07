@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Henselization.Map
@@ -70,7 +64,12 @@ theorem closedPoint_naturality {U V : S.Etale} (morphism : U ⟶ V)
     (point : s.toSmallEtalePoint.fiber.obj U) :
     (S.smallEtaleToScheme.op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat).map morphism.op ≫
         residueEvaluation s U point =
-      residueEvaluation s V (s.toSmallEtalePoint.fiber.map morphism point) := sorry
+      residueEvaluation s V (s.toSmallEtalePoint.fiber.map morphism point) := by
+  change (forget₂ CommRingCat RingCat).map (Scheme.Γ.map morphism.left.op) ≫
+      (forget₂ CommRingCat RingCat).map
+        (Scheme.Γ.map point.left.op ≫ (Scheme.ΓSpecIso (.of s.K)).hom) = _
+  rw [← Functor.map_comp, ← Category.assoc, ← Functor.map_comp]
+  rfl
 
 /-- The geometric closed point of a strict henselization, obtained by residue evaluation. -/
 def closedPoint : Spec (.of s.K) ⟶ strictHenselizationAt S s :=
@@ -85,12 +84,18 @@ variable (U : S.Etale) (point : s.toSmallEtalePoint.fiber.obj U)
 
 /-- An open neighborhood of the lifted geometric point contains its entire spectrum. -/
 theorem lift_open_range (V : OpenNhds (point.left (default : Spec (.of s.K)))) :
-    Set.range point.left ⊆ Set.range (Scheme.Opens.ι V.1) := sorry
+    Set.range point.left ⊆ Set.range (Scheme.Opens.ι V.1) := by
+  rintro _ ⟨x, rfl⟩
+  have hx : x = (default : Spec (.of s.K)) := Subsingleton.elim (α := PrimeSpectrum s.K) _ _
+  subst x
+  exact ⟨⟨_, V.2⟩, rfl⟩
 
 /-- The geometric lift to an open neighborhood is a point over the original base. -/
 theorem lift_open_over (V : OpenNhds (point.left (default : Spec (.of s.K)))) :
     IsOpenImmersion.lift (Scheme.Opens.ι V.1) point.left (lift_open_range s U point V) ≫
-        (Scheme.Opens.ι V.1 ≫ U.hom) = s.hom := sorry
+        (Scheme.Opens.ι V.1 ≫ U.hom) = s.hom := by
+  rw [← Category.assoc, IsOpenImmersion.lift_fac]
+  exact point.w
 
 /-- An open-neighborhood function determines a germ in the étale local ring at the base point. -/
 private def liftOpenGerm
@@ -111,6 +116,7 @@ private def liftOpenGerm
       ((RingCat.Hom.hom (s.toSmallEtalePoint.toPresheafFiber neighborhood fiberPoint
         (S.smallEtaleToScheme.op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat))).comp restriction)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The open-neighborhood germs used to lift an étale neighborhood are compatible
 with restriction. -/
 theorem lift_germ_compatible
@@ -119,7 +125,47 @@ theorem lift_germ_compatible
     (morphism : V ⟶ W) :
     ((OpenNhds.inclusion (point.left (default : Spec (.of s.K)))).op ⋙
         U.left.presheaf).map morphism ≫
-        liftOpenGerm s U point W.unop = liftOpenGerm s U point V.unop := sorry
+        liftOpenGerm s U point W.unop = liftOpenGerm s U point V.unop := by
+  let N (T : OpenNhds (point.left (default : Spec (.of s.K)))) : S.Etale :=
+    MorphismProperty.Over.mk _ (Scheme.Opens.ι (T.1 : U.left.Opens) ≫ U.hom)
+      (MorphismProperty.comp_mem @Etale (Scheme.Opens.ι (T.1 : U.left.Opens)) U.hom
+        inferInstance U.prop)
+  let q (T : OpenNhds (point.left (default : Spec (.of s.K)))) :
+      s.toSmallEtalePoint.fiber.obj (N T) :=
+    let liftedPoint : Spec (.of s.K) ⟶ Scheme.Opens.toScheme (T.1 : U.left.Opens) :=
+      IsOpenImmersion.lift (Scheme.Opens.ι (T.1 : U.left.Opens)) point.left
+        (lift_open_range s U point T)
+    Over.homMk liftedPoint (lift_open_over s U point T)
+  let i : W.unop.1 ⟶ V.unop.1 := (OpenNhds.inclusion _).map morphism.unop
+  let f : N W.unop ⟶ N V.unop :=
+    MorphismProperty.Over.homMk (U.left.homOfLE i.le) (by
+        change U.left.homOfLE i.le ≫ ((Scheme.Opens.ι (V.unop.1 : U.left.Opens)) ≫ U.hom) = _
+        rw [← Category.assoc, Scheme.homOfLE_ι]
+        rfl)
+  have hq : s.toSmallEtalePoint.fiber.map f (q W.unop) = q V.unop := by
+    apply Over.OverMorphism.ext
+    change (q W.unop).left ≫ U.left.homOfLE i.le = (q V.unop).left
+    apply (cancel_mono (Scheme.Opens.ι (V.unop.1 : U.left.Opens))).mp
+    dsimp [q, Over.homMk, CostructuredArrow.homMk]
+    rw [Category.assoc, Scheme.homOfLE_ι,
+      IsOpenImmersion.lift_fac, IsOpenImmersion.lift_fac]
+  let P := S.smallEtaleToScheme.op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat
+  have h := s.toSmallEtalePoint.toPresheafFiber_w f (q W.unop) P
+  rw [hq] at h
+  have hr : U.left.presheaf.map i.op ≫ (Scheme.Opens.topIso (W.unop.1 : U.left.Opens)).inv =
+      (Scheme.Opens.topIso (V.unop.1 : U.left.Opens)).inv ≫ Scheme.Γ.map (U.left.homOfLE i.le).op := by
+    change _ = _ ≫ (U.left.homOfLE i.le).appTop
+    simp only [Scheme.Opens.topIso_inv, Scheme.homOfLE_appTop, ← Functor.map_comp]
+    congr 1
+  apply (forget₂ CommRingCat RingCat).map_injective
+  rw [Functor.map_comp]
+  change (forget₂ CommRingCat RingCat).map (U.left.presheaf.map i.op) ≫
+      (forget₂ CommRingCat RingCat).map (Scheme.Opens.topIso (W.unop.1 : U.left.Opens)).inv ≫
+        s.toSmallEtalePoint.toPresheafFiber (N W.unop) (q W.unop) P =
+    (forget₂ CommRingCat RingCat).map (Scheme.Opens.topIso (V.unop.1 : U.left.Opens)).inv ≫
+      s.toSmallEtalePoint.toPresheafFiber (N V.unop) (q V.unop) P
+  rw [← Category.assoc, ← Functor.map_comp, hr, Functor.map_comp, Category.assoc]
+  exact congrArg ((forget₂ CommRingCat RingCat).map (Scheme.Opens.topIso (V.unop.1 : U.left.Opens)).inv ≫ ·) h
 
 /-- The map from a neighborhood's Zariski stalk to the base étale local ring. -/
 private def liftStalkMap :
@@ -165,7 +211,8 @@ theorem StrictHenselianNeighborhood.canonical_spec {S : Scheme.{u}} (s : Geometr
     (canonical s).closedPoint ≫ ((canonical s).lift U point).left = point.left ∧
       ∀ (other : Over.mk (StrictHenselization.toScheme S s) ⟶ (Etale.forget S).obj U),
         (canonical s).closedPoint ≫ other.left = point.left →
-          other = (canonical s).lift U point := sorry
+          other = (canonical s).lift U point := by
+  exact ⟨(canonical s).lift_closedPoint U point, (canonical s).lift_unique U point⟩
 
 /-- Retargeting a pointed étale neighborhood along a point of a normalized neighborhood
 gives a geometric point over the base. -/
@@ -173,7 +220,10 @@ theorem StrictHenselianNeighborhood.specializationPoint_over {S X : Scheme.{u}}
     {s t : GeometricPoint S} {p : X ⟶ S} (neighborhood : StrictHenselianNeighborhood s p)
     (point : Spec (.of t.K) ⟶ X) (point_over : point ≫ p = t.hom)
     (U : S.Etale) (lift : s.toSmallEtalePoint.fiber.obj U) :
-    (point ≫ (neighborhood.lift U lift).left) ≫ U.hom = t.hom := sorry
+    (point ≫ (neighborhood.lift U lift).left) ≫ U.hom = t.hom := by
+  have h : (neighborhood.lift U lift).left ≫ U.hom = p :=
+    (neighborhood.lift U lift).w
+  exact (Category.assoc _ _ _).trans ((congrArg (point ≫ ·) h).trans point_over)
 
 /-- Retargeting pointed étale neighborhoods commutes with étale morphisms. -/
 theorem StrictHenselianNeighborhood.specializationPoint_naturality {S X : Scheme.{u}}
@@ -187,7 +237,22 @@ theorem StrictHenselianNeighborhood.specializationPoint_naturality {S X : Scheme
       (TypeCat.ofHom (fun lift ↦ Over.homMk (point ≫ (neighborhood.lift U lift).left)
           (neighborhood.specializationPoint_over point point_over U lift)) :
           s.toSmallEtalePoint.fiber.obj U ⟶ t.toSmallEtalePoint.fiber.obj U) ≫
-        t.toSmallEtalePoint.fiber.map morphism := sorry
+        t.toSmallEtalePoint.fiber.map morphism := by
+  apply ConcreteCategory.hom_ext
+  intro lift
+  apply Over.OverMorphism.ext
+  change point ≫ (neighborhood.lift V
+      (s.toSmallEtalePoint.fiber.map morphism lift)).left =
+    (point ≫ (neighborhood.lift U lift).left) ≫ morphism.left
+  have h := neighborhood.lift_unique V
+    (s.toSmallEtalePoint.fiber.map morphism lift)
+    (neighborhood.lift U lift ≫ (Etale.forget S).map morphism) (by
+      change neighborhood.closedPoint ≫
+        ((neighborhood.lift U lift).left ≫ morphism.left) = lift.left ≫ morphism.left
+      rw [← Category.assoc, neighborhood.lift_closedPoint]
+      rfl)
+  rw [← h]
+  exact (Category.assoc _ _ _).symm
 
 /-- Geometric specialization retargets neighborhoods using their normalized lifts. -/
 def StrictHenselianNeighborhood.specializationPoint {S X : Scheme.{u}}
@@ -210,7 +275,8 @@ theorem StrictHenselianNeighborhood.specializationPoint_stalk {S X : Scheme.{u}}
     s.toSmallEtalePoint.toPresheafFiber U lift F.obj ≫
         ((neighborhood.specializationPoint point point_over).sheafFiber).app F =
       t.toSmallEtalePoint.toPresheafFiber U
-        ((neighborhood.specializationPoint point point_over).hom.app U lift) F.obj := sorry
+        ((neighborhood.specializationPoint point point_over).hom.app U lift) F.obj := by
+  exact s.toSmallEtalePoint.toPresheafFiber_presheafFiberDesc (P := F.obj) _ _ U lift
 
 end AlgebraicGeometry.Scheme
 

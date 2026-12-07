@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Limits
@@ -52,7 +46,6 @@ public noncomputable def RingedSpace.Module.pointPullbackFunctor (x : X) :
     RingedPoint.Module.topSectionsFunctor (X.presheaf.stalk x)
 
 /-- The pullback model of the module-stalk functor is additive. -/
-@[stacks 0FKS "additivity of the point-pullback module functor"]
 noncomputable instance RingedSpace.Module.pointPullbackFunctor_additive (x : X) :
     (RingedSpace.Module.pointPullbackFunctor x).Additive := sorry
 

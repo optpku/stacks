@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.OverField.DimensionZero
@@ -13,7 +7,7 @@ import StacksCheckRecall
 # Conditions on an algebraic space locally of finite type over a field
 
 For an algebraic space locally of finite type over a field, discreteness of the
-space of points, vanishing of its topological Krull dimension, vanishing of the
+space of points, T0 together with topological Krull dimension at most zero, vanishing of the
 étale-local dimension, and local quasi-finiteness of the structure morphism are
 equivalent. If the algebraic space is decent, finiteness of the space of points
 implies these conditions.
@@ -31,15 +25,15 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
 
-/- Lemma 68.18.8: For an algebraic space locally of finite type over a field,
-conditions (2), (3), (4), and (5) are equivalent. -/
+/- The printed Stacks statement is false: A¹_ℚ/ℤ has indiscrete, non-T0 points of dimension 0. -/
+/- Lemma 68.18.8 corrected: (3) includes T0; (2), (3), (4), (5) are equivalent. -/
 @[stacks 0ACA] #check
   (AlgebraicGeometry.AlgebraicSpace.tfae_discrete_dimension_locallyQuasiFinite :
     ∀ {S : Scheme.{u}} {X : AlgebraicSpace S} {k : Type u} [Field k]
       {σ : Spec (.of k) ⟶ S} (f : X ⟶ ofOver (Over.mk σ)) [LocallyOfFiniteType f],
     List.TFAE
       [ DiscreteTopology (Points X)
-      , topologicalKrullDim (Points X) ≤ 0
+      , T0Space (Points X) ∧ topologicalKrullDim (Points X) ≤ 0
       , dimension X ≤ 0
       , LocallyQuasiFinite f ])
 

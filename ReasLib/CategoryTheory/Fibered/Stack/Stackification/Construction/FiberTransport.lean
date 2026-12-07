@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Grothendieck
@@ -67,11 +61,41 @@ def restrictionIso {U V : C} (f : V ⟶ U) (x : F.obj (.mk (op U))) :
       V U (domainCartesianLift x f) z.1 f original originalStrong
       V chosen.source (𝟙 V) f (Category.id_comp f).symm
       chosen.hom chosen.isStronglyCartesian.toIsHomLift
+  have hom_fac : hom ≫ chosen.hom = original :=
+    @Functor.IsStronglyCartesian.fac C (Pseudofunctor.CoGrothendieck F) _ _ q
+      V U chosen.source z.1 f chosen.hom chosen.isStronglyCartesian
+      V (domainCartesianLift x f) (𝟙 V) f (Category.id_comp f).symm
+      original originalStrong.toIsHomLift
+  have inv_fac : inv ≫ original = chosen.hom :=
+    @Functor.IsStronglyCartesian.fac C (Pseudofunctor.CoGrothendieck F) _ _ q
+      V U (domainCartesianLift x f) z.1 f original originalStrong
+      V chosen.source (𝟙 V) f (Category.id_comp f).symm
+      chosen.hom chosen.isStronglyCartesian.toIsHomLift
   exact
     { hom := ⟨hom, homLift⟩
       inv := ⟨inv, invLift⟩
-      hom_inv_id := by sorry
-      inv_hom_id := by sorry }
+      hom_inv_id := by
+        apply Functor.Fiber.hom_ext
+        change hom ≫ inv = 𝟙 _
+        letI := homLift
+        letI := invLift
+        letI := originalStrong
+        letI := chosen.isStronglyCartesian
+        letI : q.IsHomLift (𝟙 V) (𝟙 (domainCartesianLift x f)) := IsHomLift.id rfl
+        apply Functor.IsStronglyCartesian.ext q f original (𝟙 V)
+        change (hom ≫ inv) ≫ original = 𝟙 _ ≫ original
+        erw [Category.assoc, inv_fac, hom_fac, Category.id_comp]
+      inv_hom_id := by
+        apply Functor.Fiber.hom_ext
+        change inv ≫ hom = 𝟙 _
+        letI := homLift
+        letI := invLift
+        letI := chosen.isStronglyCartesian
+        letI := originalStrong
+        letI : q.IsHomLift (𝟙 V) (𝟙 chosen.source) := IsHomLift.id chosen.sourceObj
+        apply Functor.IsStronglyCartesian.ext q f chosen.hom (𝟙 V)
+        change (inv ≫ hom) ≫ chosen.hom = 𝟙 _ ≫ chosen.hom
+        erw [Category.assoc, hom_fac, inv_fac, Category.id_comp] }
 
 /-- The native fibre equivalences form an indexed functor to the standard
 fibre pseudofunctor used by the public stack predicate. -/

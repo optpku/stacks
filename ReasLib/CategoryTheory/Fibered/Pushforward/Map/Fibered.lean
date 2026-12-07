@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CategoryOver.CartesianHom
@@ -66,7 +60,7 @@ theorem map.toBasedFunctor
     (map u F hp hq hF).toBasedFunctor =
       BasedFunctor.ofFunctor
         (Functor.Pushforward.map u F hF)
-        (Functor.Pushforward.map.compProjection u hp hq F hF) := sorry
+        (Functor.Pushforward.map.compProjection u hp hq F hF) := rfl
 
 /-- The total functor underlying an explicit cartesian pushforward map is the raw localized
 pushforward map. -/
@@ -79,7 +73,7 @@ theorem map.toFunctor
     (hp : Functor.Pushforward.ProjectionChoice u p)
     (hq : Functor.Pushforward.ProjectionChoice u q)
     (hF : Functor.Pushforward.sourceMap.inverts u F) :
-    (map u F hp hq hF).toFunctor = Functor.Pushforward.map u F hF := sorry
+    (map u F hp hq hF).toFunctor = Functor.Pushforward.map u F hF := rfl
 
 /-- The based functor underlying an explicit cartesian pushforward map preserves strongly
 cartesian morphisms. -/
@@ -92,7 +86,8 @@ theorem map.preservesStronglyCartesian
     (hp : Functor.Pushforward.ProjectionChoice u p)
     (hq : Functor.Pushforward.ProjectionChoice u q)
     (hF : Functor.Pushforward.sourceMap.inverts u F) :
-    (map u F hp hq hF).toBasedFunctor.PreservesStronglyCartesian := sorry
+    (map u F hp hq hF).toBasedFunctor.PreservesStronglyCartesian := by
+  exact Functor.Pushforward.map.preservesStronglyCartesian u hp hq F hF
 
 /-- The endpoint projection choices and raw map-inversion family needed for pushforward on one
 category of cartesian based functors. The map family is inherited from the projection-independent
@@ -122,7 +117,10 @@ an unfinished proof of canonical inversion does not become a dependency of that 
 theorem InversionChoice.ofProjectionChoices {u : C ⥤ D}
     (hp : Functor.Pushforward.ProjectionChoice u p)
     (hq : Functor.Pushforward.ProjectionChoice u q) :
-    InversionChoice u p q := sorry
+    InversionChoice u p q :=
+  { mapChoice := Functor.Pushforward.InversionChoice.canonical u p q
+    source := hp
+    target := hq }
 
 /-- The cartesian pushforward map determined by its bundled endpoint and inversion choices. -/
 @[stacks 04WI "cartesian pushforward map from inversion choice"]
@@ -161,7 +159,9 @@ attribute [stacks 04WI "fixed-Hom pushforward inversion field"]
 @[stacks 04WI "canonical fixed-Hom pushforward inversion family"]
 theorem MapInversionChoice.canonical (u : C ⥤ D)
     (X Y : FiberedCategoryOver.{uC, vC, uS, vS} C) :
-    MapInversionChoice u X Y := sorry
+    MapInversionChoice u X Y :=
+  ⟨fun F => Functor.Pushforward.sourceMap.inverts.spec u
+    (FiberedCategoryOver.toCartesianBasedFunctor F)⟩
 
 /-- The bundled endpoint choices and fixed-owner map-inversion family needed for pushforward on
 one Hom category of fibred categories. -/
@@ -202,7 +202,7 @@ projection choice. -/
 theorem MapInversionChoice.withEndpoints.source
     {u : C ⥤ D} {X Y : FiberedCategoryOver.{uC, vC, uS, vS} C}
     (h : MapInversionChoice u X Y) (hX : ProjectionChoice u X) (hY : ProjectionChoice u Y) :
-    (MapInversionChoice.withEndpoints h hX hY).source = hX := sorry
+    (MapInversionChoice.withEndpoints h hX hY).source = hX := rfl
 
 /-- The target endpoint of a fixed-owner inversion family with endpoints is the supplied target
 projection choice. -/
@@ -210,7 +210,7 @@ projection choice. -/
 theorem MapInversionChoice.withEndpoints.target
     {u : C ⥤ D} {X Y : FiberedCategoryOver.{uC, vC, uS, vS} C}
     (h : MapInversionChoice u X Y) (hX : ProjectionChoice u X) (hY : ProjectionChoice u Y) :
-    (MapInversionChoice.withEndpoints h hX hY).target = hY := sorry
+    (MapInversionChoice.withEndpoints h hX hY).target = hY := rfl
 
 /-- Adding endpoint choices does not change the underlying fixed-owner inversion proof. -/
 @[simp, stacks 04WI "fixed-Hom inversion proof readout"]
@@ -218,7 +218,7 @@ theorem MapInversionChoice.withEndpoints.inverts
     {u : C ⥤ D} {X Y : FiberedCategoryOver.{uC, vC, uS, vS} C}
     (h : MapInversionChoice u X Y) (hX : ProjectionChoice u X) (hY : ProjectionChoice u Y)
     (F : X ⟶ Y) :
-    (MapInversionChoice.withEndpoints h hX hY).inverts F = h.inverts F := sorry
+    (MapInversionChoice.withEndpoints h hX hY).inverts F = h.inverts F := rfl
 
 /-- Combine bundled endpoint projection choices with the canonical inversion theorem for every
 morphism between the fixed fibred categories.  The result is proof-only; consumers that define
@@ -226,7 +226,10 @@ data may instead keep an explicit `InversionChoice` argument to isolate proof de
 @[stacks 04WI "bundled pushforward inversion choice from endpoints"]
 theorem InversionChoice.ofProjectionChoices {u : C ⥤ D}
     (hX : ProjectionChoice u X) (hY : ProjectionChoice u Y) :
-    InversionChoice u X Y := sorry
+    InversionChoice u X Y :=
+  { mapChoice := MapInversionChoice.canonical u X Y
+    source := hX
+    target := hY }
 
 /-- Pass from a fixed-owner bundled inversion family to the cartesian Hom presentation. Every
 cartesian based functor between `X.p` and `Y.p` is represented by the existing cartesian Hom
@@ -235,7 +238,16 @@ equivalence, so no extra inversion hypothesis is required. -/
 theorem InversionChoice.toCartesian {u : C ⥤ D}
     {X Y : FiberedCategoryOver.{uC, vC, uS, vS} C}
     (h : InversionChoice u X Y) :
-    CartesianBasedFunctor.Pushforward.InversionChoice u X.p Y.p := sorry
+    CartesianBasedFunctor.Pushforward.InversionChoice u X.p Y.p := by
+  refine
+    { mapChoice := { inverts := ?_ }
+      source := h.source.raw
+      target := h.target.raw }
+  intro G
+  let G' := (FiberedCategoryOver.CartesianHom.toHom X Y).obj G
+  have hG : FiberedCategoryOver.toCartesianBasedFunctor G' = G :=
+    FiberedCategoryOver.CartesianHom.fromHom.obj_toHom X Y G
+  simpa [hG] using h.mapChoice.inverts G'
 
 /-- Lemma 8.12.8 (tag 04WI): the map between bundled pushforward fibered categories induced by
 a morphism of fibered categories over `C`. -/
@@ -280,7 +292,8 @@ theorem map.toCartesianBasedFunctor
     FiberedCategoryOver.toCartesianBasedFunctor (map u F hX hY hF) =
       CartesianBasedFunctor.Pushforward.map u
         (FiberedCategoryOver.toCartesianBasedFunctor F)
-        hX.raw hY.raw hF := sorry
+        hX.raw hY.raw hF := by
+  rfl
 
 /-- Lemma 8.12.8 (tag 04WI): forgetting a bundled pushforward map recovers the based functor
 induced by the raw localized pushforward map. -/
@@ -297,7 +310,8 @@ theorem map.toBasedFunctor (u : C ⥤ D) [HasPullbacks C] [HasEqualizers C]
         (Functor.Pushforward.map u (FiberedCategoryOver.toCartesianBasedFunctor F) hF)
         (Functor.Pushforward.map.compProjection u
           hX.raw hY.raw
-          (FiberedCategoryOver.toCartesianBasedFunctor F) hF) := sorry
+          (FiberedCategoryOver.toCartesianBasedFunctor F) hF) := by
+  rfl
 
 /-- Lemma 8.12.8 (tag 04WI): the total functor underlying a bundled pushforward map is the raw
 localized pushforward map. -/
@@ -310,7 +324,8 @@ theorem map.toFunctor (u : C ⥤ D) [HasPullbacks C] [HasEqualizers C]
     (hF : Functor.Pushforward.sourceMap.inverts u
       (FiberedCategoryOver.toCartesianBasedFunctor F)) :
     FiberedCategoryOver.toFunctor (map u F hX hY hF) =
-      Functor.Pushforward.map u (FiberedCategoryOver.toCartesianBasedFunctor F) hF := sorry
+      Functor.Pushforward.map u (FiberedCategoryOver.toCartesianBasedFunctor F) hF := by
+  rfl
 
 end FiberedCategoryOver.Pushforward
 

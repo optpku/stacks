@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Composition
@@ -46,7 +40,7 @@ def relativeDimension {P X : Scheme.{u}} {π : P ⟶ X} : Tower π → ℕ
 
 /-- The empty tower has relative dimension zero. -/
 theorem relativeDimension_id (X : Scheme.{u}) :
-    (Tower.id X).relativeDimension = 0 := sorry
+    (Tower.id X).relativeDimension = 0 := rfl
 
 /-- Prepending a rank-`q + 1` projective bundle adds `q` to relative dimension. -/
 theorem relativeDimension_prepend {P Y X : Scheme.{u}} (f : P ⟶ Y) (g : Y ⟶ X)
@@ -54,7 +48,15 @@ theorem relativeDimension_prepend {P Y X : Scheme.{u}} (f : P ⟶ Y) (g : Y ⟶ 
     [Scheme.Modules.IsFiniteLocallyFreeOfRank (q + 1) E]
     (representation : Representation f E) (tail : Tower g) :
     (Tower.prepend f g E q representation tail).relativeDimension =
-      q + tail.relativeDimension := sorry
+      q + tail.relativeDimension := rfl
+
+/-- Transport of a tower along equality of its morphism preserves its dimension. -/
+@[simp]
+theorem relativeDimension_transport {P X : Scheme.{u}} {π π' : P ⟶ X}
+    (h : π = π') (T : Tower π) :
+    (h ▸ T).relativeDimension = T.relativeDimension := by
+  subst h
+  rfl
 
 /-- The one-step tower associated to a projective-bundle representation. -/
 def single {P X : Scheme.{u}} (π : P ⟶ X) (E : X.Modules) (q : ℕ)
@@ -68,7 +70,9 @@ theorem relativeDimension_single {P X : Scheme.{u}} (π : P ⟶ X)
     (E : X.Modules) (q : ℕ)
     [Scheme.Modules.IsFiniteLocallyFreeOfRank (q + 1) E]
     (representation : Representation π E) :
-    (single π E q representation).relativeDimension = q := sorry
+    (single π E q representation).relativeDimension = q := by
+  simp only [single]
+  rfl
 
 /-- Concatenate two explicit projective-bundle towers. -/
 def append {P Y X : Scheme.{u}} {f : P ⟶ Y} {g : Y ⟶ X} :
@@ -82,7 +86,11 @@ def append {P Y X : Scheme.{u}} {f : P ⟶ Y} {g : Y ⟶ X} :
 theorem relativeDimension_append {P Y X : Scheme.{u}} {f : P ⟶ Y} {g : Y ⟶ X}
     (T₁ : Tower f) (T₂ : Tower g) :
     (T₁.append T₂).relativeDimension =
-      T₁.relativeDimension + T₂.relativeDimension := sorry
+      T₁.relativeDimension + T₂.relativeDimension := by
+  induction T₁ with
+  | id => simp [append, relativeDimension] <;> rfl
+  | prepend f g E q representation tail ih =>
+      simp [append, relativeDimension, ih, Nat.add_assoc]
 
 /-- The composite morphism represented by a projective-bundle tower is projective. -/
 theorem projective {P X : Scheme.{u}} {π : P ⟶ X} (T : Tower π) :
@@ -94,7 +102,13 @@ theorem flat {P X : Scheme.{u}} {π : P ⟶ X} (T : Tower π) :
 
 /-- The composite morphism represented by a projective-bundle tower is proper. -/
 theorem isProper {P X : Scheme.{u}} {π : P ⟶ X} (T : Tower π) :
-    AlgebraicGeometry.IsProper π := sorry
+    AlgebraicGeometry.IsProper π := by
+  induction T with
+  | id => infer_instance
+  | prepend f g E q representation tail ih =>
+      letI := representation.isProperOfFiniteLocallyFree q
+      letI := ih
+      infer_instance
 
 /-- A projective-bundle tower has the relative dimension computed by
 `Tower.relativeDimension`. -/
@@ -105,7 +119,9 @@ theorem homRelativeDimension {P X : Scheme.{u}} {π : P ⟶ X} (T : Tower π) :
 locally of finite type. -/
 theorem locallyOfFiniteTypeComp {S P X : Scheme.{u}} {π : P ⟶ X}
     (T : Tower π) (p : X ⟶ S) [AlgebraicGeometry.LocallyOfFiniteType p] :
-    AlgebraicGeometry.LocallyOfFiniteType (π ≫ p) := sorry
+    AlgebraicGeometry.LocallyOfFiniteType (π ≫ p) := by
+  letI := T.isProper
+  infer_instance
 
 end Tower
 

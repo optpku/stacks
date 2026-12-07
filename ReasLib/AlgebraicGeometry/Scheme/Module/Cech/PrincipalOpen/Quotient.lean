@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.GlobalSections.Linear
@@ -59,7 +53,7 @@ theorem quotientMap_comp {c : ℕ} (f : Fin c → Γ(X, ⊤))
     {ℱ 𝒢 ℋ : X.Modules} (φ : ℱ ⟶ 𝒢) (ψ : 𝒢 ⟶ ℋ) :
     quotientMap f (φ ≫ ψ) = quotientMap f φ ≫ quotientMap f ψ := sorry
 
-/-- The functorial cokernel of `(f_i) : ℱ^⊕c ⟶ ℱ`, representing `i_*i^*ℱ`. -/
+/-- The functorial cokernel of `(f_i) : ℱ^⊕c ⟶ ℱ`, supported on their common zero locus. -/
 noncomputable def quotientFunctor {c : ℕ} (f : Fin c → Γ(X, ⊤)) :
     X.Modules ⥤ X.toRingedSpace.Modules where
   obj ℱ := cokernel (sectionMultiplication f ℱ)
@@ -127,24 +121,78 @@ theorem pullbackQuotientProjection_app {c : ℕ}
       (SheafOfModules.ClosedSubset.pullback X.toRingedSpace.ringCatSheaf
         (ModuleCech.ofSectionsZeroLocus f)).map ((quotientProjection f).app ℱ) := sorry
 
+/-- The finite-family quotient vanishes on the open complement of the common zero locus.
+There one of the sections is invertible, so the multiplication map is surjective. -/
+theorem quotient_openComplementRestriction_eq_zero {c : ℕ} (f : Fin c → Γ(X, ⊤))
+    (ℱ : X.Modules) :
+    (SheafOfModules.pullbackPushforwardAdjunction
+      (SheafOfModules.ClosedSubset.SectionsWithSupport.openComplementStructureMap
+        X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f))).unit.app
+      ((quotientFunctor f).obj ℱ) = 0 := sorry
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Regard a quotient section as supported on the common zero locus, using the kernel of
+restriction to its open complement. -/
+noncomputable def quotientToSupported {c : ℕ} (f : Fin c → Γ(X, ⊤))
+    (ℱ : X.Modules) :
+    (quotientFunctor f).obj ℱ ⟶
+      SheafOfModules.ClosedSubset.SectionsWithSupport.object
+        X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f)
+        ((quotientFunctor f).obj ℱ) :=
+  kernel.lift
+    ((SheafOfModules.pullbackPushforwardAdjunction
+      (SheafOfModules.ClosedSubset.SectionsWithSupport.openComplementStructureMap
+        X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f))).unit.app
+      ((quotientFunctor f).obj ℱ)) (𝟙 ((quotientFunctor f).obj ℱ)) (by
+        rw [Category.id_comp]
+        exact quotient_openComplementRestriction_eq_zero f ℱ) ≫
+    (PreservesKernel.iso
+      ((CategoryTheory.evaluation X.toRingedSpace.Modules X.toRingedSpace.Modules).obj
+        ((quotientFunctor f).obj ℱ))
+      (SheafOfModules.pullbackPushforwardAdjunction
+        (SheafOfModules.ClosedSubset.SectionsWithSupport.openComplementStructureMap
+          X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f))).unit).inv
+
+/-- Recover a quotient section from its restriction by the explicit closed-support gluing
+construction. The maps use the kernel lift and the existing supported-section inverse. -/
+noncomputable def zeroLocusPullbackPushforwardInv {c : ℕ}
+    (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) :
+    (SheafOfModules.ClosedSubset.pushforward X.toRingedSpace.ringCatSheaf
+        (ModuleCech.ofSectionsZeroLocus f)).obj ((zeroLocusPullback f).obj ℱ) ⟶
+      (quotientFunctor f).obj ℱ :=
+  (SheafOfModules.ClosedSubset.pushforward X.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus f)).map
+    ((SheafOfModules.ClosedSubset.pullback X.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus f)).map (quotientToSupported f ℱ)) ≫
+    SheafOfModules.ClosedSubset.SectionsWithSupport.objectPullbackPushforwardUnitAppInv
+      X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f)
+      ((quotientFunctor f).obj ℱ) ≫
+    SheafOfModules.ClosedSubset.SectionsWithSupport.inclusion
+      X.toRingedSpace.ringCatSheaf (ModuleCech.ofSectionsZeroLocus f)
+      ((quotientFunctor f).obj ℱ)
+
 /-- The finite-family quotient is supported on the common zero locus, so the unit from it to the
-pushforward of its restriction is invertible. -/
+pushforward of its restriction is invertible, with the displayed gluing map as inverse. -/
 noncomputable instance quotientUnitIsIso {c : ℕ} (f : Fin c → Γ(X, ⊤))
     (ℱ : X.Modules) :
     IsIso ((SheafOfModules.pullbackPushforwardAdjunction
       (SheafOfModules.ClosedSubset.structureMap X.toRingedSpace.ringCatSheaf
-        (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ)) := sorry
+        (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ)) :=
+  ⟨⟨zeroLocusPullbackPushforwardInv f ℱ, by sorry, by sorry⟩⟩
 
 /-- Pushing forward the restricted finite-family quotient canonically recovers the cokernel of
-`(f_i) : ℱ^⊕c ⟶ ℱ`. -/
+`(f_i) : ℱ^⊕c ⟶ ℱ`, by gluing supported sections. -/
 noncomputable def zeroLocusPullback_pushforwardIso {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) :
     (SheafOfModules.ClosedSubset.pushforward X.toRingedSpace.ringCatSheaf
         (ModuleCech.ofSectionsZeroLocus f)).obj ((zeroLocusPullback f).obj ℱ) ≅
-      (quotientFunctor f).obj ℱ :=
-  (asIso ((SheafOfModules.pullbackPushforwardAdjunction
+      (quotientFunctor f).obj ℱ where
+  hom := zeroLocusPullbackPushforwardInv f ℱ
+  inv := (SheafOfModules.pullbackPushforwardAdjunction
     (SheafOfModules.ClosedSubset.structureMap X.toRingedSpace.ringCatSheaf
-      (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ))).symm
+      (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ)
+  hom_inv_id := sorry
+  inv_hom_id := sorry
 
 /-- The inverse of `zeroLocusPullback_pushforwardIso` is the pullback-pushforward unit. -/
 theorem zeroLocusPullback_pushforwardIso_inv {c : ℕ}
@@ -152,7 +200,7 @@ theorem zeroLocusPullback_pushforwardIso_inv {c : ℕ}
     (zeroLocusPullback_pushforwardIso f ℱ).inv =
       (SheafOfModules.pullbackPushforwardAdjunction
         (SheafOfModules.ClosedSubset.structureMap X.toRingedSpace.ringCatSheaf
-          (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ) := sorry
+          (ModuleCech.ofSectionsZeroLocus f))).unit.app ((quotientFunctor f).obj ℱ) := rfl
 
 end ModuleCech.LocalCohomology
 

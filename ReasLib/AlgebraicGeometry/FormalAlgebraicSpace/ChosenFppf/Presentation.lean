@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Sites.LeftExact
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChosenFppf
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.Affine
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ChosenPresentation.Size
@@ -27,7 +22,7 @@ open AlgebraicGeometry.ChosenBigFppfSite
 
 noncomputable section
 
-universe u v
+universe u v w
 
 namespace AlgebraicGeometry
 
@@ -45,6 +40,28 @@ theorem ChosenBigFppfSite.exists_representable_countableCoproduct
 
 namespace IsDirectedAffineThickeningColimit
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The stages of any specified colimit jointly cover it. This version does
+not use thickening or directedness, and allows an independent index universe. -/
+theorem isLocallySurjective_stageCoproduct_of_isColimit
+    {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
+    [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
+    {Λ : Type w} [Category Λ] (D : Λ ⥤ 𝒮.bigAffineSite S)
+    (c : Cocone (D ⋙ 𝒮.bigAffineInclusion S ⋙
+      (𝒮.bigTopology S).sheafifiedRepresentableFunctor))
+    (hc : IsColimit c)
+    (cU : Cofan fun i ↦ (𝒮.bigTopology S).sheafifiedRepresentable
+      ((𝒮.bigAffineInclusion S).obj (D.obj i)))
+    (hcU : IsColimit cU) :
+    Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hcU fun i ↦ c.ι.app i) := by
+  apply (Sheaf.isLocallySurjective_iff_epi _).2
+  refine ⟨?_⟩
+  intro Z f g hfg
+  apply hc.hom_ext
+  intro i
+  have hi := congrArg (fun k ↦ cU.inj i ≫ k) hfg
+  simpa only [Category.assoc, Cofan.IsColimit.fac_assoc] using hi
+
 /-- For a directed affine thickening diagram, the canonical morphism from the
 coproduct of its stages to its sheaf colimit is locally surjective. -/
 theorem isLocallySurjective_stageCoproduct
@@ -58,7 +75,8 @@ theorem isLocallySurjective_stageCoproduct
     (cU : Cofan fun i ↦ (𝒮.bigTopology S).sheafifiedRepresentable
       ((𝒮.bigAffineInclusion S).obj (D.obj i)))
     (hcU : IsColimit cU) :
-    Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hcU fun i ↦ c.ι.app i) := sorry
+    Sheaf.IsLocallySurjective (Cofan.IsColimit.desc hcU fun i ↦ c.ι.app i) :=
+  isLocallySurjective_stageCoproduct_of_isColimit D c hc cU hcU
 
 /-- The diagonal of a directed affine thickening colimit is relatively
 representable by closed immersions on a size-closed big fppf site; its base

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.Conormal.Transitivity
@@ -12,9 +6,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 /-!
 # Conormal-differentials transitivity for formally unramified morphisms
 
-For composable scheme morphisms `Z ⟶ X ⟶ Y`, formal unramifiedness of `Z ⟶ X` and
-`Z ⟶ Y` makes the canonical conormal-differentials sequence exact through its terminal
-zero.
+For composable scheme morphisms `Z ⟶ X ⟶ Y`, immersions `Z ⟶ X` and `Z ⟶ Y`
+make the kernel-conormal sequence exact through its terminal zero. Formal unramifiedness
+alone does not suffice for this conormal sheaf: the general sequence requires the conormal
+sheaves of universal first-order thickenings instead.
 -/
 
 @[expose] public section
@@ -39,21 +34,21 @@ variable [Limits.HasBinaryCoproducts
   (CategoryTheory.Sheaf (Opens.grothendieckTopology Z) CommRingCat.{u})]
 
 /-- The conormal-differentials transitivity complex is exact when both `Z ⟶ X` and its
-composite `Z ⟶ Y` are formally unramified. -/
+composite `Z ⟶ Y` are immersions. -/
 theorem exact_of_formallyUnramified (i : Z ⟶ X) (f : X ⟶ Y)
-    [FormallyUnramified i] [FormallyUnramified (i ≫ f)] :
-    (complex i f).Exact := sorry
+    [IsImmersion i] [IsImmersion (i ≫ f)] :
+    (complex i f).Exact := exact i f
 
 /-- The canonical map from `C_{Z/X}` to the pullback of `Ω_{X/Y}` is an epimorphism when
-both `Z ⟶ X` and its composite `Z ⟶ Y` are formally unramified. -/
+both `Z ⟶ X` and its composite `Z ⟶ Y` are immersions. -/
 instance map_epi_of_formallyUnramified (i : Z ⟶ X) (f : X ⟶ Y)
-    [FormallyUnramified i] [FormallyUnramified (i ≫ f)] :
-    Epi (Conormal.Differentials.map i f) := sorry
+    [IsImmersion i] [IsImmersion (i ≫ f)] :
+    Epi (Conormal.Differentials.map i f) := map_epi i f
 
-/-- When `Z ⟶ X` and its composite `Z ⟶ Y` are formally unramified, the canonical
+/-- When `Z ⟶ X` and its composite `Z ⟶ Y` are immersions, the canonical
 conormal-differentials transitivity complex is exact and its right arrow is an epimorphism. -/
 theorem exact_and_epi_of_formallyUnramified (i : Z ⟶ X) (f : X ⟶ Y)
-    [FormallyUnramified i] [FormallyUnramified (i ≫ f)] :
-    (complex i f).Exact ∧ Epi (Conormal.Differentials.map i f) := sorry
+    [IsImmersion i] [IsImmersion (i ≫ f)] :
+    (complex i f).Exact ∧ Epi (Conormal.Differentials.map i f) := exact_and_epi i f
 
 end AlgebraicGeometry.Scheme.Hom.Conormal.Differentials.Transitivity

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -53,21 +47,21 @@ occur only in their naturality and inverse-law proofs. -/
 /-- The inverse stored by `ofQuasiInverse` is the specified straightening functor. -/
 @[simp]
 theorem ofQuasiInverse.inverse :
-    (ofQuasiInverse C).inverse = toPresheaf C := sorry
+    (ofQuasiInverse C).inverse = toPresheaf C := rfl
 
 /-- The unit stored by `ofQuasiInverse` is the inverse of the explicit presheaf-side
 comparison. -/
 @[simp]
 theorem ofQuasiInverse.unitIso :
     (ofQuasiInverse C).unitIso =
-      (PresheafEquivalence.ofIso C).symm := sorry
+      (PresheafEquivalence.ofIso C).symm := rfl
 
 /-- The counit stored by `ofQuasiInverse` is the explicit discrete-fibration-side
 comparison. -/
 @[simp]
 theorem ofQuasiInverse.counitIso :
     (ofQuasiInverse C).counitIso =
-      PresheafEquivalence.toIso C := sorry
+      PresheafEquivalence.toIso C := rfl
 
 variable (C) in
 /-- Explicit quasi-inverse data for straightening. It is obtained by reversing the specified
@@ -84,20 +78,20 @@ noncomputable def toQuasiInverse :
 /-- The inverse stored by `toQuasiInverse` is the discrete Grothendieck construction. -/
 @[simp]
 theorem toQuasiInverse.inverse :
-    (toQuasiInverse C).inverse = ofPresheaf C := sorry
+    (toQuasiInverse C).inverse = ofPresheaf C := rfl
 
 /-- The unit stored by `toQuasiInverse` is the inverse of the explicit
 discrete-fibration-side comparison. -/
 @[simp]
 theorem toQuasiInverse.unitIso :
     (toQuasiInverse C).unitIso =
-      (PresheafEquivalence.toIso C).symm := sorry
+      (PresheafEquivalence.toIso C).symm := rfl
 
 /-- The counit stored by `toQuasiInverse` is the explicit presheaf-side comparison. -/
 @[simp]
 theorem toQuasiInverse.counitIso :
     (toQuasiInverse C).counitIso =
-      PresheafEquivalence.ofIso C := sorry
+      PresheafEquivalence.ofIso C := rfl
 
 variable (C) in
 /-- The discrete Grothendieck construction and the specified straightening functor form an
@@ -113,25 +107,25 @@ noncomputable def ofEquivalence :
 /-- The forward functor of `ofEquivalence` is the discrete Grothendieck construction. -/
 @[simp]
 theorem ofEquivalence.functor :
-    (ofEquivalence C).functor = ofPresheaf C := sorry
+    (ofEquivalence C).functor = ofPresheaf C := rfl
 
 /-- The inverse functor of `ofEquivalence` is the specified straightening functor. -/
 @[simp]
 theorem ofEquivalence.inverse :
-    (ofEquivalence C).inverse = toPresheaf C := sorry
+    (ofEquivalence C).inverse = toPresheaf C := rfl
 
 /-- The counit of `ofEquivalence` is the named discrete-fibration-side comparison. -/
 @[simp]
 theorem ofEquivalence.counitIso :
     (ofEquivalence C).counitIso =
-      PresheafEquivalence.toIso C := sorry
+      PresheafEquivalence.toIso C := rfl
 
 /-- The unit of `ofEquivalence` is the canonical adjointification of the two specified comparisons.
 The unadjusted presheaf-side comparison is retained by `ofQuasiInverse`. -/
 theorem ofEquivalence.unitIso :
     (ofEquivalence C).unitIso =
       Equivalence.adjointifyη (PresheafEquivalence.ofIso C).symm
-        (PresheafEquivalence.toIso C) := sorry
+        (PresheafEquivalence.toIso C) := rfl
 
 variable (C) in
 /-- Straightening and the specified discrete Grothendieck construction form the reversed
@@ -145,25 +139,25 @@ noncomputable def toEquivalence :
 /-- The forward functor of `toEquivalence` is the specified straightening functor. -/
 @[simp]
 theorem toEquivalence.functor :
-    (toEquivalence C).functor = toPresheaf C := sorry
+    (toEquivalence C).functor = toPresheaf C := rfl
 
 /-- The inverse functor of `toEquivalence` is the discrete Grothendieck construction. -/
 @[simp]
 theorem toEquivalence.inverse :
-    (toEquivalence C).inverse = ofPresheaf C := sorry
+    (toEquivalence C).inverse = ofPresheaf C := rfl
 
 /-- The counit of `toEquivalence` is the named presheaf-side comparison. -/
 @[simp]
 theorem toEquivalence.counitIso :
     (toEquivalence C).counitIso =
-      PresheafEquivalence.ofIso C := sorry
+      PresheafEquivalence.ofIso C := rfl
 
 /-- The unit of `toEquivalence` is the canonical adjointification of the reversed
 specified comparisons. -/
 theorem toEquivalence.unitIso :
     (toEquivalence C).unitIso =
       Equivalence.adjointifyη (PresheafEquivalence.toIso C).symm
-        (PresheafEquivalence.ofIso C) := sorry
+        (PresheafEquivalence.ofIso C) := rfl
 
 end PresheafEquivalence
 

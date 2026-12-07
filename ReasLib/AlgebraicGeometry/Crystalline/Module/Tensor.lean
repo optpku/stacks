@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor
@@ -42,18 +36,14 @@ def schemeModulesExteriorPowerComparison {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- Exterior power `Ω^i_{X/S}` as a crystalline module sheaf on `Cris(X/S)`. -/
 def crystallineOmegaPower
-    {p : ℕ} [Fact (Nat.Prime p)]
     {S : Scheme.{u}} {I : S.IdealSheafData}
     {γ : ∀ V : S.affineOpens, DividedPowers (I.ideal V)}
     {h_compatible :
       ∀ (V : S.affineOpens) (f : Γ(S, V)),
         (γ V).IsDPMorphism (γ (S.affineBasicOpen f))
           (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom}
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
     {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     CrisModuleSheaf S I γ h_compatible X x₀ where
   obj T := RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i
@@ -66,18 +56,14 @@ def crystallineOmegaPower
 
 /-- Evaluation of `Ω^i_{X/S}` on a small crystalline thickening. -/
 theorem crystallineOmegaPower_obj
-    {p : ℕ} [Fact (Nat.Prime p)]
     {S : Scheme.{u}} {I : S.IdealSheafData}
     {γ : ∀ V : S.affineOpens, DividedPowers (I.ideal V)}
     {h_compatible :
       ∀ (V : S.affineOpens) (f : Γ(S, V)),
         (γ V).IsDPMorphism (γ (S.affineBasicOpen f))
           (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom}
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
     {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) (T : smallCrystallineSite S I γ h_compatible X x₀) :
     (crystallineOmegaPower Ω i).obj T =
       RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i := rfl
@@ -118,38 +104,30 @@ theorem crystallineTensor_obj
 
 /-- The coefficient sheaf `F ⊗_{𝒪_{X/S}} Ω^i_{X/S}` on `Cris(X/S)`. -/
 def crystallineTensorOmegaPower
-    {p : ℕ} [Fact (Nat.Prime p)]
     {S : Scheme.{u}} {I : S.IdealSheafData}
     {γ : ∀ V : S.affineOpens, DividedPowers (I.ideal V)}
     {h_compatible :
       ∀ (V : S.affineOpens) (f : Γ(S, V)),
         (γ V).IsDPMorphism (γ (S.affineBasicOpen f))
           (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom}
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
     {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     CrisModuleSheaf S I γ h_compatible X x₀ :=
   crystallineTensor F (crystallineOmegaPower Ω i)
 
 /-- Evaluation of `F ⊗_{𝒪_{X/S}} Ω^i_{X/S}` on a small crystalline thickening. -/
 theorem crystallineTensorOmegaPower_obj
-    {p : ℕ} [Fact (Nat.Prime p)]
     {S : Scheme.{u}} {I : S.IdealSheafData}
     {γ : ∀ V : S.affineOpens, DividedPowers (I.ideal V)}
     {h_compatible :
       ∀ (V : S.affineOpens) (f : Γ(S, V)),
         (γ V).IsDPMorphism (γ (S.affineBasicOpen f))
           (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom}
-    {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
-    {s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p)))}
     {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
-    {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) (T : smallCrystallineSite S I γ h_compatible X x₀) :
     (crystallineTensorOmegaPower F Ω i).obj T =
       SheafOfModules.RingedSite.moduleTensor (𝒪 := T.obj.1.thickening.𝒪)
@@ -178,7 +156,7 @@ variable {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
 
 /-- Exterior powers of the genuine crystalline differential sheaf are genuine sheaves. -/
 theorem crystallineOmegaPower_isCrisSheaf
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     IsCrisSheaf p s h_p (crystallineOmegaPower Ω i) := sorry
 
@@ -186,7 +164,7 @@ theorem crystallineOmegaPower_isCrisSheaf
 theorem crystallineTensorOmegaPower_isCrisSheaf
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
     (hF : IsCrisSheaf p s h_p F)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     IsCrisSheaf p s h_p (crystallineTensorOmegaPower F Ω i) :=
   crystallineTensor_isCrisSheaf p s h_p F (crystallineOmegaPower Ω i) hF
@@ -196,7 +174,7 @@ theorem crystallineTensorOmegaPower_isCrisSheaf
 sheafified tensor and exterior-power constructions on each thickening. -/
 def crystallineTensorOmegaPowerSheaf
     (F : CrisModuleSheaf S I γ h_compatible X x₀) (hF : IsCrisSheaf p s h_p F)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     Sheaf (smallCrystallineTopology p S I γ h_compatible s X x₀ h_p) AddCommGrpCat.{u} :=
   IsCrisSheaf.abelianSheaf p s h_p
@@ -206,7 +184,7 @@ def crystallineTensorOmegaPowerSheaf
 including all of its comparison-induced restriction maps. -/
 theorem crystallineTensorOmegaPowerSheaf_obj
     (F : CrisModuleSheaf S I γ h_compatible X x₀) (hF : IsCrisSheaf p s h_p F)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ) :
     (crystallineTensorOmegaPowerSheaf p s h_p F hF Ω i).obj =
       toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i) := rfl

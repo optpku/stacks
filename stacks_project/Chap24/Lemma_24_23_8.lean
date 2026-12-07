@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.BaseChange
@@ -39,10 +33,11 @@ namespace SheafOfModules.RingedSite.DifferentialGradedModule
 attribute [-instance] UnivLE.zero
 
 variable {C : Type uC} [Category.{vC} C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat.{max uC vC wC} RingCat.{max uC vC wC})]
-variable [HasWeakSheafify J AddCommGrpCat.{max uC vC wC}]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{max uC vC wC}]
-variable {O : Sheaf J CommRingCat.{max uC vC wC}}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{wC} RingCat.{wC})]
+variable [HasWeakSheafify J AddCommGrpCat.{wC}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{wC}]
+variable [UnivLE.{max uC vC, wC}]
+variable {O : Sheaf J CommRingCat.{wC}}
 variable (A : DGA(O)) (P : Mod(A, d)) (N : LMod(A, d))
 
 /- Lemma 24.23.8 (1): left differential graded modules and their relative tensor product use the

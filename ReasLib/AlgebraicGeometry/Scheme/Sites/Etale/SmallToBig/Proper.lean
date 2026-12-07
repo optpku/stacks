@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallToBig.Pushforward
@@ -27,6 +21,15 @@ namespace AlgebraicGeometry.Scheme.Etale
 namespace SmallToBig
 
 variable {S T : Scheme.{u}} (f : T ⟶ S)
+
+/-- Stacks 0DDJ(2) at the same coefficient universe as the fppf comparison:
+proper direct image commutes with `π⁻¹` on every bounded-below complex of
+`u + 1` coefficient sheaves with locally torsion cohomology. -/
+@[stacks 0DDJ]
+theorem proper_smallBigDerivedPushforward_plus_isIso_large [IsProper f]
+    (K : DerivedCategory.Plus (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}))
+    (hK : DerivedCategory.Plus.cohomologyIn (Sheaf.torsion T.smallEtaleTopology) K) :
+    IsIso ((plusSmallBigPushforwardHom_large f).app K) := sorry
 
 section Sets
 

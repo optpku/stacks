@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.RelativeSpectralSequence
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CupProduct.FlatHomology
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.GaussManin.DifferentialGraded
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Flat
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.ExteriorPower.DegreeZero
@@ -28,59 +23,6 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.DeRham
-
-/-- The relative de Rham cohomology sheaf `H^q(Rf_* Ω^•_{X/Y})` on `Y`. -/
-noncomputable abbrev relativeDeRhamCohomology {X Y : Scheme.{u}}
-    (f : X ⟶ Y) (q : ℤ)
-    [hPush : Functor.HasRightDerivedFunctor
-      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
-      (ModuleQis.{u, u, u, u} (coefficientSite f))] :
-    RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y)) :=
-  (@DerivedCategory.homologyFunctor
-    (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
-    (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
-      (coefficientSite (𝟙 Y))) q).obj
-      ((@modulePushforwardDerived.{u, u, u, u, u, u}
-          _ _ (DerivedPushforward.pushforwardHom f) inferInstance inferInstance hPush).obj
-        (DerivedPushforward.derivedComplex f))
-
-/-- Relative de Rham cohomology after restriction of scalars along `b : Y ⟶ S`. -/
-noncomputable abbrev restrictedRelativeDeRhamCohomology {X Y S : Scheme.{u}}
-    (f : X ⟶ Y) (b : Y ⟶ S) (q : ℤ)
-    [hPush : Functor.HasRightDerivedFunctor
-      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
-      (ModuleQis.{u, u, u, u} (coefficientSite f))] :
-    RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b) :=
-  (modulePushforward (scalarRestrictionHom b)).obj
-    (relativeDeRhamCohomology f q)
-
-/-- The sheaf `Ω^p_{Y/S}`, regarded as a module on the identity coefficient site of `Y`. -/
-noncomputable abbrev relativeFormModule {Y S : Scheme.{u}}
-    (b : Y ⟶ S) (p : ℕ) :
-    RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y)) :=
-  (restrictionAlong
-    (Hom.FiniteOrderDifferentialOperatorCat.coefficientMap (𝟙 Y))).obj
-      (RingedSpace.DeRham.form b.toLRSHom.toShHom p)
-
-/-- The underived tensor product `Ω^p_{Y/S} ⊗_{𝒪_Y} H^q_{dR}(X/Y)`. -/
-noncomputable abbrev gaussManinTensor {X Y S : Scheme.{u}}
-    (f : X ⟶ Y) (b : Y ⟶ S) (p : ℕ) (q : ℤ)
-    [hPush : Functor.HasRightDerivedFunctor
-      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
-      (ModuleQis.{u, u, u, u} (coefficientSite f))] :
-    RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y)) :=
-  MonoidalCategory.tensorObj (relativeFormModule b p) (relativeDeRhamCohomology f q)
-
-/-- The tensor product `Ω^p_{Y/S} ⊗_{𝒪_Y} H^q_{dR}(X/Y)`, restricted to
-`b⁻¹𝒪_S`. -/
-noncomputable abbrev gaussManinTerm {X Y S : Scheme.{u}}
-    (f : X ⟶ Y) (b : Y ⟶ S) (p : ℕ) (q : ℤ)
-    [hPush : Functor.HasRightDerivedFunctor
-      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
-      (ModuleQis.{u, u, u, u} (coefficientSite f))] :
-    RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b) :=
-  (modulePushforward (scalarRestrictionHom b)).obj
-    (gaussManinTensor f b p q)
 
 /-- The canonical degree-zero relative form determined by the unit section. -/
 noncomputable def relativeFormZeroUnit {Y S : Scheme.{u}} (b : Y ⟶ S) :
@@ -154,7 +96,8 @@ end
 
 namespace RelativeSpectralSequence
 
-/-- Explicit multiplicative comparison and action data on a relative de Rham spectral sequence. -/
+/-- A page-one chain enhancement. The source action and flat comparisons are fixed
+methods, and compatibility with this enhancement is recorded by `cupWedge_induced`. -/
 structure CupWedge {X Y S : Scheme.{u}} (f : X ⟶ Y) (b : Y ⟶ S)
     [hPush : Functor.HasRightDerivedFunctor
       (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
@@ -168,37 +111,10 @@ structure CupWedge {X Y S : Scheme.{u}} (f : X ⟶ Y) (b : Y ⟶ S)
         (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
     (E : CohomologicalSpectralSequence
       (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0) where
-  /-- The flat derived-tensor comparison before commuting exact tensor with homology. -/
-  flatDerivedTensorComparison :
-    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r)) →
-      ∀ (p : ℕ) (q : ℤ), relativePageOneTerm f b p q ⟶
-        gaussManinExactTensorHomologyTerm q hFlat p
-  /-- The inverse of the flat derived-tensor comparison. -/
-  flatDerivedTensorComparisonInv :
-    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r)) →
-      ∀ (p : ℕ) (q : ℤ), gaussManinExactTensorHomologyTerm q hFlat p ⟶
-        relativePageOneTerm f b p q
-  /-- The two flat derived-tensor comparison maps are inverse in the forward order. -/
-  flatDerivedTensorComparison_hom_inv :
-    ∀ (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
-      (p : ℕ) (q : ℤ),
-      flatDerivedTensorComparison hFlat p q ≫
-        flatDerivedTensorComparisonInv hFlat p q = 𝟙 _
-  /-- The two flat derived-tensor comparison maps are inverse in the reverse order. -/
-  flatDerivedTensorComparison_inv_hom :
-    ∀ (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
-      (p : ℕ) (q : ℤ),
-      flatDerivedTensorComparisonInv hFlat p q ≫
-        flatDerivedTensorComparison hFlat p q = 𝟙 _
   /-- The page-one chain action induced by the relative cup product and wedge product. -/
   relativeCupProductMap : ∀ q : ℤ,
     HomologicalComplex.tensorObj (E.pageOneRow q)
       (gaussManinDeRhamDGA b).toComplex ⟶ E.pageOneRow q
-  /-- The source-level action on the derived-tensor presentation, obtained from
-  `RelativeCupProduct.map` followed by the image of `extendedWedge`. -/
-  relativeCupProductTermAction : ∀ (q : ℤ) (p m : ℕ),
-    relativePageOneTerm f b p q ⊗ (gaussManinDeRhamDGA b).toComplex.X (m : ℤ) ⟶
-      relativePageOneTerm f b (p + m) q
   /-- The page-one action is associative with the relative wedge product. -/
   relativeCupProductMap_assoc : ∀ (q n m k : ℤ),
     (α_ ((E.pageOneRow q).X n) ((gaussManinDeRhamDGA b).toComplex.X m)
@@ -222,6 +138,106 @@ structure CupWedge {X Y S : Scheme.{u}} (f : X ⟶ Y) (b : Y ⟶ S)
 
 namespace CupWedge
 
+/-- The flat comparison is owned by the canonical flat-homology construction. -/
+noncomputable def flatDerivedTensorComparison {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
+    [hPush : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
+      (ModuleQis.{u, u, u, u} (coefficientSite f))]
+    [hRestr : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (scalarRestrictionHom b))
+      (ModuleQis.{u, u, u, u} (coefficientSite (𝟙 Y)))]
+    [hTensor : @DerivedTensor.Bifunctor.Has
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
+      (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
+        (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
+    {E : CohomologicalSpectralSequence
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0}
+    (C : CupWedge f b E)
+    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
+    (p : ℕ) (q : ℤ) :
+    relativePageOneTerm f b p q ⟶ gaussManinExactTensorHomologyTerm q hFlat p :=
+  (CupProduct.FlatHomology.relativeComparisonIso f b hFlat p q).hom
+
+/-- The inverse of that same specified comparison. -/
+noncomputable def flatDerivedTensorComparisonInv {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
+    [hPush : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
+      (ModuleQis.{u, u, u, u} (coefficientSite f))]
+    [hRestr : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (scalarRestrictionHom b))
+      (ModuleQis.{u, u, u, u} (coefficientSite (𝟙 Y)))]
+    [hTensor : @DerivedTensor.Bifunctor.Has
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
+      (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
+        (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
+    {E : CohomologicalSpectralSequence
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0}
+    (C : CupWedge f b E)
+    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
+    (p : ℕ) (q : ℤ) :
+    gaussManinExactTensorHomologyTerm q hFlat p ⟶ relativePageOneTerm f b p q :=
+  (CupProduct.FlatHomology.relativeComparisonIso f b hFlat p q).inv
+
+/-- The canonical comparison and its specified inverse cancel. -/
+theorem flatDerivedTensorComparison_hom_inv {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
+    [hPush : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
+      (ModuleQis.{u, u, u, u} (coefficientSite f))]
+    [hRestr : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (scalarRestrictionHom b))
+      (ModuleQis.{u, u, u, u} (coefficientSite (𝟙 Y)))]
+    [hTensor : @DerivedTensor.Bifunctor.Has
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
+      (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
+        (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
+    {E : CohomologicalSpectralSequence
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0}
+    (C : CupWedge f b E)
+    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
+    (p : ℕ) (q : ℤ) :
+    C.flatDerivedTensorComparison hFlat p q ≫ C.flatDerivedTensorComparisonInv hFlat p q = 𝟙 _ :=
+  (CupProduct.FlatHomology.relativeComparisonIso f b hFlat p q).hom_inv_id
+
+/-- The canonical inverse and comparison cancel in the other order. -/
+theorem flatDerivedTensorComparison_inv_hom {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
+    [hPush : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
+      (ModuleQis.{u, u, u, u} (coefficientSite f))]
+    [hRestr : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (scalarRestrictionHom b))
+      (ModuleQis.{u, u, u, u} (coefficientSite (𝟙 Y)))]
+    [hTensor : @DerivedTensor.Bifunctor.Has
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
+      (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
+        (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
+    {E : CohomologicalSpectralSequence
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0}
+    (C : CupWedge f b E)
+    (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
+    (p : ℕ) (q : ℤ) :
+    C.flatDerivedTensorComparisonInv hFlat p q ≫ C.flatDerivedTensorComparison hFlat p q = 𝟙 _ :=
+  (CupProduct.FlatHomology.relativeComparisonIso f b hFlat p q).inv_hom_id
+
+/-- The source action is a method returning the fixed lower-level construction. -/
+noncomputable def relativeCupProductTermAction {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
+    [hPush : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (DerivedPushforward.pushforwardHom f))
+      (ModuleQis.{u, u, u, u} (coefficientSite f))]
+    [hRestr : Functor.HasRightDerivedFunctor
+      (modulePushforwardToDerived.{u, u, u, u, u, u} (scalarRestrictionHom b))
+      (ModuleQis.{u, u, u, u} (coefficientSite (𝟙 Y)))]
+    [hTensor : @DerivedTensor.Bifunctor.Has
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite (𝟙 Y))) _ _
+      (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
+        (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
+    {E : CohomologicalSpectralSequence
+      (RingedSite.ModuleCat.{u, u, u, u} (coefficientSite b)) 0}
+    (C : CupWedge f b E)
+    (q : ℤ) (p m : ℕ) :
+    relativePageOneTerm f b p q ⊗ (gaussManinDeRhamDGA b).toComplex.X (m : ℤ) ⟶
+      relativePageOneTerm f b (p + m) q :=
+  CupProduct.FlatHomology.sourceTermAction f b q p m
+
 /-- The Künneth forward map is the flat derived-tensor comparison followed by exact tensor
 commuting with homology. -/
 noncomputable def kunnethHom {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
@@ -241,8 +257,7 @@ noncomputable def kunnethHom {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
     (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
     (p : ℕ) (q : ℤ) :
     relativePageOneTerm f b p q ⟶ gaussManinTerm f b p q :=
-  C.flatDerivedTensorComparison hFlat p q ≫
-    (gaussManinExactTensorHomologyIso q hFlat p).hom
+  (CupProduct.FlatHomology.relativeKunnethIso f b hFlat p q).hom
 
 /-- The Künneth inverse map reverses the exact-tensor/homology and flat derived-tensor
 comparisons. -/
@@ -263,8 +278,7 @@ noncomputable def kunnethInv {X Y S : Scheme.{u}} {f : X ⟶ Y} {b : Y ⟶ S}
     (hFlat : ∀ r : ℤ, MonoidalCategory.IsFlat (relativeDeRhamCohomology f r))
     (p : ℕ) (q : ℤ) :
     gaussManinTerm f b p q ⟶ relativePageOneTerm f b p q :=
-  (gaussManinExactTensorHomologyIso q hFlat p).inv ≫
-    C.flatDerivedTensorComparisonInv hFlat p q
+  (CupProduct.FlatHomology.relativeKunnethIso f b hFlat p q).inv
 
 end CupWedge
 end RelativeSpectralSequence
@@ -365,7 +379,8 @@ def ofLemmaWitness {X Y S : Scheme.{u}}
   isBounded := isBounded
   converges := converges
 
-/-- The concrete flat Künneth and cup–wedge enhancement stored in a relative spectral sequence. -/
+/-- Retain the compatible page-one enhancement. Its source action and tensor
+comparisons are fixed methods from `CupProduct.FlatHomology`. -/
 noncomputable def canonicalCupWedge {X Y S : Scheme.{u}}
     {f : X ⟶ Y} {a : X ⟶ S} {b : Y ⟶ S} {sq : CommSq f a b (𝟙 S)}
     [QuasiCompact f] [QuasiSeparated f] [Smooth f]
@@ -383,8 +398,10 @@ noncomputable def canonicalCupWedge {X Y S : Scheme.{u}}
       (RingedSite.Hom.moduleCat_hasDerivedCategory.{u, u, u, u}
         (coefficientSite (𝟙 Y))) _ _ _ _ _ _ _]
     (D : RelativeSpectralSequence f a b sq) :
-    CupWedge f b D.spectralSequence :=
-  D.cupWedge
+    CupWedge f b D.spectralSequence where
+  relativeCupProductMap := D.cupWedge.relativeCupProductMap
+  relativeCupProductMap_assoc := D.cupWedge.relativeCupProductMap_assoc
+  relativeCupProductMap_one := D.cupWedge.relativeCupProductMap_one
 
 /-- The stored cup-wedge action agrees with its derived-tensor presentation under the
 page-one comparison isomorphisms. -/
@@ -411,7 +428,8 @@ theorem cupWedge_spec {X Y S : Scheme.{u}}
       HomologicalComplex.Monoidal.tensorHomComponent
           ((canonicalCupWedge D).relativeCupProductMap q) (p : ℤ) (m : ℤ) ≫
         (CohomologicalSpectralSequence.PageOneRow.xIso
-          D.spectralSequence (p + m) q ≪≫ D.pageOneIso (p + m) q).hom := sorry
+          D.spectralSequence (p + m) q ≪≫ D.pageOneIso (p + m) q).hom :=
+  D.cupWedge_induced q p m
 
 end RelativeSpectralSequence
 

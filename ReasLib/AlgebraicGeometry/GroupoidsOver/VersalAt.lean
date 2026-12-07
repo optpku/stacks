@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -33,7 +27,7 @@ open scoped Bicategory
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.GroupoidsOver
 
@@ -111,7 +105,7 @@ instance instLocallyOfFiniteType_residuePoint {S : Scheme.{u}} {U : Scheme.{u}}
 residue-field point `U.fromSpecResidueField u0`, relative to an affine-open
 factorization of `Spec(κ(u0)) ⟶ S`. This is predeformation functoriality of the
 2-Yoneda 1-morphism of `x`. -/
-def hat {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
+def hat {S : Scheme.{u}} [IsLocallyNoetherian S] {X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)}
     {U : Scheme.{u}} (hU : U ⟶ S) [LocallyOfFiniteType hU] (x : X.total)
     (hx : X.p.obj x = Over.mk hU) (u0 : U) [IsFiniteTypePoint u0]
     {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ]
@@ -124,7 +118,7 @@ def hat {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
     Predeformation.predeformation openImmersion h_factor
         (GroupoidsOver.slice (Over.mk hU)) (residueSliceObject hU u0) ⥤ᵇ
       Predeformation.predeformation openImmersion h_factor X
-        (Predeformation.residueImage (yonedaOfObject hU x hx)
+        (Predeformation.residueImageBased (YonedaSlice.representativeBasedFunctor ⟨x, hx⟩)
           (residueSliceObject hU u0)) :=
   @Predeformation.hat S _ Λ _ _ openImmersion _ (Over.mk hU) u0
     (inferInstanceAs (Algebra Λ (residueFieldType u0)))
@@ -147,8 +141,7 @@ theorem hat_spec {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
         fromResidueField u0 ≫ hU) :
     hat hU x hx u0 openImmersion h_factor =
       Predeformation.map openImmersion h_factor (yonedaOfObject hU x hx)
-        (residueSliceObject hU u0) :=
-  sorry
+        (residueSliceObject hU u0) := rfl
 
 /-- The projection of a CFG-associated predeformation category is cofibered in
 groupoids. -/
@@ -159,7 +152,7 @@ instance instIsFiberedInGroupoidsOp_predeformation
     {kToS : Spec (CommRingCat.of k) ⟶ S} [LocallyOfFiniteType kToS]
     (h_factor :
       Spec.map (CommRingCat.ofHom (algebraMap Λ k)) ≫ openImmersion = kToS)
-    (X : GroupoidsOver S) (x0 : X.p.Fiber (Over.mk kToS)) :
+    (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)) (x0 : X.p.Fiber (Over.mk kToS)) :
     Functor.IsFibered.InGroupoids
       (Predeformation.predeformation openImmersion h_factor X x0).p.op :=
   sorry
@@ -167,7 +160,7 @@ instance instIsFiberedInGroupoidsOp_predeformation
 /-- An object `x` of `X` over `U` is versal at a finite type point `u0` of `U`
 when the morphism `hat x` of predeformation categories at `Spec(κ(u0)) ⟶ U` is
 smooth. -/
-class IsVersalAt {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
+class IsVersalAt {S : Scheme.{u}} [IsLocallyNoetherian S] {X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)}
     {U : Scheme.{u}} (hU : U ⟶ S) [LocallyOfFiniteType hU] (x : X.total)
     (hx : X.p.obj x = Over.mk hU) (u0 : U) : Prop where
   /-- Smoothness of `hat x` on every affine-open factorization of
@@ -194,7 +187,7 @@ instance sliceId {S : Scheme.{u}} [IsLocallyNoetherian S] {U : Scheme.{u}}
 
 /-- Versality at `u0` supplies smoothness of the canonical residue-field
 `hat x`. -/
-theorem spec {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
+theorem spec {S : Scheme.{u}} [IsLocallyNoetherian S] {X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)}
     {U : Scheme.{u}} (hU : U ⟶ S) [LocallyOfFiniteType hU] (x : X.total)
     (hx : X.p.obj x = Over.mk hU) (u0 : U) [IsFiniteTypePoint u0]
     [IsVersalAt hU x hx u0]
@@ -210,7 +203,7 @@ theorem spec {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
 
 /-- Versality at `u0` is smoothness of the canonical residue-field `hat x` on
 every affine-open factorization of `Spec(κ(u0)) ⟶ S`. -/
-theorem iff {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
+theorem iff {S : Scheme.{u}} [IsLocallyNoetherian S] {X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S)}
     {U : Scheme.{u}} (hU : U ⟶ S) [LocallyOfFiniteType hU] (x : X.total)
     (hx : X.p.obj x = Over.mk hU) (u0 : U) [IsFiniteTypePoint u0] :
     IsVersalAt hU x hx u0 ↔
@@ -222,8 +215,12 @@ theorem iff {S : Scheme.{u}} [IsLocallyNoetherian S] {X : GroupoidsOver S}
           Spec.map (CommRingCat.ofHom (algebraMap Λ (residueFieldType u0))) ≫
               openImmersion =
             fromResidueField u0 ≫ hU),
-        BasedFunctor.IsSmooth (hat hU x hx u0 openImmersion h_factor) :=
-  sorry
+        BasedFunctor.IsSmooth (hat hU x hx u0 openImmersion h_factor) := by
+  constructor
+  · intro h
+    exact h.isSmooth
+  · intro h
+    exact ⟨h⟩
 
 end IsVersalAt
 

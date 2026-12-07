@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -43,7 +37,8 @@ theorem family_def
     {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     (f : Z ⟶ X) [IsClosedImmersion f.left] (p : ℕ) :
-    Family δ f p = ∀ n : ℕ, Cutoff δ f p n := sorry
+    Family δ f p = ∀ n : ℕ, Cutoff δ f p n := by
+  rfl
 
 namespace Family
 
@@ -53,7 +48,8 @@ theorem ext
     {S : Scheme.{u}} [UniversallyCatenary S] {δ : S → ℤ} [IsDimensionFunction δ]
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     {f : Z ⟶ X} [IsClosedImmersion f.left] {p : ℕ} {a b : Family δ f p}
-    (h : ∀ n, a n = b n) : a = b := sorry
+    (h : ∀ n, a n = b n) : a = b := by
+  exact funext h
 
 /-- The convolution unit of the cutoff-one family: the identity class
 of `X` in degree `0`, and zero in every positive degree. -/
@@ -70,15 +66,16 @@ theorem one_apply_zero
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     (f : Z ⟶ X) [IsClosedImmersion f.left] :
     one δ f 0 = ofAmbient δ f (Nat.cast_lt.mpr Nat.zero_lt_one)
-      (ChowCohomology.one δ X.hom) :=
-  sorry
+      (ChowCohomology.one δ X.hom) := by
+  rfl
 
 /-- Every positive-degree coefficient of the convolution unit vanishes. -/
 theorem one_apply_succ
     {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     (f : Z ⟶ X) [IsClosedImmersion f.left] (n : ℕ) :
-    one δ f (n + 1) = 0 := sorry
+    one δ f (n + 1) = 0 := by
+  rfl
 
 /-- The homogeneous mixed product of two coefficients in the cutoff-one family.
 Ambient-ambient products occur only in degree `0`; every other antidiagonal factor
@@ -144,8 +141,8 @@ theorem mul_apply
     (a b : Family δ f 1) (n : ℕ) :
     mul δ f a b n =
       (Finset.antidiagonal n).attach.sum fun ij ↦
-        mulTerm δ f (Finset.mem_antidiagonal.mp ij.property) (a ij.1.1) (b ij.1.2) :=
-  sorry
+        mulTerm δ f (Finset.mem_antidiagonal.mp ij.property) (a ij.1.1) (b ij.1.2) := by
+  rfl
 
 /-- The canonical unit on the cutoff-one family. -/
 noncomputable instance instOne
@@ -223,7 +220,9 @@ theorem formalInverse_apply
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     (f : Z ⟶ X) [IsClosedImmersion f.left]
     (a : Family δ f 1) :
-    formalInverse δ f a 0 = one δ f 0 := sorry
+    formalInverse δ f a 0 = one δ f 0 := by
+  rw [formalInverse, WellFounded.fix_eq]
+  rfl
 
 /-- A cutoff family with unit constant coefficient multiplies its formal inverse to one. -/
 theorem mul_formalInverse
@@ -240,7 +239,22 @@ theorem formalInverse_mul
     {Z X : Over S} [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType X.hom]
     (f : Z ⟶ X) [IsClosedImmersion f.left]
     (a : Family δ f 1) (ha : a 0 = one δ f 0) :
-    formalInverse δ f a * a = 1 := sorry
+    formalInverse δ f a * a = 1 := by
+  have hb : formalInverse δ f a 0 = one δ f 0 := formalInverse_apply δ f a
+  have hab := mul_formalInverse δ f a ha
+  have hbc := mul_formalInverse δ f (formalInverse δ f a) hb
+  have hac : a = formalInverse δ f (formalInverse δ f a) := by
+    calc
+      a = a * (formalInverse δ f a * formalInverse δ f (formalInverse δ f a)) := by
+        rw [hbc, mul_one]
+      _ = (a * formalInverse δ f a) * formalInverse δ f (formalInverse δ f a) :=
+        (mul_assoc _ _ _).symm
+      _ = formalInverse δ f (formalInverse δ f a) := by rw [hab, one_mul]
+  calc
+    formalInverse δ f a * a =
+        formalInverse δ f a * formalInverse δ f (formalInverse δ f a) :=
+      congrArg (fun c ↦ formalInverse δ f a * c) hac
+    _ = 1 := hbc
 
 /-- The formal inverse of a central cutoff family with unit constant coefficient is central. -/
 theorem formalInverse_mem_center
@@ -249,7 +263,13 @@ theorem formalInverse_mem_center
     (f : Z ⟶ X) [IsClosedImmersion f.left]
     (a : Family δ f 1) (ha : a 0 = one δ f 0)
     (hcentral : a ∈ Set.center (Family δ f 1)) :
-    formalInverse δ f a ∈ Set.center (Family δ f 1) := sorry
+    formalInverse δ f a ∈ Set.center (Family δ f 1) := by
+  let u : (Family δ f 1)ˣ :=
+    { val := a
+      inv := formalInverse δ f a
+      val_inv := mul_formalInverse δ f a ha
+      inv_val := formalInverse_mul δ f a ha }
+  exact Set.units_inv_mem_center (a := u) hcentral
 
 /-- Package a central cutoff family with unit constant coefficient as a unit of the center. -/
 def unitOf
@@ -271,7 +291,8 @@ theorem unitOf_val
     (f : Z ⟶ X) [IsClosedImmersion f.left]
     (a : Family δ f 1) (ha : a 0 = one δ f 0)
     (hcentral : a ∈ Set.center (Family δ f 1)) :
-    (unitOf δ f a ha hcentral).val.val = a := sorry
+    (unitOf δ f a ha hcentral).val.val = a := by
+  rfl
 
 end Family
 

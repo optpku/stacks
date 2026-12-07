@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GrothendieckLarge
@@ -193,7 +187,85 @@ theorem freeRepresentableOfUnivLEEquiv_comp
     freeRepresentableOfUnivLEEquiv R (f ≫ g) =
       g.app _ (freeRepresentableOfUnivLEEquiv R f) := rfl
 
+local instance : LocallySmall.{w} C :=
+  ⟨fun X Y ↦ @Small.trans_univLE.{max v r, w, v} (X ⟶ Y)
+    (small_max.{r} (X ⟶ Y)) inferInstance⟩
+
+local instance (V : Cᵒᵖ) : Small.{w} (R.obj V) :=
+  @Small.trans_univLE.{max v r, w, r} (R.obj V)
+    (small_max.{v} (R.obj V)) inferInstance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Postcomposition of the basis arrows of a native free representable.
+The coefficient at the test object is unchanged. -/
+def freeRepresentableOfUnivLEMap {X Y : C} (f : X ⟶ Y) :
+    freeRepresentableOfUnivLE.{u, v, r, w} R X ⟶ freeRepresentableOfUnivLE R Y := by
+  letI : LocallySmall.{w} C :=
+    ⟨fun X Y ↦ @Small.trans_univLE.{max v r, w, v} (X ⟶ Y)
+      (small_max.{r} (X ⟶ Y)) inferInstance⟩
+  letI : ∀ V : Cᵒᵖ, Small.{w} (R.obj V) := fun V ↦
+    @Small.trans_univLE.{max v r, w, r} (R.obj V)
+      (small_max.{v} (R.obj V)) inferInstance
+  exact
+    { app V := ModuleCat.ofHom
+        (Finsupp.lmapDomain (Shrink.{w} (R.obj V)) (R.obj V)
+          ((shrinkYoneda.{w}.map f).app V))
+      naturality := by
+        intro V W g
+        apply ModuleCat.hom_ext
+        apply Finsupp.lhom_ext
+        intro a c
+        simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+          LinearMap.comp_apply, ModuleCat.RestrictScalars.map']
+        simp [freeRepresentableOfUnivLE, Finsupp.lmapDomain,
+          Finsupp.mapDomain_single, Finsupp.mapRange_single,
+          ← NatTrans.naturality_apply] }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On a single basis arrow, the native map is literal postcomposition. -/
+theorem freeRepresentableOfUnivLEMap_app_single {X Y : C} (f : X ⟶ Y)
+    (V : Cᵒᵖ) (g : V.unop ⟶ X) (a : R.obj V) :
+    (freeRepresentableOfUnivLEMap R f).app V
+      (Finsupp.single (equivShrink.{w} (V.unop ⟶ X) g)
+        (equivShrink.{w} (R.obj V) a)) =
+      Finsupp.single (equivShrink.{w} (V.unop ⟶ Y) (g ≫ f))
+        (equivShrink.{w} (R.obj V) a) := by
+  change Finsupp.mapDomain
+    (fun b ↦ equivShrink.{w} (V.unop ⟶ Y)
+      ((equivShrink.{w} (V.unop ⟶ X)).symm b ≫ f))
+    (Finsupp.single (equivShrink.{w} (V.unop ⟶ X) g)
+      (equivShrink.{w} (R.obj V) a)) = _
+  rw [Finsupp.mapDomain_single, Equiv.symm_apply_apply]
+
 end Free
+
+namespace NativeFinsupp
+
+variable (A : Type w) [AddCommGroup A]
+
+/-- Copowers with coefficients in an arbitrary native additive group. -/
+def functor : Type w ⥤ AddCommGrpCat.{w} where
+  obj X := AddCommGrpCat.of (X →₀ A)
+  map f := AddCommGrpCat.ofHom (Finsupp.mapDomain.addMonoidHom f)
+  map_id X := by
+    apply AddCommGrpCat.hom_ext
+    exact Finsupp.mapDomain.addMonoidHom_id
+  map_comp f g := by
+    apply AddCommGrpCat.hom_ext
+    exact Finsupp.mapDomain.addMonoidHom_comp g f
+
+@[simp]
+theorem map_single {X Y : Type w} (f : X ⟶ Y) (x : X) (a : A) :
+    (functor A).map f (Finsupp.single x a) = Finsupp.single (f x) a :=
+  Finsupp.mapDomain_single
+
+/-- Finite-sum descent has the prescribed value on each coefficient generator. -/
+theorem lift_single {ι B : Type*} [AddCommMonoid B]
+    (f : ι → A →+ B) (i : ι) (a : A) :
+    Finsupp.liftAddHom f (Finsupp.single i a) = f i a :=
+  congrArg (fun g : ι → A →+ B ↦ g i a) (Finsupp.liftAddHom.symm_apply_apply f)
+
+end NativeFinsupp
 
 section Generator
 
@@ -217,6 +289,32 @@ end Generator
 end PresheafOfModules
 
 namespace SheafOfModules
+
+/-- Finite colimits of native module sheaves have the corresponding additive
+sheaf colimits. The proof uses the actual sheafification counit and imposes
+no relation between the site, ring, and module universes. -/
+theorem toSheaf_preservesFiniteColimits_native
+    {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    [HasWeakSheafify J AddCommGrpCat.{w}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+    (R : Sheaf J RingCat.{r}) : PreservesFiniteColimits (toSheaf.{w} R) := by
+  let L := PresheafOfModules.sheafification.{w} (𝟙 R.obj)
+  let adj := PresheafOfModules.sheafificationAdjunction.{w} (𝟙 R.obj)
+  letI : PreservesFiniteColimits (L ⋙ toSheaf.{w} R) :=
+    preservesFiniteColimits_of_natIso
+      (PresheafOfModules.sheafificationCompToSheaf.{w} (𝟙 R.obj)).symm
+  constructor
+  intro K _ _
+  constructor
+  intro F
+  let hc := colimit.isColimit (F ⋙ forget R)
+  letI : PreservesColimit ((F ⋙ forget R) ⋙ L) (toSheaf.{w} R) :=
+    preservesColimit_of_preserves_colimit_cocone
+      (isColimitOfPreserves L hc)
+      (isColimitOfPreserves (L ⋙ toSheaf.{w} R) hc)
+  let e : F ≅ (F ⋙ forget R) ⋙ L :=
+    Functor.isoWhiskerLeft F (asIso adj.counit).symm
+  exact preservesColimit_of_iso_diagram (toSheaf.{w} R) e.symm
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [UnivLE.{max u v r, w}]

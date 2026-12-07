@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -14,6 +8,7 @@ public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.LeftDerived
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalLeftDerived
 public import ReasLib.CategoryTheory.Functor.Derived.Model
 public import ReasLib.CategoryTheory.Functor.Derived.Total.Triangulated
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Coproducts
 
 @[expose] public section
 
@@ -30,6 +25,7 @@ owned directly by `ModuleCat`.
 -/
 
 open CategoryTheory
+open CategoryTheory.Limits
 open ComplexShape
 
 noncomputable section
@@ -161,6 +157,129 @@ abbrev derivedExtensionOfScalarsIsLeftDerivedOfModel
   M.isLeftDerived
 
 end
+
+section Coproducts
+
+-- Normalize the existing module and abelian preadditive presentations in these comparisons.
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [CommRing A]
+
+/-- Assemble null homotopies termwise to prove that a coproduct of K-projective complexes
+is K-projective. The preadditive structure is pinned to the one in `IsKProjective`. -/
+private theorem coproduct_isKProjective (I : Type v)
+    (K : I → CochainComplex (ModuleCat.{v} R) ℤ)
+    [∀ i, (K i).IsKProjective] : (∐ K).IsKProjective where
+  nonempty_homotopy_zero f hL := by
+    refine ⟨@HomotopyCategory.coproductHomotopy (ModuleCat.{v} R) _
+      ModuleCat.abelian.toPreadditive ℤ (up ℤ) I inferInstance (Discrete.functor K)
+      (colimit.cocone (Discrete.functor K)) (colimit.isColimit _) _ f 0 ?_⟩
+    intro i
+    letI : ((Discrete.functor K).obj i).IsKProjective := by
+      change (K i.as).IsKProjective
+      infer_instance
+    simpa only [comp_zero] using
+      CochainComplex.IsKProjective.homotopyZero
+        ((colimit.cocone (Discrete.functor K)).ι.app i ≫ f) hL
+
+/-- The specified cochain counit is invertible on a K-projective input. -/
+private theorem cochainCounit_isIso [Small.{v} R] (σ : R →+* A)
+    (P : CochainComplex (ModuleCat.{v} R) ℤ) [P.IsKProjective] :
+    IsIso ((Functor.LeftDerived.Homotopy.cochainCounit
+      (ModuleCat.extendScalars.{uR, uA, v} σ)).app P) := by
+  let F := ModuleCat.extendScalars.{uR, uA, v} σ
+  have hCounit : IsIso ((Functor.LeftDerived.Homotopy.counit F).app
+      ((HomotopyCategory.quotient (ModuleCat.{v} R) (up ℤ)).obj P)) :=
+    Functor.ModuleCatCellModel.publicCounit_isIso_at_kProjective F P
+  exact ((Functor.isoWhiskerRight
+      (DerivedCategory.quotientCompQhIso (ModuleCat.{v} R))
+      (Functor.LeftDerived.Homotopy.functor F)).symm.app P ≪≫
+    (Functor.associator (HomotopyCategory.quotient (ModuleCat.{v} R) (up ℤ))
+      DerivedCategory.Qh (Functor.LeftDerived.Homotopy.functor F)).symm.app P ≪≫
+    @asIso _ _ _ _ ((Functor.LeftDerived.Homotopy.counit F).app
+      ((HomotopyCategory.quotient (ModuleCat.{v} R) (up ℤ)).obj P)) hCounit ≪≫
+    (Functor.Homotopy.cochainIso F).app P).isIso_hom
+
+variable {S T : Type uR} [CommRing S] [CommRing T]
+
+/-- Derived extension of scalars preserves coproducts in every module universe containing
+the coefficient rings. Coproducts of the displayed K-projective replacements compute both sides;
+the comparison uses only the canonical counit, its proved invertibility on K-projectives, and
+ordinary extension of scalars preserving colimits. No derived-adjunction certificate is used. -/
+theorem derivedExtensionOfScalars_preservesCoproducts
+    (σ : S →+* T) (I : Type (max uR v)) :
+    PreservesColimitsOfShape (Discrete I) (derivedExtensionOfScalars.{uR, uR, max uR v} σ) := by
+  classical
+  let F := ModuleCat.extendScalars.{uR, uR, max uR v} σ
+  let H := derivedExtensionOfScalars.{uR, uR, max uR v} σ
+  let G := F.mapHomologicalComplex (up ℤ) ⋙ DerivedCategory.Q
+  let α := Functor.LeftDerived.Homotopy.cochainCounit F
+  letI : HasExactColimitsOfShape (Discrete I) (ModuleCat.{max uR v} S) :=
+    HasExactColimitsOfShape.domain_of_functor (Discrete I)
+      (forget₂ (ModuleCat.{max uR v} S) AddCommGrpCat.{max uR v})
+  letI : HasExactColimitsOfShape (Discrete I) (ModuleCat.{max uR v} T) :=
+    HasExactColimitsOfShape.domain_of_functor (Discrete I)
+      (forget₂ (ModuleCat.{max uR v} T) AddCommGrpCat.{max uR v})
+  letI : F.IsLeftAdjoint :=
+    (ModuleCat.extendRestrictScalarsAdj.{max uR v, uR, uR} σ).isLeftAdjoint
+  letI : PreservesColimitsOfShape (Discrete I) (F.mapHomologicalComplex (up ℤ)) :=
+    HomologicalComplex.preservesColimitsOfShape_of_eval _ (fun n ↦
+      inferInstanceAs (PreservesColimitsOfShape (Discrete I)
+        (HomologicalComplex.eval (ModuleCat.{max uR v} S) (up ℤ) n ⋙ F)))
+  letI : ∀ K : I → CochainComplex (ModuleCat.{max uR v} T) ℤ,
+      PreservesColimit (Discrete.functor K) DerivedCategory.Q :=
+    fun K ↦ DerivedCategory.Coproduct.q_preservesCoproduct_of_exact K
+  letI : PreservesColimitsOfShape (Discrete I)
+      (DerivedCategory.Q (C := ModuleCat.{max uR v} T)) :=
+    preservesColimitsOfShape_of_discrete _
+  letI : ∀ X : I → DerivedCategory (ModuleCat.{max uR v} S),
+      PreservesColimit (Discrete.functor X) H := by
+    intro X
+    let K₀ : I → CochainComplex (ModuleCat.{max uR v} S) ℤ :=
+      fun i ↦ DerivedCategory.Q.objPreimage (X i)
+    let K : I → CochainComplex (ModuleCat.{max uR v} S) ℤ :=
+      fun i ↦ ModuleCat.CellReplacement.replacement (K₀ i)
+    let eK : ∀ i, DerivedCategory.Q.obj (K i) ≅ X i := fun i ↦
+      Localization.isoOfHom DerivedCategory.Q
+        (HomologicalComplex.quasiIso (ModuleCat.{max uR v} S) (up ℤ))
+        (ModuleCat.CellReplacement.augmentation (K₀ i))
+        (ModuleCat.CellReplacement.augmentation_quasiIso (K₀ i)) ≪≫
+      DerivedCategory.Q.objObjPreimageIso (X i)
+    letI : ∀ i, (K i).IsKProjective := fun i ↦
+      ModuleCat.CellReplacement.replacement_isKProjective (K₀ i)
+    letI : (∐ K).IsKProjective := coproduct_isKProjective I K
+    letI : ∀ i, IsIso (α.app (K i)) := fun i ↦ cochainCounit_isIso σ (K i)
+    letI : IsIso (α.app (∐ K)) := cochainCounit_isIso σ (∐ K)
+    letI : ∀ i : Discrete I,
+        IsIso ((Functor.whiskerLeft (Discrete.functor K) α).app i) :=
+      fun i ↦ cochainCounit_isIso σ (K i.as)
+    letI : IsIso (Functor.whiskerLeft (Discrete.functor K) α) :=
+      NatIso.isIso_of_isIso_app _
+    let e := asIso (Functor.whiskerLeft (Discrete.functor K) α)
+    let c := colimit.cocone (Discrete.functor K)
+    let hc := colimit.isColimit (Discrete.functor K)
+    have hG : IsColimit (G.mapCocone c) := isColimitOfPreserves G hc
+    have hH : IsColimit ((DerivedCategory.Q ⋙ H).mapCocone c) := by
+      apply IsColimit.ofIsoColimit ((IsColimit.precomposeHomEquiv e _).symm hG)
+      refine Cocone.ext (asIso (α.app (∐ K))).symm ?_
+      intro i
+      change (α.app (K i.as) ≫ G.map (c.ι.app i)) ≫ inv (α.app (∐ K)) = _
+      rw [← α.naturality]
+      change (H.map (DerivedCategory.Q.map (c.ι.app i)) ≫ α.app (∐ K)) ≫
+        inv (α.app (∐ K)) = _
+      simp only [Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+      rfl
+    letI : PreservesColimit (Discrete.functor K ⋙ DerivedCategory.Q) H :=
+      preservesColimit_of_preserves_colimit_cocone
+        (isColimitOfPreserves DerivedCategory.Q hc) hH
+    exact preservesColimit_of_iso_diagram H
+      (show Discrete.functor K ⋙ DerivedCategory.Q ≅ Discrete.functor X from
+        Discrete.natIso fun i ↦ eK i.as)
+  exact preservesColimitsOfShape_of_discrete _
+
+
+end Coproducts
 
 end CategoryTheory.ModuleCat
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.CompactSupport
@@ -100,11 +94,7 @@ theorem etaleDerivedCohomologyCompactSupport_finite_of_plusTorsionConstructible
     (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (h_tors : etaleDerivedIsTorsion K) (h_bdd : ∃ n : ℤ, DerivedCategory.IsGE K n)
     (i : ℤ) :
     Module.Finite Λ (etaleDerivedCohomologyCompactSupport P i K) :=
@@ -120,11 +110,7 @@ theorem etaleDerivedCohomologyCompactSupport_finite_of_isTorsion
     (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
     (h_cons :
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)
+        (Sheaf.IsConstructibleEtaleModule) K)
     (i : ℤ) :
     Module.Finite Λ (etaleDerivedCohomologyCompactSupport P i K) :=
   sorry
@@ -136,11 +122,7 @@ instance instModuleFiniteEtaleDerivedCohomologyCompactSupport [IsAlgClosed k]
     (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
     [h_cons : Fact (
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule
-          (fun {Z} g ↦
-            ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-              X.left.smallEtaleTopology Z.smallEtaleTopology).obj)
-          (fun {Z} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)) K)]
+        (fun F ↦ Sheaf.IsConstructibleEtaleModule F) K)]
     [h_adm : Fact (Derived.compactSupportAdmissible X.left Λ K)] (i : ℤ) :
     Module.Finite Λ (etaleDerivedCohomologyCompactSupport P i K) := by
   have h_admissible := h_adm.out

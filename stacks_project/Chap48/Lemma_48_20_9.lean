@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -41,7 +35,8 @@ universe u
     {ωS : RingedSpace.ModuleDerived S.toRingedSpace} {hωS : ωS.IsDualizingComplex H}
     (D : NewUpperShriekAssignment S H ωS hωS) (X : FiniteTypeOver S),
     IsIso (@Scheme.IsDualizingComplex.coherentBidual X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X)))
 
 /- Lemma 48.20.9 (4): duality exchanges bounded-below and bounded-above coherent complexes. -/
@@ -52,7 +47,8 @@ universe u
     {ωS : RingedSpace.ModuleDerived S.toRingedSpace} {hωS : ωS.IsDualizingComplex H}
     (D : NewUpperShriekAssignment S H ωS hωS) (X : FiniteTypeOver S),
     (@Scheme.IsDualizingComplex.plusDuality X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X) inferInstance).IsEquivalence)
 
 /- Lemma 48.20.9 (5): duality preserves bounded coherent complexes. -/
@@ -63,7 +59,8 @@ universe u
     {ωS : RingedSpace.ModuleDerived S.toRingedSpace} {hωS : ωS.IsDualizingComplex H}
     (D : NewUpperShriekAssignment S H ωS hωS) (X : FiniteTypeOver S),
     (@Scheme.IsDualizingComplex.boundedDuality X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X) inferInstance).IsEquivalence)
 
 /- Lemma 48.20.9 (6): normalized complexes are functorial under new upper shriek. -/
@@ -96,7 +93,8 @@ universe u
     {H : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)}
     {ωS : RingedSpace.ModuleDerived S.toRingedSpace} {hωS : ωS.IsDualizingComplex H}
     (D : NewUpperShriekAssignment S H ωS hωS) {X Y : FiniteTypeOver S} (f : X ⟶ Y)
-    [IsProper f.hom.left] (A : DerivedQCoh.PlusRightAdjoint f.hom.left),
+    [IsProper f.hom.left] (A : DerivedQCoh.PlusRightAdjoint f.hom.left)
+    (N : D.relativeNormalizationData f),
     IsIsomorphic (D.map f)
       (AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properRestriction f A))
 
@@ -110,16 +108,11 @@ universe u
     [IsProper f.hom.left]
     [RingedSite.Hom.DerivedAdjunction.HasPair
       (RingedSpace.opensRingedSiteHom f.hom.left.toShHom)]
-    [pullbackMonoidal : @Functor.Monoidal
-      (RingedSpace.ModuleDerived Y.obj.left.toRingedSpace) _ (D.monoidal Y)
-      (RingedSpace.ModuleDerived X.obj.left.toRingedSpace) _ (D.monoidal X)
-      (RingedSpace.modulePullbackDerived f.hom.left.toShHom)]
     (A : DerivedQCoh.PlusRightAdjoint f.hom.left)
-    (comparison : D.map f ≅
-      AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properRestriction f A)
+    (N : D.relativeNormalizationData f)
     (K : D⁻[SheafOfModules.isCoherent X.obj.left.toRingedSpace.ringCatSheaf])
     (M : DerivedCoh.Plus Y.obj.left),
-    IsIso (D.properTraceMap f A comparison K M))
+    IsIso (D.properTraceMap f A N K M))
 
 /- Lemma 48.20.9 (10): proper pushforward commutes with normalized duality. -/
 @[stacks 0AUE] #check (AlgebraicGeometry.Scheme.NewUpperShriekAssignment.dualizingTrace_isIsomorphic :
@@ -163,3 +156,8 @@ universe u
     IsIsomorphic
       ((D.map (FiniteTypeSeparatedOver.homToFiniteTypeOver f)).obj K).obj.obj
       ((E.map f).obj ((DerivedQCoh.coherentPlusInclusion Y.obj.left).obj K)).obj.obj)
+
+/- The omega specialization is obtained from the same specified natural comparison,
+with its forward arrow and normalized trace formula exposed as actual data. -/
+@[stacks 0AUE] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properTraceMap_omega
+@[stacks 0AUE] #check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properDualizingTraceIso

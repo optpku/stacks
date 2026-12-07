@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.Order.RelSeries
+public import ReasLib.CategoryTheory.Filtration.Invertible
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Invertible.Basic
 
 /-!
@@ -30,20 +24,14 @@ variable {X : Scheme.{u}}
 
 /-- A scheme module has an invertible-quotient filtration if it admits a finite filtration from
 the zero subobject to the whole module and every successive cokernel quotient is invertible. -/
-def HasInvertibleQuotientFiltration (E : X.Modules) : Prop :=
-  ∃ s : RelSeries {FG : Subobject E × Subobject E |
-      ∃ hFG : FG.1 ≤ FG.2,
-        Invertible (cokernel (Subobject.ofLE FG.1 FG.2 hFG))},
-    s.head = ⊥ ∧ s.last = ⊤
+abbrev HasInvertibleQuotientFiltration (E : X.Modules) : Prop :=
+  CategoryTheory.HasInvertibleQuotientFiltration E
 
 /-- A scheme module has an invertible-quotient filtration of length `r` if it admits a
 `RelSeries` of exactly that length from the zero subobject to the whole module, with invertible
 successive cokernels. -/
-def HasInvertibleQuotientFiltrationOfLength (r : ℕ) (E : X.Modules) : Prop :=
-  ∃ s : RelSeries {FG : Subobject E × Subobject E |
-      ∃ hFG : FG.1 ≤ FG.2,
-        Invertible (cokernel (Subobject.ofLE FG.1 FG.2 hFG))},
-    s.length = r ∧ s.head = ⊥ ∧ s.last = ⊤
+abbrev HasInvertibleQuotientFiltrationOfLength (r : ℕ) (E : X.Modules) : Prop :=
+  CategoryTheory.HasInvertibleQuotientFiltrationOfLength r E
 
 /-- A prescribed-length invertible-quotient filtration is exactly a `RelSeries` of that length
 from the zero subobject to the whole module with invertible successive cokernels. -/
@@ -52,12 +40,14 @@ theorem hasInvertibleQuotientFiltrationOfLength_iff (r : ℕ) (E : X.Modules) :
       ∃ s : RelSeries {FG : Subobject E × Subobject E |
           ∃ hFG : FG.1 ≤ FG.2,
             Invertible (cokernel (Subobject.ofLE FG.1 FG.2 hFG))},
-        s.length = r ∧ s.head = ⊥ ∧ s.last = ⊤ := sorry
+        s.length = r ∧ s.head = ⊥ ∧ s.last = ⊤ :=
+  CategoryTheory.hasInvertibleQuotientFiltrationOfLength_iff r E
 
 /-- Forgetting the length of a prescribed invertible-quotient filtration gives an
 invertible-quotient filtration. -/
 theorem HasInvertibleQuotientFiltrationOfLength.toHasInvertibleQuotientFiltration
     {r : ℕ} {E : X.Modules} (h : HasInvertibleQuotientFiltrationOfLength r E) :
-    HasInvertibleQuotientFiltration E := sorry
+    HasInvertibleQuotientFiltration E :=
+  CategoryTheory.HasInvertibleQuotientFiltrationOfLength.toHasInvertibleQuotientFiltration h
 
 end AlgebraicGeometry.Scheme.Modules

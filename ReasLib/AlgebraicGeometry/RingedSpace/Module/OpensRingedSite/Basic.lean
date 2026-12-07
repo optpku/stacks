@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Sheafification
+public import Mathlib.Topology.Sheaves.Over
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
 public import ReasLib.Topology.Sheaves.Abelian.Over
@@ -31,7 +26,6 @@ universe u
 namespace AlgebraicGeometry.RingedSpace
 
 /-- The commutative ringed site of opens of a ringed space, equipped with its structure sheaf. -/
-@[stacks 03DF "opens ringed site"]
 abbrev opensRingedSite (X : RingedSpace.{u}) :=
   RingedSite.ofCommRingSheaf (Opens.grothendieckTopology X) X.sheaf
 
@@ -42,17 +36,18 @@ namespace OpensRingedSite
 
 /-- Abelian-group-valued weak sheafification is available uniformly on localizations of the
 opens ringed site of a ringed space. -/
-@[stacks 03DF "abelian sheafification on localized opens sites"]
 instance localizationHasWeakSheafify (X : RingedSpace.{u, u}) :
     ∀ U : TopologicalSpace.Opens X,
       HasWeakSheafify ((Opens.grothendieckTopology X).over U)
         AddCommGrpCat.{u} := by
   intro U
-  exact TopCat.addCommGrpHasWeakSheafifyOver.{u, 0} (TopCat.of X) U
+  letI : HasSheafify (Opens.grothendieckTopology U) AddCommGrpCat.{u} :=
+    TopCat.addCommGrpHasSheafify.{0, u} (TopCat.of U)
+  exact (Equivalence.hasSheafify ((Opens.grothendieckTopology X).over U)
+    (Opens.grothendieckTopology U) U.overEquivalence AddCommGrpCat.{u}).isRightAdjoint
 
 /-- Local bijectivity on every localization of an opens ringed site agrees with the weak
 equivalences used by sheafification. -/
-@[stacks 03DF "local bijectivity on localized opens sites"]
 instance localizationWEqualsLocallyBijective (X : RingedSpace.{u, u}) :
     ∀ U : TopologicalSpace.Opens X,
       ((Opens.grothendieckTopology X).over U).WEqualsLocallyBijective
@@ -62,7 +57,6 @@ instance localizationWEqualsLocallyBijective (X : RingedSpace.{u, u}) :
 
 /-- Abelian-group-valued weak sheafification is available uniformly after two successive
 localizations of an opens ringed site. -/
-@[stacks 03DF "abelian sheafification on iterated localized opens sites"]
 instance iteratedLocalizationHasWeakSheafify (X : RingedSpace.{u, u}) :
     ∀ (U : TopologicalSpace.Opens X) (V : Over U),
       HasWeakSheafify (((Opens.grothendieckTopology X).over U).over V)
@@ -72,7 +66,6 @@ instance iteratedLocalizationHasWeakSheafify (X : RingedSpace.{u, u}) :
 
 /-- Local bijectivity after two successive localizations of an opens ringed site agrees with
 the weak equivalences used by sheafification. -/
-@[stacks 03DF "local bijectivity on iterated localized opens sites"]
 instance iteratedLocalizationWEqualsLocallyBijective (X : RingedSpace.{u, u}) :
     ∀ (U : TopologicalSpace.Opens X) (V : Over U),
       (((Opens.grothendieckTopology X).over U).over V).WEqualsLocallyBijective

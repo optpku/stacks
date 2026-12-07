@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.FiniteType
@@ -288,6 +283,70 @@ private theorem henselization_tensorUnit_bijective
   Function.Bijective (henselizationTensorUnit e J) :=
   sorry
 
+private def henselizationTensorUnitHom
+    (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
+  -- Local instance justification (proof-local temporary data): unpack the stored middle ring.
+  letI := e.commRing
+  -- Local instance justification (proof-local temporary data): the algebra projection requires the stored base algebra.
+  letI := e.algebra
+  -- Local instance justification (proof-local temporary data): unpack its stored square-zero projection.
+  letI := e.isSquareZero
+  let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+  -- Local instance justification (proof-local temporary data): the induced projection is square-zero.
+  letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+    by exact henselization_projection_isSquareZero e J
+  -- Local instance justification (proof-local temporary data): restrict the target cotangent action along B → B^h.
+  letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+    Module.compHom _ (algebraMap B Bh)
+  ModuleCat.of B (Ideal.Cotangent (RingHom.ker e.toB.toRingHom) ⊗[B] Bh) ⟶
+    ModuleCat.of B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+  -- Local instance justification (proof-local temporary data): unpack the stored middle ring.
+  letI := e.commRing
+  -- Local instance justification (proof-local temporary data): the algebra projection requires the stored base algebra.
+  letI := e.algebra
+  -- Local instance justification (proof-local temporary data): unpack its stored square-zero projection.
+  letI := e.isSquareZero
+  let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+  -- Local instance justification (proof-local temporary data): the induced projection is square-zero.
+  letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+    by exact henselization_projection_isSquareZero e J
+  -- Local instance justification (proof-local temporary data): restrict the target cotangent action along B → B^h.
+  letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+    Module.compHom _ (algebraMap B Bh)
+  ModuleCat.ofHom (henselizationTensorUnit e J)
+
+private theorem henselization_tensorUnit_isIso
+    (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
+  -- Local instance justification (proof-local temporary data): unpack the stored middle ring.
+  letI := e.commRing
+  -- Local instance justification (proof-local temporary data): the algebra projection requires the stored base algebra.
+  letI := e.algebra
+  -- Local instance justification (proof-local temporary data): unpack its stored square-zero projection.
+  letI := e.isSquareZero
+  let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+  -- Local instance justification (proof-local temporary data): the induced projection is square-zero.
+  letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+    by exact henselization_projection_isSquareZero e J
+  -- Local instance justification (proof-local temporary data): restrict the target cotangent action along B → B^h.
+  letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+    Module.compHom _ (algebraMap B Bh)
+  IsIso (henselizationTensorUnitHom e J) := by
+    -- Local instance justification (proof-local temporary data): unpack the stored middle ring.
+    letI := e.commRing
+    -- Local instance justification (proof-local temporary data): the algebra projection requires the stored base algebra.
+    letI := e.algebra
+    -- Local instance justification (proof-local temporary data): unpack its stored square-zero projection.
+    letI := e.isSquareZero
+    let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+    -- Local instance justification (proof-local temporary data): the induced projection is square-zero.
+    letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+      by exact henselization_projection_isSquareZero e J
+    -- Local instance justification (proof-local temporary data): restrict the target cotangent action along B → B^h.
+    letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+      Module.compHom _ (algebraMap B Bh)
+    exact (ConcreteCategory.isIso_iff_bijective (henselizationTensorUnitHom e J)).2
+      (henselization_tensorUnit_bijective e J)
+
 private def henselizationKernelEquiv
     (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
   -- Local instance justification (proof-local temporary data): unpack the stored middle ring.
@@ -318,8 +377,8 @@ private def henselizationKernelEquiv
   -- Local instance justification (proof-local temporary data): restrict the target cotangent action along B → B^h.
   letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
     Module.compHom _ (algebraMap B Bh)
-  (LinearEquiv.ofBijective (henselizationTensorUnit e J)
-    (by exact henselization_tensorUnit_bijective e J)).symm.trans
+  letI : IsIso (henselizationTensorUnitHom e J) := henselization_tensorUnit_isIso e J
+  (asIso (henselizationTensorUnitHom e J)).toLinearEquiv.symm.trans
       (_root_.TensorProduct.congr e.kernelEquiv (LinearEquiv.refl B Bh))
 
 private theorem henselization_kernelMap_smul
@@ -339,7 +398,35 @@ private theorem henselization_kernelMap_smul
     Module.compHom _ (algebraMap B Bh)
   ∀ (s : Bh) (x : Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)),
     henselizationKernelEquiv e J (s • x) = s • henselizationKernelEquiv e J x :=
-  sorry
+  by
+    letI := e.commRing
+    letI := e.algebra
+    letI := e.isSquareZero
+    let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+    letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+      henselization_projection_isSquareZero e J
+    letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
+      Module.compHom _ (algebraMap B Bh)
+    let E : Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom) ≃ₗ[B]
+        N ⊗[B] Bh := henselizationKernelEquiv e J
+    have htmul (n : N) (t : Bh) :
+        E.symm (n ⊗ₜ[B] t) = t • henselizationCotangentUnit e J (e.kernelEquiv.symm n) := by
+      change henselizationTensorUnit e J
+        ((_root_.TensorProduct.congr e.kernelEquiv (LinearEquiv.refl B Bh)).symm
+          (n ⊗ₜ[B] t)) = _
+      rw [_root_.TensorProduct.congr_symm_tmul]
+      rfl
+    have hinv (s : Bh) (y : N ⊗[B] Bh) : E.symm (s • y) = s • E.symm y := by
+      induction y using _root_.TensorProduct.induction_on with
+      | zero => simp only [smul_zero, map_zero]
+      | tmul n t =>
+        rw [Algebra.Exal.smul_tmul_henselizationRing, htmul, htmul, mul_smul]
+      | add y z hy hz => simp only [smul_add, map_add, hy, hz]
+    change ∀ (s : Bh) (x : Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)),
+      E (s • x) = s • E x
+    intro s x
+    apply E.symm.injective
+    rw [LinearEquiv.symm_apply_apply, hinv, LinearEquiv.symm_apply_apply]
 
 private def henselizationKernelMap
     (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
@@ -376,7 +463,8 @@ private def henselizationKernelMap
     map_smul' := by exact henselization_kernelMap_smul e J }
 
 /-- Henselizing the middle ring along the inverse image of `J` gives an extension
-of `B^h` by `N ⊗[B] B^h`. -/
+of `B^h` by `N ⊗[B] B^h`. The inverse kernel identification is the tensor extension
+of the original coefficient inclusion along the unit of henselization. -/
 def henselization (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
     SquareZeroAlgExtension A (henselizationRing (pairOfIdeal J) : Type u)
       (N ⊗[B] (henselizationRing (pairOfIdeal J) : Type u)) :=
@@ -394,7 +482,42 @@ def henselization (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
   letI : Module B (Ideal.Cotangent (RingHom.ker (henselizationProjection e J).toRingHom)) :=
     Module.compHom _ (algebraMap B Bh)
   of (henselizationProjection e J)
-    (LinearEquiv.ofBijective (henselizationKernelMap e J) (henselizationKernelEquiv e J).bijective)
+    { henselizationKernelMap e J with
+      invFun := fun x ↦ henselizationTensorUnit e J
+        ((_root_.TensorProduct.congr e.kernelEquiv (LinearEquiv.refl B Bh)).symm x)
+      left_inv := (henselizationKernelEquiv e J).symm_apply_apply
+      right_inv := (henselizationKernelEquiv e J).apply_symm_apply }
+
+/-- On pure tensors, the coefficient inclusion is induced by the unit map on the
+middle ring, followed by multiplication by the henselized scalar. -/
+private theorem henselization_kernelEquiv_symm_tmul
+    (e : SquareZeroAlgExtension A B N) (J : Ideal B) :
+  letI := e.commRing
+  letI := e.algebra
+  letI := e.isSquareZero
+  let I := Ideal.comap e.toB.toRingHom J
+  let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+  letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+    henselization_projection_isSquareZero e J
+  ∀ (y : Ideal.Cotangent (RingHom.ker e.toB.toRingHom)) (s : Bh),
+    (e.henselization J).kernelEquiv.symm (e.kernelEquiv y ⊗ₜ[B] s) =
+      s • Ideal.toCotangent _
+        ⟨toHenselization (pairOfIdeal I)
+          ((RingHom.SquareZeroExtension.toCotangentEquiv_source e.toB.toRingHom).symm y).1,
+          henselization_cotangentUnit_mem e J y⟩ := by
+  letI := e.commRing
+  letI := e.algebra
+  letI := e.isSquareZero
+  let Bh := (henselizationRing (pairOfIdeal J) : Type u)
+  letI : (henselizationProjection e J).toRingHom.IsSquareZeroExtension :=
+    henselization_projection_isSquareZero e J
+  change ∀ (y : Ideal.Cotangent (RingHom.ker e.toB.toRingHom)) (s : Bh),
+    henselizationTensorUnit e J
+      ((_root_.TensorProduct.congr e.kernelEquiv (LinearEquiv.refl B Bh)).symm
+        (e.kernelEquiv y ⊗ₜ[B] s)) = _
+  intro y s
+  rw [_root_.TensorProduct.congr_symm_tmul, LinearEquiv.symm_apply_apply]
+  rfl
 
 /-- The middle ring of a henselized extension is the henselization of its middle ring
 along the inverse image of the distinguished ideal. -/

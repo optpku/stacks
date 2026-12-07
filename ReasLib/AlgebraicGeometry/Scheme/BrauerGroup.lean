@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Azumaya
@@ -45,15 +39,35 @@ theorem IsBrauerEquivalent.iff_exists_endomorphism (A B : S.Modules) [MonObj A] 
       ∃ (F G : S.Modules) (_ : IsFiniteLocallyFree F) (_ : IsFiniteLocallyFree G),
         (∀ x : S, 0 < fiberFinrank F x) ∧
           (∀ x : S, 0 < fiberFinrank G x) ∧
-            ∃ e : A ⊗ internalHom F F ≅ B ⊗ internalHom G G, IsMonHom e.hom := sorry
+            ∃ e : A ⊗ internalHom F F ≅ B ⊗ internalHom G G, IsMonHom e.hom := Iff.rfl
 
 /-- Brauer equivalence is reflexive. -/
 theorem IsBrauerEquivalent.refl (A : S.Modules) [MonObj A] :
-    IsBrauerEquivalent A A := sorry
+    IsBrauerEquivalent A A := by
+  refine ⟨𝟙_ S.Modules, 𝟙_ S.Modules, inferInstance, inferInstance,
+    fiberFinrank_tensorUnit_pos, fiberFinrank_tensorUnit_pos, Iso.refl _, ?_⟩
+  change IsMonHom (𝟙 _)
+  infer_instance
 
 /-- Brauer equivalence is symmetric. -/
 theorem IsBrauerEquivalent.symm {A B : S.Modules} [MonObj A] [MonObj B]
-    (h : IsBrauerEquivalent A B) : IsBrauerEquivalent B A := sorry
+    (h : IsBrauerEquivalent A B) : IsBrauerEquivalent B A := by
+  obtain ⟨F, G, hF, hG, hFpos, hGpos, e, he⟩ := h
+  letI := hF
+  letI := hG
+  letI := he
+  refine ⟨G, F, hG, hF, hGpos, hFpos, e.symm, ?_⟩
+  change IsMonHom e.inv
+  infer_instance
+
+/-- An isomorphism of algebra objects gives a Brauer equivalence. -/
+theorem IsBrauerEquivalent.of_iso {A B : S.Modules} [MonObj A] [MonObj B]
+    (e : A ≅ B) [IsMonHom e.hom] : IsBrauerEquivalent A B := by
+  refine ⟨𝟙_ S.Modules, 𝟙_ S.Modules, inferInstance, inferInstance,
+    fiberFinrank_tensorUnit_pos, fiberFinrank_tensorUnit_pos,
+    e ⊗ᵢ Iso.refl _, ?_⟩
+  change IsMonHom (e.hom ⊗ₘ 𝟙 _)
+  infer_instance
 
 /-- An Azumaya algebra object of a scheme is a bundled monoid object satisfying the
 Azumaya condition. -/
@@ -77,9 +91,42 @@ noncomputable def AzumayaObj.opposite (A : AzumayaObj S) : AzumayaObj S :=
       mon :=
         { one := A.val.mon.one
           mul := (β_ A.val.X A.val.X).hom ≫ A.val.mon.mul
-          one_mul := sorry
-          mul_one := sorry
-          mul_assoc := sorry } }
+          one_mul := by
+            letI := A.val.mon
+            rw [← Category.assoc, BraidedCategory.braiding_naturality_left,
+              Category.assoc, MonObj.mul_one, braiding_rightUnitor]
+          mul_one := by
+            letI := A.val.mon
+            rw [← Category.assoc, BraidedCategory.braiding_naturality_right,
+              Category.assoc, MonObj.one_mul, braiding_leftUnitor]
+          mul_assoc := by
+            let X := A.val.X
+            letI : MonObj X := A.val.mon
+            change (((β_ X X).hom ≫ μ[X]) ▷ X) ≫ ((β_ X X).hom ≫ μ[X]) =
+              (α_ X X X).hom ≫ (X ◁ ((β_ X X).hom ≫ μ[X])) ≫
+                ((β_ X X).hom ≫ μ[X])
+            calc
+              (((β_ X X).hom ≫ μ[X]) ▷ X) ≫ ((β_ X X).hom ≫ μ[X]) =
+                  (β_ X X).hom ▷ X ≫ (β_ (X ⊗ X) X).hom ≫ X ◁ μ[X] ≫ μ[X] := by
+                simp only [comp_whiskerRight, Category.assoc,
+                  BraidedCategory.braiding_naturality_left_assoc]
+              _ = (β_ X X).hom ▷ X ≫ (β_ (X ⊗ X) X).hom ≫
+                  (α_ X X X).inv ≫ μ[X] ▷ X ≫ μ[X] := by
+                rw [MonObj.mul_assoc_flip]
+              _ = (α_ X X X).hom ≫ X ◁ (β_ X X).hom ≫ (β_ X (X ⊗ X)).hom ≫
+                  μ[X] ▷ X ≫ μ[X] := by
+                rw [BraidedCategory.braiding_tensor_left_hom,
+                  BraidedCategory.braiding_tensor_right_hom]
+                simp only [Category.assoc, Iso.hom_inv_id_assoc]
+                rw [← cancel_epi (α_ X X X).inv]
+                simp only [Iso.inv_hom_id_assoc]
+                simpa only [Category.assoc, Iso.hom_inv_id_assoc] using
+                  congrArg (fun f => f ≫ (α_ X X X).inv ≫ μ[X] ▷ X ≫ μ[X])
+                    (BraidedCategory.yang_baxter X X X)
+              _ = (α_ X X X).hom ≫ (X ◁ ((β_ X X).hom ≫ μ[X])) ≫
+                  ((β_ X X).hom ≫ μ[X]) := by
+                simp only [whiskerLeft_comp, Category.assoc,
+                  BraidedCategory.braiding_naturality_right_assoc] } }
   ⟨algebra, (sorry : IsAzumaya algebra.X)⟩
 
 /-- The tensor unit of scheme modules is finite locally free of positive fiber rank, so its
@@ -103,7 +150,8 @@ noncomputable def classOf (A : S.Modules) [MonObj A] [IsAzumaya A] : BrauerGroup
 
 /-- Classes in the Brauer group coincide if and only if the algebras are Brauer equivalent. -/
 theorem classOf_eq_iff (A B : S.Modules) [MonObj A] [MonObj B] [IsAzumaya A] [IsAzumaya B] :
-    classOf A = classOf B ↔ IsBrauerEquivalent A B := sorry
+    classOf A = classOf B ↔ IsBrauerEquivalent A B :=
+  Quotient.eq
 
 /-- The Brauer group of a scheme is an abelian group under tensor product of Azumaya algebras. -/
 noncomputable instance instCommGroupBrauerGroup (S : Scheme.{u}) : CommGroup (BrauerGroup S) where
@@ -111,11 +159,35 @@ noncomputable instance instCommGroupBrauerGroup (S : Scheme.{u}) : CommGroup (Br
     Quotient.lift₂ (fun A B ↦ Quotient.mk (brauerSetoid S) (A.tensor B)) sorry
   one := Quotient.mk (brauerSetoid S) (AzumayaObj.one S)
   inv := Quotient.lift (fun A ↦ Quotient.mk (brauerSetoid S) A.opposite) sorry
-  mul_assoc := sorry
+  mul_assoc := by
+    intro a b c
+    induction a using Quotient.inductionOn with
+    | h A =>
+      induction b using Quotient.inductionOn with
+      | h B =>
+        induction c using Quotient.inductionOn with
+        | h C =>
+          letI := A.val.mon
+          letI := B.val.mon
+          letI := C.val.mon
+          apply Quotient.sound
+          refine @IsBrauerEquivalent.of_iso S _ _ _ _
+            (α_ A.val.X B.val.X C.val.X) ?_
+          exact ⟨MonObj.one_associator, MonObj.mul_associator⟩
   one_mul := sorry
   mul_one := sorry
   inv_mul_cancel := sorry
-  mul_comm := sorry
+  mul_comm := by
+    intro a b
+    induction a using Quotient.inductionOn with
+    | h A =>
+      induction b using Quotient.inductionOn with
+      | h B =>
+        letI := A.val.mon
+        letI := B.val.mon
+        apply Quotient.sound
+        refine @IsBrauerEquivalent.of_iso S _ _ _ _ (β_ A.val.X B.val.X) ?_
+        exact ⟨MonObj.one_braiding _ _, MonObj.mul_braiding _ _⟩
 
 /-- The Brauer class of the internal endomorphism algebra of a finite locally free
 positive-rank module. -/
@@ -126,10 +198,15 @@ noncomputable def classOfEnd (F : S.Modules) [IsFiniteLocallyFree F]
 /-- The class of an internal endomorphism algebra of a finite locally free positive-rank module
 is trivial in the Brauer group. -/
 theorem classOf_end_eq_one (F : S.Modules) [IsFiniteLocallyFree F]
-    (hF : ∀ x : S, 0 < fiberFinrank F x) : classOfEnd F hF = 1 := sorry
+    (hF : ∀ x : S, 0 < fiberFinrank F x) : classOfEnd F hF = 1 := by
+  apply Quotient.sound
+  refine ⟨𝟙_ S.Modules, F, inferInstance, inferInstance,
+    fiberFinrank_tensorUnit_pos, hF,
+    β_ (internalHom F F) (internalHom (𝟙_ S.Modules) (𝟙_ S.Modules)), ?_⟩
+  exact ⟨MonObj.one_braiding _ _, MonObj.mul_braiding _ _⟩
 
 /-- Tensor product of Azumaya algebras multiplies Brauer classes. -/
 theorem classOf_tensor (A B : S.Modules) [MonObj A] [MonObj B] [IsAzumaya A] [IsAzumaya B] :
-    classOf (A ⊗ B) = classOf A * classOf B := sorry
+    classOf (A ⊗ B) = classOf A * classOf B := rfl
 
 end AlgebraicGeometry.Scheme

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FieldValuedPoint
@@ -24,7 +18,7 @@ noncomputable instance residueFieldAlgebra (p : FieldValuedPoint X) :
 
 /-- The algebra map of `residueFieldAlgebra` is the canonical residue-field homomorphism. -/
 theorem algebraMap_residueFieldAlgebra (p : FieldValuedPoint X) :
-    algebraMap (X.residueField p.image) p.K = p.residueFieldHom.hom := sorry
+    algebraMap (X.residueField p.image) p.K = p.residueFieldHom.hom := rfl
 
 /-- The separable closure of the image residue field inside an algebraically closed source field. -/
 noncomputable def separableClosureOfAlgClosed (p : FieldValuedPoint X)
@@ -35,7 +29,9 @@ noncomputable def separableClosureOfAlgClosed (p : FieldValuedPoint X)
 separable closure of the image residue field. -/
 instance separableClosureOfAlgClosedIsSepClosure (p : FieldValuedPoint X)
     (isAlgClosed : IsAlgClosed p.K) :
-    IsSepClosure (X.residueField p.image) (p.separableClosureOfAlgClosed isAlgClosed) := sorry
+    IsSepClosure (X.residueField p.image) (p.separableClosureOfAlgClosed isAlgClosed) := by
+  letI : IsAlgClosed p.K := isAlgClosed
+  exact separableClosure.isSepClosure _ _
 
 /-- The relative separable closure in an algebraically closed source field is separably closed. -/
 instance separableClosureOfAlgClosedIsSepClosed (p : FieldValuedPoint X)

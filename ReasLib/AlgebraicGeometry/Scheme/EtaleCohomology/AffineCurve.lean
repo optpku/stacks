@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.Grp.Kernels
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -14,6 +9,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import ReasLib.Algebra.Category.Ring.Sheaf.Kummer
 public import ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
+import all ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
+import all ReasLib.Algebra.Category.Ring.Sheaf.Units
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.CommRing
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
@@ -63,8 +60,10 @@ noncomputable def rootsH0BaseValue
     (h_pos : 0 < n)
     (x : (CategoryTheory.Sheaf.rootsOfUnityAddSheaf
       (smallCommStructureSheaf .etale X.left) n).H 0) : k :=
-  Function.invFun (Scheme.Hom.globalSectionsMap X.hom)
-    (rootsH0GlobalUnit X n x).1
+  by
+    classical
+    exact ∑ a ∈ Polynomial.nthRootsFinset n (1 : k),
+      if Scheme.Hom.globalSectionsMap X.hom a = (rootsH0GlobalUnit X n x).1 then a else 0
 
 /-- Scalar descent is characterized by the global-sections image of the evaluated Kummer unit. -/
 theorem rootsH0BaseValue_spec
@@ -109,6 +108,88 @@ theorem rootsH0ComparisonFunction_add
       rootsH0ComparisonFunction X n h_pos h_n x +
         rootsH0ComparisonFunction X n h_pos h_n y := sorry
 
+/-- The constant global unit associated to a base-field root. -/
+noncomputable def rootsH0ConstantUnit (a : rootsOfUnity n k) :
+    ((smallCommStructureSheaf .etale X.left).obj.obj
+      (op (MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance)))ˣ :=
+  Units.map (ULift.ringEquiv.symm.toMonoidHom.comp
+    (Scheme.Hom.globalSectionsMap X.hom).toMonoidHom) a.1
+
+/-- The additive units section associated to a base-field root. -/
+noncomputable def rootsH0ConstantUnitSection (a : rootsOfUnity n k) :=
+  CategoryTheory.Sheaf.unitsAddSheafSection
+    (smallCommStructureSheaf .etale X.left) (rootsH0ConstantUnit X n a)
+
+/-- The constant root lies in the kernel of multiplication by `n`. -/
+theorem rootsH0ConstantUnitSection_mem (a : rootsOfUnity n k) :
+    ((CategoryTheory.Sheaf.unitsNsmul (smallCommStructureSheaf .etale X.left) n).hom.app
+      (op (MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance))) (rootsH0ConstantUnitSection X n a) = 0 := by
+  rw [CategoryTheory.Sheaf.unitsNsmul_app]
+  unfold rootsH0ConstantUnitSection CategoryTheory.Sheaf.unitsAddSheafSection
+  change Additive.ofMul ((rootsH0ConstantUnit X n a) ^ n) = Additive.ofMul 1
+  congr 1
+  unfold rootsH0ConstantUnit
+  let f := Units.map (ULift.ringEquiv.symm.toMonoidHom.comp
+    (Scheme.Hom.globalSectionsMap X.hom).toMonoidHom)
+  exact (map_pow f a.1 n).symm.trans
+    ((congrArg f ((mem_rootsOfUnity n a.1).mp a.2)).trans (map_one f))
+
+/-- Lift a constant root through the evaluated kernel, then the degree-zero sections equivalence. -/
+noncomputable def rootsH0ConstantFunction (a : Additive (rootsOfUnity n k)) :
+    (CategoryTheory.Sheaf.rootsOfUnityAddSheaf
+      (smallCommStructureSheaf .etale X.left) n).H 0 := by
+  let U : (MorphismProperty.Over @Etale ⊤ X.left)ᵒᵖ :=
+    op (MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance)
+  let G := sheafToPresheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1} ⋙
+    (evaluation _ AddCommGrpCat.{u + 1}).obj U
+  let f := CategoryTheory.Sheaf.unitsNsmul (smallCommStructureSheaf .etale X.left) n
+  let e := (AddCommGrpCat.kernelIsLimit (G.map f)).conePointUniqueUpToIso
+    (isLimitOfHasKernelOfPreservesLimit G f)
+  exact (Sheaf.H.equiv₀ _ (MorphismProperty.Over.mkIdTerminal @Etale X.left)).symm
+    (e.hom ⟨rootsH0ConstantUnitSection X n a.toMul, rootsH0ConstantUnitSection_mem X n a.toMul⟩)
+
+/-- The kernel inclusion of the lifted constant root is its constant units section. -/
+theorem rootsH0ConstantFunction_section (a : rootsOfUnity n k) :
+    (kernel.ι (CategoryTheory.Sheaf.unitsNsmul (smallCommStructureSheaf .etale X.left) n)).hom.app
+      (op (MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance))
+      (Sheaf.H.equiv₀ _ (MorphismProperty.Over.mkIdTerminal @Etale X.left)
+        (rootsH0ConstantFunction X n (Additive.ofMul a))) = rootsH0ConstantUnitSection X n a := by
+  simp only [rootsH0ConstantFunction, AddEquiv.apply_symm_apply]
+  let U : (MorphismProperty.Over @Etale ⊤ X.left)ᵒᵖ :=
+    op (MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance)
+  let G := sheafToPresheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1} ⋙
+    (evaluation _ AddCommGrpCat.{u + 1}).obj U
+  let f := CategoryTheory.Sheaf.unitsNsmul (smallCommStructureSheaf .etale X.left) n
+  exact ConcreteCategory.congr_hom
+    (IsLimit.conePointUniqueUpToIso_hom_comp
+      (AddCommGrpCat.kernelIsLimit (G.map f))
+      (isLimitOfHasKernelOfPreservesLimit G f) WalkingParallelPair.zero)
+    ⟨rootsH0ConstantUnitSection X n a, rootsH0ConstantUnitSection_mem X n a⟩
+
+/-- Evaluating the constant degree-zero class recovers the prescribed global unit. -/
+theorem rootsH0GlobalUnit_constant (a : rootsOfUnity n k) :
+    rootsH0GlobalUnit X n (rootsH0ConstantFunction X n (Additive.ofMul a)) =
+      Units.map (Scheme.Hom.globalSectionsMap X.hom).toMonoidHom a.1 := by
+  dsimp only [rootsH0GlobalUnit]
+  erw [rootsH0ConstantFunction_section, CategoryTheory.Sheaf.unitsAddSheafUnit_section]
+  apply Units.ext
+  rfl
+
+/-- The constant-section map is a right inverse to scalar descent. -/
+theorem rootsH0ConstantFunction_rightInverse
+    (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
+    Function.RightInverse (rootsH0ConstantFunction X n)
+      (rootsH0ComparisonFunction X n h_pos h_n) := by
+  intro a
+  apply Additive.toMul.injective
+  apply Subtype.ext
+  apply Units.ext
+  change rootsH0BaseValue X n h_pos (rootsH0ConstantFunction X n a) = (a.toMul.1 : k)
+  symm
+  apply (rootsH0BaseValue_spec X n h_pos h_n _ _).mp
+  exact congrArg (fun g : Γ(X.left, ⊤)ˣ ↦ g.1)
+    (rootsH0GlobalUnit_constant X n a.toMul).symm
+
 /-- The degree-zero Kummer comparison is injective. -/
 theorem rootsH0ComparisonFunction_injective
     (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
@@ -117,7 +198,8 @@ theorem rootsH0ComparisonFunction_injective
 /-- The degree-zero Kummer comparison is surjective. -/
 theorem rootsH0ComparisonFunction_surjective
     (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
-    Function.Surjective (rootsH0ComparisonFunction X n h_pos h_n) := sorry
+    Function.Surjective (rootsH0ComparisonFunction X n h_pos h_n) :=
+  (rootsH0ConstantFunction_rightInverse X n h_pos h_n).surjective
 
 /-- Degree-zero étale cohomology with roots-of-unity coefficients is additively equivalent to
 the roots of unity in the base field. -/
@@ -128,11 +210,11 @@ noncomputable def rootsH0
           (smallCommStructureSheaf .etale X.left) n)) ≃+
       Additive (rootsOfUnity n k) where
   toFun := rootsH0ComparisonFunction X n h_pos h_n
-  invFun := Function.invFun (rootsH0ComparisonFunction X n h_pos h_n)
-  left_inv := Function.leftInverse_invFun
-    (rootsH0ComparisonFunction_injective X n h_pos h_n)
-  right_inv := Function.rightInverse_invFun
-    (rootsH0ComparisonFunction_surjective X n h_pos h_n)
+  invFun := rootsH0ConstantFunction X n
+  left_inv := fun x ↦ rootsH0ComparisonFunction_injective X n h_pos h_n
+    (rootsH0ConstantFunction_rightInverse X n h_pos h_n
+      (rootsH0ComparisonFunction X n h_pos h_n x))
+  right_inv := rootsH0ConstantFunction_rightInverse X n h_pos h_n
   map_add' := rootsH0ComparisonFunction_add X n h_pos h_n
 
 /-- Mapping the underlying scalar of the degree-zero comparison back to global sections recovers
@@ -143,7 +225,8 @@ theorem rootsH0_apply
       (smallCommStructureSheaf .etale X.left) n).H 0) :
     Scheme.Hom.globalSectionsMap X.hom
         ((rootsH0 X n h_pos h_n x : rootsOfUnity n k).1 : k) =
-      (rootsH0GlobalUnit X n x).1 := sorry
+      (rootsH0GlobalUnit X n x).1 :=
+  (rootsH0BaseValue_spec X n h_pos h_n x _).mpr rfl
 
 /-- First étale cohomology with roots-of-unity coefficients is noncanonically equivalent to the
 indicated finite product determined by a smooth projective compactification. -/

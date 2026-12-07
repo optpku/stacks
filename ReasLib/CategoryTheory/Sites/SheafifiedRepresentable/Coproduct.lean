@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Family
 public import ReasLib.CategoryTheory.Sites.Sheaf.Types.Colimits
 public import ReasLib.CategoryTheory.Sites.SheafifiedRepresentable.Hom
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Coproducts of sheafified representables
@@ -37,6 +32,79 @@ noncomputable def sheafifiedRepresentableCoproduct
     (𝒰 : Limits.FormalCoproduct.{w} C) :
     Sheaf J (Type (max w u v)) :=
   ∐ fun i : 𝒰.index ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)
+
+/-- The unit on each representable, followed by its specified coproduct injection. -/
+def sheafifiedRepresentableCoproductUnit
+    [HasWeakSheafify J (Type (max w u v))]
+    (𝒰 : FormalCoproduct.{w} C) :
+    (∐ fun i : 𝒰.index ↦ uliftYoneda.{max w u v}.obj (𝒰.obj i)) ⟶
+      (J.sheafifiedRepresentableCoproduct 𝒰).obj :=
+  Sigma.desc fun i ↦ CategoryTheory.toSheafify J (uliftYoneda.obj (𝒰.obj i)) ≫
+    (Sigma.ι (fun i ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)) i).hom
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On a representable section the coproduct unit is the specified represented branch. -/
+theorem sheafifiedRepresentableCoproductUnit_inclusion
+    [HasWeakSheafify J (Type (max w u v))]
+    (𝒰 : FormalCoproduct.{w} C) {V : C} (i : 𝒰.index) (f : V ⟶ 𝒰.obj i) :
+    (J.sheafifiedRepresentableCoproductUnit 𝒰).app (op V)
+      ((Sigma.ι (fun i ↦ uliftYoneda.{max w u v}.obj (𝒰.obj i)) i).app (op V)
+        (ULift.up f)) =
+      J.uliftSheafifiedRepresentableHomEquiv _ V
+        (J.uliftSheafifiedRepresentableMap f ≫
+          Sigma.ι (fun i ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)) i) := by
+  have hfac :
+      Sigma.ι (fun i ↦ uliftYoneda.{max w u v}.obj (𝒰.obj i)) i ≫
+        J.sheafifiedRepresentableCoproductUnit 𝒰 =
+      CategoryTheory.toSheafify J (uliftYoneda.{max w u v}.obj (𝒰.obj i)) ≫
+        (Sigma.ι (fun i ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)) i).hom :=
+    Sigma.ι_desc _ i
+  have h := congrArg (fun m : uliftYoneda.{max w u v}.obj (𝒰.obj i) ⟶
+      (J.sheafifiedRepresentableCoproduct 𝒰).obj ↦ m.app (op V) (ULift.up f)) hfac
+  simp only [NatTrans.comp_app, types_comp_apply] at h
+  rw [h]
+  change _ = uliftYonedaEquiv
+    ((sheafificationAdjunction J (Type (max w u v))).homEquiv _ _
+      ((presheafToSheaf J (Type (max w u v))).map (uliftYoneda.map f) ≫ _))
+  rw [(sheafificationAdjunction J (Type (max w u v))).homEquiv_naturality_left,
+    Adjunction.homEquiv_apply]
+  change _ = ((uliftYoneda.map f ≫
+    (sheafificationAdjunction J (Type (max w u v))).unit.app
+      (uliftYoneda.{max w u v}.obj (𝒰.obj i)) ≫
+    (Sigma.ι (fun i ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)) i).hom).app
+      (op V)) (ULift.up (𝟙 V))
+  change _ = (Sigma.ι (fun i ↦ J.uliftSheafifiedRepresentable.{w} (𝒰.obj i)) i).hom.app
+    (op V) ((CategoryTheory.toSheafify J (uliftYoneda.{max w u v}.obj (𝒰.obj i))).app
+      (op V) (ULift.up ((𝟙 V) ≫ f)))
+  rw [Category.id_comp]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit coproduct unit is a local isomorphism of presheaves. -/
+theorem sheafifiedRepresentableCoproductUnit_locallyBijective
+    [HasWeakSheafify J (Type (max w u v))]
+    [J.WEqualsLocallyBijective (Type (max w u v))]
+    (𝒰 : FormalCoproduct.{w} C) :
+    Presheaf.IsLocallyInjective J (J.sheafifiedRepresentableCoproductUnit 𝒰) ∧
+      Presheaf.IsLocallySurjective J (J.sheafifiedRepresentableCoproductUnit 𝒰) := by
+  let L := presheafToSheaf J (Type (max w u v))
+  let X := fun i : 𝒰.index ↦ uliftYoneda.{max w u v}.obj (𝒰.obj i)
+  let e := sigmaComparison L X
+  have hfac : J.sheafifiedRepresentableCoproductUnit 𝒰 ≫ e.hom = CategoryTheory.toSheafify J (∐ X) := by
+    apply Sigma.hom_ext
+    intro i
+    simp only [sheafifiedRepresentableCoproductUnit, Sigma.ι_desc_assoc, Category.assoc]
+    have h := congrArg (fun f ↦ f.hom) (ι_comp_sigmaComparison L X i)
+    change (Sigma.ι (fun i ↦ L.obj (X i)) i).hom ≫ e.hom = (L.map (Sigma.ι X i)).hom at h
+    rw [h]
+    exact (CategoryTheory.toSheafify_naturality J (Sigma.ι X i)).symm
+  constructor
+  · apply (Presheaf.isLocallyInjective_comp_iff J _ e.hom).1
+    rw [hfac]
+    infer_instance
+  · apply (Presheaf.isLocallySurjective_comp_iff J _ e.hom).1
+    rw [hfac]
+    infer_instance
 
 
 section DisjointCover

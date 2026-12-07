@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
@@ -13,6 +7,7 @@ public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Sober
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Rees.StrictTransform
 public import ReasLib.RingTheory.ReesAlgebra.Grading.Zero
+public import ReasLib.RingTheory.ReesAlgebra.BlowupChart.Localization
 
 /-!
 # Scheme-theoretic geometry of a Rees blowup
@@ -155,5 +150,98 @@ theorem strictTransform_eq_closure_singleton (I : Ideal A)
     intro y hy
     obtain rfl : y = ξ' := hy
     exact ⟨hξ' ▸ hξ.mem, hξ' ▸ hU⟩
+
+end AlgebraicGeometry.ReesProj
+
+namespace AlgebraicGeometry.ReesProj
+
+open AffineBlowupChart
+
+variable {A : Type u} [CommRing A]
+
+/-- The parameter chart `D₊(s t)` of the Rees blowup with center `(I,s)`. -/
+def parameterChart (I : Ideal A) : Scheme :=
+  Spec (.of (Parameter.chart I))
+
+/-- The parameter chart is an actual homogeneous basic open in the Rees projective spectrum. -/
+def parameterChartInclusion (I : Ideal A) : parameterChart I ⟶
+    Proj (ReesAlgebra.Grading.grade (Parameter.center I)) :=
+  Proj.awayι (ReesAlgebra.Grading.grade (Parameter.center I))
+    (ReesAlgebra.Grading.degreeOne (Parameter.center I) (Parameter.parameter I))
+    (ReesAlgebra.Grading.degreeOne_mem (Parameter.center I) (Parameter.parameter I))
+    Nat.zero_lt_one
+
+/-- The special fibre of the parameter chart, defined by the equation `s=0`. -/
+def parameterChartSpecialFiber (I : Ideal A) : Scheme :=
+  Spec (.of (Parameter.specialFiber I))
+
+/-- The quotient homomorphism gives the inclusion of the special fibre into the chart. -/
+def parameterChartSpecialFiberInclusion (I : Ideal A) :
+    parameterChartSpecialFiber I ⟶ parameterChart I :=
+  Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {Parameter.s I})))
+
+/-- The normal-cone comparison is induced by the specified coefficient homomorphism. -/
+def normalConeToParameterSpecialFiber (I : Ideal A) :
+    Spec (.of (Ideal.AssociatedGraded.ring I)) ⟶ parameterChartSpecialFiber I :=
+  Spec.map (CommRingCat.ofHom (Parameter.toGraded I))
+
+/-- The normal-cone comparison is an isomorphism with the coefficient-extraction forward
+map and the explicit fraction-formula reverse map. -/
+def normalConeParameterSpecialFiberIso (I : Ideal A) :
+    Spec (.of (Ideal.AssociatedGraded.ring I)) ≅ parameterChartSpecialFiber I :=
+  Scheme.Spec.mapIso (Parameter.specialFiberIso I).op
+
+/-- The scheme isomorphism retains the specified coefficient comparison as its forward map. -/
+@[simp] theorem normalConeParameterSpecialFiberIso_hom (I : Ideal A) :
+    (normalConeParameterSpecialFiberIso I).hom = normalConeToParameterSpecialFiber I := rfl
+
+/-- On the affine parameter chart, the normal cone maps into the Rees blowup by the
+coefficient comparison, quotient inclusion, and actual basic-open inclusion. -/
+def normalConeToParameterBlowup (I : Ideal A) :
+    Spec (.of (Ideal.AssociatedGraded.ring I)) ⟶
+      Proj (ReesAlgebra.Grading.grade (Parameter.center I)) :=
+  normalConeToParameterSpecialFiber I ≫ parameterChartSpecialFiberInclusion I ≫
+    parameterChartInclusion I
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-zero structural map on the normal-cone parameter chart is evaluation at `s = 0`. -/
+theorem normalConeToParameterBlowup_toSpec (I : Ideal A) :
+    normalConeToParameterBlowup I ≫
+      Proj.toSpecZero (ReesAlgebra.Grading.grade (AffineBlowupChart.Parameter.center I)) ≫
+      Spec.map (CommRingCat.ofHom (ReesAlgebra.Grading.zeroAlgebraMap _)) =
+    Spec.map (CommRingCat.ofHom (algebraMap A (Ideal.AssociatedGraded.ring I))) ≫
+      Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom 0)) := by
+  have hs : (AffineBlowupChart.Parameter.chartToGraded I).comp
+      (AffineBlowupChart.algebraMap (AffineBlowupChart.Parameter.center I)
+        (AffineBlowupChart.Parameter.parameter I)) =
+      (algebraMap A (Ideal.AssociatedGraded.ring I)).comp (Polynomial.evalRingHom 0) := by
+    apply RingHom.ext
+    intro p
+    exact AffineBlowupChart.Parameter.chartToGraded_algebraMap I p
+  simp only [normalConeToParameterBlowup, parameterChartInclusion, Category.assoc,
+    normalConeToParameterSpecialFiber, parameterChartSpecialFiberInclusion]
+  rw [← Category.assoc (Proj.awayι _ _ _ _), Proj.awayι_toSpecZero]
+  simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  change Spec.map (CommRingCat.ofHom
+    ((AffineBlowupChart.Parameter.chartToGraded I).comp
+      (AffineBlowupChart.algebraMap (AffineBlowupChart.Parameter.center I)
+        (AffineBlowupChart.Parameter.parameter I)))) = _
+  exact congrArg (fun f => Spec.map (CommRingCat.ofHom f)) hs
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The normal-cone/special-fibre comparison commutes with coefficient localization. -/
+theorem normalConeToParameterSpecialFiber_localization (I : Ideal A) (M : Submonoid A) :
+    Spec.map (CommRingCat.ofHom (Ideal.AssociatedGraded.map
+        (algebraMap A (Localization M)) Ideal.le_comap_map)) ≫
+        normalConeToParameterSpecialFiber I =
+      normalConeToParameterSpecialFiber (I.map (algebraMap A (Localization M))) ≫
+        Spec.map (CommRingCat.ofHom (Parameter.specialFiberMap I
+          (I.map (algebraMap A (Localization M)))
+          (algebraMap A (Localization M)) Ideal.le_comap_map)) := by
+  simpa only [normalConeToParameterSpecialFiber, parameterChartSpecialFiber, CommRingCat.ofHom_comp,
+    AlgebraicGeometry.Spec.map_comp]
+    using congrArg (fun f => Spec.map (CommRingCat.ofHom f))
+      (Parameter.toGraded_localization I M).symm
 
 end AlgebraicGeometry.ReesProj

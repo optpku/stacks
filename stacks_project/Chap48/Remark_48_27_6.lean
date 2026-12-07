@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -15,6 +9,10 @@ open AlgebraicGeometry CategoryTheory
 
 universe u
 
+/- The source-facing pairing uses the same canonical K-flat tensor as the
+perfect-complex trace pairing. -/
+#check @AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.serrePairingWith
+
 /- Remark 48.27.6
 For a proper Cohen–Macaulay equidimensional scheme `X` over a field `k` of dimension `d`,
 and a finite locally free `O_X`-module `E` with dual `Eᵛ`, the pairing
@@ -22,9 +20,11 @@ and a finite locally free `O_X`-module `E` with dual `Eᵛ`, the pairing
 @[stacks 0FW0]
 #check (AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.serrePairingWith_isPerfPair :
   {k : Type u} → [Field k] → {X : Scheme.{u}} →
-  [MonoidalCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
-  [BraidedCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
-  [MonoidalClosed (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
+  [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace] →
+  [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace] →
+  [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] →
+  [HX : @MonoidalClosed (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace) _
+    (@AlgebraicGeometry.RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)] →
   (e : AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.fieldObject k ≅
     ModuleCat.of k k) →
   (f : X ⟶ Spec (CommRingCat.of k)) → [IsProper f] →

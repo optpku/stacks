@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect.Duality
@@ -47,10 +41,8 @@ duals, for a sequential diagram `K₀ ⟶ K₁ ⟶ K₂ ⟶ ⋯` and a fixed tar
 @[stacks 0BKB "source-facing tensor-dual inverse system"]
 abbrev dualTensorInverseSystem
     (M : RHom.ClosedComparison (A := A))
-    (s : RHom.Unit.single (A := A) ≅ 𝟙_ DMod)
     (E : DMod) (K : ℕ → DMod) (f : ∀ n, K n ⟶ K (n + 1)) :
     SequentialInverseSystem DMod :=
-  let _ := s
   let X : ℕ → DMod := fun n =>
     (DerivedTensor.Right.functor (selectedDual M (K n))).obj E
   Functor.ofOpSequence <| fun n ↦
@@ -68,7 +60,7 @@ theorem rhom_isHomotopyLimit_of_homotopyColimit
     (hKhocolim : HomotopyColimit.IsOf (Functor.ofSequence f) Khocolim)
     (hperfect : ∀ n, (K n).IsPerfect) (E : DMod) :
     HomotopyLimit.IsOf
-      (dualTensorInverseSystem M s E K f)
+      (dualTensorInverseSystem M E K f)
       (RHom[M.closed](Khocolim, E)) := sorry
 
 end CategoryTheory.DerivedCategory.Perfect.Duality

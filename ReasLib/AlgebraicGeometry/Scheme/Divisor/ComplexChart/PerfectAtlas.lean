@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect
@@ -11,13 +5,14 @@ public import Mathlib.AlgebraicGeometry.Cover.Open
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.ComplexChart.GraphProducer
 
 /-!
-# A global model atlas extracted from original perfectness
+# Perfect representatives and the family of all model covers
 
-The data below are selected only from the defining local-presentation input
-`hE : IsPerfect E`. No admitted existence of charts or modifications is used.
-The output is a cover with actual strictly-perfect models, quasi-isomorphisms,
-and finite-free retractions of their terms. Affine divisor coordinates and
-gluing the graph modifications are later, distinct construction steps.
+The standard derived category retains an underlying complex, so its representative
+and comparison need no selection from `IsPerfect`. The model sieve is the union
+of all covering sieves carrying local strictly-perfect models. Perfectness is
+used only to prove that this fixed sieve covers. Local models, their comparison
+maps and finite-free term presentations are explicit data, with validity proofs;
+none is extracted from a proposition by choice.
 -/
 
 @[expose] public section
@@ -31,108 +26,161 @@ universe u
 namespace AlgebraicGeometry.Scheme.PerfectGraphAtlas
 
 variable {X : Scheme.{u}} (E : RingedSpace.ModuleDerived X.toRingedSpace)
-  (hE : RingedSpace.ModuleDerived.IsPerfect E)
 
-/-- The complex representative already supplied by the defining perfectness input. -/
-def representative : CochainComplex X.toRingedSpace.Modules ℤ :=
-  Classical.choose hE
+/-- The complex underlying the object in the standard localization model.
+The perfectness argument is retained for compatibility; it supplies no data. -/
+def representative (_hE : RingedSpace.ModuleDerived.IsPerfect E) :
+    CochainComplex X.toRingedSpace.Modules ℤ :=
+  E.as.obj
 
-/-- The given derived object is identified with that chosen input representative. -/
+variable (hE : RingedSpace.ModuleDerived.IsPerfect E)
+
+/-- In the standard localization, the underlying complex represents the object
+by the identity isomorphism. -/
 def representationIso : E ≅ DerivedCategory.Q.obj (representative E hE) :=
-  Classical.choose (Classical.choose_spec hE)
+  Iso.refl _
 
-/-- The representative is perfect by the original witness, without an existence bridge. -/
+/-- Perfectness is independent of the complex representing the derived object
+(Stacks, Tag 08CN (2)). This property is not a source of representative data. -/
 theorem representative_perfect :
     RingedSpace.CochainComplex.IsPerfect (representative E hE) :=
-  Classical.choose_spec (Classical.choose_spec hE)
+  hE.of_representation (representationIso E hE)
 
-/-- The covering sieve occurring in the definition of perfectness, evaluated on the whole space. -/
+/-- All covering sieves whose arrows admit local strictly-perfect models of
+this fixed representative. Membership asserts validity and selects no model. -/
+def modelSieves : Set (Sieve (⊤ : X.Opens)) :=
+  {S | ∃ T : (Opens.grothendieckTopology X).Cover (⊤ : X.Opens),
+    (∀ i : T.Arrow, SheafOfModules.CochainComplex.hasStrictlyPerfectModel
+      ((SheafOfModules.CochainComplex.localizedRestrictionComplex
+        (R := X.toRingedSpace.ringCatSheaf) i.Y).obj (representative E hE))) ∧
+      (T : Sieve (⊤ : X.Opens)) = S}
+
+/-- The union of all valid model covering sieves. Its underlying sieve is a
+fixed union, and perfectness enters only its Prop-valued covering certificate. -/
 def modelSieve : (Opens.grothendieckTopology X).Cover (⊤ : X.Opens) :=
-  Classical.choose (representative_perfect E hE ⊤)
+  ⟨sSup (modelSieves E hE), by
+    obtain ⟨T, hT⟩ := representative_perfect E hE ⊤
+    exact (Opens.grothendieckTopology X).superset_covering
+      (le_sSup ⟨T, hT, rfl⟩) T.condition⟩
 
-/-- Each arrow in the input covering sieve has its input strictly-perfect model. -/
+/-- Each arrow in the union has a local model, since it belongs to one of the
+valid sieves. This existence theorem is never used to select model data. -/
 theorem model_exists (i : (modelSieve E hE).Arrow) :
     SheafOfModules.CochainComplex.hasStrictlyPerfectModel
       ((SheafOfModules.CochainComplex.localizedRestrictionComplex
-        (R := X.toRingedSpace.ringCatSheaf) i.Y).obj (representative E hE)) :=
-  Classical.choose_spec (representative_perfect E hE ⊤) i
+        (R := X.toRingedSpace.ringCatSheaf) i.Y).obj (representative E hE)) := by
+  obtain ⟨S, ⟨T, hT, rfl⟩, hi⟩ := (Sieve.sSup_apply i.f).mp i.hf
+  exact hT ⟨i.Y, i.f, hi⟩
 
-/-- The local complex is selected from the original local-presentation input. -/
-def model (i : (modelSieve E hE).Arrow) :=
-  Classical.choose (model_exists E hE i)
+/-- Specified local complex and comparison map, together with their defining
+validity properties. This is data, rather than a choice from `model_exists`. -/
+structure LocalModel (U : X.Opens) where
+  complex : CochainComplex (SheafOfModules (X.toRingedSpace.ringCatSheaf.over U)) ℤ
+  comparison : complex ⟶
+    (SheafOfModules.CochainComplex.localizedRestrictionComplex
+      (R := X.toRingedSpace.ringCatSheaf) U).obj (representative E hE)
+  strictlyPerfect : SheafOfModules.CochainComplex.IsStrictlyPerfect complex
+  quasiIso :
+    letI := SheafOfModules.CochainComplex.moduleCategoryWithHomology
+      (X.toRingedSpace.ringCatSheaf.over U)
+    QuasiIso comparison
 
-/-- The actual quasi-isomorphism from the local model to the restricted input representative. -/
-def modelMap (i : (modelSieve E hE).Arrow) :
-    model E hE i ⟶
-      (SheafOfModules.CochainComplex.localizedRestrictionComplex
-        (R := X.toRingedSpace.ringCatSheaf) i.Y).obj (representative E hE) :=
-  Classical.choose (Classical.choose_spec (model_exists E hE i))
+/-- The explicit local-model input is available on every model open. This
+Prop-valued statement packages witnesses without choosing a public model. -/
+theorem localModel_nonempty (i : (modelSieve E hE).Arrow) :
+    Nonempty (LocalModel E hE i.Y) := by
+  obtain ⟨K, f, hK, hf⟩ := model_exists E hE i
+  exact ⟨⟨K, f, hK, hf⟩⟩
 
-/-- Strict perfectness of the selected local model is part of the original input. -/
-theorem model_strictlyPerfect (i : (modelSieve E hE).Arrow) :
-    SheafOfModules.CochainComplex.IsStrictlyPerfect (model E hE i) :=
-  (Classical.choose_spec (Classical.choose_spec (model_exists E hE i))).1
+variable (i : (modelSieve E hE).Arrow) (M : LocalModel E hE i.Y)
 
-/-- The selected comparison is a quasi-isomorphism by the original input proof. -/
-theorem modelMap_quasiIso (i : (modelSieve E hE).Arrow) :
+/-- The specified local complex. -/
+def model := M.complex
+
+/-- The specified quasi-isomorphism to the restricted representative. -/
+def modelMap : model E hE i M ⟶
+    (SheafOfModules.CochainComplex.localizedRestrictionComplex
+      (R := X.toRingedSpace.ringCatSheaf) i.Y).obj (representative E hE) :=
+  M.comparison
+
+/-- Strict perfectness is a validity field of the specified local model. -/
+theorem model_strictlyPerfect :
+    SheafOfModules.CochainComplex.IsStrictlyPerfect (model E hE i M) :=
+  M.strictlyPerfect
+
+/-- The specified comparison is a quasi-isomorphism. -/
+theorem modelMap_quasiIso :
     letI := SheafOfModules.CochainComplex.moduleCategoryWithHomology
       (X.toRingedSpace.ringCatSheaf.over i.Y)
-    QuasiIso (modelMap E hE i) :=
-  (Classical.choose_spec (Classical.choose_spec (model_exists E hE i))).2
+    QuasiIso (modelMap E hE i M) :=
+  M.quasiIso
 
-/-- The chosen local model is bounded, directly by its defining conjunction. -/
-theorem model_bounded (i : (modelSieve E hE).Arrow) :
-    CochainComplex.bounded _ (model E hE i) :=
-  (model_strictlyPerfect E hE i).1
+/-- The specified model is bounded by its strict-perfectness certificate. -/
+theorem model_bounded : CochainComplex.bounded _ (model E hE i M) :=
+  (model_strictlyPerfect E hE i M).1
 
-/-- The finite-free ambient module appearing in the input retract condition of a local term. -/
-def termAmbient (i : (modelSieve E hE).Arrow) (n : ℤ) :=
-  Classical.choose ((model_strictlyPerfect E hE i).2 n)
+/-- A specified finite-free ambient module, its basis identification and the
+splitting maps for one term. No basis or retraction is selected from a Prop. -/
+structure TermPresentation (n : ℤ) where
+  ambient : SheafOfModules (X.toRingedSpace.ringCatSheaf.over i.Y)
+  index : Type u
+  index_finite : Finite index
+  iso : ambient ≅ SheafOfModules.free index
+  retraction : Retract ((model E hE i M).X n) ambient
 
-/-- The selected ambient is finite free by the input's own certificate. -/
-theorem termAmbient_finiteFree (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    SheafOfModules.IsFiniteFree (termAmbient E hE i n) :=
-  Classical.choose (Classical.choose_spec ((model_strictlyPerfect E hE i).2 n))
+/-- Strict perfectness guarantees the availability of a term presentation.
+The existential witnesses are eliminated only into this Prop-valued result. -/
+theorem termPresentation_nonempty (n : ℤ) : Nonempty (TermPresentation E hE i M n) := by
+  obtain ⟨F, hF, ⟨r⟩⟩ := (model_strictlyPerfect E hE i M).2 n
+  obtain ⟨I, hI, ⟨e⟩⟩ := hF.exists_iso_free
+  exact ⟨⟨F, I, hI, e, r⟩⟩
 
-/-- The splitting maps already supplied by termwise finite-free retractness. -/
-def termRetraction (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    Retract ((model E hE i).X n) (termAmbient E hE i n) :=
-  Classical.choice (Classical.choose_spec
-    (Classical.choose_spec ((model_strictlyPerfect E hE i).2 n)))
+variable (n : ℤ) (P : TermPresentation E hE i M n)
 
-/-- The finite generator index from the selected input finite-free module. -/
-def generatorIndex (i : (modelSieve E hE).Arrow) (n : ℤ) : Type u :=
-  Classical.choose (termAmbient_finiteFree E hE i n).exists_iso_free
+/-- The specified finite-free ambient module. -/
+def termAmbient := P.ambient
 
-/-- Finiteness of the generator index comes directly from the original presentation. -/
-theorem generatorIndex_finite (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    Finite (generatorIndex E hE i n) :=
-  (Classical.choose_spec (termAmbient_finiteFree E hE i n).exists_iso_free).1
+/-- The displayed finite basis certifies finite freeness of the ambient. -/
+theorem termAmbient_finiteFree : SheafOfModules.IsFiniteFree (termAmbient E hE i M n P) :=
+  ⟨⟨P.index, P.index_finite, ⟨P.iso⟩⟩⟩
 
-/-- The actual input identification of the ambient module with its finite free module. -/
-def termAmbientIso (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    termAmbient E hE i n ≅ SheafOfModules.free (generatorIndex E hE i n) :=
-  Classical.choice (Classical.choose_spec (termAmbient_finiteFree E hE i n).exists_iso_free).2
+/-- The specified splitting maps. -/
+def termRetraction : Retract ((model E hE i M).X n) (termAmbient E hE i M n P) :=
+  P.retraction
 
-/-- The original term is a retract of the specified standard finite free sheaf. -/
-def finiteFreeRetraction (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    Retract ((model E hE i).X n) (SheafOfModules.free (generatorIndex E hE i n)) :=
-  (termRetraction E hE i n).trans (Retract.ofIso (termAmbientIso E hE i n))
+/-- The specified finite generator index. -/
+def generatorIndex : Type u := P.index
 
-/-- The local model term is recovered by the actual inclusion followed by its actual retraction. -/
-theorem finiteFreeRetraction_split (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    (finiteFreeRetraction E hE i n).i ≫ (finiteFreeRetraction E hE i n).r = 𝟙 _ :=
-  (finiteFreeRetraction E hE i n).retract
+/-- Finiteness is a validity field of the term presentation. -/
+theorem generatorIndex_finite : Finite (generatorIndex E hE i M n P) := P.index_finite
 
-/-- The actual idempotent on a standard finite free sheaf that presents the local term. -/
-def termProjector (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    (SheafOfModules.free (R := X.toRingedSpace.ringCatSheaf.over i.Y) (generatorIndex E hE i n)) ⟶
-      SheafOfModules.free (R := X.toRingedSpace.ringCatSheaf.over i.Y) (generatorIndex E hE i n) :=
-  (finiteFreeRetraction E hE i n).r ≫ (finiteFreeRetraction E hE i n).i
+/-- The specified identification with the standard finite free sheaf. -/
+def termAmbientIso :
+    termAmbient E hE i M n P ≅ SheafOfModules.free (generatorIndex E hE i M n P) :=
+  P.iso
 
-/-- The constructed endomorphism is idempotent by the input splitting equation. -/
-theorem termProjector_idempotent (i : (modelSieve E hE).Arrow) (n : ℤ) :
-    termProjector E hE i n ≫ termProjector E hE i n = termProjector E hE i n := by
+/-- The term is a retract of its specified standard finite free sheaf. -/
+def finiteFreeRetraction :
+    Retract ((model E hE i M).X n) (SheafOfModules.free (generatorIndex E hE i M n P)) :=
+  (termRetraction E hE i M n P).trans (Retract.ofIso (termAmbientIso E hE i M n P))
+
+/-- The specified inclusion followed by retraction recovers the term. -/
+theorem finiteFreeRetraction_split :
+    (finiteFreeRetraction E hE i M n P).i ≫ (finiteFreeRetraction E hE i M n P).r = 𝟙 _ :=
+  (finiteFreeRetraction E hE i M n P).retract
+
+/-- The actual projector defined by the specified splitting maps. -/
+def termProjector :
+    (SheafOfModules.free (R := X.toRingedSpace.ringCatSheaf.over i.Y)
+      (generatorIndex E hE i M n P)) ⟶
+    SheafOfModules.free (R := X.toRingedSpace.ringCatSheaf.over i.Y)
+      (generatorIndex E hE i M n P) :=
+  (finiteFreeRetraction E hE i M n P).r ≫ (finiteFreeRetraction E hE i M n P).i
+
+/-- The projector is idempotent by the specified splitting equation. -/
+theorem termProjector_idempotent :
+    termProjector E hE i M n P ≫ termProjector E hE i M n P =
+      termProjector E hE i M n P := by
   simp [termProjector, Category.assoc]
 
 /-- Every point belongs to an actual member of the input model sieve. -/

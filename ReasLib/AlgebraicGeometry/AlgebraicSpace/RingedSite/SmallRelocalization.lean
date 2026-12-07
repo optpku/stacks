@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.TwoMorphism.Arbitrary
@@ -14,6 +8,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.SmallLocalizat
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Relocalization
 public import ReasLib.CategoryTheory.Equivalence.TransferSquare
 public import ReasLib.CategoryTheory.Sites.Localization.Subcanonical
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Localization
+public import ReasLib.Algebra.Category.Ring.KanExtension
 
 public section
 
@@ -458,6 +454,281 @@ variable {S : Scheme.{u}}
 def etaleSliceEquivalence (X : AlgebraicSpace S) (U : smallEtaleSite X) :
     Sheaf ((smallEtaleTopology X).over U) (Type u) ≌ Over (etaleRepresentable U) :=
   SubcanonicalSlice.equivalence (smallEtaleTopology X) U
+
+namespace EtaleReconstruction
+
+variable {X Y : AlgebraicSpace S}
+
+attribute [local instance] RingCat.forgetPreservesLimitsOfArbitrarySize
+
+/-- The concrete restriction/extension adjunction for the `Type u` chart site.
+Both functors are provided by the actual small-chart Kan construction. -/
+@[expose]
+def chartRestrictionTopos (X : AlgebraicSpace S) :
+    LeftExactAdjunction
+      (Sheaf (SmallEtale.AtlasCharts.topology X) (Type u))
+      (Sheaf (smallEtaleTopology X) (Type u)) where
+  inverseImageFunctor := LeftExactFunctor.of (EtaleTopos.smallEquivalence X).functor
+  pushforward := (EtaleTopos.smallEquivalence X).inverse
+  adjunction := (EtaleTopos.smallEquivalence X).toAdjunction
+
+/-- The specified small-chart equivalence also acts on slices. -/
+@[expose]
+def chartSliceEquivalence (X : AlgebraicSpace S)
+    (F : Sheaf (smallEtaleTopology X) (Type u)) :
+    Over F ≌ Over ((EtaleTopos.smallEquivalence X).functor.obj F) :=
+  Over.postEquiv F (EtaleTopos.smallEquivalence X)
+
+/-- Restriction to the actual small-chart site commutes with pullback along `s`.
+Its components are the canonical finite-limit comparisons. -/
+@[expose]
+def chartSlicePullbackIso (X : AlgebraicSpace S)
+    {F G : Sheaf (smallEtaleTopology X) (Type u)} (s : F ⟶ G) :
+    Over.pullback s ⋙ (chartSliceEquivalence X F).functor ≅
+      (chartSliceEquivalence X G).functor ⋙
+        Over.pullback ((EtaleTopos.smallEquivalence X).functor.map s) :=
+  by
+    change Over.pullback s ⋙
+        ((chartRestrictionTopos X).localization F).inverseImage ≅
+      ((chartRestrictionTopos X).localization G).inverseImage ⋙
+        Over.pullback ((chartRestrictionTopos X).inverseImage.map s)
+    exact LeftExactAdjunction.Localization.inverseImagePullbackIso
+      (chartRestrictionTopos X) s
+
+/-- Dependent direct image is computed on the concrete small-chart site by right
+Kan extension, then transported by the stored slice equivalences. -/
+@[expose]
+def nativePullbackDirectImage (X : AlgebraicSpace S)
+    {F G : Sheaf (smallEtaleTopology X) (Type u)} (s : F ⟶ G) :
+    Over F ⥤ Over G :=
+  (chartSliceEquivalence X F).functor ⋙
+    (CategoryTheory.Sheaf.Localization.relocalizationAtSheafSmallSite
+      ((EtaleTopos.smallEquivalence X).functor.map s)).pushforward ⋙
+    (chartSliceEquivalence X G).inverse
+
+/-- Pullback at an arbitrary parameter has its specified right adjoint in the
+original coefficient universe, without a large-site Kan-existence hypothesis. -/
+@[expose]
+def nativePullbackAdjunction (X : AlgebraicSpace S)
+    {F G : Sheaf (smallEtaleTopology X) (Type u)} (s : F ⟶ G) :
+    Over.pullback s ⊣ nativePullbackDirectImage X s :=
+  (((chartSliceEquivalence X G).toAdjunction.comp
+    (CategoryTheory.Sheaf.Localization.relocalizationAtSheafSmallSite
+      ((EtaleTopos.smallEquivalence X).functor.map s)).adjunction).comp
+    (chartSliceEquivalence X F).symm.toAdjunction).ofNatIsoLeft
+      (Iso.isoCompInverse (H := chartSliceEquivalence X F)
+        (chartSlicePullbackIso X s)).symm
+
+/-- Slice relocalization in `Type u`, using the concrete small-chart right adjoint. -/
+@[expose]
+def nativeRelocalization (X : AlgebraicSpace S)
+    {F G : Sheaf (smallEtaleTopology X) (Type u)} (s : F ⟶ G) :
+    LeftExactAdjunction (Over F) (Over G) where
+  inverseImageFunctor := LeftExactFunctor.of (Over.pullback s)
+  pushforward := nativePullbackDirectImage X s
+  adjunction := nativePullbackAdjunction X s
+
+/-- Slice inverse image at an arbitrary parameter. This formula requires only the input
+ringed-topos morphism and the parameter; it uses the original coefficient universe `u`. -/
+@[expose]
+def localSliceInverseImage (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    Over (etaleRepresentable V) ⥤ Over (etaleRepresentable U) :=
+  (g.toTopos.localization (etaleRepresentable V)).inverseImage ⋙ Over.pullback s
+
+/-- The parameter inverse image preserves finite limits without a reconstruction
+or a choice of right adjoint. -/
+instance localSliceInverseImage_preservesFiniteLimits
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    PreservesFiniteLimits (localSliceInverseImage g s) :=
+  inferInstanceAs (PreservesFiniteLimits
+    ((g.toTopos.localization (etaleRepresentable V)).inverseImage ⋙ Over.pullback s))
+
+/-- The same inverse-image formula on the two small étale slice sites, using their
+specified representable-slice equivalences. -/
+@[expose]
+def localSiteInverseImage (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    Sheaf ((smallEtaleTopology Y).over V) (Type u) ⥤
+      Sheaf ((smallEtaleTopology X).over U) (Type u) :=
+  (etaleSliceEquivalence Y V).functor ⋙ localSliceInverseImage g s ⋙
+    (etaleSliceEquivalence X U).inverse
+
+/-- The actual localization of an arbitrary ringed-topos morphism at `s`,
+presented by the categories of elements of the two representables. Neither a
+geometric morphism nor a comparison is supplied as input. -/
+@[expose]
+def localRingedHom (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    RingedSite.ToposHom
+      (RingedSite.Localization.AtSheaf.site (ringedSite X).structureSheaf
+        (etaleRepresentable U))
+      (RingedSite.Localization.AtSheaf.site (ringedSite Y).structureSheaf
+        (etaleRepresentable V)) :=
+  RingedSite.ToposHom.slicePresentationHom
+    ((g.toTopos.localization (etaleRepresentable V)).comp (nativeRelocalization X s))
+    (g.localizedStructureMap s)
+
+set_option maxHeartbeats 16000000 in
+/-- Under the two category-of-elements presentations, the inverse image is
+exactly the original localized inverse image followed by pullback along `s`. -/
+@[expose]
+def localRingedHom_inverseImageIso
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localRingedHom g s).toTopos.inverseImage ⋙
+        (sheafCategoryOfElementsEquivOver (etaleRepresentable U)).functor ≅
+      (sheafCategoryOfElementsEquivOver (etaleRepresentable V)).functor ⋙
+        localSliceInverseImage g s :=
+  by
+    exact RingedSite.ToposHom.slicePresentationInverseImageIso
+      (X := ringedSite X) (Y := ringedSite Y)
+      (F := etaleRepresentable U) (G := etaleRepresentable V)
+      ((g.toTopos.localization (etaleRepresentable V)).comp (nativeRelocalization X s))
+
+set_option maxHeartbeats 16000000 in
+/-- The ring-valued map of the constructed localization is the transport of
+the specified localized structure-ring map at the same parameter. -/
+theorem localRingedHom_internalStructureMap
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localRingedHom g s).internalStructureMap =
+      RingedSite.ToposHom.slicePresentationStructureMap
+        (X := ringedSite X) (Y := ringedSite Y)
+        (F := etaleRepresentable U) (G := etaleRepresentable V)
+        ((g.toTopos.localization (etaleRepresentable V)).comp (nativeRelocalization X s))
+        (g.localizedStructureMap s) := by
+  exact RingedSite.ToposHom.slicePresentationHom_internalStructureMap
+    (X := ringedSite X) (Y := ringedSite Y)
+    (F := etaleRepresentable U) (G := etaleRepresentable V) _ _
+
+section InternalRings
+
+attribute [local instance] Over.cartesianMonoidalCategory Over.braidedCategory
+
+/-- The actual localized structure-ring map at an arbitrary parameter, before
+presenting the slices by sites. -/
+@[expose]
+def localSliceStructureMap (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (Functor.mapRingOfFiniteProducts (localSliceInverseImage g s)).obj
+        (RingedSite.ToposHom.localizedStructureRing (ringedSite Y) (etaleRepresentable V)) ⟶
+      RingedSite.ToposHom.localizedStructureRing (ringedSite X) (etaleRepresentable U) :=
+  g.localizedStructureMap s
+
+/-- Forgetting the localized ring map recovers the ambient pullback formula. -/
+theorem localSliceStructureMap_hom
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localSliceStructureMap g s).hom = g.localizedUnderlyingInverseImageMap s :=
+  g.localizedStructureMap_hom s
+
+end InternalRings
+
+/-- The native ringed localization at an arbitrary parameter, transported through
+the canonical representable-elements comparison to the ordinary small étale slices. -/
+@[expose]
+def localOrdinaryRingedHom
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    RingedSite.ToposHom ((ringedSite X).localization U) ((ringedSite Y).localization V) :=
+  RingedSite.ToposHom.comp
+    (RingedSite.Localization.AtSheaf.ordinaryToRepresentable (ringedSite X) U)
+    (RingedSite.ToposHom.comp (localRingedHom g s)
+      (RingedSite.Localization.AtSheaf.representableToOrdinary (ringedSite Y) V))
+
+/-- The inverse image is the actual native inverse image transported by the two
+specified restriction equivalences, without identifying their presenting sites. -/
+@[expose]
+def localOrdinaryRingedHom_nativeInverseImageIso
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localOrdinaryRingedHom g s).toTopos.inverseImage ≅
+      (RingedSite.Localization.AtSheaf.representableTypeEquivalence
+        (ringedSite Y) V).inverse ⋙
+      (localRingedHom g s).toTopos.inverseImage ⋙
+      (RingedSite.Localization.AtSheaf.representableTypeEquivalence
+        (ringedSite X) U).functor :=
+  Iso.refl _
+
+/-- On ordinary slices the underlying inverse image is the original slice inverse
+image, under `etaleSliceEquivalence`. -/
+@[expose]
+def localOrdinaryRingedHom_inverseImageIso
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localOrdinaryRingedHom g s).toTopos.inverseImage ⋙
+        (etaleSliceEquivalence X U).functor ≅
+      (etaleSliceEquivalence Y V).functor ⋙ localSliceInverseImage g s := by
+  let TX := RingedSite.Localization.AtSheaf.representableTypeEquivalence (ringedSite X) U
+  let TY := RingedSite.Localization.AtSheaf.representableTypeEquivalence (ringedSite Y) V
+  let SX := sheafCategoryOfElementsEquivOver (etaleRepresentable U)
+  change (TY.inverse ⋙ (localRingedHom g s).toTopos.inverseImage ⋙ TX.functor) ⋙
+      (TX.inverse ⋙ SX.functor) ≅
+    (TY.inverse ⋙ (sheafCategoryOfElementsEquivOver (etaleRepresentable V)).functor) ⋙
+      localSliceInverseImage g s
+  calc
+    _ ≅ TY.inverse ⋙ ((localRingedHom g s).toTopos.inverseImage ⋙
+        (TX.functor ⋙ TX.inverse) ⋙ SX.functor) :=
+      (Functor.associator _ _ _) ≪≫
+        Functor.isoWhiskerLeft TY.inverse
+          ((Functor.associator _ _ _) ≪≫
+            Functor.isoWhiskerLeft (localRingedHom g s).toTopos.inverseImage
+              (Functor.associator _ _ _).symm)
+    _ ≅ TY.inverse ⋙ ((localRingedHom g s).toTopos.inverseImage ⋙ SX.functor) :=
+      Functor.isoWhiskerLeft TY.inverse
+        (Functor.isoWhiskerLeft (localRingedHom g s).toTopos.inverseImage
+          (Functor.isoWhiskerRight TX.unitIso.symm SX.functor ≪≫ Functor.leftUnitor _))
+    _ ≅ _ := Functor.isoWhiskerLeft TY.inverse (localRingedHom_inverseImageIso g s) ≪≫
+      (Functor.associator _ _ _).symm
+
+/-- The ordinary-slice structure map transports exactly `localSliceStructureMap`.
+The middle ringed morphism uses the given parameter and its original localized ring map. -/
+theorem localOrdinaryRingedHom_internalStructureMap
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U : smallEtaleSite X} {V : smallEtaleSite Y}
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V)) :
+    (localOrdinaryRingedHom g s).internalStructureMap =
+      (RingedSite.ToposHom.comp
+        (RingedSite.Localization.AtSheaf.ordinaryToRepresentable (ringedSite X) U)
+        (RingedSite.ToposHom.comp
+          (RingedSite.ToposHom.slicePresentationHom
+            (X := ringedSite X) (Y := ringedSite Y)
+            (F := etaleRepresentable U) (G := etaleRepresentable V)
+            ((g.toTopos.localization (etaleRepresentable V)).comp (nativeRelocalization X s))
+            (localSliceStructureMap g s))
+          (RingedSite.Localization.AtSheaf.representableToOrdinary (ringedSite Y) V))).internalStructureMap :=
+  rfl
+
+/-- A commuting square of chart parameters gives the specified restriction
+isomorphism on slice inverse images. -/
+@[expose]
+def localSliceRestrictionIso
+    (g : RingedSite.ToposHom (ringedSite X) (ringedSite Y))
+    {U U' : smallEtaleSite X} {V V' : smallEtaleSite Y}
+    (a : U' ⟶ U) (b : V' ⟶ V)
+    (s : etaleRepresentable U ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V))
+    (s' : etaleRepresentable U' ⟶ g.toTopos.inverseImage.obj (etaleRepresentable V'))
+    (h : s' ≫ g.toTopos.inverseImage.map ((smallEtaleTopology Y).yoneda.map b) =
+      (smallEtaleTopology X).yoneda.map a ≫ s) :
+    Over.pullback ((smallEtaleTopology Y).yoneda.map b) ⋙ localSliceInverseImage g s' ≅
+      localSliceInverseImage g s ⋙ Over.pullback ((smallEtaleTopology X).yoneda.map a) :=
+  LeftExactAdjunction.Localization.inverseImageBaseChangeIso g.toTopos
+    ((smallEtaleTopology Y).yoneda.map b) ((smallEtaleTopology X).yoneda.map a) s s' h
+
+end EtaleReconstruction
 
 end AlgebraicGeometry.AlgebraicSpace
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -29,7 +23,7 @@ open Limits
 variable {C : Type u₁} {D : Type u₂}
   [Category.{v₁} C] [Category.{v₂} D]
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
 section Additive
 
@@ -44,11 +38,10 @@ instance mapFunctor_additive (F : C ⥤ D) [F.PreservesMonomorphisms]
 @[stacks 015S]
 instance Finite.mapFunctor_additive (F : C ⥤ D) [F.PreservesMonomorphisms]
     [Preadditive C] [Preadditive D] [F.Additive]
-    [HasZeroMorphisms C] [HasZeroMorphisms D]
     [HasZeroObject C] [HasZeroObject D] [F.PreservesZeroMorphisms] :
     (Finite.mapFunctor F).Additive := sorry
 
 end Additive
 
-end FilteredObject
+end DecreasingFilteredObject
 end CategoryTheory

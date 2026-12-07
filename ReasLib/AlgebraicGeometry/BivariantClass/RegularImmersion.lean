@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
@@ -84,11 +78,14 @@ theorem coborderOpen_def
 immersion. -/
 theorem coborder_factorization
     {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y) [immersion : IsImmersion f.left] :
-    coborderClosed f ≫ coborderOpen f = overHom X.hom Y.hom f.left f.w := sorry
+    coborderClosed f ≫ coborderOpen f = overHom X.hom Y.hom f.left f.w := by
+  apply Over.OverMorphism.ext
+  exact f.left.liftCoborder_ι
 
 /-- Integer grading identity comparing a nonnegative degree with the degree-zero open-immersion
 flat pullback. -/
-theorem gysin_open_degree (n : ℕ) : (n : ℤ) + (-(0 : ℤ)) = (n : ℤ) := sorry
+theorem gysin_open_degree (n : ℕ) : (n : ℤ) + (-(0 : ℤ)) = (n : ℤ) := by
+  simp
 
 /-- Integer grading identity comparing the Gysin composition degree `(r : ℤ) + (s : ℤ)` with
 the composite rank `(r + s : ℤ)`. -/
@@ -110,14 +107,14 @@ noncomputable def gysinImmersion
     (n : ℕ) :
     BivariantClass δ (coborderClosed f ≫ coborderOpen f) ((n : ℤ) + (-(0 : ℤ))) :=
   comp δ (coborderClosed f) (coborderOpen f)
-    (globalClassOfRank δ X.hom (f.left.coborderRange.ι ≫ Y.hom)
+    (globalClassOfRankWithDeformation δ X.hom (f.left.coborderRange.ι ≫ Y.hom)
       f.left.liftCoborder
       (factorization_over X.hom Y.hom f.left f.w
         f.left.liftCoborder f.left.coborderRange.ι f.left.liftCoborder_ι)
       (normalSheafBundle f.left e).toCoborder D n)
     (flatPullback δ (coborderOpen f) 0)
 
-/-- `gysinImmersion` is the coborder composition of `globalClassOfRank` with degree-zero open
+/-- `gysinImmersion` is the coborder composition of `globalClassOfRankWithDeformation` with degree-zero open
 pullback. -/
 theorem gysinImmersion_def
     {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
@@ -133,7 +130,7 @@ theorem gysinImmersion_def
     (n : ℕ) :
     gysinImmersion δ f e D n =
       comp δ (coborderClosed f) (coborderOpen f)
-        (globalClassOfRank δ X.hom (f.left.coborderRange.ι ≫ Y.hom)
+        (globalClassOfRankWithDeformation δ X.hom (f.left.coborderRange.ι ≫ Y.hom)
           f.left.liftCoborder
           (factorization_over X.hom Y.hom f.left f.w
             f.left.liftCoborder f.left.coborderRange.ι f.left.liftCoborder_ι)
@@ -141,7 +138,7 @@ theorem gysinImmersion_def
         (flatPullback δ (coborderOpen f) 0) := sorry
 
 /-- For closed regular immersions of globally constant conormal ranks, the Gysin composition
-identity is the homogeneous comparison of `globalClassOfRank` classes. -/
+identity is the homogeneous comparison of `globalClassOfRankWithDeformation` classes. -/
 theorem gysin_comp_closed
     {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
     {X Y Z : Over S}
@@ -169,13 +166,13 @@ theorem gysin_comp_closed
     Nonnegative.castGrading δ (gysin_comp_degree r s)
         (comp δ i j
           (overHom_eq_over i ▸
-            globalClassOfRank δ X.hom Y.hom i.left (Over.w i)
+            globalClassOfRankWithDeformation δ X.hom Y.hom i.left (Over.w i)
               (ofNormalSheaf i.left r ei) Di r)
           (overHom_eq_over j ▸
-            globalClassOfRank δ Y.hom Z.hom j.left (Over.w j)
+            globalClassOfRankWithDeformation δ Y.hom Z.hom j.left (Over.w j)
               (ofNormalSheaf j.left s ej) Dj s)) =
       overHom_eq_over (i ≫ j) ▸
-        globalClassOfRank δ X.hom Z.hom (i.left ≫ j.left) (Over.w (i ≫ j))
+        globalClassOfRankWithDeformation δ X.hom Z.hom (i.left ≫ j.left) (Over.w (i ≫ j))
           (ofNormalSheaf (i.left ≫ j.left) (r + s) eij) Dij (r + s) := sorry
 
 /-- The completed normal-sheaf Gysin class of a composite of regular immersions equals
@@ -213,7 +210,7 @@ theorem gysin_comp
     @Finset.sum
         {ij : ℕ × ℕ // ij ∈ Finset.antidiagonal n}
         (BivariantClass δ (i ≫ j) (n : ℤ))
-        (pointwiseAddCommGroup δ (i ≫ j) (n : ℤ)).toAddCommMonoid
+        inferInstance
         Finset.univ
         (fun ij ↦
           Nonnegative.castGrading δ (Nonnegative.antidiagonalDegree n ij)

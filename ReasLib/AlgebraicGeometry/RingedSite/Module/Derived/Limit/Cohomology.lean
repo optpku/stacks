@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Limit.Basis
@@ -39,9 +33,9 @@ variable (X : RingedSite.{u, v, w})
 variable [UnivLE.{max u v, z}]
 variable [IsGrothendieckAbelian (RingedSite.ModuleCat.{z} X)]
 
-/-- Lemma 21.23.12 (0A09): basiswise acyclicity and vanishing of the section `R¹ lim` identify
-the degree-`q` cohomology sheaf of a sequential derived limit with the ordinary inverse limit of
-the degree-`q` cohomology sheaves of its stages. -/
+/-- Lemma 21.23.12 (0A09): if basiswise acyclicity and vanishing of the section `R¹ lim` hold
+in every degree, they identify the degree-`q` cohomology sheaf of a sequential derived limit with
+the ordinary inverse limit of the degree-`q` cohomology sheaves of its stages. -/
 @[stacks 0A09 "basiswise derived-limit cohomology comparison"]
 theorem cohomologySheaf_iso_limit_of_basiswise_acyclic
     (Ksys : ℕᵒᵖ ⥤ ModuleDerived.{z} X)
@@ -50,12 +44,12 @@ theorem cohomologySheaf_iso_limit_of_basiswise_acyclic
     (B : Set X)
     (hcover : X.siteTopology.HasEnoughObjectsWithProperty (· ∈ B))
     (q : ℤ)
-    (hacyclic :
+    (hacyclic : ∀ q' : ℤ,
       basiswiseAcyclic X B
-        (Ksys ⋙ DerivedCategory.homologyFunctor (RingedSite.ModuleCat.{z} X) q))
-    (hR1lim :
+        (Ksys ⋙ DerivedCategory.homologyFunctor (RingedSite.ModuleCat.{z} X) q'))
+    (hR1lim : ∀ q' : ℤ,
       basiswiseR1Vanishing X B
-        (Ksys ⋙ DerivedCategory.homologyFunctor (RingedSite.ModuleCat.{z} X) q)) :
+        (Ksys ⋙ DerivedCategory.homologyFunctor (RingedSite.ModuleCat.{z} X) q')) :
     IsIsomorphic
       (𝓗[q](X, K))
       (limit (Ksys ⋙ DerivedCategory.homologyFunctor (RingedSite.ModuleCat.{z} X) q)) := sorry

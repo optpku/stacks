@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Catenary.Universally
@@ -29,7 +23,7 @@ namespace Module.LocalCohomology
 quotient is equivalent to a strict depth and quotient-dimension bound along
 the corresponding prime pairs. -/
 theorem finite_one_two_iff_depth_add_quotientDim
-    {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (𝔞 : Ideal A) (f : A) (h_f_mem : f ∈ 𝔞) (h_f_regular : IsRegular f)
     (h_formal : ∀ p : PrimeSpectrum A,
       FieldAlgebraProperty.cohenMacaulay.HoldsOnFormalFibers

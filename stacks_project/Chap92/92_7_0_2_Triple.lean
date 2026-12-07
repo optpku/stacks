@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -297,12 +291,24 @@ theorem forgetToBase_obj (X : PolynomialTriple A B C) :
     (forgetToBase A B C).obj X = forgetToBaseObj X := sorry
 
 /-- The `A`-algebra map `Q ⟶ C` in the presence of restriction of scalars along `A ⟶ P`. -/
-def toCOverAWith (X : PolynomialTriple A B C) [Algebra A X.Q] : X.Q →ₐ[A] C :=
-  { toCRingHom X with commutes' := sorry }
+def toCOverAWith (X : PolynomialTriple A B C) [Algebra A X.Q]
+    (hA : ‹Algebra A X.Q› = algebraAQ X) : X.Q →ₐ[A] C :=
+  { toCRingHom X with
+    commutes' := by
+      cases hA
+      intro a
+      letI : Algebra X.P C := algebraPCOf X.toB
+      calc
+        X.toC (algebraMap X.P X.Q (algebraMap A X.P a)) =
+            algebraMap X.P C (algebraMap A X.P a) := X.toC.commutes _
+        _ = algebraMap B C (X.toB (algebraMap A X.P a)) := rfl
+        _ = algebraMap A C a := by
+          rw [X.toB.commutes]
+          exact (IsScalarTower.algebraMap_apply A B C a).symm }
 
 /-- The `A`-algebra map `Q ⟶ C` obtained by viewing `Q` as an `A`-algebra via `A ⟶ P`. -/
 def toCOverA (X : PolynomialTriple A B C) :=
-  @toCOverAWith A B C _ _ _ _ _ _ _ X (algebraAQ X)
+  @toCOverAWith A B C _ _ _ _ _ _ _ X (algebraAQ X) rfl
 
 /-- Restriction of scalars of a polynomial `P`-algebra along `A ⟶ P` is a polynomial
 `A`-algebra, for the algebra structure `algebraAQ`. -/
@@ -311,9 +317,9 @@ theorem isPolynomial_algebraAQ (X : PolynomialTriple A B C) :
 
 /-- The covariant form of `u2` on objects, in the presence of `Algebra A Q`. -/
 def forgetToOverAObjWith (X : PolynomialTriple A B C) [Algebra A X.Q]
-    [Algebra.IsPolynomial A X.Q] :
+    [Algebra.IsPolynomial A X.Q] (hA : ‹Algebra A X.Q› = algebraAQ X) :
     Algebra.PolynomialOver A C :=
-  toPolynomialOver (toCOverAWith X)
+  toPolynomialOver (toCOverAWith X hA)
 
 /-- The covariant form of `u2` on objects, sending `(P ⟶ B, Q ⟶ C)` to the same ring `Q`
 viewed as an `A`-algebra map to `C`. -/
@@ -322,30 +328,46 @@ def forgetToOverAObj (X : PolynomialTriple A B C) : Algebra.PolynomialOver A C :
 
 /-- A second-factor ring map is an `A`-algebra map. -/
 def forgetToOverAMapAlgWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
-    [Algebra A X.Q] [Algebra A Y.Q] : X.Q →ₐ[A] Y.Q :=
-  { f.toQ with commutes' := sorry }
+    [Algebra A X.Q] [Algebra A Y.Q]
+    (hX : ‹Algebra A X.Q› = algebraAQ X) (hY : ‹Algebra A Y.Q› = algebraAQ Y) :
+    X.Q →ₐ[A] Y.Q :=
+  { f.toQ with
+    commutes' := by
+      cases hX
+      cases hY
+      intro a
+      change f.toQ (algebraMap X.P X.Q (algebraMap A X.P a)) =
+        algebraMap Y.P Y.Q (algebraMap A Y.P a)
+      calc
+        f.toQ (algebraMap X.P X.Q (algebraMap A X.P a)) =
+            algebraMap Y.P Y.Q (f.toP (algebraMap A X.P a)) :=
+          congrArg (fun r => r (algebraMap A X.P a)) f.commP
+        _ = algebraMap Y.P Y.Q (algebraMap A Y.P a) := by rw [f.toP.commutes] }
 
 /-- The over-`C` triangle of a second-factor map, viewed over `A`. -/
 theorem forgetToOverAMap_wWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra A X.Q] [Algebra A Y.Q]
-    [Algebra.IsPolynomial A X.Q] [Algebra.IsPolynomial A Y.Q] :
-    CommAlgCat.ofHom (forgetToOverAMapAlgWith f) ≫ (forgetToOverAObjWith Y).obj.hom =
-      (forgetToOverAObjWith X).obj.hom := sorry
+    [Algebra.IsPolynomial A X.Q] [Algebra.IsPolynomial A Y.Q]
+    (hX : ‹Algebra A X.Q› = algebraAQ X) (hY : ‹Algebra A Y.Q› = algebraAQ Y) :
+    CommAlgCat.ofHom (forgetToOverAMapAlgWith f hX hY) ≫
+      (forgetToOverAObjWith Y hY).obj.hom = (forgetToOverAObjWith X hX).obj.hom := sorry
 
 /-- The morphism of polynomial `A`-algebras over `C` induced by a morphism of triples,
 in the presence of restriction of scalars. -/
 def forgetToOverAMapWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra A X.Q] [Algebra A Y.Q]
-    [Algebra.IsPolynomial A X.Q] [Algebra.IsPolynomial A Y.Q] :
-    forgetToOverAObjWith X ⟶ forgetToOverAObjWith Y :=
+    [Algebra.IsPolynomial A X.Q] [Algebra.IsPolynomial A Y.Q]
+    (hX : ‹Algebra A X.Q› = algebraAQ X) (hY : ‹Algebra A Y.Q› = algebraAQ Y) :
+    forgetToOverAObjWith X hX ⟶ forgetToOverAObjWith Y hY :=
   ObjectProperty.homMk
-    (Over.homMk (CommAlgCat.ofHom (forgetToOverAMapAlgWith f)) (forgetToOverAMap_wWith f))
+    (Over.homMk (CommAlgCat.ofHom (forgetToOverAMapAlgWith f hX hY))
+      (forgetToOverAMap_wWith f hX hY))
 
 /-- The morphism of polynomial `A`-algebras over `C` induced by a morphism of triples. -/
 def forgetToOverAMap {X Y : PolynomialTriple A B C} (f : Hom X Y) :
     forgetToOverAObj X ⟶ forgetToOverAObj Y :=
   @forgetToOverAMapWith A B C _ _ _ _ _ _ _ X Y f (algebraAQ X) (algebraAQ Y)
-    (isPolynomial_algebraAQ X) (isPolynomial_algebraAQ Y)
+    (isPolynomial_algebraAQ X) (isPolynomial_algebraAQ Y) rfl rfl
 
 /-- Identity morphisms project to identity morphisms over `C` as an `A`-algebra. -/
 theorem forgetToOverA_map_id (X : PolynomialTriple A B C) :
@@ -368,36 +390,52 @@ theorem forgetToOverA_obj (X : PolynomialTriple A B C) :
     (forgetToOverA A B C).obj X = forgetToOverAObj X := sorry
 
 /-- Rebuild `toC` as a `P`-algebra map using a given `P`-algebra structure on `C`. -/
-def toCAlgWith (X : PolynomialTriple A B C) [Algebra X.P C] : X.Q →ₐ[X.P] C :=
-  { toCRingHom X with commutes' := sorry }
+def toCAlgWith (X : PolynomialTriple A B C) [Algebra X.P C]
+    (hC : ‹Algebra X.P C› = algebraPC X) : X.Q →ₐ[X.P] C := by
+  cases hC
+  exact X.toC
 
 /-- The `P`-algebra map `B ⟶ C` associated to a triple, in the presence of `P`-algebras on
 `B` and `C`. -/
-def toCOverPWith (X : PolynomialTriple A B C) [Algebra X.P B] [Algebra X.P C] :
+def toCOverPWith (X : PolynomialTriple A B C) [Algebra X.P B] [Algebra X.P C]
+    (hB : ‹Algebra X.P B› = algebraPB X) (hC : ‹Algebra X.P C› = algebraPC X) :
     B →ₐ[X.P] C :=
-  { (algebraMap B C : B →+* C) with commutes' := sorry }
+  { (algebraMap B C : B →+* C) with
+    commutes' := by
+      cases hB
+      cases hC
+      intro p
+      rfl }
 
 /-- The `P`-algebra map `B ⟶ C` associated to a triple. -/
 def toCOverP (X : PolynomialTriple A B C) :=
-  @toCOverPWith A B C _ _ _ _ _ _ _ X (algebraPB X) (algebraPCOf X.toB)
+  @toCOverPWith A B C _ _ _ _ _ _ _ X (algebraPB X) (algebraPCOf X.toB) rfl rfl
 
 /-- The `B`-algebra map `Q ⊗[P] B ⟶ C`, in the presence of the derived tensor algebra. -/
 def tensorToCWith (X : PolynomialTriple A B C)
-    [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)] :
+    [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)]
+    (hB : ‹Algebra X.P B› = algebraPB X) (hC : ‹Algebra X.P C› = algebraPC X)
+    (hT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra) :
     (X.Q ⊗[X.P] B) →ₐ[B] C :=
-  { (Algebra.TensorProduct.productMap (toCAlgWith X) (toCOverPWith X)).toRingHom with
-    commutes' := sorry }
+  { (Algebra.TensorProduct.productMap (toCAlgWith X hC) (toCOverPWith X hB hC)).toRingHom with
+    commutes' := by
+      cases hT
+      intro b
+      exact Algebra.TensorProduct.productMap_right_apply
+        (toCAlgWith X hC) (toCOverPWith X hB hC) b }
 
 /-- The `B`-algebra map `Q ⊗[P] B ⟶ C`. -/
 def tensorToC (X : PolynomialTriple A B C) :=
   @tensorToCWith A B C _ _ _ _ _ _ _ X (algebraPB X) (algebraPCOf X.toB)
-    (@Algebra.TensorProduct.rightAlgebra X.P X.Q B _ _ _ _ (algebraPB X))
+    (@Algebra.TensorProduct.rightAlgebra X.P X.Q B _ _ _ _ (algebraPB X)) rfl rfl rfl
 
 /-- The ring map of `tensorToC` is the product of `Q ⟶ C` and `B ⟶ C`. -/
 theorem tensorToC_toRingHom (X : PolynomialTriple A B C)
-    [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)] :
-    (tensorToCWith X).toRingHom =
-      (Algebra.TensorProduct.productMap (toCAlgWith X) (toCOverPWith X)).toRingHom := sorry
+    [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)]
+    (hB : ‹Algebra X.P B› = algebraPB X) (hC : ‹Algebra X.P C› = algebraPC X)
+    (hT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra) :
+    (tensorToCWith X hB hC hT).toRingHom =
+      (Algebra.TensorProduct.productMap (toCAlgWith X hC) (toCOverPWith X hB hC)).toRingHom := rfl
 
 /-- The base-change `Q ⊗[P] B` is a polynomial `B`-algebra for `TensorProduct.rightAlgebra`
 induced by `algebraPB`. -/
@@ -409,15 +447,17 @@ theorem isPolynomial_tensorOverBase (X : PolynomialTriple A B C) :
 /-- The covariant form of `u3` on objects, in the presence of the derived tensor algebra. -/
 def tensorOverBaseWith (X : PolynomialTriple A B C)
     [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)]
-    [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)] :
+    [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)]
+    (hB : ‹Algebra X.P B› = algebraPB X) (hC : ‹Algebra X.P C› = algebraPC X)
+    (hT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra) :
     Algebra.PolynomialOver B C :=
-  toPolynomialOver (tensorToCWith X)
+  toPolynomialOver (tensorToCWith X hB hC hT)
 
 /-- The covariant form of `u3` on objects, sending `(P ⟶ B, Q ⟶ C)` to `(Q ⊗[P] B ⟶ C)`. -/
 def tensorOverBase (X : PolynomialTriple A B C) : Algebra.PolynomialOver B C :=
   @tensorOverBaseWith A B C _ _ _ _ _ _ _ X (algebraPB X) (algebraPCOf X.toB)
     (@Algebra.TensorProduct.rightAlgebra X.P X.Q B _ _ _ _ (algebraPB X))
-    (isPolynomial_tensorOverBase X)
+    (isPolynomial_tensorOverBase X) rfl rfl rfl
 
 /-- The `P`-algebra structure on a target tensor `Q' ⊗[P'] B` via `P ⟶ B`. -/
 @[reducible] def algebraPOnTensorWith (X Y : PolynomialTriple A B C)
@@ -428,34 +468,92 @@ def tensorOverBase (X : PolynomialTriple A B C) : Algebra.PolynomialOver B C :=
 /-- The left factor of a tensor map of triples, as a `P`-algebra map. -/
 def forgetToOverBMapLeftWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra X.P B] [Algebra Y.P B] [Algebra B (Y.Q ⊗[Y.P] B)]
-    [Algebra X.P (Y.Q ⊗[Y.P] B)] :
+    [Algebra X.P (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hYB : ‹Algebra Y.P B› = algebraPB Y)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
     X.Q →ₐ[X.P] (Y.Q ⊗[Y.P] B) :=
   { ((Algebra.TensorProduct.includeLeftRingHom : Y.Q →+* Y.Q ⊗[Y.P] B).comp f.toQ) with
-    commutes' := sorry }
+    commutes' := by
+      cases hXB
+      cases hYB
+      cases hYT
+      cases hP
+      letI : Algebra X.P B := algebraPB X
+      letI : Algebra Y.P B := algebraPB Y
+      intro p
+      change Algebra.TensorProduct.includeLeftRingHom
+          (f.toQ (algebraMap X.P X.Q p)) =
+        Algebra.TensorProduct.includeRight (X.toB p)
+      have hp := congrArg (fun r => r p) f.commP
+      have hp' : f.toQ (algebraMap X.P X.Q p) =
+          algebraMap Y.P Y.Q (f.toP.toRingHom p) := by
+        simpa only [RingHom.comp_apply] using hp
+      calc
+        Algebra.TensorProduct.includeLeftRingHom
+            (f.toQ (algebraMap X.P X.Q p)) =
+            Algebra.TensorProduct.includeLeftRingHom
+              (algebraMap Y.P Y.Q (f.toP.toRingHom p)) := by rw [hp']
+        _ = Algebra.TensorProduct.includeRight (algebraMap Y.P B (f.toP.toRingHom p)) := by
+          exact congrArg (fun r => r (f.toP.toRingHom p))
+            (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
+              (R := Y.P) (A := Y.Q) (B := B))
+        _ = Algebra.TensorProduct.includeRight (X.toB p) := by
+          congr 1
+          change Y.toB (f.toP.toRingHom p) = X.toB p
+          exact congrArg (fun g => g p) f.commB }
 
 /-- The right factor of a tensor map of triples, as a `P`-algebra map. -/
 def forgetToOverBMapRightWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra X.P B] [Algebra Y.P B] [Algebra B (Y.Q ⊗[Y.P] B)]
-    [Algebra X.P (Y.Q ⊗[Y.P] B)] :
+    [Algebra X.P (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hYB : ‹Algebra Y.P B› = algebraPB Y)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
     B →ₐ[X.P] (Y.Q ⊗[Y.P] B) :=
   { (Algebra.TensorProduct.includeRight : B →ₐ[Y.P] Y.Q ⊗[Y.P] B).toRingHom with
-    commutes' := sorry }
+    commutes' := by
+      cases hXB
+      cases hYB
+      cases hYT
+      cases hP
+      letI : Algebra Y.P B := algebraPB Y
+      intro p
+      change Algebra.TensorProduct.includeRight (X.toB p) =
+        Algebra.TensorProduct.includeRight (X.toB p)
+      rfl }
 
 /-- The ring map `Q ⊗[P] B ⟶ Q' ⊗[P'] B` induced by a morphism of triples. -/
 def forgetToOverBMapRingHomWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra X.P B] [Algebra Y.P B] [Algebra B (Y.Q ⊗[Y.P] B)]
-    [Algebra X.P (Y.Q ⊗[Y.P] B)] :
+    [Algebra X.P (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hYB : ‹Algebra Y.P B› = algebraPB Y)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
     (X.Q ⊗[X.P] B) →+* (Y.Q ⊗[Y.P] B) :=
-  (Algebra.TensorProduct.productMap (forgetToOverBMapLeftWith f)
-    (forgetToOverBMapRightWith f)).toRingHom
+  (Algebra.TensorProduct.productMap (forgetToOverBMapLeftWith f hXB hYB hYT hP)
+    (forgetToOverBMapRightWith f hXB hYB hYT hP)).toRingHom
 
 /-- The `B`-algebra map `Q ⊗[P] B ⟶ Q' ⊗[P'] B` induced by a morphism of triples. -/
 def forgetToOverBMapAlgWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra X.P B] [Algebra Y.P B]
     [Algebra B (X.Q ⊗[X.P] B)] [Algebra B (Y.Q ⊗[Y.P] B)]
-    [Algebra X.P (Y.Q ⊗[Y.P] B)] :
+    [Algebra X.P (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hYB : ‹Algebra Y.P B› = algebraPB Y)
+    (hXT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
     (X.Q ⊗[X.P] B) →ₐ[B] (Y.Q ⊗[Y.P] B) :=
-  { forgetToOverBMapRingHomWith f with commutes' := sorry }
+  { forgetToOverBMapRingHomWith f hXB hYB hYT hP with
+    commutes' := by
+      let l := forgetToOverBMapLeftWith f hXB hYB hYT hP
+      let r := forgetToOverBMapRightWith f hXB hYB hYT hP
+      cases hXT
+      cases hYT
+      intro b
+      rw [Algebra.TensorProduct.right_algebraMap_apply,
+        Algebra.TensorProduct.right_algebraMap_apply]
+      exact Algebra.TensorProduct.productMap_right_apply l r b }
 
 /-- The `B`-algebra map `Q ⊗[P] B ⟶ Q' ⊗[P'] B` induced by a morphism of triples. -/
 def forgetToOverBMapAlg {X Y : PolynomialTriple A B C} (f : Hom X Y) :=
@@ -464,7 +562,7 @@ def forgetToOverBMapAlg {X Y : PolynomialTriple A B C} (f : Hom X Y) :=
     (@Algebra.TensorProduct.rightAlgebra Y.P Y.Q B _ _ _ _ (algebraPB Y))
     (@algebraPOnTensorWith A B C _ _ _ _ _ _ _ X Y (algebraPB Y)
       (@Algebra.TensorProduct.rightAlgebra Y.P Y.Q B _ _ _ _ (algebraPB Y))
-      (algebraPB X))
+      (algebraPB X)) rfl rfl rfl rfl rfl
 
 /-- The over-`C` triangle of a tensor map of triples. -/
 theorem forgetToOverBMap_wWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
@@ -472,9 +570,15 @@ theorem forgetToOverBMap_wWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra B (X.Q ⊗[X.P] B)] [Algebra B (Y.Q ⊗[Y.P] B)]
     [Algebra X.P (Y.Q ⊗[Y.P] B)]
     [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)]
-    [Algebra.IsPolynomial B (Y.Q ⊗[Y.P] B)] :
-    CommAlgCat.ofHom (forgetToOverBMapAlgWith f) ≫ (tensorOverBaseWith Y).obj.hom =
-      (tensorOverBaseWith X).obj.hom := sorry
+    [Algebra.IsPolynomial B (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hXC : ‹Algebra X.P C› = algebraPC X)
+    (hYB : ‹Algebra Y.P B› = algebraPB Y) (hYC : ‹Algebra Y.P C› = algebraPC Y)
+    (hXT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
+    CommAlgCat.ofHom (forgetToOverBMapAlgWith f hXB hYB hXT hYT hP) ≫
+      (tensorOverBaseWith Y hYB hYC hYT).obj.hom =
+      (tensorOverBaseWith X hXB hXC hXT).obj.hom := sorry
 
 /-- The morphism of polynomial `B`-algebras over `C` induced by a morphism of triples,
 in the presence of the derived tensor algebras. -/
@@ -483,10 +587,16 @@ def forgetToOverBMapWith {X Y : PolynomialTriple A B C} (f : Hom X Y)
     [Algebra B (X.Q ⊗[X.P] B)] [Algebra B (Y.Q ⊗[Y.P] B)]
     [Algebra X.P (Y.Q ⊗[Y.P] B)]
     [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)]
-    [Algebra.IsPolynomial B (Y.Q ⊗[Y.P] B)] :
-    tensorOverBaseWith X ⟶ tensorOverBaseWith Y :=
+    [Algebra.IsPolynomial B (Y.Q ⊗[Y.P] B)]
+    (hXB : ‹Algebra X.P B› = algebraPB X) (hXC : ‹Algebra X.P C› = algebraPC X)
+    (hYB : ‹Algebra Y.P B› = algebraPB Y) (hYC : ‹Algebra Y.P C› = algebraPC Y)
+    (hXT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hYT : ‹Algebra B (Y.Q ⊗[Y.P] B)› = Algebra.TensorProduct.rightAlgebra)
+    (hP : ‹Algebra X.P (Y.Q ⊗[Y.P] B)› = algebraPOnTensorWith X Y) :
+    tensorOverBaseWith X hXB hXC hXT ⟶ tensorOverBaseWith Y hYB hYC hYT :=
   ObjectProperty.homMk
-    (Over.homMk (CommAlgCat.ofHom (forgetToOverBMapAlgWith f)) (forgetToOverBMap_wWith f))
+    (Over.homMk (CommAlgCat.ofHom (forgetToOverBMapAlgWith f hXB hYB hXT hYT hP))
+      (forgetToOverBMap_wWith f hXB hXC hYB hYC hXT hYT hP))
 
 /-- The morphism of polynomial `B`-algebras over `C` induced by a morphism of triples. -/
 def forgetToOverBMap {X Y : PolynomialTriple A B C} (f : Hom X Y) :
@@ -499,6 +609,7 @@ def forgetToOverBMap {X Y : PolynomialTriple A B C} (f : Hom X Y) :
       (@Algebra.TensorProduct.rightAlgebra Y.P Y.Q B _ _ _ _ (algebraPB Y))
       (algebraPB X))
     (isPolynomial_tensorOverBase X) (isPolynomial_tensorOverBase Y)
+    rfl rfl rfl rfl rfl rfl rfl
 
 /-- Identity morphisms tensor to identity morphisms over `C` as a `B`-algebra. -/
 theorem forgetToOverB_map_id (X : PolynomialTriple A B C) :
@@ -526,14 +637,17 @@ theorem forgetToBaseObj_left (X : PolynomialTriple A B C) :
 
 /-- The source of `forgetToOverAObj X` is the ring `Q`. -/
 theorem forgetToOverAObj_left (X : PolynomialTriple A B C) [Algebra A X.Q]
-    [Algebra.IsPolynomial A X.Q] :
-    (forgetToOverAObjWith X).obj.left = CommAlgCat.of A X.Q := sorry
+    [Algebra.IsPolynomial A X.Q]
+    (hA : ‹Algebra A X.Q› = algebraAQ X) :
+    (forgetToOverAObjWith X hA).obj.left = CommAlgCat.of A X.Q := sorry
 
 /-- The source of `tensorOverBase X` is the ring `Q ⊗[P] B`. -/
 theorem tensorOverBase_left (X : PolynomialTriple A B C)
     [Algebra X.P B] [Algebra X.P C] [Algebra B (X.Q ⊗[X.P] B)]
-    [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)] :
-    (tensorOverBaseWith X).obj.left = CommAlgCat.of B (X.Q ⊗[X.P] B) := sorry
+    [Algebra.IsPolynomial B (X.Q ⊗[X.P] B)]
+    (hB : ‹Algebra X.P B› = algebraPB X) (hC : ‹Algebra X.P C› = algebraPC X)
+    (hT : ‹Algebra B (X.Q ⊗[X.P] B)› = Algebra.TensorProduct.rightAlgebra) :
+    (tensorOverBaseWith X hB hC hT).obj.left = CommAlgCat.of B (X.Q ⊗[X.P] B) := sorry
 
 end PolynomialTriple
 

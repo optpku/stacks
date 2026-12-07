@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.ObjectProperty.WeakSerre
@@ -24,8 +18,8 @@ scheme. -/
 abbrev property (S : Scheme.{u}) (τ : StandardTopology) :
     ObjectProperty
       (RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)) :=
-  @SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionUnderlying
-    (@SheafOfModules.affineEvaluationUnderlying S τ)
+  @SheafOfModules.IsAdequate S τ ModuleValuedFunctor.tensorExtensionFunctor
+    (SheafOfModules.affineEvaluationBundled)
 
 /-- Membership in the canonical adequate-object property is adequacy on every member of an
 affine `τ`-cover. -/
@@ -37,8 +31,8 @@ theorem property_iff (S : Scheme.{u}) (τ : StandardTopology)
         SemiRepresentableFamily.Over.IsCovering τ.precoverage
             (SemiRepresentableFamily.Over.ofArrows
               (fun i ↦ Scheme.Spec.obj (op (A i))) f) ∧
-          ∀ i, Adequate (A i) (ModuleValuedFunctor.tensorExtensionUnderlying (A i))
-            (SheafOfModules.affineEvaluationUnderlying ℱ (A i) (f i)) := sorry
+          ∀ i, ModuleValuedFunctor.TensorAdequate
+            (SheafOfModules.affineEvaluation ℱ.val (A i) (f i)) := sorry
 
 /-- The canonical adequate-object property is a weak Serre class. -/
 theorem propertyIsWeakSerreClass (S : Scheme.{u}) (τ : StandardTopology)

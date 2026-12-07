@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,7 +15,9 @@ morphisms is a weighting of their composite. -/
   (AlgebraicGeometry.Scheme.Hom.IsWeighting.comp :
     ∀ {X Y Z : AlgebraicGeometry.Scheme.{u}}
       {f : X ⟶ Y} {g : Y ⟶ Z}
+      [AlgebraicGeometry.LocallyOfFiniteType f]
       [AlgebraicGeometry.LocallyQuasiFinite f]
+      [AlgebraicGeometry.LocallyOfFiniteType g]
       [AlgebraicGeometry.LocallyQuasiFinite g]
       {w_f : X → ℤ} {w_g : Y → ℤ},
       f.IsWeighting w_f → g.IsWeighting w_g →

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ExactSequence
@@ -29,12 +23,12 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable [Abelian C]
-variable {A B : FilteredObject C}
+variable {A B : DecreasingFilteredObject C}
 
 namespace CoimageImageComparison
 
@@ -55,7 +49,7 @@ theorem factorization
     gradedPieceMap (toCoimage f) p ≫ gradedPieceMap (coimageImageComparison f) p ≫
     gradedPieceMap (imageInclusion f) p = gradedPieceMap f p := by
   have hfac : toCoimage f ≫ coimageImageComparison f ≫ imageInclusion f = f := by
-    apply FilteredObject.Hom.ext
+    apply DecreasingFilteredObject.Hom.ext
     let e := imageSubobjectIso f.hom ≪≫ (Abelian.imageIsoImage f.hom).symm
     change Abelian.coimage.π f.hom ≫
       ((Abelian.coimageImageComparison f.hom ≫ e.inv) ≫ e.hom) ≫
@@ -71,34 +65,34 @@ namespace Kernel
 kernel row. -/
 theorem exact_of_isIso
     (f : A ⟶ B) (p : ℤ) [IsIso (gradedPieceMap (coimageImageComparison f) p)] :
-    (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact := by
-  have hImage := FilteredObject.Hom.Graded.Image.shortExact f p
+    (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact := by
+  have hImage := DecreasingFilteredObject.Hom.Graded.Image.shortExact f p
   haveI : Mono (gradedPieceMap (imageInclusion f) p) := hImage.mono_f
-  let φ : FilteredObject.Hom.Graded.Coimage.shortComplex f p ⟶
-      FilteredObject.Hom.Graded.Kernel.shortComplex f p :=
+  let φ : DecreasingFilteredObject.Hom.Graded.Coimage.shortComplex f p ⟶
+      DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p :=
     { τ₁ := 𝟙 _
       τ₂ := 𝟙 _
       τ₃ := gradedPieceMap (coimageImageComparison f) p ≫
         gradedPieceMap (imageInclusion f) p
       comm₁₂ := by
-        simp [FilteredObject.Hom.Graded.Coimage.shortComplex,
-          FilteredObject.Hom.Graded.Kernel.shortComplex]
+        simp [DecreasingFilteredObject.Hom.Graded.Coimage.shortComplex,
+          DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex]
       comm₂₃ := by
-        simpa [FilteredObject.Hom.Graded.Coimage.shortComplex,
-          FilteredObject.Hom.Graded.Kernel.shortComplex] using (factorization f p).symm }
+        simpa [DecreasingFilteredObject.Hom.Graded.Coimage.shortComplex,
+          DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex] using (factorization f p).symm }
   haveI : Epi φ.τ₁ := inferInstanceAs (Epi (𝟙 ((kernel f).gradedPiece p)))
   haveI : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 (A.gradedPiece p)))
   haveI : Mono φ.τ₃ := mono_comp (gradedPieceMap (coimageImageComparison f) p)
     (gradedPieceMap (imageInclusion f) p)
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
-    (FilteredObject.Hom.Graded.Coimage.shortExact f p).exact
+    (DecreasingFilteredObject.Hom.Graded.Coimage.shortExact f p).exact
 
 /-- Kernel-side graded exactness makes the graded coimage-image comparison monic. -/
 theorem mono_of_exact
     (f : A ⟶ B) (p : ℤ)
-    (hExact : (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
+    (hExact : (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
     Mono (gradedPieceMap (coimageImageComparison f) p) := by
-  have hCoimage := FilteredObject.Hom.Graded.Coimage.shortExact f p
+  have hCoimage := DecreasingFilteredObject.Hom.Graded.Coimage.shortExact f p
   let h := hExact.rightHomologyDataOfIsColimitCokernelCofork _ hCoimage.gIsCokernel
   have heq : h.g' = gradedPieceMap (coimageImageComparison f) p ≫
       gradedPieceMap (imageInclusion f) p := by
@@ -116,34 +110,34 @@ namespace Cokernel
 cokernel row. -/
 theorem exact_of_isIso
     (f : A ⟶ B) (p : ℤ) [IsIso (gradedPieceMap (coimageImageComparison f) p)] :
-    (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact := by
-  have hCoimage := FilteredObject.Hom.Graded.Coimage.shortExact f p
+    (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact := by
+  have hCoimage := DecreasingFilteredObject.Hom.Graded.Coimage.shortExact f p
   haveI : Epi (gradedPieceMap (toCoimage f) p) := hCoimage.epi_g
-  let φ : FilteredObject.Hom.Graded.Cokernel.shortComplex f p ⟶
-      FilteredObject.Hom.Graded.Image.shortComplex f p :=
+  let φ : DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p ⟶
+      DecreasingFilteredObject.Hom.Graded.Image.shortComplex f p :=
     { τ₁ := gradedPieceMap (toCoimage f) p ≫
         gradedPieceMap (coimageImageComparison f) p
       τ₂ := 𝟙 _
       τ₃ := 𝟙 _
       comm₁₂ := by
-        simpa [FilteredObject.Hom.Graded.Cokernel.shortComplex,
-          FilteredObject.Hom.Graded.Image.shortComplex, Category.assoc] using factorization f p
+        simpa [DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex,
+          DecreasingFilteredObject.Hom.Graded.Image.shortComplex, Category.assoc] using factorization f p
       comm₂₃ := by
-        simp [FilteredObject.Hom.Graded.Cokernel.shortComplex,
-          FilteredObject.Hom.Graded.Image.shortComplex] }
+        simp [DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex,
+          DecreasingFilteredObject.Hom.Graded.Image.shortComplex] }
   haveI : Epi φ.τ₁ := epi_comp (gradedPieceMap (toCoimage f) p)
     (gradedPieceMap (coimageImageComparison f) p)
   haveI : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 (B.gradedPiece p)))
   haveI : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 ((cokernel f).gradedPiece p)))
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2
-    (FilteredObject.Hom.Graded.Image.shortExact f p).exact
+    (DecreasingFilteredObject.Hom.Graded.Image.shortExact f p).exact
 
 /-- Cokernel-side graded exactness makes the graded coimage-image comparison epic. -/
 theorem epi_of_exact
     (f : A ⟶ B) (p : ℤ)
-    (hExact : (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
+    (hExact : (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
     Epi (gradedPieceMap (coimageImageComparison f) p) := by
-  have hImage := FilteredObject.Hom.Graded.Image.shortExact f p
+  have hImage := DecreasingFilteredObject.Hom.Graded.Image.shortExact f p
   let h := hExact.leftHomologyDataOfIsLimitKernelFork _ hImage.fIsKernel
   have heq : h.f' = gradedPieceMap (toCoimage f) p ≫
       gradedPieceMap (coimageImageComparison f) p := by
@@ -163,8 +157,8 @@ end Cokernel
 isomorphism. -/
 theorem isIso_of_exact
     (f : A ⟶ B) (p : ℤ)
-    (hKernel : (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact)
-    (hCokernel : (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
+    (hKernel : (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact)
+    (hCokernel : (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
     IsIso (gradedPieceMap (coimageImageComparison f) p) := by
   haveI := Kernel.mono_of_exact f p hKernel
   haveI := Cokernel.epi_of_exact f p hCokernel
@@ -174,8 +168,8 @@ theorem isIso_of_exact
 coimage-image comparison as an isomorphism. -/
 theorem associated_isIso_of_exact
     (f : A ⟶ B)
-    (hKernel : ∀ p : ℤ, (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact)
-    (hCokernel : ∀ p : ℤ, (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
+    (hKernel : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact)
+    (hCokernel : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
     IsIso (associatedGradedMap (coimageImageComparison f)) := by
   letI : ∀ p : ℤ, IsIso (associatedGradedMap (coimageImageComparison f) p) :=
     fun p => isIso_of_exact f p (hKernel p) (hCokernel p)
@@ -190,8 +184,8 @@ theorem fiveTermExact_iff (f : A ⟶ B) (p : ℤ) :
       (gradedPieceMap f p)
       (gradedPieceMap (toCokernel f) p)
       (0 : (cokernel f).gradedPiece p ⟶ 0)).Exact ↔
-        ((FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact ∧
-          (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) := by
+        ((DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact ∧
+          (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) := by
   constructor
   · intro h
     exact ⟨h.exact 1, h.exact 2⟩
@@ -201,23 +195,23 @@ theorem fiveTermExact_iff (f : A ⟶ B) (p : ℤ) :
       have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
       rcases hi' with rfl | rfl | rfl | rfl
       · exact zero_comp
-      · exact (FilteredObject.Hom.Graded.Kernel.shortComplex f p).zero
-      · exact (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).zero
+      · exact (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).zero
+      · exact (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).zero
       · exact comp_zero
     · intro i hi
       have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
       rcases hi' with rfl | rfl | rfl | rfl
       · exact (ShortComplex.exact_iff_mono _ rfl).2
-          (FilteredObject.Hom.Graded.Kernel.mono f p)
+          (DecreasingFilteredObject.Hom.Graded.Kernel.mono f p)
       · exact hKernel
       · exact hCokernel
       · exact (ShortComplex.exact_iff_epi _ rfl).2
-          (FilteredObject.Hom.Graded.Cokernel.epi f p)
+          (DecreasingFilteredObject.Hom.Graded.Cokernel.epi f p)
 
 end Graded
 
 end CoimageImageComparison
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 
 end CategoryTheory

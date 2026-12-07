@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -39,13 +33,13 @@ variable [∀ U : X.Etale, HasWeakSheafify (X.smallEtaleTopology.over U) (Module
 /-- The finite-type locally constant étale sheaf associated to a finite discrete
 arithmetic fundamental-group module. -/
 abbrev sheafOfDiscreteModule [ConnectedSpace X] (ηbar : GeometricPoint X)
-    (Mρ : (finiteTypeDiscreteModule Λ (Aut (standardFiniteEtaleFiber ηbar))).FullSubcategory) :
+    (Mρ : (finiteTypeDiscreteModule Λ (Aut (GeometricPoint.finiteFiber ηbar))).FullSubcategory) :
     Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} Λ) :=
   associatedSheaf Λ ηbar Mρ
 
 /-- The associated sheaf is the underlying object of the inverse equivalence applied to `Mρ`. -/
 theorem sheafOfDiscreteModule_spec [ConnectedSpace X] (ηbar : GeometricPoint X)
-    (Mρ : (finiteTypeDiscreteModule Λ (Aut (standardFiniteEtaleFiber ηbar))).FullSubcategory) :
+    (Mρ : (finiteTypeDiscreteModule Λ (Aut (GeometricPoint.finiteFiber ηbar))).FullSubcategory) :
     sheafOfDiscreteModule Λ ηbar Mρ =
       ((finiteTypeLocallyConstantModule_equivalence_finitePi1LambdaModules Λ ηbar).inverse.obj
           Mρ).obj :=
@@ -54,7 +48,7 @@ theorem sheafOfDiscreteModule_spec [ConnectedSpace X] (ηbar : GeometricPoint X)
 /-- The associated sheaf is finite-type locally constant. -/
 theorem sheafOfDiscreteModule_isFiniteTypeLocallyConstant [ConnectedSpace X]
     (ηbar : GeometricPoint X)
-    (Mρ : (finiteTypeDiscreteModule Λ (Aut (standardFiniteEtaleFiber ηbar))).FullSubcategory) :
+    (Mρ : (finiteTypeDiscreteModule Λ (Aut (GeometricPoint.finiteFiber ηbar))).FullSubcategory) :
     Sheaf.IsFiniteTypeLocallyConstantModule (sheafOfDiscreteModule Λ ηbar Mρ) :=
   ((finiteTypeLocallyConstantModule_equivalence_finitePi1LambdaModules Λ ηbar).inverse.obj
       Mρ).property
